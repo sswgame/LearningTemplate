@@ -171,9 +171,9 @@ namespace sw
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )
     {
-        using Internal                            = KartRaceViewComponentInternal;
-        const KartTrack&                 track    = director.getTrack();
-        const vector<KartTrack::Sample>& listNode = track.getSamples();
+        using Internal                                 = KartRaceViewComponentInternal;
+        const KartTrack&                      track    = director.getTrack();
+        const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
         _trackViews.begin();
         for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
         {

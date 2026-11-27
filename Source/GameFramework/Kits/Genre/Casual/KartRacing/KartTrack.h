@@ -1,9 +1,11 @@
 /**
  * @file KartTrack.h
- * @brief 카트 트랙을 정의합니다. 닫힌 중심선(Catmull-Rom 보간과 누적 거리 테이블), 폭, 체크포인트 문(지름길 방지), 아이템 상자, 부스트 패드, 표면 구간(오프로드 · 빙판 · 눈)과 XML 카탈로그를 다룹니다.
+ * @brief 카트 트랙을 정의합니다. 닫힌 중심선(`SplinePath` 의 호 길이 표), 폭, 체크포인트 문(지름길 방지), 아이템 상자, 부스트 패드, 표면 구간(오프로드 · 빙판 · 눈)과 XML 카탈로그를 다룹니다.
  * @details 좌표는 기반 `KinematicVehicleMotor` 와 같다. +Y 가 위이고, 요 0 이 +Z 이며, 오른쪽은 (tz, 0, -tx) 이다. 트랙 위의 위치는 "중심선 거리(0..길이) + 옆 비킴(오른쪽 +)" 으로 나타낸다.
  *          트랙은 `IVehicleGround` 이므로 차가 그대로 밟는다. 높이는 중심선 높이이고, 폭 밖은 속도 배율이 1 보다 작으며 표면 구간이 속도 배율 · 구름 저항 · 그립을 바꾼다.
  *          결승선은 거리 0 이고 체크포인트는 그 사이의 거리이다. 문은 중심선에 직각인 선분이므로, 안쪽 풀밭을 가로지르는 지름길은 문을 지나지 않는다.
+ *          곡선은 무버 · 카메라 레일 · 강 · 길 메시와 같은 `SplinePath` 하나다. 거리 · 투영 · 표본은 그 호 길이 표의 꺾은선 위에서 구한다.
+ *          표본과 투영이 같은 꺾은선을 봐야 표본 자리를 다시 투영했을 때 옆 비킴이 0 이다(곡선 위 점이면 현의 처짐만큼 어긋난다).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -22,6 +24,7 @@
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/World/Spline/SplinePath.h"
 
 namespace sw
 {
@@ -131,7 +134,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                     _name{};
-        vector<float3>             _listControlPoint{}; ///< 닫힌 곡선의 조절점이다(3개 이상, 진행 순서)
+        vector<float3>             _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
         vector<float32>            _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
         vector<KartItemBoxDef>     _listItemBox{};
         vector<KartBoostPadDef>    _listBoostPad{};
@@ -201,22 +204,20 @@ namespace sw
 {
     /**
      * @class KartTrack
-     * @brief 정의를 샘플 점 목록으로 풀어서 보관하고, 거리, 투영, 문 통과를 계산합니다. 차의 땅(`IVehicleGround`)이기도 합니다.
+     * @brief 중심선(`SplinePath`)과 정의로 거리, 투영, 문 통과를 계산합니다. 차의 땅(`IVehicleGround`)이기도 합니다.
      */
     class SW_KIT_API KartTrack final : public IVehicleGround
     {
     public:
-        /** @brief 샘플 점 하나입니다. */
-        struct Sample
-        {
-            float3  _position{};
-            float32 _distance{ 0.0f }; ///< 시작점부터의 누적 거리(m)
-        };
-
         KartTrack();
 
-        /** @brief 정의로 곡선을 만듭니다. 조절점이 3개보다 적거나 폭이 0 이하이거나 길이가 0 이면 false 를 반환하고 비어 있는 상태가 됩니다. */
+        /** @brief 정의의 조절점으로 닫힌 Catmull-Rom 중심선을 만듭니다. 조절점이 3개보다 적거나 폭이 0 이하이거나 길이가 0 이면 false 를 반환하고 비어 있는 상태가 됩니다. */
         [[nodiscard]] bool initialize( const KartTrackDef& def );
+        /**
+         * @brief 씬의 스플라인(`SplineComponent::getWorldPath`)을 중심선으로 씁니다. 정의의 조절점은 읽지 않습니다.
+         * @return 곡선이 닫혀 있지 않거나 비었거나 폭이 0 이하이거나 길이가 0 이면 false 이고 비어 있는 상태가 됩니다.
+         */
+        [[nodiscard]] bool initialize( const KartTrackDef& def, const SplinePath& spline );
 
         /** @brief 가장 가까운 중심선 위치를 반환합니다(모든 구간을 검사합니다). */
         KartTrackProjection project( const float3& position ) const;
@@ -245,8 +246,8 @@ namespace sw
         float32        sampleHeight( float32 x, float32 z ) const override;
         VehicleSurface sampleSurface( float32 x, float32 z ) const override;
 
-        bool    isValid() const { return _listSample.size() >= 3; }
-        float32 getLength() const { return _length; }
+        bool    isValid() const { return _spline.isValid(); }
+        float32 getLength() const { return _spline.getLength(); }
         float32 getWidth() const { return _def._width; }
         int32   getLapCount() const { return _def._lapCount; }
         /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
@@ -255,10 +256,13 @@ namespace sw
         const vector<KartTrackGate>& getGates() const { return _listGate; }
         const vector<float3>&        getItemBoxPositions() const { return _listItemBoxPosition; }
         const vector<KartBoostPad>&  getBoostPads() const { return _listBoostPad; }
-        const vector<Sample>&        getSamples() const { return _listSample; }
-        const KartTrackDef&          getDef() const { return _def; }
+        /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
+        const SplinePath&   getSpline() const { return _spline; }
+        const KartTrackDef& getDef() const { return _def; }
 
     private:
+        /** @brief `_spline` 을 세운 뒤의 공통 처리(길이 검사, 문, 아이템 상자, 부스트 패드)입니다. */
+        [[nodiscard]] bool  buildFromSpline();
         KartTrackProjection projectSegment( const float3& position, int32 segment ) const;
         KartTrackGate       makeGate( float32 distance ) const;
         float3              makeSurfacePoint( float32 fraction, float32 offset ) const;
@@ -267,11 +271,10 @@ namespace sw
 
     private:
         KartTrackDef          _def;
-        vector<Sample>        _listSample;
+        SplinePath            _spline;
         vector<KartTrackGate> _listGate;
         vector<float3>        _listItemBoxPosition;
         vector<KartBoostPad>  _listBoostPad;
-        float32               _length;
     };
 } // namespace sw
 
@@ -282,7 +285,7 @@ namespace sw
      * @brief `<KartTrackCatalog><Track id="ring" name="Ring" width="12" laps="3" offroadScale="0.5" samples="16"><Point x="0" y="0" z="0"/>...
      *        <Checkpoint at="0.33"/><ItemBox at="0.5" offset="-3"/><BoostPad at="0.2" offset="0" length="4" width="4" duration="1"/>
      *        <Surface from="0.6" to="0.65" minOffset="-6" maxOffset="0" scale="0.4" rollingResistance="0.1" gripScale="1"/></Track></KartTrackCatalog>` 를 읽습니다.
-     * @details 점이 3개보다 적은 트랙은 경고하고 건너뛴다. 같은 id 가 둘이면 뒤의 것이 이긴다.
+     * @details 점이 하나나 둘인 트랙은 오류를 남기고 건너뛴다. 점이 없는 트랙은 씬의 스플라인을 중심선으로 쓴다. 같은 id 가 둘이면 뒤의 것이 이긴다.
      */
     class SW_KIT_API KartTrackCatalog : public GameCatalog<KartTrackDef, XMLCatalog<KartTrackCatalog>>
     {

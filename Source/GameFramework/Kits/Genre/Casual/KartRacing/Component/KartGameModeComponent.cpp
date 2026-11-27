@@ -4,10 +4,13 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "GameFramework/Runtime/World/Spline/SplineComponent.h"
 
 namespace sw
 {
@@ -110,6 +113,7 @@ namespace sw
 
     KartGameModeComponent::KartGameModeComponent()
         : _trackID{}
+        , _bSceneSpline{ false }
         , _itemCatalog{}
         , _vehicleSettings{}
         , _botCount{ 3 }
@@ -128,10 +132,36 @@ namespace sw
 
     KartGameModeComponent::~KartGameModeComponent() = default;
 
+    bool KartGameModeComponent::openTrack( const KartTrackDef& def )
+    {
+        if ( _bSceneSpline == false )
+            return _track.initialize( def );
+        const GameObject* const      pOwner  = getOwner();
+        const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+        if ( pSpline == nullptr )
+        {
+            SW_LOG_ERROR_ID( "KartRacing.SplineMissing", "Kart race game mode: Scene Spline is on but this object has no SplineComponent" );
+            return false;
+        }
+        // 트랙은 절대 자리다. 월드 곡선을 원점만큼 옮겨 다시 세운다(평행 이동이라 호 길이 표는 그대로다).
+        const SplinePath&              worldPath = pSpline->getWorldPath();
+        const GameObjectManager* const pManager  = getObjectManager();
+        vector<float3>                 listPoint;
+        listPoint.reserve( worldPath.getControlPoints().size() );
+        for ( const float3& point : worldPath.getControlPoints() )
+        {
+            listPoint.push_back( pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( point ) : point );
+        }
+        SplinePath absolutePath;
+        if ( absolutePath.initialize( listPoint, worldPath.getType(), worldPath.isClosed(), pSpline->getSamplesPerSegment() ) == false )
+            absolutePath.clear(); // 빈 곡선은 트랙이 거절하고 까닭을 남긴다
+        return _track.initialize( def, absolutePath );
+    }
+
     bool KartGameModeComponent::openRace( KartRace& outRace )
     {
         const KartTrackDef* const pDef = _pTrackCatalog->find( _trackID );
-        if ( pDef == nullptr || _track.initialize( *pDef ) == false )
+        if ( pDef == nullptr || openTrack( *pDef ) == false )
         {
             SW_LOG_ERROR_ID( "KartRacing.TrackUnusable", "Kart race game mode: track '%#' is not in the catalog or has no usable centre line - the race does not open", _trackID.c_str() );
             return false;

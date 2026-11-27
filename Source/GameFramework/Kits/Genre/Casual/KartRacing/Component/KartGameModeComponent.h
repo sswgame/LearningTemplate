@@ -77,6 +77,8 @@ namespace sw
     private:
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool openRace( KartRace& outRace );
+        /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
+        [[nodiscard]] bool openTrack( const KartTrackDef& def );
         /** @brief 경기 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 플레이어 차의 알림에 맞는 소리를 쌓습니다. */
@@ -85,6 +87,13 @@ namespace sw
     private:
         PROPERTY( Category = "Data", DisplayName = "Track", Required, Tooltip = "Track id in the catalog" )
         CatalogKey<KartTrackDef> _trackID;
+        /**
+         * @brief 켜면 같은 오브젝트의 닫힌 `SplineComponent` 가 중심선이고 트랙 정의의 점은 읽지 않습니다. 스플라인이 없거나 열려 있으면 경기를 열지 않습니다.
+         * @details 강 어댑터(`SplineRiverPathComponent`)처럼 같은 오브젝트의 스플라인을 읽는다. 카탈로그는 데이터라 씬 오브젝트를 가리키지 않는다.
+         *          길 메시(`SplineRoadComponent`)도 같은 스플라인을 읽으므로 그린 길과 달리는 길이 같다.
+         */
+        PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
+        bool _bSceneSpline;
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Item and rank table file (required while items are on)" )
         AssetRef<KartItemCatalog> _itemCatalog;
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )

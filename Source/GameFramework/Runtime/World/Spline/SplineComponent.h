@@ -43,6 +43,8 @@ namespace sw
         void bakeWorldPath();
 
         const vector<float3>& getControlPoints() const { return _listControlPoint; }
+        /** @brief 호 길이 표의 구간마다 표본 수입니다(같은 곡선을 다른 좌표계로 다시 세울 때 쓴다). */
+        int32 getSamplesPerSegment() const { return _samplesPerSegment; }
         /** @brief 소유자 로컬 곡선입니다. */
         const SplinePath& getLocalPath() const { return _localPath; }
         /** @brief 고정한 월드 곡선입니다. 플레이 전이면 마지막으로 고정한 것입니다(`bakeWorldPath`). */
