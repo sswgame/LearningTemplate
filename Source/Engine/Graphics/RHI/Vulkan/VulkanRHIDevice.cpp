@@ -1464,6 +1464,16 @@ namespace sw
         _bFillModeNonSolid                                     = availableFeatures.fillModeNonSolid ? 1 : 0;
         _bDepthClamp                                           = availableFeatures.depthClamp ? 1 : 0;
         _bFragmentStores                                       = availableFeatures.fragmentStoresAndAtomics ? 1 : 0;
+        // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
+        // (`RHICheckedTextureBlit::findCopyableFormat`). 스왑체인 이미지는 최적 타일링이다. https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html
+        const auto hasBlitFeatures = [this]( VkFormat format )
+        {
+            constexpr VkFormatFeatureFlags kBlitFeatures = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+            VkFormatProperties             properties{};
+            vkGetPhysicalDeviceFormatProperties( _physicalDevice, format, &properties );
+            return ( properties.optimalTilingFeatures & kBlitFeatures ) == kBlitFeatures;
+        };
+        _bBlitChannelSwizzle = hasBlitFeatures( VK_FORMAT_R8G8B8A8_UNORM ) && hasBlitFeatures( VK_FORMAT_B8G8R8A8_UNORM ) ? SW_TRUE : SW_FALSE;
 
         // pickPhysicalDevice 가 요구 판(1.2) 미만 디바이스를 건너뛰므로 1.2 기능 구조체는 늘 체인에 넣을 수 있다.
         VkPhysicalDeviceVulkan12Features available12{};

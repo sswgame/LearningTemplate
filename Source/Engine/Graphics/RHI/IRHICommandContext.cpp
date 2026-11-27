@@ -450,7 +450,7 @@ namespace sw
                 return bBackOk ? &backInfo : nullptr;
             return pFactory != nullptr && pFactory->describeTexture( texture, outInfo ) ? &outInfo : nullptr;
         };
-        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), "blitTexture" );
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
         if ( blit.isEmpty() )
             return;
         endRenderPassBefore( "blitTexture" );

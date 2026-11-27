@@ -147,15 +147,31 @@ namespace sw
         else
             _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
 
-        // 형식 · 크기가 같은 밉 0 · 면 0 의 복사다(공용 입구가 맞췄다). 블릿(vkCmdBlitImage)은 크기 · 형식을 바꾸고 정수 형식에 LINEAR 를 받지 않아 쓰지 않는다.
-        // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyImage.html
-        VkImageCopy region{};
-        region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        region.srcSubresource.layerCount = 1;
-        region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        region.dstSubresource.layerCount = 1;
-        region.extent                    = { blit.getWidth(), blit.getHeight(), 1 };
-        vkCmdCopyImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
+        // 크기가 같은 밉 0 · 면 0 이다(공용 입구가 맞췄다). 형식이 같으면 복사(vkCmdCopyImage)이고, RGBA8 ↔ BGRA8 이면 형식 변환을 하는 블릿이다 — 장치가 두 형식의
+        // BLIT_SRC · BLIT_DST 를 가질 때만 공용 입구가 받는다(`_bBlitChannelSwizzle`). 크기가 같아 NEAREST 가 그대로 옮긴다.
+        // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyImage.html · https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html
+        if ( blit.isChannelSwizzle() )
+        {
+            const VkOffset3D extent{ static_cast<int32>( blit.getWidth() ), static_cast<int32>( blit.getHeight() ), 1 };
+            VkImageBlit      region{};
+            region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.srcSubresource.layerCount = 1;
+            region.srcOffsets[1]             = extent;
+            region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.dstSubresource.layerCount = 1;
+            region.dstOffsets[1]             = extent;
+            vkCmdBlitImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST );
+        }
+        else
+        {
+            VkImageCopy region{};
+            region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.srcSubresource.layerCount = 1;
+            region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.dstSubresource.layerCount = 1;
+            region.extent                    = { blit.getWidth(), blit.getHeight(), 1 };
+            vkCmdCopyImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
+        }
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 PRESENT_SRC), 대상은 렌더 타깃(백버퍼는 PRESENT_SRC)으로 남는다(`IRHIPassCommandList::blitTexture`).
         if ( bSrcBack )

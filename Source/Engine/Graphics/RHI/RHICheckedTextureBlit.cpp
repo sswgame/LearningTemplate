@@ -41,7 +41,25 @@ namespace sw
         return info;
     }
 
-    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSrcInfo, RHITextureHandle dst, const RHITextureInfo* pDstInfo, const utf8* pCaller )
+    bool RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat source, RHIFormat destination )
+    {
+        const bool bRGBAToBGRA = source == RHIFormat::R8G8B8A8_UNORM && destination == RHIFormat::B8G8R8A8_UNORM;
+        const bool bBGRAToRGBA = source == RHIFormat::B8G8R8A8_UNORM && destination == RHIFormat::R8G8B8A8_UNORM;
+        return bRGBAToBGRA || bBGRAToRGBA;
+    }
+
+    bool RHICheckedTextureBlit::isFormatPairAllowed( RHIFormat source, RHIFormat destination, bool bChannelSwizzle )
+    {
+        return source == destination || ( bChannelSwizzle && isChannelSwizzlePair( source, destination ) );
+    }
+
+    RHIFormat RHICheckedTextureBlit::findCopyableFormat( RHIFormat preferred, RHIFormat destination, bool bChannelSwizzle )
+    {
+        return isFormatPairAllowed( preferred, destination, bChannelSwizzle ) ? preferred : destination;
+    }
+
+    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSrcInfo, RHITextureHandle dst, const RHITextureInfo* pDstInfo, bool bChannelSwizzle,
+                                                        const utf8* pCaller )
     {
         using Internal = RHICheckedTextureBlitInternal;
         RHICheckedTextureBlit blit;
@@ -60,17 +78,21 @@ namespace sw
             Internal::report( pCaller, src, dst, "the destination", pProblem );
             return blit;
         }
-        if ( pSrcInfo->_format != pDstInfo->_format || pSrcInfo->_width != pDstInfo->_width || pSrcInfo->_height != pDstInfo->_height )
+        const bool bFormatAllowed = isFormatPairAllowed( pSrcInfo->_format, pDstInfo->_format, bChannelSwizzle );
+        if ( bFormatAllowed == false || pSrcInfo->_width != pDstInfo->_width || pSrcInfo->_height != pDstInfo->_height )
         {
-            SW_LOG_ERROR_ID( "RHI.BlitNotAllowed", "%#: blit %# -> %# needs the same format and size (format %# %#x%# -> format %# %#x%#); skipped", pCaller, src.getPacked(), dst.getPacked(),
-                             static_cast<uint32>( pSrcInfo->_format ), pSrcInfo->_width, pSrcInfo->_height, static_cast<uint32>( pDstInfo->_format ), pDstInfo->_width, pDstInfo->_height );
+            SW_LOG_ERROR_ID( "RHI.BlitNotAllowed",
+                             "%#: blit %# -> %# needs the same size and the same format (or RGBA8 <-> BGRA8 where the device swizzles: %#) (format %# %#x%# -> format %# %#x%#); skipped", pCaller,
+                             src.getPacked(), dst.getPacked(), bChannelSwizzle, static_cast<uint32>( pSrcInfo->_format ), pSrcInfo->_width, pSrcInfo->_height,
+                             static_cast<uint32>( pDstInfo->_format ), pDstInfo->_width, pDstInfo->_height );
             return blit;
         }
-        blit._src    = src;
-        blit._dst    = dst;
-        blit._format = pSrcInfo->_format;
-        blit._width  = pSrcInfo->_width;
-        blit._height = pSrcInfo->_height;
+        blit._src             = src;
+        blit._dst             = dst;
+        blit._format          = pSrcInfo->_format;
+        blit._width           = pSrcInfo->_width;
+        blit._height          = pSrcInfo->_height;
+        blit._bChannelSwizzle = pSrcInfo->_format != pDstInfo->_format ? SW_TRUE : SW_FALSE;
         return blit;
     }
 } // namespace sw

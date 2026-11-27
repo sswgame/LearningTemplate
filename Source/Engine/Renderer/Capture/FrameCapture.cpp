@@ -5,6 +5,8 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
@@ -20,7 +22,9 @@ namespace sw
         , _texture{}
         , _outputWidth{ 0 }
         , _outputHeight{ 0 }
+        , _format{ constant::render::kBackBufferFormat }
         , _bEnabled{ SW_FALSE }
+        , _bChannelSwizzle{ SW_FALSE }
         , _bMismatchLogged{ 0 }
     {
     }
@@ -46,12 +50,16 @@ namespace sw
         const uint32 width  = outputWidth != 0 ? outputWidth : FrameRendererUtil::kDefaultTransientSize;
         const uint32 height = outputHeight != 0 ? outputHeight : FrameRendererUtil::kDefaultTransientSize;
 
-        // 포맷은 계약값이다. 백버퍼가 실제로 무엇을 채택했든(Vulkan 은 서피스 협상 결과) 캡처는
-        // 늘 같은 포맷이라 PPM 으로 푸는 쪽이 한 가지만 알면 된다. Present PSO 변종에도 이 포맷이 있다.
+        // 형식은 계약값(kBackBufferFormat)을 바란다 — 읽는 쪽(PPM · 골든)이 한 배치만 알면 된다. 캡처는 화면 대상으로 블릿되므로, 장치가 계약 형식을 화면 형식으로
+        // 옮기지 못하면(D3D · WebGPU 의 BGRA8 표면 — 복사 API 가 채널 순서를 바꾸지 않는다) 화면 형식으로 만들고 읽을 때 계약 배치로 되돌린다(`readbackPresent`).
+        // 화면 형식의 Present PSO 변종은 캡처 없이 화면에 그리는 길에도 있다.
+        const bool bChannelSwizzle = _pDevice->getCapabilities()._bBlitChannelSwizzle != SW_FALSE;
+        _format                    = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, _pDevice->getUITargetFormat(), bChannelSwizzle );
+        _bChannelSwizzle           = bChannelSwizzle ? SW_TRUE : SW_FALSE;
         RHITextureDesc captureDesc{};
         captureDesc._width             = width;
         captureDesc._height            = height;
-        captureDesc._format            = constant::render::kBackBufferFormat;
+        captureDesc._format            = _format;
         captureDesc._bIsRenderTarget   = SW_TRUE;
         captureDesc._bIsShaderResource = SW_TRUE;
         if ( _texture.ensure( *_pDevice, captureDesc, "PresentCapture" ) == false )
@@ -65,9 +73,9 @@ namespace sw
 
     bool FrameCapture::matchesOutput( uint32 width, uint32 height, RHIFormat format )
     {
-        // 캡처는 계약 포맷(kBackBufferFormat)으로 출력 크기에 맞춰 만든다(ensurePresent). 게임 뷰 RT 도 같은 포맷이라 그대로 복사된다.
+        // 캡처는 출력 크기와 `ensurePresent` 가 고른 형식이다. 게임 뷰 RT(계약 형식)는 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
         const bool bSameSize   = _texture._width == width && _texture._height == height;
-        const bool bSameFormat = format == constant::render::kBackBufferFormat;
+        const bool bSameFormat = RHICheckedTextureBlit::isFormatPairAllowed( format, _format, _bChannelSwizzle != SW_FALSE );
         if ( bSameSize && bSameFormat )
             return true;
         // 포맷을 모르는 출력은 아직(또는 이미) 없는 렌더 타깃이다. 에디터 모듈을 다시 로드하는 프레임의 게임 뷰가 그 예다. 어긋남이 아니라 건너뛸 프레임이다.
@@ -75,7 +83,7 @@ namespace sw
             return false;
         if ( _bMismatchLogged.exchange( 1 ) == 0 )
             SW_LOG_WARNING_ID( "FrameRenderer.PresentCaptureSkippedOutput", "Present capture skipped - the output render target (%#x%#, format %#) does not match the capture (%#x%#, format %#)",
-                               width, height, static_cast<uint32>( format ), _texture._width, _texture._height, static_cast<uint32>( constant::render::kBackBufferFormat ) );
+                               width, height, static_cast<uint32>( format ), _texture._width, _texture._height, static_cast<uint32>( _format ) );
         return false;
     }
 
@@ -93,6 +101,17 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackPresentReadbackTexture2DAndWaitFailed", "readbackPresent: readbackTexture2DAndWait failed." );
             return false;
+        }
+        // 화면 형식(BGRA8)으로 만든 캡처는 계약 배치(RGBA8)로 되돌린다 — 읽는 쪽은 한 배치만 안다.
+        if ( RHICheckedTextureBlit::isChannelSwizzlePair( _format, constant::render::kBackBufferFormat ) )
+        {
+            constexpr size_t kTexelBytes = 4;
+            for ( size_t offset = 0; offset + kTexelBytes <= outBytes.size(); offset += kTexelBytes )
+            {
+                const uint8 first    = outBytes[offset];
+                outBytes[offset]     = outBytes[offset + 2];
+                outBytes[offset + 2] = first;
+            }
         }
         return outLayout._width != 0 && outLayout._height != 0;
     }

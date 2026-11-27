@@ -33,7 +33,8 @@ namespace sw
     /**
      * @class FrameCapture
      * @brief 렌더러 하나의 캡처와 되읽기입니다. Present 캡처 텍스처를 소유하고, 트랜지언트는 렌더러의 주 시점 풀에서 빌려 읽습니다.
-     * @details Present 캡처의 포맷은 항상 계약값 `constant::render::kBackBufferFormat` 입니다.
+     * @details Present 캡처의 형식은 계약값 `constant::render::kBackBufferFormat` 이고, 장치가 그 형식을 화면 형식으로 블릿하지 못하면 화면 형식입니다(`RHICheckedTextureBlit::findCopyableFormat`).
+     *          읽은 바이트(`readbackPresent`)는 늘 계약 배치입니다.
      */
     class SW_API FrameCapture
     {
@@ -87,7 +88,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 받아 둔 Present 결과, 즉 화면에 나간 이미지를 CPU 로 읽습니다. 꺼져 있거나 텍스처가 없으면 false 입니다.
-         * @details 포맷은 항상 `constant::render::kBackBufferFormat` 입니다. 테스트가 최종 화면을 픽셀로 비교하는 유일한 경로입니다.
+         * @details 바이트 배치는 늘 `constant::render::kBackBufferFormat` 입니다(화면 형식 BGRA8 로 만든 캡처는 채널을 되돌린다). 테스트가 최종 화면을 픽셀로 비교하는 유일한 경로입니다.
          */
         bool readbackPresent( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const;
         /**
@@ -107,9 +108,11 @@ namespace sw
         const RenderPipelineAsset&     _pipeline;
         RHITextureSlot                 _texture;
         /// @brief 마지막으로 받은 주 출력 크기입니다(`ensurePresent`). 켜는 순간(`setPresentEnabled`) 이 크기로 만듭니다.
-        uint32 _outputWidth;
-        uint32 _outputHeight;
-        uint8  _bEnabled; ///< `-gv_screenshot` 실행과 테스트에서만 켭니다(전체 화면 복사가 한 번 더 들어갑니다).
+        uint32    _outputWidth;
+        uint32    _outputHeight;
+        RHIFormat _format;          ///< 캡처 텍스처의 형식(`ensurePresent` 가 고른다)
+        uint8     _bEnabled;        ///< `-gv_screenshot` 실행과 테스트에서만 켭니다(전체 화면 복사가 한 번 더 들어갑니다).
+        uint8     _bChannelSwizzle; ///< 장치가 RGBA8 ↔ BGRA8 를 블릿한다(`RHICapabilities::_bBlitChannelSwizzle`) — 게임 뷰 RT 복사가 받는다
         /// @brief 출력 RT 와 캡처의 크기나 포맷이 달라 복사를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다.
         atomic<uint8> _bMismatchLogged;
     };

@@ -31,15 +31,15 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, SameFormatAndSizeIsCopied )
     RHITextureInfo       source      = makeTarget( RHIFormat::R16G16B16A16_FLOAT, 320, 180 );
     const RHITextureInfo target      = makeTarget( RHIFormat::R16G16B16A16_FLOAT, 320, 180 );
     source._mipLevels                = 4;
-    const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( kSource, &source, kTarget, &target, "test" );
+    const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( kSource, &source, kTarget, &target, false, "test" );
     SW_REQUIRE_FALSE( blit.isEmpty() );
     SW_EXPECT_EQUAL( 320u, blit.getWidth() );
     SW_EXPECT_EQUAL( 180u, blit.getHeight() );
 
     const RHITextureInfo back = RHICheckedTextureBlit::makeBackBufferInfo( RHIFormat::R8G8B8A8_UNORM, 64, 32 );
     const RHITextureInfo pass = makeTarget( RHIFormat::R8G8B8A8_UNORM, 64, 32 );
-    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &pass, kRHIBackBufferTexture, &back, "test" ).isEmpty() );
-    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kRHIBackBufferTexture, &back, kTarget, &pass, "test" ).isEmpty() );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &pass, kRHIBackBufferTexture, &back, false, "test" ).isEmpty() );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kRHIBackBufferTexture, &back, kTarget, &pass, false, "test" ).isEmpty() );
 }
 
 /**
@@ -52,8 +52,8 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, DifferentFormatOrSizeIsRejected )
     const RHITextureInfo hdr  = makeTarget( RHIFormat::R16G16B16A16_FLOAT, 1280, 720 );
     const RHITextureInfo sdr  = makeTarget( RHIFormat::R8G8B8A8_UNORM, 1280, 720 );
     const RHITextureInfo half = makeTarget( RHIFormat::R16G16B16A16_FLOAT, 640, 360 );
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &hdr, kTarget, &sdr, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &hdr, kTarget, &half, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &hdr, kTarget, &sdr, false, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &hdr, kTarget, &half, false, "test" ).isEmpty() );
 }
 
 /**
@@ -64,22 +64,22 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, UnsupportedShapeIsRejected )
 {
     SW_EXPECT_LOG( "RHI.BlitNotAllowed" );
     const RHITextureInfo color = makeTarget( RHIFormat::R8G8B8A8_UNORM, 16, 16 );
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, nullptr, kTarget, &color, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kTarget, &color, kTarget, &color, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, nullptr, kTarget, &color, false, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kTarget, &color, kTarget, &color, false, "test" ).isEmpty() );
 
     RHITextureInfo depth = color;
     depth._bDepthStencil = SW_TRUE;
     depth._bRenderTarget = SW_FALSE;
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &color, kTarget, &depth, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &color, kTarget, &depth, false, "test" ).isEmpty() );
 
     RHITextureInfo sampled = color;
     sampled._bRenderTarget = SW_FALSE;
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &sampled, kTarget, &color, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &sampled, kTarget, &color, false, "test" ).isEmpty() );
 
     RHITextureInfo cube = color;
     cube._dimension     = RHITextureDimension::TextureCube;
     cube._arraySize     = kCubeFaceCount;
-    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &cube, kTarget, &color, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &cube, kTarget, &color, false, "test" ).isEmpty() );
 }
 
 /**
@@ -98,4 +98,56 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, CommandContextChecksBeforeTheBackend )
     device.resize( 128, 64 );
     context.blitTexture( kSource, kRHIBackBufferTexture );
     SW_EXPECT_EQUAL( 1u, context._blitNativeCount );
+}
+
+/**
+ * @brief [RHICheckedTextureBlitTest] RGBA8 ↔ BGRA8 는 장치가 채널 순서를 바꿔 옮길 때만 받고, 그때 블릿은 형식 변환 표시를 단다
+ * @details 변이: 쌍을 능력 없이 받으면 둘째 단언이, 같은 형식에 표시를 달면 넷째 단언이 진다.
+ */
+SW_TEST_CASE( RHICheckedTextureBlitTest, ChannelSwizzleNeedsTheDeviceCapability )
+{
+    SW_EXPECT_LOG( "RHI.BlitNotAllowed" );
+    const RHITextureInfo        capture     = makeTarget( RHIFormat::R8G8B8A8_UNORM, 64, 32 );
+    const RHITextureInfo        back        = RHICheckedTextureBlit::makeBackBufferInfo( RHIFormat::B8G8R8A8_UNORM, 64, 32 );
+    const RHICheckedTextureBlit swizzleBlit = RHICheckedTextureBlit::check( kSource, &capture, kRHIBackBufferTexture, &back, true, "test" );
+    SW_REQUIRE_FALSE( swizzleBlit.isEmpty() );
+    SW_EXPECT_TRUE( swizzleBlit.isChannelSwizzle() );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &capture, kRHIBackBufferTexture, &back, false, "test" ).isEmpty() );
+    const RHITextureInfo hdr = makeTarget( RHIFormat::R16G16B16A16_FLOAT, 64, 32 );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::check( kSource, &hdr, kRHIBackBufferTexture, &back, true, "test" ).isEmpty() ); // 채널 순서 쌍만이다
+    const RHITextureInfo same = makeTarget( RHIFormat::B8G8R8A8_UNORM, 64, 32 );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &same, kRHIBackBufferTexture, &back, true, "test" ).isChannelSwizzle() );
+}
+
+/**
+ * @brief [RHICheckedTextureBlitTest] Present 캡처는 다섯 백엔드의 화면 형식 · 능력 조합 모두에서 화면으로 블릿된다(`FrameCapture::ensurePresent` 의 형식 고르기)
+ * @details 조합: D3D11 · D3D12(RGBA8 화면, 복사만 — EngineConfig BGRA8 이면 BGRA8 화면), GL(늘 바꿔 옮긴다), Vulkan(BGRA8 표면, BLIT 기능 있음 · 없음), WebGPU(BGRA8 선호 표면, 복사만).
+ *          변이: 형식 고르기가 늘 계약 형식을 돌려주면 복사만 하는 BGRA8 조합(D3D BGRA8 · Vulkan 기능 없음 · WebGPU)에서 블릿이 거절되어 진다.
+ */
+SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
+{
+    struct BackendProfile
+    {
+        const utf8* _pName;
+        RHIFormat   _screenFormat;
+        bool        _bChannelSwizzle;
+    };
+    const BackendProfile arrProfile[] = {
+        {        "D3D11", RHIFormat::R8G8B8A8_UNORM, false},
+        {        "D3D12", RHIFormat::R8G8B8A8_UNORM, false},
+        {    "D3D-BGRA8", RHIFormat::B8G8R8A8_UNORM, false},
+        {       "OpenGL", RHIFormat::R8G8B8A8_UNORM,  true},
+        {       "Vulkan", RHIFormat::B8G8R8A8_UNORM,  true},
+        {"Vulkan-NoBlit", RHIFormat::B8G8R8A8_UNORM, false},
+        {       "WebGPU", RHIFormat::B8G8R8A8_UNORM, false},
+    };
+    for ( const BackendProfile& profile : arrProfile )
+    {
+        const RHIFormat      format  = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, profile._screenFormat, profile._bChannelSwizzle );
+        const RHITextureInfo capture = makeTarget( format, 320, 180 );
+        const RHITextureInfo screen  = RHICheckedTextureBlit::makeBackBufferInfo( profile._screenFormat, 320, 180 );
+        SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &capture, kRHIBackBufferTexture, &screen, profile._bChannelSwizzle, profile._pName ).isEmpty() );
+        if ( profile._bChannelSwizzle )
+            SW_EXPECT_TRUE( format == constant::render::kBackBufferFormat ); // 바꿔 옮기는 장치는 계약 형식 그대로 캡처한다
+    }
 }
