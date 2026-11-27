@@ -11,10 +11,10 @@ Scripts/verify/verify_record.py
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 
-  py -3 Scripts/verify/verify_record.py skip <단계> <sha>           # 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1
-  py -3 Scripts/verify/verify_record.py pass <단계> <sha>           # 단계 통과를 적는다
-  py -3 Scripts/verify/verify_record.py ok <sha>                   # Windows 통과를 적는다(build/verify.ok)
-  py -3 Scripts/verify/verify_record.py pre-push                   # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
+  py -3 -m Scripts verify-record skip <단계> <sha>           # 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1
+  py -3 -m Scripts verify-record pass <단계> <sha>           # 단계 통과를 적는다
+  py -3 -m Scripts verify-record ok <sha>                   # Windows 통과를 적는다(build/verify.ok)
+  py -3 -m Scripts verify-record pre-push                   # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
 """
 
 from __future__ import annotations
@@ -24,8 +24,6 @@ import json
 import sys
 from pathlib import Path
 from typing import Iterable, Sequence
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -149,4 +147,9 @@ class VerifyRecordCommand(Command):
 
 
 if __name__ == "__main__":
+    # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
+    from common.git import get_main_working_tree
+    from setup.git_hooks import install_pre_commit_hook
+    install_pre_commit_hook(get_main_working_tree(Path.cwd()))
     sys.exit(VerifyRecordCommand.main())

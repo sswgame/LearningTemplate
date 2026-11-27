@@ -16,8 +16,6 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
-
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
@@ -95,4 +93,9 @@ class CommitMessageCommand(Command):
 
 
 if __name__ == "__main__":
+    # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
+    from common.git import get_main_working_tree
+    from setup.git_hooks import install_pre_commit_hook
+    install_pre_commit_hook(get_main_working_tree(Path.cwd()))
     sys.exit(CommitMessageCommand.main())

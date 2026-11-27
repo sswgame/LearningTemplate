@@ -12,7 +12,6 @@ Buildkite 의 step 과 같은 자리).
 from __future__ import annotations
 
 import abc
-import functools
 import os
 import re
 import sys
@@ -23,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.command import find_commands
+from common.command import find_command
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
@@ -34,12 +33,6 @@ NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
-
-
-@functools.cache
-def _find_commands() -> dict:
-    """명령 표(`common.command.find_commands`) — 한 번만 훑는다(파일 이백여 개를 읽는다)."""
-    return find_commands()
 
 
 class StageFailedError(Exception):
@@ -120,7 +113,10 @@ class StageContext:
         명령이 멈추면(`SystemExit` · `ConfigError`) 그 종료 코드를 돌려준다 — 갈래 스레드에서 불러도 프로세스를 끝내지 않는다. 테스트는 이것만 갈아 끼운다.
         """
         try:
-            return _find_commands()[arguments[0]].run(list(arguments[1:]))
+            entry = find_command(arguments[0])
+            if entry is None:
+                raise StageFailedError(f"없는 명령 {arguments[0]}")
+            return entry.run(list(arguments[1:]))
         except SystemExit as stopped:
             if isinstance(stopped.code, int) or stopped.code is None:
                 return stopped.code or 0

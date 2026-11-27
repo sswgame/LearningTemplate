@@ -9,17 +9,14 @@
 핫 리로드가 거절됩니다(C++ 모듈 인터페이스 · Rust 크레이트의 ABI 지문도 토큰만 본다). 내용이 같으면 파일을 다시 쓰지 않아(재빌드를 부르지 않는다)
 Ninja 의 restat 이 그 뒤를 멈춥니다.
 
-사용법: py -3 Scripts/generate/engine_abi_digest.py --root <repo> --out <path/EngineABIDigest.gen.h> --cache <빌드 트리 안 json>
+사용법: py -3 -m Scripts engine-abi-digest --root <repo> --out <path/EngineABIDigest.gen.h> --cache <빌드 트리 안 json>
 """
 from __future__ import annotations
 
 import argparse
 import os
 import re
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — common
 
 from common.project_constants import CPP_HEADER_SUFFIXES  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
@@ -92,6 +89,3 @@ class EngineABIDigestCommand(Command):
         write_generated_file(Path(args.out), text, tag="EngineABIDigest", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(EngineABIDigestCommand.main())

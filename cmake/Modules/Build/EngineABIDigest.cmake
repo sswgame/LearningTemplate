@@ -35,7 +35,7 @@ function(sw_define_engine_abi_digest)
 	)
 	add_custom_command(
 		OUTPUT "${SW_ENGINE_ABI_DIGEST_HEADER}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts/generate/engine_abi_digest.py"
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" engine-abi-digest
 			--root "${CMAKE_SOURCE_DIR}" --out "${SW_ENGINE_ABI_DIGEST_HEADER}"
 			--cache "${CMAKE_BINARY_DIR}/generated/engineabi/EngineABIDigest.cache.json" # 파일 지문 캐시 — 바뀐 헤더만 다시 읽는다
 		DEPENDS ${engine_abi_headers} "${CMAKE_SOURCE_DIR}/Scripts/generate/engine_abi_digest.py"

@@ -21,18 +21,16 @@ Scripts/generate/cmake_constants.py
 합치는 일은 합칠 줄 아는 쪽(`ConfigConstants.h.in` · 호출부)이 한다.
 
 Usage:
-  python Scripts/generate/cmake_constants.py <output_cmake_file>
+  python -m Scripts cmake-constants <output_cmake_file>
 """
 
 from __future__ import annotations
 
 import argparse
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common import project_constants as config_constants  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -96,6 +94,3 @@ class CMakeConstantsCommand(Command):
         generate_cmake_constants(args.output)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(CMakeConstantsCommand.main())

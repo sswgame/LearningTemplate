@@ -185,16 +185,16 @@ if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "")
 
     # bootstrap 시도 중에는 QUIET 금지 — git/clone 실패가 configure 로그에 보여야 함
     if(SW_VCPKG_AUTO_BOOTSTRAP)
-        sw_execute_python_script(
-            "${SW_SCRIPT_SETUP_VCPKG}"
+        sw_run_scripts_command(
+            vcpkg
             ARGS ${find_vcpkg_args}
             OUTPUT_VARIABLE SW_DETECTED_VCPKG_ROOT
             RESULT_VARIABLE SW_FIND_VCPKG_RESULT
             WARN
         )
     else()
-        sw_execute_python_script(
-            "${SW_SCRIPT_SETUP_VCPKG}"
+        sw_run_scripts_command(
+            vcpkg
             ARGS ${find_vcpkg_args}
             OUTPUT_VARIABLE SW_DETECTED_VCPKG_ROOT
             RESULT_VARIABLE SW_FIND_VCPKG_RESULT
@@ -441,14 +441,14 @@ if(SW_ENABLE_VCPKG AND toolchain_file AND NOT EXISTS "${toolchain_file}")
             "  ${toolchain_file}\n"
             "Auto-bootstrap was enabled but Tools/vcpkg is still missing.\n"
             "  Check that Git is installed, then reconfigure, or run:\n"
-            "    py -3 Scripts/setup/vcpkg.py --install"
+            "    py -3 -m Scripts vcpkg --install"
         )
     else()
         message(FATAL_ERROR
             "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"
             "  ${toolchain_file}\n"
             "Enable SW_VCPKG_AUTO_BOOTSTRAP / search_paths.vcpkg_auto_bootstrap, or run:\n"
-            "    py -3 Scripts/setup/vcpkg.py --install"
+            "    py -3 -m Scripts vcpkg --install"
         )
     endif()
 endif()

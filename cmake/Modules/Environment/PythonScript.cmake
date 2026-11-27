@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/PythonScript.cmake
-# @brief Scripts/*.py 서브프로세스 실행 유틸리티 헬퍼 (sw_execute_python_script) — 파이썬 인터프리터는 여기 한 곳에서 찾는다
+# @brief 스크립트 명령 실행(sw_run_scripts_command — 입구 `Scripts/__main__.py` 하나) — 파이썬 인터프리터는 여기 한 곳에서 찾는다
 # ==============================================================================
 
 # 이 파일은 여러 곳에서 include 된다(상수 · vcpkg · 툴체인 · 에셋 타겟). 인터프리터는 한 번 찾으면 된다 — include 마다
@@ -14,11 +14,11 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/HostPath.cmake")
 
 # ------------------------------------------------------------------------------
-# 1) sw_execute_python_script — 프로젝트 안 Python 스크립트 실행
+# 1) sw_run_scripts_command — `py -3 -m Scripts <명령>` 과 같은 입구를 작업 폴더와 무관하게(`<python> <저장소>/Scripts <명령>`) 부른다
 # ARGS / OUTPUT_VARIABLE / RESULT_VARIABLE / WORKING_DIRECTORY
-# WARN|REQUIRED|QUIET. SCRIPT_REL은 저장소 루트 기준
+# WARN|REQUIRED|QUIET. COMMAND_NAME 은 명령 이름(`run-generators` — 파일 줄기의 `_` 를 `-` 로)
 # ------------------------------------------------------------------------------
-function(sw_execute_python_script SCRIPT_REL)
+function(sw_run_scripts_command COMMAND_NAME)
 	set(options WARN REQUIRED QUIET)
 	set(one_value_args OUTPUT_VARIABLE RESULT_VARIABLE WORKING_DIRECTORY)
 	set(multi_value_args ARGS)
@@ -26,11 +26,11 @@ function(sw_execute_python_script SCRIPT_REL)
 
 	if(NOT Python3_Interpreter_FOUND)
 		if(ARG_REQUIRED)
-			message(FATAL_ERROR "[Python] Python3 interpreter required for ${SCRIPT_REL}")
+			message(FATAL_ERROR "[Python] Python3 interpreter required for ${COMMAND_NAME}")
 		endif()
 
 		if(NOT ARG_QUIET)
-			message(WARNING "[Python] Python3 not found; skipping ${SCRIPT_REL}")
+			message(WARNING "[Python] Python3 not found; skipping ${COMMAND_NAME}")
 		endif()
 
 		if(ARG_RESULT_VARIABLE)
@@ -41,22 +41,7 @@ function(sw_execute_python_script SCRIPT_REL)
 
 	# 호출 측 listfile이 아니라 이 함수가 정의된 cmake/Modules/Environment 기준(세 단계 위) → 저장소 루트
 	get_filename_component(SW_ROOT_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
-	set(script "${SW_ROOT_DIR}/${SCRIPT_REL}")
-
-	if(NOT EXISTS "${script}")
-		if(ARG_REQUIRED)
-			message(FATAL_ERROR "[Python] Script not found: ${script}")
-		endif()
-
-		if(NOT ARG_QUIET)
-			message(WARNING "[Python] Script not found: ${script}")
-		endif()
-
-		if(ARG_RESULT_VARIABLE)
-			set(${ARG_RESULT_VARIABLE} 127 PARENT_SCOPE)
-		endif()
-		return()
-	endif()
+	set(script "${SW_ROOT_DIR}/Scripts")
 
 	set(work_dir "${SW_ROOT_DIR}")
 
@@ -65,7 +50,7 @@ function(sw_execute_python_script SCRIPT_REL)
 	endif()
 
 	# 출력은 UTF-8 로 쓰고(파이썬 UTF-8 모드) UTF-8 로 읽는다 — Windows 의 execute_process 는 기본이 ANSI 코드 페이지(cp949)라 생성기의 한글 오류가 깨져 찍혔다.
-	set(cmd "${Python3_EXECUTABLE}" -X utf8 "${script}" ${ARG_ARGS})
+	set(cmd "${Python3_EXECUTABLE}" -X utf8 "${script}" ${COMMAND_NAME} ${ARG_ARGS})
 	execute_process(
 		COMMAND ${cmd}
 		WORKING_DIRECTORY "${work_dir}"
@@ -87,11 +72,11 @@ function(sw_execute_python_script SCRIPT_REL)
 
 	if(NOT res EQUAL 0)
 		if(ARG_REQUIRED)
-			message(FATAL_ERROR "[Python] ${SCRIPT_REL} failed (${res}):\n${out}\n${err}")
+			message(FATAL_ERROR "[Python] ${COMMAND_NAME} failed (${res}):\n${out}\n${err}")
 		elseif(ARG_WARN)
-			message(WARNING "[Python] ${SCRIPT_REL} exited with ${res}:\n${out}\n${err}")
+			message(WARNING "[Python] ${COMMAND_NAME} exited with ${res}:\n${out}\n${err}")
 		elseif(NOT ARG_QUIET)
-			message(STATUS "[Python] ${SCRIPT_REL} (${res}): ${err}")
+			message(STATUS "[Python] ${COMMAND_NAME} (${res}): ${err}")
 		endif()
 	endif()
 endfunction()

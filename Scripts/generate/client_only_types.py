@@ -11,7 +11,7 @@ Scripts/generate/client_only_types.py
 - 누가 쓰는가: 전용 서버 실행 파일을 짓는 빌드(`Source/Server/CMakeLists.txt` — 서버 구성 · 개발 구성)가 헤더 목록을 넘겨 실행 파일 옆(`Bin/ClientOnlyTypes.json`)에 쓴다. 헤더가 바뀌면 다시 쓰고,
   패키지(`Scripts/package/package.py`)가 서버 실행 파일과 함께 싣는다. 저장소에는 두지 않는다(낡을 사본이 없다).
 
-  python -X utf8 Scripts/generate/client_only_types.py --headers <헤더 목록 파일> --output <Bin>/ClientOnlyTypes.json
+  python -m Scripts client-only-types --headers <헤더 목록 파일> --output <Bin>/ClientOnlyTypes.json
 """
 
 from __future__ import annotations
@@ -19,11 +19,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from typing import Sequence
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -84,6 +81,3 @@ class ClientOnlyTypesCommand(Command):
         print(f"[ClientOnlyTypes] {args.output} ({count} 형식)")
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(ClientOnlyTypesCommand.main())

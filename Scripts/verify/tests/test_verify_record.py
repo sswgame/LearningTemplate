@@ -43,8 +43,8 @@ class VerifyRecordTest(unittest.TestCase):
             (root / ".git").mkdir()
             self.assertTrue(install_pre_commit_hook(root))
             script = (root / ".git" / "hooks" / "pre-push").read_text(encoding="utf-8")
-        self.assertIn("verify_record.py\"", script)
-        self.assertIn('"$checker" pre-push || exit 1', script)
+        self.assertIn('/../Scripts"\n', script)   # 입구 하나(`<python> <저장소>/Scripts <명령>`)
+        self.assertIn('"$scripts" verify-record pre-push || exit 1', script)
         self.assertLess(script.index("pre-push || exit 1"), script.index("git lfs pre-push"), "검사가 LFS 업로드보다 먼저")
         bash = shutil.which("bash")
         if bash is not None:

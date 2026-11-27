@@ -598,7 +598,7 @@ function(sw_add_content_module_check)
 	set(stamp "${CMAKE_BINARY_DIR}/generated/ContentModules.stamp")
 	add_custom_command(
 		OUTPUT "${stamp}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts/verify/content_modules.py" --inputs "${inputs}" --stamp "${stamp}"
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" content-modules --inputs "${inputs}" --stamp "${stamp}"
 		DEPENDS ${list_type_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/verify/content_modules.py"
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 		VERBATIM
@@ -642,7 +642,7 @@ function(sw_add_asset_reference_field_list)
 	set(stamp "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldList.stamp")
 	add_custom_command(
 		OUTPUT "${stamp}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts/generate/asset_reference_field_list.py" --inputs "${inputs}" --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json" --stamp "${stamp}"
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" asset-reference-field-list --inputs "${inputs}" --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json" --stamp "${stamp}"
 		DEPENDS ${list_field_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/generate/asset_reference_field_list.py"
 		COMMENT "[Reflection] Collecting asset reference fields"
 		VERBATIM

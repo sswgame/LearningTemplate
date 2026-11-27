@@ -1,4 +1,4 @@
-"""핫 리로드 뒤 디버거 브레이크포인트가 새 모듈에서 잡히는지 자동으로 본다(py -3 Scripts/verify/hot_reload_debug_check.py [--preset 프리셋] [--variant code|layout]).
+"""핫 리로드 뒤 디버거 브레이크포인트가 새 모듈에서 잡히는지 자동으로 본다(py -3 -m Scripts hot-reload-debug-check [--preset 프리셋] [--variant code|layout]).
 
 lldb(Tools/LLVM — `Scripts/setup/llvm.py` 가 둔다) 아래에서 Playground 의 확인 시나리오(`game/playground/automation/debugger/hotreload<변형>.scenario.xml`)를 띄우고:
 1. `HotReloadTestComponent::computeVersion` 브레이크포인트가 처음 멈추면(리로드 전 모듈) 소스를 바꿔 SWGame 만 다시 짓는다 — 디버거가 PDB 를 쥔 채 링크가 되는지.
@@ -82,7 +82,7 @@ class HotReloadDebugCheckCommand(Command):
         bin_dir = get_bin_dir(args.preset)
         lldb = REPO / 'Tools/LLVM/bin/lldb.exe'
         if not lldb.is_file():
-            sys.exit(f'{lldb} 이 없다 — py -3 Scripts/setup/llvm.py 로 둔다')
+            sys.exit(f'{lldb} 이 없다 — py -3 -m Scripts llvm 로 둔다')
         scenario = 'game/playground/automation/debugger/hotreloadbreakpoint.scenario.xml' if args.variant == 'code' else 'game/playground/automation/debugger/hotreloadlayout.scenario.xml'
         log_path = get_build_dir(args.preset) / 'Testing' / 'Logs' / f'HotReloadDebug.{args.variant}.log'
         build = ['cmake', '--build', '--preset', args.preset, '--target', 'SWGame_Playground']

@@ -12,18 +12,15 @@
 `kImporterVersion` 입니다. 텍스처 BC7 은 장당 수 분이라 소스를 고칠 때마다 모두 다시 임포트할 수 없고, DDC 는 어긋난 원본을 임포트하기 전에만 찾으므로
 지문이 바뀌어도 임포트가 늘지 않습니다(다른 코드가 쓴 항목을 받지 않을 뿐입니다).
 
-사용법: py -3 Scripts/generate/cook_code_digest.py --root <repo> --inputs <json> --vcpkg-status <status> --out <path/CookCodeDigest.gen.h> --cache <빌드 트리 안 json>
+사용법: py -3 -m Scripts cook-code-digest --root <repo> --inputs <json> --vcpkg-status <status> --out <path/CookCodeDigest.gen.h> --cache <빌드 트리 안 json>
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
 from typing import Sequence
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — common
 
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
@@ -115,6 +112,3 @@ class CookCodeDigestCommand(Command):
         write_generated_file(Path(args.out), _make_header_text(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(CookCodeDigestCommand.main())

@@ -31,10 +31,10 @@ Dev 산출물(`Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테�
 서버 패키지에도 같은 모드를 담는다 — 서버와 클라이언트의 구성 해시가 같아야 핸드셰이크가 통한다.
 
 사용법:
-    py -3 Scripts/package/package.py --target Client --game Playground
-    py -3 Scripts/package/package.py --target Server --game Playground --rhi DirectX12 --output Saved/Packages
-    py -3 Scripts/package/package.py --platform Web --game Playground
-    py -3 Scripts/package/package.py --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
+    py -3 -m Scripts package --target Client --game Playground
+    py -3 -m Scripts package --target Server --game Playground --rhi DirectX12 --output Saved/Packages
+    py -3 -m Scripts package --platform Web --game Playground
+    py -3 -m Scripts package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
 """
 
 from __future__ import annotations
@@ -42,11 +42,9 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.command import Command, ScriptContext  # noqa: E402
 from common.paths import get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
@@ -336,6 +334,3 @@ class PackageCommand(Command):
         print(f"[package] done {staging_dir} {measure_bytes(staging_dir)}", flush=True)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(PackageCommand.main())

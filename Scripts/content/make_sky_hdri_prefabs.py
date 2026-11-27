@@ -3,7 +3,7 @@
 
 런타임은 그림(BC6H)을 CPU 로 읽지 않는다. 간접 조명(프로브 베이크 · 실시간 프로브)이 쓰는 저주파 빛은 SH9 계수이고, 스카이 라이트의 반사는 .radiancemap 을
 거칠기 단계마다 거른 것이며(SkyLightData::make), 하늘 패스는 텍스처다.
-원본을 바꾸면 다시 돌린다: py -3 Scripts/content/make_sky_hdri_prefabs.py
+원본을 바꾸면 다시 돌린다: py -3 -m Scripts make-sky-hdri-prefabs
 방향 식은 sky.hlsl 의 evaluateHdri 와 같고, 기저 순서는 Core/Math/SH9Color.cpp 의 computeBasis 와,
 옥타헤드럴 접기는 ReflectionProbeAsset::encodeOctahedral 과 같다.
 """
@@ -13,12 +13,9 @@ from __future__ import annotations
 import argparse
 import math
 import struct
-import sys
 from pathlib import Path
 
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -157,6 +154,3 @@ class MakeSkyHdriPrefabsCommand(Command):
             print(path.stem)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(MakeSkyHdriPrefabsCommand.main())

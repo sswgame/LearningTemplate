@@ -11,7 +11,7 @@ Ninja depfile 이 아니라 지문인 까닭: 교차 빌드의 쿠커는 호스�
 stat 되어, 같은 빌드에서 호스트를 다시 지은 변경이 한 빌드 늦게 보인다. 지문은 명령을 돌리기 직전에 잰다(호스트 빌드는 그 앞 명령이다).
 언리얼 쿠커의 증분 쿠킹(입력 해시)처럼 판정은 내용이 아니라 크기 · 시각이다 — ninja · git 색인과 같은 판정이라 시각을 되돌린 같은 크기 바뀜은 셋 다 놓친다(입력 수만 개의 해시를 빌드마다 세지 않는다).
 
-  python Scripts/generate/cook_if_inputs_changed.py --stamp <파일> --input <폴더|파일>... --binaries <폴더>... --output <폴더>... -- <명령> [--then <명령>]...
+  python -m Scripts cook-if-inputs-changed --stamp <파일> --input <폴더|파일>... --binaries <폴더>... --output <폴더>... -- <명령> [--then <명령>]...
 """
 
 from __future__ import annotations
@@ -20,11 +20,8 @@ import argparse
 import hashlib
 import os
 import subprocess
-import sys
 from pathlib import Path
 from typing import Sequence
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 
@@ -125,6 +122,3 @@ class CookIfInputsChangedCommand(Command):
             self.parser.error(str(error))
         return run(args.stamp, args.input, args.binaries, args.output, list_command)
 
-
-if __name__ == "__main__":
-    sys.exit(CookIfInputsChangedCommand.main())

@@ -102,14 +102,7 @@ DIR_TOOLS_CACHE = "Tools/_cache"
 DIR_TOOLS_REFLECTION_TEMPLATES = "Source/Programs/ReflectionParser/Emit/Templates"
 
 # =============================================================================
-# --- 4. Script Entry Points (스크립트 실행 진입점 경로) ------------------------
-# =============================================================================
-
-SCRIPT_SETUP_VCPKG = "Scripts/setup/vcpkg.py"
-SCRIPT_SETUP_ENVIRONMENT = "Scripts/setup/setup_environment.py"
-
-# =============================================================================
-# --- 5. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
+# --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
 # =============================================================================
 
 # Reflection Parser (parser_config.json)

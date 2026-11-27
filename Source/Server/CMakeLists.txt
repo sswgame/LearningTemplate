@@ -84,7 +84,7 @@ sw_write_if_changed("${client_only_header_list}" "${client_only_header_text}")
 set(client_only_table "${CMAKE_BINARY_DIR}/Bin/ClientOnlyTypes.json")
 add_custom_command(
 	OUTPUT "${client_only_table}"
-	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts/generate/client_only_types.py" --headers "${client_only_header_list}" --output "${client_only_table}"
+	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" client-only-types --headers "${client_only_header_list}" --output "${client_only_table}"
 	COMMAND "${CMAKE_COMMAND}" -E touch "${client_only_table}"
 	DEPENDS ${list_client_only_header} "${client_only_header_list}" "${CMAKE_SOURCE_DIR}/Scripts/generate/client_only_types.py"
 	COMMENT "[Server] Collecting client-only type names"

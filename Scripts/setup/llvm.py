@@ -5,8 +5,8 @@ Scripts/setup/llvm.py
 LLVM 탐색 + (없으면) GitHub tar 로 Tools/LLVM 최소 키트 확보.
 Ninja/vcpkg 와 같이 find/setup 을 한 파일에 둡니다.
 
-  python3 Scripts/setup/llvm.py
-  python3 Scripts/setup/llvm.py --install
+  python3 -m Scripts llvm
+  python3 -m Scripts llvm --install
 
 Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 런타임(임베드 패키지)도 둔다 — 핫 리로드 뒤 브레이크포인트를
 자동으로 확인하는 데 쓴다. 이미 있는 키트에 없는 파일만 더하므로 키트를 다시 풀지 않는다(다시 풀면 PCH 를 모두 버린다).
@@ -20,8 +20,6 @@ import shutil
 import sys
 import tarfile
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
@@ -554,6 +552,3 @@ class LlvmCommand(Command):
         sys.stderr.write("[Llvm Error] LLVM kit not available\n")
         return ExitCode.FAILURE
 
-
-if __name__ == "__main__":
-    sys.exit(LlvmCommand.main())

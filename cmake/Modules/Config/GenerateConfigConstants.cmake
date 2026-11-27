@@ -16,7 +16,7 @@ include_guard(GLOBAL)
 #    팩 레이아웃은 생성하지 않는다 — 원본은 손으로 쓴 C++ 헤더(Source/Engine/Content/Pack/PackHeader.h)다(StructureSimplification PK1).
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
-sw_execute_python_script("Scripts/generate/run_generators.py"
+sw_run_scripts_command(run-generators
 	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config" --game "${SW_ACTIVE_GAME}"
 	REQUIRED
 )
@@ -25,7 +25,7 @@ set(SW_CONFIGURE_FILES_GENERATED ON)
 # 목록이 없으면 생성기가 끝까지 돌지 않은 것이다 — 폴백 없이 멈춘다.
 set(generator_deps "${CMAKE_BINARY_DIR}/generated/sw/config/RunGenerators.deps")
 if(NOT EXISTS "${generator_deps}")
-	message(FATAL_ERROR "[RunGenerators] ${generator_deps} is missing - Scripts/generate/run_generators.py must write its input list")
+	message(FATAL_ERROR "[RunGenerators] ${generator_deps} is missing - run-generators must write its input list")
 endif()
 file(STRINGS "${generator_deps}" list_configure_input)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_input})

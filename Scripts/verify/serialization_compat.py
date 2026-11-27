@@ -38,7 +38,6 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Scripts
 from common.config_file import require_config
 from common.command import Command, ScriptContext  # noqa: E402
 
@@ -327,6 +326,3 @@ class SerializationCompatCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         return run(args.root or context.root, args.mode, args.fix, args.layouts)
 
-
-if __name__ == "__main__":
-    sys.exit(SerializationCompatCommand.main())

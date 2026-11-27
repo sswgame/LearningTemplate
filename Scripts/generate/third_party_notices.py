@@ -8,7 +8,7 @@
 
 내용이 같으면 파일을 다시 쓰지 않습니다(빌드가 다시 돌지 않게).
 
-사용법: py -3 Scripts/generate/third_party_notices.py --manifest vcpkg.json --installed build/vcpkg_installed
+사용법: py -3 -m Scripts third-party-notices --manifest vcpkg.json --installed build/vcpkg_installed
         --triplet x64-windows --out build/Ninja-Debug/Bin/THIRD_PARTY_NOTICES.txt [--vendored-root ThirdParty] [--features complex-text]
 """
 from __future__ import annotations
@@ -16,11 +16,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from typing import Sequence
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — common
 
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.generator_output import GeneratorError, write_generated_file  # noqa: E402
@@ -216,6 +213,3 @@ class ThirdPartyNoticesCommand(Command):
         write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(ThirdPartyNoticesCommand.main())
