@@ -311,7 +311,7 @@ namespace sw
                 if ( _pCache->findPipelineComputePSO( hashed_string( pass._name.c_str() ), existingCompute ) )
                     continue;
                 // 일반 풀스크린 패스의 컴퓨트 구현은 네이티브 bindless 에서만 만든다(에뮬 백엔드는 픽셀 구현이 돌고 그 PSO 는 위의 패스 단계가 만든다). 키는 패스 이름이다.
-                const bool bComputeImplementation = passRunsComputeImplementation( pass, _pDevice->supportsNativeBindlessSampling() );
+                const bool bComputeImplementation = pass.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() );
                 if ( bComputeImplementation == false && RenderPassKindInfo::find( pass._type ).isPipelineComputePass() == false )
                     continue;
                 RenderPassShaderStages stages = RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, _pipeline.getDesc()._listAttachment, engineDefaultAssets );

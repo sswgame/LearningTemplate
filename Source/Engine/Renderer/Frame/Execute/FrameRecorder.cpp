@@ -847,9 +847,9 @@ namespace sw
             // 순서는 쓰기 사슬을 따른다. 이 패스보다 먼저 선언한 읽는 패스는 앞 버전을 읽고 이 패스 앞에 온다.
             // 컴퓨트로 쓰는 패스는 그 첨부를 UAV 로 선언한다. 패스 몸통이 전이하지 않고 레벨 콜백이 RW 텍스처 상태로 옮긴다(Compute 패스는 입력을 RW 텍스처로 읽기만 한다, UAV 읽기).
             // 앞 컴퓨트의 쓰기 뒤에 오는 UAV 접근은 레벨 콜백이 텍스처 UAV 배리어를 낸다(`RenderGraphBarrier::_bUAVBarrier`).
-            // 첨부를 RW 로 만드는 쪽(`isUnorderedAccessAttachment`)과 같은 판정이다 — 둘이 갈리면 UAV 용도 없는 첨부를 RW 로 묶는다.
-            const bool                        bComputeOutput = passWritesOutputsAsUAV( pass, bNativeBindless );
-            const bool                        bRWInput       = passReadsInputsAsUAV( pass ); // 이름 바인딩은 셰이더 읽기 번호로 읽는다(`executeNamedComputePass`)
+            // 첨부를 RW 로 만드는 쪽(`RenderGraphPassDesc::isUnorderedAccessAttachment`)과 같은 판정이다 — 둘이 갈리면 UAV 용도 없는 첨부를 RW 로 묶는다.
+            const bool                        bComputeOutput = pass.usesUAVOutputs( bNativeBindless );
+            const bool                        bRWInput       = pass.usesUAVInputs(); // 이름 바인딩은 셰이더 읽기 번호로 읽는다(`executeNamedComputePass`)
             vector<RenderGraphResourceAccess> listAccess;
             for ( const string& in : pass._listInput )
             {
@@ -899,11 +899,11 @@ namespace sw
             inoutListAccess.push_back( ViewGraphResource::autoExposureHistory() );
             inoutListAccess.push_back( ViewGraphResource::autoExposureTarget() );
         }
-        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `passUsesEngineResource` 가 본다.
+        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `RenderGraphPassDesc::usesEngineResource` 가 본다.
         for ( uint32 index = 0; index < static_cast<uint32>( RenderPassEngineResource::Count ); ++index )
         {
             const RenderPassEngineResource resource = static_cast<RenderPassEngineResource>( index );
-            if ( passUsesEngineResource( pass, resource ) == false )
+            if ( pass.usesEngineResource( resource ) == false )
                 continue;
             // 2 단계 가림의 뒤 단계는 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
             if ( resource == RenderPassEngineResource::SceneDepthAttachment )
@@ -939,7 +939,7 @@ namespace sw
             // 칸마다 32 비트로 옮겨 해시한다(구조체째 해시하면 정렬 채움 바이트가 섞인다).
             // 공간이 다르면 크기가 다를 수 있다(시간 업스케일) — 나눗수 칸에 공간을 함께 싣는다.
             const uint32 sizeWord = attachment._resolutionDivisor | ( static_cast<uint32>( attachment._resolutionSpace ) << 16u );
-            uint32       arrDescWord[7]{ static_cast<uint32>( attachment._format ), sizeWord, isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? 1u : 0u, 0u, 0u, 0u, 0u };
+            uint32       arrDescWord[7]{ static_cast<uint32>( attachment._format ), sizeWord, RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? 1u : 0u, 0u, 0u, 0u, 0u };
             Memory::copy( &arrDescWord[3], &attachment._clearColor._x, sizeof( float32 ) );
             Memory::copy( &arrDescWord[4], &attachment._clearColor._y, sizeof( float32 ) );
             Memory::copy( &arrDescWord[5], &attachment._clearColor._z, sizeof( float32 ) );

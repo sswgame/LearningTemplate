@@ -114,7 +114,7 @@ namespace sw
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
     {
         return findSinglePass( _desc._listPass, []( const RenderGraphPassDesc& pass )
-        { return passAppliesTonemap( pass ); }, "tonemapping pass" );
+        { return pass.usesTonemap(); }, "tonemapping pass" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTemporalJitterPass() const
@@ -665,11 +665,11 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( passAppliesTonemap( pass ) )
+                    if ( pass.usesTonemap() )
                     {
                         for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                         {
-                            if ( passAppliesTonemap( desc._listPass[earlierIndex] ) == false )
+                            if ( desc._listPass[earlierIndex].usesTonemap() == false )
                                 continue;
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
                                              desc._listPass[earlierIndex]._name );

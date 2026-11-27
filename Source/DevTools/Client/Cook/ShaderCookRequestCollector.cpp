@@ -300,7 +300,7 @@ namespace sw
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(FramePSOManager::createPassPSOs)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
                         for ( uint32 tileClass = 0; pass._type == RenderPassKind::Lighting && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
-                            const RenderPassShaderSelection tileShader = selectDeferredTileLightingShader( pass, tileClass, engineDefaultAssets );
+                            const RenderPassShaderSelection tileShader = pass.selectDeferredTileShader( tileClass, engineDefaultAssets );
                             appendRequestUnique( outListRequest, tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, pipelineOrigin,
                                                  RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
                             appendRequestUnique( outListRequest, tileShader._shaderPath, ShaderStageInfo::resolveEntryPoint( pass._pixelEntryPoint, ShaderStage::Pixel ), ShaderStage::Pixel, tileShader._listDefine,

@@ -909,20 +909,20 @@ SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
     RenderGraphPassDesc shadow;
     shadow._type              = RenderPassKind::Shadow;
     shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
-    SW_EXPECT_TRUE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) );
+    SW_EXPECT_TRUE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) );
     shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::ShadowMap );
-    SW_EXPECT_FALSE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
+    SW_EXPECT_FALSE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
 
     RenderGraphPassDesc postMaterial;
     postMaterial._type              = RenderPassKind::PostProcessMaterial;
     postMaterial._blendableLocation = PostProcessBlendableLocation::BeforeTonemap;
-    SW_EXPECT_TRUE( passUsesEngineResource( postMaterial, Resource::PostProcessChainBeforeTonemap ) );
-    SW_EXPECT_FALSE( passUsesEngineResource( postMaterial, Resource::PostProcessChainAfterTonemap ) );
+    SW_EXPECT_TRUE( postMaterial.usesEngineResource( Resource::PostProcessChainBeforeTonemap ) );
+    SW_EXPECT_FALSE( postMaterial.usesEngineResource( Resource::PostProcessChainAfterTonemap ) );
 }
 
 /**
  * @brief [RenderPipelineAssetTest] 패스의 컴퓨트 여부 · 범위는 표의 칸 하나가 답한다 — 그래프 접근과 첨부 RW 생성이 같은 판정을 본다
- * @details 변이: 첨부 RW 판정(`isUnorderedAccessAttachment`)이 Compute 종류만 보면 컴퓨트 구현으로 도는 블룸 다운샘플 출력을 RW 로 만들지 않아 첫 묶음의 단언이 진다.
+ * @details 변이: 첨부 RW 판정(`RenderGraphPassDesc::isUnorderedAccessAttachment`)이 Compute 종류만 보면 컴퓨트 구현으로 도는 블룸 다운샘플 출력을 RW 로 만들지 않아 첫 묶음의 단언이 진다.
  *          이름 바인딩 컴퓨트의 입력까지 RW 로 보면 마지막 묶음이 진다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
@@ -942,16 +942,16 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
     pass._implementation             = RenderPassExecutionMode::Compute;
     pass._listInput                  = { "Source" };
     pass._listOutput                 = { "Bright" };
-    SW_EXPECT_TRUE( isUnorderedAccessAttachment( listPass, "Bright", true ) );
-    SW_EXPECT_FALSE( isUnorderedAccessAttachment( listPass, "Bright", false ) ); // 에뮬 백엔드는 픽셀 구현이 돈다
-    SW_EXPECT_FALSE( isUnorderedAccessAttachment( listPass, "Source", true ) );
+    SW_EXPECT_TRUE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Bright", true ) );
+    SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Bright", false ) ); // 에뮬 백엔드는 픽셀 구현이 돈다
+    SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Source", true ) );
 
     pass._type           = RenderPassKind::Compute;
     pass._implementation = RenderPassExecutionMode::Pixel;
-    SW_EXPECT_TRUE( isUnorderedAccessAttachment( listPass, "Source", false ) ); // RW 칸 바인딩은 입력도 RW 로 읽는다
+    SW_EXPECT_TRUE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Source", false ) ); // RW 칸 바인딩은 입력도 RW 로 읽는다
     pass._inputBinding = RenderPassInputBinding::Name;
-    SW_EXPECT_FALSE( isUnorderedAccessAttachment( listPass, "Source", false ) ); // 이름 바인딩은 셰이더 읽기 번호로 읽는다
-    SW_EXPECT_TRUE( isUnorderedAccessAttachment( listPass, "Bright", false ) );
+    SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Source", false ) ); // 이름 바인딩은 셰이더 읽기 번호로 읽는다
+    SW_EXPECT_TRUE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Bright", false ) );
 }
 
 /**
@@ -1742,7 +1742,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeImplementationIsATableChoice )
     downsample._implementation              = RenderPassExecutionMode::Compute;
     const EngineDefaultAssets&      assets  = engine::getSubsystem<EngineDefaultAssets>();
     const RenderPassShaderSelection pixel   = RenderPassKindInfo::selectShader( RenderPassKind::BloomDownsample, &downsample, &downsample, assets );
-    const RenderPassShaderSelection compute = selectRenderPassComputeShader( downsample, assets );
+    const RenderPassShaderSelection compute = downsample.selectComputeShader( assets );
     SW_EXPECT_EQUAL( pixel._shaderPath, compute._shaderPath );
     SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( kPassComputeImplementationDefine ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( kPassBloomDownsampleDefine ) ) );
@@ -1768,8 +1768,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     SW_REQUIRE_NOT_NULL( pLighting );
     const EngineDefaultAssets&      assets   = engine::getSubsystem<EngineDefaultAssets>();
     const RenderPassShaderSelection lighting = RenderPassKindInfo::selectShader( RenderPassKind::Lighting, pLighting, pLighting, assets );
-    const RenderPassShaderSelection complex  = selectDeferredTileLightingShader( *pLighting, SW_DEFERRED_TILE_CLASS_COMPLEX, assets );
-    const RenderPassShaderSelection simple   = selectDeferredTileLightingShader( *pLighting, SW_DEFERRED_TILE_CLASS_SIMPLE, assets );
+    const RenderPassShaderSelection complex  = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_COMPLEX, assets );
+    const RenderPassShaderSelection simple   = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_SIMPLE, assets );
     SW_EXPECT_EQUAL( lighting._shaderPath, simple._shaderPath );
     SW_EXPECT_EQUAL( lighting._listDefine.size() + 1, simple._listDefine.size() );
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );

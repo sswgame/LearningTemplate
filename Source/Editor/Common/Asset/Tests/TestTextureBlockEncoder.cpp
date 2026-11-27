@@ -14,8 +14,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Graphics/RHI/RHITextureMipLayout.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
@@ -203,7 +203,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
 }
 
 /**
- * @brief [TextureBlockEncoderTest] 4 로 나누어떨어지지 않는 밉도 `computeRHITextureMipLayout` 의 블록 수만큼 쓴다. 인코더가 모르는 형식은 오류다
+ * @brief [TextureBlockEncoderTest] 4 로 나누어떨어지지 않는 밉도 `RHITextureMipSpan::computeLayout` 의 블록 수만큼 쓴다. 인코더가 모르는 형식은 오류다
  */
 SW_TEST_CASE( TextureBlockEncoderTest, MipSizesMatchTheRHILayout )
 {
@@ -212,7 +212,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, MipSizesMatchTheRHILayout )
     vector<uint8>       listBlock;
     SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, listSource.data(), 6, 5, listBlock ) );
     RHITextureMipSpan span{};
-    SW_REQUIRE_TRUE( computeRHITextureMipLayout( RHIFormat::ETC2_RGBA8_UNORM, 6, 5, 0, span ) );
+    SW_REQUIRE_TRUE( RHITextureMipSpan::computeLayout( RHIFormat::ETC2_RGBA8_UNORM, 6, 5, 0, span ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( span._sizeBytes ), listBlock.size() );
     SW_EXPECT_FALSE( TextureBlockEncoder::encodeMip( RHIFormat::BC7_UNORM, listSource.data(), 6, 5, listBlock ) );
 }

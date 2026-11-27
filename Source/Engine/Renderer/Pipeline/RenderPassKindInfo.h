@@ -116,7 +116,7 @@ namespace sw
 
     /**
      * @brief 후처리 체인(post_chain.hlsl)이 톤맵까지 하게 하는 퍼뮤테이션 이름입니다(값을 붙인 `SW_POST_TONEMAP=1` 도 켠 것이다). 파이프라인 XML 의 Present 패스가 적습니다.
-     * @details 자동 노출은 톤맵하는 패스 앞에서 측정한다(`passAppliesTonemap`). 이 철자와 post_chain.hlsl 의 `#if defined( SW_POST_TONEMAP )` 이 어긋나면 노출을 재지 않는다.
+     * @details 자동 노출은 톤맵하는 패스 앞에서 측정한다(`RenderGraphPassDesc::usesTonemap`). 이 철자와 post_chain.hlsl 의 `#if defined( SW_POST_TONEMAP )` 이 어긋나면 노출을 재지 않는다.
      */
     inline constexpr const utf8* kPostTonemapDefine = "SW_POST_TONEMAP";
 
@@ -444,7 +444,7 @@ namespace sw
         constexpr bool isComputePass() const { return _execution == RenderPassExecution::EngineCompute || _execution == RenderPassExecution::PipelineCompute; }
         /** @brief XML 이 컴퓨트 셰이더를 고르는 종류(`RenderPassKind::Compute`)인지 반환합니다. 첨부를 RW 텍스처로 묶고 PSO 를 패스 이름으로 찾는다. */
         constexpr bool isPipelineComputePass() const { return _execution == RenderPassExecution::PipelineCompute; }
-        /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `passRunsComputeImplementation` 이다. */
+        /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `RenderGraphPassDesc::usesComputeImplementation` 이다. */
         constexpr bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
 
         /** @brief 뷰 그래프(`_listPass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
@@ -666,66 +666,6 @@ namespace sw
     }
 
     /**
-     * @brief 패스 @p pass 가 이 장치에서 컴퓨트 구현(`_implementation="Compute"`)으로 도는지 반환합니다. 네이티브 bindless(DX12 · Vulkan)에서만 돌고 에뮬 백엔드는 픽셀 구현이다.
-     * @details PSO 생성(`FramePSOManager`) · 실행(`executeGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다 — 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
-     */
-    inline bool passRunsComputeImplementation( const RenderGraphPassDesc& pass, bool bNativeBindless )
-    {
-        return bNativeBindless && pass._implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( pass._type ).hasComputeImplementation();
-    }
-
-    /** @brief 패스 @p pass 가 컬러 출력을 컴퓨트로 쓰는지(그래프 접근 UAV · 첨부를 RW 로 만든다) 반환합니다 — 컴퓨트 종류이거나 컴퓨트 구현으로 도는 패스다. */
-    inline bool passWritesOutputsAsUAV( const RenderGraphPassDesc& pass, bool bNativeBindless )
-    {
-        return RenderPassKindInfo::find( pass._type ).isComputePass() || passRunsComputeImplementation( pass, bNativeBindless );
-    }
-
-    /**
-     * @brief 패스 @p pass 가 엔진 자원 @p resource 를 이번에 쓰는지 반환합니다 — 종류 표가 고르고, 종류가 같아도 서술이 고르는 자원만 서술을 본다.
-     * @details 그림자 캐시 층은 점광 · 스폿 아틀라스 패스(LocalShadowMap 깊이 역할)만, 후처리 자리 사본은 그 자리(`_blendableLocation`)의 패스만 쓴다.
-     */
-    inline bool passUsesEngineResource( const RenderGraphPassDesc& pass, RenderPassEngineResource resource )
-    {
-        if ( RenderPassKindInfo::find( pass._type ).usesEngineResource( resource ) == false )
-            return false;
-        if ( resource == RenderPassEngineResource::ShadowCacheLayer )
-            return pass._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
-        if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
-            return pass._blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
-        if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )
-            return pass._blendableLocation == PostProcessBlendableLocation::AfterTonemap;
-        return true;
-    }
-
-    /** @brief 패스 @p pass 가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다 — RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
-    inline bool passReadsInputsAsUAV( const RenderGraphPassDesc& pass )
-    {
-        return RenderPassKindInfo::find( pass._type ).isPipelineComputePass() && pass._inputBinding == RenderPassInputBinding::Role;
-    }
-
-    /**
-     * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다 — 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
-     * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`passWritesOutputsAsUAV` · `passReadsInputsAsUAV`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
-     */
-    inline bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless )
-    {
-        for ( const RenderGraphPassDesc& pass : listPass )
-        {
-            for ( const string& name : pass._listOutput )
-            {
-                if ( name == attachmentName && passWritesOutputsAsUAV( pass, bNativeBindless ) )
-                    return true;
-            }
-            for ( const string& name : pass._listInput )
-            {
-                if ( name == attachmentName && passReadsInputsAsUAV( pass ) )
-                    return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * @struct RenderPassShaderSelection
      * @brief 패스 PSO 가 컴파일할 셰이더 경로와 define 목록입니다.
      */
@@ -734,12 +674,6 @@ namespace sw
         string         _shaderPath;
         vector<string> _listDefine;
     };
-
-    /**
-     * @brief 패스 @p passDesc 의 컴퓨트 구현(`_implementation="Compute"`)이 컴파일할 셰이더 경로와 define 입니다 — 픽셀 구현과 같은 파일 · define 에 `kPassComputeImplementationDefine` 을 더한다.
-     * @details 런타임 PSO(`FramePSOManager`)와 쿠커가 함께 부른다. 진입점은 컴퓨트 스테이지 기본값(`CSMain`)이다.
-     */
-    SW_API RenderPassShaderSelection selectRenderPassComputeShader( const RenderGraphPassDesc& passDesc, const EngineDefaultAssets& engineDefaultAssets );
 
     /** @struct RenderPassShaderStage @brief 패스 PSO 하나가 컴파일하는 셰이더 스테이지 하나입니다. */
     struct RenderPassShaderStage
@@ -755,7 +689,7 @@ namespace sw
     {
         /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
         vector<RenderPassShaderStage> _listStage;
-        /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`passRunsComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
+        /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
         optional<RenderPassShaderStage> _computeImplementation;
 
         /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
@@ -769,13 +703,4 @@ namespace sw
             return false;
         }
     };
-
-    /**
-     * @brief 조명 패스 @p lightingDesc 의 타일 종류 @p tileClass 변형이 컴파일할 셰이더 경로와 define 입니다 — 조명 패스의 것에 `SW_DEFERRED_TILE_CLASS=<종류>` 를 더한다.
-     * @details 런타임 PSO(`FramePSOManager` 의 타일 PSO)와 쿠커가 함께 부른다. 정점 진입점은 `kDeferredTileVertexEntryPoint` 다.
-     */
-    SW_API RenderPassShaderSelection selectDeferredTileLightingShader( const RenderGraphPassDesc& lightingDesc, uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets );
-
-    /** @brief 패스가 HDR 색을 톤맵하는지 반환합니다 — Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
-    SW_API bool passAppliesTonemap( const RenderGraphPassDesc& passDesc );
 } // namespace sw

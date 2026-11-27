@@ -112,7 +112,7 @@ namespace sw
         }
 
         /**
-         * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`passUsesEngineResource`). 표는 열거 차례다.
+         * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`RenderGraphPassDesc::usesEngineResource`). 표는 열거 차례다.
          * @details 장면 깊이 첨부(`SceneDepthAttachment`)는 첨부라 여기 없다 — 부르는 쪽이 첨부 접근으로 더한다.
          */
         static RenderGraphResourceAccess getEngineResource( RenderPassEngineResource resource )

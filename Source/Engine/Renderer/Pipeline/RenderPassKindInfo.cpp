@@ -78,9 +78,9 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderSelection selectRenderPassComputeShader( const RenderGraphPassDesc& passDesc, const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderSelection RenderGraphPassDesc::selectComputeShader( const EngineDefaultAssets& engineDefaultAssets ) const
     {
-        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( passDesc._type, &passDesc, &passDesc, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
         const string              computeDefine{ kPassComputeImplementationDefine };
         VectorUtil::addUnique( selection._listDefine, computeDefine );
         return selection;
@@ -121,18 +121,18 @@ namespace sw
             add( ShaderStage::Domain, pPassDesc->_domainEntryPoint );
         if ( pPassDesc->_implementation == RenderPassExecutionMode::Compute && info.hasComputeImplementation() )
         {
-            RenderPassShaderSelection computeShader = selectRenderPassComputeShader( *pPassDesc, engineDefaultAssets );
+            RenderPassShaderSelection computeShader = pPassDesc->selectComputeShader( engineDefaultAssets );
             stages._computeImplementation           = RenderPassShaderStage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
                                                                    string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
         }
         return stages;
     }
 
-    RenderPassShaderSelection selectDeferredTileLightingShader( const RenderGraphPassDesc& lightingDesc, uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderSelection RenderGraphPassDesc::selectDeferredTileShader( uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets ) const
     {
         constexpr uint32 kDecimalDigitCount = 10;
         static_assert( kDeferredTileClassCount <= kDecimalDigitCount, "타일 종류 define 은 한 자리 숫자로 적는다" );
-        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( lightingDesc._type, &lightingDesc, &lightingDesc, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
         string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
         classDefine.push_back( static_cast<char>( '0' + tileClass ) );
         selection._listDefine.push_back( std::move( classDefine ) );
@@ -153,19 +153,65 @@ namespace sw
         }
     }
 
-    bool passAppliesTonemap( const RenderGraphPassDesc& passDesc )
+    bool RenderGraphPassDesc::usesTonemap() const
     {
-        if ( passDesc._type == RenderPassKind::Tonemap )
+        if ( _type == RenderPassKind::Tonemap )
             return true;
-        if ( passDesc._type != RenderPassKind::Present )
+        if ( _type != RenderPassKind::Present )
             return false;
         const string_view define{ kPostTonemapDefine };
-        for ( const string& permutation : passDesc._listPermutation )
+        for ( const string& permutation : _listPermutation )
         {
             // "이름" 또는 "이름=값" — 이름 부분만 비교한다(post_chain.hlsl 은 `defined()` 로 본다).
             const string_view name = string_view{ permutation }.substr( 0, permutation.find( '=' ) );
             if ( name == define )
                 return true;
+        }
+        return false;
+    }
+
+    bool RenderGraphPassDesc::usesComputeImplementation( bool bNativeBindless ) const
+    {
+        return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( _type ).hasComputeImplementation();
+    }
+
+    bool RenderGraphPassDesc::usesUAVOutputs( bool bNativeBindless ) const
+    {
+        return RenderPassKindInfo::find( _type ).isComputePass() || usesComputeImplementation( bNativeBindless );
+    }
+
+    bool RenderGraphPassDesc::usesEngineResource( RenderPassEngineResource resource ) const
+    {
+        if ( RenderPassKindInfo::find( _type ).usesEngineResource( resource ) == false )
+            return false;
+        if ( resource == RenderPassEngineResource::ShadowCacheLayer )
+            return _resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+        if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
+            return _blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
+        if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )
+            return _blendableLocation == PostProcessBlendableLocation::AfterTonemap;
+        return true;
+    }
+
+    bool RenderGraphPassDesc::usesUAVInputs() const
+    {
+        return RenderPassKindInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
+    }
+
+    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless )
+    {
+        for ( const RenderGraphPassDesc& pass : listPass )
+        {
+            for ( const string& name : pass._listOutput )
+            {
+                if ( name == attachmentName && pass.usesUAVOutputs( bNativeBindless ) )
+                    return true;
+            }
+            for ( const string& name : pass._listInput )
+            {
+                if ( name == attachmentName && pass.usesUAVInputs() )
+                    return true;
+            }
         }
         return false;
     }

@@ -14,7 +14,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
@@ -104,7 +104,7 @@ namespace sw
             if ( bLargeEnough == false || bBlockAligned == false )
                 break;
             RHITextureMipSpan span{};
-            if ( computeRHITextureMipLayout( format, width, height, drop._mipCount, span ) == false )
+            if ( RHITextureMipSpan::computeLayout( format, width, height, drop._mipCount, span ) == false )
                 break;
             drop._skippedBytes += span._sizeBytes;
             ++drop._mipCount;
@@ -168,7 +168,7 @@ namespace sw
         for ( uint32 mip = 0; mip < count; ++mip )
         {
             RHITextureMipSpan span{};
-            if ( computeRHITextureMipLayout( format, image._width, image._height, mip, span ) == false )
+            if ( RHITextureMipSpan::computeLayout( format, image._width, image._height, mip, span ) == false )
                 break; // `readImage` 가 형식을 걸렀다 — 여기서 멈추면 밉 수가 줄어 올리기가 범위를 거절한다
             TextureMipLayout::MipRange range;
             range._offset = offset;

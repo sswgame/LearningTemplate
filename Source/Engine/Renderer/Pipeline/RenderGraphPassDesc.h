@@ -19,6 +19,9 @@
 namespace sw
 {
     struct ShaderSourceAsset;
+    struct EngineDefaultAssets;
+    struct RenderPassShaderSelection;
+    enum class RenderPassEngineResource : uint8;
 
     /**
      * @enum RenderPassKind
@@ -762,6 +765,39 @@ namespace sw
          * @param capacity   @p pOutFormat 의 크기입니다. 그보다 많은 컬러 출력은 버립니다.
          */
         [[nodiscard]] uint32 collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const;
+
+        // 아래 판정은 종류 표(`RenderPassKindInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassKindInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
+        /**
+         * @brief 이 패스가 이 장치에서 컴퓨트 구현(`_implementation="Compute"`)으로 도는지 반환합니다. 네이티브 bindless(DX12 · Vulkan)에서만 돌고 에뮬 백엔드는 픽셀 구현이다.
+         * @details PSO 생성(`FramePSOManager`) · 실행(`executeGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
+         */
+        [[nodiscard]] bool usesComputeImplementation( bool bNativeBindless ) const;
+        /** @brief 이 패스가 컬러 출력을 컴퓨트로 쓰는지(그래프 접근 UAV · 첨부를 RW 로 만든다) 반환합니다. 컴퓨트 종류이거나 컴퓨트 구현으로 도는 패스다. */
+        [[nodiscard]] bool usesUAVOutputs( bool bNativeBindless ) const;
+        /**
+         * @brief 이 패스가 엔진 자원 @p resource 를 이번에 쓰는지 반환합니다. 종류 표가 고르고, 종류가 같아도 서술이 고르는 자원만 서술을 본다.
+         * @details 그림자 캐시 층은 점광 · 스폿 아틀라스 패스(LocalShadowMap 깊이 역할)만, 후처리 자리 사본은 그 자리(`_blendableLocation`)의 패스만 쓴다.
+         */
+        [[nodiscard]] bool usesEngineResource( RenderPassEngineResource resource ) const;
+        /** @brief 이 패스가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다. RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
+        [[nodiscard]] bool usesUAVInputs() const;
+        /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
+        [[nodiscard]] bool usesTonemap() const;
+        /**
+         * @brief 이 패스의 컴퓨트 구현(`_implementation="Compute"`)이 컴파일할 셰이더 경로와 define 입니다. 픽셀 구현과 같은 파일 · define 에 `kPassComputeImplementationDefine` 을 더한다.
+         * @details 런타임 PSO(`FramePSOManager`)와 쿠커가 함께 부른다. 진입점은 컴퓨트 스테이지 기본값(`CSMain`)이다.
+         */
+        [[nodiscard]] RenderPassShaderSelection selectComputeShader( const EngineDefaultAssets& engineDefaultAssets ) const;
+        /**
+         * @brief 이 조명 패스의 타일 종류 @p tileClass 변형이 컴파일할 셰이더 경로와 define 입니다. 조명 패스의 것에 `SW_DEFERRED_TILE_CLASS=<종류>` 를 더한다.
+         * @details 런타임 PSO(`FramePSOManager` 의 타일 PSO)와 쿠커가 함께 부른다. 정점 진입점은 `kDeferredTileVertexEntryPoint` 다.
+         */
+        [[nodiscard]] RenderPassShaderSelection selectDeferredTileShader( uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets ) const;
+        /**
+         * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
+         * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
+         */
+        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless );
 
         /** @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸의 상한입니다(4 바이트 칸). PassCB 는 패스 상수 슬롯(`PassConstantRing::kSlotBytes`) 하나에 든다 — 엔진 칸 뒤에 남은 자리보다 작게 둔다. */
         static constexpr uint32 kMaxNamedPassCBParams = 16;

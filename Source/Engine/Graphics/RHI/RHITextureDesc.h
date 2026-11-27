@@ -105,7 +105,7 @@ namespace sw
 
     /**
      * @struct RHITextureMipSpan
-     * @brief 밉 하나의 위치와 크기입니다(업로드 `RHICheckedTextureUpload` · 되읽기 배치 `computeRHITextureMipLayout`).
+     * @brief 밉 하나의 위치와 크기입니다(업로드 `RHICheckedTextureUpload` · 되읽기 배치 `computeLayout`).
      */
     struct RHITextureMipSpan
     {
@@ -116,6 +116,14 @@ namespace sw
         uint32       _width{ 0 };
         uint32       _height{ 0 };
         uint32       _mip{ 0 };
+
+        /**
+         * @brief 텍스처 밉 하나의 크기와 행 바이트를 계산합니다. 업로드(빈틈없는 행)와 읽기(readback)가 같은 배치를 씁니다.
+         * @details BC 는 행 하나가 블록 한 줄(ceil(w/4) 블록)이고, 밉 크기가 4 미만이어도 블록 하나를 차지한다.
+         *          포맷 블록 표(`RHIFormatInfo.h`)를 읽으므로 몸통은 RHI.cpp 에 둔다. 이 헤더는 서술체 묶음이라 그 표를 끌어오지 않는다.
+         * @return 포맷이 대상이 아니거나 크기가 0 이면 false 입니다.
+         */
+        [[nodiscard]] SW_API static bool computeLayout( RHIFormat format, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan );
     };
 
     /**

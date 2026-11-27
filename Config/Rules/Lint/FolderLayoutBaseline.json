@@ -55,7 +55,6 @@
     "Source/Engine/Graphics/RHI/DX/DXGITearing.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/DX/RHIDxResultCheck.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/RHIMinimal.h": {"main-type": 1},
-    "Source/Engine/Graphics/RHI/RHITextureMipLayout.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h": {"main-type": 1},
     "Source/Engine/Graphics/Shader/Binding/ShaderBindingSlots.h": {"main-type": 1},
