@@ -9,6 +9,7 @@
     #include "Core/String/StringUtil.h"
     #include "Core/Time/MonotonicClock.h"
 
+    #include "Editor/Common/Backend/ImGuiCursorShape.h"
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
 
@@ -22,6 +23,24 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief ImGui 커서의 X 글꼴 커서 번호입니다(`X11Window::setCursorShape` 의 엔진 모양 표와 같은 꼴). `ImGuiMouseCursor_None` 은 부르는 쪽이 화살표로 접는다. */
+        constexpr auto kArrFontCursorID = makeKeyedEnumTable<ImGuiMouseCursor_, uint32>( {
+            {     ImGuiMouseCursor_Arrow,            XC_left_ptr},
+            { ImGuiMouseCursor_TextInput,               XC_xterm},
+            { ImGuiMouseCursor_ResizeAll,               XC_fleur},
+            {  ImGuiMouseCursor_ResizeNS,   XC_sb_v_double_arrow},
+            {  ImGuiMouseCursor_ResizeEW,   XC_sb_h_double_arrow},
+            {ImGuiMouseCursor_ResizeNESW,  XC_bottom_left_corner},
+            {ImGuiMouseCursor_ResizeNWSE, XC_bottom_right_corner},
+            {      ImGuiMouseCursor_Hand,               XC_hand2},
+            {      ImGuiMouseCursor_Wait,               XC_watch},
+            {  ImGuiMouseCursor_Progress,               XC_watch},
+            {ImGuiMouseCursor_NotAllowed,            XC_X_cursor},
+        } );
+    } // namespace
+
     class ImGuiX11PlatformBackend : public IImGuiPlatformBackend
     {
     public:
@@ -365,42 +384,12 @@ namespace sw::editor
             return false;
         }
 
-        /** @brief ImGui 커서의 X 글꼴 커서 번호입니다. 대응이 없는 모양(`ImGuiMouseCursor_None` - 에디터는 쓰지 않는다)은 화살표입니다. 프로토콜 번호의 짝이라 데이터가 아니다(`X11Window::setCursorShape` 와 같다). */
-        static uint32 toFontCursorID( ImGuiMouseCursor cursor )
-        {
-            switch ( cursor )
-            {
-                case ImGuiMouseCursor_TextInput:
-                    return XC_xterm;
-                case ImGuiMouseCursor_ResizeAll:
-                    return XC_fleur;
-                case ImGuiMouseCursor_ResizeNS:
-                    return XC_sb_v_double_arrow;
-                case ImGuiMouseCursor_ResizeEW:
-                    return XC_sb_h_double_arrow;
-                case ImGuiMouseCursor_ResizeNESW:
-                    return XC_bottom_left_corner;
-                case ImGuiMouseCursor_ResizeNWSE:
-                    return XC_bottom_right_corner;
-                case ImGuiMouseCursor_Hand:
-                    return XC_hand2;
-                case ImGuiMouseCursor_Wait:
-                case ImGuiMouseCursor_Progress:
-                    return XC_watch;
-                case ImGuiMouseCursor_NotAllowed:
-                    return XC_X_cursor;
-                default:
-                    break;
-            }
-            return XC_left_ptr;
-        }
-
         /** @brief ImGui 커서의 X 커서입니다(처음 쓸 때 만든다). 주 창 몫만 다루는 `GenericWindow::setCursorShape` 대신 쓰는 까닭은 떼어 낸 창에도 걸어야 해서다 - X 커서는 창마다 걸린다(GLFW 백엔드도 뷰포트마다 건다). */
         Cursor getOrCreateCursor( ImGuiMouseCursor cursor )
         {
             const int32 index = cursor >= 0 && cursor < ImGuiMouseCursor_COUNT ? cursor : ImGuiMouseCursor_Arrow;
             if ( _arrCursor[index] == 0 )
-                _arrCursor[index] = XCreateFontCursor( _pDisplay, toFontCursorID( static_cast<ImGuiMouseCursor>( index ) ) );
+                _arrCursor[index] = XCreateFontCursor( _pDisplay, kArrFontCursorID[static_cast<ImGuiMouseCursor_>( index )] );
             return static_cast<Cursor>( _arrCursor[index] );
         }
 

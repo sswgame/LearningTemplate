@@ -6,6 +6,7 @@
     #include "Core/Container/string.h"
     #include "Core/Time/MonotonicClock.h"
 
+    #include "Editor/Common/Backend/ImGuiCursorShape.h"
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
 
@@ -53,27 +54,6 @@ namespace sw::editor
                         break;
                 }
                 return -1;
-            }
-
-            /** @brief ImGui 가 권하는 커서를 OS 커서 모양으로 바꿉니다(대응이 없는 모양은 화살표). */
-            static CursorShape mapCursor( ImGuiMouseCursor cursor )
-            {
-                switch ( cursor )
-                {
-                    case ImGuiMouseCursor_TextInput:
-                        return CursorShape::TextBeam;
-                    case ImGuiMouseCursor_ResizeEW:
-                        return CursorShape::ResizeHorizontal;
-                    case ImGuiMouseCursor_ResizeNS:
-                        return CursorShape::ResizeVertical;
-                    case ImGuiMouseCursor_Hand:
-                        return CursorShape::Hand;
-                    case ImGuiMouseCursor_NotAllowed:
-                        return CursorShape::NotAllowed;
-                    default:
-                        break;
-                }
-                return CursorShape::Arrow;
             }
         };
     } // namespace
@@ -289,7 +269,7 @@ namespace sw::editor
             const bool bCannotChange = ( io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange ) != 0 || _pWindow->supportsCursorShape() == false;
             if ( bCannotChange )
                 return;
-            const CursorShape shape = ImGuiWaylandInternal::mapCursor( ImGui::GetMouseCursor() );
+            const CursorShape shape = ImGuiCursorShape::toCursorShape( ImGui::GetMouseCursor() );
             if ( _bCursorKnown && shape == _lastCursor )
                 return;
             if ( _pWindow->setCursorShape( shape ) )
