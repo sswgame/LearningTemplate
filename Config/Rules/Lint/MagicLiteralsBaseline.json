@@ -250,7 +250,7 @@
     "Source/Editor/Panels/OutputLog/Model/EditorSourceLocation.cpp": {"integer": 1},
     "Source/Editor/Panels/OutputLog/OutputLogPanel.cpp": {"minus-one": 1, "integer": 1},
     "Source/Editor/Panels/Packaging/Model/PackagingViewModel.cpp": {"integer": 1},
-    "Source/Editor/Panels/Packaging/PackagingPanel.cpp": {"float": 3, "integer": 1},
+    "Source/Editor/Panels/Packaging/PackagingPanel.cpp": {"float": 2, "integer": 1},
     "Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp": {"minus-one": 2},
     "Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.h": {"minus-one": 1},
     "Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp": {"integer": 1},

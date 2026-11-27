@@ -20,13 +20,10 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
 
 판 · 경로의 정본: 대상 API 와 build-tools 판은 `Config/Environment/search_paths.defaults.json`(`android_platform` · `android_build_tools`),
-최소 API · ABI 는 `CMakePresets.json` 의 고른 프리셋(`--preset`, 상속 사슬을 따라 — Android-Release 는 Android-Shipping 의 값)의 `ANDROID_PLATFORM` · `ANDROID_ABI`
-— 같은 값을 두 번 적지 않는다. 값이 없으면 멈춘다(폴백 없음).
+최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
+같은 값을 두 번 적지 않는다. 값이 없으면 멈춘다(폴백 없음).
 
-사용법:
-    py -3 -m Scripts android-apk --game Playground
-    py -3 -m Scripts android-apk --game Playground --build-dir build/Android-Shipping --packs-dir build/Android-Shipping/Bin/Packs
-    py -3 -m Scripts android-apk --game Playground --preset Android-Release     # 개발 구성 — build/Android-Release 의 .so · 팩(시나리오를 담는다)
+입구는 `py -3 -m Scripts package --platform Android` 하나다(`package.py`).
 """
 
 from __future__ import annotations
@@ -57,9 +54,6 @@ JAVA_LANGUAGE_LEVEL = "8"
 #: APK 뿌리의 dex 이름(첫 dex — 런타임이 이 이름부터 연다).
 DEX_FILE_NAME = "classes.dex"
 PRESET_FILE_NAME = "CMakePresets.json"
-#: 묶을 수 있는 Android 구성 프리셋 — 기본은 배포 구성이다.
-LIST_PRESET_NAME = ("Android-Shipping", "Android-Release")
-DEFAULT_PRESET_NAME = LIST_PRESET_NAME[0]
 #: 팩 확장자 — aapt2 가 압축하지 않게 한다(AAsset 이 오프셋으로 바로 읽는다).
 PACK_EXTENSION = "pack"
 #: 매니페스트 `android:screen_orientation` 이 받는 값(Android 문서의 열거, 기억) — 오타가 설치 뒤 조용히 기본값이 되지 않게 패키징에서 막는다.
@@ -77,12 +71,12 @@ PLACEHOLDER_PATTERN = re.compile(r"\$\{([A-Za-z]+)\}")
 
 
 class ApkError(CommandError):
-    """단계 하나가 실패했다. 메시지가 `[android-apk] FAILED` 줄의 이유다."""
+    """단계 하나가 실패했다. 메시지가 `[package] FAILED` 줄의 이유다."""
 
 
 @dataclass(frozen=True)
 class ApkSettings:
-    """한 게임 APK 의 값 — 설정 파일(게임 덮기 포함)과 프리셋에서 모은다."""
+    """APK 의 값. 설정 파일과 프리셋에서 모은다."""
 
     application_id: str
     label: str
@@ -138,29 +132,26 @@ def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> 
 
 
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
-    """설정 @p config 에 게임 @p game 의 덮기(`games.<게임>`)를 얹은 값입니다. 틀린 방향 · 판 순서는 ApkError."""
-    games = require_value(config, "games", dict, project_root / PACKAGE_CONFIG_PATH)
-    merged = dict(config)
-    merged.update(games.get(game, {}))
-    source = f"{PACKAGE_CONFIG_PATH} (game {game})"
-    orientation = str(require_key(merged, "screen_orientation", source))
+    """설정 @p config 의 값입니다(앱 id 는 접두사 + 게임 @p game). 틀린 방향 · 판 순서는 ApkError."""
+    source = str(PACKAGE_CONFIG_PATH)
+    orientation = str(require_key(config, "screen_orientation", source))
     if orientation not in SET_SCREEN_ORIENTATION:
         raise ApkError(f"{source}: screen_orientation '{orientation}' is not an Android screenOrientation value")
     if target_sdk < min_sdk:
         raise ApkError(f"target API {target_sdk} (search_paths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
-    application_id = str(require_key(merged, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
+    application_id = str(require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
     if re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id) is None:
         raise ApkError(f"{source}: application id '{application_id}' is not a valid Java package name")
     return ApkSettings(
         application_id=application_id,
-        label=str(require_key(merged, "label", source)),
-        lib_name=str(require_key(merged, "lib_name", source)),
-        version_code=int(require_key(merged, "version_code", source)),
-        version_name=str(require_key(merged, "version_name", source)),
+        label=str(require_key(config, "label", source)),
+        lib_name=str(require_key(config, "lib_name", source)),
+        version_code=int(require_key(config, "version_code", source)),
+        version_name=str(require_key(config, "version_name", source)),
         screen_orientation=orientation,
-        vulkan_version=str(require_key(merged, "vulkan_version", source)),
-        page_size_kb=int(require_key(merged, "page_size_kb", source)),
-        debug_keystore=project_root / str(require_key(merged, "debug_keystore", source)),
+        vulkan_version=str(require_key(config, "vulkan_version", source)),
+        page_size_kb=int(require_key(config, "page_size_kb", source)),
+        debug_keystore=project_root / str(require_key(config, "debug_keystore", source)),
         min_sdk=min_sdk,
         target_sdk=target_sdk,
         abi=abi,
@@ -304,21 +295,21 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
-    print(f"[android-apk] java + dex (min API {settings.min_sdk})")
+    print(f"[package] apkjava + dex (min API {settings.min_sdk})")
     dex = compile_dex(tools, project_root, work_dir, settings.min_sdk)
 
     unaligned = work_dir / "unaligned.apk"
     aligned = work_dir / "aligned.apk"
     signed = build_dir / "Apk" / f"{game}-debug.apk"
-    print(f"[android-apk] link {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
+    print(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
     tools.run("link", [tools.aapt2, "link", "-o", unaligned, "-I", tools.android_jar, "--manifest", manifest, "--min-sdk-version", str(settings.min_sdk),
                        "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", work_dir / "assets", "-0", PACK_EXTENSION])
     add_dex(unaligned, dex)
     add_native_library(unaligned, library, settings.abi)
-    print(f"[android-apk] align ({settings.page_size_kb} KB pages)")
+    print(f"[package] apkalign ({settings.page_size_kb} KB pages)")
     tools.run("align", [tools.zipalign, "-f", "-P", str(settings.page_size_kb), "4", unaligned, aligned])
     ensure_debug_keystore(tools, settings.debug_keystore)
-    print("[android-apk] sign (debug key)")
+    print("[package] apk sign (debug key)")
     tools.run("sign", [tools.apksigner, "sign", "--ks", settings.debug_keystore, "--ks-pass", f"pass:{DEBUG_KEY_PASSWORD}", "--key-pass", f"pass:{DEBUG_KEY_PASSWORD}",
                        "--ks-key-alias", DEBUG_KEY_ALIAS, "--out", signed, aligned])
     tools.run("verify", [tools.apksigner, "verify", signed])

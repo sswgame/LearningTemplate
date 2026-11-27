@@ -15,9 +15,7 @@
 배포 서버도 같은 두 헤더를 줘야 한다. 유니티 WebGL 의 Build 폴더(.data + 로더 + .wasm)와 같은 모양이다(기억).
 첫 화면은 기동 필수 팩만 받는다. 나머지는 언리얼 청크 pak · 유니티 Addressables 처럼 씬을 열 때 받는다(쿠커가 씬 단위로 나눈다, `PackSceneChunkPlan`).
 
-사용법:
-    py -3 -m Scripts web-package --game Playground
-    py -3 -m Scripts web-package --game Playground --serve        # 묶은 뒤 http://localhost:8080 으로 띄운다
+입구는 `py -3 -m Scripts package --platform Web [--serve]` 하나다(`package.py`). 배포 확인 `web-check` 도 같은 묶기를 쓴다.
 """
 
 from __future__ import annotations
@@ -87,7 +85,7 @@ var Module = {{
 
 
 class WebPackageError(CommandError):
-    """단계 하나가 실패했다. 메시지가 `[web-package] FAILED` 줄의 이유다."""
+    """단계 하나가 실패했다. 메시지가 `[package] FAILED` 줄의 이유다."""
 
 
 def read_deferred_pack_names(list_manifest: list[Path]) -> set[str]:
@@ -152,5 +150,5 @@ def serve(folder: Path, port: int) -> None:
     """`folder` 를 localhost:`port` 로 띄운다(Ctrl+C 로 끝). localhost 는 보안 출처라 WebGPU 가 열린다."""
     handler = functools.partial(IsolatedRequestHandler, directory=str(folder))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
-        print(f"[web-package] serving {folder} at http://localhost:{port}/")
+        print(f"[package] serving {folder} at http://localhost:{port}/")
         server.serve_forever()

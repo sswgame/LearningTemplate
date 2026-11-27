@@ -1,7 +1,7 @@
 /**
  * @file PackagingPanel.cpp
- * @brief 패키징 창입니다. 타깃 · 게임 · 백엔드 · 산출 폴더를 고르고 `Scripts/package/package.py` 를 새 프로세스로 띄웁니다(언리얼 Package Project).
- * @details 설정 · 게임 목록 · 실행 잡 · 진행 · 로그 줄은 `PackagingViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기만 한다.
+ * @brief 패키징 창입니다. 플랫폼 · 타깃 · 백엔드 · 산출 폴더를 고르고 `Scripts/package/package.py` 를 새 프로세스로 띄웁니다(언리얼 Package Project).
+ * @details 설정 · 실행 잡 · 진행 · 로그 줄은 `PackagingViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기만 한다.
  */
 #include "pch.h"
 
@@ -176,13 +176,6 @@ namespace sw::editor
         ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Target" ) );
         ImGui::SameLine();
-        const vector<string>& listGame     = _model.getGames();
-        const utf8*           pGamePreview = _model.getGameIndex() < listGame.size() ? listGame[_model.getGameIndex()].c_str() : "(none)";
-        Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Game" ), "Game" ), 160.0f * dpiScale, pGamePreview, static_cast<uint32>( listGame.size() ),
-                                   [&listGame]( uint32 index )
-        { return listGame[index].c_str(); }, _model.editGameIndex() );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Game" ) );
-        ImGui::SameLine();
         ImGui::BeginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
         Internal::drawOptionCombo( "RHI", 150.0f * dpiScale, PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
                                    []( uint32 index )
@@ -271,11 +264,6 @@ namespace sw::editor
         }
         if ( progress._state != PackagingState::Idle || _model.getLines().empty() == false )
             return;
-        if ( _model.getGames().empty() )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorPackaging", "NoGames" ) );
-            return;
-        }
         EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorPackaging", "FirstPackage" ) );
     }
 

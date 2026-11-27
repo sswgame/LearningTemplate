@@ -24,7 +24,7 @@
 
 ### 0.2 결함 수정(통합 끝 커밋에서, 위부터)
 
-- **[코드] 보안:** `Scripts/.../platform_sdk.py:78` tar 경로 검사 없음, `llvm.py:324-329` · `tool_download.py:121-122` 위험 항목을 조용히 건너뜀 → 검사하는 압축 풀기 하나(위험 항목이면 멈춤). 내려받기 해시 고정 0 건 → 공식 배포 sha256 을 `Config/Environment` 에 적고 다르면 멈춤. `server_image.py --game` 이 검증 없이 systemd 유닛 · 루트 tar 경로에(중간), `move_asset.py` 가 `..` 마디 통과(낮음).
+- **[코드] 보안:** `Scripts/.../platform_sdk.py:78` tar 경로 검사 없음, `llvm.py:324-329` · `tool_download.py:121-122` 위험 항목을 조용히 건너뜀 → 검사하는 압축 풀기 하나(위험 항목이면 멈춤). 내려받기 해시 고정 0 건 → 공식 배포 sha256 을 `Config/Environment` 에 적고 다르면 멈춤.
 - **[코드] 데이터 손실:** `WindowsPlatformFileSystem.cpp:126` 이 `FILE_FLAG_OPEN_REPARSE_POINT` 없이 핸들을 열어 정션 · 폴더 심볼릭 링크가 `_bLink=false` → `FileUtil::removeDirectory` 가 링크 대상 내용을 지운다(테스트 밖 호출 18 곳). 링크 판정 함수 하나 + 정션 테스트, `makeCanonical` · `setWriteTicks` · PlatformFileUtil 링크 판정도.
 - **[코드] 에디터:** 미리보기 창 미저장 판정이 명령 수만 봐서 저장 → Ctrl+Z → 새 편집이 닫을 때 확인 없이 사라짐(EditorPreviewPanelScene.cpp:217) → CommandStack 판 번호 + 저장 지점. 스프라이트 클립 빈 클립 저장이 옆 `<이름>.spriteclip.xml` 을 덮음(SpriteClipPanel.cpp:597), 타일맵 Path 칸 다른 맵 덮음(TileMapPanel.cpp:479) → 다른 이름 저장은 새로 만들기 전용, 기준은 읽은 파일만. 콘텐츠 브라우저 컬렉션 경로 참조 · 공유 컬렉션 통째 쓰기 · 데이터 테이블 매 저장 다시 쓰기(낮음). 같은 꼴이 MeshModifierEditorSubsystem · CharacterEditorViewModel 에 있을 수 있다 — 0.3 E-B1 에서 함께.
 - **[코드] 씬:** NetObjectTableSubsystem.cpp:74 죽은 오브젝트 씬 번호 항목 남음(하위 레벨 재입장 때 파괴 · 페어드 복제 잃음), SceneStreamingSubsystem.cpp:778 짓는 중 조각으로 넘어온 오브젝트를 짓지 않음, `setCameraSource` NaN 미검사(`StreamingSource::validate` 하나로), 세이브 하위 레벨 자리 NaN, `regroupObjects` 하위 레벨 소속 · `removeSubLevel` 직후 같은 이름 `addSubLevel`(그럴듯함).
@@ -128,7 +128,7 @@
 
 - **웹 실행:** Web-Shipping → `py -3 -m Scripts web-check --game Playground`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started`), 입력 시나리오 `playground/web/dominput`.
 - **웹 온라인:** `wss://` · WebSocket 게임 세션을 실제 브라우저 · 서버로 한 번.
-- **Android 실기기:** `CookAssets` → `py -3 -m Scripts android-apk --game <게임>` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]).
+- **Android 실기기:** `CookAssets` → `py -3 -m Scripts package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]).
 - **Fileserve 실기기:** `adb reverse` + `-fileserve` 기동.
 - **실장치:** Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯.
 

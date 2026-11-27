@@ -14,16 +14,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.exit_code import ExitCode  # noqa: E402
 from package.package import (  # noqa: E402
-    ANDROID_PLATFORM, DESKTOP_PLATFORM, WEB_PLATFORM, PackageError, PackageRequest, find_preset, make_staging_dir, stage_package, verify_package,
+    ANDROID_PLATFORM, DESKTOP_PLATFORM, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest, find_preset, make_staging_dir, stage_package,
+    verify_package,
 )
 
 
 def make_request(platform: str, target: str = "Client", rhi: str = "") -> PackageRequest:
-    return PackageRequest(target=target, game="Playground", rhi=rhi, output_root=Path("out"), platform=platform)
+    return PackageRequest(target=target, rhi=rhi, output_root=Path("out"), platform=platform)
 
 
 class PackagePlatformTest(unittest.TestCase):
+    def test_serve_needs_web(self) -> None:
+        self.assertEqual(ExitCode.USAGE_ERROR, PackageCommand.main(["--platform", ANDROID_PLATFORM, "--serve"]))
+
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
         self.assertEqual("Ninja-Shipping-Server", find_preset(make_request(DESKTOP_PLATFORM, "Server")))
