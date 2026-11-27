@@ -88,8 +88,14 @@ class ToolPolicy:
         return tool_marker or self.shell_marker()
 
     def rule_matches(self, rule: dict) -> bool:
-        if self._tool_name not in rule.get("tools", []):
+        tool_hit = self._tool_name in rule.get("tools", []) or (rule.get("toolPattern") and re.search(rule["toolPattern"], self._tool_name))
+        if not tool_hit:
             return False
+        # 하위 작업자만: 작업자는 워크트리에서 일하지만 MCP 서버(Serena)는 메인 작업 폴더를 프로젝트로 연다.
+        if rule.get("subagentOnly") and not self._payload.get("agent_id"):
+            return False
+        if rule.get("anyPath"):
+            return True
         if self._tool_name in ("Bash", "PowerShell", "Monitor"):
             return bool(rule.get("shell")) and re.search(rule["shell"], self.command()) is not None and self.shell_marker() is None
         if not rule.get("path") or re.search(rule["path"], self.target_path()) is None:

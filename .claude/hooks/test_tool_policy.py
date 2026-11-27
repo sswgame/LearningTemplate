@@ -29,6 +29,20 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Bash", {"command": 'graphify query "x"'})
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
 
+    def test_worker_cannot_edit_through_symbol_server_but_can_read(self):
+        def worker(tool):
+            return tool_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "agent_id": "w1", "tool_name": tool, "tool_input": {"relative_path": "Source/A.h"}}).on_pre_tool_use()
+        self.assertIsNotNone(worker("mcp__serena__replace_symbol_body"))
+        self.assertIsNotNone(worker("mcp__serena__rename_symbol"))
+        self.assertIsNone(worker("mcp__serena__find_symbol"))
+        self.assertIsNone(self.pre("mcp__serena__replace_symbol_body", {"relative_path": "Source/A.h"}))  # 메인 세션은 메인 폴더를 고친다
+
+    def test_text_search_outside_source_is_allowed(self):
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Scripts/lint"}))
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+        self.post("Bash", {"command": 'graphify query "x"'})
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+
     def test_editor_ui_needs_ponytail_then_taste(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])

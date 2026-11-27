@@ -8,6 +8,14 @@
   ],
   "_rules": [
     {
+      "name": "serena-edit-from-worktree",
+      "toolPattern": "^mcp__serena__(replace|insert|rename|create|delete|safe_delete|write|execute)",
+      "subagentOnly": true,
+      "anyPath": true,
+      "requiresAny": ["never"],
+      "hint": "Serena 서버는 메인 작업 폴더 하나를 프로젝트로 연다 — 워크트리 작업자가 Serena 로 고치면 main 의 파일이 바뀐다. 작업자는 Serena 를 읽기(find_symbol · find_referencing_symbols · get_symbols_overview, main 기준)로만 쓰고, 고치기는 워크트리 경로의 Read · Edit 로 한다."
+    },
+    {
       "name": "code-intel-before-grep",
       "tools": [
         "Grep"
