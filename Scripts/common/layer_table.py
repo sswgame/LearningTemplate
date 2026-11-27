@@ -2,7 +2,7 @@
 Scripts/common/layer_table.py
 
 층 표(`Config/Rules/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — 가드 생성기(`generate/module_layer_guards.py` ·
-`generate/editor_layer_guards.py`)와 린트(`layer-includes` · `layer-cycles`)가 함께 쓴다. 규칙이 한 곳이라 린트와 컴파일 가드가 다르게 판정하지 않는다
+`generate/editor_layer_guards.py`)와 린트(`layers`)가 함께 쓴다. 규칙이 한 곳이라 린트와 컴파일 가드가 다르게 판정하지 않는다
 (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
 
 - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.

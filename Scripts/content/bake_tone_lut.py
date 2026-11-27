@@ -13,11 +13,8 @@ from __future__ import annotations
 import argparse
 import math
 import struct
-import sys
 import zlib
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -116,6 +113,3 @@ class BakeToneLutCommand(Command):
         print(f"{args.out} ({args.size * args.size}x{args.size}, {args.curve})")
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(BakeToneLutCommand.main())

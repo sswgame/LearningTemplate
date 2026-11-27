@@ -1,4 +1,4 @@
-"""사람이 보면서 시나리오를 돌린다(py -3 Scripts/verify/watch_scenarios.py [--preset 프리셋] [--backend 백엔드] [--stages a,b] [--speed N] [체인…]).
+"""사람이 보면서 시나리오를 돌린다(py -3 -m Scripts watch-scenarios [--preset 프리셋] [--backend 백엔드] [--stages a,b] [--speed N] [체인…]).
 
 `Scenario.<체인>` 의 ctest 명령에서 -unattended 를 뺀다 — 창이 뜨고, 단계 판정은 무인 실행과 같다. 시나리오 실행은 VSync 를 끄고 돈다(`-vsync` 를 적지 않으면).
 --speed N 은 그린 프레임 N 개마다 하나만 화면에 내보낸다(`gv_scenarioPresentInterval` — 그리기 · 사진 · 판정은 매 프레임 그대로라 결과는 같고 내보내기 대기만 준다).

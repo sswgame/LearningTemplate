@@ -210,7 +210,7 @@ Lint `naming-words` enforces the function form.
 
 - A function's verb promises its body: `sw_require_*` stops with `FATAL_ERROR`, `sw_check_*` returns its result through `PARENT_SCOPE` and never stops (`_cmakeVerbs`, lint `naming-words`).
 - **No `macro()`** — it leaks every local into the caller. Use `function()` + `set(<name> … PARENT_SCOPE)` (we require 3.24, so no `return(PROPAGATE)`). A body that must run in the caller's scope stays a macro with a one-line reason.
-- Renames go through a pair table: `py -3 -m Scripts rename-symbol --pairs Config/Rules/Renames/<table>.json --reapply` (`"scope": "cmake"` for locals, `"ban": false` to keep them off `_bannedNames`); delete the table once every branch is merged.
+- Renames go through a pair table kept outside the repository (scratchpad or a temp file): `py -3 -m Scripts rename-symbol --pairs <scratchpad>/<table>.json` (`"scope": "cmake"` for locals, `"ban": false` to keep them off `_bannedNames`). A table path inside the repository stops the tool. The only thing a rename leaves in the repository is its `_bannedNames` line (old → new advice); after merging a branch cut from an older base, `rename-symbol --reapply` (no table) renames leftover old names from those lines.
 
 ### Python
 
@@ -252,7 +252,7 @@ Shaders follow the C++ rules wherever HLSL can express them.
 - A helper used in one `.hlsl` is a free function.
 - C++ function-name rules apply (`Bindless::loadRwTexture2D`, not `SW_LoadRWTex2D`). GPU verbs: `load` / `store` for buffer and RW-texture elements, `sample` / `gather` for texture reads.
 - Entry points stay `VSMain` / `PSMain` / `CSMain` (named as strings by the compiler and pipeline XML).
-- **Branch shapes NVIDIA OpenGL miscompiles** (DXC SPIR-V through ARB_gl_spirv): an early `return` in a function that must stay one expression, and an `else if` repeating a `&&` term of an earlier branch. Nest instead: `if ( a ) { if ( b ) { … } else { … } }`. Lint `shader-branch-chain` blocks the second.
+- **Branch shapes NVIDIA OpenGL miscompiles** (DXC SPIR-V through ARB_gl_spirv): an early `return` in a function that must stay one expression, and an `else if` repeating a `&&` term of an earlier branch. Nest instead: `if ( a ) { if ( b ) { … } else { … } }`. Lint `shaders` blocks the second.
 - **A switch picks a definition, not a branch inside a body.** A step a pass or feature switch changes is a member function with one definition per case, chosen by a file-level `#if` (off = empty definition). A `#if` inside a body only for a backend macro.
 
 #### Types, fields, locals, constants

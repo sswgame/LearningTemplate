@@ -1,5 +1,5 @@
 """
-Scripts/lint/rules/feature_references.py
+Scripts/lint/rules/feature_refs.py
 
 만들어 두고 아무 데도 싣지 않은 기능을 잡는다 — 리플렉션 컴포넌트 · 감시 값 · 개발 명령마다 콘텐츠 · 시나리오 · 코드의 참조를 세어 0 이면 위반이다.
 왜 린트인가. "쓰는 곳이 있다" 는 형식이 말할 수 없다(컴포넌트는 데이터가 이름으로 부른다). 그래서 이 틈만 글로 본다. 근본 원인은 기능을 "코드 + 단위 테스트" 까지만 만들고
@@ -76,7 +76,7 @@ def classify_path(relative: str) -> str | None:
         return "dict_test_code" if "/Tests/" in relative else "dict_header"
     if relative.startswith("Content/") and suffix in CONTENT_EXTENSIONS:
         return "dict_content"
-    if relative.startswith(("Scripts/", "IntegrationTests/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_references.py":
+    if relative.startswith(("Scripts/", "IntegrationTests/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
         return "dict_script"
     return None
 

@@ -1,5 +1,5 @@
 """
-Scripts/lint/rules/platform_chains.py
+Scripts/lint/code_patterns/platform_chains.py
 
 플랫폼 `#if` 사슬의 모양을 본다.
 
@@ -11,7 +11,7 @@ Scripts/lint/rules/platform_chains.py
 2. `!defined( SW_PLATFORM_* )` 를 쓰지 않는다. 부정은 새 플랫폼까지 삼킨다. Windows 가 아닌 곳은 `SW_PLATFORM_POSIX` 다.
 
 첫 조건에 다른 매크로가 섞인 사슬(`SW_PLATFORM_LINUX && SW_WITH_WAYLAND`, 내장 함수 고르기)은 기능 검사라 보지 않는다.
-예외는 `Config/Rules/Lint/PlatformChains.json` 에 이유와 함께 적는다(데스크톱 전용 폴더 · 플랫폼 폴더 · 매크로 검사 파일).
+예외는 `Config/Rules/Lint/CodePatterns.json` 에 이유와 함께 적는다(데스크톱 전용 폴더 · 플랫폼 폴더 · 매크로 검사 파일).
 
 CMake(`*.cmake` · `CMakeLists.txt`, ThirdParty 제외)도 같은 규칙이다 — `if(WIN32) … else()` 의 `else()` 가 몸을 가지면 Android · Emscripten 이 Linux 가지를
 조용히 탄다. 플랫폼 검사(`WIN32` · `UNIX` · `CMAKE_SYSTEM_NAME STREQUAL` · `SW_PLATFORM_NAME STREQUAL` · 호스트 `CMAKE_HOST_*`)만으로 된 첫 조건의
@@ -23,16 +23,17 @@ POSIX 계열은 `UNIX` · `CMAKE_HOST_UNIX` 로 이름을 적는다. 다른 변�
 스크립트는 호스트 OS 를 `common/host_platform.py` 의 표에서만 읽는다 — `sys.platform` · `os.name` · `platform.system()` 을
 다른 곳에서 물으면 `else` 가 "Windows 아니면 Linux" 가 된다. 표는 모르는 호스트에서 들여올 때 멈춘다.
 
-`py -3 -m Scripts lint platform-chains [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
+`py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 
 from __future__ import annotations
 
 import re
 from typing import Mapping, Sequence
+from common.host_platform import list_platform_folders
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
-from lint.lint_rule import LintRule, SourceFile
+from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
@@ -141,7 +142,7 @@ def find_cmake_problems_in_text(path: str, text: str) -> list[str]:
 
 def find_python_problems_in_text(path: str, text: str) -> list[str]:
     """스크립트 하나가 호스트 OS 를 표 밖에서 묻는 줄을 돌려준다."""
-    if path == "Scripts/lint/rules/platform_chains.py":   # 이 린트(질의 낱말을 글로 든다)
+    if path == "Scripts/lint/code_patterns/platform_chains.py":   # 이 린트(질의 낱말을 글로 든다)
         return []
     list_problem: list[str] = []
     for line_number, line in enumerate(text.split("\n"), 1):
@@ -185,12 +186,8 @@ def find_build_problems(path: str, text: str) -> list[str]:
     return find_cmake_problems_in_text(path, text) + find_cmake_git_problems_in_text(path, text)
 
 
-class PlatformChainsRule(LintRule):
-    id = "platform-chains"
-    group = "경계"
-    blocks = "빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬"
-    why_not_type = "전처리 갈래는 형식이 막지 못한다"
-    tables = ("",)
+class PlatformChainsPart(RulePart):
+    key = "platformChains"
 
     def selects(self, path: str) -> bool:
         return (path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
@@ -202,7 +199,7 @@ class PlatformChainsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         table = self.load_exceptions("_exemptPaths")
-        platform_folders = self.read_table()["_platformFolders"]
+        platform_folders = list_platform_folders(self.root)
         list_problem = [problem for path, list_found in found.items() if is_build_file(path) or not is_exempt(path, table, platform_folders) for problem in list_found]
         return list_problem + table.list_problems(scope.whole_repo, stale_sections=())   # 앞머리 예외는 낡은 줄을 세지 않는다
 

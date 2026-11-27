@@ -17,17 +17,14 @@ Scripts/verify/content_modules.py
   - 게임이 가진 모듈: 자기 폴더, `_listDependency` 를 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
   - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 
-  python Scripts/verify/content_modules.py --inputs <ContentModuleInputs.list> --stamp <ContentModules.stamp>
+  python -m Scripts content-modules --inputs <ContentModuleInputs.list> --stamp <ContentModules.stamp>
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.config_file import require_config, require_value  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
@@ -166,6 +163,3 @@ class ContentModulesCommand(Command):
         print(f"[{TAG}] {pack_count} game packs · common · editor · engine: content uses only modules its domain has")
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(ContentModulesCommand.main())

@@ -4,10 +4,11 @@
 이 저장소는 옛 이름을 남기지 않고 데이터까지 한 번에 옮긴다.
 
   py -3 -m Scripts rename-symbol isCursorCaptured=shouldShowCursor --why "실제 값은 UI 가 커서를 보이길 바란다" [--dry-run]  # keep-old-name
-  py -3 -m Scripts rename-symbol --pairs Config/Rules/Renames/<표>.json [--reapply]
+  py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.json   # 쌍 표는 저장소 밖(scratchpad · 임시 파일)에만 둔다
+  py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
-- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선 · 쌍 표는 지킨다(`refactor/rename_files.py`).
+- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`refactor/rename_files.py`).
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
@@ -15,6 +16,9 @@
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
   (`--force`, 쌍 표는 데이터를 손으로 옮긴 뒤 `"serializedName": false`).
 - 옛 이름을 `_bannedNames`(`rename_files.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
+  개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
+- `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
+  `reapply 하지 않는다` 를 적은 줄은 건너뛴다.
 - 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)은 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
 쌍 표: `[{"old": …, "new": …, "why": …}, …]`. `"scope": "cmake"` 면 CMake 파일(`*.cmake` · `CMakeLists.txt`)만 바꾼다(CMake 지역 변수 — 낙타 · 밑줄 꼴만 받는다).
 `"paths": [파일 · 폴더, …]` 면 그 파일 · 폴더 아래만 바꾼다(지역 변수 · 매개변수 — 같은 철자가 다른 곳에서 다른 뜻이라 저장소 전체 치환을 못 할 때).
@@ -295,22 +299,56 @@ class RenameSymbolCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="Old=New")
-        parser.add_argument("--pairs", help="쌍 표(JSON 목록: old · new · why[, scope · paths · ban · serializedName · allowExisting])")
+        parser.add_argument("--pairs", help="쌍 표(저장소 밖 JSON 목록: old · new · why[, scope · paths · ban · serializedName · allowExisting])")
         parser.add_argument("--why", default="", help="금지 이름 표에 적을 까닭(Old=New 쌍)")
         parser.add_argument("--dry-run", action="store_true")
-        parser.add_argument("--reapply", action="store_true", help="병합 뒤 같은 쌍을 다시 돌린다(새 이름이 이미 있어도 옛 이름을 마저 바꾼다)")
+        parser.add_argument("--reapply", action="store_true", help="병합 뒤 다시 돌린다(새 이름이 이미 있어도 옛 이름을 마저 바꾼다) — 쌍이 없으면 금지 이름 표의 안내로")
         parser.add_argument("--force", action="store_true", help="새 이름이 이미 쓰이거나 직렬화 이름을 가를 수 없어도 바꾼다")
         parser.add_argument("--include-strings", action="store_true", help="C 계열 · 파이썬 소스의 문자열 리터럴 안도 바꾼다")
         parser.add_argument("--allow-common-name", action="store_true", help="짧거나 흔한 이름도 바꾼다")
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        list_pair: list[dict] = json.loads(Path(args.pairs).read_text(encoding="utf-8")) if args.pairs else []
+        list_pair: list[dict] = read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
         for text in args.pair:
             old, separator, new = text.partition("=")
             if not separator:
                 self.parser.error(f"'{text}' 은 Old=New 모양이 아니다")
             list_pair.append({"old": old, "new": new, "why": args.why})
+        if not list_pair and args.reapply:
+            list_pair = read_banned_pairs(context.root, list_tracked_text(context.root, RENAME_TEXT_SUFFIX))
+            print(f"{TAG} 금지 이름 표에서 아직 남은 옛 이름 {len(list_pair)} 개를 다시 바꾼다")
+            if not list_pair:
+                return ExitCode.PASSED
         if not list_pair:
-            self.parser.error("Old=New 쌍이나 --pairs 표를 준다")
+            self.parser.error("Old=New 쌍이나 --pairs 표(저장소 밖)를 주거나, 금지 이름 표로 다시 돌릴 때는 --reapply 만 준다")
         return rename_all(context.root, list_pair, args)
+
+
+def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
+    """저장소 밖의 쌍 표. 저장소 안 경로면 멈춘다 — 끝난 개명의 쌍이 Config 에 기록처럼 쌓였다(2026-11-28). 저장소에 남는 것은 금지 이름 표의 줄이다."""
+    resolved = path.resolve()
+    if any(resolved.is_relative_to(root.resolve()) for root in list_repository):
+        raise SystemExit(f"{TAG} 쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
+    return json.loads(resolved.read_text(encoding="utf-8"))
+
+
+ADVICE_NEW_NAME = re.compile(r"^([A-Za-z_]\w*) — ")
+
+
+def read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
+    """
+    금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)를 쌍으로 — 추적 파일에 옛 이름이 아직 남은 것만(옛 바탕 갈래를 합친 자리). 안내가 식별자로 시작하지 않거나
+    `reapply 하지 않는다` 를 적은 줄(새 끝점이 옛 철자를 다시 쓴다)은 건너뛴다. 이미 금지 표에 있으니 다시 올리지 않는다(`ban: false`).
+    """
+    banned: dict[str, str] = require_config(root / BANNED_NAMES_PATH)["_bannedNames"]
+    set_word: set[str] = set()
+    for path in list_file:
+        if path.relative_to(root).as_posix() != BANNED_NAMES_PATH:
+            set_word.update(re.findall(r"[A-Za-z_]\w*", read_text(path)))
+    list_pair = []
+    for old, advice in sorted(banned.items()):
+        match = ADVICE_NEW_NAME.match(advice)
+        if old in set_word and match is not None and "reapply 하지 않는다" not in advice and match.group(1) != old:
+            list_pair.append({"old": old, "new": match.group(1), "why": advice, "ban": False})
+    return list_pair

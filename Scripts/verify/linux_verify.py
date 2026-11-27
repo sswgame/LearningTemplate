@@ -1,4 +1,4 @@
-"""Linux 검증(py -3 Scripts/verify/linux_verify.py <명령>) — WSL 클론에서 빌드 · 시나리오 · 골든 · 단위 테스트를 돌린다.
+"""Linux 검증(py -3 -m Scripts linux-verify <명령>) — WSL 클론에서 빌드 · 시나리오 · 골든 · 단위 테스트를 돌린다.
 
 Windows 에서 부르면 자기를 WSL 에서 다시 띄운다. 창 관리자 없는 Xvfb 안에서 돌아 사용자 화면을 건드리지 않고,
 Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저마다 자기 Xvfb 에서 동시에 돈다. 이 명령은 클론당 하나만 돌린다.
@@ -32,7 +32,6 @@ import subprocess
 import sys
 import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # Scripts
 from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
@@ -82,7 +81,7 @@ def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     common_dir = pathlib.Path(run_git_or_raise(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO).strip())
     env[GIT_SOURCE_ENV] = to_wsl_path(common_dir, DISTRO, env)
     env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, HEAD_ENV)))
-    return subprocess.call(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts/verify/linux_verify.py', '--gpu', gpu, action, *arguments], env=env)
+    return subprocess.call(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, action, *arguments], env=env)
 
 
 def run_in_shell(command, **kwargs):
@@ -724,6 +723,3 @@ class LinuxVerifyCommand(Command):
         GPU = args.gpu
         return ACTIONS[args.action](args.arguments)
 
-
-if __name__ == '__main__':
-    sys.exit(LinuxVerifyCommand.main())

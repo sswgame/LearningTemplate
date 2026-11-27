@@ -18,13 +18,10 @@ from __future__ import annotations
 
 import argparse
 import math
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -260,6 +257,3 @@ class MakeLtcTableCommand(Command):
         print(f"[make-ltc-table] wrote {OUTPUT}")
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(MakeLtcTableCommand.main())

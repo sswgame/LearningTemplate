@@ -1,8 +1,8 @@
 """
-Scripts/lint/rules/mutable_statics.py
+Scripts/lint/code_patterns/mutable_statics.py
 
 가변 정적 저장소(함수 정적 변수, 이름공간 범위(익명 이름공간 · `static` · 이름 있는 이름공간)의 변수, 클래스의 `static` 데이터 멤버)를 두지 않는다.
-정적 등록 공통 틀(`SW_DEFINE_REGISTRATION_LIST` · `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_REGISTRATION_SLOT` · `SW_DEFINE_REGISTRATION_CHAIN`)과 예외 표 `Config/Rules/Lint/MutableStatics.json` 의 자리만 허용한다.
+정적 등록 공통 틀(`SW_DEFINE_REGISTRATION_LIST` · `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_REGISTRATION_SLOT` · `SW_DEFINE_REGISTRATION_CHAIN`)과 예외 표 `Config/Rules/Lint/CodePatterns.json` 의 자리만 허용한다.
 
 왜 린트인가. 가변 정적은 합법 C++ 이라 형식으로 막지 못한다. 그런데 함수 정적이든 파일 범위든 가변 정적은 싱글턴이다(사용자 지적 2026-11-08 —
 함수 정적을 익명 이름공간 · atomic 전역으로 옮기는 것은 자리만 바꾼 같은 싱글턴이다): 런타임 상태 · 정책 · 신호 · 번호 발급기가 엔진 · 에디터 범위 밖에
@@ -14,7 +14,7 @@ Scripts/lint/rules/mutable_statics.py
 예외 표(`_statics`: `경로|이름` → 까닭)는 까닭이 필수다. 할당 · 엔진보다 먼저 도는 침입형 등록 머리도 틀(`SW_DEFINE_REGISTRATION_CHAIN`)로 두므로, 정말 프로세스 수명인 바닥(크래시 처리기 버퍼 ·
 퓨텍스 버킷 · 플랫폼 진입점의 앱 자리)만 적는다. 항목은 `파일` + `이름`(변수 이름)이고, 이름이 소스에서 사라진 항목도 오류다(표가 썩지 않게).
 
-`py -3 -m Scripts lint mutable-statics [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
+`py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.cpp_code import strip_code
-from lint.lint_rule import LintRule, SourceFile
+from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
@@ -169,12 +169,8 @@ def find_macro_statics(text: str) -> list[int]:
             if re.search(r"\bstatic\b(?!_assert|_cast)\s+(?!constexpr|const\b|inline\b)[\w:<>]+[^;\\]*\bs_\w+", m.group(0)) and "{" in m.group(0) and re.search(r"\)\s*\\?\s*\{", m.group(0))]
 
 
-class MutableStaticsRule(LintRule):
-    id = "mutable-statics"
-    group = "모양"
-    blocks = "주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)"
-    why_not_type = "함수 정적 · 이름공간 범위 변수는 합법 C++ 이다"
-    tables = ("",)
+class MutableStaticsPart(RulePart):
+    key = "mutableStatics"
 
     roots = ("Source/",)
     suffixes = ENGINE_CPP_SUFFIXES

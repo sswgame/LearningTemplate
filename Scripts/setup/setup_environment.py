@@ -5,7 +5,7 @@ Scripts/setup/setup_environment.py
 개발 PC 도구 경로 → Config/Environment/toolchain_config.json / parser_config.json.
 캐시가 유효하면 재사용, 비었거나 깨졌을 때만 탐색/다운로드.
 
-  python3 Scripts/setup/setup_environment.py
+  python3 -m Scripts setup-environment
 """
 
 from __future__ import annotations
@@ -14,14 +14,11 @@ import argparse
 import json
 import logging
 import platform
-import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 # Scripts/ → sys.path (common 패키지 부트스트랩)
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from common.command import Command, ScriptContext  # noqa: E402
 from common.clang_format import ensure_clang_format
 from common.config_file import read_optional_config, require_config
@@ -280,6 +277,3 @@ class SetupEnvironmentCommand(Command):
             generate_toolchain_cmake(args.cmake_vars)
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(SetupEnvironmentCommand.main())

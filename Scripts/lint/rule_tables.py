@@ -6,7 +6,7 @@ Scripts/lint/rule_tables.py
 린트 규칙의 표 형식 — 규칙 모듈은 판정만 하고, 표 경로 · 머리 칸 확인 · 까닭 검사 · 낡은 줄 찾기 · 래칫 기준선 쓰기는 이 형식이 한다.
 예전에는 규칙 모듈마다 표 읽기 · "까닭이 비었다" · 낡은 예외 · 기준선 래칫을 손으로 다시 짜, 표 모양이 규칙마다 달라졌다(목록 · 사전 · `_why` · `_reason`).
 
-경로: 규칙 id 하나에 표 하나 — `Config/Rules/Lint/<규칙 id 의 PascalCase>.json`(`thread-owners` → `ThreadOwners.json`). 경로는 `get_table_path` 만 짓는다.
+경로: 규칙 id 하나에 표 하나 — `Config/Rules/Lint/<규칙 id 의 PascalCase>.json`(`code-patterns` → `CodePatterns.json`). 경로는 `get_table_path` 만 짓는다.
 기계가 통째로 다시 쓰는 표는 같은 머리에 종류를 붙인 다른 파일이다(`MagicLiteralsBaseline.json` · `NamingWordsBannedNames.json`) — 사람이 까닭을 적는
 예외와 `--ratchet` 이 다시 쓰는 수를 한 파일에 두면 갈래마다 병합이 부딪힌다(ESLint 설정과 `eslint-suppressions.json`, PHPStan `phpstan-baseline.neon` 이 나눈 것과 같다).
 

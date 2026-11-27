@@ -1,35 +1,33 @@
 """
-Scripts/lint/rules/asset_ids.py
+Scripts/lint/rules/assets.py
 
-에셋 정체성(GUID) 린트 규칙과 고치는 명령 — 규칙 자체(머리 · .meta 읽기 쓰기, 결함 모으기, 고치기)는 `asset_guid.py` 다.
+에셋(Content) 글의 결함 — 두 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
 
-  py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
-  py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다
-  py -3 -m Scripts asset-ids --redirect <지울 id> <남길 id>  # 두 에셋을 합친다 — 지울 쪽 참조가 남길 쪽으로 풀리는 줄을 리다이렉트 표에 적는다
+1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜. 판정 · 고치기는 `lint/asset_guid.py`,
+   고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
+2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도). 칸 읽기 · 풀기는 `lint/asset_reference_scan.py`,
+   옮기는 명령은 `py -3 -m Scripts move-asset`.
+
+  py -3 -m Scripts lint assets [--self-check]
 """
 
 from __future__ import annotations
 
-import argparse
-from typing import Mapping
+from typing import Any, Mapping
 
-from common.command import Command, ScriptContext
-from common.exit_code import ExitCode
 from lint.asset_guid import (
-    CONTENT_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, add_identity_redirect, find_staged_asset_guid_problems, collect_issues, create_guid,
-    fix_worktree, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, parse_meta,
-    read_header, read_worktree_texts, redirect_identity, write_header,
+    FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_staged_asset_guid_problems, is_guid,
+    iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, parse_meta, read_header, read_worktree_texts,
+    write_header,
 )
-from lint.lint_rule import LintRule
+from lint.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
+from lint.index_cache import Facts, get_index_keys, open_facts
+from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope
 
 
-class AssetIdsRule(LintRule):
-    id = "asset-ids"
-    group = "참조"
-    blocks = "에셋 정체성 결함 — 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜"
-    why_not_type = "정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못한다(고치는 것은 `py -3 -m Scripts asset-ids --fix`)"
-    inputs = ("Config/Dev/AssetIdentity.json",)
+class IdentityPart(RulePart):
+    key = "identity"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 스테이지의 바뀐 파일과 그 짝만, 저장소 전체면 작업 트리 전체."""
@@ -110,27 +108,42 @@ class AssetIdsRule(LintRule):
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue
 
 
-class AssetIdsCommand(Command):
-    name = "asset-ids"
-    help = "에셋 정체성(GUID — 우리 형식 글의 머리 <?asset guid?> · 원본 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID"
+class ReferencePart(RulePart):
+    key = "references"
 
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--fix", action="store_true", help="없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다")
-        parser.add_argument("--redirect", nargs=2, metavar=("지울_id", "남길_id"), help="지울 에셋을 가리키던 참조가 남길 에셋으로 풀리는 줄을 리다이렉트 표에 적는다")
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        """
+        인덱스 전체의 끊어진 참조 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)까지 잡으려고 판정은 늘 전체로 낸다.
+        참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`index_cache`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · CMake 참조 파일이 바뀌었을 때만 돈다
+        (칸 목록이 바뀌면 `inputs` 가 저장소 전체로 돌린다).
+        """
+        config = load_config(self.root)
+        if not scope.whole_repo and not scope.touches((CONTENT_FOLDER,), files=config.list_cmake_file):
+            return []
+        map_key = get_index_keys(self.root)
+        list_index = list(map_key)
+        prefix = CONTENT_FOLDER + "/"
+        assets = AssetSet(path[len(prefix):] for path in list_index if path.startswith(prefix))
+        list_referrer = [path for path in list_index if is_referrer(path, config)]
+        def open_references(**options: Any) -> Facts:
+            return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
+                             lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path] for reference in extract_references(path, text, config)],
+                             map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path), contribute=lambda _, list_row: [row[4] for row in list_row], **options)
 
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        project_root = context.root
-        if args.redirect:
-            table_id = redirect_identity(project_root, *args.redirect)
-            print(f"[asset-ids] {CONTENT_FOLDER}/{table_id} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
-            return ExitCode.PASSED
-        if args.fix:
-            left = fix_worktree(project_root)
-            print(f"[asset-ids] {'FAIL' if left else 'OK'} — 남은 결함 {left}건")
-            return ExitCode.FAILURE if left else ExitCode.PASSED
-        rules = load_rules(project_root)
-        list_issue, map_guid = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
-        for issue in list_issue:
-            print(f"  - {issue}")
-        print(f"[asset-ids] {'FAIL' if list_issue else 'OK'} — 정체성 {len(map_guid)}개, 결함 {len(list_issue)}건")
-        return ExitCode.FAILURE if list_issue else ExitCode.PASSED
+        # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
+        list_failing = [path for path in open_references().summary if is_checked_path(path, config) and not resolves(path, assets, config)]
+        if not list_failing:
+            return []
+        map_fact = open_references(want=list_referrer).map_fact   # 걸린 때만 — 줄 번호를 내려고 모든 조각을 읽는다
+        map_reference = {path: [Reference(*row) for row in list_row] for path, list_row in map_fact.items()}
+        return collect_reference_problems(map_reference, assets, config)
+
+
+class AssetsRule(LintRule):
+    id = "assets"
+    group = "참조"
+    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id"
+    why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
+                    "(고치는 것은 `asset-ids --fix` · `move-asset`)")
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json")
+    parts = (IdentityPart, ReferencePart)

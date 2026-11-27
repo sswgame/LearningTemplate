@@ -62,7 +62,7 @@ class EngineLayerTableTest(unittest.TestCase):
 
 
 class LayerLookupTest(unittest.TestCase):
-    """생성기와 린트(`layer-includes` · `layer-cycles`)가 함께 쓰는 판정(`common/layer_table.py`)."""
+    """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_table.py`)."""
 
     def test_longest_key_and_folder_boundary(self) -> None:
         map_layer = {"A": 1, "A/Low": 0, "A/Low/x.h": 3}

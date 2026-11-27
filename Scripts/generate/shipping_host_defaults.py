@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 from common.config_file import require_config
+from common.host_platform import list_platform_names
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.paths import get_project_root
@@ -23,7 +24,6 @@ from common.paths import get_project_root
 TAG = "ShippingHostDefaults"
 
 # 플랫폼 이름(SW_PLATFORM_NAME — cmake/Modules/Build/OutputLayout.cmake). 이 밖의 폴더는 어느 빌드도 읽지 않는 덮어쓰기라 오류다(철자 틀림이 조용히 무시되지 않게).
-SET_PLATFORM_NAME = frozenset({"Windows", "Linux", "Android", "Web"})
 
 
 def _escape_raw_string(text: str) -> str:
@@ -44,8 +44,8 @@ def collect_platform_overrides(project_root: Path) -> dict[str, str]:
     for folder in sorted(override_root.iterdir()):
         if not folder.is_dir():
             raise GeneratorError(folder, f"플랫폼 폴더가 아니다 — {DIR_RUNTIME_PLATFORM_CONFIG}/ 에는 <플랫폼>/{file_name} 만 둔다")
-        if folder.name not in SET_PLATFORM_NAME:
-            raise GeneratorError(folder, f"플랫폼 이름({sorted(SET_PLATFORM_NAME)} 중 하나)이 아니다 — 어느 빌드도 읽지 않는다")
+        if folder.name not in list_platform_names(get_project_root()):
+            raise GeneratorError(folder, f"플랫폼 이름({sorted(list_platform_names(get_project_root()))} 중 하나)이 아니다 — 어느 빌드도 읽지 않는다")
         override_path = folder / file_name
         if not override_path.is_file():
             raise GeneratorError(folder, f"{file_name} 가 없다 — 빈 플랫폼 폴더를 지운다")

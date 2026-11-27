@@ -7,16 +7,13 @@ configure 생성기(`CodeGenerator` 하위 클래스, `Scripts/generate/*.py`)�
 
 ToolchainVars.cmake(toolchain_variables)는 여기 없다 — Environment 가 toolchain_config.json 을 쓴 뒤에 돌아야 한다.
 
-  python Scripts/generate/run_generators.py <출력 폴더> --game <게임 이름>
+  python -m Scripts run-generators <출력 폴더> --game <게임 이름>
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — common · generate
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -41,6 +38,3 @@ class RunGeneratorsCommand(Command):
         write_input_list(args.output_dir / INPUT_LIST_FILE_NAME, read_files, tag="RunGenerators")
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(RunGeneratorsCommand.main())

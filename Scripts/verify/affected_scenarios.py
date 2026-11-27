@@ -16,13 +16,10 @@
 from __future__ import annotations
 
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from lint.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
 

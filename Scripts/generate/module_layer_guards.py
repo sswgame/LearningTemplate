@@ -118,7 +118,7 @@ CORE_HEADER_SUFFIX = {".h", ".hpp", ".inl"}
 def generate_core_layer_guards(output_path: Path) -> None:
     """
     Core 층 표(`CoreLayers.toml` 의 `[layer]` · `[sublayer]`)를 `CoreLayers.cmake` 로 옮긴다 — Source/Core/CMakeLists.txt 가 층마다 부분 · 가드 · pch 를 짓는다.
-    판정은 린트(`layer-includes`)와 같은 함수(`find_core_layer`)다. 표에 없는 폴더의 파일이나 파일이 없는 표 줄이 있으면 멈춘다.
+    판정은 린트(`layers`)와 같은 함수(`find_core_layer`)다. 표에 없는 폴더의 파일이나 파일이 없는 표 줄이 있으면 멈춘다.
     """
     rule_file = get_layer_table_path("Core")
     data = read_layer_table("Core")

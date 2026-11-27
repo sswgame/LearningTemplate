@@ -1,15 +1,19 @@
 """
-Scripts/lint/rules/shader_kill_order.py
+Scripts/lint/rules/shaders.py
 
-픽셀 버리기(`clip` · `discard` · `SW_APPEARANCE_CLIP`) 뒤에 미분을 쓰는 읽기(암묵 밉 `Sample` · `SampleBias` · `SampleCmp`, `ddx` · `ddy` · `fwidth`)가 오는 함수를 막는다.
-Vulkan 1.2 타깃의 `clip` 은 OpKill 이라 버린 픽셀이 쿼드 이웃의 미분에서 빠져 이웃의 밉 선택이 틀린다(binding.hlsli 8-1 절). 1.3 의 demote 를 요구하지 않으려고 순서로 막는다.
-왜 형식이 아니라 린트인가. HLSL 에는 "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없고, 순서는 한 함수 본문 안의 문장 순서다.
+셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 두 갈래는 같은 셰이더 글(주석 · 전처리 줄을 지운 코드, `lint/shader_code.py`)을 본다.
 
-- 미분을 쓰는 함수: 본문에 위 읽기가 있거나 그런 함수를 부르는 함수(셰이더 전체의 호출 닫힘). 이름은 `::` 뒤의 마지막 이름으로 본다 — 같은 이름의 정의가 여럿(`#if` 갈래)이면 하나라도 쓰면 쓴다고 본다.
-- 버리는 함수: 본문에 버리기가 있거나 그런 함수를 부르는 함수(`Appearance::clipDither`). `SW_APPEARANCE_CLIP(` 는 그 자체로 버리기다.
-- 위반: 한 함수 본문에서 첫 버리기 뒤에 미분을 쓰는 읽기 · 호출이 있다. 전처리 갈래는 보지 않는다(보수적).
+1. 겹친 조건 사슬(`branchChains`): `if ( a && b ) { … } else if ( a ) { … }` 처럼 앞 갈래의 `&&` 조건과 같은 항을 뒤 `else if` 가 다시 묻는 사슬.
+   NVIDIA GL(ARB_gl_spirv)은 DXC 가 낸 이 모양의 SPIR-V 를 잘못 컴파일해 a 가 거짓인 점도 a 쪽 갈래를 탔다 — 캐스케이드 상자 밖 바닥이 어두웠고 같은 SPIR-V 의
+   Vulkan 은 맞았다(커밋 46c0d6ad17). 고치는 모양은 겹친 분기다: `if ( a ) { if ( b ) { … } else { … } }`. 조건은 맨 바깥 `&&` 로 나눈 항으로 본다.
+2. 버린 뒤 미분(`killOrder`): 픽셀 버리기(`clip` · `discard` · `SW_APPEARANCE_CLIP`) 뒤에 미분을 쓰는 읽기(암묵 밉 `Sample` · `SampleBias` · `SampleCmp`, `ddx` · `ddy` ·
+   `fwidth`)가 오는 함수. Vulkan 1.2 타깃의 `clip` 은 OpKill 이라 버린 픽셀이 쿼드 이웃의 미분에서 빠져 이웃의 밉 선택이 틀린다(binding.hlsli 8-1 절).
+   1.3 의 demote 를 요구하지 않으려고 순서로 막는다. 미분 · 버리기를 부르는 함수는 셰이더 전체의 호출 닫힘이라 저장소 전체 색인(바뀐 파일만 다시 뽑는다)으로 판정한다.
+   이름은 `::` 뒤의 마지막 이름으로 본다 — 같은 이름의 정의가 여럿(`#if` 갈래)이면 하나라도 쓰면 쓴다고 본다. 전처리 갈래는 보지 않는다(보수적).
 
-`py -3 -m Scripts lint shader-kill-order [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
+왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없다.
+
+  py -3 -m Scripts lint shaders [--self-check]
 """
 
 from __future__ import annotations
@@ -22,15 +26,135 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 from lint.function_spans import find_closing_brace
 from lint.index_cache import Facts, compute_version, CACHE_FOLDER, open_facts, write_json
-from lint.lint_rule import LintRule
+from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files
 from lint.shader_code import COMMENT_PATTERN, EXTENSIONS, PREPROCESSOR_PATTERN
 
+IF_PATTERN = re.compile(r"\bif\s*\(")
+ELSE_PATTERN = re.compile(r"\s*else\b")
+ELSE_IF_PATTERN = re.compile(r"\s*else\s+(?:SW_\w+\s+)?if\s*\(")
 FUNCTION_PATTERN = re.compile(r"(?:^|[;}\n])[ \t]*(?:static[ \t]+|inline[ \t]+|precise[ \t]+)*[\w:<>,]+[ \t]+([A-Za-z_][\w:]*)[ \t]*\(([^;{}()]|\([^;{}()]*\))*\)\s*(?::\s*\w+\s*)?\{")
 DERIVATIVE_PATTERN = re.compile(r"\.(?:Sample|SampleBias|SampleCmp)\s*\(|\b(?:ddx|ddy|ddx_coarse|ddy_coarse|ddx_fine|ddy_fine|fwidth)\s*\(")
 KILL_PATTERN = re.compile(r"\bclip\s*\(|\bdiscard\b|\bSW_APPEARANCE_CLIP\s*\(")
 CALL_PATTERN = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 KEYWORDS = {"if", "for", "while", "switch", "return", "clip", "discard"}
+
+
+def find_closing(code: str, open_index: int, opener: str, closer: str) -> int:
+    depth = 0
+    for index in range(open_index, len(code)):
+        if code[index] == opener:
+            depth += 1
+        elif code[index] == closer:
+            depth -= 1
+            if depth == 0:
+                return index
+    return len(code)
+
+
+def skip_statement(code: str, index: int) -> int:
+    """@p index 에서 시작하는 문장(블록 · 한 줄 · 겹친 if 사슬)의 끝 다음 자리를 돌려준다."""
+    while index < len(code) and code[index].isspace():
+        index += 1
+    if index < len(code) and code[index] == "{":
+        return find_closing(code, index, "{", "}") + 1
+    match = re.compile(r"(?:SW_\w+\s+)?if\s*\(").match(code, index)
+    if match:
+        index = skip_statement(code, find_closing(code, match.end() - 1, "(", ")") + 1)
+        if ELSE_PATTERN.match(code, index):
+            return skip_statement(code, ELSE_PATTERN.match(code, index).end())
+        return index
+    depth = 0
+    while index < len(code):
+        if code[index] in "([":
+            depth += 1
+        elif code[index] in ")]":
+            depth -= 1
+        elif code[index] == ";" and depth == 0:
+            return index + 1
+        index += 1
+    return index
+
+
+def strip_outer(term: str) -> str:
+    term = re.sub(r"\s+", "", term)
+    while term.startswith("(") and find_closing(term, 0, "(", ")") == len(term) - 1:
+        term = term[1:-1]
+    return term
+
+
+def split_conjuncts(condition: str) -> list[str]:
+    condition = strip_outer(condition)
+    list_term: list[str] = []
+    depth = 0
+    start = 0
+    for index, char in enumerate(condition):
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+        elif depth == 0 and condition.startswith("&&", index):
+            list_term.append(condition[start:index])
+            start = index + 2
+    list_term.append(condition[start:])
+    if any("||" in term and strip_outer(term) == term for term in list_term):
+        return [condition]  # 맨 바깥에 || 가 있으면 && 항으로 나누지 않는다
+    return [strip_outer(term) for term in list_term]
+
+
+def find_problems_in_text(path: str, text: str) -> list[str]:
+    code = PREPROCESSOR_PATTERN.sub("", COMMENT_PATTERN.sub("", text))
+    list_problem: list[str] = []
+    set_else_if_start: set[int] = set()
+    for match in IF_PATTERN.finditer(code):
+        if match.start() in set_else_if_start:
+            continue
+        list_condition: list[list[str]] = []
+        open_index = match.end() - 1
+        while True:
+            close_index = find_closing(code, open_index, "(", ")")
+            list_term = split_conjuncts(code[open_index + 1:close_index])
+            shared = next((term for earlier in list_condition if len(earlier) > 1 for term in list_term if term in earlier), None)
+            if shared is not None:
+                line = code.count("\n", 0, open_index) + 1
+                list_problem.append(f"{path}:{line}: else if 가 앞 갈래의 && 항 `{shared}` 를 다시 묻는다 — NVIDIA GL(ARB_gl_spirv)이 이 모양을 잘못 컴파일한다(46c0d6ad17). "
+                                   f"`if ( {shared} ) {{ if ( 나머지 ) … else … }}` 로 겹친다")
+            list_condition.append(list_term)
+            next_match = ELSE_IF_PATTERN.match(code, skip_statement(code, close_index + 1))
+            if not next_match:
+                break
+            if_start = IF_PATTERN.search(code, next_match.start())
+            set_else_if_start.add(if_start.start())
+            open_index = next_match.end() - 1
+    return list_problem
+
+
+class BranchChainPart(RulePart):
+    key = "branchChains"
+    roots = ("Content/", "Source/")
+    suffixes = EXTENSIONS
+    skip_parts = frozenset({"ThirdParty"})
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return find_problems_in_text(file.path, file.text)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        return [problem for list_found in found.values() for problem in list_found]
+
+    def self_check(self) -> None:
+        bad = "float f( bool a, bool b )\n{\n    float x = 0;\n    if ( a && b )\n    {\n        x = 1;\n    }\n    else if ( a )\n        x = 2;\n    return x;\n}\n"
+        bad_branch = "void f() { SW_BRANCH if ( ( inside ) && usesSoft() ) { x = 1; } else if ( c ) { } else SW_BRANCH if ( inside ) { x = 2; } }"
+        bad_nested = "void f() { if ( a && b ) { if ( c ) { x = 1; } else { x = 3; } } else if ( b && d ) { x = 2; } }"
+        good = "void f() { SW_BRANCH if ( a ) { SW_BRANCH if ( b ) { x = 1; } else { x = 2; } } }"
+        good_or = "void f() { if ( a || b && c ) { x = 1; } else if ( a ) { x = 2; } }"
+        good_separate = "void f() { if ( a && b ) { x = 1; } if ( a ) { x = 2; } }"
+        good_single = "void f() { if ( a ) { x = 1; } else if ( a && b ) { x = 2; } }"
+        assert len(find_problems_in_text("a.hlsl", bad)) == 1, find_problems_in_text("a.hlsl", bad)
+        assert ":8:" in find_problems_in_text("a.hlsl", bad)[0]
+        assert len(find_problems_in_text("a.hlsl", bad_branch)) == 1, find_problems_in_text("a.hlsl", bad_branch)
+        assert len(find_problems_in_text("a.hlsl", bad_nested)) == 1, find_problems_in_text("a.hlsl", bad_nested)
+        for text in (good, good_or, good_separate, good_single, "// if ( a && b ) {} else if ( a ) {}\n"):
+            assert find_problems_in_text("a.hlsl", text) == [], (text, find_problems_in_text("a.hlsl", text))
 
 
 def collect_functions(path: str, text: str) -> list[tuple[str, str, str]]:
@@ -165,11 +289,8 @@ def evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str]
     return list_problem, map_result
 
 
-class ShaderKillOrderRule(LintRule):
-    id = "shader-kill-order"
-    group = "셰이더"
-    blocks = "픽셀 버리기(clip · discard) 뒤의 미분 읽기"
-    why_not_type = "HLSL 에 미분을 쓰는 함수를 적을 형식이 없다"
+class KillOrderPart(RulePart):
+    key = "killOrder"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
@@ -182,11 +303,11 @@ class ShaderKillOrderRule(LintRule):
                     if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and "ThirdParty" not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
-            return open_facts(self.root, "shader-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in collect_functions(path, text)],
+            return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in collect_functions(path, text)],
                              want=want, contribute=fold_functions)
 
         list_row = [parse_row(token) for token in open_functions(()).summary]
-        result_path = self.root / CACHE_FOLDER / "shader-kill-order" / "result.json"
+        result_path = self.root / CACHE_FOLDER / "shaders-kill-order" / "result.json"
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
         try:
             document = json.loads(result_path.read_text(encoding="utf-8"))
@@ -230,3 +351,11 @@ class ShaderKillOrderRule(LintRule):
         _, map_cached, _ = incremental(map_split, {})
         list_problem, _, list_read = incremental(dict(map_split, **{"h.hlsl": helper.replace("g_Albedo.Sample( g_Sampler, uv )", "float4( uv, 0.0f, 1.0f )")}), map_cached)
         assert list_read == ["p.hlsl"] and len(list_problem) == 1, (list_read, list_problem)   # 미분 닫힘에서 빠진 이름을 부르는 함수의 파일만 다시 읽는다
+
+
+class ShadersRule(LintRule):
+    id = "shaders"
+    group = "셰이더"
+    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기"
+    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없다"
+    parts = (BranchChainPart, KillOrderPart)

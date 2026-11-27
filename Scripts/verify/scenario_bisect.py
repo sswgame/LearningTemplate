@@ -1,18 +1,18 @@
-"""체인에서만 지는 단계의 범인(앞 단계)을 이분 탐색한다 — Windows · Linux 공용(py -3 Scripts/verify/scenario_bisect.py <체인> <단계> [옵션]).
+"""체인에서만 지는 단계의 범인(앞 단계)을 이분 탐색한다 — Windows · Linux 공용(py -3 -m Scripts scenario-bisect <체인> <단계> [옵션]).
 
 체인을 처음부터 다시 돌리지 않고, 진 단계 앞의 단계들 중 뒤쪽 구간만 붙여 부분 체인을 돌려 가며 "어느 단계부터 붙이면 지는가" 를 찾는다.
 단계 목록 · 나머지 인자(게임 체인의 `-game=` 등)는 `Scenario.<체인>` 의 ctest 명령에서 그대로 가져오고(`common/AppArguments`) `-scenario=` 만 바꾼다 —
 단계 이름은 시나리오 파일의 `name` 속성이고, 판정은 로그 문구가 아니라 실행마다 비운 보고 폴더(`build/<프리셋>/Saved/Culprit/run<N>` 에
 `-scenario-report=<폴더>/report.json` — 체인 단계마다 `report[.<백엔드>].<단계>.json`)의 JSON `result` 다. 보고가 없는 단계(크래시 · 행)는 짐이다.
 
-  py -3 Scripts/verify/scenario_bisect.py empty surfacefootprint                      # Ninja-Debug, dx12, 무인
-  py -3 Scripts/verify/scenario_bisect.py editor focusloss --preset Ninja-Release --show
-  py -3 Scripts/verify/scenario_bisect.py playground.shooter3d --rerun-failed --preset Ninja-Release   # 마지막 체인에서 진 단계: 혼자 → 앞을 붙여 → 이분 탐색
-  py -3 Scripts/verify/scenario_bisect.py playground.shooter3d --from-stage shooter3d_enemydeath --backend vk     # 그 단계부터 끝까지만
-  py -3 Scripts/verify/scenario_bisect.py playground.shooter3d --advances                              # 진행(AdvanceSimulation) 목록(condition · photo · other, render)
-  py -3 Scripts/verify/scenario_bisect.py playground wildwest_mount --determinism --preset Ninja-Release   # 혼자 · 앞 단계 하나 · 두 번 이어 돌린 사진을 바이트로 견준다
-  py -3 Scripts/verify/scenario_bisect.py --golden-margins [보고 폴더…]                # 흔들리는 골든: 보고의 goldenSamples[] 를 모아 골든별 최대 · 여유
-  py -3 Scripts/verify/scenario_bisect.py --golden-coverage                            # 플랫폼 · 백엔드마다 골든 수(체인 백엔드 표와 대조)
+  py -3 -m Scripts scenario-bisect empty surfacefootprint                      # Ninja-Debug, dx12, 무인
+  py -3 -m Scripts scenario-bisect editor focusloss --preset Ninja-Release --show
+  py -3 -m Scripts scenario-bisect playground.shooter3d --rerun-failed --preset Ninja-Release   # 마지막 체인에서 진 단계: 혼자 → 앞을 붙여 → 이분 탐색
+  py -3 -m Scripts scenario-bisect playground.shooter3d --from-stage shooter3d_enemydeath --backend vk     # 그 단계부터 끝까지만
+  py -3 -m Scripts scenario-bisect playground.shooter3d --advances                              # 진행(AdvanceSimulation) 목록(condition · photo · other, render)
+  py -3 -m Scripts scenario-bisect playground wildwest_mount --determinism --preset Ninja-Release   # 혼자 · 앞 단계 하나 · 두 번 이어 돌린 사진을 바이트로 견준다
+  py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]                # 흔들리는 골든: 보고의 goldenSamples[] 를 모아 골든별 최대 · 여유
+  py -3 -m Scripts scenario-bisect --golden-coverage                            # 플랫폼 · 백엔드마다 골든 수(체인 백엔드 표와 대조)
 
 Linux 는 `linux_verify.py bisect` 가 같은 함수(`find_first_bad_step`)를 자기 실행기(Xvfb · lavapipe)로 부른다.
 """
@@ -20,11 +20,8 @@ Linux 는 `linux_verify.py bisect` 가 같은 함수(`find_first_bad_step`)를 �
 from __future__ import annotations
 
 import argparse
-import sys
 import subprocess
 import pathlib
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # Scripts
 
 from common import app_arguments  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
@@ -149,6 +146,3 @@ class ScenarioBisectCommand(Command):
         print('지는 최소 묶음:', ', '.join(kept))
         return 0
 
-
-if __name__ == '__main__':
-    sys.exit(ScenarioBisectCommand.main())

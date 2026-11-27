@@ -4,8 +4,8 @@ Scripts/setup/vcpkg.py
 
 vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clone.
 
-  python3 Scripts/setup/vcpkg.py
-  python3 Scripts/setup/vcpkg.py --install
+  python3 -m Scripts vcpkg
+  python3 -m Scripts vcpkg --install
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ import json
 import shutil
 import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import resolve_tools_subdir
@@ -215,7 +213,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
         sys.stderr.write(
             "[Vcpkg Error] git not found on PATH (or typical Git for Windows locations).\n"
             "  Install Git for Windows, or add git to PATH, then re-run CMake configure / "
-            "Scripts/setup/vcpkg.py --install.\n"
+            "py -3 -m Scripts vcpkg --install.\n"
         )
         return None
 
@@ -245,6 +243,3 @@ class VcpkgCommand(Command):
         sys.stderr.write("[Vcpkg Error] vcpkg not found\n")
         return ExitCode.FAILURE
 
-
-if __name__ == "__main__":
-    sys.exit(VcpkgCommand.main())

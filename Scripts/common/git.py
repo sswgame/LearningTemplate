@@ -68,7 +68,7 @@ def run_git(args: Sequence[str], *, cwd: Path | None = None) -> ProcessResult:
     Git 명령어를 실행하고 결과를 반환합니다(출력은 UTF-8 — 한글 경로 · 커밋 메시지가 시스템 코드 페이지로 깨지지 않게).
 
     저장소는 `cwd`(없으면 이 프로세스의 폴더)가 고른다 — 물려받은 `GIT_DIR` · `GIT_INDEX_FILE` · `GIT_WORK_TREE` 등은 `common/__init__.py` 가 프로세스
-    시작에 떼어 두었다. Scripts 는 git 을 이 입구(또는 `run_git_in_hook_repository` · `run_git_bytes`)로만 부른다 — platform-chains 가 subprocess 로 직접 부르는 것을 막는다.
+    시작에 떼어 두었다. Scripts 는 git 을 이 입구(또는 `run_git_in_hook_repository` · `run_git_bytes`)로만 부른다 — 린트 `code-patterns` 의 platformChains 가 subprocess 로 직접 부르는 것을 막는다.
     """
     git_exe = resolve_git_executable() or "git"
     return run_process([git_exe, *args], cwd=cwd)

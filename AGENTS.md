@@ -46,8 +46,8 @@ Preserve existing project conventions unless the user explicitly requests otherw
 ## Build
 
 ```powershell
-py -3 Scripts/setup/setup_environment.py
-py -3 Scripts/setup/vcpkg.py --install
+py -3 -m Scripts setup-environment
+py -3 -m Scripts vcpkg --install
 cmake --preset Ninja-Debug
 cmake --build --preset Ninja-Debug
 ```

@@ -5,10 +5,10 @@ Scripts/setup/platform_sdk.py
 웹 · Android 빌드 도구를 Tools/ 아래에 받는다(LLVM · Ninja 와 같은 자리, .gitignore 대상).
 판과 주소는 Config/Environment/search_paths.defaults.json 이 정본이다.
 
-  py -3 Scripts/setup/platform_sdk.py web        # Tools/emsdk (emsdk install · activate)
-  py -3 Scripts/setup/platform_sdk.py android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
-  py -3 Scripts/setup/platform_sdk.py all
-  py -3 Scripts/setup/platform_sdk.py check      # 프리셋(Web-Shipping · Android-Shipping)이 가리키는 Tools 경로가 이 설정의 판과 같은지만 본다
+  py -3 -m Scripts platform-sdk web        # Tools/emsdk (emsdk install · activate)
+  py -3 -m Scripts platform-sdk android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
+  py -3 -m Scripts platform-sdk all
+  py -3 -m Scripts platform-sdk check      # 프리셋(Web-Shipping · Android-Shipping)이 가리키는 Tools 경로가 이 설정의 판과 같은지만 본다
 
 라이브러리(Dawn · Tint)는 여기가 아니라 ThirdParty/dawn 이 vcpkg 로 받는다.
 프리셋은 JSON 이라 이 설정을 읽지 못한다 — NDK 판이 경로에 한 번 더 적히므로 `check`(설치 끝에도 돈다)가 둘이 같은지 본다.
@@ -20,10 +20,7 @@ import argparse
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.config_file import require_config, require_value  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
@@ -150,6 +147,3 @@ class PlatformSdkCommand(Command):
             sdk.install_android()
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(PlatformSdkCommand.main())

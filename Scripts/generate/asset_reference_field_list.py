@@ -17,10 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -86,6 +83,3 @@ class AssetReferenceFieldListCommand(Command):
         args.stamp.touch()
         return ExitCode.PASSED
 
-
-if __name__ == "__main__":
-    sys.exit(AssetReferenceFieldListCommand.main())

@@ -10,11 +10,9 @@
 from __future__ import annotations
 
 import hashlib
-import sys
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 from common.time_limits import read_script_time_limit  # noqa: E402
 
 #: 묶음 하나(단계 둘까지)의 시한 — 단일 시나리오 프로세스 시한(`AutomationTimeLimits::getChainKillSeconds( 1 )`)의 두 배에 기동 여유(그보다 긴지는 생성기 time_limits 가 본다).
