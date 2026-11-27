@@ -6,6 +6,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -43,5 +44,23 @@ namespace sw
         int32 _count = 0;
 
         ServiceRecordUnknownFields _unknownProperties{};
+    };
+
+    /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 있는 레코드입니다 — 홀수 개수는 손상이다. 쓰기는 검사하지 않아 테스트가 틀린 바이트를 만들 수 있다. */
+    REFLECT( ReadValidate = validateCount )
+    struct ServiceRecordTestChecked
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _count = 0;
+
+        ServiceRecordUnknownFields _unknownProperties{};
+
+        void validateCount( ValidationContext& context ) const
+        {
+            if ( _count % 2 != 0 )
+                context.addError( "odd count" );
+        }
     };
 } // namespace sw
