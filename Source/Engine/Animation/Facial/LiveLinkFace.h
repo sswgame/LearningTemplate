@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @struct LiveLinkFaceLayout
      * @brief 패킷의 판 번호와 채널 순서입니다(데이터, 엔진 기본은 `engine/animation/livelinkface.xml` — 연결 표의 `_layoutPath` 가 가리킨다).
@@ -41,8 +42,8 @@ namespace sw
         /** @brief XML 을 읽고 검사합니다(채널이 비었거나 겹치면 오류). 틀리면 오류를 남기고 false 이며, 내용은 기본값으로 돌아갑니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
         /** @brief 채널 번호입니다. 없으면 -1 입니다. */
         optional<uint32> findChannelIndex( const hashed_string& channel ) const;
     };

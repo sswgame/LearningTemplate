@@ -7,6 +7,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Animation/Facial/LipSync.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 using namespace sw;
 
@@ -104,7 +105,7 @@ namespace
 
 SW_TEST_CASE( LipSyncTest, SettingsValidateAcceptsAWellFormedTable )
 {
-    SW_EXPECT_TRUE( LipSyncTestUtil::makeSettings().validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( LipSyncTestUtil::makeSettings(), "test" ) );
     SW_EXPECT_TRUE( LipSyncTestUtil::makeSettings().findVisemeIndex( hashed_string( "pp" ) ) == 2u );
     SW_EXPECT_FALSE( LipSyncTestUtil::makeSettings().findVisemeIndex( hashed_string( "nope" ) ).has_value() );
 }
@@ -115,54 +116,54 @@ SW_TEST_CASE( LipSyncTest, SettingsValidateRefusesEachBrokenField )
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsFrameRate" );
         LipSyncSettings settings = LipSyncTestUtil::makeSettings();
         settings._frameRate      = 0.0f;
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         LipSyncSettings settings = LipSyncTestUtil::makeSettings(); // 같은 오류 id - 위의 기대가 함께 받는다
         settings._fullRms        = settings._silenceRms;
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsMust" );
         LipSyncSettings settings = LipSyncTestUtil::makeSettings();
         settings._midBandHz      = float2{ 1600.0f, 600.0f };
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsListViseme" );
         LipSyncSettings settings = LipSyncTestUtil::makeSettings();
         settings._listViseme.resize( 1 );
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme" ); // 이름이 겹친다
         LipSyncSettings settings      = LipSyncTestUtil::makeSettings();
         settings._listViseme[2]._name = hashed_string( "aa" );
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme2" ); // F1 > F2
         LipSyncSettings settings           = LipSyncTestUtil::makeSettings();
         settings._listViseme[1]._formantHz = float2{ 1200.0f, 700.0f };
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme3" ); // 모음에 자음 단서
         LipSyncSettings settings           = LipSyncTestUtil::makeSettings();
         settings._listViseme[1]._consonant = LipSyncConsonant::Plosive;
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsPlosiveOnsetRatio" );
         LipSyncSettings settings    = LipSyncTestUtil::makeSettings();
         settings._plosiveOnsetRatio = 1.0f;
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsFallbackViseme" );
         LipSyncSettings settings = LipSyncTestUtil::makeSettings();
         settings._fallbackViseme = hashed_string( "nope" );
-        SW_EXPECT_FALSE( settings.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
 }
 

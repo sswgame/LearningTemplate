@@ -26,10 +26,10 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/CharacterIssue.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -240,13 +240,13 @@ namespace sw
         /**
          * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p bones 에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          */
-        bool validateBones( const CharacterBoneArray& bones, CharacterIssueList* pOutIssues ) const;
+        bool validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const;
         /**
          * @brief 소켓의 종류가 @p kinds 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다. 예전에는 에디터가 같은 검사를 따로 적어
          *          규칙이 어긋나면 한쪽만 "unknown" 을 냈다.
          */
-        bool validateReferences( const SocketKindTable& kinds, CharacterIssueList* pOutIssues ) const;
+        bool validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const;
         /**
          * @brief 항목의 유닛 공간 변환을 본 변환에서 계산합니다(부모 본, 가상 본, 루트).
          * @return 부모를 찾지 못하면 false 입니다.

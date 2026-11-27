@@ -11,6 +11,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -214,30 +215,27 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
-    bool AudioEventLibrary::validate( string_view sourceName ) const
+    void AudioEventLibrary::validate( ValidationContext& context ) const
     {
-        bool bValid = AudioMixerDef::validateAttenuations( _listAttenuation, sourceName );
+        (void)AudioMixerDef::validateAttenuations( _listAttenuation, context );
         for ( size_t parameterIndex = 0; parameterIndex < _listParameter.size(); ++parameterIndex )
         {
             const AudioParameterDef& parameter = _listParameter[parameterIndex];
             if ( parameter._name.empty() )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.ParameterNoName", "%#: parameter %# has no name", sourceName, parameterIndex );
-                bValid = false;
+                context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
             }
             for ( size_t otherIndex = parameterIndex + 1; otherIndex < _listParameter.size(); ++otherIndex )
             {
                 if ( _listParameter[otherIndex]._name == parameter._name )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.ParameterDeclaredTwice", "%#: parameter '%#' is declared twice", sourceName, parameter._name.c_str() );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
                 }
             }
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.ParameterNeedsMinDefault", "%#: parameter '%#' needs min <= default <= max", sourceName, parameter._name.c_str() );
-                bValid = false;
+                context.addError( "AudioEventLibrary.ParameterNeedsMinDefault", "parameter '%#' needs min <= default <= max", parameter._name.c_str() );
             }
         }
 
@@ -246,8 +244,7 @@ namespace sw
             const AudioEventDef& event = _listEvent[eventIndex];
             if ( event._name.empty() )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.EventNoName", "%#: event %# has no name", sourceName, eventIndex );
-                bValid = false;
+                context.addError( "AudioEventLibrary.EventNoName", "event %# has no name", eventIndex );
                 continue;
             }
             const utf8* pName = event._name.c_str();
@@ -255,8 +252,7 @@ namespace sw
             {
                 if ( _listEvent[otherIndex]._name == event._name )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.EventDeclaredTwice", "%#: event '%#' is declared twice", sourceName, pName );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
                 }
             }
             if ( event._parentEvent.empty() == false )
@@ -271,50 +267,42 @@ namespace sw
                 }
                 if ( pParent == nullptr || pParent == &event || chainCount > _listEvent.size() )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.EventPresetParentInvalid", "%#: event '%#' has preset parent '%#' that is missing or loops back", sourceName, pName, event._parentEvent.c_str() );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.EventPresetParentInvalid", "event '%#' has preset parent '%#' that is missing or loops back", pName, event._parentEvent.c_str() );
                 }
             }
             if ( event._listClip.empty() )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.EventNoClips", "%#: event '%#' has no clips", sourceName, pName );
-                bValid = false;
+                context.addError( "AudioEventLibrary.EventNoClips", "event '%#' has no clips", pName );
             }
             bool bHasSubtitle = false;
             for ( const AudioClipEntry& clip : event._listClip )
             {
                 if ( clip._path.empty() )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.EventClipNoPath", "%#: event '%#' has a clip with no path", sourceName, pName );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.EventClipNoPath", "event '%#' has a clip with no path", pName );
                 }
                 bHasSubtitle = bHasSubtitle || clip._subtitleKey.empty() == false;
             }
             if ( event._subtitleSpeakerKey.empty() == false && bHasSubtitle == false )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.EventNamesSubtitleSpeaker", "%#: event '%#' names a subtitle speaker but no clip has a subtitle key", sourceName, pName );
-                bValid = false;
+                context.addError( "AudioEventLibrary.EventNamesSubtitleSpeaker", "event '%#' names a subtitle speaker but no clip has a subtitle key", pName );
             }
             if ( event._volumeDbMax < event._volumeDbMin || event._pitchMax < event._pitchMin )
             {
-                SW_LOG_ERROR_ID( "AudioEventLibrary.EventVolumePitchRange", "%#: event '%#' has a volume or pitch range with max below min", sourceName, pName );
-                bValid = false;
+                context.addError( "AudioEventLibrary.EventVolumePitchRange", "event '%#' has a volume or pitch range with max below min", pName );
             }
             for ( const AudioParameterMapping& mapping : event._listParameterMap )
             {
                 if ( findParameter( mapping._parameter ) == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.EventMapsUnknownParameter", "%#: event '%#' maps unknown parameter '%#'", sourceName, pName, mapping._parameter.c_str() );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.EventMapsUnknownParameter", "event '%#' maps unknown parameter '%#'", pName, mapping._parameter.c_str() );
                 }
                 if ( mapping._listPoint.empty() || AudioMixerDef::isCurveSorted( mapping._listPoint ) == false )
                 {
-                    SW_LOG_ERROR_ID( "AudioEventLibrary.EventParameterCurveEmpty", "%#: event '%#' parameter curve '%#' is empty or out of order", sourceName, pName, mapping._parameter.c_str() );
-                    bValid = false;
+                    context.addError( "AudioEventLibrary.EventParameterCurveEmpty", "event '%#' parameter curve '%#' is empty or out of order", pName, mapping._parameter.c_str() );
                 }
             }
         }
-        return bValid;
     }
 
     const AudioEventDef* AudioEventLibrary::findEvent( const hashed_string& name ) const
@@ -342,7 +330,7 @@ namespace sw
 
     bool AudioEventLibrary::saveToAsset( const AbsolutePath& absPath ) const
     {
-        if ( validate( absPath.str() ) == false )
+        if ( ValidationContext::validateAndReport( *this, absPath.str() ) == false )
         {
             SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryNot2", "%#: audio event library not saved - it does not pass validation", absPath.str() );
             return false;

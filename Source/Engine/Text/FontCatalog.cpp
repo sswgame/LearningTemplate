@@ -7,6 +7,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Text/GlyphAtlas.h"
 
@@ -26,9 +27,8 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
-    bool FontCatalogDef::validate( string_view sourceLabel ) const
+    void FontCatalogDef::validate( ValidationContext& context ) const
     {
-        bool           bValid = true;
         vector<string> listName;
         for ( const FontFamilyDef& family : _listFamily )
         {
@@ -42,16 +42,14 @@ namespace sw
         {
             if ( listName[index].empty() )
             {
-                SW_LOG_ERROR_ID( "FontCatalog.FontCatalogFamilyWithout", "%#: [Text] Font catalog has a family without a name", sourceLabel );
-                bValid = false;
+                context.addError( "FontCatalog.FontCatalogFamilyWithout", "[Text] Font catalog has a family without a name" );
                 continue;
             }
             for ( size_t other = index + 1; other < listName.size(); ++other )
             {
                 if ( StringUtil::equals( listName[index], listName[other], true ) )
                 {
-                    SW_LOG_ERROR_ID( "FontCatalog.FontCatalogNamesFamily", "%#: [Text] Font catalog names family '%#' twice", sourceLabel, listName[index].c_str() );
-                    bValid = false;
+                    context.addError( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", listName[index].c_str() );
                 }
             }
         }
@@ -59,33 +57,25 @@ namespace sw
         {
             if ( family._listFace.empty() )
             {
-                SW_LOG_ERROR_ID( "FontCatalog.FontFamilyNoFaces", "%#: [Text] Font family '%#' has no faces", sourceLabel, family._name.c_str() );
-                bValid = false;
+                context.addError( "FontCatalog.FontFamilyNoFaces", "[Text] Font family '%#' has no faces", family._name.c_str() );
             }
             for ( const FontFaceDef& face : family._listFace )
             {
                 if ( face._path.empty() )
                 {
-                    SW_LOG_ERROR_ID( "FontCatalog.FontFamilyFaceWithout", "%#: [Text] Font family '%#' has a face without a path", sourceLabel, family._name.c_str() );
-                    bValid = false;
+                    context.addError( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );
                 }
             }
         }
         if ( findFamily( _defaultFamily ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "FontCatalog.FontCatalogDefaultFamily", "%#: [Text] Font catalog default family '%#' is not a shipped family", sourceLabel, _defaultFamily.c_str() );
-            bValid = false;
+            context.addError( "FontCatalog.FontCatalogDefaultFamily", "[Text] Font catalog default family '%#' is not a shipped family", _defaultFamily.c_str() );
         }
         // 폴백 없음 — 빠진 값은 0 이라 여기서 걸린다(1024² × 8 상수였던 자리, 감사 RN-14).
         if ( GlyphAtlasLayout{ _glyphAtlasPageSize, _glyphAtlasMaxPageCount, _glyphRetainFrameCount }.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "FontCatalog.GlyphAtlasLayoutOutOfRange",
-                             "%#: [Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", sourceLabel, _glyphAtlasPageSize,
-                             GlyphAtlasLayout::kMinPageSize, GlyphAtlasLayout::kMaxPageSize, _glyphAtlasMaxPageCount, GlyphAtlasLayout::kMaxPageCount, _glyphRetainFrameCount,
-                             GlyphAtlasLayout::kMaxRetainFrameCount );
-            bValid = false;
+            context.addError( "FontCatalog.GlyphAtlasLayoutOutOfRange", "[Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", _glyphAtlasPageSize, GlyphAtlasLayout::kMinPageSize, GlyphAtlasLayout::kMaxPageSize, _glyphAtlasMaxPageCount, GlyphAtlasLayout::kMaxPageCount, _glyphRetainFrameCount, GlyphAtlasLayout::kMaxRetainFrameCount );
         }
-        return bValid;
     }
 
     const FontFamilyDef* FontCatalogDef::findFamily( string_view name ) const

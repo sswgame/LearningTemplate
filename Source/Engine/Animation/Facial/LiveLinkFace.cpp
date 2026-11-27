@@ -8,6 +8,7 @@
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -127,22 +128,22 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
     }
 
-    bool LiveLinkFaceLayout::validate( string_view sourceLabel ) const
+    void LiveLinkFaceLayout::validate( ValidationContext& context ) const
     {
         for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {
             if ( _listChannel[channelIndex].empty() || findChannelIndex( _listChannel[channelIndex] ) != static_cast<uint32>( channelIndex ) )
             {
-                SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceLayout", "Live Link Face layout '%#': channel %# needs a unique, non-empty name", sourceLabel, channelIndex );
-                return false;
+                context.addError( "LiveLinkFace.LiveLinkFaceLayout", "channel %# needs a unique, non-empty name", channelIndex );
+                return;
             }
         }
         if ( _listChannel.empty() )
         {
-            SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceLayout2", "Live Link Face layout '%#' has no channels", sourceLabel );
-            return false;
+            context.addError( "LiveLinkFace.LiveLinkFaceLayout2", "Live Link Face layout has no channels" );
+            return;
         }
-        return true;
+        return;
     }
 
     bool LiveLinkFaceLayout::loadFromAsset( const AssetID& assetID )

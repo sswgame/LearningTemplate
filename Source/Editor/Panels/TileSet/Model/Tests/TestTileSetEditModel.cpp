@@ -6,6 +6,7 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 using namespace sw;
@@ -113,11 +114,10 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     model.selectRule( 0 );
     SW_EXPECT_FALSE( model.removeSelectedRule() );
     SW_REQUIRE_TRUE( model.setAtlasGrid( 2, 2 ) ); // 셀 5 가 밖이다
-    vector<TileSetIssue> listIssue;
-    model.collectIssues( listIssue );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listIssue.size() ) );
-    SW_EXPECT_TRUE( listIssue[0]._brushIndex == 0 );
-    SW_EXPECT_FALSE( listIssue[0]._ruleIndex.has_value() );
+    ValidationContext issues;
+    model.validate( issues );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( issues.getIssues().size() ) );
+    SW_EXPECT_EQUAL( string_view( "_listBrush[0]" ), issues.getIssues()[0]._propertyName.view() );
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).
     const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           restored;

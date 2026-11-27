@@ -14,6 +14,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나 — 처음 물을 때 읽는다). */
     REFLECT()
     struct SW_API MeshLODSettings
@@ -29,8 +30,8 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief `_refineHysteresis` 가 0 보다 크고 `_skinnedBoundsScale` 이 1 이상인지 봅니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief `_refineHysteresis` 가 0 보다 크고 `_skinnedBoundsScale` 이 1 이상인지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
         /** @brief 엔진 기본 표(`EngineDefaultAssets::_meshLODSettings`)를 한 번 읽어 돌려줍니다. 읽지 못하면 오류로 멈춘다(값이 없으면 단계 · 컬링이 정해지지 않는다). */
         static const MeshLODSettings& getDefault();
     };

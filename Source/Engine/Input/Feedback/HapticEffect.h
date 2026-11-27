@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 진동 곡선의 키 하나입니다(그 시각의 두 모터 세기). */
     REFLECT()
     struct SW_API HapticKeyDef
@@ -70,7 +71,7 @@ namespace sw
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /** @brief 키가 있고, 시각이 0 부터 늘어나며, 세기가 [0, 1] 인지 봅니다. 고리면 길이가 0 보다 커야 합니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 길이(마지막 키의 시각, 초)입니다. */
         float32 getDuration() const;

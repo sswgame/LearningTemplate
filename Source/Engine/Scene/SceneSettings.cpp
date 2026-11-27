@@ -5,6 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     const SceneDataLayerDef* SceneSettings::findDataLayer( string_view name ) const
@@ -17,9 +19,8 @@ namespace sw
         return nullptr;
     }
 
-    bool SceneSettings::validate( string_view sceneName ) const
+    void SceneSettings::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t layerIndex = 0; layerIndex < _listDataLayer.size(); ++layerIndex )
         {
             const string& name = _listDataLayer[layerIndex]._name;
@@ -27,45 +28,35 @@ namespace sw
             const bool bBadName = name.empty() || name.find( ',' ) != string::npos;
             if ( bBadName || findDataLayer( name ) != &_listDataLayer[layerIndex] )
             {
-                SW_LOG_ERROR_ID( "SceneSettings.DataLayerNameInvalid", "Scene '%#' declares data layer '%#' with an empty, comma-separated or repeated name", sceneName, name );
-                bValid = false;
+                context.addError( "SceneSettings.DataLayerNameInvalid", "Scene declares data layer '%#' with an empty, comma-separated or repeated name", name );
             }
         }
         if ( _packing.empty() == false && ( usesStaticMeshPacking() == false || _bStreaming ) )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.PackingInvalid", "Scene '%#' packs '%#' - packing takes '%#' only and a streaming scene does not pack", sceneName, _packing, kPackStaticMeshes );
-            bValid = false;
+            context.addError( "SceneSettings.PackingInvalid", "Scene packs '%#' - packing takes '%#' only and a streaming scene does not pack", _packing, kPackStaticMeshes );
         }
         if ( ( _originRebaseDistance >= 0.0f ) == false || MathUtil::isFinite( _originRebaseDistance ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.OriginRebaseDistanceInvalid", "Scene '%#' has an origin rebase distance that is negative or not finite (%#)", sceneName, _originRebaseDistance );
-            bValid = false;
+            context.addError( "SceneSettings.OriginRebaseDistanceInvalid", "Scene has an origin rebase distance that is negative or not finite (%#)", _originRebaseDistance );
         }
         if ( _bStreaming == false )
-            return bValid;
-
+            return;
         StreamingCellGrid grid;
         if ( StreamingCellGrid::tryCreate( _cellGrid, grid ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.SceneStreamsButCell", "Scene '%#' streams but its cell grid is not usable (cell size %#, loading radius %#)", sceneName, _cellGrid._cellSize,
-                             _cellGrid._loadingRadius );
-            bValid = false;
+            context.addError( "SceneSettings.SceneStreamsButCell", "Scene streams but its cell grid is not usable (cell size %#, loading radius %#)", _cellGrid._cellSize, _cellGrid._loadingRadius );
         }
         if ( _maxCellLoadsPerFrame == 0 )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.SceneStreamsButLoads", "Scene '%#' streams but loads no cell per frame (_maxCellLoadsPerFrame is 0)", sceneName );
-            bValid = false;
+            context.addError( "SceneSettings.SceneStreamsButLoads", "Scene streams but loads no cell per frame (_maxCellLoadsPerFrame is 0)" );
         }
         if ( _addToWorldBudgetMicroseconds == 0 )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.SceneStreamsNoBuildBudget", "Scene '%#' streams but has no time to add cells to the world (_addToWorldBudgetMicroseconds is 0)", sceneName );
-            bValid = false;
+            context.addError( "SceneSettings.SceneStreamsNoBuildBudget", "Scene streams but has no time to add cells to the world (_addToWorldBudgetMicroseconds is 0)" );
         }
         if ( ( _unloadMargin >= 0.0f ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.SceneNegativeUnloadMargin", "Scene '%#' has a negative unload margin (%#)", sceneName, _unloadMargin );
-            bValid = false;
+            context.addError( "SceneSettings.SceneNegativeUnloadMargin", "Scene has a negative unload margin (%#)", _unloadMargin );
         }
-        return bValid;
     }
 } // namespace sw

@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -22,13 +23,13 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool MeshLODSettings::validate( string_view sourceLabel ) const
+    void MeshLODSettings::validate( ValidationContext& context ) const
     {
         // 두 값 모두 필수다(0 은 읽지 못한 값).
         if ( _refineHysteresis > 0.0f && _skinnedBoundsScale >= 1.0f )
-            return true;
-        SW_LOG_ERROR_ID( "MeshLODSettings.Invalid", "Mesh LOD settings '%#' need _refineHysteresis > 0 and _skinnedBoundsScale >= 1", sourceLabel );
-        return false;
+            return;
+        context.addError( "MeshLODSettings.Invalid", "Mesh LOD settings need _refineHysteresis > 0 and _skinnedBoundsScale >= 1" );
+        return;
     }
 
     const MeshLODSettings& MeshLODSettings::getDefault()

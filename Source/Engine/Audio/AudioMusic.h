@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 전환이 기다리는 맞춤 지점입니다. */
     ENUM()
     enum class AudioMusicSync : uint8
@@ -148,7 +149,7 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 이름, 레이어, 길이, 템포, 시작 구간, 다음 구간, 전환 이름, 곡선 순서를 검사합니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 구간 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findSegmentIndex( const hashed_string& name ) const;

@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -56,12 +57,12 @@ namespace sw::editor
 
     bool TileSetEditModel::saveDocument( AssetWriter& writer, string_view path )
     {
-        vector<TileSetIssue> listIssue;
-        collectIssues( listIssue );
-        if ( listIssue.empty() == false )
+        ValidationContext issues;
+        validate( issues );
+        if ( issues.getIssues().empty() == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Not saved: %#", listIssue.front()._message );
+            statusBuilder.appendFormat( "Not saved: %#", issues.getIssues().front()._message );
             _status = string( statusBuilder.view() );
             return false;
         }
@@ -87,10 +88,10 @@ namespace sw::editor
         clampSelection();
     }
 
-    void TileSetEditModel::collectIssues( vector<TileSetIssue>& outListIssue ) const
+    void TileSetEditModel::validate( ValidationContext& context ) const
     {
-        outListIssue.clear();
-        _content.collectIssues( outListIssue );
+        context.clear();
+        _content.validate( context );
     }
 
     bool TileSetEditModel::applySetAtlasPath( string_view path )

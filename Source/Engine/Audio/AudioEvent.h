@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    class ValidationContext;
 
     /** @brief 이벤트가 클립을 고르는 방식입니다. */
     ENUM()
@@ -220,7 +221,7 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 파일 안에서만 정해지는 규칙(이름, 클립, 범위, 파라미터 이름, 곡선 순서)을 검사합니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        void validate( ValidationContext& context ) const;
         /**
          * @brief 라이브러리를 읽기와 같은 XML 형식으로 씁니다(`loadFromDetachedText` 가 다시 읽는다). `_parentEvent` 를 가진 이벤트는 그 부모와 다른 칸만 씁니다.
          * @return 프리셋 부모가 없거나 도는 라이브러리(`validate` 가 거르는 꼴)는 오류를 남기고 빈 글입니다.

@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioTypes.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -42,7 +43,7 @@ namespace sw
     {
         _listBusState.clear();
         _listOrder.clear();
-        if ( desc.validate( "mixer" ) == false || desc.makeProcessingOrder( _listOrder ) == false )
+        if ( ValidationContext::validateAndReport( desc, "mixer" ) == false || desc.makeProcessingOrder( _listOrder ) == false )
             return false;
 
         _desc   = desc;

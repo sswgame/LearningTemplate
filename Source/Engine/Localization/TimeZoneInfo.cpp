@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/CalendarDate.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -70,29 +71,24 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool TimeZoneTable::validate( string_view sourceLabel ) const
+    void TimeZoneTable::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t index = 0; index < _listZone.size(); ++index )
         {
             const string& name = _listZone[index]._name;
             if ( name.empty() )
             {
-                SW_LOG_ERROR_ID( "TimeZoneTable.EmptyName", "%#: [Localization] Time zone #%# has an empty name", sourceLabel, index );
-                bValid = false;
+                context.addError( "TimeZoneTable.EmptyName", "[Localization] Time zone #%# has an empty name", index );
             }
             else if ( findZone( name ) != &_listZone[index] )
             {
-                SW_LOG_ERROR_ID( "TimeZoneTable.DuplicateName", "%#: [Localization] Time zone '%#' is listed twice", sourceLabel, name.c_str() );
-                bValid = false;
+                context.addError( "TimeZoneTable.DuplicateName", "[Localization] Time zone '%#' is listed twice", name.c_str() );
             }
         }
         if ( findZone( "UTC" ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "TimeZoneTable.MissingUTC", "%#: [Localization] Time zone table has no 'UTC' row", sourceLabel );
-            bValid = false;
+            context.addError( "TimeZoneTable.MissingUTC", "[Localization] Time zone table has no 'UTC' row" );
         }
-        return bValid;
     }
 
     const TimeZoneInfo* TimeZoneTable::findZone( string_view zoneName ) const

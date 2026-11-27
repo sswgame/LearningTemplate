@@ -12,6 +12,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -224,12 +225,12 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool LipSyncSettings::validate( string_view sourceLabel ) const
+    void LipSyncSettings::validate( ValidationContext& context ) const
     {
         if ( _frameRate <= 0.0f || _fullRms <= _silenceRms )
         {
-            SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsFrameRate", "Lip sync settings '%#': _frameRate must be positive and _fullRms above _silenceRms", sourceLabel );
-            return false;
+            context.addError( "LipSync.LipSyncSettingsFrameRate", "_frameRate must be positive and _fullRms above _silenceRms" );
+            return;
         }
         const float2      arrBandHz[3]{ _lowBandHz, _midBandHz, _highBandHz };
         const utf8* const arrBandName[3]{ "_lowBandHz", "_midBandHz", "_highBandHz" };
@@ -238,50 +239,50 @@ namespace sw
             const float2& band = arrBandHz[bandIndex];
             if ( band._x <= 0.0f || band._y <= band._x )
             {
-                SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsMust", "Lip sync settings '%#': %# must be \"low,high\" Hz with 0 < low < high", sourceLabel, arrBandName[bandIndex] );
-                return false;
+                context.addError( "LipSync.LipSyncSettingsMust", "%# must be \"low,high\" Hz with 0 < low < high", arrBandName[bandIndex] );
+                return;
             }
         }
         if ( _listViseme.size() < 2 )
         {
-            SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsListViseme", "Lip sync settings '%#': _listViseme needs at least two visemes (the first one is silence)", sourceLabel );
-            return false;
+            context.addError( "LipSync.LipSyncSettingsListViseme", "_listViseme needs at least two visemes (the first one is silence)" );
+            return;
         }
         for ( size_t visemeIndex = 0; visemeIndex < _listViseme.size(); ++visemeIndex )
         {
             const LipSyncViseme& viseme = _listViseme[visemeIndex];
             if ( viseme._name.empty() || findVisemeIndex( viseme._name ) != static_cast<uint32>( visemeIndex ) )
             {
-                SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsViseme", "Lip sync settings '%#': viseme %# needs a unique, non-empty _name", sourceLabel, visemeIndex );
-                return false;
+                context.addError( "LipSync.LipSyncSettingsViseme", "viseme %# needs a unique, non-empty _name", visemeIndex );
+                return;
             }
             // 포먼트는 둘 다 비거나(모음 아님) 0 < F1 < F2 여야 한다.
             const bool bNoFormant      = viseme._formantHz._x == 0.0f && viseme._formantHz._y == 0.0f;
             const bool bOrderedFormant = 0.0f < viseme._formantHz._x && viseme._formantHz._x < viseme._formantHz._y;
             if ( bNoFormant == false && bOrderedFormant == false )
             {
-                SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsViseme2", "Lip sync settings '%#': viseme '%#' _formantHz must be \"0,0\" or \"F1,F2\" with 0 < F1 < F2", sourceLabel, viseme._name.c_str() );
-                return false;
+                context.addError( "LipSync.LipSyncSettingsViseme2", "viseme '%#' _formantHz must be \"0,0\" or \"F1,F2\" with 0 < F1 < F2", viseme._name.c_str() );
+                return;
             }
             // 자음 단서는 자음 비즘의 것이다 — 모음(포먼트)이나 무음(첫 비즘)에 달면 두 길이 한 비즘을 두고 다툰다.
             const bool bConsonantOnVowelOrSilence = viseme._consonant != LipSyncConsonant::None && ( viseme.isVowel() || visemeIndex == 0 );
             if ( bConsonantOnVowelOrSilence )
             {
-                SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsViseme3", "Lip sync settings '%#': viseme '%#' has a _consonant cue but is a vowel or the silence viseme", sourceLabel, viseme._name.c_str() );
-                return false;
+                context.addError( "LipSync.LipSyncSettingsViseme3", "viseme '%#' has a _consonant cue but is a vowel or the silence viseme", viseme._name.c_str() );
+                return;
             }
         }
         if ( _plosiveOnsetRatio <= 1.0f )
         {
-            SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsPlosiveOnsetRatio", "Lip sync settings '%#': _plosiveOnsetRatio must be greater than 1 (an energy rise)", sourceLabel );
-            return false;
+            context.addError( "LipSync.LipSyncSettingsPlosiveOnsetRatio", "_plosiveOnsetRatio must be greater than 1 (an energy rise)" );
+            return;
         }
         if ( findVisemeIndex( _fallbackViseme ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LipSync.LipSyncSettingsFallbackViseme", "Lip sync settings '%#': _fallbackViseme '%#' is not a viseme", sourceLabel, _fallbackViseme.c_str() );
-            return false;
+            context.addError( "LipSync.LipSyncSettingsFallbackViseme", "_fallbackViseme '%#' is not a viseme", _fallbackViseme.c_str() );
+            return;
         }
-        return true;
+        return;
     }
 
     optional<uint32> LipSyncSettings::findVisemeIndex( const hashed_string& name ) const

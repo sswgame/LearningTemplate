@@ -48,7 +48,7 @@ namespace sw
             }
 
             static bool validateSide( const BodyShapeAxis& axis, const BodyShapeAxisSide& side, const AppearanceGeometry* pBody, const CharacterBoneArray* pBones,
-                                      CharacterIssueList& outIssues )
+                                      ValidationContext& outIssues )
             {
                 bool       bValid            = true;
                 const bool bUnknownMorphName = pBody != nullptr && side._morph.empty() == false && pBody->findMorph( side._morph ) == nullptr;
@@ -57,7 +57,7 @@ namespace sw
                     bValid = false;
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "body shape axis '%#' names unknown morph '%#'", axis._name.c_str(), side._morph.c_str() );
-                    outIssues.add( "BodyShape.AxisMorphUnknown", string( builder.view() ) );
+                    outIssues.addError( "BodyShape.AxisMorphUnknown", "%#", builder.view() );
                 }
                 if ( pBones == nullptr )
                     return bValid;
@@ -68,7 +68,7 @@ namespace sw
                     bValid = false;
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "body shape axis '%#' names unknown bone '%#'", axis._name.c_str(), entry._bone.c_str() );
-                    outIssues.add( "BodyShape.AxisBoneUnknown", string( builder.view() ) );
+                    outIssues.addError( "BodyShape.AxisBoneUnknown", "%#", builder.view() );
                 }
                 return bValid;
             }
@@ -278,7 +278,7 @@ namespace sw
         return VectorUtil::findBy<&BodyShapeAxis::_name>( _listAxis, name );
     }
 
-    bool BodyShapeSet::validate( const AppearanceGeometry* pBody, const CharacterBoneArray* pBones, CharacterIssueList& outIssues ) const
+    bool BodyShapeSet::validate( const AppearanceGeometry* pBody, const CharacterBoneArray* pBones, ValidationContext& outIssues ) const
     {
         bool bValid = true;
         for ( const BodyShapeAxis& axis : _listAxis )
@@ -290,7 +290,7 @@ namespace sw
     }
 
     bool BodyShapeSet::evaluate( vector_reference<const BodyShapeValue> listValue, vector<BodyMorphWeight>& outListMorphWeight, BoneProportion& outProportion,
-                                 CharacterIssueList& outIssues ) const
+                                 ValidationContext& outIssues ) const
     {
         outListMorphWeight.clear();
         outProportion.clear();
@@ -302,7 +302,7 @@ namespace sw
             bValid = false;
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( "unknown body shape axis '%#'", value._axis.c_str() );
-            outIssues.add( "BodyShape.AxisUnknown", string( builder.view() ) );
+            outIssues.addError( "BodyShape.AxisUnknown", "%#", builder.view() );
         }
         for ( const BodyShapeAxis& axis : _listAxis )
         {

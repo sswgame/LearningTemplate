@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class SkeletonBoneLOD;
 } // namespace sw
 
@@ -167,8 +168,8 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 단계가 비지 않았고, `_minScreenSize` 가 줄어드는 순이며, 마지막이 0 인지 봅니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 단계가 비지 않았고, `_minScreenSize` 가 줄어드는 순이며, 마지막이 0 인지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
         /** @brief 화면 크기의 주기 단계입니다. 표가 비었으면 0 입니다. */
         uint32 selectRateLevel( float32 screenSize ) const;
         /** @brief 단계가 없는 기본 표(모든 유닛이 매 프레임)입니다. */

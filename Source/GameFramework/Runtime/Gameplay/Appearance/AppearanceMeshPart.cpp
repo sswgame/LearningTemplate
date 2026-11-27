@@ -278,10 +278,10 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            CharacterIssueList nameIssues;
+            ValidationContext nameIssues;
             if ( part._pFitData->validateNames( *pTables, nameIssues ) == false )
             {
-                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joined().c_str() );
+                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
                 bValid = false;
                 continue;
             }

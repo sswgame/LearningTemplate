@@ -23,10 +23,10 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/CharacterIssue.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -134,12 +134,12 @@ namespace sw
          *          둘이 만나는 조립(외형 메시 조립)과 데이터 검사에서 한다.
          * @return 없는 이름이 있으면 @p outIssues 에 문제를 더하고 false 입니다.
          */
-        bool validateNames( const FitTables& tables, CharacterIssueList& outIssues ) const;
+        bool validateNames( const FitTables& tables, ValidationContext& outIssues ) const;
         /**
          * @brief 고리의 본이 @p bones 에, 보정 정점이 @p geometry 안에 있는지 봅니다(널이면 그쪽은 건너뜀).
          * @return 아니면 @p outIssues 에 문제를 더하고 false 입니다.
          */
-        bool validate( const CharacterBoneArray* pBones, const AppearanceGeometry* pGeometry, CharacterIssueList& outIssues ) const;
+        bool validate( const CharacterBoneArray* pBones, const AppearanceGeometry* pGeometry, ValidationContext& outIssues ) const;
 
         /** @brief 겹 이름입니다. */
         const hashed_string& getLayer() const { return _layer; }

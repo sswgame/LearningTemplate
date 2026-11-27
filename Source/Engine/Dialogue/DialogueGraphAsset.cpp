@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -148,9 +149,8 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<dialogue graph text>", *this );
     }
 
-    bool DialogueGraphAsset::validate( string_view sourceLabel ) const
+    void DialogueGraphAsset::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             const int32 nodeID     = _listNode[nodeIndex]._id;
@@ -161,8 +161,7 @@ namespace sw
             }
             if ( nodeID > 0 && bDuplicate == false )
                 continue;
-            SW_LOG_ERROR_ID( "Dialogue.NodeIDInvalid", "Dialogue graph '%#': node %# needs a unique _id of 1 or more (has %#)", sourceLabel, nodeIndex, nodeID );
-            bValid = false;
+            context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id of 1 or more (has %#)", nodeIndex, nodeID );
         }
         for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
         {
@@ -175,9 +174,7 @@ namespace sw
             const bool bValidLink = link._id > 0 && bDuplicate == false && link._fromPin > 0 && link._toPin > 0;
             if ( bValidLink )
                 continue;
-            SW_LOG_ERROR_ID( "Dialogue.LinkInvalid", "Dialogue graph '%#': link %# needs a unique _id of 1 or more and two pins (id %#, %# -> %#)", sourceLabel, linkIndex, link._id,
-                             link._fromPin, link._toPin );
-            bValid = false;
+            context.addError( "Dialogue.LinkInvalid", "link %# needs a unique _id of 1 or more and two pins (id %#, %# -> %#)", linkIndex, link._id, link._fromPin, link._toPin );
         }
         for ( size_t speakerIndex = 0; speakerIndex < _listSpeaker.size(); ++speakerIndex )
         {
@@ -189,8 +186,7 @@ namespace sw
             }
             if ( speakerID != kDialogueNoSpeaker && bDuplicate == false )
                 continue;
-            SW_LOG_ERROR_ID( "Dialogue.SpeakerIDInvalid", "Dialogue graph '%#': speaker %# needs a unique _id of 1 or more (has %#)", sourceLabel, speakerIndex, speakerID );
-            bValid = false;
+            context.addError( "Dialogue.SpeakerIDInvalid", "speaker %# needs a unique _id of 1 or more (has %#)", speakerIndex, speakerID );
         }
         // 시작은 정확히 하나다 — 없으면 첫 노드로 대신하던 폴백이 엉뚱한 줄에서 대화를 열었다(감사 S-12, Yarn Spinner 는 컴파일 오류).
         int32 startCount = 0;
@@ -200,8 +196,7 @@ namespace sw
         }
         if ( _listNode.empty() == false && startCount != 1 )
         {
-            SW_LOG_ERROR_ID( "Dialogue.StartNodeCount", "Dialogue graph '%#': needs exactly one Start node (has %#)", sourceLabel, startCount );
-            bValid = false;
+            context.addError( "Dialogue.StartNodeCount", "needs exactly one Start node (has %#)", startCount );
         }
         // 링크 끝점은 있는 노드의 있는 핀이어야 한다 — 끊긴 링크는 러너가 조용히 기본 출력으로 떨어지거나 대화를 끝냈다(감사 S-12, Yarn Spinner 는 컴파일 오류).
         // 한 출력 핀에는 링크 하나다 — 둘이면 `findLinkedNodeID` 가 파일 순서의 첫 링크만 따른다.
@@ -220,26 +215,20 @@ namespace sw
             }
             if ( bFromPin && bToPin && bSharedPin == false )
                 continue;
-            SW_LOG_ERROR_ID( "Dialogue.LinkDangling", "Dialogue graph '%#': link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", sourceLabel, link._id,
-                             link._fromPin, link._toPin );
-            bValid = false;
+            context.addError( "Dialogue.LinkDangling", "link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", link._id, link._fromPin, link._toPin );
         }
         // 기다림(대사 · 선택 · 끝) 없는 고리는 러너가 한 프레임 안에서 끝없이 돈다.
         if ( const optional<int32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this ) )
         {
-            SW_LOG_ERROR_ID( "Dialogue.InfiniteLoop", "Dialogue graph '%#': node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", sourceLabel,
-                             *cycleNodeID );
-            bValid = false;
+            context.addError( "Dialogue.InfiniteLoop", "node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", *cycleNodeID );
         }
         // 화자는 id 로만 가리킨다 — 목록에 없는 id 는 이름으로 찾아 메우지 않고 읽기 오류다.
         for ( const DialogueAssetNode& node : _listNode )
         {
             if ( node._speaker == kDialogueNoSpeaker || findSpeaker( node._speaker ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "Dialogue.SpeakerMissing", "Dialogue graph '%#': node %# refers to speaker %# which is not in _listSpeaker", sourceLabel, node._id, node._speaker );
-            bValid = false;
+            context.addError( "Dialogue.SpeakerMissing", "node %# refers to speaker %# which is not in _listSpeaker", node._id, node._speaker );
         }
-        return bValid;
     }
 
     const DialogueSpeaker* DialogueGraphAsset::findSpeaker( uint32 speakerID ) const

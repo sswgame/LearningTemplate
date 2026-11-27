@@ -8,8 +8,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
-#include "Engine/Character/CharacterIssue.h"
 #include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -93,7 +93,7 @@ namespace sw::editor
     bool SocketEditModel::validate( vector<string>& outListIssue ) const
     {
         // 검사는 엔진의 두 함수가 정한다(`SocketSet::validateReferences` · `validateBones`) — 게임이 읽을 때와 같은 규칙이다. 종류 표 · 스켈레톤을 아직 못 받았으면 그 검사는 하지 않는다.
-        CharacterIssueList issues;
+        ValidationContext issues;
         if ( _kinds.getKinds().empty() == false )
             (void)_sockets.validateReferences( _kinds, &issues );
         if ( _listBoneName.empty() == false )
@@ -102,9 +102,9 @@ namespace sw::editor
             bones._listName = _listBoneName; // 이름만 본다(`CharacterBoneArray::findBone`)
             (void)_sockets.validateBones( bones, &issues );
         }
-        for ( const CharacterIssue& issue : issues.getIssues() )
+        for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            outListIssue.push_back( issue._text );
+            outListIssue.push_back( issue._message );
         }
         return issues.getIssues().empty();
     }

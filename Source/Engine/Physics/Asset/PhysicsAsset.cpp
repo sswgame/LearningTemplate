@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -24,7 +25,7 @@ namespace sw
 
     bool PhysicsAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        if ( validate( absPath.str() ) == false )
+        if ( ValidationContext::validateAndReport( *this, absPath.str() ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsAsset.NotSaved", "%#: physics asset not saved - it does not pass validation", absPath.str() );
             return false;
@@ -32,28 +33,24 @@ namespace sw
         return _baseID.empty() ? ReflectedXMLFile::saveDesc( absPath, *this ) : ReflectedXMLFile::saveDescAsChild( absPath, *this, AssetID{ _baseID } );
     }
 
-    bool PhysicsAsset::validate( string_view sourceName ) const
+    void PhysicsAsset::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t bodyIndex = 0; bodyIndex < _listBody.size(); ++bodyIndex )
         {
             const PhysicsAssetBodyDef& body = _listBody[bodyIndex];
             if ( body._bone.empty() )
             {
-                SW_LOG_ERROR_ID( "PhysicsAsset.BodyNoBoneName", "%#: body %# has no bone name", sourceName, bodyIndex );
-                bValid = false;
+                context.addError( "PhysicsAsset.BodyNoBoneName", "body %# has no bone name", bodyIndex );
             }
             if ( body._listShape.empty() )
             {
-                SW_LOG_ERROR_ID( "PhysicsAsset.BodyNoShape", "%#: body '%#' has no shape", sourceName, body._bone.c_str() );
-                bValid = false;
+                context.addError( "PhysicsAsset.BodyNoShape", "body '%#' has no shape", body._bone.c_str() );
             }
             for ( size_t otherIndex = bodyIndex + 1; otherIndex < _listBody.size(); ++otherIndex )
             {
                 if ( _listBody[otherIndex]._bone == body._bone )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsAsset.BoneTwoBodies", "%#: bone '%#' has two bodies", sourceName, body._bone.c_str() );
-                    bValid = false;
+                    context.addError( "PhysicsAsset.BoneTwoBodies", "bone '%#' has two bodies", body._bone.c_str() );
                 }
             }
         }
@@ -61,16 +58,13 @@ namespace sw
         {
             if ( findBodyIndex( pair._boneA ).has_value() == false || findBodyIndex( pair._boneB ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "PhysicsAsset.DisabledPairNamesBone", "%#: disabled pair '%#' - '%#' names a bone without a body", sourceName, pair._boneA.c_str(), pair._boneB.c_str() );
-                bValid = false;
+                context.addError( "PhysicsAsset.DisabledPairNamesBone", "disabled pair '%#' - '%#' names a bone without a body", pair._boneA.c_str(), pair._boneB.c_str() );
             }
         }
         if ( _partialRootBone.empty() == false && findBodyIndex( _partialRootBone ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsAsset.PartialRootBoneNoBody", "%#: partial root bone '%#' has no body", sourceName, _partialRootBone.c_str() );
-            bValid = false;
+            context.addError( "PhysicsAsset.PartialRootBoneNoBody", "partial root bone '%#' has no body", _partialRootBone.c_str() );
         }
-        return bValid;
     }
 
     bool PhysicsAsset::validateAgainstSkeleton( span<const hashed_string> listBoneName, string_view sourceName ) const

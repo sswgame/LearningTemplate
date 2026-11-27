@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @brief 물리 재질 하나입니다. 두 셰이프가 닿으면 마찰은 기하 평균(√(a·b))을, 반발은 큰 쪽을 씁니다(Jolt 와 Box2D 의 기본과 같습니다).
      * @code
@@ -207,9 +208,9 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /**
          * @brief 채널 · 프로필 · 재질이 하나 이상인지, 이름이 겹치지 않는지, 32 개 이하인지, 프로필의 오브젝트 채널이 오브젝트 채널인지, 응답이 가리키는 채널이 있는지 검사합니다.
-         *        어긋나면 오류를 남기고 false 를 반환합니다.
+         *        어긋나면 @p context 에 오류를 적습니다.
          */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 충돌 프로필 이름의 레이어 번호(프로필 차례)를 찾습니다. */
         [[nodiscard]] optional<uint8> findLayerIndex( const hashed_string& name ) const;

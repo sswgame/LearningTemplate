@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -24,23 +25,20 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
-    bool AudioMusicDef::validate( string_view sourceName ) const
+    void AudioMusicDef::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         if ( _listSegment.empty() )
         {
-            SW_LOG_ERROR_ID( "AudioMusic.MusicNoSegments", "%#: music has no segments", sourceName );
-            return false;
+            context.addError( "AudioMusic.MusicNoSegments", "music has no segments" );
+            return;
         }
         if ( _tempo <= 0.0f || _beatsPerBar == 0 )
         {
-            SW_LOG_ERROR_ID( "AudioMusic.MusicNeedsPositiveTempo", "%#: music needs a positive tempo and beats per bar", sourceName );
-            bValid = false;
+            context.addError( "AudioMusic.MusicNeedsPositiveTempo", "music needs a positive tempo and beats per bar" );
         }
         if ( _startSegment.empty() == false && findSegmentIndex( _startSegment ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AudioMusic.StartSegmentDoesNot", "%#: start segment '%#' does not exist", sourceName, _startSegment.c_str() );
-            bValid = false;
+            context.addError( "AudioMusic.StartSegmentDoesNot", "start segment '%#' does not exist", _startSegment.c_str() );
         }
         for ( size_t segmentIndex = 0; segmentIndex < _listSegment.size(); ++segmentIndex )
         {
@@ -48,21 +46,18 @@ namespace sw
             const utf8*                 pName   = segment._name.c_str();
             if ( segment._name.empty() )
             {
-                SW_LOG_ERROR_ID( "AudioMusic.SegmentNoName", "%#: segment %# has no name", sourceName, segmentIndex );
-                bValid = false;
+                context.addError( "AudioMusic.SegmentNoName", "segment %# has no name", segmentIndex );
             }
             for ( size_t otherIndex = segmentIndex + 1; otherIndex < _listSegment.size(); ++otherIndex )
             {
                 if ( _listSegment[otherIndex]._name == segment._name )
                 {
-                    SW_LOG_ERROR_ID( "AudioMusic.SegmentDeclaredTwice", "%#: segment '%#' is declared twice", sourceName, pName );
-                    bValid = false;
+                    context.addError( "AudioMusic.SegmentDeclaredTwice", "segment '%#' is declared twice", pName );
                 }
             }
             if ( segment._listLayer.empty() || segment._bars == 0 )
             {
-                SW_LOG_ERROR_ID( "AudioMusic.SegmentNeedsLeastOne", "%#: segment '%#' needs at least one layer and one bar", sourceName, pName );
-                bValid = false;
+                context.addError( "AudioMusic.SegmentNeedsLeastOne", "segment '%#' needs at least one layer and one bar", pName );
             }
             for ( const AudioMusicLayerDef& layer : segment._listLayer )
             {
@@ -70,14 +65,12 @@ namespace sw
                 const bool bInvalidMusicLayer = layer._path.empty() || bCurveMissing || AudioMixerDef::isCurveSorted( layer._listPoint ) == false;
                 if ( bInvalidMusicLayer )
                 {
-                    SW_LOG_ERROR_ID( "AudioMusic.SegmentLayerNoClip", "%#: segment '%#' has a layer with no clip, or a parameter with an empty or unordered curve", sourceName, pName );
-                    bValid = false;
+                    context.addError( "AudioMusic.SegmentLayerNoClip", "segment '%#' has a layer with no clip, or a parameter with an empty or unordered curve", pName );
                 }
             }
             if ( segment._next.empty() == false && findSegmentIndex( segment._next ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AudioMusic.SegmentMovesUnknownSegment", "%#: segment '%#' moves to unknown segment '%#'", sourceName, pName, segment._next.c_str() );
-                bValid = false;
+                context.addError( "AudioMusic.SegmentMovesUnknownSegment", "segment '%#' moves to unknown segment '%#'", pName, segment._next.c_str() );
             }
         }
         const hashed_string anyName( "*" );
@@ -86,11 +79,9 @@ namespace sw
             const bool bFromKnown = transition._from.empty() || transition._from == anyName || findSegmentIndex( transition._from ).has_value();
             if ( bFromKnown == false || findSegmentIndex( transition._to ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AudioMusic.TransitionNamesUnknownSegment", "%#: transition '%#' -> '%#' names an unknown segment", sourceName, transition._from.c_str(), transition._to.c_str() );
-                bValid = false;
+                context.addError( "AudioMusic.TransitionNamesUnknownSegment", "transition '%#' -> '%#' names an unknown segment", transition._from.c_str(), transition._to.c_str() );
             }
         }
-        return bValid;
     }
 
     optional<uint32> AudioMusicDef::findSegmentIndex( const hashed_string& name ) const

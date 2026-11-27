@@ -95,7 +95,7 @@ namespace sw
          * @param bodyBindBones 몸의 바인드 본입니다. 소켓의 부모 본 이름을 대조하며, 없는 본은 오류입니다.
          * @return 소켓 에셋을 읽지 못했거나 부모 본이 없으면 false 입니다. 이때도 나머지 유닛은 들어갑니다. 부모 본 문제는 @p outIssues 에 더합니다.
          */
-        bool rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, CharacterIssueList& outIssues );
+        bool rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, ValidationContext& outIssues );
 
         /**
          * @brief 부품 배치(소켓 후보, 오프셋, 회전)를 붙을 유닛 공간의 변환으로 계산합니다. 후보 중 이번 해석에서 켜진 첫 소켓을 씁니다.

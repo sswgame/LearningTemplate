@@ -13,6 +13,7 @@
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioTypes.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -213,7 +214,7 @@ namespace sw
     bool AudioEngine::loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library )
     {
         const string_view sourceName = libraryName.view();
-        if ( library.validate( sourceName ) == false )
+        if ( ValidationContext::validateAndReport( library, sourceName ) == false )
             return false;
 
         // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 클립 요청 · 명령은 잠금을 놓은 뒤에 한다.

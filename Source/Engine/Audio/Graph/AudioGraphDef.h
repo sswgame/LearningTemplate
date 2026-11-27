@@ -49,6 +49,7 @@
 
 namespace sw
 {
+    class ValidationContext;
 
     /** @brief 그래프 노드의 종류입니다. 종류마다 받는 값은 `AudioGraphRegistry` 의 종류 표가 정합니다. */
     ENUM()
@@ -148,8 +149,8 @@ namespace sw
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
-        /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
         /** @brief 그래프를 읽기와 같은 XML 형식으로 씁니다(`loadFromDetachedText` 가 다시 읽는다). */
         string saveToXMLText() const;
         /**

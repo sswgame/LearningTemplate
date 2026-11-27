@@ -12,6 +12,7 @@
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 using namespace sw;
@@ -192,7 +193,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetWithMissingParentIsNotSaved )
     AudioEventLibrary library;
     SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
     library.findEvent( hashed_string( "Fire" ) )->_parentEvent = hashed_string( "Missing" );
-    SW_EXPECT_FALSE( library.validate( "edited" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( library, "edited" ) );
     SW_EXPECT_TRUE( library.saveToXMLText().empty() );
 }
 

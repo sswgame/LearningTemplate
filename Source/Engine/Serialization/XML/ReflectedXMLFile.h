@@ -17,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw
@@ -77,7 +78,7 @@ namespace sw
 
         /**
          * @brief 데이터 에셋 하나를 에셋 id 로 읽습니다. 비우고, 합쳐 엄격하게 읽고(`loadDesc`), 검사하고, 틀리면 다시 비웁니다(반쯤 찬 에셋을 남기지 않는다).
-         * @details 종류는 칸과 검사 `[[nodiscard]] bool validate( string_view sourceLabel ) const`(오류는 그 함수가 로그로 남긴다)만 적는다.
+         * @details 종류는 칸과 검사 `void validate( ValidationContext& context ) const`(오류는 문맥에 적고 로더가 로그로 낸다)만 적는다.
          *          언리얼 `UDataAsset` · 유니티 `ScriptableObject` · Godot `Resource` 처럼 읽는 몸통을 종류마다 다시 쓰지 않는다. 복사한 몸통은 id 를 버리는 입구와 갈라진 로그를 낳았다.
          *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p options 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(비운 뒤에 채운다).
          */
@@ -135,7 +136,7 @@ namespace sw
         template <typename TAsset>
         [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& outAsset )
         {
-            if ( bRead && static_cast<const TAsset&>( outAsset ).validate( sourceLabel ) )
+            if ( bRead && ValidationContext::validateAndReport( static_cast<const TAsset&>( outAsset ), sourceLabel ) )
                 return true;
             outAsset = TAsset{};
             return false;

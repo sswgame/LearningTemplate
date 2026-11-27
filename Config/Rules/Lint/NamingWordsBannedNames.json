@@ -3447,6 +3447,8 @@
     "pinDynamicLibraryDependencies": "DynamicLibrary::unloadModule 안으로(2026-11-27)",
     "loadFromXMLText": "loadFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
     "loadAssetFromText": "loadAssetFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
-    "loadDescFromText": "loadDescFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)"
+    "loadDescFromText": "loadDescFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
+    "CharacterIssueList": "ValidationContext — 검사 결과 형식은 하나(언리얼 FDataValidationContext)(2026-11-27)",
+    "TileSetIssue": "ValidationContext — 자리는 결과의 프로퍼티 경로(TileSetContent::makeIssuePath)(2026-11-27)"
   }
 }

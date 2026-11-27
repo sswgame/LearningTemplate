@@ -18,6 +18,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 글꼴 파일을 가리키는 참조(`AssetRef<FontFileAsset>`)의 대상 종류입니다. 글꼴은 공유 캐시에 올리지 않아(`FontSubsystem` 가 연다) 표에 올리지 않고 참조의 검사에만 쓴다. */
     struct FontFileAsset
     {
@@ -134,7 +135,7 @@ namespace sw
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /** @brief 패밀리 이름이 비지 않고 겹치지 않는지(저장소와 시스템 합쳐), 저장소 패밀리마다 면이 있고 경로가 비지 않는지, 기본 패밀리가 저장소 패밀리인지, 아틀라스 페이지 모양이 범위 안인지 검사합니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 이름의 저장소 가족입니다(대소문자 무시). 없으면 nullptr. */
         const FontFamilyDef* findFamily( string_view name ) const;

@@ -24,7 +24,7 @@ namespace sw
         XMLNode             root;
         if ( reader.parseRoot( document, xmlText, "ReferencePose", root ) )
             readRoot( root, reader );
-        CharacterIssueList boneIssues;
+        ValidationContext boneIssues;
         if ( pBones != nullptr && validateBones( *pBones, &boneIssues ) == false )
             reader.addIssues( boneIssues );
         return reader.finish();
@@ -40,7 +40,7 @@ namespace sw
         XMLNode             root;
         if ( reader.loadRoot( document, assetID, "ReferencePose", root ) )
             readRoot( root, reader );
-        CharacterIssueList boneIssues;
+        ValidationContext boneIssues;
         if ( pBones != nullptr && validateBones( *pBones, &boneIssues ) == false )
             reader.addIssues( boneIssues );
         return reader.finish();
@@ -202,7 +202,7 @@ namespace sw
         return true;
     }
 
-    bool ReferencePoseOverride::validateBones( const CharacterBoneArray& bones, CharacterIssueList* pOutIssues ) const
+    bool ReferencePoseOverride::validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
         for ( const BoneOverride& boneOverride : _listOverride )
@@ -214,7 +214,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> message;
                 message.appendFormat( "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
-                pOutIssues->add( "Character.OverrideBoneUnknown", string( message.view() ) );
+                pOutIssues->addError( "Character.OverrideBoneUnknown", "%#", message.view() );
             }
         }
         for ( const BoneMirrorPair& pair : _listMirrorPair )
@@ -228,7 +228,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> message;
                 message.appendFormat( "mirror pair names unknown bone '%#'", bLeftKnown ? pair._right.c_str() : pair._left.c_str() );
-                pOutIssues->add( "Character.MirrorPairBoneUnknown", string( message.view() ) );
+                pOutIssues->addError( "Character.MirrorPairBoneUnknown", "%#", message.view() );
             }
         }
         return bValid;

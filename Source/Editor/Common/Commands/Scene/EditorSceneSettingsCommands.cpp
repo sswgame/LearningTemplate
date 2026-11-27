@@ -9,6 +9,7 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -24,7 +25,7 @@ namespace sw::editor
             return false;
         if ( EditorPlaySession::refuseSceneEdit( "Scene settings" ) )
             return false;
-        if ( settings.validate( scene.getName() ) == false )
+        if ( ValidationContext::validateAndReport( settings, scene.getName() ) == false )
             return false;
         scene.setSceneSettings( settings );
         transaction.push( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
@@ -41,7 +42,7 @@ namespace sw::editor
     bool EditorSceneSettingsCommands::restoreSettingsXML( Scene& scene, const string_view settingsXML )
     {
         SceneSettings settings{};
-        if ( XMLSerializer::deserialize( &settings, *SceneSettings::StaticType(), settingsXML ) == false || settings.validate( scene.getName() ) == false )
+        if ( XMLSerializer::deserialize( &settings, *SceneSettings::StaticType(), settingsXML ) == false || ValidationContext::validateAndReport( settings, scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.CouldNotRestore", "Scene settings of '%#' could not be read back from the undo record - the settings are left as they are", scene.getName().c_str() );
             return false;

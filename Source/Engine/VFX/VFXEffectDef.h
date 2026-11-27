@@ -27,6 +27,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class Texture2D;
 
     /** @brief 입자를 그릴 때 색을 섞는 방식입니다. 방출기 하나가 투명 정렬 후보 하나이므로 방출기마다 하나입니다. */
@@ -353,8 +354,8 @@ namespace sw
         [[nodiscard]] bool isLifetimeBoundedByMax() const;
         /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
         [[nodiscard]] static bool hasModuleRow( string_view fieldName );
-        /** @brief 칸 하나하나의 값을 봅니다. 틀린 곳마다 @p sourceLabel 과 방출기 이름을 붙여 오류를 남기고, 하나라도 틀리면 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 칸 하나하나의 값을 봅니다. 틀린 곳마다 방출기 이름을 붙여 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 
@@ -403,8 +404,8 @@ namespace sw
         [[nodiscard]] static shared_ptr<const VFXEffectDef> makeFromXMLText( string_view xmlText, string_view sourceLabel );
         /** @brief 사용자 파라미터입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const VFXUserParameterDef* findUserParameter( string_view name ) const;
-        /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름이면 true 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름인지 봅니다. */
+        void validate( ValidationContext& context ) const;
 
     private:
         /**

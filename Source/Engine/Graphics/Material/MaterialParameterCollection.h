@@ -29,6 +29,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 묶음의 값 하나입니다. */
     REFLECT()
     struct SW_API MaterialParameterCollectionEntryDef
@@ -71,8 +72,8 @@ namespace sw
         PROPERTY( Tooltip = "Values shared by every material that binds this collection" )
         vector<MaterialParameterCollectionEntryDef> _listParameter{};
 
-        /** @brief 이름이 비거나 겹치거나, 한 전역 칸을 둘이 먹이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 이름이 비거나 겹치거나, 한 전역 칸을 둘이 먹이면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 

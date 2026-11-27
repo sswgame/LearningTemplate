@@ -320,7 +320,7 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
                                                    &bones2D ) );
     ResolvedSocketTable table;
     table.beginResolve();
-    CharacterIssueList issues;
+    ValidationContext issues;
     SW_REQUIRE_TRUE( table.addUnit( hashed_string(), 0, sockets, bones2D, nullptr, issues ) );
     table.endResolve();
     float4x4 tipInUnit;

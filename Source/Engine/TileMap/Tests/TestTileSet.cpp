@@ -9,6 +9,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/TileMap/TileMapXML.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
@@ -242,19 +243,17 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
 {
     sw::TileSetAsset tileSet;
     SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
-    sw::TileSetContent           content = tileSet.getContent();
-    sw::vector<sw::TileSetIssue> listIssue;
-    content.collectIssues( listIssue );
-    SW_EXPECT_TRUE( listIssue.empty() );
+    sw::TileSetContent    content = tileSet.getContent();
+    sw::ValidationContext issues;
+    content.validate( issues );
+    SW_EXPECT_TRUE( issues.getIssues().empty() );
 
     content._listBrush[0]._listRule[1]._visual._listFrameCell[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
     content._listBrush[2]._name                                  = content._listBrush[1]._name;
-    content.collectIssues( listIssue );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listIssue.size() ) );
-    SW_EXPECT_TRUE( listIssue[0]._brushIndex == 0 );
-    SW_EXPECT_TRUE( listIssue[0]._ruleIndex == 1 );
-    SW_EXPECT_TRUE( listIssue[1]._brushIndex == 2 );
-    SW_EXPECT_FALSE( listIssue[1]._ruleIndex.has_value() );
+    content.validate( issues );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( issues.getIssues().size() ) );
+    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[0]._listRule[1]" ), issues.getIssues()[0]._propertyName.view() );
+    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[2]" ), issues.getIssues()[1]._propertyName.view() );
 
     SW_EXPECT_LOG( "TileSet.Invalid" );
     sw::TileSetAsset rejected;

@@ -89,13 +89,13 @@ namespace sw
             return;
         CharacterBoneArray bones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bones );
-        CharacterIssueList issues;
+        ValidationContext issues;
         if ( _socketSet->validateBones( bones, &issues ) == false )
         {
-            for ( const CharacterIssue& issue : issues.getIssues() )
+            for ( const ValidationIssue& issue : issues.getIssues() )
             {
-                SW_LOG_WRITE( sw::LogLevel::Error, issue._pID, "'%#': socket set '%#' names bones the skeleton does not have: %#", pOwner->getName().c_str(), _socketSetPath.c_str(),
-                              issue._text.c_str() );
+                SW_LOG_WRITE( sw::LogLevel::Error, issue._pLogID, "'%#': socket set '%#' names bones the skeleton does not have: %#", pOwner->getName().c_str(), _socketSetPath.c_str(),
+                              issue._message.c_str() );
             }
         }
     }
