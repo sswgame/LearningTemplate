@@ -1,6 +1,6 @@
 /**
  * @file ModSessionDevCommands.cpp
- * @brief `ModSession` 의 개발 명령입니다(감시 값은 ModSessionWatches.cpp). `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief `ModSession` 의 개발 명령 · 자동화 감시 값입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
@@ -18,6 +18,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetPackIndex.h"
+#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackStorageSettings.h"
@@ -108,6 +109,16 @@ namespace sw
                 outReply = string( replyBuilder.view() );
                 return true;
             }
+
+            [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const ModSession* const pSession = game::findSubsystem<ModSession>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->getDigest()._listEntry.size() );
+                return true;
+            }
         };
     } // namespace
 
@@ -116,4 +127,5 @@ namespace sw
                     &ModSessionDevCommandsInternal::runRead );
     SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into Saved/ModPacks/<id> (mod.xml + content.pack) for a shipping package",
                     &ModSessionDevCommandsInternal::runPack );
+    SW_AUTOMATION_WATCH( modActiveCount, "Mods.ActiveCount", "Mods mounted for this game session", &ModSessionDevCommandsInternal::readActiveCount );
 } // namespace sw

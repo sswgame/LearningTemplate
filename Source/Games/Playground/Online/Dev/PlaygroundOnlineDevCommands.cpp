@@ -1,12 +1,13 @@
 /**
  * @file PlaygroundOnlineDevCommands.cpp
- * @brief 온라인 흐름(`PlaygroundOnlineFlow`)의 개발 명령(`playground.online.*`)입니다(감시 값은 PlaygroundOnlineWatches.cpp). `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief 온라인 흐름(`PlaygroundOnlineFlow`)의 개발 명령(`playground.online.*`)과 감시 값(`Playground.Online*`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
 #include "Core/Network/NetAddress.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Console/DevCommandRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -24,7 +25,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 개발 명령입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
+        /** @brief 개발 명령과 감시 값입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
         struct PlaygroundOnlineDevCommandsInternal
         {
             static constexpr const utf8* kArrDevLoginName[2] = { "playground_dev", "playground_dev2" }; ///< `Config/Server/Online/Playground.online.json` 의 시드 계정
@@ -170,6 +171,116 @@ namespace sw
                 outReply = "playground.online: service status sent";
                 return true;
             }
+
+            [[nodiscard]] static bool readMatchFound( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = pFlow->getMatchID() != 0 ? 1.0 : 0.0;
+                return true;
+            }
+
+            [[nodiscard]] static bool readTopKillsScore( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr || pFlow->getTopKills().empty() )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getTopKills().front()._score );
+                return true;
+            }
+
+            [[nodiscard]] static bool readSubmittedCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getSubmittedScoreCount() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readTopKillsCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getTopKills().size() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readMatchState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue.setEnum( pFlow->getMatchState() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readLoggedIn( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = pSession->get<AccountClient>().isLoggedIn() ? 1.0 : 0.0;
+                return true;
+            }
+
+            [[nodiscard]] static bool readMailCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<MailboxClient>().getMails().size() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readGold( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineSoftCurrency ) );
+                return true;
+            }
+
+            [[nodiscard]] static bool readGem( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineHardCurrency ) );
+                return true;
+            }
+
+            [[nodiscard]] static bool readSelfMailSent( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getSelfMailSentCount() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readRefusedCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getRefusedScoreCount() );
+                return true;
+            }
         };
     } // namespace
 
@@ -183,4 +294,15 @@ namespace sw
     SW_DEV_COMMAND( PlaygroundOnlineLiveEvents, "playground.online.liveevents", "playground.online.liveevents", "Ask the live-ops kit for the open events of this account", &PlaygroundOnlineDevCommandsInternal::runLiveEvents );
     SW_DEV_COMMAND( PlaygroundOnlineServiceStatus, "playground.online.servicestatus", "playground.online.servicestatus", "Ask the server directory kit for announcements and maintenance windows", &PlaygroundOnlineDevCommandsInternal::runServiceStatus );
 
+    SW_AUTOMATION_WATCH( playgroundOnlineLoggedIn, "Playground.OnlineLoggedIn", "1 while the account kit client is logged in", &PlaygroundOnlineDevCommandsInternal::readLoggedIn );
+    SW_AUTOMATION_WATCH( playgroundOnlineMailCount, "Playground.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &PlaygroundOnlineDevCommandsInternal::readMailCount );
+    SW_AUTOMATION_WATCH( playgroundOnlineGold, "Playground.OnlineGold", "Gold balance in the economy kit client's cache", &PlaygroundOnlineDevCommandsInternal::readGold );
+    SW_AUTOMATION_WATCH( playgroundOnlineGem, "Playground.OnlineGem", "Gem balance in the economy kit client's cache", &PlaygroundOnlineDevCommandsInternal::readGem );
+    SW_AUTOMATION_WATCH( playgroundOnlineMatchFound, "Playground.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &PlaygroundOnlineDevCommandsInternal::readMatchFound );
+    SW_AUTOMATION_WATCH( playgroundMatchState, "Playground.MatchState", "PlaygroundMatchState name of the match session step", &PlaygroundOnlineDevCommandsInternal::readMatchState );
+    SW_AUTOMATION_WATCH( playgroundOnlineTopKillsScore, "Playground.OnlineTopKillsScore", "Best score in the last arena_kills top list", &PlaygroundOnlineDevCommandsInternal::readTopKillsScore );
+    SW_AUTOMATION_WATCH( playgroundOnlineSubmittedScoreCount, "Playground.OnlineSubmittedScoreCount", "Leaderboard score submits the server has applied", &PlaygroundOnlineDevCommandsInternal::readSubmittedCount );
+    SW_AUTOMATION_WATCH( playgroundOnlineRefusedScoreCount, "Playground.OnlineRefusedScoreCount", "Client score submits the board refused (server submits only)", &PlaygroundOnlineDevCommandsInternal::readRefusedCount );
+    SW_AUTOMATION_WATCH( playgroundOnlineTopKillsCount, "Playground.OnlineTopKillsCount", "Entries in the last arena_kills top list", &PlaygroundOnlineDevCommandsInternal::readTopKillsCount );
+    SW_AUTOMATION_WATCH( playgroundOnlineSelfMailSent, "Playground.OnlineSelfMailSent", "Development mails the in-process server's store has written", &PlaygroundOnlineDevCommandsInternal::readSelfMailSent );
 } // namespace sw

@@ -1,7 +1,7 @@
 /**
  * @file EditorAssetIndexEntry.h
  * @brief 콘텐츠 트리 분류의 결과 값 — 퀵 런처 항목과 에셋 종류별 개수(분류 동작은 `EditorAssetClassifier.h`).
- * @details 값만 둔다: 백그라운드 잡(`EditorAssetIndexJob.h` · `EditorAssetKindCountJob.h`)과 패널 Model 이 결과를 값으로 들 때 분류 · 디스크 동작을 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
+ * @details 값만 둔다: 백그라운드 잡(`EditorAssetIndexJob.h`)과 패널 Model 이 결과를 값으로 들 때 분류 · 디스크 동작을 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
  */
 #pragma once
 #include "Core/Container/string.h"

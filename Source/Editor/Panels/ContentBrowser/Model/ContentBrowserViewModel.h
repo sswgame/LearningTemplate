@@ -10,8 +10,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
-#include "Editor/Common/Commands/Asset/EditorFolderListingJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.h"

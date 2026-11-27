@@ -12,8 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Commands/Asset/EditorGameDataScanJob.h"
-#include "Editor/Common/Commands/Asset/EditorLocalizationLoadJob.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 

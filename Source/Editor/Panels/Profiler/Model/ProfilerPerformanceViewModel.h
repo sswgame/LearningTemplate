@@ -7,7 +7,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Time/Clock.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetKindCountJob.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 
 namespace sw::editor
 {

@@ -1,6 +1,6 @@
 /**
  * @file WesternHorseComponentAutomationSteps.cpp
- * @brief `WesternHorseComponent` 의 시나리오 단계입니다(감시 값은 WesternHorseComponentWatches.cpp). `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief `WesternHorseComponent` 의 시나리오 단계 · 자동화 감시 값입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
@@ -23,6 +23,20 @@ namespace sw
 {
     namespace
     {
+        /** @brief 감시 값 `Western.Stamina` 입니다. 대상 말의 스태미나 비율(0..1)이고, 말을 열지 않았으면 값이 없습니다. */
+        [[nodiscard]] bool readStamina( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        {
+            const WesternHorseComponent* pHorseComponent = query.findTargetObject() != nullptr ? query.findTargetObject()->getComponent<WesternHorseComponent>() : nullptr;
+            const WesternHorse*          pHorse          = pHorseComponent != nullptr ? pHorseComponent->findHorse() : nullptr;
+            if ( pHorse == nullptr )
+            {
+                outValue.setText( query.describeMissing( "opened Western Horse" ) );
+                return false;
+            }
+            outValue.setNumber( static_cast<float64>( pHorse->getStamina().getRatio() ) );
+            return true;
+        }
+
         struct WesternHorseComponentAutomationStepsInternal
         {
             static expected<void> validateFeedHorse( const AutomationStep& step ) { return step.hasRequiredAttributes( { "horse", "food" }, { "horse", "food" } ); }
@@ -52,7 +66,7 @@ namespace sw
         };
     } // namespace
 
+    SW_AUTOMATION_QUERY_WATCH( westernStamina, "Western.Stamina", "Stamina ratio (0..1) of the western horse on target", &readStamina, true, false );
     // 키트 단계도 엔진 단계와 같은 레지스트리에 제 .cpp 가 올린다(언리얼 Functional Test 의 게임 쪽 액션과 같은 자리). 씬 틱 뒤에 돈다 — 다음 틱의 탈것이 회복한 스태미나를 본다.
-    SW_AUTOMATION_STEP( westernFeedHorse, "FeedHorse", &WesternHorseComponentAutomationStepsInternal::runFeedHorse, &WesternHorseComponentAutomationStepsInternal::validateFeedHorse,
-                        AutomationStepOptions{} );
+    SW_AUTOMATION_STEP( westernFeedHorse, "FeedHorse", &WesternHorseComponentAutomationStepsInternal::runFeedHorse, &WesternHorseComponentAutomationStepsInternal::validateFeedHorse, AutomationStepOptions{} );
 } // namespace sw
