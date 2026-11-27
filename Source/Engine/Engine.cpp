@@ -159,7 +159,7 @@ namespace sw
         _pCommandLineSubsystem            = &commandLine;
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
         CrashHandlerSubsystem& crashHandler = _coreScope.emplaceSubsystem<CrashHandlerSubsystem>( &commandLine );
-        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( commandLine, crashHandler );
+        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler );
         _coreScope.emplaceSubsystem<StaticStorageSubsystem>();
         _pMemoryBudget = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
         // 서브시스템 안의 객체도 서브시스템 칸이다 — 그 타입으로 건다(새 범위라 겹치지 않는다).

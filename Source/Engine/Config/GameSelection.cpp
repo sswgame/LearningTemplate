@@ -2,9 +2,8 @@
 
 #include "Engine/Config/GameSelection.h"
 
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
+#include "Core/File/PathText.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleLibraryUtil.h"
@@ -40,22 +39,19 @@ namespace sw
         };
     } // namespace
 
-    bool GameSelection::select( const CommandLine& commandLine )
+    bool GameSelection::select()
     {
-        // 정적 구성(배포 · 웹 · Android 개발)은 베이크한 게임 하나이고 `-game=` 을 보지 않는다(모듈은 정적 링크).
+        // 정적 구성(배포 · 웹 · Android 개발)은 베이크한 게임 하나다(모듈은 정적 링크).
         if constexpr ( build::kStaticModules )
         {
             storeName( config::kShippingGameName );
             return true;
         }
 
-        const string activeGame = GameSelectionInternal::readDefaultName();
-        string       name;
-        if ( commandLine.getArgument( CommandLineArgument::GAME, name ) == false || name.empty() )
-            name = activeGame;
+        const string name = GameSelectionInternal::readDefaultName();
         if ( name.empty() )
         {
-            SW_LOG_ERROR_ID( "GameSelection.NoGameSelectedMissing", "No game selected - %# is missing next to the modules; pass -game=<name>", config::kFileActiveGame );
+            SW_LOG_ERROR_ID( "GameSelection.NoGameSelectedMissing", "No game selected - %# is missing next to the modules (the build writes it)", config::kFileActiveGame );
             return false;
         }
         if ( name.size() >= kNameCapacity )
@@ -63,25 +59,8 @@ namespace sw
             SW_LOG_ERROR_ID( "GameSelection.GameNameTooLong", "Game name '%#' is too long", name.c_str() );
             return false;
         }
-
-        // 활성 게임은 `Bin/Modules/SWGame` 이다. 다른 게임은 같은 빌드가 함께 지은 게임 팩(`Bin/Games/<이름>/SWGame`, CMake `SW_GAMES`)이어야 한다.
-        if ( name == activeGame )
-        {
-            ModuleLibraryUtil::setModuleSubdirectory( config::kTargetGameModule, {} );
-        }
-        else
-        {
-            const string       packDirectory = PathText::joinPath( config::kDirBinGames, name );
-            const AbsolutePath libraryPath   = ProcessRoots::get()._binary.join( packDirectory ).join( ModuleLibraryUtil::formatSharedLibraryName( config::kTargetGameModule ) );
-            if ( FileUtil::exists( libraryPath ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameSelection.GameNotBuiltBuild", "Game '%#' is not built in this build (%# is missing) - add it to SW_GAMES or use its preset", name.c_str(), libraryPath.c_str() );
-                return false;
-            }
-            ModuleLibraryUtil::setModuleSubdirectory( config::kTargetGameModule, packDirectory );
-        }
         storeName( name );
-        SW_LOG_INFO_ID( "GameSelection.GameBuildActiveGame", "Game %# (build active game %#)", name.c_str(), activeGame.c_str() );
+        SW_LOG_INFO_ID( "GameSelection.GameBuildActiveGame", "Game %#", name.c_str() );
         return true;
     }
 

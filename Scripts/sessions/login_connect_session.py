@@ -33,7 +33,6 @@ from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, problem_lines
 from common.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, free_port, report
 from sessions.ctest_items import CtestItem
 
-_GAME = "Playground"
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"
 _TICKET_KEY = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"  # 시나리오 전용 임시 키(32 B) — 개발용 키 경고를 피한다
 _FOLDER = "game/playground/automation/netpair"
@@ -180,14 +179,14 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         server_user_data = group.out_dir / "server_userdata"
         shutil.rmtree(server_user_data, ignore_errors=True)
         server_user_data.mkdir(parents=True)
-        server = group.start("server", [server_exe, app_arguments.option("game", _GAME), app_arguments.option("server-config", server_config)],
+        server = group.start("server", [server_exe, app_arguments.option("server-config", server_config)],
                              environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, USER_DATA_ROOT_ENVIRONMENT: str(server_user_data)})
         if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
             return group.fail(f"the server never opened its game port (log: {server.log})")
         addresses = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
         list_client = []
         for index, scenario in enumerate(_MMO_SCENARIOS):
-            client = group.start_scenario(f"client{index + 1}", client_exe, _GAME, scenario, addresses)
+            client = group.start_scenario(f"client{index + 1}", client_exe, scenario, addresses)
             list_client.append(client)
             if index == 0:
                 # 하위 레벨은 서버가 들어가고, 클라이언트가 같은 것을 세웠다고 답한 뒤 나온다. 줄이 나오지 않으면 시나리오가 져서 종료 코드가 알린다.
@@ -205,7 +204,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                     server.stop()
                     return _finish([server], list_client, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
         # 두 클라이언트를 함께 — 서로의 폰이 걷는 것을 보고, 회선 흉내 아래에서 어긋난 예측이 되돌아온다.
-        north, south = (group.start_scenario(account, client_exe, _GAME, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS)
+        north, south = (group.start_scenario(account, client_exe, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS)
         for client in (north, south):
             client.wait(_SCENARIO_TIMEOUT_SECONDS)
         server.stop()
@@ -453,7 +452,7 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_arguments.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
-        server = group.start(name, [server_exe, app_arguments.option("game", _GAME), app_arguments.option("server-config", config), *list_extra],
+        server = group.start(name, [server_exe, app_arguments.option("server-config", config), *list_extra],
                              environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, USER_DATA_ROOT_ENVIRONMENT: str(user_data)})
         if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
             group.fail(f"the {name} server never opened its game port (log: {server.log})")
@@ -478,7 +477,7 @@ def _run_match(argument: argparse.Namespace) -> int:
         if started is None:
             return int(ExitCode.FAILURE)
         list_server, addresses = started
-        client = group.start_scenario("client", list_exe[1], _GAME, _MATCH_SCENARIO, addresses)
+        client = group.start_scenario("client", list_exe[1], _MATCH_SCENARIO, addresses)
         client.wait(_SCENARIO_TIMEOUT_SECONDS)
         _stop_servers(list_server)
     hub, match = list_server
@@ -499,10 +498,10 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         if started is None:
             return int(ExitCode.FAILURE)
         list_server, addresses = started
-        first = group.start_scenario("first", list_exe[1], _GAME, scenarios[0], addresses)
+        first = group.start_scenario("first", list_exe[1], scenarios[0], addresses)
         list_client = [first]
         if first.wait_for_log("MinigameSubsystem.Entered", _SCENARIO_TIMEOUT_SECONDS):
-            list_client.append(group.start_scenario("second", list_exe[1], _GAME, scenarios[1], addresses))
+            list_client.append(group.start_scenario("second", list_exe[1], scenarios[1], addresses))
         for client in list_client:
             client.wait(_SCENARIO_TIMEOUT_SECONDS)
         _stop_servers(list_server)

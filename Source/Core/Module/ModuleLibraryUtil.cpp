@@ -16,35 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief `setModuleSubdirectory` 가 옮긴 모듈 하나 — 고정 배열이라 정적 소멸 · 할당자 순서와 엮이지 않는다. */
-        struct ModuleSubdirectory
-        {
-            utf8 _arrBaseName[64]{};
-            utf8 _arrDirectory[constant::file::kMaxPathSize]{};
-        };
-
-        /**
-         * @brief 옮긴 모듈 하나입니다(`setModuleSubdirectory` 만 쓴다). 기동 스레드가 한 번 적고 그 뒤에 읽는다.
-         * @details Core 의 정적 함수 묶음이 읽는 칸이라 서비스 범위에 맡길 수 없다 — 읽는 곳(`findModuleLibraryPath`)을 서비스 범위 없이 도는 도구 · 테스트 · 모듈 호스트도
-         *          부른다. 고정 배열이라 상수 초기화되므로 지연 생성하는 접근자를 두지 않고 이 변수 하나가 소유한다.
-         */
-        ModuleSubdirectory s_moduleSubdirectory;
-
-        struct ModuleLibraryUtilInternal
-        {
-            /** @brief @p baseName 이 옮긴 모듈이면 그 `Bin` 상대 폴더를, 아니면 빈 뷰를 돌려줍니다. */
-            static string_view findModuleSubdirectory( string_view baseName )
-            {
-                const ModuleSubdirectory& entry = s_moduleSubdirectory;
-                if ( entry._arrDirectory[0] == '\0' || baseName != string_view{ entry._arrBaseName } )
-                    return {};
-                return string_view{ entry._arrDirectory };
-            }
-        };
-    } // namespace
-
     string_view ModuleLibraryUtil::getSharedLibraryPrefix()
     {
 #if defined( SW_PLATFORM_WINDOWS )
@@ -79,38 +50,9 @@ namespace sw
         return ProcessRoots::get()._binary.join( kModuleFolder );
     }
 
-    void ModuleLibraryUtil::setModuleSubdirectory( string_view baseName, string_view binRelativeDirectory )
-    {
-        ModuleSubdirectory& entry = s_moduleSubdirectory;
-        entry                     = ModuleSubdirectory{};
-        if ( binRelativeDirectory.empty() )
-            return;
-        if ( baseName.size() >= SW_COUNT_OF( entry._arrBaseName ) || binRelativeDirectory.size() >= SW_COUNT_OF( entry._arrDirectory ) )
-        {
-            SW_LOG_ERROR_ID( "ModuleLibraryUtil.ModuleSubdirectoryTooLong", "Module subdirectory for %# is too long - the module stays in %#", string{ baseName }.c_str(), kModuleFolder );
-            return;
-        }
-        StringUtil::strncpy( entry._arrBaseName, string{ baseName }.c_str(), static_cast<uint32>( SW_COUNT_OF( entry._arrBaseName ) ) );
-        StringUtil::strncpy( entry._arrDirectory, string{ binRelativeDirectory }.c_str(), static_cast<uint32>( SW_COUNT_OF( entry._arrDirectory ) ) );
-    }
-
-    bool ModuleLibraryUtil::getModuleSubdirectory( string& outBaseName, string& outBinRelativeDirectory )
-    {
-        const ModuleSubdirectory& entry = s_moduleSubdirectory;
-        if ( entry._arrDirectory[0] == '\0' )
-            return false;
-        outBaseName             = entry._arrBaseName;
-        outBinRelativeDirectory = entry._arrDirectory;
-        return true;
-    }
-
     AbsolutePath ModuleLibraryUtil::findModuleLibraryPath( string_view baseName )
     {
-        const string fileName = formatSharedLibraryName( baseName );
-        // 옮긴 모듈은 그 폴더에만 있다 — 없으면 그 경로를 돌려 부르는 쪽이 "없다" 를 알리게 한다(활성 게임의 `Bin/Modules` 사본으로 넘어가지 않는다).
-        const string_view movedDirectory = ModuleLibraryUtilInternal::findModuleSubdirectory( baseName );
-        if ( movedDirectory.empty() == false )
-            return ProcessRoots::get()._binary.join( movedDirectory ).join( fileName );
+        const string fileName   = formatSharedLibraryName( baseName );
         AbsolutePath modulePath = getModuleDirectory().join( fileName );
         if ( FileUtil::exists( modulePath ) == false )
         {

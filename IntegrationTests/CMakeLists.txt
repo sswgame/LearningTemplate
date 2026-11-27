@@ -61,50 +61,6 @@ foreach(bad_argument IN LISTS list_bad_argument)
 		PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
-# 키트 · 게임 단위 테스트 — 키트 `Tests/` 의 케이스는 그 키트를 싣는 게임으로 돌 때만 등록된다(활성 게임으로 도는 `UnitTests` 에는 없다).
-# 함께 짓는 게임마다 그 게임으로 떠서 그 게임이 싣는 키트 · 게임 폴더의 케이스만 돈다(`--test-source`). 테스트 폴더가 하나도 없는 게임은 항목이 없다(빈 실행은 실패다).
-get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
-get_property(list_co_built_game GLOBAL PROPERTY SW_GAME_PACKS)
-if(active_game_target)
-	foreach(game IN LISTS list_co_built_game)
-		get_property(list_game_dependency GLOBAL PROPERTY SW_GAME_PACK_${game}_DEPENDENCIES)
-		set(list_test_folder "")
-		# 공유 키트의 서버 짝(`GF_Server_<X>`)도 그 게임으로 뜰 때 올라온다(`sw_collect_unused_kits`) — 테스트 폴더를 함께 넘긴다.
-		set(list_game_kit ${list_game_dependency})
-		foreach(dependency IN LISTS list_game_dependency)
-			if(dependency MATCHES "^GF_(.+)$" AND TARGET GF_Server_${CMAKE_MATCH_1})
-				list(APPEND list_game_kit GF_Server_${CMAKE_MATCH_1})
-			endif()
-		endforeach()
-		# 게임이 켠 모듈(서버 저장 드라이버 — `_listModuleOverride`)도 그 게임으로 뜰 때 올라온다.
-		get_property(list_game_override GLOBAL PROPERTY SW_GAME_PACK_${game}_ENABLED_OVERRIDES)
-		list(APPEND list_game_kit ${list_game_override})
-		list(REMOVE_DUPLICATES list_game_kit)
-		foreach(dependency IN LISTS list_game_kit)
-			get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
-			if(NOT dependency_kind STREQUAL "Kit" OR NOT TARGET ${dependency})
-				continue()
-			endif()
-			get_target_property(kit_folder ${dependency} SOURCE_DIR)
-			sw_glob_tests_under(list_kit_test "${kit_folder}")
-			list(FILTER list_kit_test EXCLUDE REGEX "/Editor/") # 키트 폴더 아래의 에디터 확장 케이스는 `UnitTests.Editor` 가 돌린다 — 이 실행에는 등록되지 않는다
-			if(list_kit_test)
-				file(RELATIVE_PATH kit_relative "${CMAKE_SOURCE_DIR}" "${kit_folder}")
-				list(APPEND list_test_folder "${kit_relative}/")
-			endif()
-		endforeach()
-		sw_glob_tests_under(list_game_test "${CMAKE_SOURCE_DIR}/Source/Games/${game}")
-		if(list_game_test)
-			list(APPEND list_test_folder "Source/Games/${game}/")
-		endif()
-		if(NOT list_test_folder)
-			continue()
-		endif()
-		list(JOIN list_test_folder "," test_source)
-		sw_add_app_test(UnitTests.${game} LABEL nogpu TIMEOUT 600 REPORT ARGS --test -game=${game} --test-source=${test_source})
-	endforeach()
-endif()
-
 # 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`engine/automation/editor/selftests.scenario.xml`)로
 # `Scenario.editor` 체인 안에서 돌아 백엔드 넷과 로그 게이트를 함께 받는다(예전 EditorTests 는 기본 백엔드에서 케이스 성패만 봐 로그로만 드러나는 결함을 놓쳤다).
 if(TARGET EditorModule)
@@ -202,7 +158,7 @@ if(TARGET OnlineLoadBot)
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --store-config=${load_bot_dir}/LoadBot.online.json
 		PROPERTIES PASS_REGULAR_EXPRESSION "--store-config goes with --local-server")
 
-	# 온라인 키트(클라이언트 · 서버 쌍)의 단위 테스트 — 그 키트를 싣는 게임이 없어 `UnitTests.<게임>` 에 들지 않는다. 봇이 키트를 모두 싣으므로 엔진 인자(대시 하나)로
+	# 온라인 키트(클라이언트 · 서버 쌍)의 단위 테스트 — 게임이 싣지 않는 키트라 `UnitTests` 에 들지 않을 수 있다. 봇이 키트를 모두 싣으므로 엔진 인자(대시 하나)로
 	# 테스트만 돌린다(`OnlineLoadBot` 의 `runBot` 이 헤드리스 결과로 끝낸다). `Tests/` 가 있는 키트 폴더만 넘긴다(빈 실행은 실패다).
 	get_property(list_load_bot_kit GLOBAL PROPERTY SW_LOADBOT_KITS)
 	set(list_online_kit_test_folder "")

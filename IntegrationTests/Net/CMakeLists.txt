@@ -11,10 +11,6 @@
 if(NOT TARGET App OR NOT TARGET Server OR NOT CMAKE_BUILD_TYPE STREQUAL "Release" OR SW_ENABLE_SANITIZER OR SW_SHIPPING_BUILD)
 	return()
 endif()
-get_property(list_net_game GLOBAL PROPERTY SW_GAME_PACKS)
-if(NOT SW_ACTIVE_GAME STREQUAL "Playground" AND NOT "Playground" IN_LIST list_net_game)
-	return()   # 모든 항목이 Playground 를 띄운다
-endif()
 
 file(GLOB list_net_script CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/sessions/*.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_net_script})
