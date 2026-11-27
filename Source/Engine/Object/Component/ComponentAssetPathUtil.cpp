@@ -2,7 +2,7 @@
 
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"

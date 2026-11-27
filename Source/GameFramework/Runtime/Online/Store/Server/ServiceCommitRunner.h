@@ -13,9 +13,9 @@
  *          - 적용됐는지 모르는 커밋(`Unavailable`)은 다시 하지 않는다. 멱등 기록이 있으면 `ServiceIdempotency::commit` · `Ledger::commitTransfer` 가 기록을 읽어 가린다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"

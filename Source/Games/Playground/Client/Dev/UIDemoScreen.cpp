@@ -12,7 +12,7 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

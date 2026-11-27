@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/result_types.py
 
-결과 형식 래칫. 값 또는 실패 이유는 `sw::expected<T, E>` 한 벌(`Core/Foundation/Expected.h`, "없음이 정상" 은 `sw::optional<T>`)로 돌려준다 —
+결과 형식 래칫. 값 또는 실패 이유는 `sw::expected<T, E>` 한 벌(`Core/Foundation/expected.h`, "없음이 정상" 은 `sw::optional<T>`)로 돌려준다 —
 규칙은 `docs/agents/CppStyle.md Errors`. 이 검사는 옛 모양 넷을 센다:
 
 - `std-optional`: `std::optional` · `std::nullopt` 직접 사용(주석 · 문자열 · 전처리 줄은 세지 않는다).
@@ -122,9 +122,9 @@ class ResultTypesRule(LintRule):
         assert count_text(both_sides) == {}, "a text output also written on success is not counted"
         assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {}, "a text output passed on is not counted"
         assert count_text("bool run( string& outReply );") == {}, "a declaration is not counted"
-        exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/Expected.h|std-optional": "bridge"})
+        exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/expected.h|std-optional": "bridge"})
         assert find_problems({"Source/Engine/A.cpp": {}}, exemptions) == [], "zero passes"
         assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions)) == 1, "any count outside Core fails"
         assert len(find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions)) == 1, "any count in Core fails"
-        assert find_problems({"Source/Core/Foundation/Expected.h": {"std-optional": 4}}, exemptions) == [], "an exempt kind passes"
-        assert len(find_problems({"Source/Core/Foundation/Expected.h": {"out-error": 1}}, exemptions)) == 1, "an exemption covers only its kind"
+        assert find_problems({"Source/Core/Foundation/expected.h": {"std-optional": 4}}, exemptions) == [], "an exempt kind passes"
+        assert len(find_problems({"Source/Core/Foundation/expected.h": {"out-error": 1}}, exemptions)) == 1, "an exemption covers only its kind"

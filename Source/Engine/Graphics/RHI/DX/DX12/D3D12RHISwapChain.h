@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RHI/DX/DXGIColorSpace.h"
+#include "Engine/Graphics/RHI/DX/DXGISwapChainBuffers.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 

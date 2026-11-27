@@ -13,7 +13,7 @@
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"

@@ -44,7 +44,7 @@
 #include "Engine/UI/Menu/PauseMenuScreen.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleSet.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"

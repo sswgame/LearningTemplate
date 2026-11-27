@@ -4,7 +4,7 @@
 
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
 
 namespace sw

@@ -5,9 +5,9 @@
  *          `loadInto` 로 `NetEndpointConfig::_maxBytesPerSecond` 와 `_sendThrottle` 에 옮긴다. 파일이 없거나 틀리면 false 이고 부르는 쪽은 열지 않는다(기본값으로 대신하지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
 
 #include "Engine/Config/ConfigFileID.h"

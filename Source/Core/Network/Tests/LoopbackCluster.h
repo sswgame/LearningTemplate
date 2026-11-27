@@ -6,8 +6,8 @@
  */
 #pragma once
 #include "Core/Container/ChunkedArray.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Connection/NetEndpointThread.h"
 #include "Core/Network/Transport/INetTransport.h"

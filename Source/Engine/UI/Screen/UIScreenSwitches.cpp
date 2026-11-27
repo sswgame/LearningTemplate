@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/UI/Screen/UIScreenSwitch.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"

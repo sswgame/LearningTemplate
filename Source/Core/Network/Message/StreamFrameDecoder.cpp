@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 
 #include "Core/Serialization/ByteReader.h"
 

@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Common/EditorExports.h"

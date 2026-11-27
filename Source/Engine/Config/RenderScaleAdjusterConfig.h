@@ -4,9 +4,9 @@
  * @details 설정 층(1)에 두어 설정 파일 검사(`ConfigFileSchemaTest`)가 렌더러 층 없이 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/IConfig.h"

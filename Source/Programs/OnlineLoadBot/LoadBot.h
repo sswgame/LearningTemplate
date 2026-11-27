@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"

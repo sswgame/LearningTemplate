@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 // ------------------------------------------------------------------------------

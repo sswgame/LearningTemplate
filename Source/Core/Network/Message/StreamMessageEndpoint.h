@@ -11,7 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetCompressionConfig.h"
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 namespace sw

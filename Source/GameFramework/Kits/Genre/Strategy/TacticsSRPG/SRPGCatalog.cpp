@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

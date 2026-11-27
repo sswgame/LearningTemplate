@@ -3,8 +3,8 @@
  * @brief 쓰러진 아레나 유닛의 모습 — 디렉터가 걷을 때까지 메시를 납작하게 누릅니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"

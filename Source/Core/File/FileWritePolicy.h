@@ -5,10 +5,10 @@
  *          언리얼 `IPlatformFile` 래퍼 층과 같은 자리다(래퍼를 풀어도 남의 래퍼를 지우지 못한다). 디스크 I/O 는 `FileUtil` 이 하고, 그 입구가 이 정책을 묻는다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

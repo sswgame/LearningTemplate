@@ -11,7 +11,7 @@
  */
 #pragma once
 #include "Core/Container/DynamicBitset.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/EngineMinimal.h"

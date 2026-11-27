@@ -5,9 +5,9 @@
  *          위젯은 만들어질 때 자기 필드의 기본값을 여기서 받고(문서 · 코드가 적은 값이 이긴다), 필드가 없는 부품 크기는 그릴 때 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"

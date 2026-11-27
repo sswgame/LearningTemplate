@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Window/CallbackInputWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"

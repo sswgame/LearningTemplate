@@ -6,9 +6,9 @@
  *          표는 크기 있는 등록만 받으므로(`RenderGraphImportedResourceTable::registerBuffer` — 구조 버퍼 판뿐) 복사 길이는 늘 등록 크기다(남의 버퍼 끝을 넘지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"

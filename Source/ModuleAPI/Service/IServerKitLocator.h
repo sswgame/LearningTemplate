@@ -13,8 +13,8 @@
 #include "Core/Container/span.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include <tuple>

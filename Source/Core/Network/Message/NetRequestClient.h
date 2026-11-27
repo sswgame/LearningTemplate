@@ -19,7 +19,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogContext.h"
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Serialization/BitWriter.h"
 

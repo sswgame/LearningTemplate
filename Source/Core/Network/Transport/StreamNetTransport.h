@@ -15,7 +15,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
