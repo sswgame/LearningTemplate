@@ -1,5 +1,5 @@
 /**
- * @file ParkLayoutSelfTest.cpp
+ * @file ParkLayoutSelfTests.cpp
  * @brief ThemePark 확장의 에디터 셀프 테스트입니다. 확장 패널이 에디터의 ImGui 컨텍스트에 그려지는지(바인더), 배치 파일이 키트 로더로 읽히는지 확인합니다.
  */
 #include "pch.h"
@@ -19,7 +19,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct ParkLayoutSelfTestInternal
+        struct ParkLayoutSelfTestsInternal
         {
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
             static EditorSelfTestStep runExtensionPanelDraws( EditorSelfTestContext& context )
@@ -57,6 +57,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( ParkLayoutPanel, "themepark.extensionPanelDraws", 9000, &ParkLayoutSelfTestInternal::runExtensionPanelDraws );
-    SW_EDITOR_SELF_TEST( ParkLayoutPreviewSubsystem, "themepark.layoutPreviewLoads", 9010, &ParkLayoutSelfTestInternal::runLayoutPreviewLoads );
+    SW_EDITOR_SELF_TEST( ParkLayoutPanel, "themepark.extensionPanelDraws", 9000, &ParkLayoutSelfTestsInternal::runExtensionPanelDraws );
+    SW_EDITOR_SELF_TEST( ParkLayoutPreviewSubsystem, "themepark.layoutPreviewLoads", 9010, &ParkLayoutSelfTestsInternal::runLayoutPreviewLoads );
 } // namespace sw::editor

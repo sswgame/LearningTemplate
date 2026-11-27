@@ -42,7 +42,7 @@ namespace sw
 
     namespace
     {
-        struct ObjectActionsInternal
+        struct ObjectGameActionsInternal
         {
             /** @brief 대상과 그 매니저입니다. 대상 칸이 없거나 지우는 중이면 false 입니다. */
             static bool findTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
@@ -123,10 +123,10 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_ACTION( ObjectDestroy, "object.destroy", VocabularyNoParams, &ObjectActionsInternal::runDestroy );
-    SW_GAME_ACTION( ObjectReplace, "object.replace", ObjectPrefabParams, &ObjectActionsInternal::runReplace );
-    SW_GAME_ACTION( ObjectSpawn, "object.spawn", ObjectPrefabParams, &ObjectActionsInternal::runSpawn );
-    SW_GAME_ACTION( ObjectTeleport, "object.teleport", ObjectTeleportParams, &ObjectActionsInternal::runTeleport );
+    SW_GAME_ACTION( ObjectDestroy, "object.destroy", VocabularyNoParams, &ObjectGameActionsInternal::runDestroy );
+    SW_GAME_ACTION( ObjectReplace, "object.replace", ObjectPrefabParams, &ObjectGameActionsInternal::runReplace );
+    SW_GAME_ACTION( ObjectSpawn, "object.spawn", ObjectPrefabParams, &ObjectGameActionsInternal::runSpawn );
+    SW_GAME_ACTION( ObjectTeleport, "object.teleport", ObjectTeleportParams, &ObjectGameActionsInternal::runTeleport );
 } // namespace sw
 
-#include "ObjectActions.cpp.gen.inl"
+#include "ObjectGameActions.cpp.gen.inl"

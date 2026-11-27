@@ -7917,9 +7917,10 @@
     "stamp": {
       "paths": [
         "Source/Engine/Environment/Surface",
+        "Source/GameFramework/Runtime/Gameplay/Zone/ZoneModules.cpp",
         "cmake"
       ],
-      "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
+      "hint": "칠하기 Stamp(Environment/Surface, 그 도장을 거는 Zone 처리기 ZoneModules.cpp — SurfaceStampDef 를 그대로 쓴다) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
     },
     "stamps": {
       "paths": [

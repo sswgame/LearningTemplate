@@ -1,5 +1,5 @@
 /**
- * @file UIDemoScreen.cpp
+ * @file UIDemoScreenSwitch.cpp
  * @brief 개발용 UI 견본 화면의 스위치입니다(`-gv_uiDemo=1`). 화면은 문서(벤치 설정의 `_uiDemoDocument` — `uidemo.ui.xml`)이고, 여기서는 열고 닫기만 합니다.
  */
 #include "pch.h"
@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct UIDemoScreenInternal
+        struct UIDemoScreenSwitchInternal
         {
             /**
              * @brief 화면 스위치: `gv_uiDemo` 를 따라 견본 화면을 열고 닫습니다(열면 입력 방식을 탐색으로 바꿔 첫 버튼에 포커스 테두리를 보입니다).
@@ -65,5 +65,5 @@ namespace sw
 
 namespace sw
 {
-    SW_UI_SCREEN_SWITCH( UIDemo, "UIDemo", 0, &UIDemoScreenInternal::syncSwitch );
+    SW_UI_SCREEN_SWITCH( UIDemo, "UIDemo", 0, &UIDemoScreenSwitchInternal::syncSwitch );
 } // namespace sw

@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct SQLMigrationListDataKindInternal
+        struct SQLMigrationListDataKindsInternal
         {
             /**
              * @brief 마이그레이션 목록(`<폴더>/migrations.xml`)을 실행기가 읽는 그대로 읽습니다. 드라이버마다 목록의 모든 `.sql` 이 있고 번호가 이어져야 합니다.
@@ -49,5 +49,5 @@ namespace sw
     } // namespace
 
     /** @brief SQL 마이그레이션 목록의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 `common/sql/<폴더>/migrations.xml` 을 읽습니다). */
-    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDef::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataKindInternal::load>() ) );
+    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDef::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataKindsInternal::load>() ) );
 } // namespace sw

@@ -379,5 +379,45 @@
     "old": "HTTPTypesInternal",
     "new": "HTTPUtilInternal",
     "why": "HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)"
+  },
+  {
+    "old": "SQLMigrationListDataKindInternal",
+    "new": "SQLMigrationListDataKindsInternal",
+    "why": "등록 파일을 표 끝말 DataKinds 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "AdminToolSelfTestInternal",
+    "new": "AdminToolSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "ParkLayoutSelfTestInternal",
+    "new": "ParkLayoutSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "BehaviorTreeSelfTestInternal",
+    "new": "BehaviorTreeSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "LogicCircuitGraphSelfTestInternal",
+    "new": "LogicCircuitGraphSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "ParkLayoutContextMenuInternal",
+    "new": "ParkLayoutContextCommandsInternal",
+    "why": "SW_EDITOR_CONTEXT_COMMAND 등록 파일을 표 끝말 Commands 로 옮겼다"
+  },
+  {
+    "old": "ObjectActionsInternal",
+    "new": "ObjectGameActionsInternal",
+    "why": "SW_GAME_ACTION 등록 파일을 표 끝말 GameActions 로 옮겼다"
+  },
+  {
+    "old": "UIDemoScreenInternal",
+    "new": "UIDemoScreenSwitchInternal",
+    "why": "SW_UI_SCREEN_SWITCH 등록 파일을 표 끝말 ScreenSwitch 로 옮겼다"
   }
 ]

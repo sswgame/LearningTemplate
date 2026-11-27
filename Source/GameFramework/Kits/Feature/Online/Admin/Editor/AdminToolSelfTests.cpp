@@ -1,5 +1,5 @@
 /**
- * @file AdminToolSelfTest.cpp
+ * @file AdminToolSelfTests.cpp
  * @brief GM 도구 확장의 에디터 자체 테스트입니다. 패널이 에디터의 ImGui 컨텍스트에 그려지는지, 메모리 제공자로 조회 · 지급 · 회수 · 제재 · 감사 열람이 돌고 규칙(메모 필수, 잔액 부족, 등급)이 지켜지는지 확인합니다.
  */
 #include "pch.h"
@@ -36,7 +36,7 @@ namespace sw::editor
             }
         };
 
-        struct AdminToolSelfTestInternal
+        struct AdminToolSelfTestsInternal
         {
             static int64 findGold( const AdminReply& lookup )
             {
@@ -73,12 +73,12 @@ namespace sw::editor
                 const AccountID    playerID = FakeAdminProvider::kSeedPlayerID;
 
                 session.requestLookup( playerID );
-                context.expect( session.hasLookup() && AdminToolSelfTestInternal::findGold( session.getLookup() ) == 100, "seed account should start with 100 gold" );
+                context.expect( session.hasLookup() && AdminToolSelfTestsInternal::findGold( session.getLookup() ) == 100, "seed account should start with 100 gold" );
 
                 session.requestAdjust( playerID, "cur.gold", 50, false, "" );
                 context.expect( session.getLastResult().hasError( OnlineError::kInvalidRequest ), "a grant without a memo must be rejected" );
                 session.requestAdjust( playerID, "cur.gold", 50, false, "selftest" );
-                context.expect( session.getLastResult() == AdminResult::Ok && AdminToolSelfTestInternal::findGold( session.getLookup() ) == 150,
+                context.expect( session.getLastResult() == AdminResult::Ok && AdminToolSelfTestsInternal::findGold( session.getLookup() ) == 150,
                                 "a grant should raise the refreshed balance" );
                 session.requestAdjust( playerID, "cur.gold", -1000, false, "selftest" );
                 context.expect( session.getLastResult() == AdminResult::InsufficientFunds, "a revoke above the balance must be rejected" );
@@ -123,7 +123,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( AdminToolPanel, "admin.panelDraws", 9100, &AdminToolSelfTestInternal::runPanelDraws );
-    SW_EDITOR_SELF_TEST( AdminToolFakeRoundTrip, "admin.fakeRoundTrip", 9110, &AdminToolSelfTestInternal::runFakeRoundTrip );
-    SW_EDITOR_SELF_TEST( AdminToolCredentialsHandoff, "admin.credentialsHandoff", 9120, &AdminToolSelfTestInternal::runCredentialsHandoff );
+    SW_EDITOR_SELF_TEST( AdminToolPanel, "admin.panelDraws", 9100, &AdminToolSelfTestsInternal::runPanelDraws );
+    SW_EDITOR_SELF_TEST( AdminToolFakeRoundTrip, "admin.fakeRoundTrip", 9110, &AdminToolSelfTestsInternal::runFakeRoundTrip );
+    SW_EDITOR_SELF_TEST( AdminToolCredentialsHandoff, "admin.credentialsHandoff", 9120, &AdminToolSelfTestsInternal::runCredentialsHandoff );
 } // namespace sw::editor

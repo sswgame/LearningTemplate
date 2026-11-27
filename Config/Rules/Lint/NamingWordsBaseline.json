@@ -359,7 +359,6 @@
     "Source/Engine/Visual/MeshLODSystem.h": {"suffix:Subsystem": 1, "suffix:System": 1},
     "Source/Engine/Visual/TextureStreamingSystem.cpp": {"suffix:Subsystem": 1, "suffix:System": 1},
     "Source/Engine/Window/CursorShape.h": {"suffix:Util": 1},
-    "Source/GameFramework/Runtime/Gameplay/Zone/ZoneModules.cpp": {"word:stamp": 4},
     "Source/Programs/ReflectionParser/Config/ParserConfig.h": {"word:resource": 1},
     "Source/Programs/ReflectionParser/Config/ParserConfigKeys.h": {"word:resource": 1},
     "Source/Programs/ReflectionParser/Config/ParserConfigToolchain.cpp": {"word:resource": 1},

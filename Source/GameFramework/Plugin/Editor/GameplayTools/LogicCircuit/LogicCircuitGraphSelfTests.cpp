@@ -1,5 +1,5 @@
 /**
- * @file LogicCircuitGraphSelfTest.cpp
+ * @file LogicCircuitGraphSelfTests.cpp
  * @brief 논리 회로 그래프 확장의 에디터 자체 테스트입니다. 확장 패널이 에디터의 ImGui 컨텍스트에 그려지는지(바인더)와, 회로 편집 모델이 확장 안에서 동작하는지 확인합니다.
  */
 #include "pch.h"
@@ -19,7 +19,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct LogicCircuitGraphSelfTestInternal
+        struct LogicCircuitGraphSelfTestsInternal
         {
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
             static EditorSelfTestStep runPanelDraws( EditorSelfTestContext& context )
@@ -78,6 +78,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( LogicCircuitGraphPanel, "logicCircuit.panelDraws", 9200, &LogicCircuitGraphSelfTestInternal::runPanelDraws );
-    SW_EDITOR_SELF_TEST( LogicCircuitGraphEditModel, "logicCircuit.modelBuildsACircuit", 9210, &LogicCircuitGraphSelfTestInternal::runModelBuildsACircuit );
+    SW_EDITOR_SELF_TEST( LogicCircuitGraphPanel, "logicCircuit.panelDraws", 9200, &LogicCircuitGraphSelfTestsInternal::runPanelDraws );
+    SW_EDITOR_SELF_TEST( LogicCircuitGraphEditModel, "logicCircuit.modelBuildsACircuit", 9210, &LogicCircuitGraphSelfTestsInternal::runModelBuildsACircuit );
 } // namespace sw::editor
