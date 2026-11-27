@@ -61,7 +61,7 @@ namespace sw
         else
             return false;
         outRequest._url = request._url; // 엔진 요청도 같은 형식이다 — 규칙 밖 주소는 담기지 않았다
-        outRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( request._body.data() ), reinterpret_cast<const uint8*>( request._body.data() ) + request._body.size() );
+        outRequest._bodyBytes.assign( request._body.data(), request._body.size() );
         outRequest._listHeader.clear();
         outRequest._listHeader.reserve( request._listHeader.size() );
         for ( const pair<string, string>& header : request._listHeader )

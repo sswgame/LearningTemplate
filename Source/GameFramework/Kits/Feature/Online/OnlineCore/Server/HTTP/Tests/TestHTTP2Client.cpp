@@ -124,7 +124,7 @@ SW_TEST_CASE( HTTP2ClientTest, RequestIsEncodedBeforeItWaitsForTheConnection )
     request._url    = SecureURL::parse( "https://127.0.0.1:8443/3/device/abc" ).value();
     request._listHeader.push_back( HTTPHeader{ "Authorization", "bearer test-token" } );
     request._listHeader.push_back( HTTPHeader{ "Connection", "close" } );
-    request._bodyBytes = { '{', '}' };
+    request._bodyBytes.append( "{}" );
     HTTP2EncodedRequest encoded;
     SW_REQUIRE_TRUE( HTTP2Connection::encodeRequest( request, request._url.getAddress(), encoded ) );
     SW_EXPECT_TRUE( encoded._bodyBytes.view() == "{}" );

@@ -38,12 +38,25 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다. */
+    /**
+     * @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다.
+     * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
+     *          요청 · 응답 · 파서 · HPACK 표가 모두 이 형식으로 들므로 쓰는 곳마다 지우기를 기억하지 않는다.
+     */
     struct SW_GF_API HTTPHeader
     {
         string _name{};
         string _value{};
 
+        HTTPHeader()                    = default;
+        HTTPHeader( const HTTPHeader& ) = default;
+        HTTPHeader( HTTPHeader&& )      = default; // 짧은 글은 옮겨도 원본에 남는다 — 원본이 사라질 때 지운다
+        HTTPHeader& operator=( const HTTPHeader& other );
+        HTTPHeader& operator=( HTTPHeader&& other ) noexcept;
+        ~HTTPHeader();
+
+        /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
+        static HTTPHeader makeBearerAuthorization( string_view token );
         /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가립니다. */
         static const HTTPHeader* find( const vector<HTTPHeader>& listHeader, string_view name );
     };
@@ -173,8 +186,8 @@ namespace sw
     struct SW_GF_API HTTPClientRequest
     {
         vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
-        vector<uint8>      _bodyBytes{};
-        SecureURL          _url{}; ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
+        SecretBuffer       _bodyBytes{};  ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
+        SecureURL          _url{};        ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
         int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         HTTPMethod         _method{ HTTPMethod::Get };
 
@@ -192,8 +205,8 @@ namespace sw
         static string encodePercent( string_view text );
         /** @brief `%XX` 를 풀고(폼이면 `+` 를 공백으로) 씁니다. 틀린 `%` 는 false 입니다. */
         [[nodiscard]] static bool decodePercent( string_view text, bool bForm, string& outText );
-        /** @brief `이름=값&…` 형식(application/x-www-form-urlencoded, 쿼리)으로 씁니다. */
-        static string encodeForm( const vector<HTTPHeader>& listPair );
+        /** @brief `이름=값&…` 형식(application/x-www-form-urlencoded, 쿼리)으로 @p outBytes 를 바꿉니다. 폼에 코드 · 검증자 · 어서션이 실리므로 지우는 버퍼에 바로 쓴다. */
+        static void encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes );
         /** @brief `이름=값&…` 을 풉니다. 틀린 퍼센트 인코딩이 있으면 false 입니다. */
         [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
         static bool               isEqualIgnoreCase( string_view left, string_view right );

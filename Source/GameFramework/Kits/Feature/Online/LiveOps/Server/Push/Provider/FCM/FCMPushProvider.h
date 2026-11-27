@@ -72,12 +72,12 @@ namespace sw
     private:
         struct Waiting
         {
-            vector<uint8> _bodyBytes{};
-            uint64        _deliveryID{ 0 };
+            SecretBuffer _bodyBytes{}; ///< 토큰을 받으면 보낼 몸(기기 토큰). 보낸 뒤 사라지며 지워진다
+            uint64       _deliveryID{ 0 };
         };
 
         void queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds nowMs );
-        void submitSend( uint64 deliveryID, const vector<uint8>& bodyBytes, UnixMilliseconds nowMs );
+        void submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds nowMs );
         /** @brief 토큰을 기다리던 배달을 새 토큰으로 보내거나(Granted) 결과로 끝냅니다. */
         void flushWaiting( ServiceAccountTokenSource::ResponseResult result, UnixMilliseconds nowMs );
         void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds nowMs );

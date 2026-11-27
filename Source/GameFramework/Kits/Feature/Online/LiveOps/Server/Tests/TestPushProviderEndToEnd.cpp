@@ -411,7 +411,7 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
     SW_EXPECT_EQUAL( string( expectedPath.view() ), request._path );
     SW_EXPECT_EQUAL( string( kTopic ), request._topic );
     SW_EXPECT_EQUAL( string( "alert" ), request._pushType );
-    SW_EXPECT_TRUE( StringUtil::startsWith( request._authorization, "bearer " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( request._authorization, "Bearer " ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1)
     SW_EXPECT_TRUE( request._body.find( "body.key" ) != string::npos );
 }
 

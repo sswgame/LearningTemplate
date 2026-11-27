@@ -105,6 +105,30 @@ SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
 }
 
 /**
+ * @brief [HPACKTest] 자격 머리(authorization · cookie)는 "절대 색인하지 않음"(0001xxxx, RFC 7541 6.2.3)으로 쓰고, 다른 머리는 "색인에 더하지 않음"(0000xxxx)이다. 둘 다 같은 값으로 풀린다
+ */
+SW_TEST_CASE( HPACKTest, CredentialHeadersAreNeverIndexed )
+{
+    for ( const sw::string_view name : { sw::string_view( "authorization" ), sw::string_view( "cookie" ), sw::string_view( "x-trace" ) } )
+    {
+        sw::SecretBuffer block;
+        SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( {
+                                                       sw::HTTPHeader{ sw::string( name ), "test-value" }
+        },
+                                                   block ) );
+        SW_REQUIRE_TRUE( block.empty() == false );
+        const uint8 expectedFlags = name == "x-trace" ? 0x00 : 0x10;
+        SW_EXPECT_EQUAL( expectedFlags, static_cast<uint8>( block.data()[0] & 0xF0u ) );
+        sw::HPACKDecoder           decoder;
+        sw::vector<sw::HTTPHeader> decoded;
+        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decoded ).has_value() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), decoded.size() );
+        expectHeader( decoded, 0, name, "test-value" );
+        SW_EXPECT_EQUAL( size_t( 0 ), decoder.getDynamicTableCount() );
+    }
+}
+
+/**
  * @brief [HPACKTest] 작은 블록이 큰 목록으로 풀리면 거절한다 — 표의 큰 항목 하나를 색인 한 바이트로 되풀이하면 블록 상한(64 KiB) 안에서 수백 메가가 풀린다(RFC 9113 6.5.2)
  */
 SW_TEST_CASE( HPACKTest, RefusesAHeaderListThatExpandsPastTheLimit )

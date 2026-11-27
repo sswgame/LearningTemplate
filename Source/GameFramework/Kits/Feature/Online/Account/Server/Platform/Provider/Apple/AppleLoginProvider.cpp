@@ -124,12 +124,11 @@ namespace sw
 
     uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*nowMs*/ )
     {
-        const string      body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = url;
         request._timeoutMs = _settings._requestTimeoutMs;
-        request._bodyBytes = StringUtil::toBytes( body );
+        HTTPUtil::encodeForm( listForm, request._bodyBytes );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return _pAppleHTTPClient->submitRequest( request );

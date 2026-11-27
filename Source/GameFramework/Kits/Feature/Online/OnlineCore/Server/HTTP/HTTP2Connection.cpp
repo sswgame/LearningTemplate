@@ -83,13 +83,8 @@ namespace sw
     {
         outRequest._listHeaderBlock.wipe();
         outRequest._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
-        vector<HTTPHeader> listHeader = HTTP2ConnectionInternal::makeRequestHeaders( request, url );
-        const bool         bEncoded   = HPACKEncoder::encode( listHeader, outRequest._listHeaderBlock );
-        for ( HTTPHeader& header : listHeader )
-        {
-            StringUtil::wipeSecret( header._value ); // 이름을 소문자로 바꾸느라 만든 사본이다 — 값에 토큰이 든다
-        }
-        return bEncoded;
+        // 이름을 소문자로 바꾸느라 만든 머리 사본은 `HTTPHeader` 가 사라질 때 지운다
+        return HPACKEncoder::encode( HTTP2ConnectionInternal::makeRequestHeaders( request, url ), outRequest._listHeaderBlock );
     }
 
     void HTTP2Connection::start( SecretBuffer& outBytes )

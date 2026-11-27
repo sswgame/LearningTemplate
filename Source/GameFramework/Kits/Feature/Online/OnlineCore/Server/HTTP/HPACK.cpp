@@ -378,6 +378,9 @@ namespace sw
                 outListBlock.append( text );
             }
 
+            /** @brief 자격이 실리는 머리입니다. RFC 7541 7.1.3 은 이런 값을 "절대 색인하지 않음" 으로 보내 중간 장치가 표에 넣지 않게 하라고 한다. */
+            static bool isSensitive( const string& name ) { return name == "authorization" || name == "proxy-authorization" || name == "cookie" || name == "set-cookie"; }
+
             static bool hasUppercase( const string& name )
             {
                 for ( const utf8 ch : name )
@@ -452,18 +455,20 @@ namespace sw
                     break;
                 }
             }
-            if ( fullIndex != 0 )
+            const bool  bSensitive   = Internal::isSensitive( header._name );
+            const uint8 literalFlags = bSensitive ? 0x10 : 0x00; // 0x10 = 절대 색인하지 않음(RFC 7541 6.2.3), 0x00 = 색인에 더하지 않음(6.2.2)
+            if ( fullIndex != 0 && bSensitive == false )
             {
                 writeInteger( fullIndex, 7, 0x80, outListBlock ); // 색인된 헤더
                 continue;
             }
             if ( nameIndex != 0 )
             {
-                writeInteger( nameIndex, 4, 0x00, outListBlock ); // 색인에 더하지 않는 글자 그대로, 이름은 색인
+                writeInteger( nameIndex, 4, literalFlags, outListBlock ); // 글자 그대로, 이름은 색인
             }
             else
             {
-                outListBlock.appendByte( 0x00 ); // 색인에 더하지 않는 글자 그대로, 이름도 글자
+                outListBlock.appendByte( literalFlags ); // 글자 그대로, 이름도 글자
                 Internal::writeString( header._name, outListBlock );
             }
             Internal::writeString( header._value, outListBlock );

@@ -74,7 +74,6 @@ namespace sw
     public:
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
         AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
-        ~AppleReceiptValidator() override;
 
         const utf8* getStoreName() const override { return "apple"; }
 
@@ -92,11 +91,11 @@ namespace sw
         void                         parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
         void                         parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
         void                         onCredentialRejected( const HTTPClientResponse& response ) override;
-        string                       makeAuthorization( UnixMilliseconds now );
+        const HTTPHeader&            makeAuthorization( UnixMilliseconds now );
 
     private:
         AppleReceiptSettings  _settings;
-        string                _authorization;
+        HTTPHeader            _authorization; ///< 20 분 쓰는 서명 토큰 머리. 덮이거나 사라질 때 형식이 지운다
         INetSecurityProvider* _pSecurity;
         int64                 _authExpiresWallMs;
     };

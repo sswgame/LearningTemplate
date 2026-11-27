@@ -24,21 +24,18 @@ namespace sw
                 return text.size() <= kMaxFieldSize && URLTextUtil::isSafeText( text, "-_." );
             }
 
-            static HTTPClientRequest makeRequest( const SecureURL& url, int64 timeoutMs, const string& token, HTTPMethod method )
+            static HTTPClientRequest makeRequest( const SecureURL& url, int64 timeoutMs, string_view token, HTTPMethod method )
             {
                 HTTPClientRequest request;
                 request._method    = method;
                 request._url       = url;
                 request._timeoutMs = timeoutMs;
-                StringBuilder<constant::buffer::kMax2048> authorization;
-                authorization.appendFormat( "Bearer %#", token );
-                request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );
+                request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( token ) );
                 request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
                 if ( method == HTTPMethod::Post )
                 {
                     request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
-                    request._bodyBytes.push_back( '{' );
-                    request._bodyBytes.push_back( '}' );
+                    request._bodyBytes.append( "{}" );
                 }
                 return request;
             }

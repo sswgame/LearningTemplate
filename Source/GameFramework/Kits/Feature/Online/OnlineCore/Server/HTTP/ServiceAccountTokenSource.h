@@ -75,7 +75,7 @@ namespace sw
 
         /** @brief 쓸 수 있는 토큰이 있고 만료 1분 전이 아니면 true 입니다. */
         bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now.count() + kRefreshMarginMs < _expiresMs; }
-        const string& getToken() const { return _accessToken; }
+        string_view   getToken() const { return _accessToken.reveal(); }
         bool          isRequesting() const { return _requestID != 0; }
         const string& getProjectID() const { return _credentials._projectID; }
 
@@ -95,7 +95,7 @@ namespace sw
 
         ServiceAccountCredentials _credentials;
         string                    _scope;
-        string                    _accessToken;
+        SecretText                _accessToken; ///< 한 시간 쓰는 액세스 토큰. 덮이거나 사라질 때 지운다
         INetSecurityProvider*     _pSecurity;
         HTTPClient*               _pHTTPClient;
         int64                     _requestTimeoutMs;

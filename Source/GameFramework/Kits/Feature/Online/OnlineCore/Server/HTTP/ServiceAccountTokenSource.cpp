@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
@@ -86,8 +87,7 @@ namespace sw
 
     ServiceAccountTokenSource::~ServiceAccountTokenSource()
     {
-        _credentials.wipe(); // 서명 키와 토큰을 메모리에 남기지 않는다
-        Memory::wipe( _accessToken.data(), _accessToken.size() );
+        _credentials.wipe(); // 서명 키를 메모리에 남기지 않는다(액세스 토큰은 `SecretText` 가 지운다)
     }
 
     bool ServiceAccountTokenSource::request( UnixMilliseconds now )
@@ -121,19 +121,15 @@ namespace sw
         vector<HTTPHeader> listForm;
         listForm.push_back( HTTPHeader{ "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer" } );
         listForm.push_back( HTTPHeader{ "assertion", assertion } );
-        string            body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest httpRequest;
         httpRequest._method    = HTTPMethod::Post;
         httpRequest._url       = _credentials._tokenURL;
         httpRequest._timeoutMs = _requestTimeoutMs;
-        httpRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
+        HTTPUtil::encodeForm( listForm, httpRequest._bodyBytes );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );
-        // 한 시간 유효한 서명 어서션의 사본을 지운다(클라이언트가 보낼 바이트는 따로 가진다)
-        Memory::wipe( assertion.data(), assertion.size() );
-        Memory::wipe( listForm.back()._value.data(), listForm.back()._value.size() );
-        Memory::wipe( body.data(), body.size() );
-        Memory::wipe( httpRequest._bodyBytes.data(), httpRequest._bodyBytes.size() );
+        // 한 시간 유효한 서명 어서션의 사본을 지운다. 폼 · 요청은 사라질 때 형식이 지운다
+        StringUtil::wipeSecret( assertion );
         return true;
     }
 
@@ -151,9 +147,9 @@ namespace sw
         document.wipe(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( bGranted )
         {
-            Memory::wipe( _accessToken.data(), _accessToken.size() );
-            _accessToken = std::move( token );
-            _expiresMs   = now.count() + expiresInSec * constant::time::kMillisecondsPerSecond;
+            _accessToken = SecretText( token ); // 덮을 때 앞 토큰을 지운다
+            StringUtil::wipeSecret( token );
+            _expiresMs = now.count() + expiresInSec * constant::time::kMillisecondsPerSecond;
             return ResponseResult::Granted;
         }
         SW_LOG_WARNING_ID( "ServiceAccountTokenSource.AccessTokenRequestService", "The access token request of service account '%#' failed (status %#)", _credentials._clientEmail.c_str(), response.getStatusCode() );
@@ -164,8 +160,7 @@ namespace sw
 
     void ServiceAccountTokenSource::invalidate()
     {
-        Memory::wipe( _accessToken.data(), _accessToken.size() );
-        _accessToken.clear();
+        _accessToken.wipe();
         _expiresMs = 0;
     }
 } // namespace sw

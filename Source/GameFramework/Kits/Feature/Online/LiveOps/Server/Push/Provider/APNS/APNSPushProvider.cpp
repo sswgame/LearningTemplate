@@ -156,10 +156,8 @@ namespace sw
         url.appendFormat( "%#%#", _deviceURLPrefix, deviceToken );
         request._url       = _settings._baseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 장치 토큰이 호스트를 바꾸면 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _settings._requestTimeoutMs;
-        request._bodyBytes = StringUtil::toBytes( makePayloadJSON( message ) );
-        StringBuilder<constant::buffer::kMax1024> authorization;
-        authorization.appendFormat( "bearer %#", _providerToken );
-        request._listHeader.push_back( HTTPHeader{ "authorization", string( authorization.view() ) } );
+        request._bodyBytes.append( makePayloadJSON( message ) );
+        request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
         request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
         if ( bAlert == false )

@@ -20,6 +20,8 @@ namespace sw
             static constexpr int32 kMaxChunkLine   = 64;
             static constexpr int64 kMaxChunkSize   = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );
             static constexpr int32 kMaxTargetBytes = 8192;
+            static constexpr uint8 kNibbleBits     = 4;
+            static constexpr uint8 kLowNibbleMask  = 0x0Fu;
 
             static bool isUnreserved( utf8 ch )
             {
@@ -257,16 +259,33 @@ namespace sw
         return true;
     }
 
-    string HTTPUtil::encodeForm( const vector<HTTPHeader>& listPair )
+    void HTTPUtil::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
     {
-        StringBuilder<constant::buffer::kMax1024> text;
+        constexpr string_view kHexDigits    = "0123456789ABCDEF";
+        const auto            appendEncoded = [&outBytes, kHexDigits]( string_view text )
+        {
+            for ( const utf8 ch : text )
+            {
+                if ( HTTPTypesInternal::isUnreserved( ch ) )
+                {
+                    outBytes.appendByte( static_cast<uint8>( ch ) );
+                    continue;
+                }
+                const uint8 byte = static_cast<uint8>( ch );
+                outBytes.appendByte( '%' );
+                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte >> HTTPTypesInternal::kNibbleBits] ) );
+                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte & HTTPTypesInternal::kLowNibbleMask] ) );
+            }
+        };
+        outBytes.wipe();
         for ( const HTTPHeader& pair : listPair )
         {
-            if ( text.size() > 0 )
-                text.append( '&' );
-            text.appendFormat( "%#=%#", encodePercent( pair._name ), encodePercent( pair._value ) );
+            if ( outBytes.empty() == false )
+                outBytes.appendByte( '&' );
+            appendEncoded( pair._name );
+            outBytes.appendByte( '=' );
+            appendEncoded( pair._value );
         }
-        return string( text.view() );
     }
 
     bool HTTPUtil::decodeForm( string_view text, vector<HTTPHeader>& outListPair )
@@ -287,6 +306,46 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    HTTPHeader& HTTPHeader::operator=( const HTTPHeader& other )
+    {
+        if ( this != &other )
+        {
+            StringUtil::wipeSecret( _name ); // 짧은 글로 덮으면 앞 글의 꼬리가 버퍼에 남는다
+            StringUtil::wipeSecret( _value );
+            _name  = other._name;
+            _value = other._value;
+        }
+        return *this;
+    }
+
+    HTTPHeader& HTTPHeader::operator=( HTTPHeader&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            StringUtil::wipeSecret( _name );
+            StringUtil::wipeSecret( _value );
+            _name  = std::move( other._name );
+            _value = std::move( other._value );
+        }
+        return *this;
+    }
+
+    HTTPHeader::~HTTPHeader()
+    {
+        StringUtil::wipeSecret( _name );
+        StringUtil::wipeSecret( _value );
+    }
+
+    HTTPHeader HTTPHeader::makeBearerAuthorization( string_view token )
+    {
+        constexpr string_view kScheme = "Bearer ";
+        HTTPHeader            header;
+        header._name = "Authorization";
+        header._value.reserve( kScheme.size() + token.size() ); // 한 번에 잡는다 — 늘리며 옮기면 옛 블록에 토큰이 남는다
+        header._value.append( kScheme.data(), kScheme.size() ).append( token.data(), token.size() );
+        return header;
     }
 
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )

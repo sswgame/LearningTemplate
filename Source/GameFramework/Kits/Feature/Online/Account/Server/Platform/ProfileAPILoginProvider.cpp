@@ -81,9 +81,7 @@ namespace sw
         else
         {
             request._url = _settings._profileURL;
-            StringBuilder<constant::buffer::kMax2048> authorization;
-            authorization.appendFormat( "Bearer %#", ticket );
-            request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );
+            request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( ticket ) );
         }
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _mapRequestToVerification[_pHTTPClient->submitRequest( request )] = verificationID;
