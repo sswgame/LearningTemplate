@@ -757,6 +757,20 @@ namespace sw
          */
         void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave, uint32 srcAccess, uint32 dstAccess,
                                  VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage );
+        /**
+         * @brief 되읽기 버퍼로 가는 복사를 @p cmd 에 기록하고, 그 바이트를 호스트가 읽게 하는 TRANSFER → HOST 장벽까지 잇습니다. 버퍼 · 텍스처 되읽기가 모두 이 함수를 지난다.
+         * @details 펜스 신호의 두 번째 접근 범위에는 호스트 읽기가 들지 않아 펜스 대기만으로는 복사 결과가 호스트에 보인다는 보장이 없다. 장벽이 dstStage HOST · dstAccess HOST_READ 를 준다.
+         *          @p recordCopy 가 복사 명령(`vkCmdCopyBuffer` · `vkCmdCopyImageToBuffer`)을 기록한다.
+         *          https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#synchronization-fences-signaling
+         */
+        template <typename TRecordCopy>
+        static void recordReadbackCopy( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size, TRecordCopy&& recordCopy )
+        {
+            recordCopy();
+            recordHostReadBarrier( cmd, readback, offset, size );
+        }
+        /** @brief `recordReadbackCopy` 의 장벽 몸통입니다(TRANSFER_WRITE → HOST_READ). 되읽기 복사는 `recordReadbackCopy` 로만 기록한다. */
+        static void recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size );
 
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.

@@ -970,7 +970,9 @@ namespace sw
             region.imageSubresource.baseArrayLayer = arraySlice;
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { outLayout._width, outLayout._height, 1 };
-            vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.getSpanBuffer( span )._buffer, 1, &region );
+            const VkBuffer readbackBuffer          = ring.getSpanBuffer( span )._buffer;
+            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]()
+            { vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer, 1, &region ); } );
 
             // 읽기 뒤에는 샘플링 레이아웃으로 둔다. 한 번도 안 올린 텍스처(UNDEFINED)도 이제부터는 정의된 레이아웃을 갖는다.
             // 깊이는 읽기 전 레이아웃으로 되돌린다 — 렌더 패스 · 그림자 샘플링이 추적 레이아웃에서 출발한다(UNDEFINED 였으면 샘플링 레이아웃).
@@ -990,18 +992,6 @@ namespace sw
                                               VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT );
                 layoutAfter = VK_IMAGE_LAYOUT_UNDEFINED;
             }
-
-            // 복사가 쓴 바이트를 호스트가 읽게 한다. 펜스 신호만으로는 호스트 읽기가 두 번째 범위에 들지 않는다.
-            VkBufferMemoryBarrier hostBarrier{};
-            hostBarrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            hostBarrier.srcAccessMask       = VK_ACCESS_TRANSFER_WRITE_BIT;
-            hostBarrier.dstAccessMask       = VK_ACCESS_HOST_READ_BIT;
-            hostBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.buffer              = ring.getSpanBuffer( span )._buffer;
-            hostBarrier.offset              = ringOffset;
-            hostBarrier.size                = outLayout._sizeBytes;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureReadback: vkQueueSubmit" ); },

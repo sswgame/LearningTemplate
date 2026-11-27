@@ -4085,6 +4085,20 @@ namespace sw
         } );
     }
 
+    void VulkanRHIDevice::recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size )
+    {
+        VkBufferMemoryBarrier hostBarrier{};
+        hostBarrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+        hostBarrier.srcAccessMask       = VK_ACCESS_TRANSFER_WRITE_BIT;
+        hostBarrier.dstAccessMask       = VK_ACCESS_HOST_READ_BIT;
+        hostBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        hostBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        hostBarrier.buffer              = readback;
+        hostBarrier.offset              = offset;
+        hostBarrier.size                = size;
+        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
+    }
+
     void VulkanRHIDevice::recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave, uint32 srcAccess,
                                               uint32 dstAccess, VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage )
     {
