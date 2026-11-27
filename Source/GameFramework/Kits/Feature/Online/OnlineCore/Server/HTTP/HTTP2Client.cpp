@@ -475,7 +475,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
-        session._plainBytes.clear();
+        session._plainBytes.wipe();
         if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
             failSessionLocked( session, session._link->getFailureText() );
@@ -490,8 +490,9 @@ namespace sw
         }
         if ( session._state != SessionState::Ready || session._plainBytes.empty() )
             return;
-        const expected<void> fed      = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), session._outBytes );
-        const bool           bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
+        const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), session._outBytes );
+        session._plainBytes.wipe();
+        const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {
             failSessionLocked( session, fed.has_value() ? "could not send the request" : fed.error().message().data() ); // 문장은 리터럴이라 널로 끝난다

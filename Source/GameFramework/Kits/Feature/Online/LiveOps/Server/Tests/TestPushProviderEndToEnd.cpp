@@ -130,7 +130,7 @@ namespace
         {
             unique_ptr<HTTPLink>          _link{};
             HPACKDecoder                  _decoder{};
-            vector<uint8>                 _inBytes{};
+            SecretBuffer                  _inBytes{};
             unordered_map<uint32, Stream> _mapStream{};
             uint8                         _bPrefaceRead{ SW_FALSE };
         };
@@ -152,8 +152,8 @@ namespace
             {
                 if ( peer._inBytes.size() < preface.size() )
                     return;
-                SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( peer._inBytes.data() ), preface.size() ) == preface );
-                peer._inBytes.erase( peer._inBytes.begin(), peer._inBytes.begin() + static_cast<ptrdiff_t>( preface.size() ) );
+                SW_EXPECT_TRUE( peer._inBytes.view().substr( 0, preface.size() ) == preface );
+                peer._inBytes.consumeFront( preface.size() );
                 peer._bPrefaceRead = SW_TRUE;
                 SW_EXPECT_TRUE( HTTP2FrameHeader::writeSettings( {}, false, outBytes ) );
             }
@@ -164,7 +164,7 @@ namespace
                 if ( peer._inBytes.size() < total )
                     return;
                 handleFrame( peer, header, peer._inBytes.data() + HTTP2FrameHeader::kHeaderSize, outBytes );
-                peer._inBytes.erase( peer._inBytes.begin(), peer._inBytes.begin() + static_cast<ptrdiff_t>( total ) );
+                peer._inBytes.consumeFront( total );
             }
         }
 

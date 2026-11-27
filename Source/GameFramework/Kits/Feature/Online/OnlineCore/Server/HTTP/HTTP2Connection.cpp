@@ -185,7 +185,7 @@ namespace sw
     {
         if ( _bFailed == SW_TRUE )
             return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 connection already failed" } );
-        _inBytes.insert( _inBytes.end(), pData, pData + size );
+        _inBytes.append( pData, size );
         size_t offset = 0;
         for ( ;; )
         {
@@ -201,7 +201,7 @@ namespace sw
                 return handled;
             offset += HTTP2FrameHeader::kHeaderSize + header._length;
         }
-        _inBytes.erase( _inBytes.begin(), _inBytes.begin() + static_cast<ptrdiff_t>( offset ) );
+        _inBytes.consumeFront( offset );
         promoteQueued( outBytes ); // 스트림이 끝나 줄 선 요청이 열릴 수 있고, 창이 늘어 본문을 더 보낼 수 있다
         return {};
     }
@@ -457,7 +457,7 @@ namespace sw
             failStream( header._streamID, "response body is too large", true, HTTP2ErrorCode::kCancel, outBytes );
             return {};
         }
-        stream._responseBytes.insert( stream._responseBytes.end(), pBody + offset, pBody + offset + dataSize );
+        stream._responseBytes.append( pBody + offset, dataSize );
         if ( ( header._flags & HTTP2FrameHeader::kFlagEndStream ) != 0 )
             completeStream( header._streamID, outBytes );
         else if ( header._length > 0 )

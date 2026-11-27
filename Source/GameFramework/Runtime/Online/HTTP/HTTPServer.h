@@ -77,7 +77,7 @@ namespace sw
         {
             unique_ptr<HTTPLink> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
             HTTPMessageParser    _parser{};
-            vector<uint8>        _plainBytes{};
+            SecretBuffer         _plainBytes{}; ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
             uint8                _bComplete{ SW_FALSE };
         };
 

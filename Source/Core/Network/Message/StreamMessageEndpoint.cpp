@@ -63,7 +63,7 @@ namespace sw
         StreamFrameDecoder      _decoder;
         vector<uint8>           _frameScratch{};      ///< 보낼 프레임을 만드는 스크래치 버퍼.
         unique_ptr<ITLSSession> _tlsSession{};        ///< 있으면 오가는 모든 바이트가 이 세션을 지난다.
-        vector<uint8>           _plainScratch{};      ///< 세션이 복호한 평문.
+        SecretBuffer            _plainScratch{};      ///< 세션이 복호한 평문. 프레임을 푼 뒤 지운다.
         vector<uint8>           _cipherScratch{};     ///< 세션이 내놓은 보낼 암호문.
         vector<uint8>           _compressScratch{};   ///< 보낼 본문의 압축 봉투.
         vector<uint8>           _decompressScratch{}; ///< 받은 봉투를 푼 본문.
@@ -279,9 +279,9 @@ namespace sw
             announceOpenLocked( connection );
             (void)flushCiphertextLocked( connection ); // 핸드셰이크 중에 모아 둔 평문이 이제 레코드로 나왔다.
         }
-        connection._plainScratch.clear();
         if ( session.readPlaintext( connection._plainScratch ) == false )
         {
+            connection._plainScratch.wipe();
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             connection.deferLog( DeferredLogKind::TLSFailed, text.c_str() );
@@ -291,8 +291,10 @@ namespace sw
         (void)flushCiphertextLocked( connection ); // 읽기가 내놓은 레코드(세션 티켓 응답 등).
         if ( session.getState() == TLSSessionState::Closed )
             _pTransport->close( connection._handle, StreamCloseMode::Graceful ); // 상대의 close_notify.
-        return connection._plainScratch.empty() ||
-               decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
+        const bool bDecoded = connection._plainScratch.empty() ||
+                              decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
+        connection._plainScratch.wipe(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
+        return bDecoded;
     }
 
     bool StreamMessageEndpoint::decodeFramesLocked( Connection& connection, const uint8* pData, int32 size )

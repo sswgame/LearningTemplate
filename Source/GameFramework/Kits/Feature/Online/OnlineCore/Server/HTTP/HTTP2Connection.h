@@ -115,8 +115,8 @@ namespace sw
         struct Stream
         {
             vector<HTTPHeader> _listHeader{};
-            vector<uint8>      _responseBytes{};
-            SecretBuffer       _sendBytes{}; ///< 아직 보내지 않은 요청 본문(앞 `_sendOffset` 바이트는 보냈다). 앞을 덜지 않고 오프셋으로 넘긴다(프레임마다 남은 몫을 밀지 않는다)
+            SecretBuffer       _responseBytes{}; ///< 받은 본문(토큰 응답). 응답으로 옮긴다
+            SecretBuffer       _sendBytes{};     ///< 아직 보내지 않은 요청 본문(앞 `_sendOffset` 바이트는 보냈다). 앞을 덜지 않고 오프셋으로 넘긴다(프레임마다 남은 몫을 밀지 않는다)
             size_t             _sendOffset{ 0 };
             int64              _sendWindow{ 0 };
             uint64             _requestID{ 0 };
@@ -156,7 +156,7 @@ namespace sw
         unordered_map<uint32, Stream>   _mapStream;
         deque<Queued>                   _listQueued; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
         EventBuffer<HTTPClientResponse> _responseBuffer;
-        vector<uint8>                   _inBytes;
+        SecretBuffer                    _inBytes;         ///< 아직 프레임으로 끊지 못한 받은 평문
         vector<uint8>                   _listHeaderBlock; ///< 이어 받는 헤더 블록
         uint32                          _headerStreamID;
         int64                           _connectionSendWindow;

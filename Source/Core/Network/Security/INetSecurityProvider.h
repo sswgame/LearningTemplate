@@ -5,6 +5,7 @@
  * @details 암호를 직접 짜지 않는다. TLS 세션은 소켓을 모른다 — 엔드포인트가 받은 암호문을 넣고 평문을 꺼낸다(OpenSSL 메모리 BIO · SChannel 버퍼와 같은 모양).
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -57,8 +58,8 @@ namespace sw
         virtual TLSSessionState getState() const = 0;
         /** @brief 저쪽에서 받은 암호문을 넣습니다. false = 실패(변조 · 핸드셰이크 실패) — 상태 `Failed`. */
         [[nodiscard]] virtual bool feedCiphertext( const uint8* pData, int32 size ) = 0;
-        /** @brief 풀린 평문을 @p outBytes 뒤에 붙입니다. false = 실패. */
-        [[nodiscard]] virtual bool readPlaintext( vector<uint8>& outBytes ) = 0;
+        /** @brief 풀린 평문을 @p outBytes 뒤에 붙입니다. false = 실패. 평문에는 토큰 · 키(HTTP 응답 · 게임 서비스 메시지)가 실리므로 지우는 버퍼에만 꺼낸다. */
+        [[nodiscard]] virtual bool readPlaintext( SecretBuffer& outBytes ) = 0;
         /** @brief 보낼 평문을 넣습니다. 핸드셰이크 전이면 모아 두었다가 핸드셰이크가 끝나면 보낸다. */
         [[nodiscard]] virtual bool writePlaintext( const uint8* pData, int32 size ) = 0;
         /** @brief 저쪽에 보낼 레코드를 @p outBytes 뒤에 붙입니다. */

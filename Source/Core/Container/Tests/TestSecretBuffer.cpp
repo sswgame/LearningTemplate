@@ -46,3 +46,16 @@ SW_TEST_CASE( SecretBufferTest, MoveLeavesTheSourceEmpty )
     SW_EXPECT_EQUAL( string( "xyz" ), string( target.view() ) );
     static_assert( std::is_copy_constructible_v<SecretBuffer> == false, "a copy would hold the secret without the duty to wipe it" );
 }
+
+/** @brief [SecretBufferTest] 바꿔 담기는 앞 값을 남기지 않고, 한 바이트 덧붙이기는 프레임 머리처럼 이어 쓴다(HTTP/2 프레임 · HPACK 이 쓴다) */
+SW_TEST_CASE( SecretBufferTest, AssignReplacesAndBytesAppend )
+{
+    SecretBuffer buffer;
+    buffer.append( "a longer secret" );
+    buffer.assign( "short", 5 );
+    SW_EXPECT_EQUAL( string( "short" ), string( buffer.view() ) );
+    buffer.appendByte( '!' );
+    SW_EXPECT_EQUAL( string( "short!" ), string( buffer.view() ) );
+    buffer.assign( nullptr, 0 );
+    SW_EXPECT_TRUE( buffer.empty() );
+}

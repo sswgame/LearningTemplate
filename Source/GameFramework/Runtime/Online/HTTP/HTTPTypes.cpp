@@ -44,11 +44,12 @@ namespace sw
             }
 
             /** @brief @p bytes 에서 "\r\n" 의 위치입니다(없으면 npos). */
-            static size_t findLineEnd( const vector<uint8>& bytes, size_t from )
+            static size_t findLineEnd( const SecretBuffer& bytes, size_t from )
             {
+                const uint8* const pBytes = bytes.data();
                 for ( size_t index = from; index + 1 < bytes.size(); ++index )
                 {
-                    if ( bytes[index] == '\r' && bytes[index + 1] == '\n' )
+                    if ( pBytes[index] == '\r' && pBytes[index + 1] == '\n' )
                         return index;
                 }
                 return string::npos;
@@ -325,8 +326,8 @@ namespace sw
     void HTTPMessageParser::reset( HTTPMessageKind kind, int32 maxBodyBytes )
     {
         _listHeader.clear();
-        _buffer.clear();
-        _bodyBytes.clear();
+        _buffer.wipe();
+        _bodyBytes.wipe();
         _target.clear();
         _failureText.clear();
         _remainingBytes = 0;
@@ -342,7 +343,7 @@ namespace sw
     {
         if ( _state != HTTPParseState::NeedMore )
             return _state;
-        _buffer.insert( _buffer.end(), pData, pData + size );
+        _buffer.append( pData, size );
         return advance();
     }
 
@@ -363,7 +364,7 @@ namespace sw
     {
         _failureText = pReason;
         _state       = HTTPParseState::Failed;
-        _buffer.clear();
+        _buffer.wipe();
         return _state;
     }
 
@@ -421,10 +422,11 @@ namespace sw
 
     bool HTTPMessageParser::advanceHead()
     {
-        size_t headEnd = string::npos;
+        size_t             headEnd = string::npos;
+        const uint8* const pBuffer = _buffer.data();
         for ( size_t index = 0; index + 3 < _buffer.size(); ++index )
         {
-            const bool bHeaderTerminator = _buffer[index] == '\r' && _buffer[index + 1] == '\n' && _buffer[index + 2] == '\r' && _buffer[index + 3] == '\n';
+            const bool bHeaderTerminator = pBuffer[index] == '\r' && pBuffer[index + 1] == '\n' && pBuffer[index + 2] == '\r' && pBuffer[index + 3] == '\n';
             if ( bHeaderTerminator )
             {
                 headEnd = index;
@@ -446,7 +448,7 @@ namespace sw
             fail( "malformed head" );
             return false;
         }
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( headEnd + 4 ) );
+        _buffer.consumeFront( headEnd + 4 );
         const HTTPHeader* pEncoding = HTTPHeader::find( _listHeader, "Transfer-Encoding" );
         const HTTPHeader* pLength   = HTTPHeader::find( _listHeader, "Content-Length" );
         if ( pEncoding != nullptr && HTTPUtil::isEqualIgnoreCase( pEncoding->_value, "chunked" ) )
@@ -492,8 +494,8 @@ namespace sw
     bool HTTPMessageParser::takeBodyBytes( Phase nextPhase )
     {
         const size_t take = MathUtil::min( _buffer.size(), static_cast<size_t>( _remainingBytes ) );
-        _bodyBytes.insert( _bodyBytes.end(), _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( take ) );
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( take ) );
+        _bodyBytes.append( _buffer.data(), take );
+        _buffer.consumeFront( take );
         _remainingBytes -= static_cast<int64>( take );
         if ( _remainingBytes > 0 )
             return false;
@@ -518,7 +520,7 @@ namespace sw
             fail( "malformed chunk size" );
             return false;
         }
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( lineEnd + 2 ) );
+        _buffer.consumeFront( lineEnd + 2 );
         if ( static_cast<int64>( _bodyBytes.size() ) + _remainingBytes > _maxBodyBytes )
         {
             fail( "body is too large" );
@@ -562,9 +564,9 @@ namespace sw
                         bProgress = false;
                         break;
                     }
-                    if ( _buffer[0] != '\r' || _buffer[1] != '\n' )
+                    if ( _buffer.data()[0] != '\r' || _buffer.data()[1] != '\n' )
                         return fail( "chunk is not terminated" );
-                    _buffer.erase( _buffer.begin(), _buffer.begin() + 2 );
+                    _buffer.consumeFront( 2 );
                     _phase = Phase::ChunkSize;
                     break;
                 }
@@ -578,7 +580,7 @@ namespace sw
                         bProgress = false;
                         break;
                     }
-                    _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( lineEnd + 2 ) );
+                    _buffer.consumeFront( lineEnd + 2 );
                     if ( lineEnd == 0 )
                         _phase = Phase::Done;
                     break;
@@ -587,14 +589,14 @@ namespace sw
                 {
                     if ( static_cast<int64>( _bodyBytes.size() + _buffer.size() ) > _maxBodyBytes )
                         return fail( "body is too large" );
-                    _bodyBytes.insert( _bodyBytes.end(), _buffer.begin(), _buffer.end() );
-                    _buffer.clear();
+                    _bodyBytes.append( _buffer.data(), _buffer.size() );
+                    _buffer.wipe();
                     bProgress = false;
                     break;
                 }
                 case Phase::Done:
                 {
-                    _buffer.clear();
+                    _buffer.wipe();
                     _state = HTTPParseState::Complete;
                     break;
                 }

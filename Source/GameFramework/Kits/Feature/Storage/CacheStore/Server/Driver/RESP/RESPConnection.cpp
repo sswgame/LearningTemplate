@@ -20,6 +20,7 @@ namespace sw
         , _pushValueBuffer{}
         , _pendingSendBytes{}
         , _plainBytes{}
+        , _receivedPlainBytes{}
         , _cipherBytes{}
         , _tlsSession{}
         , _handle{}
@@ -139,15 +140,16 @@ namespace sw
         {
             const bool bFed = _tlsSession->feedCiphertext( pData, size );
             (void)flushCiphertext( transport ); // 핸드셰이크 답과 세션 티켓을 보낸다
-            _plainBytes.clear();
-            const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( _plainBytes );
+            _receivedPlainBytes.wipe();
+            const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( _receivedPlainBytes );
             if ( bRead == false )
             {
                 abort( transport, _tlsSession->getFailureText() );
                 return true;
             }
             (void)flushCiphertext( transport );
-            _parser.append( _plainBytes.data(), _plainBytes.size() );
+            _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
+            _receivedPlainBytes.wipe();
         }
         if ( pollParsedValues() == false )
             abort( transport, _parser.hasFailed() ? _parser.getFailureText() : "unexpected reply" );

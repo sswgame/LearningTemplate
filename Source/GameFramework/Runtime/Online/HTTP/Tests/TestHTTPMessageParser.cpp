@@ -4,7 +4,15 @@
 
 #include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
 
+#include <type_traits>
+
 // HTTPMessageParserTest — 신뢰 경계: 받은 바이트를 요청 · 응답으로 읽는 증분 파서. 쪼개 넣기, chunked, 상한, 길이 머리의 모순을 본다(nogpu).
+
+// 받은 몸(토큰 응답 · 폼)은 지우는 버퍼에 있고, 응답 · 요청은 복사되지 않는다(지울 책임 없는 사본이 생긴다)
+static_assert( std::is_same_v<decltype( sw::HTTPClientResponse::_bodyBytes ), sw::SecretBuffer> );
+static_assert( std::is_same_v<decltype( sw::HTTPServerRequest::_bodyBytes ), sw::SecretBuffer> );
+static_assert( std::is_copy_constructible_v<sw::HTTPClientResponse> == false );
+static_assert( std::is_move_constructible_v<sw::HTTPClientResponse> );
 
 namespace
 {

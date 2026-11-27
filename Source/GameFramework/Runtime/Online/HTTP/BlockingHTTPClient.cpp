@@ -103,7 +103,7 @@ namespace sw
                 else if ( clientResponse.isSuccess() == false )
                     response._error = string( clientResponse.getBodyText() );
                 else
-                    response._body = clientResponse._bodyBytes;
+                    response._body.assign( clientResponse._bodyBytes.data(), clientResponse._bodyBytes.data() + clientResponse._bodyBytes.size() ); // 엔진 창구는 내려받기(Fileserve)만 본문을 쓴다 — 비밀 응답을 받는 쪽은 이 길을 지나지 않는다
                 return response;
             }
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다

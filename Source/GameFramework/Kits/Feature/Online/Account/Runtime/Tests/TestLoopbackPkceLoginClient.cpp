@@ -104,7 +104,12 @@ namespace
 
         void onTokenRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
         {
-            _listTokenRequest.push_back( request );
+            HTTPServerRequest& record = _listTokenRequest.emplace_back(); // 몸은 복사되지 않는 형식이라 칸마다 옮겨 적는다
+            record._listHeader        = request._listHeader;
+            record._listQuery         = request._listQuery;
+            record._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
+            record._path            = request._path;
+            record._method          = request._method;
             outResponse._statusCode = _tokenStatus;
             outResponse._bodyBytes.assign( _tokenBody.begin(), _tokenBody.end() );
         }

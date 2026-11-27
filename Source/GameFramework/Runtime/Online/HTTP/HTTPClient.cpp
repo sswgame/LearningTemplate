@@ -271,7 +271,7 @@ namespace sw
         if ( callIt == _mapCall.end() || callIt->second->_requestID == 0 )
             return;
         Call& call = *callIt->second;
-        call._plainBytes.clear();
+        call._plainBytes.wipe();
         if ( call._link->readReceived( *_transport.get(), pData, size, call._plainBytes ) == false )
         {
             finishLocked( call, call._link->getFailureText() );
@@ -279,6 +279,7 @@ namespace sw
             return;
         }
         const HTTPParseState state = call._parser.append( call._plainBytes.data(), call._plainBytes.size() );
+        call._plainBytes.wipe();
         if ( state == HTTPParseState::NeedMore )
             return;
         finishLocked( call, state == HTTPParseState::Failed ? call._parser.getFailureText().c_str() : nullptr );

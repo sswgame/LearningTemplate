@@ -20,7 +20,7 @@ namespace
     public:
         TLSSessionState getState() const override { return TLSSessionState::Handshaking; }
         bool            feedCiphertext( const uint8* /*pData*/, int32 /*size*/ ) override { return true; }
-        bool            readPlaintext( vector<uint8>& /*outBytes*/ ) override { return true; }
+        bool            readPlaintext( SecretBuffer& /*outBytes*/ ) override { return true; }
         bool            writePlaintext( const uint8* /*pData*/, int32 /*size*/ ) override { return true; }
         void            takeCiphertext( vector<uint8>& outBytes ) override
         {

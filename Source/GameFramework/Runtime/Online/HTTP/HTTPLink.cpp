@@ -42,11 +42,11 @@ namespace sw
         return flushCiphertext( transport );
     }
 
-    bool HTTPLink::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, vector<uint8>& outPlainBytes )
+    bool HTTPLink::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes )
     {
         if ( _tlsSession == nullptr )
         {
-            outPlainBytes.insert( outPlainBytes.end(), pData, pData + size );
+            outPlainBytes.append( pData, static_cast<size_t>( size ) );
             return true;
         }
         const bool bFed = _tlsSession->feedCiphertext( pData, size );

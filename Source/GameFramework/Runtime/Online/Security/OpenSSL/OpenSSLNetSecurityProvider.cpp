@@ -425,36 +425,38 @@ namespace sw
                 return _state != TLSSessionState::Failed;
             }
 
-            [[nodiscard]] bool readPlaintext( vector<uint8>& outBytes ) override
+            [[nodiscard]] bool readPlaintext( SecretBuffer& outBytes ) override
             {
                 if ( _state != TLSSessionState::Established )
                     return _state != TLSSessionState::Failed;
                 uint8 arrBuffer[constant::buffer::kMax8192];
+                int32 touched = 0; // 스택 버퍼에서 평문이 닿은 앞부분 — 나갈 때 그만큼만 지운다
+                bool  bRead   = true;
                 for ( ;; )
                 {
                     const int32 read = SSL_read( _pSSL, arrBuffer, static_cast<int32>( sizeof( arrBuffer ) ) );
                     if ( read > 0 )
                     {
-                        outBytes.insert( outBytes.end(), arrBuffer, arrBuffer + read );
+                        touched = read > touched ? read : touched;
+                        outBytes.append( arrBuffer, static_cast<size_t>( read ) );
                         continue;
                     }
                     const int32 error = SSL_get_error( _pSSL, read );
-                    if ( error == SSL_ERROR_WANT_READ || error == SSL_ERROR_WANT_WRITE )
-                        return true;
                     if ( error == SSL_ERROR_ZERO_RETURN )
-                    {
                         _state = TLSSessionState::Closed; // 저쪽 close_notify
-                        return true;
-                    }
-                    return fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
+                    else if ( error != SSL_ERROR_WANT_READ && error != SSL_ERROR_WANT_WRITE )
+                        bRead = fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
+                    break;
                 }
+                Memory::wipe( arrBuffer, static_cast<size_t>( touched ) );
+                return bRead;
             }
 
             [[nodiscard]] bool writePlaintext( const uint8* pData, int32 size ) override
             {
                 if ( _state == TLSSessionState::Handshaking )
                 {
-                    _pendingBytes.insert( _pendingBytes.end(), pData, pData + size );
+                    _pendingBytes.append( pData, static_cast<size_t>( size ) );
                     return true;
                 }
                 if ( _state != TLSSessionState::Established )
@@ -531,7 +533,7 @@ namespace sw
                     {
                         // 실패는 fail 이 상태(Failed)와 오류 글자로 남긴다
                         (void)writeEstablished( _pendingBytes.data(), static_cast<int32>( _pendingBytes.size() ) );
-                        _pendingBytes.clear();
+                        _pendingBytes.wipe();
                     }
                     return;
                 }
@@ -555,7 +557,7 @@ namespace sw
             }
 
         private:
-            vector<uint8>   _pendingBytes;
+            SecretBuffer    _pendingBytes; ///< 핸드셰이크 전에 받은 평문(HTTP 요청 머리의 토큰). 보낸 뒤 지운다
             string          _pinnedSHA256Hex;
             string          _failureText;
             SSL*            _pSSL;

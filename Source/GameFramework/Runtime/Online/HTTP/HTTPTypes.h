@@ -97,7 +97,7 @@ namespace sw
     struct SW_GF_API HTTPClientResponse
     {
         vector<HTTPHeader> _listHeader{};
-        vector<uint8>      _bodyBytes{};
+        SecretBuffer       _bodyBytes{}; ///< 토큰 응답(OAuth 액세스 토큰 · 서비스 계정 토큰)이 실린다. 응답이 사라질 때 지워지고 복사되지 않는다
         uint64             _requestID{ 0 };
 
         /** @brief 상태 줄을 받았습니다(HTTP 클라이언트가 부른다). */
@@ -123,7 +123,7 @@ namespace sw
         const string& getFailureText() const { return _failureText; }
 
         const HTTPHeader* findHeader( string_view name ) const;
-        string_view       getBodyText() const { return string_view( reinterpret_cast<const utf8*>( _bodyBytes.data() ), _bodyBytes.size() ); }
+        string_view       getBodyText() const { return _bodyBytes.view(); }
 
         /** @brief HTTP 날짜(IMF-fixdate, `Sun, 06 Nov 1994 08:49:37 GMT`)를 유닉스 시각(밀리초)으로 읽습니다. 꼴이 다르면 비어 있습니다. */
         [[nodiscard]] static optional<int64> parseDate( string_view text );
@@ -141,13 +141,13 @@ namespace sw
     {
         vector<HTTPHeader> _listHeader{};
         vector<HTTPHeader> _listQuery{}; ///< 경로 뒤 `?` 의 이름 = 값(퍼센트 풀림)
-        vector<uint8>      _bodyBytes{};
-        string             _path{}; ///< `?` 앞(퍼센트 그대로)
+        SecretBuffer       _bodyBytes{}; ///< 파서가 받은 몸을 그대로 옮긴다(폼에 비밀이 실릴 수 있다)
+        string             _path{};      ///< `?` 앞(퍼센트 그대로)
         HTTPMethod         _method{ HTTPMethod::Get };
 
         const HTTPHeader* findHeader( string_view name ) const;
         const HTTPHeader* findQuery( string_view name ) const;
-        string_view       getBodyText() const { return string_view( reinterpret_cast<const utf8*>( _bodyBytes.data() ), _bodyBytes.size() ); }
+        string_view       getBodyText() const { return _bodyBytes.view(); }
     };
 } // namespace sw
 
@@ -242,7 +242,7 @@ namespace sw
         HTTPMethod                getMethod() const { return _method; }
         const string&             getTarget() const { return _target; }
         const vector<HTTPHeader>& getHeaders() const { return _listHeader; }
-        vector<uint8>&            getBody() { return _bodyBytes; }
+        SecretBuffer&             getBody() { return _bodyBytes; }
 
     private:
         enum class Phase : uint8
@@ -274,8 +274,8 @@ namespace sw
 
     private:
         vector<HTTPHeader> _listHeader;
-        vector<uint8>      _buffer; ///< 아직 해석하지 않은 바이트
-        vector<uint8>      _bodyBytes;
+        SecretBuffer       _buffer; ///< 아직 해석하지 않은 바이트. 앞을 덜 때 밀려 빈 꼬리를 지운다(머리 · 몸에 토큰이 실린다)
+        SecretBuffer       _bodyBytes;
         string             _target;
         string             _failureText;
         int64              _remainingBytes;

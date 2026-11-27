@@ -47,7 +47,7 @@ namespace
                 response.setStatusCode( statusCode );
             if ( retryAfter.empty() == false )
                 response._listHeader.push_back( HTTPHeader{ "retry-after", string( retryAfter ) } );
-            response._bodyBytes.assign( body.begin(), body.end() );
+            response._bodyBytes.assign( body.data(), body.size() );
             return response;
         }
 
