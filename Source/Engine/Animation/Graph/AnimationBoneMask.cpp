@@ -7,6 +7,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -22,8 +23,8 @@ namespace sw
             /** @brief 목록 안 항목 요소의 이름입니다. */
             static constexpr const utf8* kEntryTag = "entry";
 
-            /** @brief 목록 요소 하나의 항목을 읽어 덧붙입니다. 요소가 없으면 항목이 없는 것입니다. 잘못되었으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool parseEntries( const XMLNode& element, const utf8* pListKey, bool bPropagate, string_view context,
+            /** @brief 목록 요소 하나의 항목을 읽어 덧붙입니다. 요소가 없으면 항목이 없는 것입니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
+            [[nodiscard]] static bool parseEntries( const XMLNode& element, const utf8* pListKey, bool bPropagate, ValidationContext& context,
                                                     vector<AnimationBoneMaskEntry>& inoutListEntry )
             {
                 const XMLNode listNode = element.findChild( pListKey );
@@ -35,19 +36,20 @@ namespace sw
                 {
                     if ( string_view{ entryNode.getName() } != kEntryTag )
                     {
-                        SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskItemNot", "%#: bone mask '%#' item %# is not an <%#> element", context, pListKey, index, kEntryTag );
+                        context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", pListKey, index, kEntryTag );
                         bValid = false;
                         continue;
                     }
                     AnimationBoneMaskEntryParams params;
-                    if ( XMLFields::readProperties( entryNode, params, context ) == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
+                    // 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
+                    if ( XMLFields::readProperties( entryNode, params, context.getSourceLabel() ) == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
                     {
                         bValid = false;
                         continue;
                     }
                     if ( params._bone.empty() )
                     {
-                        SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskItemNo", "%#: bone mask '%#' item %# has an empty 'bone'", context, pListKey, index );
+                        context.addError( "AnimationBoneMask.BoneMaskItemNo", "bone mask '%#' item %# has an empty 'bone'", pListKey, index );
                         bValid = false;
                         continue;
                     }
@@ -65,12 +67,12 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationBoneMaskDef::parseObject( const XMLNode& element, string_view context )
+    bool AnimationBoneMaskDef::parseObject( const XMLNode& element, ValidationContext& context )
     {
         _listEntry.clear();
         if ( element.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskMustElement", "%#: bone mask must be an element", context );
+            context.addError( "AnimationBoneMask.BoneMaskMustElement", "bone mask must be an element" );
             return false;
         }
         // 알려진 이름은 목록 둘뿐이다. 그래프 안에 적을 때는 `name` · `file` 속성이 더해진다(`AnimationGraphAsset`) — 그 이름은 부르는 쪽이 이미 걸렀다.
@@ -79,7 +81,7 @@ namespace sw
             const string_view childName{ child.getName() };
             if ( childName != AnimationBoneMaskInternal::kArrListKey[0] && childName != AnimationBoneMaskInternal::kArrListKey[1] )
             {
-                SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskUnknownElement", "%#: bone mask has unknown element '%#'", context, child.getName() );
+                context.addError( "AnimationBoneMask.BoneMaskUnknownElement", "bone mask has unknown element '%#'", child.getName() );
                 return false;
             }
         }
@@ -89,7 +91,7 @@ namespace sw
             return false;
         if ( _listEntry.empty() )
         {
-            SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskNeitherRoots", "%#: bone mask has neither 'roots' nor 'bones'", context );
+            context.addError( "AnimationBoneMask.BoneMaskNeitherRoots", "bone mask has neither 'roots' nor 'bones'" );
             return false;
         }
         return true;
@@ -99,19 +101,21 @@ namespace sw
     {
         const string_view path = assetID.view();
         _listEntry.clear();
-        XMLDocument doc;
+        ValidationContext context( path );
+        XMLDocument       doc;
         if ( path.empty() || doc.loadAsset( assetID ) == false )
         {
-            SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskFileCould", "Bone mask file '%#' could not be read", path );
-            return false;
+            context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
+            return context.report();
         }
         const XMLNode root = doc.getRoot( "AnimationBoneMaskDef" );
-        if ( root.isValid() == false || XMLReadUtil::hasOnlyKnownNames( root, {}, { "roots", "bones" }, path ) == false )
+        if ( root.isValid() == false || XMLReadUtil::hasOnlyKnownNames( root, {}, { "roots", "bones" }, context ) == false )
         {
-            SW_LOG_ERROR_ID( "AnimationBoneMask.BoneMaskFileMust", "Bone mask file '%#' must be an <AnimationBoneMaskDef> element", path );
-            return false;
+            context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
+            return context.report();
         }
-        if ( parseObject( root, path ) == false )
+        const bool bParsed = parseObject( root, context );
+        if ( context.report() == false || bParsed == false )
             return false;
         _filePath = string{ path };
         return true;

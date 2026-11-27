@@ -10,6 +10,7 @@
 #include "Engine/Animation/Skeletal/AnimationPoseNode.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -29,31 +30,34 @@ namespace sw
             static constexpr const utf8* kArrLinkChild[]       = { "condition" };
             static constexpr const utf8* kArrBoneMaskChild[]   = { "roots", "bones" };
 
-            /** @brief 원소 하나를 스키마 @p TParams 로 읽고, 자식 원소가 @p arrChild 안의 이름뿐인지 봅니다. 칸 하나라도 틀리면 false 입니다(오류는 로그에). */
+            /**
+             * @brief 원소 하나를 스키마 @p TParams 로 읽고, 자식 원소가 @p arrChild 안의 이름뿐인지 봅니다. 칸 하나라도 틀리면 false 입니다.
+             * @details 모르는 자식은 @p context 에 적는다. 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
+             */
             template <typename TParams, size_t ChildCount>
-            [[nodiscard]] static bool readElement( const XMLNode& element, TParams& outParams, string_view sourceLabel, const utf8* const ( &arrChild )[ChildCount],
+            [[nodiscard]] static bool readElement( const XMLNode& element, TParams& outParams, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount],
                                                    std::initializer_list<string_view> listHandRead = {} )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, sourceLabel, listHandRead );
-                const bool bChildren   = element.reportUnknownChildren( arrChild, sourceLabel );
+                const bool bProperties = XMLFields::readProperties( element, outParams, context.getSourceLabel(), listHandRead );
+                const bool bChildren   = element.reportUnknownChildren( arrChild, context );
                 return bProperties && bChildren;
             }
 
-            /** @brief 자식이 없는 원소 하나를 스키마 @p TParams 로 읽습니다. */
+            /** @brief 자식이 없는 원소 하나를 스키마 @p TParams 로 읽습니다. 규칙은 `readElement` 와 같습니다. */
             template <typename TParams>
-            [[nodiscard]] static bool readLeafElement( const XMLNode& element, TParams& outParams, string_view sourceLabel )
+            [[nodiscard]] static bool readLeafElement( const XMLNode& element, TParams& outParams, ValidationContext& context )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, sourceLabel );
-                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, sourceLabel );
+                const bool bProperties = XMLFields::readProperties( element, outParams, context.getSourceLabel() );
+                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context );
                 return bProperties && bChildren;
             }
 
-            /** @brief @p parent 아래의 원소가 모두 @p pTag 인지 봅니다. 아니면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool isTag( const XMLNode& element, const utf8* pTag, const utf8* pParentTag, string_view sourceLabel )
+            /** @brief @p parent 아래의 원소가 모두 @p pTag 인지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */
+            [[nodiscard]] static bool isTag( const XMLNode& element, const utf8* pTag, const utf8* pParentTag, ValidationContext& context )
             {
                 if ( string_view{ element.getName() } == pTag )
                     return true;
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.UnexpectedElement", "Animation graph '%#': <%#> holds only <%#> elements (found <%#>)", sourceLabel, pParentTag, pTag, element.getName() );
+                context.addError( "AnimationGraphAsset.UnexpectedElement", "<%#> holds only <%#> elements (found <%#>)", pParentTag, pTag, element.getName() );
                 return false;
             }
 
@@ -191,11 +195,11 @@ namespace sw
         return parseRoot( doc.getRoot( "AnimationGraphAsset" ), sourceLabel );
     }
 
-    bool AnimationGraphAsset::parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode )
+    bool AnimationGraphAsset::parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         AnimationGraphBlendSpaceParams params;
-        if ( Internal::readElement( blendSpaceXML, params, inoutNode._name, Internal::kArrBlendSpaceChild ) == false )
+        if ( Internal::readElement( blendSpaceXML, params, context, Internal::kArrBlendSpaceChild ) == false )
             return false;
         AnimationGraphBlendSpaceDef& def = inoutNode._blendSpace;
         def._parameterX                  = params._x;
@@ -206,13 +210,13 @@ namespace sw
         def._space.setAxisRange( float2{ params._minX, params._minY }, float2{ params._maxX, params._maxY } );
         if ( def._parameterX.empty() )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeBlend", "Animation graph node '%#' has a blend space without an 'x' parameter", inoutNode._name.c_str() );
+            context.addError( "AnimationGraphAsset.AnimationGraphNodeBlend", "node \'%#\' has a blend space without an 'x' parameter", inoutNode._name.c_str() );
             return false;
         }
         if ( def._space.hasValidAxisRange() == false )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.BlendSpaceAxisRange", "Animation graph node '%#' blend space needs max_x > min_x%#", inoutNode._name.c_str(),
-                             def._space.getAxisCount() == 2 ? " and max_y > min_y" : "" );
+            context.addError( "AnimationGraphAsset.BlendSpaceAxisRange", "node \'%#\' blend space needs max_x > min_x%#", inoutNode._name.c_str(),
+                              def._space.getAxisCount() == 2 ? " and max_y > min_y" : "" );
             return false;
         }
 
@@ -220,14 +224,14 @@ namespace sw
         for ( XMLNode sampleXML = blendSpaceXML.findChild( "samples" ).findChild(); sampleXML.isValid(); sampleXML = sampleXML.findNextSibling() )
         {
             AnimationGraphSampleParams sample;
-            if ( Internal::isTag( sampleXML, "sample", "samples", inoutNode._name ) == false || Internal::readLeafElement( sampleXML, sample, inoutNode._name ) == false )
+            if ( Internal::isTag( sampleXML, "sample", "samples", context ) == false || Internal::readLeafElement( sampleXML, sample, context ) == false )
             {
                 bValid = false;
                 continue;
             }
             if ( sample._clip.empty() )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeBlend4", "Animation graph node '%#' blend space has a sample with an empty 'clip'", inoutNode._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphNodeBlend4", "node \'%#\' blend space has a sample with an empty 'clip'", inoutNode._name.c_str() );
                 bValid = false;
                 continue;
             }
@@ -235,34 +239,34 @@ namespace sw
         }
         if ( bValid && def._space.getSampleCount() == 0 )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeBlend6", "Animation graph node '%#' has a blend space without samples", inoutNode._name.c_str() );
+            context.addError( "AnimationGraphAsset.AnimationGraphNodeBlend6", "node \'%#\' has a blend space without samples", inoutNode._name.c_str() );
             bValid = false;
         }
         // 범위 밖 표본은 가둔 파라미터가 닿지 못하고, 겹친 표본은 늘 가중치 0 이다 — 둘 다 조용히 버리지 않고 로드 오류로 멈춘다.
         if ( bValid && def._space.hasSampleOutsideAxisRange() )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.BlendSpaceSampleOutsideRange", "Animation graph node '%#' blend space has a sample outside its axis range", inoutNode._name.c_str() );
+            context.addError( "AnimationGraphAsset.BlendSpaceSampleOutsideRange", "node \'%#\' blend space has a sample outside its axis range", inoutNode._name.c_str() );
             bValid = false;
         }
         if ( bValid && def._space.hasCoincidentSamples() )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.BlendSpaceCoincidentSamples", "Animation graph node '%#' blend space has two samples at the same position", inoutNode._name.c_str() );
+            context.addError( "AnimationGraphAsset.BlendSpaceCoincidentSamples", "node \'%#\' blend space has two samples at the same position", inoutNode._name.c_str() );
             bValid = false;
         }
         // 2D 가중치는 삼각분할의 무게중심이라 넓이가 없는 표본(둘 · 한 줄)은 섞을 삼각형이 없다 — 대신할 규칙을 두지 않고 로드 오류로 멈춘다.
         if ( bValid && def._space.getAxisCount() == 2 && def._space.getSampleCount() >= 2 && def._space.hasArea() == false )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.BlendSpaceNoArea", "Animation graph node '%#' has a 2D blend space whose samples do not span an area (need three not on one line)", inoutNode._name.c_str() );
+            context.addError( "AnimationGraphAsset.BlendSpaceNoArea", "node \'%#\' has a 2D blend space whose samples do not span an area (need three not on one line)", inoutNode._name.c_str() );
             bValid = false;
         }
         return bValid;
     }
 
-    bool AnimationGraphAsset::parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode )
+    bool AnimationGraphAsset::parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         AnimationGraphPoseNodeParams params;
-        if ( Internal::readElement( poseNodeXML, params, inoutNode._name, Internal::kArrPoseNodeChild ) == false )
+        if ( Internal::readElement( poseNodeXML, params, context, Internal::kArrPoseNodeChild ) == false )
             return false;
         AnimationGraphPoseNodeDef& def     = inoutNode._poseNode;
         def                                = AnimationGraphPoseNodeDef{};
@@ -272,7 +276,7 @@ namespace sw
         const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistry>().findType( def._type );
         if ( pType == nullptr )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeUnknown", "Animation graph node '%#' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );
+            context.addError( "AnimationGraphAsset.AnimationGraphNodeUnknown", "node \'%#\' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );
             return false;
         }
         for ( XMLNode input = poseNodeXML.findChild( "inputs" ).findChild(); input.isValid(); input = input.findNextSibling() )
@@ -282,7 +286,7 @@ namespace sw
         for ( XMLNode sectionXML = poseNodeXML.findChild( "sections" ).findChild(); sectionXML.isValid(); sectionXML = sectionXML.findNextSibling() )
         {
             AnimationGraphMontageSectionParams section;
-            if ( Internal::isTag( sectionXML, "section", "sections", inoutNode._name ) == false || Internal::readLeafElement( sectionXML, section, inoutNode._name ) == false )
+            if ( Internal::isTag( sectionXML, "section", "sections", context ) == false || Internal::readLeafElement( sectionXML, section, context ) == false )
                 return false;
             def._listSection.push_back( AnimationMontageSection{ section._name, section._start, section._next, section._branchParam, section._branch } );
         }
@@ -293,50 +297,53 @@ namespace sw
 
     bool AnimationGraphAsset::parseRoot( const XMLNode& root, string_view sourceLabel )
     {
+        // 그래프 판정은 문맥 하나에 적고 읽기 끝에서 낸다. 블렌드 스페이스 · 포즈 노드 · 레이어 · 본 마스크 읽기는 노드 이름으로 따로 알린다.
+        ValidationContext context( sourceLabel );
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "Animation graph '%#': expected an <AnimationGraphAsset> root element", sourceLabel );
-            return false;
+            context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
+            return context.report();
         }
-        bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, sourceLabel );
-        bValid      = loadNodesFromXML( root, sourceLabel ) && bValid;
-        bValid      = parseLinks( root, sourceLabel ) && bValid;
-        bValid      = parseComments( root, sourceLabel ) && bValid;
-        if ( parseLayers( root ) == false )
+        bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, context );
+        bValid      = loadNodesFromXML( root, context ) && bValid;
+        bValid      = parseLinks( root, context ) && bValid;
+        bValid      = parseComments( root, context ) && bValid;
+        if ( parseLayers( root, context ) == false )
             bValid = false;
-        bValid = validateGraphIDs( sourceLabel ) && bValid;
+        bValid = validateGraphIDs( context ) && bValid;
+        bValid = context.report() && bValid;
         if ( bValid == false )
             clear();
         return bValid;
     }
 
-    bool AnimationGraphAsset::validateGraphIDs( string_view sourceLabel ) const
+    bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
     {
         bool bValid = true;
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             if ( findNode( _listNode[nodeIndex]._id ) == &_listNode[nodeIndex] )
                 continue;
-            SW_LOG_ERROR_ID( "AnimationGraphAsset.NodeIDRepeats", "Animation graph '%#': node '%#' repeats id %#", sourceLabel, _listNode[nodeIndex]._name.c_str(), _listNode[nodeIndex]._id );
+            context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", _listNode[nodeIndex]._name.c_str(), _listNode[nodeIndex]._id );
             bValid = false;
         }
         for ( const AnimationGraphLink& link : _listLink )
         {
             if ( VectorUtil::findBy<&AnimationGraphLink::_id>( _listLink, link._id ) != &link )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.LinkIDRepeats", "Animation graph '%#': link id %# repeats", sourceLabel, link._id );
+                context.addError( "AnimationGraphAsset.LinkIDRepeats", "link id %# repeats", link._id );
                 bValid = false;
             }
             if ( findNode( link._fromNode ) == nullptr || findNode( link._toNode ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.LinkNodeMissing", "Animation graph '%#': link %# joins nodes %# and %#, which the graph does not both have", sourceLabel, link._id, link._fromNode, link._toNode );
+                context.addError( "AnimationGraphAsset.LinkNodeMissing", "link %# joins nodes %# and %#, which the graph does not both have", link._id, link._fromNode, link._toNode );
                 bValid = false;
             }
         }
         return bValid;
     }
 
-    bool AnimationGraphAsset::loadNodesFromXML( const XMLNode& root, string_view sourceLabel )
+    bool AnimationGraphAsset::loadNodesFromXML( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
@@ -345,8 +352,9 @@ namespace sw
             // `loop` 는 적지 않음 · 참 · 거짓 셋이라 스키마 칸이 아니다 — 적었을 때만 클립 설정을 덮는다.
             AnimationGraphNodeParams params;
             optional<bool>           loop;
-            if ( Internal::isTag( nodeXML, "node", "nodes", sourceLabel ) == false ||
-                 ( Internal::readElement( nodeXML, params, sourceLabel, Internal::kArrNodeChild, { "loop" } ) && ( nodeXML.getAttributeText( "loop" ).empty() || nodeXML.readOptionalAttribute( "loop", loop ) ) ) == false )
+            if ( Internal::isTag( nodeXML, "node", "nodes", context ) == false ||
+                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loop" } ) && ( nodeXML.getAttributeText( "loop" ).empty() || nodeXML.readOptionalAttribute( "loop", loop, context ) ) ) ==
+                     false )
             {
                 bValid = false;
                 continue;
@@ -359,20 +367,20 @@ namespace sw
             node._maxLODGrade           = params._maxLod;
             node._loop                  = loop;
             const XMLNode blendSpaceXML = Internal::findFilledChild( nodeXML, "blend_space" );
-            if ( blendSpaceXML.isValid() && parseBlendSpace( blendSpaceXML, node ) == false )
+            if ( blendSpaceXML.isValid() && parseBlendSpace( blendSpaceXML, node, context ) == false )
                 bValid = false;
             const XMLNode poseNodeXML = Internal::findFilledChild( nodeXML, "pose_node" );
-            if ( poseNodeXML.isValid() && parsePoseNode( poseNodeXML, node ) == false )
+            if ( poseNodeXML.isValid() && parsePoseNode( poseNodeXML, node, context ) == false )
                 bValid = false;
             if ( node.hasBlendSpace() && node.hasPoseNode() )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeBoth", "Animation graph node '%#' has both blend_space and pose_node", node._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphNodeBoth", "node '%#' has both blend_space and pose_node", node._name.c_str() );
                 bValid = false;
             }
             // 등급이 접는 것은 섞는 표본이다 — 클립 하나인 상태에는 접을 것이 없다(조용히 무시하지 않는다).
             if ( node._maxLODGrade >= 0 && node.hasBlendSpace() == false )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeMaxLOD", "Animation graph '%#': node '%#' sets 'max_lod' but is not a blend space state", sourceLabel, node._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphNodeMaxLOD", "node '%#' sets 'max_lod' but is not a blend space state", node._name.c_str() );
                 bValid = false;
             }
             _listNode.push_back( std::move( node ) );
@@ -380,14 +388,14 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::parseLinks( const XMLNode& root, string_view sourceLabel )
+    bool AnimationGraphAsset::parseLinks( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
         for ( XMLNode linkXML = root.findChild( "links" ).findChild(); linkXML.isValid(); linkXML = linkXML.findNextSibling() )
         {
             AnimationGraphLinkParams params;
-            if ( Internal::isTag( linkXML, "link", "links", sourceLabel ) == false || Internal::readElement( linkXML, params, sourceLabel, Internal::kArrLinkChild ) == false )
+            if ( Internal::isTag( linkXML, "link", "links", context ) == false || Internal::readElement( linkXML, params, context, Internal::kArrLinkChild ) == false )
             {
                 bValid = false;
                 continue;
@@ -401,18 +409,18 @@ namespace sw
             link._halfLifeSeconds = params._halfLife;
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= 0.0f )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphLinkUses", "Animation graph link %# uses Inertialization without a positive 'half_life'", link._id );
+                context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'half_life'", link._id );
                 bValid = false;
             }
             const XMLNode conditionXML = Internal::findFilledChild( linkXML, "condition" );
             if ( conditionXML.isValid() )
             {
                 AnimationGraphConditionParams condition;
-                if ( Internal::readLeafElement( conditionXML, condition, sourceLabel ) == false )
+                if ( Internal::readLeafElement( conditionXML, condition, context ) == false )
                     bValid = false;
                 if ( condition._op == AnimationConditionOp::None )
                 {
-                    SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphLinkUnknown2", "Animation graph link %# has a condition with op None (leave the condition out for 'when finished')", link._id );
+                    context.addError( "AnimationGraphAsset.AnimationGraphLinkUnknown2", "link %# has a condition with op None (leave the condition out for 'when finished')", link._id );
                     bValid = false;
                 }
                 link._parameter = condition._param;
@@ -434,21 +442,21 @@ namespace sw
         _baseID.clear();
     }
 
-    bool AnimationGraphAsset::parseComments( const XMLNode& root, string_view sourceLabel )
+    bool AnimationGraphAsset::parseComments( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
         for ( XMLNode commentXML = root.findChild( "comments" ).findChild(); commentXML.isValid(); commentXML = commentXML.findNextSibling() )
         {
             AnimationGraphCommentParams params;
-            if ( Internal::isTag( commentXML, "comment", "comments", sourceLabel ) == false || Internal::readLeafElement( commentXML, params, sourceLabel ) == false )
+            if ( Internal::isTag( commentXML, "comment", "comments", context ) == false || Internal::readLeafElement( commentXML, params, context ) == false )
             {
                 bValid = false;
                 continue;
             }
             if ( VectorUtil::containsBy<&GraphCommentBox::_id>( _listComment, params._id ) )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.CommentNeedsID", "Animation graph '%#': comment id %# repeats", sourceLabel, params._id );
+                context.addError( "AnimationGraphAsset.CommentNeedsID", "comment id %# repeats", params._id );
                 bValid = false;
                 continue;
             }
@@ -462,28 +470,28 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::parseLayers( const XMLNode& root )
+    bool AnimationGraphAsset::parseLayers( const XMLNode& root, ValidationContext& context )
     {
-        const bool bMasksValid = parseBoneMasks( root );
-        return parseLayerDefs( root ) && bMasksValid;
+        const bool bMasksValid = parseBoneMasks( root, context );
+        return parseLayerDefs( root, context ) && bMasksValid;
     }
 
-    bool AnimationGraphAsset::parseBoneMasks( const XMLNode& root )
+    bool AnimationGraphAsset::parseBoneMasks( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
         for ( XMLNode maskXML = root.findChild( "bone_masks" ).findChild(); maskXML.isValid(); maskXML = maskXML.findNextSibling() )
         {
             AnimationGraphBoneMaskParams params;
-            if ( Internal::isTag( maskXML, "bone_mask", "bone_masks", "Animation graph" ) == false ||
-                 Internal::readElement( maskXML, params, "Animation graph bone mask", Internal::kArrBoneMaskChild ) == false )
+            if ( Internal::isTag( maskXML, "bone_mask", "bone_masks", context ) == false ||
+                 Internal::readElement( maskXML, params, context, Internal::kArrBoneMaskChild ) == false )
             {
                 bValid = false;
                 continue;
             }
             if ( params._name.empty() || findBoneMask( params._name ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphRepeatsBone", "Animation graph bone mask '%#' has an empty or repeated 'name'", params._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphRepeatsBone", "bone mask '%#' has an empty or repeated 'name'", params._name.c_str() );
                 bValid = false;
                 continue;
             }
@@ -492,16 +500,18 @@ namespace sw
             const bool bInline   = maskXML.findChild( "roots" ).isValid() || maskXML.findChild( "bones" ).isValid();
             if ( bFromFile && bInline )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphBoneMask2", "Animation graph bone mask '%#' has both 'file' and inline bones", params._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphBoneMask2", "bone mask '%#' has both 'file' and inline bones", params._name.c_str() );
                 bValid = false;
                 continue;
             }
             AnimationBoneMaskDef mask{};
             mask._name = params._name;
-            fixed_string<constant::buffer::kMax256> context;
-            formatstring( context.data(), context.capacity(), "Animation graph bone mask '%#'", mask._name.c_str() );
-            const bool bLoaded = bFromFile ? mask.loadFromAsset( params._file.id() ) : mask.parseObject( maskXML, context );
-            if ( bLoaded == false )
+            // 바로 적은 본문의 결과는 어느 마스크인지 머리에 단다 — 마스크 하나의 문맥을 두고 바로 낸다.
+            fixed_string<constant::buffer::kMax256> label;
+            formatstring( label.data(), label.capacity(), "%# bone mask '%#'", context.getSourceLabel(), mask._name.c_str() );
+            ValidationContext maskContext( label );
+            const bool        bLoaded = bFromFile ? mask.loadFromAsset( params._file.id() ) : mask.parseObject( maskXML, maskContext );
+            if ( maskContext.report() == false || bLoaded == false )
             {
                 bValid = false;
                 continue;
@@ -511,27 +521,27 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::parseLayerDefs( const XMLNode& root )
+    bool AnimationGraphAsset::parseLayerDefs( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
         for ( XMLNode layerXML = root.findChild( "layers" ).findChild(); layerXML.isValid(); layerXML = layerXML.findNextSibling() )
         {
             AnimationGraphLayerParams params;
-            if ( Internal::isTag( layerXML, "layer", "layers", "Animation graph" ) == false || Internal::readLeafElement( layerXML, params, "Animation graph layer" ) == false )
+            if ( Internal::isTag( layerXML, "layer", "layers", context ) == false || Internal::readLeafElement( layerXML, params, context ) == false )
             {
                 bValid = false;
                 continue;
             }
             if ( params._name.empty() || params._clip.empty() == params._slot.empty() || findLayer( params._name ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphRepeatsLayer", "Animation graph layer '%#' needs exactly one of 'clip' and 'slot' (one of the other kind over a base layer needs _op=\"Replace\") and a 'name' no other layer has", params._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphRepeatsLayer", "layer '%#' needs exactly one of 'clip' and 'slot' (one of the other kind over a base layer needs _op=\"Replace\") and a 'name' no other layer has", params._name.c_str() );
                 bValid = false;
                 continue;
             }
             if ( params._mask.empty() == false && findBoneMask( params._mask ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphLayerNames", "Animation graph layer '%#' names unknown bone mask '%#'", params._name.c_str(), params._mask.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphLayerNames", "layer '%#' names unknown bone mask '%#'", params._name.c_str(), params._mask.c_str() );
                 bValid = false;
                 continue;
             }

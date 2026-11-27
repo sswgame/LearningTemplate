@@ -22,6 +22,7 @@
 namespace sw
 {
     class Skeleton;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 본 마스크의 항목 하나입니다. */
@@ -55,10 +56,10 @@ namespace sw
         vector<AnimationBoneMaskEntry> _listEntry{};
 
         /**
-         * @brief 요소의 "roots" 와 "bones" 자식을 읽습니다(지금 항목을 비우고). 항목이 하나도 없거나, 본 이름이 비었거나, 가중치가 없거나 범위 밖이면 오류를 남기고 false 입니다.
-         * @param context 오류 문장에 넣을 위치(그래프 파일과 마스크 이름)입니다.
+         * @brief 요소의 "roots" 와 "bones" 자식을 읽습니다(지금 항목을 비우고). 항목이 하나도 없거나, 본 이름이 비었거나, 가중치가 없거나 범위 밖이면 @p context 에 오류를 적고 false 입니다.
+         * @details @p context 의 출처 이름은 위치(그래프 파일과 마스크 이름)다. 로그는 부르는 쪽의 `report` 다.
          */
-        [[nodiscard]] bool parseObject( const XMLNode& element, string_view context );
+        [[nodiscard]] bool parseObject( const XMLNode& element, ValidationContext& context );
         /** @brief 프리셋 파일을 읽습니다. 성공하면 `_filePath` 를 그 경로로 둡니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief "roots" 와 "bones" 를 @p element(이미 만든 요소여야 합니다)의 자식으로 씁니다. */
