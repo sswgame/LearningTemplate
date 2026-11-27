@@ -898,17 +898,17 @@ namespace
     {
     public:
         explicit GlobalLogBackendSwap( sw::ILogBackend* pBackend )
-            : _pPrevious{ sw::Logger::getGlobalBackend() }
+            : _suspension{ sw::Logger::suspendGlobalBackend() }
+            , _subscription{ sw::Logger::bindGlobalBackend( pBackend ) }
         {
-            sw::Logger::setGlobalBackend( pBackend );
         }
-        ~GlobalLogBackendSwap() { sw::Logger::setGlobalBackend( _pPrevious ); }
 
         GlobalLogBackendSwap( const GlobalLogBackendSwap& )            = delete;
         GlobalLogBackendSwap& operator=( const GlobalLogBackendSwap& ) = delete;
 
     private:
-        sw::ILogBackend* _pPrevious;
+        sw::Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
+        sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 백엔드(먼저 풀린다)
     };
 
     /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
@@ -1060,11 +1060,9 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     const sw::string role = sw::test::getChildRoleArgument();
     if ( role == "nobackend" )
     {
-        sw::ILogBackend* pBackend = sw::Logger::getGlobalBackend();
-        sw::Logger::setGlobalBackend( nullptr );
+        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
         SW_EXPECT_NULL( sw::Logger::getGlobalBackend() );
         SW_LOG_ERROR_ID( "Test.LogNoBackendProbe", "SW_NOBACKEND_PROBE error line" );
-        sw::Logger::setGlobalBackend( pBackend );
     }
     else if ( role == "assert" )
     {
@@ -1111,10 +1109,11 @@ SW_TEST_CASE( LogTest, FailedLogAssertWritesStandardErrorBeforeStopping, ._tags 
 SW_TEST_CHILD_ROLE( LogTest, ListenerWithoutABackendChild )
 {
     sw::test::ScopedAssertCapture capture;
-    sw::ILogBackend*              pBackend = sw::Logger::getGlobalBackend();
-    sw::Logger::setGlobalBackend( nullptr ); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
-    sw::Subscription subscription = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, []( const sw::LogEntry& ) {} ) );
-    sw::Logger::setGlobalBackend( pBackend );
+    sw::Subscription              subscription;
+    {
+        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend(); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
+        subscription                                         = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, []( const sw::LogEntry& ) {} ) );
+    }
     SW_EXPECT_FALSE( subscription.isActive() );
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );

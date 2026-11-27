@@ -28,7 +28,7 @@ namespace sw
     class ILogOutput;
 
     // ------------------------------------------------------------------------------
-    // 1) AsyncLogBackend — 기본 백엔드. 만들면 전역 백엔드가 비어 있을 때 자신을 등록한다(`Logger::registerGlobalBackend`)
+    // 1) AsyncLogBackend — 기본 백엔드. 만들면 전역 백엔드가 비어 있을 때 자신을 등록한다(`Logger::bindGlobalBackend`)
     // ------------------------------------------------------------------------------
     /**
      * @class AsyncLogBackend
@@ -126,9 +126,10 @@ namespace sw
         mutex                                            _mutex;   ///< 리스너 목록과 출력 목록을 보호한다
         mutex                                            _cvMutex; ///< 조건 변수 대기용 뮤텍스
         atomic<bool>                                     _bIsRunning;
-        atomic<bool>                                     _bInitialized;      ///< 쓰는 스레드는 락 없이 읽는다(초기화 · 종료와 경쟁하지 않게 원자값)
-        atomic<bool>                                     _bWantsStructured;  ///< `needsStructuredProperties` 장치가 달렸으면 true. 생산자가 줄마다 JSON 을 만들지 정한다
-        atomic<bool>                                     _bJSONLinesEnabled; ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
+        atomic<bool>                                     _bInitialized;              ///< 쓰는 스레드는 락 없이 읽는다(초기화 · 종료와 경쟁하지 않게 원자값)
+        atomic<bool>                                     _bWantsStructured;          ///< `needsStructuredProperties` 장치가 달렸으면 true. 생산자가 줄마다 JSON 을 만들지 정한다
+        atomic<bool>                                     _bJSONLinesEnabled;         ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
+        Logger::GlobalBackendSubscription                _globalBackendSubscription; ///< 만들 때 비어 있던 전역 칸에 건 등록(이미 다른 백엔드가 있으면 빈 토큰)
         /**
          * @brief 작업 스레드가 조건 변수에서 잠들려 하거나 잠들어 있으면 true 입니다. 생산자는 이때만 깨웁니다.
          * @details 작업 스레드는 `_cvMutex` 를 쥔 채 이 값을 올리고(seq_cst) 큐를 확인한 뒤 잠들고, 생산자는 넣기 → 펜스 → 이 값을 봅니다(Dekker 짝).

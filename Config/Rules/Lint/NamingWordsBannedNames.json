@@ -3452,6 +3452,9 @@
     "EpollConnectionState": "StreamConnectionPhase(2026-11-27)",
     "startsWithPathComponent": "PathKey · ComparableDiskPath::isAtOrUnderComponent — 주인 형식의 멤버(2026-11-27)",
     "suffixAfterPathComponent": "PathKey::getSuffixAfterComponent(2026-11-27)",
-    "startsWithComponentText": "internal::isPathAtOrUnderComponentText(PathKey.h)(2026-11-27)"
+    "startsWithComponentText": "internal::isPathAtOrUnderComponentText(PathKey.h)(2026-11-27)",
+    "setGlobalBackend": "Logger::bindGlobalBackend — 칸 하나, 토큰이 걷는다, 테스트는 suspendGlobalBackend(2026-11-27)",
+    "registerGlobalBackend": "Logger::bindGlobalBackend(2026-11-27)",
+    "unregisterGlobalBackend": "Logger::bindGlobalBackend 가 돌려준 토큰의 reset(2026-11-27)"
   }
 }

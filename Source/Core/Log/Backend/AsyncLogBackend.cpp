@@ -153,12 +153,12 @@ namespace sw
         _listOutput.push_back( make_unique<ConsoleLogOutput>() );
         _listOutput.push_back( std::move( fileOutput ) );
 
-        Logger::registerGlobalBackend( this );
+        _globalBackendSubscription = Logger::bindGlobalBackend( this );
     }
 
     AsyncLogBackend::~AsyncLogBackend()
     {
-        Logger::unregisterGlobalBackend( this );
+        _globalBackendSubscription.reset(); // 다른 멤버가 내려가기 전에 매크로가 이 백엔드로 오지 않게 먼저 걷는다
     }
 
     /**

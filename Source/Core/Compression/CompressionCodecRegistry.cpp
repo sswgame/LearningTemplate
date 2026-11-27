@@ -18,17 +18,22 @@ namespace sw
          * @brief 활성 레지스트리 슬롯입니다. 인스턴스가 아니라 포인터이며, 소유자는 Engine 또는 테스트 호스트입니다.
          * @details 렌더 스레드와 잡 스레드가 압축 경로를 동시에 지나가므로 원자적으로 읽고 씁니다.
          */
-        atomic<CompressionCodecRegistry*> s_pActiveRegistry{ nullptr };
+        ObserverSlot<CompressionCodecRegistry> s_activeRegistrySlot{};
     } // namespace
 
-    void CompressionCodecRegistry::setActive( CompressionCodecRegistry* pRegistry )
+    CompressionCodecRegistry::ActiveSubscription CompressionCodecRegistry::bindActive( CompressionCodecRegistry* pRegistry )
     {
-        s_pActiveRegistry.store( pRegistry, std::memory_order_release );
+        return s_activeRegistrySlot.bind( pRegistry );
+    }
+
+    CompressionCodecRegistry::ActiveSuspension CompressionCodecRegistry::suspendActive()
+    {
+        return ActiveSuspension{ s_activeRegistrySlot };
     }
 
     CompressionCodecRegistry* CompressionCodecRegistry::getActive()
     {
-        return s_pActiveRegistry.load( std::memory_order_acquire );
+        return s_activeRegistrySlot.get();
     }
 
     CompressionCodecRegistry::CompressionCodecRegistry()
@@ -40,9 +45,9 @@ namespace sw
 
     CompressionCodecRegistry::~CompressionCodecRegistry()
     {
-        // 슬롯이 이 레지스트리를 가리키면 끊는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)가 해제된 레지스트리를 읽지 않고 내장 코덱으로 간다.
-        CompressionCodecRegistry* pThis = this;
-        (void)s_pActiveRegistry.compare_exchange_strong( pThis, nullptr, std::memory_order_acq_rel, std::memory_order_acquire ); // 다른 레지스트리가 연결돼 있으면 그대로 둔다
+        // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)가 해제된 레지스트리를 읽지 않고 내장 코덱으로 간다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
+        _activeSubscription.reset();
+        SW_ASSERT( s_activeRegistrySlot.get() != this && "CompressionCodecRegistry destroyed while still bound as the active registry - release the bindActive token first" );
     }
 
     void CompressionCodecRegistry::initialize()
@@ -129,7 +134,7 @@ namespace sw
     SubsystemInitResult CompressionCodecRegistry::initializeSubsystem()
     {
         initialize();
-        setActive( this );
+        _activeSubscription = bindActive( this );
         return SubsystemInitResult::Succeeded;
     }
 } // namespace sw
