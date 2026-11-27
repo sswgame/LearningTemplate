@@ -233,3 +233,21 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
     SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, listChange[0].first );
     SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
 }
+
+/**
+ * @brief [RHIRecordingBindingsTest] 인덱스 버퍼를 0 이 아닌 오프셋에 건 간접 인덱스 그리기는 어느 백엔드에도 닿지 않는다(GL 만 오프셋을 빠뜨렸다)
+ * @details 변이: 입구 검사를 빼면 첫 그리기가 백엔드에 닿아 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context.beginRenderPass( makeBackBufferPass() );
+    SW_EXPECT_LOG( "RHI.IndirectIndexOffset" );
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 64 );
+    context.drawIndexedIndirect( RHIBufferHandle{ 5 } );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
+    context.drawIndexedIndirect( RHIBufferHandle{ 5 } );
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+}

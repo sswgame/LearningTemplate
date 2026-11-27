@@ -443,6 +443,14 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", desc._vertexShaderPath );
             return 0;
         }
+        // 위상은 삼각형 목록과 (테셀레이션의) 3 점 패치만 받는다. DX11 · DX12 · Vulkan 은 이 값을 읽지 않고 스테이지로 정해, 선 · 점 목록을 GL · WebGPU 만 따랐다.
+        const bool bTopologySupported = desc._topology == RHIPrimitiveTopology::TriangleList || desc._topology == RHIPrimitiveTopology::PatchList3;
+        if ( bTopologySupported == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.PipelineTopologyUnsupported", "createPipelineState: topology %# is not drawn the same on every backend (only TriangleList and PatchList3) - '%#'", static_cast<uint32>( desc._topology ),
+                             desc._vertexShaderPath );
+            return 0;
+        }
         BusyScope                 busy{ engine::getSubsystem<ShaderCache>().getCompileBusyTimeAccumulator() };
         RHICompiledGraphicsStages stages;
         if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, *_pStartupCapabilities, stages ) == false )

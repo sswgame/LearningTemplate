@@ -306,8 +306,16 @@ namespace sw
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        if ( isDrawAllowed() )
-            drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        if ( isDrawAllowed() == false )
+            return;
+        // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
+        if ( _bindings._geometry._index._offset != 0 )
+        {
+            SW_LOG_ERROR_ID( "RHI.IndirectIndexOffset", "drawIndexedIndirect: the index buffer is bound at offset %# - indirect draws take offset 0 (put the start in the arguments' firstIndex)",
+                             _bindings._geometry._index._offset );
+            return;
+        }
+        drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
