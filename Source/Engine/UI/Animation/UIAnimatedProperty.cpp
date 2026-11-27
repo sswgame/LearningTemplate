@@ -40,12 +40,12 @@ namespace sw
                     case ReflectBuiltinLayout::Number:
                         // 정수 칸은 성분으로 섞지 않고 끝에서 바꾼다(Discrete) — 반올림한 중간값은 UI 에 뜻이 없고, int64 · uint64 는 float32 성분을 거치면 2^24 넘는 값이 깨진다.
                         // 시퀀서 값 트랙(`PropertyRoleUtil`)은 그 타입 그대로 섞는다.
-                        return ReflectedValueUtil::isBuiltinInteger( builtinIndex ) ? 0 : 1;
+                        return reflect::isBuiltinInteger( builtinIndex ) ? 0 : 1;
                     case ReflectBuiltinLayout::Angle:
                         return 1;
                     case ReflectBuiltinLayout::Float32:
                     {
-                        const uint8 count = ReflectedValueUtil::getBuiltinComponentCount( builtinIndex );
+                        const uint8 count = reflect::getBuiltinComponentCount( builtinIndex );
                         return count <= kMaxComponentCount ? count : 0;
                     }
                     case ReflectBuiltinLayout::None:
@@ -63,7 +63,7 @@ namespace sw
                     case ReflectBuiltinLayout::Number:
                     {
                         float64 number = 0.0;
-                        if ( ReflectedValueUtil::readNumber( builtinIndex, pValue, number ) )
+                        if ( reflect::readNumber( builtinIndex, pValue, number ) )
                             outArrComponent[0] = static_cast<float32>( number );
                         return;
                     }
@@ -102,7 +102,7 @@ namespace sw
                 switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
                 {
                     case ReflectBuiltinLayout::Number:
-                        return ReflectedValueUtil::writeNumber( builtinIndex, pValue, static_cast<float64>( arrComponent[0] ) );
+                        return reflect::writeNumber( builtinIndex, pValue, static_cast<float64>( arrComponent[0] ) );
                     case ReflectBuiltinLayout::Angle:
                         *static_cast<Radians*>( pValue ) = Radians::fromRadians( arrComponent[0] );
                         return true;

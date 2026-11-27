@@ -200,7 +200,7 @@ namespace sw
 
         /**
          * @brief 필드 경계(`_pReadMinRange` · `_pReadMaxRange`)가 경계 필드의 값 @p value 를 범위 숫자로 읽습니다. 생성 코드가 부릅니다.
-         * @details 경계와 견주는 값은 `ReflectedValueUtil::readNumber` 의 숫자이므로 같은 규칙으로 읽는다 — 압축 타입 · 각(`Radians`)은 성분 실수(각은 도)다.
+         * @details 경계와 견주는 값은 `reflect::readNumber` 의 숫자이므로 같은 규칙으로 읽는다 — 압축 타입 · 각(`Radians`)은 성분 실수(각은 도)다.
          */
         template <typename T>
         [[nodiscard]] static float64 toRangeNumber( const T value ) noexcept

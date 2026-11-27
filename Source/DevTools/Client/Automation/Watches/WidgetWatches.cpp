@@ -189,7 +189,7 @@ namespace sw
             const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
             if ( pUI == nullptr )
                 return false;
-            outValue = UILayerUtil::contains( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
+            outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
             return true;
         }
     } // namespace

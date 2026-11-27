@@ -20,11 +20,9 @@ namespace sw
     };
 
     /** @brief 커서 모양 변환입니다. */
-    struct SW_API CursorShapeUtil
-    {
-        /** @brief 숨긴 커서의 CSS 이름입니다. */
-        static constexpr const utf8* kHiddenCSSName = "none";
-        /** @brief 브라우저 CSS `cursor` 이름입니다(웹 창이 캔버스에 건다 — https://developer.mozilla.org/docs/Web/CSS/cursor). 모든 모양에 이름이 있다(switch 에 default 가 없어 새 모양을 빠뜨리면 경고). */
-        static const utf8* toCSSName( CursorShape shape );
-    };
+    /** @brief 숨긴 커서의 CSS 이름입니다. */
+    inline constexpr const utf8* kHiddenCursorCSSName = "none";
+    /** @brief 브라우저 CSS `cursor` 이름입니다(웹 창이 캔버스에 건다 — https://developer.mozilla.org/docs/Web/CSS/cursor). 모든 모양에 이름이 있다(switch 에 default 가 없어 새 모양을 빠뜨리면 경고). */
+    SW_API const utf8* toCursorCSSName( CursorShape shape );
+
 } // namespace sw

@@ -1140,7 +1140,7 @@ namespace sw
                         cmd.uavBarrier( entry.getBuffer() );
                         ++uavBarrierCount;
                     }
-                    else if ( const optional<RHIBufferState> state = RenderGraphAccessUtil::findBufferState( barrier._access ) )
+                    else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
                         if ( entry._bGraphOwned && barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess )
@@ -1156,7 +1156,7 @@ namespace sw
                     cmd.uavBarrierTexture( entry.getTexture() );
                     ++uavBarrierCount;
                 }
-                else if ( const optional<RHITextureState> state = RenderGraphAccessUtil::findTextureState( barrier._access ) )
+                else if ( const optional<RHITextureState> state = findRenderGraphTextureState( barrier._access ) )
                 {
                     listTransition.push_back( RHITextureTransition{ entry.getTexture(), *state } );
                 }

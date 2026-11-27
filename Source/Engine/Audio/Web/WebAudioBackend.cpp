@@ -151,14 +151,14 @@ namespace sw
         }
         // 브라우저는 스피커 배치를 알려 주지 않는다 — 스테레오로 알린다(`Auto` 는 스테레오, 명시 5.1 · 7.1 은 오류).
         outDevice._channelCount = audio::kStereoChannelCount;
-        outDevice._channelMask  = AudioChannelLayoutUtil::getChannelMask( AudioChannelLayout::Stereo );
+        outDevice._channelMask  = audio::getChannelMask( AudioChannelLayout::Stereo );
         return true;
     }
 
     bool WebAudioBackend::startOutput( AudioChannelLayout layout )
     {
         using Internal                               = WebAudioBackendInternal;
-        const uint32                    channelCount = AudioChannelLayoutUtil::getChannelCount( layout );
+        const uint32                    channelCount = audio::getChannelCount( layout );
         unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( Internal::kRingFrameCount * channelCount );
         CircularAudioBuffer&            ring         = state->_ring;
         const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.getSampleData(), ring.getCapacity(), channelCount, audio::kSampleRate,

@@ -35,8 +35,8 @@ namespace
             ++s_openCount;
             if ( s_bDeviceAvailable == false )
                 return false;
-            outDevice._channelCount = sw::AudioChannelLayoutUtil::getChannelCount( s_deviceLayout );
-            outDevice._channelMask  = sw::AudioChannelLayoutUtil::getChannelMask( s_deviceLayout );
+            outDevice._channelCount = sw::audio::getChannelCount( s_deviceLayout );
+            outDevice._channelMask  = sw::audio::getChannelMask( s_deviceLayout );
             return true;
         }
         bool startOutput( sw::AudioChannelLayout layout ) override

@@ -176,62 +176,62 @@ namespace sw
     };
 
     /** @brief 리플렉션 값 · 내장 타입 표를 다루는 도우미입니다. 템플릿이 아닌 몸통은 `ReflectedValue.cpp` 에 있습니다. */
-    struct SW_API ReflectedValueUtil
+    namespace reflect
     {
         /** @brief 내장 타입 자리의 갈래입니다(`ReflectBuiltinClass`). 표 밖 자리(`kNone`)는 Other 입니다. */
-        static ReflectBuiltinClass getBuiltinClass( ReflectBuiltinIndex builtinIndex );
+        SW_API ReflectBuiltinClass getBuiltinClass( ReflectBuiltinIndex builtinIndex );
         /**
          * @brief 내장 타입 자리의 성분 수입니다 — Layout 이 f32 · i32 면 멤버 수, num · angle 이면 1, none 이거나 표 밖이면 0 입니다.
          * @details 멤버 수가 타입 크기와 맞는지는 `ReflectedValue.cpp` 가 컴파일 때 본다.
          */
-        static uint8 getBuiltinComponentCount( ReflectBuiltinIndex builtinIndex );
+        SW_API uint8 getBuiltinComponentCount( ReflectBuiltinIndex builtinIndex );
         /** @brief 내장 타입 자리가 정수형(`std::is_integral`, bool 포함)이면 true 입니다. num 칸을 실수와 정수로 가르는 곳(UI 애니메이션)이 씁니다. 표 밖이면 false 입니다. */
-        static bool isBuiltinInteger( ReflectBuiltinIndex builtinIndex );
+        SW_API bool isBuiltinInteger( ReflectBuiltinIndex builtinIndex );
         /** @brief 내장 타입 자리의 정규 이름(`int32` · `string` · `float3` …)입니다. */
-        static const hashed_string& getBuiltinTypeName( ReflectBuiltinIndex builtinIndex );
+        SW_API const hashed_string& getBuiltinTypeName( ReflectBuiltinIndex builtinIndex );
         /**
          * @brief 정규 이름의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다(별칭은 `TypeRegistry` 로 정규 이름으로 바꿔 찾습니다).
          *        표를 훑으므로 이름밖에 없을 때(기록 타입 · 이름 붙은 값)만 쓴다 — 칸은 `PropertyInfo::resolveValueFacts`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
          * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
          */
-        [[nodiscard]] static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
+        [[nodiscard]] SW_API ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
         /**
          * @brief 갈래가 Number 인 내장 타입 값 하나(@p pValue)를 float64 로 읽습니다 — 정수 · 실수 · 성분이 하나인 압축 타입.
          * @details 타입 이름 목록을 따로 두지 않는다 — 읽는 길은 `ReflectBuiltins.xxx` 줄마다 하나씩 만들어지고, 표에 줄을 더하면 따라온다.
          *          무한대 · NaN 도 그대로 돌려준다(범위 검사가 밖이라고 판정하게).
          * @return 범위 밖 자리이거나 Number 갈래가 아니면 false(@p outValue 는 그대로)
          */
-        [[nodiscard]] static bool readNumber( ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue );
+        [[nodiscard]] SW_API bool readNumber( ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue );
         /**
          * @brief 정수 · bool 내장 타입 값 하나(@p pValue)를 int64 로 읽습니다. uint64 는 비트 그대로 int64 로 바꿉니다(2^63 이상은 음수).
          * @return 범위 밖 자리이거나 정수 · bool 이 아니면(실수 · 압축 타입 포함) false(@p outValue 는 그대로)
          */
-        [[nodiscard]] static bool readInteger( ReflectBuiltinIndex builtinIndex, const void* pValue, int64& outValue );
+        [[nodiscard]] SW_API bool readInteger( ReflectBuiltinIndex builtinIndex, const void* pValue, int64& outValue );
         /**
          * @brief 갈래가 Number 인 내장 타입 값 하나(@p pValue)에 @p value 를 씁니다. 정수 타입은 가장 가까운 정수로 반올림합니다.
          * @return 범위 밖 자리 · Number 갈래가 아님 · 그 타입이 담지 못하는 값(정수 · 압축 타입 범위 밖, float32 를 넘는 유한값)이면 false(@p pValue 는 그대로)
          */
-        [[nodiscard]] static bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value );
+        [[nodiscard]] SW_API bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value );
         /** @brief 내장 타입 값 하나(@p pValue)를 사람이 읽는 글로 씁니다(`formatText` 와 같은 서식). 범위 밖 자리는 빈 글입니다. */
-        static string formatBuiltin( ReflectBuiltinIndex builtinIndex, const void* pValue );
+        SW_API string formatBuiltin( ReflectBuiltinIndex builtinIndex, const void* pValue );
         /**
          * @brief @p in 을 @p builtinIndex 내장 타입의 값으로 바꿉니다 — 숫자끼리 형 변환, 글은 읽기, 숫자는 글로.
          * @return 바꿀 수 없으면 false(@p outValue 는 그대로)
          */
-        [[nodiscard]] static bool convertToBuiltin( const ReflectedValue& in, ReflectBuiltinIndex builtinIndex, TaskValue& outValue );
+        [[nodiscard]] SW_API bool convertToBuiltin( const ReflectedValue& in, ReflectBuiltinIndex builtinIndex, TaskValue& outValue );
         /**
          * @brief @p in 을 열거형 @p enumTypeName 의 값으로 읽습니다 — 같은 열거형 · 정수(알려진 값만) · 이름 글.
          * @return 읽지 못하면 false
          */
-        [[nodiscard]] static bool readEnumValue( const ReflectedValue& in, const hashed_string& enumTypeName, int64& outValue );
+        [[nodiscard]] SW_API bool readEnumValue( const ReflectedValue& in, const hashed_string& enumTypeName, int64& outValue );
         /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형만 값이 보이고 나머지는 `<타입 이름>` 입니다. */
-        static string formatText( const ReflectedValue& value );
+        SW_API string formatText( const ReflectedValue& value );
         /**
          * @brief 기본 인자의 C++ 식(`1.0f` · `"idle"` · `Mode::Fast` · `{}`)을 변환이 읽는 글로 바꿉니다.
          * @param outbDefaultConstruct `{}` · `T()` · `T{}` 처럼 "기본값으로 만든다" 는 식이면 true(그때 글은 비어 있다)
          */
-        static string normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct );
-    };
+        SW_API string normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct );
+    } // namespace reflect
 } // namespace sw
 
 namespace sw
@@ -245,7 +245,7 @@ namespace sw
     hashed_string getReflectTypeName()
     {
         if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
-            return ReflectedValueUtil::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
+            return reflect::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
         else
             return typeFqn<T>();
     }
@@ -289,8 +289,8 @@ namespace sw
             return _value.getPtr<T>();
         }
 
-        /** @brief 사람이 읽는 글입니다(`ReflectedValueUtil::formatText`). */
-        string toText() const { return ReflectedValueUtil::formatText( *this ); }
+        /** @brief 사람이 읽는 글입니다(`reflect::formatText`). */
+        string toText() const { return reflect::formatText( *this ); }
     };
 } // namespace sw
 
@@ -337,11 +337,11 @@ namespace sw
                 return true;
             }
             if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
-                return ReflectedValueUtil::convertToBuiltin( in, ReflectBuiltinOf<T>::kIndex, outValue );
+                return reflect::convertToBuiltin( in, ReflectBuiltinOf<T>::kIndex, outValue );
             else if constexpr ( std::is_enum_v<T> )
             {
                 int64 raw{ 0 };
-                if ( ReflectedValueUtil::readEnumValue( in, getReflectTypeName<T>(), raw ) == false )
+                if ( reflect::readEnumValue( in, getReflectTypeName<T>(), raw ) == false )
                     return false;
                 outValue = TaskValue{ static_cast<T>( raw ) };
                 return true;

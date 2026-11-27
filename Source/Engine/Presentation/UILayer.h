@@ -26,7 +26,7 @@ namespace sw
     };
 
     /**
-     * @brief 레이어의 집합입니다. 열거자는 `UILayer` 와 같은 이름이며 비트 번호가 `UILayer` 의 값입니다(`UILayerUtil::toMask`).
+     * @brief 레이어의 집합입니다. 열거자는 `UILayer` 와 같은 이름이며 비트 번호가 `UILayer` 의 값입니다(`toUILayerMask`).
      * @details 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 어느 레이어를 숨길지 데이터(포토 모드 속성 등)로 받을 때 씁니다.
      *          엔진은 "층을 숨기는 기능" 만 주고, 어느 층을 숨길지는 게임 데이터가 정합니다(Godot `CanvasLayer.visible`, 언리얼 `AHUD::bShowHUD`, 유니티 `Canvas.enabled`).
      */
@@ -46,17 +46,20 @@ namespace sw
     inline constexpr uint32 kUILayerCount = static_cast<uint32>( UILayer::Loading ) + 1;
 
     /** @brief `UILayer` 와 `UILayerMask` 사이의 변환입니다. 아래 `static_assert` 가 두 열거형이 한 비트씩 맞는지 지킵니다(한쪽에만 열거자를 더하면 컴파일이 멈춘다). */
-    struct UILayerUtil
+    /** @brief 레이어 하나만 든 집합입니다. */
+    constexpr UILayerMask toUILayerMask( UILayer layer )
     {
-        /** @brief 레이어 하나만 든 집합입니다. */
-        static constexpr UILayerMask toMask( UILayer layer ) { return static_cast<UILayerMask>( 1u << static_cast<uint32>( layer ) ); }
-        /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
-        static constexpr bool contains( UILayerMask mask, UILayer layer ) { return EnumUtil::hasFlag( mask, toMask( layer ) ); }
-    };
+        return static_cast<UILayerMask>( 1u << static_cast<uint32>( layer ) );
+    }
+    /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
+    constexpr bool hasUILayer( UILayerMask mask, UILayer layer )
+    {
+        return EnumUtil::hasFlag( mask, toUILayerMask( layer ) );
+    }
 
-    static_assert( UILayerUtil::toMask( UILayer::HUD ) == UILayerMask::HUD && UILayerUtil::toMask( UILayer::GameMenu ) == UILayerMask::GameMenu &&
-                       UILayerUtil::toMask( UILayer::Menu ) == UILayerMask::Menu && UILayerUtil::toMask( UILayer::Modal ) == UILayerMask::Modal &&
-                       UILayerUtil::toMask( UILayer::Overlay ) == UILayerMask::Overlay && UILayerUtil::toMask( UILayer::Loading ) == UILayerMask::Loading,
+    static_assert( toUILayerMask( UILayer::HUD ) == UILayerMask::HUD && toUILayerMask( UILayer::GameMenu ) == UILayerMask::GameMenu &&
+                       toUILayerMask( UILayer::Menu ) == UILayerMask::Menu && toUILayerMask( UILayer::Modal ) == UILayerMask::Modal &&
+                       toUILayerMask( UILayer::Overlay ) == UILayerMask::Overlay && toUILayerMask( UILayer::Loading ) == UILayerMask::Loading,
                    "UILayerMask 의 열거자는 UILayer 와 같은 순서의 한 비트씩이어야 합니다" );
     static_assert( kUILayerCount == 6, "UILayer 를 더하면 UILayerMask 열거자와 이 개수 확인을 함께 고칩니다" );
 } // namespace sw

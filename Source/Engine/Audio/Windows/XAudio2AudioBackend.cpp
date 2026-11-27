@@ -440,7 +440,7 @@ namespace sw
         if ( _impl->_pXAudio == nullptr || _impl->_pMasterVoice == nullptr )
             return false;
         // 소스 형식에 레이아웃의 채널 마스크를 실어 XAudio2 가 스피커 자리대로 장치 채널에 잇게 한다(장치가 더 많은 채널을 가져도 같은 자리에 간다).
-        const uint32         channelCount = AudioChannelLayoutUtil::getChannelCount( layout );
+        const uint32         channelCount = audio::getChannelCount( layout );
         WAVEFORMATEXTENSIBLE format{};
         format.Format.wFormatTag           = WAVE_FORMAT_EXTENSIBLE;
         format.Format.nChannels            = static_cast<WORD>( channelCount );
@@ -450,7 +450,7 @@ namespace sw
         format.Format.nAvgBytesPerSec      = audio::kSampleRate * format.Format.nBlockAlign;
         format.Format.cbSize               = sizeof( WAVEFORMATEXTENSIBLE ) - sizeof( WAVEFORMATEX );
         format.Samples.wValidBitsPerSample = 32;
-        format.dwChannelMask               = AudioChannelLayoutUtil::getChannelMask( layout );
+        format.dwChannelMask               = audio::getChannelMask( layout );
         format.SubFormat                   = XAudio2AudioBackendInternal::kSubFormatIeeeFloat;
         HRESULT hr                         = _impl->_pXAudio->CreateSourceVoice( &_impl->_pStreamVoice, &format.Format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &_impl->_callback );
         if ( FAILED( hr ) || _impl->_pStreamVoice == nullptr )

@@ -438,7 +438,7 @@ namespace sw
         screen->_pushOrder = _nextPushOrder++;
         screen->_bClosing  = SW_FALSE;
         // 숨김 요청이 걸린 레이어에 열리는 화면도 숨긴다(포토 모드 중에 뜬 알림이 그려지지 않게).
-        screen->_bHiddenByLayer = UILayerUtil::contains( _paintState.getHiddenLayers(), screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
+        screen->_bHiddenByLayer = hasUILayer( _paintState.getHiddenLayers(), screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
         if ( screen->_animationPlayer.findAnimation( hashed_string( UIAnimation::kOpenName ) ) != nullptr )
             (void)screen->_animationPlayer.play( hashed_string( UIAnimation::kOpenName ) );
         // 같은 레이어의 끝(그 레이어에서 맨 위)에 끼운다.
@@ -1100,7 +1100,7 @@ namespace sw
         const UILayerMask hidden = _paintState.getHiddenLayers();
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            screen->_bHiddenByLayer = UILayerUtil::contains( hidden, screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
+            screen->_bHiddenByLayer = hasUILayer( hidden, screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
         }
     }
 

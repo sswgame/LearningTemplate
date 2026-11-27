@@ -2,7 +2,7 @@
  * @file ReflectBuiltinClass.h
  * @brief C++ 타입 하나가 `ReflectBuiltinClass` 의 어느 갈래인지를 정하는 유일한 곳입니다.
  * @details 압축 타입의 성분 수는 `PackedValueTraits` 가 알므로 완전한 정의가 필요합니다 — 이 헤더는 `PackedTypes.h` 를 읽는 번역 단위(`ReflectedValue.cpp` ·
- *          `UIBindingValue.cpp`)만 include 합니다. 런타임 질의는 `ReflectedValueUtil::getBuiltinClass` 가 같은 값을 돌려줍니다.
+ *          `UIBindingValue.cpp`)만 include 합니다. 런타임 질의는 `reflect::getBuiltinClass` 가 같은 값을 돌려줍니다.
  */
 #pragma once
 #include "Core/Container/string.h"

@@ -84,17 +84,11 @@ namespace sw
         return access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthRead || access == RenderGraphAccess::DepthWrite;
     }
 
-    /**
-     * @struct RenderGraphAccessUtil
-     * @brief 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
-     */
-    struct SW_API RenderGraphAccessUtil
-    {
-        /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
-        static optional<RHIBufferState> findBufferState( RenderGraphAccess access );
-        /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
-        static optional<RHITextureState> findTextureState( RenderGraphAccess access );
-    };
+    // 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
+    /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
+    SW_API optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access );
+    /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
+    SW_API optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access );
 
     /** @brief 그래프 자원의 종류입니다. 받는 쪽(레벨 콜백)이 이름을 텍스처 표와 버퍼 표 중 어디서 찾을지 정한다. 파이프라인 XML 의 `_listResource` 가 `_viewable` 로 적는다. */
     ENUM()

@@ -104,7 +104,7 @@ namespace sw
             gain = 0.0f;
         }
         // 바이노럴의 3D 모노 소리는 보이스의 HRTF 상태(`AudioBinauralFilter`)가 낸다. 이 상태 없는 패너는 두 채널 레이아웃을 모두 스테레오 법칙으로 답한다.
-        const bool bTwoChannel  = AudioChannelLayoutUtil::getChannelCount( layout ) == audio::kStereoChannelCount;
+        const bool bTwoChannel  = audio::getChannelCount( layout ) == audio::kStereoChannelCount;
         const bool bFrontStereo = bTwoChannel || direction._mode == AudioPanMode::FrontStereo;
         if ( bFrontStereo )
         {
@@ -135,11 +135,11 @@ namespace sw
 
         // 퍼짐: 점 게인과 균등 게인을 전력으로 섞는다. 합 전력은 L² + (1 − L²) = 1 이다.
         const float32 focusPower   = MathUtil::saturate( direction._right * direction._right + direction._front * direction._front );
-        const uint32  channelCount = AudioChannelLayoutUtil::getChannelCount( layout );
-        const float32 uniformPower = ( 1.0f - focusPower ) / static_cast<float32>( AudioChannelLayoutUtil::getFullRangeChannelCount( layout ) );
+        const uint32  channelCount = audio::getChannelCount( layout );
+        const float32 uniformPower = ( 1.0f - focusPower ) / static_cast<float32>( audio::getFullRangeChannelCount( layout ) );
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            const bool bLfe = AudioChannelLayoutUtil::hasLfe( layout ) && channelIndex == audio::kLfeChannelIndex;
+            const bool bLfe = audio::hasLfe( layout ) && channelIndex == audio::kLfeChannelIndex;
             if ( bLfe )
                 continue;
             outArrGain[channelIndex] = MathUtil::sqrt( focusPower * arrPoint[channelIndex] * arrPoint[channelIndex] + uniformPower );

@@ -16,7 +16,7 @@ namespace
     struct ShardedCounterTestInternal
     {
         /** @brief 더하는 스레드 수입니다. 칸 수보다 많게 잡아 칸을 나눠 쓰는 경우도 지난다. */
-        static constexpr uint32 kThreadCount = sw::ShardedCounterUtil::kShardCount + 4;
+        static constexpr uint32 kThreadCount = sw::kThreadShardCount + 4;
         /** @brief 스레드마다 더하는 횟수입니다. */
         static constexpr uint32 kAddCount = 20000;
         /** @brief 생겼다 사라지는 항목을 만드는 스레드 수입니다. */
@@ -59,9 +59,9 @@ SW_TEST_CASE( ShardedCounterTest, SumIncludesEveryAddFromEveryThread )
  */
 SW_TEST_CASE( ShardedCounterTest, CurrentThreadShardIsStableAndInRange )
 {
-    const uint32 firstShard = sw::ShardedCounterUtil::getCurrentThreadShard();
-    SW_EXPECT_TRUE( firstShard < sw::ShardedCounterUtil::kShardCount );
-    SW_EXPECT_EQUAL( firstShard, sw::ShardedCounterUtil::getCurrentThreadShard() );
+    const uint32 firstShard = sw::getThreadShardIndex();
+    SW_EXPECT_TRUE( firstShard < sw::kThreadShardCount );
+    SW_EXPECT_EQUAL( firstShard, sw::getThreadShardIndex() );
 }
 
 /**
@@ -87,7 +87,7 @@ SW_TEST_CASE( ShardedCounterTest, CrossShardDecrementKeepsTheSum )
 SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
 {
     sw::ShardedCounter<int64> counter;
-    const uint32              longLivedShard = sw::ShardedCounterUtil::getCurrentThreadShard();
+    const uint32              longLivedShard = sw::getThreadShardIndex();
     counter.addToShard( longLivedShard, 1 ); // 테스트 내내 살아 있는 항목
 
     sw::atomic<bool>        bStop{ false };
@@ -99,7 +99,7 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
         {
             while ( bStop.load( std::memory_order_relaxed ) == false )
             {
-                const uint32 shard = sw::ShardedCounterUtil::getCurrentThreadShard();
+                const uint32 shard = sw::getThreadShardIndex();
                 counter.addToShard( shard, 1, std::memory_order_seq_cst );
                 counter.addToShard( shard, -1, std::memory_order_seq_cst );
             }

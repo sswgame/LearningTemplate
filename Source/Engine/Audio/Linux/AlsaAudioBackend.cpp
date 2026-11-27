@@ -210,7 +210,7 @@ namespace sw
             _impl->_pfnHwParamsFree( pHwParams );
         }
         outDevice._channelCount = maxChannels;
-        outDevice._channelMask  = AudioChannelLayoutUtil::getChannelMask( AudioChannelLayout::Stereo );
+        outDevice._channelMask  = audio::getChannelMask( AudioChannelLayout::Stereo );
         SW_LOG_INFO_ID( "AlsaAudioBackend.ALSADeviceDefaultUp", "ALSA device 'default': up to %# channels.", maxChannels );
         return true;
     }
@@ -220,7 +220,7 @@ namespace sw
         using Internal = AlsaAudioBackendInternal;
         if ( _impl->_pPCM == nullptr )
             return false;
-        const uint32 channelCount = AudioChannelLayoutUtil::getChannelCount( layout );
+        const uint32 channelCount = audio::getChannelCount( layout );
         const int32  setResult    = _impl->_pfnSetParams( _impl->_pPCM, Internal::kFormatFloatLe, Internal::kAccessRwInterleaved, channelCount, audio::kSampleRate, 1,
                                                           Internal::kLatencyMicroseconds );
         if ( setResult < 0 )

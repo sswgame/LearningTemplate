@@ -14,11 +14,11 @@ using namespace sw;
  */
 SW_TEST_CASE( CursorShapeTest, EveryShapeHasACSSName )
 {
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::Arrow ) ) == "default" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::Hand ) ) == "pointer" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::TextBeam ) ) == "text" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::ResizeVertical ) ) == "ns-resize" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::toCSSName( CursorShape::NotAllowed ) ) == "not-allowed" );
-    SW_EXPECT_TRUE( string_view( CursorShapeUtil::kHiddenCSSName ) == "none" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::Arrow ) ) == "default" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::Hand ) ) == "pointer" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::TextBeam ) ) == "text" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::ResizeVertical ) ) == "ns-resize" );
+    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::NotAllowed ) ) == "not-allowed" );
+    SW_EXPECT_TRUE( string_view( kHiddenCursorCSSName ) == "none" );
 }

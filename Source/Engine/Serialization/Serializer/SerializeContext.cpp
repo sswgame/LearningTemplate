@@ -497,7 +497,7 @@ namespace sw
         {
             for ( size_t index = 0; index < kCount; ++index )
             {
-                if ( ReflectedValueUtil::getBuiltinTypeName( static_cast<ReflectBuiltinIndex>( index ) ) == typeName )
+                if ( reflect::getBuiltinTypeName( static_cast<ReflectBuiltinIndex>( index ) ) == typeName )
                     return static_cast<ReflectBuiltinIndex>( index );
             }
             return ReflectBuiltinIndex::kNone;

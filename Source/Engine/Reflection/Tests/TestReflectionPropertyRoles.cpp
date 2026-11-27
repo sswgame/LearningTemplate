@@ -295,7 +295,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpRoleRowsAreInterpolatable )
     {
         const sw::ReflectBuiltinIndex  builtinIndex = static_cast<sw::ReflectBuiltinIndex>( index );
         const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
-        const sw::hashed_string&       typeName     = sw::ReflectedValueUtil::getBuiltinTypeName( builtinIndex );
+        const sw::hashed_string&       typeName     = sw::reflect::getBuiltinTypeName( builtinIndex );
         const sw::PropertyInfo         prop( sw::hashed_string( "_value" ), typeName, 0 );
         SW_EXPECT_TRUE_MSG( sw::PropertyRoleUtil::isInterpolatable( prop ) == traits.hasRole( sw::ReflectBuiltinRole::Interp ), typeName.c_str() );
     }
@@ -311,8 +311,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
     {
         const sw::ReflectBuiltinIndex  builtinIndex = static_cast<sw::ReflectBuiltinIndex>( index );
         const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
-        const sw::hashed_string&       typeName     = sw::ReflectedValueUtil::getBuiltinTypeName( builtinIndex );
-        const uint8                    count        = sw::ReflectedValueUtil::getBuiltinComponentCount( builtinIndex );
+        const sw::hashed_string&       typeName     = sw::reflect::getBuiltinTypeName( builtinIndex );
+        const uint8                    count        = sw::reflect::getBuiltinComponentCount( builtinIndex );
         switch ( traits._layout )
         {
             case sw::ReflectBuiltinLayout::Float32:
@@ -332,10 +332,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
                 break;
         }
     }
-    SW_EXPECT_EQUAL( static_cast<uint8>( 2 ), sw::ReflectedValueUtil::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kint2 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 2 ), sw::reflect::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kint2 ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kint2 )._layout == sw::ReflectBuiltinLayout::Int32 );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 16 ), sw::ReflectedValueUtil::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat4x4 ) );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectedValueUtil::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kNone ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 16 ), sw::reflect::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat4x4 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::reflect::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kNone ) );
 }
 
 namespace
@@ -386,7 +386,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
     {
         const sw::ReflectBuiltinIndex  builtinIndex = static_cast<sw::ReflectBuiltinIndex>( index );
         const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
-        const sw::hashed_string&       typeName     = sw::ReflectedValueUtil::getBuiltinTypeName( builtinIndex );
+        const sw::hashed_string&       typeName     = sw::reflect::getBuiltinTypeName( builtinIndex );
         SW_EXPECT_TRUE_MSG( sw::ReflectBuiltinTraitTable::isStateCarried( builtinIndex ), typeName.c_str() );
         if ( sw::ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ) )
             SW_EXPECT_TRUE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ) && traits._layout == sw::ReflectBuiltinLayout::None, typeName.c_str() );

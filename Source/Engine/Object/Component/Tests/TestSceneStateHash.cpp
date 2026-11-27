@@ -135,7 +135,7 @@ namespace
             return true;
         }
         // 내장 타입은 표(`ReflectBuiltins.xxx`)의 State 역할 · Layout 으로 바꾼다 — 상태 해시가 접는 길과 같은 칸이라 형식 이름을 따로 나열하지 않는다.
-        const ReflectBuiltinIndex builtinIndex = ReflectedValueUtil::findBuiltinIndex( typeName );
+        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( typeName );
         if ( builtinIndex != ReflectBuiltinIndex::kNone )
         {
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
@@ -146,7 +146,7 @@ namespace
                 case ReflectBuiltinLayout::Number:
                 {
                     float64 number = 0.0;
-                    return ReflectedValueUtil::readNumber( builtinIndex, pValue, number ) && ReflectedValueUtil::writeNumber( builtinIndex, pValue, number + 1.0 );
+                    return reflect::readNumber( builtinIndex, pValue, number ) && reflect::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
                 case ReflectBuiltinLayout::Float32:
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
@@ -310,7 +310,7 @@ namespace
 SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 {
     const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectedValueUtil::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, reflect::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

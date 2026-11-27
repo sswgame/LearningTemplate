@@ -344,7 +344,7 @@ namespace sw
         _pBufferPool->_pDevice = nullptr;
     }
 
-    optional<RHIBufferState> RenderGraphAccessUtil::findBufferState( RenderGraphAccess access )
+    optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
     {
         switch ( access )
         {
@@ -367,7 +367,7 @@ namespace sw
         return nullopt;
     }
 
-    optional<RHITextureState> RenderGraphAccessUtil::findTextureState( RenderGraphAccess access )
+    optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access )
     {
         switch ( access )
         {
@@ -462,8 +462,8 @@ namespace sw
         if ( handle == 0 || _pCmdList == nullptr )
             return;
         const bool                      bBuffer      = declared._viewable == RenderGraphViewableKind::Buffer;
-        const optional<RHIBufferState>  bufferState  = bBuffer ? RenderGraphAccessUtil::findBufferState( target ) : optional<RHIBufferState>{};
-        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : RenderGraphAccessUtil::findTextureState( target );
+        const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
+        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
         {
             _pCmdList->transitionBuffer( RHIBufferHandle{ handle }, *bufferState );

@@ -40,7 +40,7 @@ namespace sw
          * @details Emscripten 의 메인 스레드 잠은 바쁜 대기라 배경 상한이 브라우저 메인 스레드를 막았다(감사 P-5). 간격은 프레임 시작부터 잰다.
          */
         void waitForNextFrame( int64 frameStartNanoseconds, int64 deadlineNanoseconds ) override;
-        /** @brief 캔버스 CSS `cursor` 로 모양을 바꾼다(`CursorShapeUtil::toCSSName`). */
+        /** @brief 캔버스 CSS `cursor` 로 모양을 바꾼다(`toCursorCSSName`). */
         [[nodiscard]] bool supportsCursorShape() const override { return true; }
         /** @brief 모양을 적고 캔버스에 겁니다. 숨긴 동안은 적기만 하고 보일 때 건다. */
         [[nodiscard]] bool setCursorShape( CursorShape shape ) override;

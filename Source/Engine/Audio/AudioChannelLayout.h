@@ -1,7 +1,7 @@
 /**
  * @file AudioChannelLayout.h
  * @brief 믹서 출력의 스피커 구성(채널 집합)과 채널 수, 그리고 사용자가 고르는 스피커 모드입니다.
- * @details 채널 수는 이 형식에서만 나온다. 믹서 · 엔진 · 장치 경계는 상수 대신 `AudioChannelLayout` 을 받아 `AudioChannelLayoutUtil::getChannelCount` 로 센다.
+ * @details 채널 수는 이 형식에서만 나온다. 믹서 · 엔진 · 장치 경계는 상수 대신 `AudioChannelLayout` 을 받아 `audio::getChannelCount` 로 센다.
  *          채널 순서는 FL FR FC LFE BL BR SL SR 의 앞부분이다(스테레오 FL FR, 5.1 FL FR FC LFE BL BR, 7.1 은 뒤에 SL SR). WAV 의 채널 마스크 순서와 같아서
  *          장치(`WAVEFORMATEXTENSIBLE`)와 덤프 파일에 그대로 넘긴다.
  *          레이아웃은 장치를 닫은 뒤에만 바꾼다. 최대 채널 수(`audio::kMaxChannelCount`)보다 큰 구성(7.1.4, 앰비소닉)은 다루지 않는다.
@@ -45,27 +45,24 @@ namespace sw
         Headphones,
     };
 
-    /**
-     * @struct AudioChannelLayoutUtil
-     * @brief 레이아웃에서 채널 수 · 채널 마스크 · LFE 위치를 구합니다.
-     */
-    struct AudioChannelLayoutUtil
+    // 레이아웃에서 채널 수 · 채널 마스크 · LFE 위치를 구합니다.
+    namespace audio
     {
         /** @brief WAV 채널 마스크의 비트입니다(`SPEAKER_*` 와 같은 값). */
-        static constexpr uint32 kSpeakerFrontLeft          = 0x1;
-        static constexpr uint32 kSpeakerFrontRight         = 0x2;
-        static constexpr uint32 kSpeakerFrontCenter        = 0x4;
-        static constexpr uint32 kSpeakerLowFrequency       = 0x8;
-        static constexpr uint32 kSpeakerBackLeft           = 0x10;
-        static constexpr uint32 kSpeakerBackRight          = 0x20;
-        static constexpr uint32 kSpeakerFrontLeftOfCenter  = 0x40;
-        static constexpr uint32 kSpeakerFrontRightOfCenter = 0x80;
-        static constexpr uint32 kSpeakerBackCenter         = 0x100;
-        static constexpr uint32 kSpeakerSideLeft           = 0x200;
-        static constexpr uint32 kSpeakerSideRight          = 0x400;
+        constexpr uint32 kSpeakerFrontLeft          = 0x1;
+        constexpr uint32 kSpeakerFrontRight         = 0x2;
+        constexpr uint32 kSpeakerFrontCenter        = 0x4;
+        constexpr uint32 kSpeakerLowFrequency       = 0x8;
+        constexpr uint32 kSpeakerBackLeft           = 0x10;
+        constexpr uint32 kSpeakerBackRight          = 0x20;
+        constexpr uint32 kSpeakerFrontLeftOfCenter  = 0x40;
+        constexpr uint32 kSpeakerFrontRightOfCenter = 0x80;
+        constexpr uint32 kSpeakerBackCenter         = 0x100;
+        constexpr uint32 kSpeakerSideLeft           = 0x200;
+        constexpr uint32 kSpeakerSideRight          = 0x400;
 
         /** @brief 레이아웃의 채널 수입니다(LFE 포함). */
-        static constexpr uint32 getChannelCount( AudioChannelLayout layout )
+        constexpr uint32 getChannelCount( AudioChannelLayout layout )
         {
             switch ( layout )
             {
@@ -82,7 +79,7 @@ namespace sw
         }
 
         /** @brief 레이아웃의 WAV 채널 마스크입니다(장치 형식과 덤프 파일). */
-        static constexpr uint32 getChannelMask( AudioChannelLayout layout )
+        constexpr uint32 getChannelMask( AudioChannelLayout layout )
         {
             constexpr uint32 kStereoMask = kSpeakerFrontLeft | kSpeakerFrontRight;
             constexpr uint32 k51Mask     = kStereoMask | kSpeakerFrontCenter | kSpeakerLowFrequency | kSpeakerBackLeft | kSpeakerBackRight;
@@ -101,9 +98,15 @@ namespace sw
         }
 
         /** @brief 레이아웃에 LFE 채널이 있는지입니다. 있으면 번호는 `audio::kLfeChannelIndex` 입니다. */
-        static constexpr bool hasLfe( AudioChannelLayout layout ) { return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71; }
+        constexpr bool hasLfe( AudioChannelLayout layout )
+        {
+            return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71;
+        }
 
         /** @brief 레이아웃에서 LFE 를 뺀 채널 수입니다(패너의 퍼짐과 리버브 입력 정규화). */
-        static constexpr uint32 getFullRangeChannelCount( AudioChannelLayout layout ) { return getChannelCount( layout ) - ( hasLfe( layout ) ? 1u : 0u ); }
-    };
+        constexpr uint32 getFullRangeChannelCount( AudioChannelLayout layout )
+        {
+            return getChannelCount( layout ) - ( hasLfe( layout ) ? 1u : 0u );
+        }
+    } // namespace audio
 } // namespace sw

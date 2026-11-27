@@ -480,7 +480,7 @@ namespace sw
     {
         int64 liveBytesSum = 0;
         int64 liveCountSum = 0;
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagIndex];
             liveBytesSum += counter._liveBytes.load( std::memory_order_relaxed );
@@ -501,7 +501,7 @@ namespace sw
             tagIdx = 0;
 
         MemoryProfileStats stats{};
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagIdx];
             stats._totalAllocatedBytes += counter._totalAllocatedBytes.load( std::memory_order_relaxed );
@@ -616,7 +616,7 @@ namespace sw
     uint64 MemoryProfiler::getTotalAllocatedBytes() const
     {
         uint64 totalBytes{ 0 };
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             for ( const MemoryTagShardCounter& counter : _shard.getShard( shardIndex )._arrTag )
             {
@@ -629,7 +629,7 @@ namespace sw
     uint64 MemoryProfiler::getTotalAllocationCount() const
     {
         uint64 total = 0;
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             for ( const MemoryTagShardCounter& counter : _shard.getShard( shardIndex )._arrTag )
             {
@@ -809,7 +809,7 @@ namespace sw
 
     void MemoryLeakWindow::clearData()
     {
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             LeakWindowShard& shard = _blockShard.getShard( shardIndex );
             {
@@ -832,7 +832,7 @@ namespace sw
             // 읽으면서 0 으로 되돌린다 — 다음 창은 빈 합계에서 시작한다.
             int64 sumBytes = 0;
             int64 sumCount = 0;
-            for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+            for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
             {
                 MemoryTagShardCounter& counter = _tagShard.getShard( shardIndex )._arrTag[tagIndex];
                 sumBytes += counter._windowLiveBytes.exchange( 0, std::memory_order_relaxed );
@@ -861,7 +861,7 @@ namespace sw
         vector<LeakBlockSample>          listSample;
         unordered_map<uint64, CallStack> mapStack;
         MemoryProfilerInternal::t_bIsInsideProfiler = true;
-        for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
             LeakWindowShard&  shard = _blockShard.getShard( shardIndex );
             ScopedLock<mutex> lock{ shard._mutex };
