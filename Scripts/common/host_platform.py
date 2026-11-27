@@ -100,8 +100,9 @@ def list_platform_names(project_root: Path) -> frozenset[str]:
 
 
 def list_platform_folders(project_root: Path) -> tuple[str, ...]:
-    """플랫폼 폴더 이름(`Windows/` · `Posix/` · `LinuxKernel/` …) — 그 구성에서만 짓는 폴더. 하나도 못 읽으면 멈춘다."""
-    folders = tuple(dict.fromkeys(re.findall(r'MATCHES "\(\^\|/\)(\w+)/"', (project_root / PLATFORM_FOLDER_RULE).read_text(encoding="utf-8"))))
+    """플랫폼 폴더 이름(`Windows/` · `Posix/` · `LinuxKernel/` …) — 그 구성에서만 짓는 폴더. 규칙의 `foreach(folder IN ITEMS …)` 줄을 읽고, 못 읽으면 멈춘다."""
+    match = re.search(r"foreach\(folder IN ITEMS ([\w ]+)\)", (project_root / PLATFORM_FOLDER_RULE).read_text(encoding="utf-8"))
+    folders = tuple(match.group(1).split()) if match else ()
     if not folders:
         raise RuntimeError(f"{PLATFORM_FOLDER_RULE}: 플랫폼 폴더 규칙을 하나도 읽지 못했다 — 꼴이 바뀌었으면 list_platform_folders 를 고친다")
     return folders

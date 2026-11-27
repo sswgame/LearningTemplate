@@ -210,7 +210,7 @@ Lint `naming-words` enforces the function form.
 
 - A function's verb promises its body: `sw_require_*` stops with `FATAL_ERROR`, `sw_check_*` returns its result through `PARENT_SCOPE` and never stops (`_cmakeVerbs`, lint `naming-words`).
 - **No `macro()`** — it leaks every local into the caller. Use `function()` + `set(<name> … PARENT_SCOPE)` (we require 3.24, so no `return(PROPAGATE)`). A body that must run in the caller's scope stays a macro with a one-line reason.
-- Renames go through a pair table: `py -3 -m Scripts rename-symbol --pairs Config/Rules/Renames/<table>.json --reapply` (`"scope": "cmake"` for locals, `"ban": false` to keep them off `_bannedNames`); delete the table once every branch is merged.
+- Renames go through a pair table kept outside the repository (scratchpad or a temp file): `py -3 -m Scripts rename-symbol --pairs <scratchpad>/<table>.json` (`"scope": "cmake"` for locals, `"ban": false` to keep them off `_bannedNames`). A table path inside the repository stops the tool. The only thing a rename leaves in the repository is its `_bannedNames` line (old → new advice); after merging a branch cut from an older base, `rename-symbol --reapply` (no table) renames leftover old names from those lines.
 
 ### Python
 

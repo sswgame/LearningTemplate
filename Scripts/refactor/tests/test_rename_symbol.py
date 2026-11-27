@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import command  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from refactor.rename_files import BANNED_NAMES_PATH, RENAME_PAIRS_FOLDER, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
+from refactor.rename_files import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
 
@@ -72,7 +72,6 @@ class RenameRuleTest(unittest.TestCase):
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
         assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x"}}
         assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
-        assert rewrite_rename_target(RENAME_PAIRS_FOLDER + "Example.json", "OldName", rename) == "OldName"
         assert rewrite_rename_target("Config/Rules/Lint/ThreadOwners.json", "OldName", rename) == "NewName"
 
     def test_serialized_names_follow(self) -> None:
@@ -124,6 +123,7 @@ class RenameRuleTest(unittest.TestCase):
 class RenameSymbolTest(unittest.TestCase):
     def setUp(self) -> None:
         self._folder = tempfile.TemporaryDirectory()
+        self._pairs_folder = tempfile.TemporaryDirectory()   # 쌍 표는 저장소 밖에만 둔다
         self.root = Path(self._folder.name)
         self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {}}, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetPanel.h", 'struct OldWidgetPanel {};\nconst char* kName = "OldWidgetPanel";\n')
@@ -134,6 +134,7 @@ class RenameSymbolTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self._folder.cleanup()
+        self._pairs_folder.cleanup()
 
     def write(self, relative: str, text: str) -> None:
         path = self.root / relative
@@ -144,7 +145,7 @@ class RenameSymbolTest(unittest.TestCase):
         return (self.root / relative).read_text(encoding="utf-8")
 
     def write_pairs(self, list_pair: list[dict]) -> str:
-        path = self.root / "pairs.json"
+        path = Path(self._pairs_folder.name) / "pairs.json"
         path.write_text(json.dumps(list_pair), encoding="utf-8")
         return str(path)
 
@@ -240,6 +241,25 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertNotEqual(run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(run_rename(self.root, ["--pairs", pairs, "--reapply"]), 0)
         self.assertEqual(self.read("Source/Engine/Merged.cpp"), "NewWidgetPanel a; NewWidgetPanel b;\n")
+        self.assertIn("OldWidgetPanel", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"], "적용한 쌍은 금지 이름 표에 남는다")
+
+    def test_pair_table_inside_the_repository_is_refused(self) -> None:
+        self.write("Config/pairs.json", json.dumps([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}]))
+        with self.assertRaises(SystemExit):
+            run_rename(self.root, ["--pairs", str(self.root / "Config" / "pairs.json")])
+        self.assertIn("OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"), "멈추면 아무것도 바꾸지 않는다")
+
+    def test_reapply_reads_the_banned_names_table(self) -> None:
+        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
+        self.write("Source/Engine/Merged.cpp", "OldWidgetPanel b;\n")   # 옛 바탕 갈래가 옛 이름을 다시 들여왔다
+        table = json.loads(self.read(BANNED_NAMES_PATH))
+        table["_bannedNames"]["OldWidgetThing"] = "NewWidgetThing — 새 끝점이 옛 철자를 다시 쓴다. reapply 하지 않는다(2026-11-28)"
+        self.write(BANNED_NAMES_PATH, dump_naming_table(table))
+        self.write("Source/Engine/Thing.cpp", "OldWidgetThing c;\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["--reapply"]), 0)
+        self.assertEqual(self.read("Source/Engine/Merged.cpp"), "NewWidgetPanel b;\n")
+        self.assertEqual(self.read("Source/Engine/Thing.cpp"), "OldWidgetThing c;\n", "reapply 하지 않는다 줄은 건너뛴다")
 
 
 if __name__ == "__main__":

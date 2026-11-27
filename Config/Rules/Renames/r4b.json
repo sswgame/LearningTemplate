@@ -1,5 +1,0 @@
-[
-  {"old": "loadFromXMLText", "new": "loadFromDetachedText", "why": "에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset"},
-  {"old": "loadAssetFromText", "new": "loadAssetFromDetachedText", "why": "ReflectedXMLFile 의 id 없는 데이터 에셋 글 입구(loadFromDetachedText 와 같은 낱말)"},
-  {"old": "loadDescFromText", "new": "loadDescFromDetachedText", "why": "ReflectedXMLFile 의 id 없는 desc 글 입구(loadFromDetachedText 와 같은 낱말)"}
-]

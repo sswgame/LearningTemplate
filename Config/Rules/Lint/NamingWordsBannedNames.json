@@ -3831,7 +3831,7 @@
     "SW_BUILD_GAME": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
     "SW_BUILD_GAMEFRAMEWORK": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
     "SW_CPP_STANDARD": "옵션 없음 — C++17 하나(cmake/Toolchain/CppStandard.cmake)(2026-11-28)",
-    "LogicCircuit":"Gimmick — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
+    "LogicCircuit": "Gimmick — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitCanvasRegion": "GimmickCanvasRegion — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitChunk": "GimmickChunk — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitComponent": "GimmickComponent — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
@@ -3907,6 +3907,23 @@
     "addSensorImpulse": "addTriggerImpulse — 회로 노드 갈래 Sensor 도 Trigger 로 통일한다(사용자 결정 2026-11-28)(2026-11-28)",
     "getSensorValue": "getTriggerValue — 회로 노드 갈래 Sensor 도 Trigger 로 통일한다(사용자 결정 2026-11-28)(2026-11-28)",
     "_sensorValue": "_triggerValue — 회로 노드 갈래 Sensor 도 Trigger 로 통일한다(사용자 결정 2026-11-28, 저장 이름 sensorValue 는 triggerValue 로 바뀐다)(2026-11-28)",
-    "_sensorImpulse": "_triggerImpulse — 회로 노드 갈래 Sensor 도 Trigger 로 통일한다(사용자 결정 2026-11-28, 저장 이름 sensorImpulse 는 triggerImpulse 로 바뀐다)(2026-11-28)"
+    "_sensorImpulse": "_triggerImpulse — 회로 노드 갈래 Sensor 도 Trigger 로 통일한다(사용자 결정 2026-11-28, 저장 이름 sensorImpulse 는 triggerImpulse 로 바뀐다)(2026-11-28)",
+    "GimmickCircuit": "LogicCircuit — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitComponent": "LogicCircuitComponent — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitDebugSections": "LogicCircuitDebugSections — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitDef": "LogicCircuitDef — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitDesc": "LogicCircuitDesc — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitEditSession": "LogicCircuitEditSession — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitRootParams": "LogicCircuitRootParams — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitState": "LogicCircuitState — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitStateValue": "LogicCircuitStateValue — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickCircuitSync": "LogicCircuitSync — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickGraphIssue": "LogicCircuitGraphIssue — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickParamSpec": "LogicCircuitParamInfo — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickSensorComponent": "LogicCircuitSensorComponent — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickSensorComponentWatches": "LogicCircuitSensorComponentWatches — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickSensorImpulse": "LogicCircuitSensorImpulse — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "GimmickStateBundle": "LogicCircuitStateBundle — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
+    "SelectAnObjectThatHasAGimmickCircuit": "SelectAnObjectThatHasALogicCircuit — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)"
   }
 }
