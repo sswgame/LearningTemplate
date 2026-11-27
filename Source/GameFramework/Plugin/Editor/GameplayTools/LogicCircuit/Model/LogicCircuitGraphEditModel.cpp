@@ -480,7 +480,7 @@ namespace sw::editor
         return string( result.view() );
     }
 
-    void LogicCircuitGraphEditModel::exportDef( LogicCircuitDef& outDef, vector<string>& outListError ) const
+    void LogicCircuitGraphEditModel::exportDef( LogicCircuitDef& outDef, ValidationContext& context ) const
     {
         outDef.clear();
         outDef.setSourceName( "LogicCircuitGraph" );
@@ -504,7 +504,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "node '%#' has a parameter without name=value: '%#'", node._id.c_str(), pair );
-                    outListError.push_back( string( message.view() ) );
+                    LogicCircuitGraphEditModelInternal::addIssue( context, node._graphID, message.view() );
                     continue;
                 }
                 nodeDef.setParam( hashed_string( name ), value );
@@ -523,24 +523,22 @@ namespace sw::editor
     void LogicCircuitGraphEditModel::validate( ValidationContext& context ) const
     {
         LogicCircuitDef def;
-        vector<string>  listError;
-        exportDef( def, listError );
-        (void)LogicCircuit::validate( def, *_pRegistry, listError ); // 문제는 listError 에 모인다
-        for ( const string& error : listError )
+        exportDef( def, context );
+        ValidationContext circuitIssues;
+        (void)LogicCircuit::validate( def, *_pRegistry, circuitIssues );
+        for ( const ValidationIssue& issue : circuitIssues.getIssues() )
         {
-            // 글이 이름(`'id'`)을 담은 노드의 문제로 본다 — 없으면 회로 전체의 문제다.
+            // 회로 검증은 노드 id 의 해시를 출처로 적는다(0 은 회로 전체) — 그래프 번호로 바꾼다.
             int32 nodeGraphID = kNoGraphID;
             for ( const LogicCircuitGraphNode& node : _listNode )
             {
-                fixed_string<constant::buffer::kMax128> quoted;
-                formatstring( quoted.data(), quoted.capacity(), "'%#'", node._id.c_str() );
-                if ( error.find( quoted.view() ) != string::npos )
+                if ( issue._sourceID != 0 && node._id.getHash() == issue._sourceID )
                 {
                     nodeGraphID = node._graphID;
                     break;
                 }
             }
-            LogicCircuitGraphEditModelInternal::addIssue( context, nodeGraphID, error );
+            LogicCircuitGraphEditModelInternal::addIssue( context, nodeGraphID, issue._message );
         }
         for ( const LogicCircuitWireDesc& orphan : _listOrphanWire )
         {

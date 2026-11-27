@@ -12,6 +12,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
@@ -271,10 +272,15 @@ namespace sw
         _listError.clear();
         LogicCircuitDef def;
         makeDef( def, _listError );
-        const bool bParsed = _listError.empty();
-        const bool bBuilt  = _circuit.populate( def, game::getSubsystem<LogicCircuitNodeRegistrySubsystem>().getRegistry(), _listError ) && bParsed;
+        const bool        bParsed = _listError.empty();
+        ValidationContext circuitIssues;
+        const bool        bBuilt = _circuit.populate( def, game::getSubsystem<LogicCircuitNodeRegistrySubsystem>().getRegistry(), circuitIssues ) && bParsed;
         if ( bBuilt == false )
             _circuit.clear();
+        for ( const ValidationIssue& issue : circuitIssues.getIssues() )
+        {
+            _listError.push_back( issue._message );
+        }
         for ( const string& error : _listError )
         {
             SW_LOG_ERROR_ID( "LogicCircuitComponent.CircuitInvalid", "%#", error );
