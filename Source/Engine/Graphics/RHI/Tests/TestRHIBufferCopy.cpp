@@ -63,7 +63,7 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
 
     context.copyBufferRegion( structured, 0, constant, 0, 16 ); // 원본이 상수 버퍼
     context.copyBufferRegion( structured, 0, index, 0, 16 );    // 원본이 인덱스 버퍼
-    context.copyBufferRegion( vertex, 0, structured, 0, 16 );   // 도착이 내용을 담은 정점 버퍼(DX12 업로드 힙)
+    context.copyBufferRegion( vertex, 0, structured, 0, 16 );   // 도착이 내용을 담은 정점 버퍼
     SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
     context.copyBufferRegion( structured, 0, vertex, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );

@@ -17,7 +17,7 @@ namespace sw
     {
         RHISwapChainDesc _swapChain; ///< 주 스왑체인 서술
 
-        /// @brief 업로드 스테이징 용량(바이트)입니다(`_rhi._stagingRingMegabytes`). GL · Vulkan 은 링 크기, DX11 은 GPU 가 아직 복사 중인 스테이징 텍스처의 합의 상한으로 읽고,
+        /// @brief GPU 가 아직 복사 중인 텍스처 업로드 스테이징 바이트의 상한입니다(`_rhi._stagingRingMegabytes`). 링 백엔드는 링 크기로, DX11 은 스테이징 텍스처의 합으로 지키고,
         ///        0 이면 그 백엔드가 초기화를 거절합니다. 실행마다 정하는 설정이라 리플렉션하지 않는다.
         uint64 _stagingRingBytes{ 0 };
         /// @brief 이 크기(바이트) 이하의 텍스처 업로드는 스테이징 없이 드라이버 복사 호출로 바로 올립니다(`_rhi._directUploadMaxKilobytes`, 지금은 DX11 만 읽는다). 리플렉션하지 않는다.
@@ -25,7 +25,7 @@ namespace sw
 
         /// @brief 텍스처 되읽기 링의 용량(바이트)입니다(`_rhi._readbackRingMegabytes`). 링을 쓰는 백엔드(GL · Vulkan)가 읽고, 0 이면 그 백엔드가 초기화를 거절합니다. 리플렉션하지 않는다.
         uint64 _readbackRingBytes{ 0 };
-        /// @brief 링보다 큰 전송 한 장을 링 밖의 일회성 버퍼로 받는 상한(바이트)입니다(`_rhi._stagingSingleMaxMegabytes`). 링을 쓰는 백엔드(GL · Vulkan)가 업로드 · 되읽기 링에 같이 쓰고,
+        /// @brief 링보다 큰 전송 한 장을 링 밖의 일회성 버퍼로 받는 상한(바이트)입니다(`_rhi._stagingSingleMaxMegabytes`). 링 백엔드가 업로드 · 되읽기 링에, DX11 이 업로드 예산에 같이 쓰고,
         ///        0 이면 링보다 큰 한 장은 `Rejected` 입니다. 리플렉션하지 않는다.
         uint64 _stagingSoloMaxBytes{ 0 };
         /// @brief 업로드 스테이징 블록 크기(바이트)입니다(`EngineConfig::_rhi._uploadStagingMegabytes`). 블록을 나눠 쓰는 백엔드(Vulkan)는 0 이면 초기화를 거절한다. 리플렉션하지 않는다.

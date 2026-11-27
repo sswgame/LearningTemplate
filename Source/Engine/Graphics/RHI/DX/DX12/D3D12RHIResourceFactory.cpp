@@ -727,7 +727,7 @@ namespace sw
 
     RHIBufferHandle D3D12RHIResourceFactory::createGPUVertexBufferNative( uint32 sizeBytes )
     {
-        // default 힙 — 복사의 도착이 된다(업로드 힙 `createVertexBuffer` 는 못 된다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
+        // default 힙 — 복사의 도착이 된다(`createVertexBuffer` · `createIndexBuffer` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( _pDevice->createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
             return 0;
@@ -742,8 +742,7 @@ namespace sw
 
     void D3D12RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        // 정점 · 인덱스 버퍼는 default 힙이다(정적 자원을 시스템 메모리에서 그리지 않는다) — 스테이징 복사로 쓴다. 복사는 기록한 자리에서 실행되고
-        // 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다(IRHIResourceFactory::updateGeometryBufferRegions).
+        // 정점 · 인덱스 버퍼는 default 힙이다(정적 자원을 시스템 메모리에서 그리지 않는다). 스테이징 복사로 쓰고, 복사는 기록한 자리에서 큐 순서대로 실행된다.
         updateStructuredBufferRegionsNative( regions );
     }
 

@@ -24,9 +24,9 @@ namespace sw
     {
         struct WebGPURHIResourceFactoryInternal
         {
-            static constexpr uint64 kCopyAlignment        = 4;   ///< 큐 쓰기 · 버퍼 복사의 크기 · 오프셋 정렬(명세)
-            static constexpr uint64 kRowPitchAlignment    = 256; ///< 텍스처 → 버퍼 복사의 행 정렬(명세)
-            static constexpr uint64 kUniformSizeAlignment = 16;  ///< 상수 버퍼 크기(WGSL uniform 구조체 크기는 16 의 배수)
+            static constexpr uint64 kCopyAlignment        = kRHIBufferCopyAlignment; ///< 큐 쓰기 · 버퍼 복사의 크기 · 오프셋 정렬(명세, 공용 입구와 같은 값)
+            static constexpr uint64 kRowPitchAlignment    = 256;                     ///< 텍스처 → 버퍼 복사의 행 정렬(명세)
+            static constexpr uint64 kUniformSizeAlignment = 16;                      ///< 상수 버퍼 크기(WGSL uniform 구조체 크기는 16 의 배수)
 
             /** @brief 블렌드를 섞을 수 있는 첨부 형식인지입니다. 32 비트 실수는 `float32-blendable` 없이 섞지 못한다 — 그 첨부는 덮어쓴다(Vulkan 백엔드와 같은 규칙). */
             static bool isBlendable( WGPUTextureFormat format )
@@ -364,15 +364,8 @@ namespace sw
         _pDevice->submitRecordedBeforeQueueWrite();
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region   = regions.getRegion( regionIndex );
-            const bool                 bAligned = region._dstOffset % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0 && region._sizeBytes % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0;
-            if ( bAligned == false )
-            {
-                // 큐 쓰기는 4 바이트 정렬이어야 한다(명세) — 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-                // 범위는 입구가 봤다(`RHICheckedBufferRegions`).
-                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned - dropped", region._dstOffset, region._sizeBytes );
-                continue;
-            }
+            // 범위 · 4 바이트 정렬(큐 쓰기 명세)은 입구가 봤다(`RHICheckedBufferRegions`).
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes > 0 )
                 wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }

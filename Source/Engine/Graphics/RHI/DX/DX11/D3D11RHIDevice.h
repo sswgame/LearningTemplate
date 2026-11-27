@@ -491,7 +491,7 @@ namespace sw
         /**
          * @brief 업로드 스테이징 예산에서 @p bytes 를 잡습니다. 모자라면 끝난 전송을 한 번 모은 뒤(즉시 컨텍스트 잠금을 잠깐 잡는다) 다시 잡습니다.
          * @details 예산보다 큰 @p bytes 는 예산 전부를 잡는다 — 복사 중인 다른 업로드가 하나도 없을 때만 들어가고, 들어간 동안 다른 업로드는 `Busy` 다.
-         *          그래서 한 장의 크기에 상한이 없고(예전 `UpdateSubresource` 가 받던 크기를 그대로 받는다) 메모리 최고점은 max(예산, 가장 큰 업로드 하나)다.
+         *          그런 한 장의 상한은 링을 쓰는 백엔드와 같은 `_stagingSoloMaxBytes` 이고 부르는 쪽(`submitStagedUpload`)이 넘는 것을 `Rejected` 로 거른다. 메모리 최고점은 max(예산, 가장 큰 업로드 하나)다.
          *          못 받은 그런 업로드는 예약을 남겨 작은 업로드가 잠깐 `Busy` 가 되어 굶지 않는다(`RHIStagingBudget::tryReserve`, GL · Vulkan 의 단독 구간과 같은 규칙).
          * @return 그래도 모자라면 빈 값입니다 — 앞선 업로드를 GPU 가 끝내면 생기므로 부르는 쪽은 `Busy` 를 돌려준다.
          */
@@ -682,6 +682,8 @@ namespace sw
         /// @brief GPU 가 아직 복사 중인 업로드 스테이징의 바이트 합과 그 예산(`RHIDeviceDesc::_stagingRingBytes`)입니다. `UploadStaging` 이 잡고 놓습니다.
         ///        이보다 큰 업로드 하나는 예산 전부를 잡고 혼자 들어갑니다(`allocateUploadStaging`).
         RHIStagingBudget _uploadStagingBudget;
+        /// @brief 예산보다 큰 업로드 한 장의 상한(바이트, `RHIDeviceDesc::_stagingSoloMaxBytes`)입니다. 넘으면 `Rejected` 다(링 백엔드의 `TooLarge` 와 같다).
+        uint64 _stagingSoloMaxBytes{ 0 };
         /// @brief 이 크기(바이트, `RHIDeviceDesc::_directUploadMaxBytes`) 이하의 업로드는 스테이징 없이 즉시 컨텍스트의 `UpdateSubresource` 로 올립니다.
         uint64 _directUploadMaxBytes;
 

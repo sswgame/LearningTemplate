@@ -610,8 +610,9 @@ namespace sw
          * @brief 닫은 비동기 컴퓨트 리스트를 컴퓨트 큐에 냅니다(포크). 지금까지 `executeCommandList` 로 넘긴 그래픽스 일이 끝난 뒤에 시작한다.
          * @details 그래픽스 대기열과 프레임 스트림을 먼저 큐에 내고 그래픽스 큐가 신호한 값을 컴퓨트 큐가 기다린다. 돌려준 값은 `waitForAsyncCompute` 에 넘긴다.
          *          프레임 끝(`endFrame`)은 기다리지 않은 값을 모두 기다린 뒤 프레임 펜스를 신호한다 — 리스트 얼로케이터 · 지연 해제가 프레임 펜스 하나로 충분하다.
+         *          프레임이 시작되지 않았으면(장치 손실로 beginFrame 이 프레임을 못 열었다) 내지 않고 빈 지점이다. 프레임 펜스가 덮지 않는 컴퓨트 일이 생기지 않게 백엔드마다가 아니라 여기서 본다.
          */
-        RHIQueueSyncPoint submitAsyncCompute( RHIClosedCommandList list ) { return submitAsyncComputeInternal( list.get() ); }
+        RHIQueueSyncPoint submitAsyncCompute( RHIClosedCommandList list ) { return isFrameStarted() ? submitAsyncComputeInternal( list.get() ) : RHIQueueSyncPoint{}; }
         /**
          * @brief 그래픽스 큐가 @p point 까지의 비동기 컴퓨트 일을 기다리게 합니다(조인). 이 뒤에 넘기는 그래픽스 리스트부터 기다린다.
          * @details 그 전까지 넘긴 그래픽스 리스트는 기다리지 않도록 먼저 큐에 낸다 — 포크와 조인 사이의 그래픽스 일이 컴퓨트와 겹치는 자리다.
@@ -689,6 +690,18 @@ namespace sw
          * @param pWhat   로그에 남길 호출 지점 이름입니다.
          */
         void beginTextureUpload( RHITextureHandle texture, const utf8* pWhat );
+        /**
+         * @brief 이번 프레임에 올린 업로드 바이트에 @p bytes 를 더합니다. 텍스처 · 버퍼 업로드의 공통 입구(`IRHIResourceFactory`)가 부르고 어느 스레드에서든 된다.
+         * @details 예산은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).
+         *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 `isUploadBudgetSpent` 를 보고 다음 프레임으로 넘긴다.
+         *          프레임 시작(`beginFrame`)은 예산을 넘친 몫을 다음 프레임으로 넘긴다. 큰 업로드 하나도 들어가되 그 뒤 프레임들의 몫에서 빠진다.
+         */
+        void chargeUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
+        /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`chargeUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
+        [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ) >= _uploadBudgetBytesPerFrame; }
+        /** @brief 이번 프레임에 센 업로드 바이트입니다(앞 프레임에서 넘어온 몫을 포함한다). */
+        [[nodiscard]] uint64 getUploadBytesThisFrame() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ); }
+
         /** @brief 텍스처 되읽기 하나의 자리를 봅니다(`submitTextureReadback`). 이번 프레임이 전이 · 렌더 타깃을 기록한 텍스처면 개발 구성에서 멈춘다 — 되읽기도 그 기록보다 먼저 실행되어 앞 상태가 어긋나고 지난 내용을 읽는다(프레임 끝 뒤에 낸다). */
         void beginTextureReadback( RHITextureHandle texture, const utf8* pWhat );
 
@@ -922,6 +935,10 @@ namespace sw
         RHIDrawDiagnostics _drawDiagnostics;
         /// @brief 지난 경계 수입니다(`getHandleReuseCount`).
         atomic<uint64> _handleReuseCount{ 0 };
-        uint64         _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
+        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함)
+        /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
+        ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
+        uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };
+        uint64 _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
     };
 } // namespace sw
