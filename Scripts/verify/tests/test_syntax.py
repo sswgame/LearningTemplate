@@ -1,5 +1,5 @@
 """
-syntax 의 회귀 검사 — 묶음 TU 풀기, 헤더를 거친 TU 고르기, 새 파일의 명령 빌리기, 명령 가르기.
+syntax 의 회귀 검사 — 묶음 TU 풀기, 헤더를 거친 TU 고르기, 새 파일의 명령 빌리기, 명령 가르기, 헤더 단독 모드.
 
 실행: python -X utf8 Scripts/verify/tests/test_syntax.py. 임시 폴더만 쓴다.
 """
@@ -13,8 +13,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import SyntaxUnit, borrow_unit, make_units, select_units, split_command, strip_arguments  # noqa: E402
+from verify.syntax import (SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, make_header_units, make_units,  # noqa: E402
+                           select_units, split_command, strip_arguments, strip_header_arguments)
 from common.compile_database import rewrite_command  # noqa: E402
+from common.git import get_main_working_tree  # noqa: E402
 
 
 def write(path: Path, text: str = "") -> Path:
@@ -65,6 +67,41 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(selected["source/core/tests/testnew.cpp"].arguments, "cl -DTestOld")   # 같은 갈래(테스트)의 명령
             self.assertEqual(unbuilt, ["Source/Core/Web.cpp"])
             self.assertIsNone(borrow_unit("Source/Nowhere/X.cpp", units, tree_root))
+
+
+CLANG_CL = get_main_working_tree(Path(__file__).resolve().parents[3]) / "Tools/LLVM/bin/clang-cl.exe"   # 워크트리에는 Tools 가 없다
+
+
+class HeaderModeTest(unittest.TestCase):
+    def test_pch_forced_includes_and_layer_guards_go_and_module_parts_stay(self) -> None:
+        tree_root = Path("D:/t")
+        arguments = ('cl /FID:/t/build/X/cmake_pch.hxx /FID:/t/Source/Engine/pch.h "/FID:/t/build/gen/FlagOps.gen.h"'
+                     r' -ID:\t\build\X\generated\sw\CoreLayerGuards\layer3 -ID:\t\build\X\guards\core -TP')
+        self.assertEqual(strip_header_arguments(arguments, tree_root), r'cl "/FID:/t/build/gen/FlagOps.gen.h" -ID:\t\build\X\guards\core -TP')
+
+    def test_failure_names_the_missing_declaration(self) -> None:
+        lines = describe_header_problem("Source/Core/B.h", ["B.h(2,1): error: unknown type name 'Foo'"])
+        self.assertEqual(lines[0], "헤더 Source/Core/B.h 가 'Foo' 의 선언을 스스로 include 하지 않는다")
+        lines = describe_header_problem("Source/Core/B.h", ["B.h(2,1): error: redefinition of 'Foo'"])
+        self.assertEqual(lines[0], "헤더 Source/Core/B.h 가 단독으로 컴파일되지 않는다")
+
+    @unittest.skipUnless(CLANG_CL.is_file(), "Tools/LLVM 의 clang-cl 이 없다")
+    def test_header_without_include_fails_and_fixed_header_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            tree_root = Path(temporary).resolve()
+            source = tree_root / "Source"
+            write(source / "Core/A.h", "#pragma once\nstruct Foo {};\n")
+            header = write(source / "Core/B.h", "#pragma once\nstruct Bar { Foo foo; };\n")
+            write(source / "Core/User.cpp", '#include "Core/A.h"\n#include "Core/B.h"\n')   # 앞 include 가 빠진 것을 가린다
+            # PCH 가 A.h 를 끌어오는 모듈 명령 — 헤더 모드는 이것을 빼야 빠진 include 를 본다.
+            units = {"source/core/user.cpp": SyntaxUnit(source / "Core/User.cpp", temporary, f'"{CLANG_CL}" /nologo -TP -I{source} /FI{(source / "Core/A.h").as_posix()}')}
+            work_folder = tree_root / "work"
+            work_folder.mkdir()
+            selected, unbuilt = make_header_units([header], units, tree_root, work_folder)
+            self.assertEqual((list(selected), unbuilt), (["Source/Core/B.h"], []))
+            self.assertTrue(any("Foo" in line for line in find_unit_problems(selected["Source/Core/B.h"])))
+            write(header, '#pragma once\n#include "Core/A.h"\nstruct Bar { Foo foo; };\n')
+            self.assertEqual(find_unit_problems(selected["Source/Core/B.h"]), [])
 
 
 class CommandTest(unittest.TestCase):
