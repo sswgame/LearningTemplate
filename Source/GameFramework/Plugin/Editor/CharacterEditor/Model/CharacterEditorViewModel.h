@@ -184,7 +184,10 @@ namespace sw::editor
          *          외형 선택은 파일이 아니라 사용자 프리셋 저장소에 쓰므로 여기에 들지 않는다(프리셋 저장 단추가 따로 표시한다).
          */
         bool isDirty() const { return _sockets.isDirty() || _pose.isDirty() || isBodyDataDirty(); }
-        /** @brief 미저장인 파일(`isDirty` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다. */
+        /**
+         * @brief 미저장인 파일(`isDirty` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
+         * @details 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 칸을 바꾸고 저장해 다른 소켓 · 포즈 파일을 덮던 자리다.
+         */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`EditorDocumentPanelBase::getAssetWriter`). */
         AssetWriter& getAssetWriter() { return _writer; }
@@ -192,8 +195,10 @@ namespace sw::editor
         void collectFilesToSave( vector<string>& outListAssetID ) const;
         /** @brief 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
         void revert();
-        /** @brief 소켓 표를 비웁니다("New"). */
+        /** @brief 소켓 표를 비웁니다("New"). 새 문서라 저장은 없는 자리에만 만든다. */
         void clearSockets();
+        /** @brief 에셋 옮기기를 따라 소켓 경로 칸과 연 파일을 @p oldPath 에서 @p newPath 로 바꿉니다(`EditorDocumentPanel::onAssetMoved`). */
+        void moveSocketFile( string_view oldPath, string_view newPath );
         /** @brief 레퍼런스 포즈 파일을 경로 칸에서 읽습니다. 파일이 없으면 저장하면 만든다고 알립니다. */
         void loadReferencePose();
         /** @brief 스켈레톤을 읽고 소켓 모델에 본 이름을 겁니다(소켓 부모 본 검증). */
@@ -343,6 +348,8 @@ namespace sw::editor
         Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;
+        string                                  _socketFile;  ///< 소켓 모델이 읽은(쓴) 파일의 에셋 id. 저장이 덮는 것은 이 파일뿐이고, 경로 칸이 다른 자리면 새로 만들기만 한다(비면 새 문서)
+        string                                  _refPoseFile; ///< 포즈 모델이 읽은(쓴) 파일의 에셋 id(`_socketFile` 과 같은 규칙)
         string                                  _status;
         hashed_string                           _selectedSocket;
         hashed_string                           _selectedBone;
