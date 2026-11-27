@@ -58,7 +58,7 @@ namespace sw
         template <typename TComponent>
         static ComponentStateCodec make( const utf8* pTypeName )
         {
-            return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::restoreState<TComponent> };
+            return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::readState<TComponent> };
         }
 
         /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 빈 코덱은 거절하고 false 입니다. 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
@@ -97,7 +97,7 @@ namespace sw
             archive.writeData( outBytes );
         }
         template <typename TComponent>
-        static void restoreState( Component& component, vector<uint8>&& bytes )
+        static void readState( Component& component, vector<uint8>&& bytes )
         {
             static_cast<TComponent&>( component ).restoreState( std::move( bytes ) );
         }
