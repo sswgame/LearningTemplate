@@ -9,6 +9,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -104,9 +105,12 @@ namespace sw
     bool TelemetrySchema::loadRoot( const XMLNode& root, string_view sourceName )
     {
         using Internal = TelemetrySchemaInternal;
+        // 판정은 문맥에 적고 파일을 받을지 정하는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceName );
         if ( root.isValid() == false )
         {
-            SW_LOG_WARNING_ID( "TelemetrySchema.MissingRoot", "%#: missing <%#> root", sourceName, Internal::kRootName );
+            context.addWarning( "TelemetrySchema.MissingRoot", "missing <%#> root", Internal::kRootName );
+            (void)context.report();
             return false;
         }
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
@@ -114,17 +118,17 @@ namespace sw
         bool                      bValid    = XMLFields::readProperties( root, rootParams, sourceName );
         vector<TelemetryEventDef> listEvent = _listEvent;
         TelemetryPipelineConfig   settings  = _settings;
-        bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, sourceName ) && bValid;
+        bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
         for ( XMLNode node = root.findChild( "Pipeline" ); node; node = node.findNextSibling( "Pipeline" ) )
         {
-            bValid = XMLFields::readProperties( node, settings, sourceName ) && node.reportUnknownChildren( nullptr, 0, sourceName ) && bValid;
+            bValid = XMLFields::readProperties( node, settings, sourceName ) && node.reportUnknownChildren( nullptr, 0, context ) && bValid;
         }
         for ( XMLNode node = root.findChild( "Event" ); node; node = node.findNextSibling( "Event" ) )
         {
             TelemetryEventDef event;
             bValid = XMLFields::readProperties( node, event, sourceName ) && bValid;
-            bValid = node.reportUnknownChildren( Internal::kArrEventChild, sourceName ) && bValid;
+            bValid = node.reportUnknownChildren( Internal::kArrEventChild, context ) && bValid;
             if ( event._id.empty() )
             {
                 bValid = false;
@@ -137,7 +141,7 @@ namespace sw
                 const bool bBadName = field._name.empty() || Internal::isReservedFieldName( field._name.view() ) || event.findField( field._name ) != nullptr;
                 if ( bBadName )
                 {
-                    SW_LOG_WARNING_ID( "Telemetry.FieldNameInvalid", "%#: event '%#' has an empty, reserved or repeated field name '%#'", sourceName, event._id.c_str(), field._name.c_str() );
+                    context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty, reserved or repeated field name '%#'", event._id.c_str(), field._name.c_str() );
                     bValid = false;
                     continue;
                 }
@@ -150,13 +154,14 @@ namespace sw
             }
             if ( bDuplicate )
             {
-                SW_LOG_WARNING_ID( "Telemetry.EventDeclaredTwice", "%#: event '%#' is declared twice", sourceName, event._id.c_str() );
+                context.addWarning( "Telemetry.EventDeclaredTwice", "event '%#' is declared twice", event._id.c_str() );
                 bValid = false;
                 continue;
             }
             listEvent.push_back( event );
         }
         const int32 schemaVersion = rootParams._version;
+        (void)context.report(); // 판정 경고는 bValid 로 이미 파일을 버린다
         if ( bValid == false )
             return false;
         _listEvent = std::move( listEvent );
