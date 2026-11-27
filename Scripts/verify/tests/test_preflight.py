@@ -232,7 +232,7 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "syntax", "--preset Ninja-Release-ASan", "tidy"]
+             "SW_ENABLE_STL_CONTAINER", "syntax --headers", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
 

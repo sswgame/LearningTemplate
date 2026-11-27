@@ -91,6 +91,16 @@ class StdContainerJob(Job):
         return shell.run_logged(self.name, command, "build/verify.stl.log", 20, exit_name=self.name) == 0
 
 
+class HeaderSyntaxJob(Job):
+    """바뀐 헤더 하나씩을 PCH 없이 구문 확인한다(ezEngine 의 헤더 단독 컴파일). 유니티 묶음 · PCH 가 가린 빠진 include 를 파일이 옮겨지기 전에 찾는다. 방금 지은 Release 의 컴파일 DB 를 쓴다."""
+
+    name = "header syntax"
+
+    def run(self, shell: StageContext) -> bool:
+        command = [*SCRIPTS, "syntax", "--headers", "--changed", "origin/main"]
+        return shell.run_logged(self.name, command, "build/verify.headers.log", 20, exit_name=self.name) == 0
+
+
 class SanitizerCpuJob(Job):
     """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서."""
 
@@ -170,7 +180,7 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 구문).
+    """lint --all(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 구문 ‖ 헤더 단독 구문).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다."""
 
@@ -178,7 +188,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(),)   # 문서 · 스킬도 읽으므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, IMPORTED, ShippingBuildJob(), StdContainerJob(), SANITIZER)
+    steps = (RELEASE, IMPORTED, ShippingBuildJob(), StdContainerJob(), HeaderSyntaxJob(), SANITIZER)
     prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
 
 
