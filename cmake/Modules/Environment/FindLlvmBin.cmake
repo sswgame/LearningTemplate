@@ -27,7 +27,7 @@ function(sw_find_llvm_bin OUT_VAR)
 	if(llvm_path STREQUAL "" OR NOT IS_DIRECTORY "${llvm_path}/bin")
 		message(FATAL_ERROR
 			"[FindLlvmBin] ${config_file}: ${SW_KEY_LLVM_PATH}='${llvm_path}' has no bin folder.\n"
-			"  Run `py -3 -m Scripts setup-environment` (or `py -3 -m Scripts llvm --install`) so it records a valid LLVM kit."
+			"  Run `py -3 -m Scripts setup` (or `py -3 -m Scripts setup --install`) so it records a valid LLVM kit."
 		)
 	endif()
 

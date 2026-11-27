@@ -158,7 +158,7 @@ namespace
             {"Config/Server/Online/Playground.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
             {                     "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
             {                                      "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
-            {                                 "Config/Environment/",                                   "Scripts/setup/setup_environment.py - machine-local",                          nullptr},
+            {                                 "Config/Environment/",                                   "Scripts/setup/setup.py (configure) - machine-local",                          nullptr},
             {                                      "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
             {                                         "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
             {                                       "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                          nullptr},

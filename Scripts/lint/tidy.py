@@ -69,7 +69,7 @@ def clang_tidy_path(main_root: Path) -> Path:
     """본 트리 LLVM 키트의 clang-tidy. 없으면 오류 — 다른 판으로 대신하지 않는다(판마다 검사 목록 · 결과가 다르다)."""
     path = main_root / load_search_paths()[KEY_LLVM_TOOLS_SUBDIR] / "bin" / clang_tidy_file_name()
     if not path.is_file():
-        raise RuntimeError(f"{path} 가 없다 — `py -3 -m Scripts llvm` 이 이미 깐 키트에도 clang-tidy 를 더한다")
+        raise RuntimeError(f"{path} 가 없다 — `py -3 -m Scripts setup --install` 이 이미 깐 키트에도 clang-tidy 를 더한다")
     return path
 
 
