@@ -54,9 +54,6 @@ namespace sw
                 return static_cast<float32>( hashLattice3D( x, y, z, seed ) & 0xFFFFu ) / kLatticeHalfRange - 1.0f;
             }
 
-            /** @brief from + (to − from)t 입니다. `MathUtil::lerp`(x(1−a) + ya)와 비트가 갈리므로 3D 값 노이즈는 이 식을 지킨다. */
-            static float32 lerp( float32 from, float32 to, float32 t ) { return from + ( to - from ) * t; }
-
             /** @brief 1D 펄린 격자점의 기울기(-1..1)입니다. */
             static float32 computeGradient( int32 lattice, uint32 seed )
             {
@@ -136,11 +133,11 @@ namespace sw
         const float32 ty     = MathUtil::smoothstep( 0.0f, 1.0f, point._y - floorY );
         const float32 tz     = MathUtil::smoothstep( 0.0f, 1.0f, point._z - floorZ );
 
-        const float32 value00 = Internal::lerp( Internal::getLatticeValue3D( x, y, z, seed ), Internal::getLatticeValue3D( x + 1, y, z, seed ), tx );
-        const float32 value10 = Internal::lerp( Internal::getLatticeValue3D( x, y + 1, z, seed ), Internal::getLatticeValue3D( x + 1, y + 1, z, seed ), tx );
-        const float32 value01 = Internal::lerp( Internal::getLatticeValue3D( x, y, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y, z + 1, seed ), tx );
-        const float32 value11 = Internal::lerp( Internal::getLatticeValue3D( x, y + 1, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y + 1, z + 1, seed ), tx );
-        return Internal::lerp( Internal::lerp( value00, value10, ty ), Internal::lerp( value01, value11, ty ), tz );
+        const float32 value00 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y, z, seed ), Internal::getLatticeValue3D( x + 1, y, z, seed ), tx );
+        const float32 value10 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y + 1, z, seed ), Internal::getLatticeValue3D( x + 1, y + 1, z, seed ), tx );
+        const float32 value01 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y, z + 1, seed ), tx );
+        const float32 value11 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y + 1, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y + 1, z + 1, seed ), tx );
+        return MathUtil::lerpDelta( MathUtil::lerpDelta( value00, value10, ty ), MathUtil::lerpDelta( value01, value11, ty ), tz );
     }
 
     float32 ValueNoise::samplePerlin1D( float32 x, uint32 seed )

@@ -22,8 +22,6 @@ namespace sw::editor
         {
             static constexpr uint32 kBrushStride = 6;
 
-            static float32 lerp( float32 from, float32 to, float32 t ) { return from + ( to - from ) * t; }
-
             /** @brief 브러시 하나가 점을 덮는 비율 [0,1] 입니다. 반경이 0 이하면 0 입니다. */
             static float32 computeCoverage( const float32* pBrush, const float3& point )
             {
@@ -35,7 +33,7 @@ namespace sw::editor
                     return 0.0f;
                 const float32 inner   = 1.0f - distance / radius;
                 const float32 smooth  = inner * inner * ( 3.0f - 2.0f * inner );
-                const float32 falloff = lerp( 1.0f, smooth, MathUtil::saturate( pBrush[5] ) );
+                const float32 falloff = MathUtil::lerpDelta( 1.0f, smooth, MathUtil::saturate( pBrush[5] ) );
                 return MathUtil::saturate( MathUtil::abs( pBrush[4] ) * falloff );
             }
         };
@@ -104,15 +102,15 @@ namespace sw::editor
                     if ( bWeight )
                     {
                         float32& weight = inoutMesh._listWeight[vertexIndex];
-                        weight          = MathUtil::saturate( PaintModifierInternal::lerp( weight, bErase ? 0.0f : 1.0f, coverage ) );
+                        weight          = MathUtil::saturate( MathUtil::lerpDelta( weight, bErase ? 0.0f : 1.0f, coverage ) );
                     }
                     else
                     {
                         float4&      color  = inoutMesh._listColor[vertexIndex];
                         const float3 target = bErase ? float3{ 1.0f, 1.0f, 1.0f } : paintColor;
-                        color._x            = PaintModifierInternal::lerp( color._x, target._x, coverage );
-                        color._y            = PaintModifierInternal::lerp( color._y, target._y, coverage );
-                        color._z            = PaintModifierInternal::lerp( color._z, target._z, coverage );
+                        color._x            = MathUtil::lerpDelta( color._x, target._x, coverage );
+                        color._y            = MathUtil::lerpDelta( color._y, target._y, coverage );
+                        color._z            = MathUtil::lerpDelta( color._z, target._z, coverage );
                     }
                 }
             }

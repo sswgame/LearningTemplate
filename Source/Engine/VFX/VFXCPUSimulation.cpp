@@ -29,8 +29,6 @@ namespace sw
                 const uint64 bits = HashUtil::splitMix64Next( inoutState ) >> ( 64 - kFloatRandomBits );
                 return static_cast<float32>( bits ) / static_cast<float32>( 1u << kFloatRandomBits );
             }
-
-            [[nodiscard]] static float32 lerpFloat( float32 from, float32 to, float32 ratio ) { return from + ( to - from ) * ratio; }
         };
     } // namespace
 } // namespace sw
@@ -105,16 +103,16 @@ namespace sw
 
             Particle particle{};
             particle._particleIndex = particleIndex;
-            particle._lifetime      = VFXCPUSimulationInternal::lerpFloat( def._lifetimeMin, def._lifetimeMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._x   = VFXCPUSimulationInternal::lerpFloat( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._y   = VFXCPUSimulationInternal::lerpFloat( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._z   = VFXCPUSimulationInternal::lerpFloat( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._lifetime      = MathUtil::lerpDelta( def._lifetimeMin, def._lifetimeMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._velocity._x   = MathUtil::lerpDelta( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._velocity._y   = MathUtil::lerpDelta( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._velocity._z   = MathUtil::lerpDelta( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             // 상자 생성은 속도 뒤의 난수를 쓴다 — 점 생성(상자 0)의 수열은 그대로다.
             if ( def._spawnHalfExtents != float3::Zero )
             {
-                particle._position._x = VFXCPUSimulationInternal::lerpFloat( -def._spawnHalfExtents._x, def._spawnHalfExtents._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-                particle._position._y = VFXCPUSimulationInternal::lerpFloat( -def._spawnHalfExtents._y, def._spawnHalfExtents._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-                particle._position._z = VFXCPUSimulationInternal::lerpFloat( -def._spawnHalfExtents._z, def._spawnHalfExtents._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+                particle._position._x = MathUtil::lerpDelta( -def._spawnHalfExtents._x, def._spawnHalfExtents._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+                particle._position._y = MathUtil::lerpDelta( -def._spawnHalfExtents._y, def._spawnHalfExtents._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+                particle._position._z = MathUtil::lerpDelta( -def._spawnHalfExtents._z, def._spawnHalfExtents._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             }
             particle._position = float3::transform( particle._position, _emitterToSimulation );
             particle._velocity = float3::transformVector( particle._velocity, _emitterToSimulation );
