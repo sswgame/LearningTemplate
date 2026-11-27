@@ -70,7 +70,6 @@ views = [
     "Common/GUI/Popup/CommandPalettePopup.cpp",
     "Common/Input/EditorCommandGUI.cpp",
     "Common/GUI/Popup/QuickLauncherPopup.cpp",
-    "Viewport/EditorColliderHandleTool.cpp",
     "Viewport/EditorDebugHUDView.cpp",
     "Viewport/EditorPreviewGizmo.cpp",
     "Viewport/EditorProjectedLineRenderer.cpp",

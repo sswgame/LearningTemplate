@@ -111,7 +111,8 @@ namespace sw::editor
 
     bool PropertyShapeHandle::isSameHandle( const PropertyShapeHandle& other ) const
     {
-        return _componentID == other._componentID && _property == other._property && _kind == other._kind && _elementIndex == other._elementIndex && _axis == other._axis && _sign == other._sign;
+        return _componentID == other._componentID && _listProperty == other._listProperty && _listIndex == other._listIndex && _property == other._property && _kind == other._kind &&
+               _elementIndex == other._elementIndex && _axis == other._axis && _sign == other._sign;
     }
 
     float32 PropertyShapeHandle::computeDraggedNumber( const Ray& ray ) const

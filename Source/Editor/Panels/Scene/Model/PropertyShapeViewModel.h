@@ -15,11 +15,18 @@
  *          - `ShapeAxes=World` 는 회전을 보지 않는다(축 정렬 부피, 예: 오디오 존). `ShapeAxes=Yaw` 는 요만 따른다(세운 부피, 예: 내비 장애물. Detour 상자는 요만 돈다).
  *            프로퍼티의 `EditCondition` 이 거짓이면 그 모양을 그리지 않는다(모양 열거로 갈리는 부피).
  *          - `PROPERTY( …, Meta = "Shape=Box|Cylinder, ShapeSelector=_shape, ShapeCenter=_center" ) float3 _halfExtents;` — 값 하나를 여러 모양이 함께 쓰면
- *            열거 프로퍼티(`ShapeSelector=`)의 열거자 이름이 그릴 모양을 고른다(열거자 이름 = 모양 이름, 둘의 집합이 같아야 한다). `ShapeCenter=` 는
+ *            열거 프로퍼티(`ShapeSelector=`)의 열거자 이름이 그릴 모양을 고른다(적은 모양마다 같은 이름의 열거자가 있어야 하고, 적지 않은 열거자를 고르면
+ *            이 프로퍼티는 그리지 않는다). `ShapeRange=` 는 적은 모양 가운데 원뿔 · 캡슐에만 쓰인다. `ShapeCenter=` 는
  *            틀 원점에서 옮기는 float3 오프셋 프로퍼티다(컴포넌트의 월드 행렬로 옮긴다 — 쓰는 쪽 `float3::transform( _center, world )` 와 같다).
- *          틀은 컴포넌트(씬 컴포넌트가 아니면 오브젝트의 주 씬 컴포넌트)의 월드 위치 · 회전이다. 콜라이더 손잡이(`EditorColliderHandleViewModel`)와 같은 모양이고,
+ *          - `ShapeRotation=<float3 프로퍼티>` 는 틀 안에서 모양을 돌리는 오일러 각(라디안, `quaternion::makeFromYawPitchRoll` 과 같은 순서)이다. 원점 오프셋 다음에 든다.
+ *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _listShape`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
+ *            손잡이는 (시퀀스, 원소 자리, 필드)를 들고, 되돌리기 · 알림은 시퀀스 단위다. 강체 셰이프는 이 길로 그린다
+ *            (`Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics`).
+ *          틀은 컴포넌트(씬 컴포넌트가 아니면 오브젝트의 주 씬 컴포넌트)의 월드 위치 · 회전이다. 에셋 원소(래그돌 바디)는 부르는 쪽이 틀을 준다(`collectInstanceHandles`).
  *          쓰기는 인스펙터와 같은 편집 요청 길을 지나 허용 범위(`Min` · `Max`)와 알림(`onPropertyChanged`)이 같다. ImGui 를 모릅니다.
  *          층: 편집 요청이 인스펙터 Model(Panels 층)에 있어 이 기능도 Panels 층(씬 뷰 패널 곁)에 둔다 — 시각화 등록은 층을 가리지 않는다.
+ *          언리얼은 형식마다 `FComponentVisualizer` 를 등록하고 Godot 은 `EditorNode3DGizmoPlugin` 을 형식마다 짓는다. 둘 다 형식마다 손 코드가 든다.
+ *          컴포넌트 수 · 모드가 늘 규모를 보고 ezEngine 조작기 속성처럼 프로퍼티 메타 선언 하나로 모았다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -34,6 +41,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Reflection/TextAddress.h"
 
 namespace sw
 {
@@ -77,8 +85,10 @@ namespace sw::editor
         const PropertyInfo*    _pProperty{ nullptr };              ///< 값 프로퍼티(반지름 · 반 크기 · 반각 · 방향)
         const PropertyInfo*    _pRangeProperty{ nullptr };         ///< 둘째 값 프로퍼티(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이). 다른 모양은 nullptr
         const PropertyInfo*    _pCenterProperty{ nullptr };        ///< 원점 오프셋 float3 프로퍼티(`ShapeCenter=`). 없으면 nullptr
+        const PropertyInfo*    _pRotationProperty{ nullptr };      ///< 틀 안 회전 float3 오일러 각 프로퍼티(`ShapeRotation=`). 없으면 nullptr
         const PropertyInfo*    _pSelectorProperty{ nullptr };      ///< 모양을 고르는 열거 프로퍼티(`ShapeSelector=`). 없으면 `_kind` 하나다
         const EnumInfo*        _pSelectorEnum{ nullptr };          ///< `_pSelectorProperty` 의 열거 정보
+        uint16                 _kindMask{ 0 };                     ///< 적은 모양들(`1 << PropertyShapeKind`) — 고르는 열거가 이 밖을 고르면 그리지 않는다
         PropertyShapeKind      _kind{ PropertyShapeKind::Sphere }; ///< 고르는 열거가 없을 때의 모양
         PropertyShapeAxes      _axes{ PropertyShapeAxes::Local };
         uint8                  _bBaseOrigin{ 0 }; ///< `ShapeOrigin=Base` — 캡슐 바닥이 원점이다
@@ -86,10 +96,10 @@ namespace sw::editor
 
         /**
          * @brief 타입 @p type(상속 포함)의 모양 선언을 @p outListDecl 뒤에 붙입니다(비우지 않는다).
-         * @return 선언이 틀리면(모르는 모양 · 값 형식이 맞지 않음 · 원뿔 · 캡슐에 `ShapeRange` 가 없거나 float32 가 아님 · 다른 모양의 `ShapeRange` ·
+         * @return 선언이 틀리면(모르는 모양 · 값 형식이 맞지 않음 · 원뿔 · 캡슐을 적고 `ShapeRange` 가 없거나 float32 가 아님 · 원뿔 · 캡슐 없는 `ShapeRange` ·
          *         모르는 `ShapeAxes` · `ShapeOrigin` · `ShapeScale` 값 · 캡슐 밖의 `ShapeOrigin` · 원뿔 · 화살표의 `ShapeScale` · 점 목록 밖의 `ShapeScale=Transform` ·
-         *         점 목록의 `Physics` 배율 · float3 가 아닌 `ShapeCenter` ·
-         *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없거나 열거자 이름의 집합이 다름 · 고르는 열거와 함께 쓴 `ShapeRange` · `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
+         *         점 목록의 `Physics` 배율 · float3 가 아닌 `ShapeCenter` · `ShapeRotation` ·
+         *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없음 · 적은 모양과 같은 이름의 열거자가 없음 · 고르는 열거와 함께 쓴 `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
          *         폴백으로 그리지 않는다: 틀린 선언은 그 타입의 모양 전부를 막고 오류를 남긴다.
          */
         static expected<void> collect( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl );
@@ -98,7 +108,7 @@ namespace sw::editor
          * @details 저장 → 월드 배율은 `_scaleRule` 이 틀의 배율(`PropertyShapeFrame::_scale`)에서 정한다.
          */
         PropertyShapeValue makeValue( const void* pInstance, const PropertyShapeFrame& frame ) const;
-        /** @brief 인스턴스 @p pInstance 가 지금 그리는 모양입니다 — 고르는 열거가 없으면 `_kind`, 있으면 그 값의 열거자 이름. 열거자 밖 값이면 없음입니다(그리지 않는다). */
+        /** @brief 인스턴스 @p pInstance 가 지금 그리는 모양입니다 — 고르는 열거가 없으면 `_kind`, 있으면 그 값의 열거자 이름. 열거자 밖 값이나 적지 않은 모양이면 없음입니다(그리지 않는다). */
         optional<PropertyShapeKind> findSelectedKind( const void* pInstance ) const;
     };
 
@@ -110,7 +120,7 @@ namespace sw::editor
         bool                        _bAvailable{ false };
     };
 
-    /** @brief 모양 손잡이 명령 · 순서 — 콜라이더 손잡이와 같은 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. */
+    /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. */
     using PropertyShapeHandleCommandKind = EditorHandleDragCommandKind;
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
@@ -137,6 +147,12 @@ namespace sw::editor
          * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 프로퍼티는 false — 쓰지 않는다).
          */
         static bool applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
+        /**
+         * @brief 인스턴스 @p root(타입 @p type, 컴포넌트가 아닌 에셋 원소도 된다)에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다.
+         * @details 원소 필드 손잡이는 (시퀀스, 원소 자리, 필드) 경로로 쓴다. 알림은 부르는 쪽이 `handle.getRootProperty()` 로 한다.
+         * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 경로 · 사라진 원소는 false).
+         */
+        static bool applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */
@@ -172,6 +188,11 @@ namespace sw::editor
         static PropertyShapeHandleSession& get();
         /** @brief 타입 @p type 의 선언을 @p outListDecl 에 모읍니다(먼저 비운다). 틀렸으면 비우고, 그 타입의 첫 오류만 로그로 남긴다. */
         void collectDeclarations( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl );
+        /**
+         * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
+         * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleEdit::applyDragTo`.
+         */
+        void collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID, vector<PropertyShapeHandle>& outListHandle );
     };
 
     /** @brief 선택된 오브젝트들의 선언형 모양을 선 값으로 모읍니다(시각화 `property_shapes` 의 모으기 — 플레이 중에도 그린다). */

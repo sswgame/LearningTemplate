@@ -75,8 +75,8 @@ namespace sw::editor
 
     /**
      * @struct PropertyShapeHandle
-     * @brief 손잡이 하나입니다 — 바꿀 프로퍼티(컴포넌트 id · 깊이 0 이름), 잡은 때의 틀 · 값, 화면에 그릴 자리.
-     * @details 끄는 동안은 잡은 때의 값으로 계산한다(`computeDraggedNumber` · `computeDraggedVector`) — 콜라이더 손잡이(`ColliderHandle`)와 같다.
+     * @brief 손잡이 하나입니다. 바꿀 프로퍼티(컴포넌트 id · 이름, 구조체 시퀀스 원소의 필드면 그 시퀀스와 자리), 잡은 때의 틀 · 값, 화면에 그릴 자리를 든다.
+     * @details 끄는 동안은 잡은 때의 값으로 계산한다(`computeDraggedNumber` · `computeDraggedVector`).
      */
     struct SW_EDITOR_API PropertyShapeHandle
     {
@@ -85,7 +85,9 @@ namespace sw::editor
         float3                  _direction{};                     ///< 손잡이 축(월드 단위 벡터)
         float3                  _position{};                      ///< 손잡이 위치(월드)
         float3                  _vector{};                        ///< 잡은 때의 벡터 값(상자 반 크기 · 화살표 로컬 방향)
-        hashed_string           _property{};                      ///< 쓰는 프로퍼티(깊이 0 이름)
+        hashed_string           _property{};                      ///< 쓰는 프로퍼티. 깊이 0 이름이고, `_listProperty` 가 있으면 그 원소 형식의 필드 이름이다
+        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소의 필드일 때 그 시퀀스(깊이 0 이름, 예: 강체 `_listShape`). 깊이 0 선언이면 비어 있다
+        uint32                  _listIndex{ 0 };                  ///< `_listProperty` 의 원소 자리
         uint64                  _componentID{ 0 };                ///< 대상 컴포넌트
         float3                  _vectorScale{ 1.0f, 1.0f, 1.0f }; ///< 벡터 값의 저장 → 월드 배율(`BoxExtent` 가 끈 거리를 나눠 저장 값으로 되쓴다)
         float32                 _number{ 0.0f };                  ///< 잡은 때의 float32 값(월드 — `CapsuleHeight` 는 캡슐 반지름을 뺄 때 쓴다)
@@ -103,12 +105,14 @@ namespace sw::editor
         {
             return _kind == PropertyShapeHandleKind::BoxExtent || _kind == PropertyShapeHandleKind::ArrowTip || _kind == PropertyShapeHandleKind::CylinderRadius;
         }
-        /** @brief 같은 손잡이(같은 컴포넌트 · 프로퍼티 · 종류 · 점 자리 · 축 · 부호)이면 true 입니다 — 도구가 끄는 손잡이를 강조할 때 본다. */
+        /** @brief 되돌리기 · 알림(`onPropertyChanged`)의 단위인 깊이 0 프로퍼티입니다. 원소 필드면 그 시퀀스다. */
+        const hashed_string& getRootProperty() const { return _listProperty.empty() ? _property : _listProperty; }
+        /** @brief 같은 손잡이(같은 컴포넌트 · 시퀀스 원소 · 프로퍼티 · 종류 · 점 자리 · 축 · 부호)이면 true 입니다. 도구가 끄는 손잡이를 강조할 때 본다. */
         bool isSameHandle( const PropertyShapeHandle& other ) const;
         /**
          * @brief 레이 @p ray 가 가리키는 자리로 끈 float32 저장 값입니다(반지름 · 반각 · 길이 — 월드 거리를 그 값의 배율로 나눈다).
          * @details 길이는 월드에서 `PropertyShapeValue::kMinExtent` 로 아래를 막는다. 반각은 0 ~ `PropertyShapeValue::kMaxConeAngle`, 캡슐 반 높이는 0 이상이다.
-         *          끈 거리는 손잡이 축 위에서 레이와 가장 가까운 점이다(`Ray::computeClosestAxisParameter` — 콜라이더 손잡이와 같은 식).
+         *          끈 거리는 손잡이 축 위에서 레이와 가장 가까운 점이다(`Ray::computeClosestAxisParameter`).
          */
         float32 computeDraggedNumber( const Ray& ray ) const;
         /**

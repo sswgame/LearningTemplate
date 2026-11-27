@@ -61,9 +61,10 @@ namespace sw
 
         PROPERTY( Tooltip = "Shape kind" )
         PhysicsShapeType3D _type{ PhysicsShapeType3D::Box };
-        PROPERTY( Tooltip = "Box half size", Units = m )
+        PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics" )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
-        PROPERTY( Min = 0.0, Tooltip = "Sphere / capsule radius", Units = m )
+        PROPERTY( Min = 0.0, Tooltip = "Sphere / capsule radius", Units = m,
+                  Meta = "Shape=Sphere|Capsule, ShapeSelector=_type, ShapeRange=_halfHeight, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics" )
         float32 _radius{ 0.5f };
         PROPERTY( Min = 0.0, Tooltip = "Capsule: half the length of the cylinder part along local Y", Units = m )
         float32 _halfHeight{ 0.5f };

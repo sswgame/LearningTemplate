@@ -35,7 +35,7 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    struct ColliderHandle;
+    struct PropertyShapeHandle;
 
     class DocumentEditRecorder;
     class ReflectedXMLDocument;
@@ -152,10 +152,13 @@ namespace sw::editor
         void duplicateSelectedBody();
         /** @brief 고른 바디를 뺍니다. 마지막 하나는 빼지 않는다. */
         void removeSelectedBody();
-        /** @brief 고른 바디의 편집 중인 셰이프 크기 손잡이를 @p outListHandle 에 모읍니다(비우고 채운다). 몸이 없거나 본이 스켈레톤에 없으면 비어 있다. */
-        void gatherShapeHandles( Scene* pScene, vector<ColliderHandle>& outListHandle );
+        /**
+         * @brief 고른 바디의 편집 중인 셰이프 크기 손잡이를 @p outListHandle 에 모읍니다(비우고 채운다). 몸이 없거나 본이 스켈레톤에 없으면 비어 있다.
+         * @details 씬 뷰와 같은 선언형 모양(`PhysicsShapeDesc3D` 의 `Shape=` 메타)을 바디 자세의 틀 위에 모은다.
+         */
+        void gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle );
         /** @brief 손잡이 @p handle 을 레이 @p ray 가 가리키는 자리로 끕니다 — 인스턴스만 고친다(끄는 동안은 원문에 쓰지 않는다). */
-        void dragShapeHandle( const ColliderHandle& handle, const Ray& ray );
+        void dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray );
         /** @brief 끌기를 마쳤습니다 — 고친 셰이프 목록을 원문에 쓰고 되돌리기 한 단계로 알린다. */
         void commitShapeDrag();
 

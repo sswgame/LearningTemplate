@@ -17,7 +17,6 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
-#include "Editor/Viewport/EditorColliderHandleTool.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportClientScene.h"
@@ -248,7 +247,7 @@ namespace sw::editor
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
             pickInput._b2DMode              = _overlayBars._bIs2DMode;
-            _picker.processClick( pickInput, bCanvasClicked && ( EditorColliderHandleTool::isCapturingMouse() || EditorViewportMouseCapture::isCaptured() ) == false, bGizmoBusy );
+            _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
@@ -258,8 +257,8 @@ namespace sw::editor
 
             {
                 EditorViewportClientScene::flushSceneTransforms();
-                // 콜라이더 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
-                const bool bGizmoYields = EditorColliderHandleTool::isCapturingMouse() || EditorViewportMouseCapture::isCaptured();
+                // 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
+                const bool bGizmoYields = EditorViewportMouseCapture::isCaptured();
                 if ( bGizmoYields == false )
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.

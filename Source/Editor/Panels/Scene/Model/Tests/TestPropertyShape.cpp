@@ -1,5 +1,5 @@
 // 선언형 모양(`Meta = "Shape=…"`) — 메타 읽기(PropertyShapeDecl), 모양 선 · 손잡이 계산(PropertyShapeValue · PropertyShapeHandle), 편집 요청으로 쓰기.
-// 명령 순서(공통 `EditorHandleDragTracker`)는 TestEditorColliderHandleDragTracker 가 본다.
+// 명령 순서(공통 `EditorHandleDragTracker`)는 TestEditorHandleDragTracker 가 본다.
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
@@ -14,6 +14,7 @@
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -516,6 +517,90 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     const sw::float3 heightDragged = pTop->computeDraggedVector( Internal::makeRay( sw::float3{ 1.0f, 5.0f, 10.0f }, sw::float3{ 1.0f, 5.0f, 3.0f } ) );
     SW_EXPECT_NEAR( 0.5f, heightDragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, heightDragged._y, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 물리 셰이프 형식의 선언 — 반 크기는 상자, 반지름은 구 · 캡슐이고 셋 다 `_type` 이 고르며 바디 기준 위치 · 회전과 물리 배율을 쓴다.
+ *        볼록 껍질 · 삼각 메시는 적지 않은 열거자라 그리지 않는다. 결함이면 강체 셰이프가 씬 뷰에서 손잡이를 잃거나 메시 셰이프에 상자가 그려진다
+ */
+SW_TEST_CASE( PropertyShapeTest, PhysicsShapeDeclaresBoxSphereAndCapsuleBySelector )
+{
+    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc3D>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
+    for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
+    {
+        SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
+        SW_REQUIRE_NOT_NULL( decl._pCenterProperty );
+        SW_REQUIRE_NOT_NULL( decl._pRotationProperty );
+        SW_EXPECT_TRUE( decl._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
+    }
+    const sw::editor::PropertyShapeDecl& radius = listDecl[1];
+    SW_REQUIRE_NOT_NULL( radius._pRangeProperty );
+    SW_EXPECT_TRUE( radius._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
+
+    sw::PhysicsShapeDesc3D shape;
+    shape._type = sw::PhysicsShapeType3D::Capsule;
+    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_TRUE( radius.findSelectedKind( &shape ) == PropertyShapeKind::Capsule );
+    shape._type = sw::PhysicsShapeType3D::ConvexHull;
+    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_FALSE( radius.findSelectedKind( &shape ).has_value() );
+}
+
+/**
+ * @brief [PropertyShapeTest] 구조체 시퀀스 원소의 손잡이 — 래그돌 바디의 셰이프마다 (시퀀스, 자리, 필드)를 든 손잡이가 서고, 바디 기준 위치 · 회전으로 옮겨진다.
+ *        끌기는 그 원소의 필드만 쓰고 사라진 원소에는 쓰지 않는다. 결함이면 둘째 셰이프를 끌 때 첫 셰이프가 바뀌거나 돌린 셰이프의 손잡이가 축에서 벗어난다
+ */
+SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnlyThatElement )
+{
+    using Internal = PropertyShapeTestInternal;
+    sw::PhysicsAssetBodyDef body;
+    body._listShape.resize( 3 );
+    body._listShape[0]._type          = sw::PhysicsShapeType3D::Box;
+    body._listShape[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._listShape[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
+    body._listShape[2]._type          = sw::PhysicsShapeType3D::Box;
+    body._listShape[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
+    body._listShape[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
+    body._listShape[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
+
+    const sw::TypeInfo* pBodyType = sw::PhysicsAssetBodyDef::StaticType();
+    SW_REQUIRE_NOT_NULL( pBodyType );
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 12 }, listHandle.size() ); // 상자 둘 × 6, 볼록 껍질은 없다
+    for ( const PropertyShapeHandle& handle : listHandle )
+    {
+        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_listShape" ) );
+        SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
+        SW_EXPECT_TRUE( handle._listIndex == 0 || handle._listIndex == 2 );
+        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_listShape" ) );
+    }
+    const PropertyShapeHandle& turned = listHandle[6]; // 둘째 상자의 +X — 요 90° 라 수평으로 돌고, 원점은 바디 기준 위치(0, 2, 0)다
+    SW_EXPECT_EQUAL( uint32{ 2 }, turned._listIndex );
+    SW_EXPECT_NEAR( 2.0f, turned._center._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, turned._direction._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, sw::MathUtil::abs( turned._direction._z ), Internal::kTolerance );
+    SW_EXPECT_FALSE( listHandle[0].isSameHandle( turned ) );
+
+    // 첫 상자의 +X 를 x 2 자리로 위에서 끈다.
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    SW_EXPECT_EQUAL( uint32{ 0 }, pPlusX->_listIndex );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    const sw::Ray           down     = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
+    SW_EXPECT_NEAR( 2.0f, body._listShape[0]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, body._listShape[0]._halfExtents._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, body._listShape[2]._halfExtents._x, Internal::kTolerance );
+
+    PropertyShapeHandle gone = *pPlusX;
+    gone._listIndex          = 7;
+    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, gone, down, registry ) );
 }
 
 /**
