@@ -442,14 +442,17 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RejectedKeyIsRetryAndLogged )
     }
 }
 
-/** @brief [SteamReceiptValidatorTest] 전송 실패(틀린 주소)는 Retry 이고 전송의 이유를 싣는다. 보고서 실패는 경고다 */
+/**
+ * @brief [SteamReceiptValidatorTest] 전송 실패는 Retry 이고 전송의 이유를 싣는다. 보고서 실패는 경고다
+ * @details 틀린 주소는 설정의 SecureURL 이 받지 않으므로, 전송 실패는 TLS 컨텍스트를 걸지 않은 https 주소로 낸다.
+ */
 SW_TEST_CASE( SteamReceiptValidatorTest, TransportFailureIsRetry )
 {
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundQueryFailed" );
-    SteamFixture                  rig( false, "not a url" );
+    SteamFixture                  rig( false, "https://127.0.0.1:1" );
     const ReceiptValidationResult result = rig.validate();
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );
-    SW_EXPECT_EQUAL( string( "malformed URL" ), result._failureText );
+    SW_EXPECT_EQUAL( string( "no TLS context for this host" ), result._failureText );
     SW_EXPECT_EQUAL( string( kOrder ), result._transactionID );
 }
 
