@@ -113,7 +113,7 @@ namespace sw
 
     // 보기 모드 번호 검사와 표 조회입니다. 열거라 멤버를 둘 수 없어 열거 옆 자유 함수로 둔다(CppStyle Helpers).
     /** @brief 정수가 보기 모드 번호(0 .. Count - 1)인지 봅니다. 번호로 들어온 값(`Count` 표식, 에디터 · 콘솔이 넣은 `gv_viewMode`)은 이것으로 거른 뒤에만 `RenderViewMode` 로 바꿉니다. */
-    [[nodiscard]] bool isRenderViewModeValue( int32 value )
+    [[nodiscard]] inline bool isRenderViewModeValue( int32 value )
     {
         return value >= 0 && value < static_cast<int32>( RenderViewMode::Count );
     }
@@ -122,7 +122,7 @@ namespace sw
      * @brief 보기 모드의 테이블 항목을 반환합니다.
      * @details 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 곳(`isRenderViewModeValue`, `FrameRenderer::setViewMode`)이 거르므로 여기 닿으면 결함이다.
      */
-    [[nodiscard]] const RenderViewModeInfo& getViewModeInfo( RenderViewMode viewMode )
+    [[nodiscard]] inline const RenderViewModeInfo& getViewModeInfo( RenderViewMode viewMode )
     {
         SW_ASSERT( viewMode < RenderViewMode::Count );
         return kArrRenderViewModeInfo[viewMode];
@@ -132,7 +132,7 @@ namespace sw
      * @brief 배치 PSO 를 고르는 데 쓰는 보기 모드입니다. 셰이더 define 도 채우기 · 블렌드 변경도 없는 모드(`MarkerSlots`)는 Lit 과 같은 PSO 이므로 Lit 으로 접습니다.
      * @details 접지 않으면 같은 PSO 를 키만 달리해 하나 더 만들었다(`FrameRenderer::collectFrameViewModeMask` · `FramePSOManager::findBatchPSORow` 가 이 값으로 키를 만든다).
      */
-    [[nodiscard]] RenderViewMode getViewModePipeline( RenderViewMode viewMode )
+    [[nodiscard]] inline RenderViewMode getViewModePipeline( RenderViewMode viewMode )
     {
         const RenderViewModeInfo& info               = getViewModeInfo( viewMode );
         const bool                bSamePipelineAsLit = info._pShaderDefine == nullptr && info._bWireframe == false && info._bAdditiveNoDepth == false && info._bOverlay == false;

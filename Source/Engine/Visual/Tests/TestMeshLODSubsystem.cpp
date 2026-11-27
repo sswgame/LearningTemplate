@@ -162,7 +162,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
  */
 SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh();
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
