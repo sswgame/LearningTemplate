@@ -113,7 +113,7 @@ namespace sw::editor
         return true;
     }
 
-    int32 SceneViewModel::getGizmoOperation()
+    GizmoOperation SceneViewModel::getGizmoOperation()
     {
         return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
     }

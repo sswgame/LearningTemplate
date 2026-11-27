@@ -51,7 +51,7 @@ namespace sw::editor
         , _sceneWriter{}
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
-        , _gizmoOperation{ 0 }
+        , _gizmoOperation{ GizmoOperation::Translate }
         , _pendingSceneAction{ EditorPendingSceneAction::None }
         , _sceneEditSerial{ 0 }
         , _bGizmoLocalSpace{ SW_TRUE }
@@ -106,7 +106,7 @@ namespace sw::editor
         _copiedComponentTypeName.clear();
         _arrCameraBookmark = array<CameraBookmark, 9>{};
         _uniqueLockedObjectID.clear();
-        _gizmoOperation   = 0;
+        _gizmoOperation   = GizmoOperation::Translate;
         _bGizmoLocalSpace = SW_TRUE;
         ScopedLock<mutex> lock{ _pendingSceneMutex };
         _listSceneFileRequest.clear();

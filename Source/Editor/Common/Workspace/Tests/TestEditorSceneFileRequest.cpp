@@ -59,9 +59,9 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
 SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
 {
     sw::editor::EditorWorkspaceSubsystem workspace{ nullptr };
-    const int32                          freshGizmoOperation = workspace.getGizmoOperation();
+    const sw::editor::GizmoOperation     freshGizmoOperation = workspace.getGizmoOperation();
     const bool                           bFreshLocalSpace    = workspace.isGizmoLocalSpace();
-    workspace.setGizmoOperation( freshGizmoOperation + 1 );
+    workspace.setGizmoOperation( freshGizmoOperation == sw::editor::GizmoOperation::Scale ? sw::editor::GizmoOperation::Rotate : sw::editor::GizmoOperation::Scale );
     workspace.setGizmoLocalSpace( bFreshLocalSpace == false );
     workspace.setObjectLocked( 7, true );
     sw::editor::CameraBookmark bookmark;

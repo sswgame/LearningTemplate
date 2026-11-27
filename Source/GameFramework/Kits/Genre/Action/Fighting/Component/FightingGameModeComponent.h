@@ -31,6 +31,16 @@
 
 namespace sw
 {
+    /** @brief 플레이어 쪽에서 본 대전 결과입니다(감시 값 `Fighting.MatchWinner` 가 이름을 낸다). */
+    ENUM()
+    enum class FightingMatchResult : uint8
+    {
+        Ongoing = 0, ///< 대전이 끝나지 않았다
+        PlayerWon,   ///< 플레이어(0 번)가 이겼다
+        OpponentWon, ///< 상대(1 번)가 이겼다
+        Draw         ///< 비겼다
+    };
+
     /**
      * @class FightingGameModeComponent
      * @brief 라운드 → 대전 끝 → 결과를 플레이어 입력 명령과 컴퓨터 상대로 진행합니다. 0 번이 플레이어, 1 번이 상대입니다.
@@ -71,8 +81,10 @@ namespace sw
         int32   getOpponentRounds() const { return _match.getRoundWins( kOpponent ); }
         int32   getRound() const { return _match.getRound(); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
-        int32        getMatchWinner() const { return _match.getMatchWinner(); }
-        FighterState getPlayerState() const { return _match.getFighter( kPlayer )._state; }
+        int32 getMatchWinner() const { return _match.getMatchWinner(); }
+        /** @brief 대전 결과를 플레이어 쪽에서 본 이름입니다(`getMatchWinner` 의 번호 대신). */
+        FightingMatchResult getMatchResult() const;
+        FighterState        getPlayerState() const { return _match.getFighter( kPlayer )._state; }
 
     protected:
         [[nodiscard]] bool startGame() override;

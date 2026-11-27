@@ -106,6 +106,18 @@ namespace sw
         return pController != nullptr && pController->getOwner() == pObject;
     }
 
+    PawnControllerKind ControlSystem::findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn )
+    {
+        const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
+        if ( pController == nullptr )
+            return PawnControllerKind::None;
+        if ( isA<PlayerControllerComponent>( pController ) )
+            return PawnControllerKind::Player;
+        if ( isA<AIControllerComponent>( pController ) )
+            return PawnControllerKind::AI;
+        return PawnControllerKind::Other;
+    }
+
     bool ControlSystem::isLocallyControlled( const GameObjectManager& manager, const PawnComponent& pawn )
     {
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );

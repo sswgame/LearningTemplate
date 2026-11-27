@@ -36,11 +36,13 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
@@ -189,7 +191,7 @@ namespace sw
         bool   isActive() const { return _role != Role::None; }
         bool   isServer() const { return _role == Role::Server; }
         bool   isClient() const { return _role == Role::Client; }
-        uint32 getCorrectionCount() const { return _prediction.getCorrectionCount(); }
+        uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /**
          * @brief 서버의 사격 판정입니다. 발동이 들고 온 보던 시각 @p viewTick 으로 되감아 광선 @p ray 가 맞힌 몸을 찾습니다 — 히트박스 바디마다 광선을 과거 자세에서 지금 자세로 옮겨 실제 바디에 묻습니다.
@@ -214,7 +216,7 @@ namespace sw
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */
         void collectPlayerObjects( vector<GameObjectHandle>& outListObject ) const;
         /** @brief 지금 보이는 남의 몸 수입니다(클라이언트). */
-        uint32 getRemotePawnCount() const { return static_cast<uint32>( _listRemotePawn.size() ); }
+        uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
         /** @brief 자기 몸이 디딘 움직이는 바닥의 번호입니다(클라이언트, 0 이면 없다). */
         int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
         /** @brief 그 바닥 기준의 자기 몸 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
@@ -260,21 +262,15 @@ namespace sw
         /** @brief 한 자리가 확인을 기다리는 맞음 주장의 상한입니다. 넘는 주장은 거절한다(보내는 쪽이 줄을 늘릴 수 없다). */
         static constexpr size_t kMaxPendingClaim = 64;
 
-        /** @brief 서버 — 자리 하나입니다. 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
-        struct ServerPawn
+        /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
+        struct ServerPawn : ServerPawnSlot
         {
-            GameObjectHandle        _object{};           ///< 몸. 세우기 전이거나 거뒀으면 비었다
-            GameObjectHandle        _remoteController{}; ///< 폰을 쥔 원격 조종자 오브젝트
-            vector<MeleeHitClaim>   _listPendingClaim{}; ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
-            TickRingBuffer<float64> _viewTickByInput{};  ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
-            optional<uint32>        _lastInputTick{};    ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
-            uint64                  _accountID{ 0 };     ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
-            uint64                  _leftAccountID{ 0 }; ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
-            uint32                  _nextInputTick{ 0 }; ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
-            int32                   _connectionID{ constant::invalid_index::kInt32 };
-            int32                   _floorTickOffset{ 0 }; ///< 입력 틱 → 바닥 틱 차이
-            int64                   _floorTick{ 0 };       ///< 마지막 걸음의 바닥 틱
-            uint8                   _bFloorTickKnown{ SW_FALSE };
+            vector<MeleeHitClaim>   _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            TickRingBuffer<float64> _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
+            optional<uint32>        _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
+            uint64                  _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
+            uint64                  _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
+            uint32                  _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
             uint8                   _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
             uint8                   _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
             uint8                   _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
@@ -377,25 +373,21 @@ namespace sw
         SW_TRANSIENT ReplicationServer         _server;
         SW_TRANSIENT ReplicationClient         _client;
         SW_TRANSIENT InterestReplicationPolicy _interest;
-        Subscription                           _routerSubscription; ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        SW_TRANSIENT ClientPrediction<ShooterMoveState, ControlIntent> _prediction;
-        SW_TRANSIENT PredictionSmoother                                _smoother;
+        Subscription                           _routerSubscription;                           ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        SW_TRANSIENT PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
         SW_TRANSIENT vector<uint8> _bytesScratch;
-        SW_TRANSIENT vector<MeleeHitClaim> _listClaim;   ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
-        SW_TRANSIENT vector<ServerPawn> _listServerPawn; ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
-        SW_TRANSIENT vector<RemotePawn> _listRemotePawn; ///< 클라이언트 — 보이는 남의 몸
+        SW_TRANSIENT vector<MeleeHitClaim> _listClaim;             ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
+        SW_TRANSIENT vector<ServerPawn> _listServerPawn;           ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
+        SW_TRANSIENT RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 몸
         SW_TRANSIENT vector<int32> _listConnectionScratch;
         SW_TRANSIENT vector<LagRecord> _listLagScratch;
         SW_TRANSIENT vector<ShooterFloorStep> _listFloorScratch;
         SW_TRANSIENT vector<uint32> _listEnemyEntityID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
         SW_TRANSIENT vector<uint32>         _listEntityScratch;
-        SW_TRANSIENT LagCompensationHistory _lagHistory; ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
-        SW_TRANSIENT float32                _accumulator;
-        SW_TRANSIENT vector<ControlTrigger> _listPendingTrigger;  ///< 클라이언트 — 다음 입력 틱에 실을 발동 사건
+        SW_TRANSIENT LagCompensationHistory _lagHistory;          ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
         SW_TRANSIENT uint32                 _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
         SW_TRANSIENT uint32                 _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         SW_TRANSIENT uint32                 _pawnEntityID;        ///< 클라이언트 — 서버가 알려 준 내 몸의 엔티티(0 이면 아직)
-        SW_TRANSIENT uint32                 _reconciledTick;      ///< 클라이언트 — 마지막으로 맞춘 소유자 상태의 입력 틱
         SW_TRANSIENT uint32                 _rewoundShotCount;    ///< 서버 — 랙 보정으로 판정한 광선 수
         SW_TRANSIENT uint32                 _rewoundHitCount;     ///< 서버 — 되감아 맞힌 광선 수
         SW_TRANSIENT float64                _lastRewindTicks;     ///< 서버 — 마지막 판정이 되감은 틱 수

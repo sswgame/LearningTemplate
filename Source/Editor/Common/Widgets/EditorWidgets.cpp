@@ -402,12 +402,13 @@ namespace sw::editor
             SW_LOCKEY( "EdCommon", "GizmoRotate" ),
             SW_LOCKEY( "EdCommon", "GizmoScale" ),
         };
-        const int32 operation = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
-        for ( int32 index = 0; index < 3; ++index )
+        const GizmoOperation operation = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        for ( int32 index = 0; index < static_cast<int32>( GizmoOperation::Count ); ++index )
         {
-            const GizmoButton& button = kArrGizmoButton[index];
-            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == index, arrTooltip[index] ) )
-                editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( index );
+            const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
+            const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
+            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == buttonOperation, arrTooltip[index] ) )
+                editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( buttonOperation );
             EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();

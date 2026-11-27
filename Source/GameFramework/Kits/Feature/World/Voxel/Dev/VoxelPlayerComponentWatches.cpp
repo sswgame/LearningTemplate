@@ -17,11 +17,10 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
-#include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
@@ -75,22 +74,14 @@ namespace sw
             }
 
             /** @brief 플레이어 폰을 누가 조종하는지 반환합니다. 0은 플레이어 조종자, 1은 자동 플레이 AI, −1은 아무도 조종하지 않는 경우입니다. */
-            [[nodiscard]] static bool readControllerKind( const VoxelPlayerComponent& player, float64& outValue )
+            [[nodiscard]] static bool readControllerKind( const VoxelPlayerComponent& player, AutomationWatchValue& outValue )
             {
-                GameObject*          pOwner        = player.getOwner();
-                GameObjectManager*   pOwnerManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-                const PawnComponent* pPawn         = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-                if ( pPawn == nullptr || pOwnerManager == nullptr )
+                const GameObject*        pOwner   = player.getOwner();
+                const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const PawnComponent*     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+                if ( pPawn == nullptr || pManager == nullptr )
                     return false;
-                Component* pController = pPawn->isPossessed() ? pOwnerManager->resolveComponent( pPawn->getController() ) : nullptr;
-                if ( pController == nullptr )
-                    outValue = -1.0;
-                else if ( castTo<VoxelAutoPlayControllerComponent>( pController ) != nullptr )
-                    outValue = 1.0;
-                else if ( castTo<PlayerControllerComponent>( pController ) != nullptr )
-                    outValue = 0.0;
-                else
-                    outValue = 2.0;
+                outValue.setEnum( ControlSystem::findControllerKind( *pManager, *pPawn ) );
                 return true;
             }
         };
@@ -102,5 +93,5 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( voxelControlPitch, "Voxel.ControlPitch", "Control pitch of the player pawn (radians, up is +)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlPitch );
     SW_AUTOMATION_COMPONENT_WATCH( voxelOnGround, "Voxel.OnGround", "1 while the player body stands on ground (it has landed after being placed)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readOnGround );
     SW_AUTOMATION_COMPONENT_WATCH( voxelControlYaw, "Voxel.ControlYaw", "Control yaw of the player pawn (radians)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlYaw );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelControllerKind, "Voxel.ControllerKind", "Who possesses the player pawn: 0 player controller, 1 auto play AI, -1 nobody", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControllerKind );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelControllerKind, "Voxel.ControllerKind", "PawnControllerKind name of who possesses the player pawn (AI is the auto play controller)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControllerKind );
 } // namespace sw

@@ -18,6 +18,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -136,8 +137,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 기즈모: 조작 모드와 로컬 스페이스
         // ------------------------------------------------------------------------------
-        int32 getGizmoOperation() const { return _gizmoOperation; }
-        void  setGizmoOperation( int32 op ) { _gizmoOperation = op; }
+        GizmoOperation getGizmoOperation() const { return _gizmoOperation; }
+        void           setGizmoOperation( GizmoOperation operation ) { _gizmoOperation = operation; }
 
         bool isGizmoLocalSpace() const { return _bGizmoLocalSpace == SW_TRUE; }
         /** @brief 뷰포트에서 선택하지 못하게 잠갔으면 true 입니다. Hierarchy 에서는 선택할 수 있습니다. 유니티의 Pickability, 언리얼의 잠금에 해당합니다. 저장되지 않습니다. */
@@ -263,7 +264,7 @@ namespace sw::editor
         AssetWriter                                            _sceneWriter; ///< 활성 씬 원본 파일의 읽은(쓴) 때 내용(`captureSceneDiskBaseline`)
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
-        int32                                                  _gizmoOperation;
+        GizmoOperation                                         _gizmoOperation;
         EditorPendingSceneAction                               _pendingSceneAction;
         uint32                                                 _sceneEditSerial; ///< `markSceneDirty` 횟수(`getSceneEditSerial`)
         uint8                                                  _bGizmoLocalSpace  : 1;

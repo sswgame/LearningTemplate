@@ -9,7 +9,7 @@
 <Scenario name="game.playground.harvestvalley_actions" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Farm.FarmerControllerKind" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
 	<Expect watch="Farm.FarmerTool" is="Hoe"/>
 	<!-- 농부는 부품을 몸 메시 하나로 합쳐 한 번에 스키닝한다(_bMergeParts) — 구간 조각 열: 몸 2(피부 · 눈) · 머리 · 수염 · 눈썹 · 팔 2(옷 · 피부) · 상의 · 하의 · 신발. -->

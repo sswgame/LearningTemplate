@@ -18,13 +18,13 @@
 	<Variable name="gv_editorWatchPanel" value="hierarchy"/>
 	<EditorWaitStable/>
 	<EditorKey key="E"/>
-	<WaitUntil watch="Editor.GizmoOperation" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.GizmoOperation" is="Rotate" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorKey key="R"/>
-	<WaitUntil watch="Editor.GizmoOperation" equals="2" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.GizmoOperation" is="Scale" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorKey key="Q"/>
-	<WaitUntil watch="Editor.GizmoOperation" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.GizmoOperation" is="Translate" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorKey key="Keypad7"/>
 	<WaitUntil watch="Editor.SceneViewOrthographic" equals="1" timeoutFrames="60"/>

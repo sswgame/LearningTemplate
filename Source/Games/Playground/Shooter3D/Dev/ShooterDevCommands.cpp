@@ -36,8 +36,7 @@
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
-#include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
@@ -70,24 +69,14 @@ namespace sw
             }
 
             /** @brief 첫 슈터 플레이어의 폰을 가진 조종자를 반환합니다. 0 은 플레이어, 1 은 AI(자동 플레이), -1 은 없음입니다(그 밖의 조종자도 -1). */
-            [[nodiscard]] static bool readControllerKind( const ShooterPlayerComponent& player, float64& outValue )
+            [[nodiscard]] static bool readControllerKind( const ShooterPlayerComponent& player, AutomationWatchValue& outValue )
             {
-                GameObject*              pOwner   = player.getOwner();
+                const GameObject*        pOwner   = player.getOwner();
                 const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
                 const PawnComponent*     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
                 if ( pPawn == nullptr || pManager == nullptr )
                     return false;
-                // 조종자 목록은 레지스트리에서 얻는다. 폰을 가진 것 하나를 찾는다.
-                outValue = -1.0;
-                for ( ControllerComponent* pController : pManager->getComponentRegistry().getAll<ControllerComponent>() )
-                {
-                    if ( pController == nullptr || pController->getPawn() != pPawn->getHandle() )
-                        continue;
-                    if ( castTo<PlayerControllerComponent>( pController ) != nullptr )
-                        outValue = 0.0;
-                    else if ( castTo<AIControllerComponent>( pController ) != nullptr )
-                        outValue = 1.0;
-                }
+                outValue.setEnum( ControlSystem::findControllerKind( *pManager, *pPawn ) );
                 return true;
             }
 
@@ -307,7 +296,7 @@ namespace sw
     SW_AUTOMATION_GETTER_WATCH( shooterEnemyHitCount, "Shooter.EnemyHitCount", "Shots of the first shooter player that hit an enemy", ShooterPlayerComponent, &ShooterPlayerComponent::getHitCount );
     SW_AUTOMATION_GETTER_WATCH( shooterServerHealth, "Shooter.ServerHealth", "Health the match server last reported to the first shooter player (-1 before the first report)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerHealth );
     SW_AUTOMATION_GETTER_WATCH( shooterServerKillCount, "Shooter.ServerKillCount", "Kills the match server last reported to the first shooter player (0 without a server)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerKillCount );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "Who possesses the first shooter player: 0 the player, 1 an AI (auto play), -1 none", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "PawnControllerKind name of who possesses the first shooter player", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind );
     SW_AUTOMATION_WATCH( shooterEffectCreatedCount, "Shooter.EffectCreatedCount", "Instances the effect pools of the shooter game mode created so far (reuse does not count)",
                          &ShooterEffectWatchInternal::readEffectCreatedCount );
 } // namespace sw

@@ -29,18 +29,18 @@ namespace sw::editor
                 bool hasSnap() const { return _arrSnap[0] > 0.0f; }
             };
 
-            /** @brief 조작 번호(0 이동 · 1 회전 · 2 크기)와 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
-            static GizmoSetup makeSetup( const int32 operationIndex, const bool bLocalSpace, const EditorViewportOverlayBars& overlayBars )
+            /** @brief 조작과 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
+            static GizmoSetup makeSetup( const GizmoOperation operation, const bool bLocalSpace, const EditorViewportOverlayBars& overlayBars )
             {
                 GizmoSetup setup;
                 setup._mode       = bLocalSpace ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
                 float32 snapValue = 0.0f;
-                if ( operationIndex == 1 )
+                if ( operation == GizmoOperation::Rotate )
                 {
                     setup._operation = ImGuizmo::ROTATE;
                     snapValue        = overlayBars._bRotationSnap ? overlayBars._rotationSnapValue : 0.0f;
                 }
-                else if ( operationIndex == 2 )
+                else if ( operation == GizmoOperation::Scale )
                 {
                     setup._operation = ImGuizmo::SCALE;
                     snapValue        = overlayBars._bScaleSnap ? overlayBars._scaleSnapValue : 0.0f;

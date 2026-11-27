@@ -12,6 +12,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeFqn.h"
 
 #include <type_traits>
@@ -109,6 +110,15 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 감시 값이 오브젝트 하나를 기준 오브젝트(시나리오가 고른 오브젝트 · 선택)와 견준 결과입니다. 감시 값은 이 이름을 낸다(`Editor.HoveredObject` 등). */
+    ENUM()
+    enum class AutomationObjectMatch : uint8
+    {
+        None = 0, ///< 견줄 오브젝트가 없다(아무것도 가리키지 않았다 · 선택이 없다)
+        Same,     ///< 기준 오브젝트다
+        Other     ///< 다른 오브젝트다
+    };
+
     /** @brief 질의의 `target` 을 오브젝트로 찾은 결과입니다. */
     enum class AutomationTargetLookup : uint8
     {

@@ -37,8 +37,6 @@ namespace sw::editor
             static constexpr float32 kReloadDistance = 1.0e-4f;
             /** @brief 놓은 값이 파일에서 다시 읽힌 값과 같다고 보는 회전 내적의 여유입니다. */
             static constexpr float32 kReloadDotSlack = 1.0e-5f;
-            /** @brief 워크스페이스 기즈모 조작의 회전 값입니다(`EditorWorkspaceSubsystem::getGizmoOperation`). */
-            static constexpr int32 kRotateOperation = 1;
 
             /** @brief 고른 대상이 풀린 한 프레임의 값입니다. */
             struct Target
@@ -123,7 +121,7 @@ namespace sw::editor
         outState._view       = pActiveCamera->getViewMatrix();
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
-        outState._bRotate    = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == Internal::kRotateOperation;
+        outState._bRotate    = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
         outState._bDragging  = edit._bDragging == SW_TRUE;
         outState._bAvailable = true;
     }
