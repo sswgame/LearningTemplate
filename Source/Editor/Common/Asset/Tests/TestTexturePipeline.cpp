@@ -1,5 +1,4 @@
-// TexturePipeline — 임포터의 형식 표가 DDS 형식 이름 파일(`Config/Editor/DdsFormats.json`)과 로더의 크기 표에 맞는지, 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)가 맞는지 본다.
-// 로더의 옛 머리 표 · 크기 표와 파일은 엔진 케이스(`DDSFormatFileTest.MatchesTheLoaderTables`)가 본다.
+// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)가 맞는지 본다. 임포터 형식 번호가 로더 표에 있는지는 TextureImportConfig.cpp 의 static_assert 가 본다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -19,61 +18,6 @@
 
 using namespace sw;
 using namespace sw::editor;
-
-/**
- * @brief [EditorTexturePipelineTest] 임포터가 써 내는 형식마다(UNORM · sRGB) 번호의 이름이 파일에 있고 UNORM 이름은 `getName` 과 같으며, 로더가 그 번호의 크기를 안다
- * @details 임포터가 낸 DDS 를 로더가 읽지 못하거나(크기 표에 없음) 에셋 검증이 `DXGI_<번호>` 로 적는(이름 없음) 일을 여기서 막는다.
- */
-SW_TEST_CASE( EditorTexturePipelineTest, DDSFormatFileMatchesTheImportTable )
-{
-    string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Editor/DdsFormats.json" ), text ).has_value() );
-    JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( text, "DdsFormats.json" ) );
-    const JSONValue formats = document.getRoot().get( "dxgi_formats" );
-    SW_REQUIRE_TRUE( formats.isArray() );
-
-    const auto findName = [&formats]( uint32 dxgiFormat ) -> string
-    {
-        for ( size_t index = 0; index < formats.size(); ++index )
-        {
-            if ( formats.at( index ).get( "dxgi" ).read<uint32>() == dxgiFormat )
-                return formats.at( index ).get( "name" ).asString();
-        }
-        return {};
-    };
-    const vector<DDSFormatSize> listSize = DDSLoader::getFormatSizeTable();
-    const auto                  hasSize  = [&listSize]( uint32 dxgiFormat )
-    {
-        for ( const DDSFormatSize& row : listSize )
-        {
-            if ( row._dxgiFormat == dxgiFormat )
-                return true;
-        }
-        return false;
-    };
-
-    constexpr TextureImportFormat kArrFormat[] = { TextureImportFormat::BC1, TextureImportFormat::BC3, TextureImportFormat::BC4,
-                                                   TextureImportFormat::BC5, TextureImportFormat::BC6H, TextureImportFormat::BC7,
-                                                   TextureImportFormat::B8G8R8A8, TextureImportFormat::R8G8B8A8, TextureImportFormat::R16G16B16A16Float,
-                                                   TextureImportFormat::R8 };
-    for ( const TextureImportFormat format : kArrFormat )
-    {
-        const string                            name{ TextureImportFormatTable::getName( format ) };
-        fixed_string<constant::buffer::kMax256> nameMessage;
-        formatstring( nameMessage.data(), nameMessage.capacity(), "import table name differs from DdsFormats.json: %#", name );
-        SW_EXPECT_TRUE_MSG( findName( TextureImportFormatTable::getDXGIFormat( format, false ) ) == name, nameMessage );
-        for ( const bool bSRGB : { false, true } )
-        {
-            const uint32                            dxgiFormat = TextureImportFormatTable::getDXGIFormat( format, bSRGB );
-            fixed_string<constant::buffer::kMax128> formatMessage;
-            formatstring( formatMessage.data(), formatMessage.capacity(), "import writes DXGI %# which DdsFormats.json does not name", dxgiFormat );
-            SW_EXPECT_TRUE_MSG( findName( dxgiFormat ).empty() == false, formatMessage );
-            formatstring( formatMessage.data(), formatMessage.capacity(), "import writes DXGI %# which DDSLoader cannot size", dxgiFormat );
-            SW_EXPECT_TRUE_MSG( hasSize( dxgiFormat ), formatMessage );
-        }
-    }
-}
 
 /**
  * @brief [EditorTexturePipelineTest] 맨 위 크기가 4 의 배수가 아닌 원본을 BC 로 임포트하면 4 의 배수로 다시 표본해 쓰는지 검증

@@ -105,7 +105,7 @@ namespace sw
 
         struct DDSLoaderInternal
         {
-            /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 이름의 정본은 `Config/Editor/DdsFormats.json` 이고 테스트가 이 표와 견준다. */
+            /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::kArrFormatRow` 에 있다(아래 static_assert). */
             static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
                 {         kFourCC_DXT1,          kDXGIFormatBC1Unorm},
                 {         kFourCC_DXT2,          kDXGIFormatBC2Unorm},
@@ -137,7 +137,7 @@ namespace sw
 
             /**
              * @brief 옛 머리의 비트 수 · 채널 마스크가 가리키는 DXGI 포맷의 표입니다. 마스크는 다섯 칸이 모두 같아야 맞는다(비슷한 모양을 어림하지 않는다).
-             * @details 이름의 정본은 `Config/Editor/DdsFormats.json` 의 `legacy_rgb_masks` 이고 테스트가 이 표와 견준다. 알파 마스크가 0 인 RGB 순서는 X 채널 형식이 DXGI 에 없어
+             * @details 가리키는 번호는 모두 `DDSFormat::kArrFormatRow` 에 있다(아래 static_assert). 알파 마스크가 0 인 RGB 순서는 X 채널 형식이 DXGI 에 없어
              *          R8G8B8A8 로 읽는다(알파 바이트는 그 파일이 쓴 값이다).
              */
             static constexpr DDSLegacyRGBMask kArrRGBMaskRow[] = {
@@ -205,7 +205,24 @@ namespace sw
                 }
                 return total;
             }
+
+            /** @brief 옛 머리 표 둘이 가리키는 번호가 모두 크기 표에 있는지입니다 — 없으면 알아본 머리를 크기 셈에서 거절한다. */
+            static constexpr bool isEveryLegacyFormatSized()
+            {
+                for ( const DDSLegacyFourCC& row : kArrFourCCRow )
+                {
+                    if ( DDSFormat::findRow( row._dxgiFormat ) == nullptr )
+                        return false;
+                }
+                for ( const DDSLegacyRGBMask& row : kArrRGBMaskRow )
+                {
+                    if ( DDSFormat::findRow( row._dxgiFormat ) == nullptr )
+                        return false;
+                }
+                return true;
+            }
         };
+        static_assert( DDSLoaderInternal::isEveryLegacyFormatSized(), "a legacy FourCC or RGB mask row points at a DXGI number that DDSFormat::kArrFormatRow does not list" );
     } // namespace
 
     bool DDSLoader::loadFromAsset( const AssetID& assetID, DDSImageData& outImage )
