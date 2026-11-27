@@ -44,6 +44,12 @@ namespace sw
     {
         struct SceneCookerInternal
         {
+            /**
+             * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
+             *        (`sw_link_whole_archive` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
+             */
+            static constexpr const utf8* kArrRequiredTransform[] = { "SceneSplineRoad", "SceneWaterSurface" };
+
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( const Scene& scene, const GameObject* pObject )
             {
@@ -496,6 +502,17 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
+
+        for ( const utf8* pTransformName : SceneCookerInternal::kArrRequiredTransform )
+        {
+            if ( SceneCookTransform::findTransform( pTransformName ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookTransformMissing", "Scene cook: the cook transform '%#' is not registered (its development module or Dev folder was not linked) - nothing is cooked",
+                             pTransformName );
+            ++outFailedCount;
+        }
+        if ( outFailedCount > 0 )
+            return 0;
 
         vector<AbsolutePath> listSceneFile;
         if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listSceneFile ) == false )
