@@ -123,7 +123,7 @@ namespace
         }
 
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return 0; }

@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
@@ -314,6 +315,7 @@ namespace sw::test
         uint32                   _drawNativeCount{ 0 };   /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
         uint32                   _blitNativeCount{ 0 };   /**< 백엔드에 닿은 블릿 수 */
         uint32                   _copyRegionCount{ 0 };   /**< 백엔드에 닿은 버퍼 구간 복사 수 */
+        uint32                   _readbackCopyBytes{ 0 }; /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
         uint64                   _bufferBytes{ 256 };     /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
         RHIRenderPassExtent      _targetExtent{ 64, 32 }; /**< 패스 타깃의 크기 */
         RHIViewport              _viewport{};             /**< 백엔드에 닿은 마지막 뷰포트 */
@@ -357,7 +359,7 @@ namespace sw::test
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
         void   transitionBufferNative( RHIBufferHandle, RHIBufferState ) override {}
-        void   copyBufferToReadbackNative( RHIBufferHandle, RHIBufferHandle, uint32 ) override {}
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
         void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
         void   uavBarrierNative( RHIBufferHandle ) override {}
@@ -441,7 +443,7 @@ namespace sw::test
 
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         RHITransferStatus      pollTransfer( RHITransferTicket ) override { return RHITransferStatus::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}

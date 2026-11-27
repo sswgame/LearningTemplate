@@ -1,6 +1,6 @@
 /**
  * @file RHICheckedBufferWrite.h
- * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신)입니다. 백엔드의 쓰기(`…Native`)는 이 값만 받습니다.
+ * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신)와 되읽기 복사입니다. 백엔드의 쓰기 · 복사(`…Native`)는 이 값만 받습니다.
  */
 #pragma once
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -73,5 +73,39 @@ namespace sw
         const uint8*               _pBaseSource{ nullptr };
         const RHIBufferCopyRegion* _pRegions{ nullptr };
         uint32                     _regionCount{ 0 };
+    };
+
+    /**
+     * @class RHICheckedBufferReadback
+     * @brief 원본 버퍼 앞부분을 되읽기 버퍼 앞부분으로 옮기는, 두 버퍼 안에 드는 복사입니다(`IRHICommandList::copyBufferToReadback`). `check` 만 만듭니다.
+     * @details 복사 크기는 4 의 배수로 올린다. WebGPU `copyBufferToBuffer` 는 크기가 4 의 배수가 아니면 명령 묶음 전체를 버리고, 다른 백엔드는 그대로 옮긴다
+     *          (https://developer.mozilla.org/en-US/docs/Web/API/GPUCommandEncoder/copyBufferToBuffer "size ... multiples of 4").
+     *          그래서 올린 크기가 두 버퍼 안에 들 때만 받는다. 읽는 쪽(`readReadbackBuffer`)은 요청한 크기만 읽는다.
+     */
+    class RHICheckedBufferReadback
+    {
+    public:
+        /** @brief 버퍼 복사가 받는 크기 정렬(바이트)입니다. */
+        static constexpr uint32 kCopyAlignment = 4;
+
+        /**
+         * @brief 4 의 배수로 올린 @p sizeBytes 가 두 버퍼 안이면 복사를 만듭니다. 아니면 @p pCaller 이름으로 `RHI.CopyBufferToReadbackOutside` 를 남기고 빈 복사입니다.
+         * @details 핸들 0 · 크기 0 은 할 일이 없는 빈 복사다. 바이트 수가 0 이면 놓은 핸들이라 알리지 않는다(`copyBufferRegion` 과 같다). 같은 버퍼는 거절한다.
+         */
+        [[nodiscard]] static RHICheckedBufferReadback check( RHIBufferHandle source, uint64 sourceBytes, RHIBufferHandle readback, uint64 readbackBytes, uint32 sizeBytes, const utf8* pCaller );
+
+        bool            isEmpty() const { return _copyBytes == 0; }
+        RHIBufferHandle getSource() const { return _source; }
+        RHIBufferHandle getReadback() const { return _readback; }
+        /** @brief 옮기는 바이트(요청 크기를 `kCopyAlignment` 로 올린 값)입니다. 두 버퍼 안이다. */
+        uint32 getCopyBytes() const { return _copyBytes; }
+
+    private:
+        RHICheckedBufferReadback() = default;
+
+    private:
+        RHIBufferHandle _source{ 0 };
+        RHIBufferHandle _readback{ 0 };
+        uint32          _copyBytes{ 0 };
     };
 } // namespace sw

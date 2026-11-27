@@ -8,6 +8,7 @@
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -488,18 +489,18 @@ namespace sw
         }
     }
 
-    void OpenGLRHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || sizeBytes == 0 )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-        const GLuint sourceName = _pDevice->resolveGlBuffer( source );
-        const GLuint targetName = _pDevice->resolveGlBuffer( readback );
+        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
+        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getReadback() );
         if ( sourceName == 0 || targetName == 0 )
             return;
         // 복사용 바인딩 지점을 쓴다 — SSBO · 인다이렉트 바인딩을 건드리지 않는다.
         glBindBuffer( GL_COPY_READ_BUFFER, sourceName );
         glBindBuffer( GL_COPY_WRITE_BUFFER, targetName );
-        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( sizeBytes ) );
+        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( copy.getCopyBytes() ) );
         glBindBuffer( GL_COPY_READ_BUFFER, 0 );
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
     }

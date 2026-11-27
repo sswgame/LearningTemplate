@@ -245,14 +245,14 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void D3D11RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        ID3D11Buffer* pSource        = _pDevice->resolveBuffer( source );
-        ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( readback );
-        const bool    bNothingToCopy = _pContext == nullptr || pSource == nullptr || pTarget == nullptr || sizeBytes == 0;
+        ID3D11Buffer* pSource        = _pDevice->resolveBuffer( copy.getSource() );
+        ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( copy.getReadback() );
+        const bool    bNothingToCopy = _pContext == nullptr || pSource == nullptr || pTarget == nullptr;
         if ( bNothingToCopy )
             return;
-        const D3D11_BOX region{ 0, 0, 0, sizeBytes, 1, 1 };
+        const D3D11_BOX region{ 0, 0, 0, copy.getCopyBytes(), 1, 1 };
         _pContext->CopySubresourceRegion( pTarget, 0, 0, 0, 0, pSource, 0, &region );
     }
 

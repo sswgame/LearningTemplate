@@ -87,7 +87,7 @@ namespace sw
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
         void   blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
-        void   copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override;
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */

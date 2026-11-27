@@ -20,6 +20,7 @@ namespace sw
     class CanvasGlyphAtlasTexture;
     class RHICheckedBufferRegions;
     class RHICheckedBufferWrite;
+    class RHICheckedTextureReadback;
     class RHICheckedTextureRegionUpload;
     class RHICheckedTextureUpload;
     class ConstantBufferPagePool;
@@ -527,11 +528,11 @@ namespace sw
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
-        // 업로드 인자는 바이트 검사(형식 · 면 · 밉 · 행 · 데이터 크기)를 지나야만 생기는 형식이라 백엔드는 그것을 다시 보지 않는다
+        // 인자는 검사(업로드: 형식 · 면 · 밉 · 행 · 데이터 크기, 되읽기: 밉 · 면 · 형식 · 결과 배치)를 지나야만 생기는 형식이라 백엔드는 그것을 다시 보지 않는다
         // ------------------------------------------------------------------------------
-        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload )                                                   = 0;
-        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )                                       = 0;
-        [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout ) = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload )             = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback )       = 0;
 
         // ------------------------------------------------------------------------------
         // 자원 해제 — 백엔드 구현. 부르는 쪽은 `IRHIDevice::releaseHandle( 핸들 )` 하나다(종류는 핸들 형식이 고른다).

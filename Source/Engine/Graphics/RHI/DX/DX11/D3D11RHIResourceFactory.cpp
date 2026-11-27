@@ -481,8 +481,10 @@ namespace sw
         (void)_pDevice->_readbackTable.take( ticket._serial, readback ); // 없으면 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
     }
 
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
+        const RHITextureHandle         texture             = checked.getTexture();
+        const RHITextureMipSpan&       outLayout           = checked.getLayout();
         D3D11RHIDevice::TextureRecord* pRecord             = _pDevice->resolveTexture( texture );
         const bool                     bTextureNotReadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_device == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureNotReadable || _pDevice->pollDeviceLost() ) // 장치를 잃었으면 진입에서 Rejected 다(계약 2)
@@ -491,21 +493,13 @@ namespace sw
             return RHITransferSubmit::rejected();
         }
 
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
+        // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
         D3D11_TEXTURE2D_DESC texDesc{};
         pRecord->_texture->GetDesc( &texDesc );
-        if ( mip >= texDesc.MipLevels || arraySlice >= texDesc.ArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, texDesc.MipLevels, texDesc.ArraySize );
-            return RHITransferSubmit::rejected();
-        }
-        // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
-        const bool      bDepth       = pRecord->_bDepth != SW_FALSE;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : fromDXGIFormat( texDesc.Format );
-        if ( computeRHITextureMipLayout( layoutFormat, texDesc.Width, texDesc.Height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format for %#x%# mip %#", texDesc.Width, texDesc.Height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        const bool   bDepth     = checked.isDepth();
+        const uint32 mip        = checked.getMip();
+        const uint32 arraySlice = checked.getArraySlice();
 
         // 밉 하나 크기의 스테이징 텍스처로 복사하고, 이벤트 쿼리가 그 복사 뒤를 지나면 가져갈 수 있다(`takeTextureReadback` 이 기다리는 Map 으로 읽는다).
         D3D11_TEXTURE2D_DESC stagingDesc = texDesc;

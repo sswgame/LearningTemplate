@@ -444,7 +444,12 @@ namespace sw
     {
         if ( _pUploadDevice != nullptr )
             _pUploadDevice->beginTextureReadback( texture, "submitTextureReadback" );
-        return submitTextureReadbackNative( texture, mip, arraySlice, outLayout );
+        RHITextureInfo                  info{};
+        const RHICheckedTextureReadback readback = RHICheckedTextureReadback::check( texture, describeTexture( texture, info ) ? &info : nullptr, mip, arraySlice, "submitTextureReadback" );
+        if ( readback.isEmpty() )
+            return RHITransferSubmit::rejected();
+        outLayout = readback.getLayout();
+        return submitTextureReadbackNative( readback );
     }
 
     RHIPipelineStateHandle IRHIResourceFactory::createPipelineState( RHIResourceCreateKey, const RHIPipelineStateDesc& desc )

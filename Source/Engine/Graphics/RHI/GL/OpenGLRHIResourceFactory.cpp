@@ -600,8 +600,10 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing, std::move( span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHITransferSubmit OpenGLRHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit OpenGLRHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
+        const RHITextureHandle                texture             = checked.getTexture();
+        const RHITextureMipSpan&              outLayout           = checked.getLayout();
         OpenGLRHIDevice::OpenGLTextureRecord* pRecord             = _pDevice->resolveTexture( texture );
         const bool                            bTextureNotReadable = pRecord == nullptr || pRecord->_texture == 0 || _pDevice->_bInitialized == SW_FALSE || _pDevice->_transferSerials.isLost();
         if ( bTextureNotReadable )
@@ -609,21 +611,12 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        if ( mip >= pRecord->_mipLevels || arraySlice >= pRecord->_arraySize )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, pRecord->_mipLevels, pRecord->_arraySize );
-            return RHITransferSubmit::rejected();
-        }
-        // 깊이는 깊이 성분만 0..1 float32 로 읽는다(kRHIDepthReadbackFormat). 스텐실은 버린다.
-        const bool      bDepth       = pRecord->_bDepthStencil != SW_FALSE;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : pRecord->_format;
-        const GLenum    pixelFormat  = bDepth ? GL_DEPTH_COMPONENT : toGlFormat( pRecord->_format );
-        const GLenum    pixelType    = bDepth ? GL_FLOAT : toGlType( pRecord->_format );
-        if ( computeRHITextureMipLayout( layoutFormat, pRecord->_width, pRecord->_height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format for %#x%# mip %#", pRecord->_width, pRecord->_height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이는 깊이 성분만 0..1 float32 로 읽는다(kRHIDepthReadbackFormat). 스텐실은 버린다.
+        const uint32 mip         = checked.getMip();
+        const uint32 arraySlice  = checked.getArraySlice();
+        const bool   bDepth      = checked.isDepth();
+        const GLenum pixelFormat = bDepth ? GL_DEPTH_COMPONENT : toGlFormat( pRecord->_format );
+        const GLenum pixelType   = bDepth ? GL_FLOAT : toGlType( pRecord->_format );
 
         // 결과는 되읽기 링 구간으로 받는다. 링보다 큰 읽기 하나는 링이 빌 때 혼자 일회성 버퍼로, 단독 상한까지 넘으면 Rejected, 앞선 되읽기를 아직 가져가지 않아 차 있으면 Busy 다
         // (allocateReadbackSpan 이 이유를 로그로 남긴다).

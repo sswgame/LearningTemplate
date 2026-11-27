@@ -624,10 +624,12 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing.getAllocator(), std::move( record._span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHITransferSubmit D3D12RHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit D3D12RHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        ID3D12Resource* pTexture                    = _pDevice->resolveTexture( texture );
-        const bool      bTextureReadbackUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
+        const RHITextureHandle   texture                     = checked.getTexture();
+        const RHITextureMipSpan& outLayout                   = checked.getLayout();
+        ID3D12Resource*          pTexture                    = _pDevice->resolveTexture( texture );
+        const bool               bTextureReadbackUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
         if ( bTextureReadbackUnavailable )
         {
             SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
@@ -635,24 +637,13 @@ namespace sw
         }
 
         // 읽기 힙 버퍼 생성, 풋프린트 계산, 리스트 기록은 호출 스레드의 일이다 — 프레임 제출 락(`_uploadSlotMutex`)을 잡지 않는다.
-        const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
-        if ( mip >= resourceDesc.MipLevels || arraySlice >= resourceDesc.DepthOrArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, static_cast<uint32>( resourceDesc.MipLevels ),
-                             static_cast<uint32>( resourceDesc.DepthOrArraySize ) );
-            return RHITransferSubmit::rejected();
-        }
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
         // 깊이는 typeless(R24G8)로 만들어져 있다. 깊이 평면(평면 0)만 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
-        const bool      bDepth       = resourceDesc.Format == DXGI_FORMAT_R24G8_TYPELESS || resourceDesc.Format == DXGI_FORMAT_D24_UNORM_S8_UINT;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : fromDXGIFormat( resourceDesc.Format );
-        if ( computeRHITextureMipLayout( layoutFormat, static_cast<uint32>( resourceDesc.Width ), resourceDesc.Height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format for %#x%# mip %#", static_cast<uint32>( resourceDesc.Width ), resourceDesc.Height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
+        const bool                bDepth       = checked.isDepth();
 
         // 평면 0 의 서브리소스 번호는 평면이 하나인 텍스처와 같다.
-        const UINT                         subresource = mip + arraySlice * resourceDesc.MipLevels;
+        const UINT                         subresource = checked.getMip() + checked.getArraySlice() * resourceDesc.MipLevels;
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
         UINT                               rowCount{ 0 };
         UINT64                             rowSize{ 0 };

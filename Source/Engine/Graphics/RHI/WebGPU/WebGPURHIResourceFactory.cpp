@@ -641,25 +641,22 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 검사 · 배치 · 읽기 버퍼 · 복사 제출 · 매핑 요청의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        using Internal                     = WebGPURHIResourceFactoryInternal;
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        using Internal                       = WebGPURHIResourceFactoryInternal;
+        const RHITextureMipSpan&   outLayout = checked.getLayout();
+        WebGPUTextureRecord* const pRecord   = _pDevice->findTexture( checked.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
         const RHITextureDesc& textureDesc = pRecord->_desc;
-        const bool            bDepth      = Internal::isDepthFormat( pRecord->_wgpuFormat );
-        if ( mip >= MathUtil::max( textureDesc._mipLevels, 1u ) || arraySlice >= MathUtil::max( textureDesc._arraySize, 1u ) )
-            return RHITransferSubmit::rejected();
+        const bool            bDepth      = checked.isDepth();
         if ( bDepth && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32FloatStencil8 && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32Float )
         {
             // depth24plus 는 복사 원본이 될 수 없다(명세) — 이 장치는 depth32float-stencil8 이 없다(docs/agents/Platform.md).
             SW_LOG_ERROR_ID( "WebGPU.DepthReadbackUnsupported", "WebGPU: depth readback needs depth32float-stencil8, which this device lacks" );
             return RHITransferSubmit::rejected();
         }
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : textureDesc._format;
-        if ( computeRHITextureMipLayout( layoutFormat, textureDesc._width, textureDesc._height, mip, outLayout ) == false )
-            return RHITransferSubmit::rejected();
         const uint32 rowCount       = outLayout._sizeBytes / MathUtil::max( outLayout._rowBytes, 1u );
         const uint32 paddedRowBytes = static_cast<uint32>( MathUtil::align( static_cast<uint64>( outLayout._rowBytes ), Internal::kRowPitchAlignment ) );
 
@@ -675,8 +672,8 @@ namespace sw
         const WGPUCommandEncoder     encoder = wgpuDeviceCreateCommandEncoder( _pDevice->_device, &encoderDesc );
         WGPUTexelCopyTextureInfo     source{};
         source.texture  = pRecord->_texture;
-        source.mipLevel = mip;
-        source.origin   = WGPUOrigin3D{ 0, 0, arraySlice };
+        source.mipLevel = checked.getMip();
+        source.origin   = WGPUOrigin3D{ 0, 0, checked.getArraySlice() };
         source.aspect   = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All;
         WGPUTexelCopyBufferInfo target{};
         target.layout.bytesPerRow      = paddedRowBytes;

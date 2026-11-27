@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -898,17 +899,16 @@ namespace sw
             commandListForRecord()->ResourceBarrier( barrierCount, arrBarrier );
     }
 
-    void D3D12RHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void D3D12RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        const bool bNothingToCopy = _pCmdList == nullptr || source == 0 || readback == 0 || sizeBytes == 0;
-        if ( bNothingToCopy )
+        if ( _pCmdList == nullptr )
             return;
-        ID3D12Resource* pSource = _pDevice->resolveBuffer( source );
-        ID3D12Resource* pTarget = _pDevice->resolveBuffer( readback );
+        ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
+        ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getReadback() );
         if ( pSource == nullptr || pTarget == nullptr )
             return;
         // 읽기 힙 버퍼는 만들 때부터 COPY_DEST 로 둔다(만든 곳 `createReadbackBuffer`) — 배리어가 없다. 원본은 부르는 쪽이 COPY_SOURCE 로 옮겨 두었다.
-        commandListForRecord()->CopyBufferRegion( pTarget, 0, pSource, 0, sizeBytes );
+        commandListForRecord()->CopyBufferRegion( pTarget, 0, pSource, 0, copy.getCopyBytes() );
     }
 
     uint64 D3D12RHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const

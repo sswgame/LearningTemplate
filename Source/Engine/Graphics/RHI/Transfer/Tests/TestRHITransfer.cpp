@@ -22,6 +22,17 @@ using namespace sw;
 namespace
 {
     constexpr uint32 kFakeDeviceGeneration = 7;
+    constexpr uint32 kFakeTextureExtent    = 4;
+    constexpr uint32 kFakeTextureBytes     = kFakeTextureExtent * kFakeTextureExtent * 4;
+
+    /** @brief 가짜 텍스처 전체를 덮는 업로드입니다(@p pTexels 는 `kFakeTextureBytes` 바이트). */
+    RHITextureUploadDesc makeFakeUpload( const uint8* pTexels )
+    {
+        RHITextureUploadDesc desc{};
+        desc._pData     = pTexels;
+        desc._sizeBytes = kFakeTextureBytes;
+        return desc;
+    }
 
     /**
      * @brief 전송 계약만 흉내 내는 팩토리입니다. 나머지 가상 함수는 쓰이지 않는다(호출되면 0 · false 를 돌려준다).
@@ -56,7 +67,7 @@ namespace
 
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
-        RHITransferSubmit submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return submit(); }
+        RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
         RHITransferStatus pollTransfer( RHITransferTicket ) override
         {
             ++_pollCount;
@@ -93,6 +104,12 @@ namespace
         uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return 0; }
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
+            // 공용 입구가 업로드 · 되읽기를 검사하므로 산 텍스처의 모양이 있어야 한다(`kFakeTextureExtent` 정사각 RGBA8, 밉 · 면 하나).
+            outInfo._format               = RHIFormat::R8G8B8A8_UNORM;
+            outInfo._width                = kFakeTextureExtent;
+            outInfo._height               = kFakeTextureExtent;
+            outInfo._mipLevels            = 1;
+            outInfo._arraySize            = 1;
             outInfo._bShaderResource      = SW_TRUE;
             outInfo._bUnorderedAccess     = SW_TRUE;
             outInfo._bFirstUploadComplete = SW_TRUE;
@@ -214,6 +231,65 @@ SW_TEST_CASE( RHITextureRegionUploadTest, FullUploadLaysOutBlockRows )
     desc._arraySlice    = 0;
     info._bDepthStencil = SW_TRUE;
     SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
+}
+
+/**
+ * @brief [RHITextureReadbackTest] 되읽기 검사 하나가 다섯 백엔드의 규칙이다: 밉 · 면 범위, 블록 행 배치, 깊이는 float32 성분 하나
+ * @details 16×8 BC1 밉 3 · 면 6(큐브)의 밉 2 는 1×1 블록 8 B 다. 깊이 32×16 은 텍셀마다 4 B 다(네이티브 D24S8 · D32 와 상관없이).
+ *          변이: 면 검사를 지우면 면 6 단언이, 깊이를 서술 형식으로 세면 깊이 행 바이트 단언이, 블록 대신 텍셀로 세면 밉 2 크기 단언이 진다.
+ */
+SW_TEST_CASE( RHITextureReadbackTest, CheckOwnsMipSliceAndLayout )
+{
+    SW_EXPECT_LOG( "RHI.TextureReadbackRejected" );
+    RHITextureInfo info{};
+    info._format    = RHIFormat::BC1_UNORM;
+    info._width     = 16;
+    info._height    = 8;
+    info._mipLevels = 3;
+    info._arraySize = kCubeFaceCount;
+
+    const RHICheckedTextureReadback readback = RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, &info, 2, 5, "test" );
+    SW_REQUIRE_FALSE( readback.isEmpty() );
+    SW_EXPECT_EQUAL( 8u, readback.getLayout()._rowBytes );
+    SW_EXPECT_EQUAL( 8u, readback.getLayout()._sizeBytes );
+    SW_EXPECT_EQUAL( 4u, readback.getLayout()._width );
+    SW_EXPECT_EQUAL( 5u, readback.getArraySlice() );
+
+    SW_EXPECT_TRUE( RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, &info, 3, 0, "test" ).isEmpty() );              // 밉 범위 밖
+    SW_EXPECT_TRUE( RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, &info, 0, kCubeFaceCount, "test" ).isEmpty() ); // 면 범위 밖
+    SW_EXPECT_TRUE( RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, nullptr, 0, 0, "test" ).isEmpty() );            // 산 텍스처가 아니다
+
+    RHITextureInfo depth{};
+    depth._format                                 = constant::render::kDepthStencilFormat;
+    depth._width                                  = 32;
+    depth._height                                 = 16;
+    depth._mipLevels                              = 1;
+    depth._arraySize                              = 1;
+    depth._bDepthStencil                          = SW_TRUE;
+    const RHICheckedTextureReadback depthReadback = RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, &depth, 0, 0, "test" );
+    SW_REQUIRE_FALSE( depthReadback.isEmpty() );
+    SW_EXPECT_TRUE( depthReadback.isDepth() );
+    SW_EXPECT_EQUAL( 32u * 4u, depthReadback.getLayout()._rowBytes );
+
+    RHITextureInfo unknown = depth;
+    unknown._format        = RHIFormat::Unknown;
+    unknown._bDepthStencil = SW_FALSE;
+    SW_EXPECT_TRUE( RHICheckedTextureReadback::check( RHITextureHandle{ 1 }, &unknown, 0, 0, "test" ).isEmpty() ); // 배치를 모르는 형식
+}
+
+/**
+ * @brief [RHITextureReadbackTest] 공용 입구(`submitTextureReadback`)는 검사를 지난 되읽기만 백엔드에 넘기고, 결과 배치를 입구가 채운다
+ * @details 가짜 텍스처는 4×4 RGBA8 밉 하나다. 변이: 입구가 검사를 건너뛰면 제출 수가 2 가 된다.
+ */
+SW_TEST_CASE( RHITextureReadbackTest, FrontRejectsBeforeTheBackend )
+{
+    SW_EXPECT_LOG( "RHI.TextureReadbackRejected" );
+    FakeTransferFactory factory;
+    RHITextureMipSpan   layout{};
+    SW_EXPECT_TRUE( factory.submitTextureReadback( RHITextureHandle{ 1 }, 0, 0, layout ).isAccepted() );
+    SW_EXPECT_EQUAL( kFakeTextureExtent * 4, layout._rowBytes );
+    SW_EXPECT_FALSE( factory.submitTextureReadback( RHITextureHandle{ 1 }, 1, 0, layout ).isAccepted() );
+    SW_EXPECT_EQUAL( 1u, factory._submitCount );
 }
 
 /**
@@ -431,9 +507,14 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackTableGivesEachResultOnce )
  */
 SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
 {
-    RHITextureUploadDesc       uploadDesc{};
+    uint8                      arrTexel[kFakeTextureBytes]{};
+    const RHITextureUploadDesc uploadDesc = makeFakeUpload( arrTexel );
     RHITextureRegionUploadDesc regionDesc{};
-    FakeTransferFactory        uploadFactory;
+    regionDesc._pData     = arrTexel;
+    regionDesc._sizeBytes = kFakeTextureBytes;
+    regionDesc._width     = kFakeTextureExtent;
+    regionDesc._height    = kFakeTextureExtent;
+    FakeTransferFactory uploadFactory;
     uploadFactory._busyCountBeforeAccept   = 2;
     uploadFactory._pendingCountBeforeFinal = 3;
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( uploadFactory, RHITextureHandle{ 1 }, uploadDesc ) );
@@ -516,7 +597,8 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
 SW_TEST_CASE( RHITransferTest, BlockingHelpersAssertInsideAForbiddenScope )
 {
     FakeTransferFactory        factory;
-    const RHITextureUploadDesc desc{};
+    uint8                      arrTexel[kFakeTextureBytes]{};
+    const RHITextureUploadDesc desc = makeFakeUpload( arrTexel );
     test::ScopedAssertCapture  assertCapture;
 
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( factory, RHITextureHandle{ 1 }, desc ) );
@@ -538,7 +620,8 @@ SW_TEST_CASE( RHITransferTest, BlockingHelpersAssertInsideAForbiddenScope )
 SW_TEST_CASE( RHITransferTest, BlockingSubmitsAssertWhileAReadbackTicketIsHeld )
 {
     FakeTransferFactory        factory;
-    const RHITextureUploadDesc desc{};
+    uint8                      arrTexel[kFakeTextureBytes]{};
+    const RHITextureUploadDesc desc = makeFakeUpload( arrTexel );
     test::ScopedAssertCapture  assertCapture;
 
     {

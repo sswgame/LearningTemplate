@@ -609,13 +609,14 @@ namespace sw
             endComputePass();
     }
 
-    void WebGPURHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void WebGPURHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
         endComputePass();
+        const RHIBufferHandle     readback       = copy.getReadback();
         const WGPUCommandEncoder  encoder        = getEncoder();
-        const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( source );
+        const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( copy.getSource() );
         WebGPUBufferRecord*       pTarget        = _pDevice->findBuffer( readback );
-        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr || pTarget->_bReadback == SW_FALSE || sizeBytes == 0;
+        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr || pTarget->_bReadback == SW_FALSE;
         if ( bNothingToCopy )
             return;
         // 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
@@ -624,8 +625,8 @@ namespace sw
             wgpuBufferUnmap( pTarget->_buffer );
             pTarget->_bReadbackReady = SW_FALSE;
         }
-        const uint64 alignedSize = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ 4 } ); // 복사 크기는 4 의 배수여야 한다(명세)
-        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, 0, pTarget->_buffer, 0, MathUtil::min( alignedSize, pTarget->_sizeBytes ) );
+        // 크기는 입구가 4 의 배수로 올려 두 버퍼 안에 맞췄다(명세 copyBufferToBuffer).
+        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, 0, pTarget->_buffer, 0, copy.getCopyBytes() );
         if ( pTarget->_bReadbackQueued == SW_FALSE )
         {
             pTarget->_bReadbackQueued = SW_TRUE;

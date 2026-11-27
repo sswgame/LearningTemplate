@@ -88,3 +88,37 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
     SW_EXPECT_TRUE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 16, arrDestination ) );
     SW_EXPECT_EQUAL( 1u, factory._readbackReadCount );
 }
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 되읽기 복사는 4 의 배수로 올린 크기가 두 버퍼 안일 때만 받는다(WebGPU copyBufferToBuffer 규칙을 다섯 백엔드에)
+ * @details 변이: 올리지 않으면 6 B 복사가 6 이 되고, 올린 크기를 버퍼와 대지 않으면 6 B 버퍼의 6 B 복사가 만들어져 진다. 같은 버퍼 · 크기 0 · 놓은 핸들도 본다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackCopyIsAlignedAndInside )
+{
+    SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
+    const RHIBufferHandle          source{ 1 };
+    const RHIBufferHandle          readback{ 2 };
+    const RHICheckedBufferReadback copy = RHICheckedBufferReadback::check( source, 64, readback, 64, 6, "test" );
+    SW_REQUIRE_FALSE( copy.isEmpty() );
+    SW_EXPECT_EQUAL( 8u, copy.getCopyBytes() );
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 6, readback, 64, 6, "test" ).isEmpty() );   // 올린 8 B 가 원본을 넘는다
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, readback, 32, 40, "test" ).isEmpty() ); // 되읽기 버퍼를 넘는다
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, source, 64, 8, "test" ).isEmpty() );    // 같은 버퍼
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, readback, 64, 0, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 0, readback, 64, 8, "test" ).isEmpty() ); // 놓은 핸들
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 공용 문맥(`IRHICommandContext::copyBufferToReadback`)은 검사를 지난 복사만 백엔드에 넘기고, 올린 크기를 넘긴다
+ * @details 가짜 문맥의 버퍼는 모두 `_bufferBytes` 바이트다. 변이: 입구가 검사를 건너뛰면 넘는 복사의 바이트가 합에 더해져 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeBackend )
+{
+    SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context._bufferBytes = 16;
+    context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
+    context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );
+    SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
+}

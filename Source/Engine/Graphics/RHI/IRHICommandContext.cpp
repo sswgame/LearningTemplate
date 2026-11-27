@@ -498,18 +498,13 @@ namespace sw
 
     void IRHICommandContext::copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
     {
-        const uint64 sourceBytes   = findBufferBytes( source );
-        const uint64 readbackBytes = findBufferBytes( readback );
-        if ( sourceBytes == 0 || readbackBytes == 0 )
-            return; // 놓은 핸들이다
-        if ( sizeBytes > sourceBytes || sizeBytes > readbackBytes )
-        {
-            SW_LOG_ERROR_ID( "RHI.CopyBufferToReadbackOutside", "copyBufferToReadback: %# bytes do not fit the source (%# bytes) and the readback buffer (%# bytes); skipped", sizeBytes, sourceBytes, readbackBytes );
+        const RHICheckedBufferReadback copy =
+            RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
+        if ( copy.isEmpty() )
             return;
-        }
         endRenderPassBefore( "copyBufferToReadback" );
         recordBufferUse( source );
-        copyBufferToReadbackNative( source, readback, sizeBytes );
+        copyBufferToReadbackNative( copy );
     }
 
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )

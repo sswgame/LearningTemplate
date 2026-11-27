@@ -8,6 +8,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
@@ -517,14 +518,15 @@ namespace sw
         flushBarriers();
     }
 
-    void VulkanRHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void VulkanRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
         VkCommandBuffer                      cmd            = commandBuffer();
-        VulkanRHIDevice::VulkanBufferRecord* pSource        = _pDevice->resolveAllocatedBuffer( source );
-        VulkanRHIDevice::VulkanBufferRecord* pTarget        = _pDevice->resolveAllocatedBuffer( readback );
-        const bool                           bNothingToCopy = cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE || sizeBytes == 0;
+        VulkanRHIDevice::VulkanBufferRecord* pSource        = _pDevice->resolveAllocatedBuffer( copy.getSource() );
+        VulkanRHIDevice::VulkanBufferRecord* pTarget        = _pDevice->resolveAllocatedBuffer( copy.getReadback() );
+        const bool                           bNothingToCopy = cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE;
         if ( bNothingToCopy )
             return;
+        const uint32 sizeBytes = copy.getCopyBytes();
         VkBufferCopy region{};
         region.size = sizeBytes;
         // 텍스처 되읽기와 같은 길이다 — 복사 뒤 TRANSFER → HOST 장벽까지 한 함수가 기록한다(`readReadbackBuffer` 가 프레임 펜스 뒤에 호스트에서 읽는다).

@@ -886,10 +886,12 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 되읽기 링의 구간에 복사를 기록해 펜스와 함께 내고 기다리지 않는다. 결과는 takeTextureReadback 이 링에서 복사해 간다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 할당 · 기록 · 제출 · 보관의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
         // 여기의 실패는 모두 소리를 낸다(형제인 submitTextureUpload 와 같다). 리드백은 오프스크린 렌더 문제가
-        // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다.
+        // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다. 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
+        const RHITextureHandle                texture                     = checked.getTexture();
+        const RHITextureMipSpan&              outLayout                   = checked.getLayout();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                     = _pDevice->resolveTexture( texture );
         const bool                            bTextureReadbackUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
                                                  _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
@@ -898,20 +900,11 @@ namespace sw
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        if ( mip >= pRecord->_mipLevels || arraySlice >= pRecord->_arrayLayers )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, pRecord->_mipLevels, pRecord->_arrayLayers );
-            return RHITransferSubmit::rejected();
-        }
         // 깊이는 깊이 aspect 만 복사한다(텍셀마다 4 바이트). D24 는 아래 24비트가 깊이라 가져갈 때 0..1 float32 로 바꾸고, D32 계열은 이미 float32 다(kRHIDepthReadbackFormat).
-        const bool      bDepth       = pRecord->_bDepthStencil != SW_FALSE;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
-        if ( computeRHITextureMipLayout( layoutFormat, pRecord->_width, pRecord->_height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format %# for %#x%# mip %#",
-                             pRecord->_rhiFormat, pRecord->_width, pRecord->_height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        const uint32    mip          = checked.getMip();
+        const uint32    arraySlice   = checked.getArraySlice();
+        const bool      bDepth       = checked.isDepth();
+        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : checked.getInfo()._format;
 
         const uint64                        copyAlignment = computeCopyOffsetAlignment( layoutFormat );
         VulkanRHIDevice::VulkanStagingRing& ring          = _pDevice->_readbackRing;
