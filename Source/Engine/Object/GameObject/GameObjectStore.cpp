@@ -784,6 +784,11 @@ namespace sw
         SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
         // 지연 파괴 목록부터 비운다. 거기 남은 컴포넌트의 소멸자도 모듈 코드이기 때문이다.
         processDeferredDestruction();
+        {
+            // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
+            UniqueLock<shared_mutex> lock{ _mutex };
+            SW_ASSERT( _listStagedObject.empty() );
+        }
 
         const hashed_string     hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
         vector<ComponentHandle> listToDestroy;

@@ -93,6 +93,8 @@ namespace sw
         void update( float32 deltaTime ) override;
         /** @brief 매니저가 오브젝트를 비웠습니다(세이브 복원) — 하위 레벨을 모두 버립니다. 복원은 이어서 세이브에 실린 하위 레벨을 다시 세운다(`applySaveState`). */
         void onSceneCleared() override;
+        /** @brief 짓던 하위 레벨을 버리고 짓기 대기로 되돌립니다 — 숨긴 오브젝트 · 배치가 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 짓는다. */
+        void onModuleUnloading( string_view moduleName ) override;
 
         /** @brief 하위 레벨 수입니다(빼는 중 포함). */
         uint32 getSubLevelCount() const { return static_cast<uint32>( _listSubLevel.size() ); }

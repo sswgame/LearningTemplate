@@ -379,6 +379,11 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
+        // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
+        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            entry._pService->onModuleUnloading( moduleName );
+        }
         if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
         return _pState->_store.destroyComponentsOfModule( moduleName );

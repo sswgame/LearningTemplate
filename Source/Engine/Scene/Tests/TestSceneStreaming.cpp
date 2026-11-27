@@ -265,6 +265,42 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     }
 }
 
+/**
+ * @brief [SceneStreamingTest] 나눠 짓는 중에 모듈을 내리면 짓던 셀을 버린다 — 숨긴 오브젝트가 남지 않고, 셀은 내린 상태로 돌아가 다음 갱신에서 처음부터 다시 짓는다
+ * @details 숨긴 오브젝트는 순회 밖이라 모듈 컴포넌트 지우기(`destroyComponentsOfModule`)가 보지 못했다. 그 모듈 형식의 컴포넌트가 셀이 드러날 때 vtable 없이 남았다.
+ */
+SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
+{
+    constexpr uint32              kEntityCount = 6;
+    const ScopedFreeRunningPolicy policy;
+    const StreamingCellCoord      cell{ 0, 0 };
+    Scene                         scene{ "Sliced" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, 1, kEntityCount ) ) ); // 프레임마다 엔티티 하나
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
+    streaming.update( 0.0f );
+    streaming.update( 0.0f );
+    SW_REQUIRE_FALSE( streaming.isCellLoaded( cell ) ); // 짓는 중이다
+
+    (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule" ); // 형식이 없는 이름이어도 짓던 셀은 버린다
+    SW_EXPECT_FALSE( streaming.isCellLoaded( cell ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
+
+    uint32 frameCount = 0;
+    while ( streaming.isCellLoaded( cell ) == false && frameCount < kEntityCount * 4 )
+    {
+        streaming.update( 0.0f );
+        frameCount += 1;
+    }
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( cell ) );
+    for ( uint64 fileID = 1; fileID <= kEntityCount; ++fileID )
+    {
+        SW_EXPECT_TRUE( Util::findByFileID( scene, fileID ) != nullptr );
+    }
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate1" ) ); // 버린 짓기의 오브젝트가 겹쳐 남지 않았다
+}
+
 /** @brief [SceneStreamingTest] 내렸다 다시 올린 셀은 플레이 중 바뀐 상태(자리)를 지키고, 플레이 중 지운 오브젝트는 다시 생기지 않는다 */
 SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
 {
