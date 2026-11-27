@@ -29,6 +29,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -103,7 +104,12 @@ namespace sw
             XMLCatalogReadResult result;
             result._failedCount = root.collectUnknownChildren( arrName, static_cast<uint32>( Count ), listUnknown );
             if ( result._failedCount > 0 )
-                (void)root.reportUnknownChildren( arrName, static_cast<uint32>( Count ), sourceName );
+            {
+                // 표 읽기는 아직 출처 이름을 받는다(원소 읽기가 바로 로그한다) — 문맥은 이 검사 하나의 것이다.
+                ValidationContext context( sourceName );
+                (void)root.reportUnknownChildren( arrName, static_cast<uint32>( Count ), context );
+                (void)context.report();
+            }
             return result;
         }
         template <typename TCatalog>
