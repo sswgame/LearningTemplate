@@ -196,7 +196,7 @@ namespace
             settings._issuer = kIssuer;
             StringBuilder<constant::buffer::kMax128> jwksURL;
             jwksURL.appendFormat( "%#/jwks", rig._baseURL );
-            settings._jwksURL         = string( jwksURL.view() );
+            settings._jwksURL         = SecureURL::parseFromConfig( jwksURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._listClientID    = { kClientID };
             settings._displayNamePath = "name";
             return settings;
@@ -320,7 +320,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/v1/nid/me", rig._baseURL );
-    settings._profileURL      = string( profileURL.view() );
+    settings._profileURL      = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath     = "response.id";
     settings._displayNamePath = "response.nickname";
     settings._audiencePath    = "app_id";
@@ -348,7 +348,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/me", rig._baseURL );
-    settings._profileURL   = string( profileURL.view() );
+    settings._profileURL   = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath  = "response.id";
     settings._audiencePath = "app_id";
     settings._listClientID = { "1234" };
@@ -385,7 +385,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     settings._kind = PlatformLoginProviderKind::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480", rig._baseURL );
-    settings._profileURL    = string( profileURL.view() );
+    settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
     settings._identityParam = "identity";
@@ -438,7 +438,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     settings._kind = PlatformLoginProviderKind::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/verify", rig._baseURL );
-    settings._profileURL    = string( profileURL.view() );
+    settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
     settings._identityParam = "identity";
@@ -475,8 +475,8 @@ namespace
             tokenURL.appendFormat( "%#/auth/token", _http._baseURL );
             StringBuilder<constant::buffer::kMax128> revokeURL;
             revokeURL.appendFormat( "%#/auth/revoke", _http._baseURL );
-            settings._tokenURL  = string( tokenURL.view() );
-            settings._revokeURL = string( revokeURL.view() );
+            settings._tokenURL  = SecureURL::parseFromConfig( tokenURL.view() ).value();
+            settings._revokeURL = SecureURL::parseFromConfig( revokeURL.view() ).value();
             _pProvider          = make_unique<AppleLoginProvider>( settings, "fake-p8-pem", &_http._security, &_http._client, &_http._appleClient );
         }
 

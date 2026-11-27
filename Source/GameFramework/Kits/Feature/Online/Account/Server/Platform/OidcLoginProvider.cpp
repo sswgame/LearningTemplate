@@ -112,7 +112,7 @@ namespace sw
     void OidcLoginProvider::startJWKSFetch( UnixMilliseconds nowMs )
     {
         HTTPClientRequest request;
-        request._url       = SecureURL::parseFromConfig( _settings._jwksURL ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+        request._url       = _settings._jwksURL;
         request._timeoutMs = _settings._requestTimeoutMs;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _jwksRequestID    = _pHTTPClient->submitRequest( request );

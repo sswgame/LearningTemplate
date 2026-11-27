@@ -45,6 +45,11 @@ namespace sw
         static constexpr const utf8* kDefaultTokenURL  = "https://appleid.apple.com/auth/token";
         static constexpr const utf8* kDefaultRevokeURL = "https://appleid.apple.com/auth/revoke";
 
+        /** @brief 인가 코드 교환 주소입니다. 설정이 비었으면 공식 주소(`kDefaultTokenURL`)입니다. */
+        static SecureURL resolveTokenURL( const PlatformLoginProviderConfig& settings );
+        /** @brief 토큰 철회 주소입니다. 설정이 비었으면 공식 주소(`kDefaultRevokeURL`)입니다. */
+        static SecureURL resolveRevokeURL( const PlatformLoginProviderConfig& settings );
+
         /**
          * @brief 서명 키를 환경 변수(`settings._keySecretEnvironment`)에서 읽어 만듭니다. 읽지 못하면 오류를 남기고 nullptr 입니다.
          * @param pOidcHTTPClient ID 토큰 확인(JWKS)용. @param pAppleHTTPClient 교환 · 철회용. 둘 다 빌려 쓰며 서로 다른 객체여야 합니다.
@@ -75,15 +80,15 @@ namespace sw
         void   submitExchange( PlatformLoginVerification verified, const string& code );
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
-        uint64 submitForm( const string& url, const vector<HTTPHeader>& listForm, UnixMilliseconds nowMs );
+        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds nowMs );
 
     private:
         PlatformLoginProviderConfig                            _settings;
         OidcLoginProvider                                      _oidc;
         SecretText                                             _signingKeyPem; ///< 사라질 때 지운다
         SecretText                                             _clientSecret;  ///< 서명한 JWT 다(수명 24 시간). 사라질 때 지운다
-        string                                                 _tokenURL;
-        string                                                 _revokeURL;
+        SecureURL                                              _tokenURL;
+        SecureURL                                              _revokeURL;
         PendingRequestTable<uint64, PlatformLoginVerification> _innerVerifications; ///< 안쪽 OIDC 확인을 기다리는 티켓(안쪽 번호 → 인가 코드)이다
         EventBuffer<PlatformLoginVerification>                 _verificationBuffer;
         EventBuffer<PlatformLoginRevocation>                   _revocationBuffer;

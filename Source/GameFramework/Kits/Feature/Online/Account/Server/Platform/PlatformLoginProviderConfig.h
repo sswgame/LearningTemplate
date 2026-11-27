@@ -55,8 +55,8 @@ namespace sw
         vector<string>            _listClientID{};         ///< Oidc 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
         string                    _name{};                 ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
         string                    _issuer{};               ///< Oidc 에서 `iss` 와 같아야 한다
-        string                    _jwksURL{};              ///< Oidc
-        string                    _profileURL{};           ///< AccessTokenProfile
+        SecureURL                 _jwksURL{};              ///< Oidc. 네 주소 칸은 설정을 읽을 때 한 번 검사한다(`SecureURL::parseFromConfig`)
+        SecureURL                 _profileURL{};           ///< AccessTokenProfile · TicketQuery. TicketQuery 의 요청 주소는 이 주소의 `parseSameOrigin` 으로만 만든다
         string                    _subjectPath{ "sub" };   ///< 프로필 응답 JSON 이나 Oidc 토큰 본문에서 주체 id 를 찾는 점 경로이다(예: "response.id")
         string                    _displayNamePath{};      ///< 표시 이름 힌트의 점 경로이다. 비우면 힌트가 없다
         string                    _audiencePath{};         ///< AccessTokenProfile(필수) — 응답에서 토큰을 받은 앱 id 의 점 경로(카카오 "app_id")
@@ -69,8 +69,8 @@ namespace sw
         string                    _resultValue{};          ///< TicketQuery — 성공일 때 그 경로의 글(예: "OK")
         string                    _teamID{};               ///< AppleSignIn — 개발자 팀 id(client secret 의 `iss`)
         string                    _signingKeyID{};         ///< AppleSignIn — 서명 키 id(client secret 헤더의 `kid`). 서명 키 PEM 은 `_keySecretEnvironment` 의 환경 변수에서 읽는다
-        string                    _tokenURL{};             ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
-        string                    _revokeURL{};            ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
+        SecureURL                 _tokenURL{};             ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
+        SecureURL                 _revokeURL{};            ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
         int64                     _clockSkewMs{ 60000 };   ///< exp 와 iat 의 허용 오차이다
         int64                     _jwksRefreshMs{ 3600000 };
         int64                     _minRefetchMs{ 30000 }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
@@ -84,7 +84,7 @@ namespace sw
         /**
          * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"oidc|profile|ticketQuery|appleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
          *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
-         * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름은 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
+         * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름, `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings );
         /** @brief 설정을 쓸 수 있으면 true 입니다. 이름 규칙과 방식별 필수 항목을 검사합니다. */

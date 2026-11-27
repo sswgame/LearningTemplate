@@ -36,9 +36,26 @@ namespace sw
 
             [[nodiscard]] static bool hasUnverifiedAudience( const PlatformLoginProviderConfig& settings )
             {
-                HTTPAddress address;
-                return settings._kind == PlatformLoginProviderKind::AccessTokenProfile && HTTPAddress::parse( settings._profileURL, address ) &&
-                       VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( address._host ) );
+                return settings._kind == PlatformLoginProviderKind::AccessTokenProfile && settings._profileURL.empty() == false &&
+                       VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
+            }
+
+            /** @brief 주소 칸 @p key 를 읽습니다. 없으면 빈 주소이고, 규칙 밖 글이면 제공자 이름을 붙인 오류입니다. */
+            [[nodiscard]] static expected<void> readURL( const JSONValue& entry, const utf8* key, const string& providerName, SecureURL& outURL )
+            {
+                outURL           = SecureURL{};
+                const string url = OnlineProviderFile::readText( entry, key );
+                if ( url.empty() )
+                    return {};
+                expected<SecureURL> parsed = SecureURL::parseFromConfig( url );
+                if ( parsed.has_value() == false )
+                {
+                    Error error{ ErrorKind::InvalidArgument, "the login provider URL must be https", providerName };
+                    error.appendDetail( " " ).appendDetail( key );
+                    return unexpected( error );
+                }
+                outURL = std::move( *parsed );
+                return {};
             }
         };
     } // namespace
@@ -86,9 +103,16 @@ namespace sw
             error.appendDetail( " " ).appendDetail( kind );
             return unexpected( error );
         }
+        const expected<void> urlsRead = Internal::readURL( entry, "jwksUrl", outSettings._name, outSettings._jwksURL )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "profileUrl", outSettings._name, outSettings._profileURL ); } )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "tokenUrl", outSettings._name, outSettings._tokenURL ); } )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "revokeUrl", outSettings._name, outSettings._revokeURL ); } );
+        if ( urlsRead.has_value() == false )
+            return urlsRead;
         outSettings._issuer               = OnlineProviderFile::readText( entry, "issuer" );
-        outSettings._jwksURL              = OnlineProviderFile::readText( entry, "jwksUrl" );
-        outSettings._profileURL           = OnlineProviderFile::readText( entry, "profileUrl" );
         outSettings._subjectPath          = OnlineProviderFile::readText( entry, "subjectPath", ( outSettings._kind == PlatformLoginProviderKind::Oidc || outSettings._kind == PlatformLoginProviderKind::AppleSignIn ) ? "sub" : "id" );
         outSettings._displayNamePath      = OnlineProviderFile::readText( entry, "displayNamePath" );
         outSettings._audiencePath         = OnlineProviderFile::readText( entry, "audiencePath" );
@@ -101,8 +125,6 @@ namespace sw
         outSettings._resultValue          = OnlineProviderFile::readText( entry, "resultValue" );
         outSettings._teamID               = OnlineProviderFile::readText( entry, "teamId" );
         outSettings._signingKeyID         = OnlineProviderFile::readText( entry, "signingKeyId" );
-        outSettings._tokenURL             = OnlineProviderFile::readText( entry, "tokenUrl" );
-        outSettings._revokeURL            = OnlineProviderFile::readText( entry, "revokeUrl" );
         bool bRequireNonce                = outSettings._bRequireNonce != SW_FALSE; // 없으면 설정의 초기값이다
         if ( entry.readOptionalInto( "requireNonce", bRequireNonce ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has a requireNonce that is not true or false", outSettings._name } );

@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -50,7 +51,8 @@ namespace sw
     string ProfileAPILoginProvider::makeRequestURL( string_view ticket ) const
     {
         StringBuilder<constant::buffer::kMax2048> url;
-        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", _settings._profileURL, _settings._profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key.reveal(),
+        const string&                             profileURL = _settings._profileURL.str();
+        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", profileURL, profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key.reveal(),
                           _settings._ticketParam, ticket, _settings._identityParam, _settings._identity );
         return string( url.view() );
     }
@@ -72,11 +74,13 @@ namespace sw
                 verification._bRejected                 = SW_TRUE;
                 return verificationID;
             }
-            request._url = SecureURL::parseFromConfig( makeRequestURL( ticket ) ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+            string requestURL = makeRequestURL( ticket );
+            request._url      = _settings._profileURL.parseSameOrigin( requestURL ).value_or( SecureURL{} ); // 호스트를 바꾸는 글이면 비워 두어 클라이언트가 보내지 않는다
+            StringUtil::wipeSecret( requestURL );                                                            // 서버 비밀 키가 든 사본이다
         }
         else
         {
-            request._url = SecureURL::parseFromConfig( _settings._profileURL ).value_or( SecureURL{} );
+            request._url = _settings._profileURL;
             StringBuilder<constant::buffer::kMax2048> authorization;
             authorization.appendFormat( "Bearer %#", ticket );
             request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );

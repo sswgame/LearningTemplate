@@ -32,9 +32,10 @@ namespace sw
                 shutdown();
                 return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client of the platform login provider", settings._name } );
             }
-            const expected<void> tlsReady = entry._httpClient->registerConfiguredHost( settings._jwksURL, trustFile, "platformTrustFile" ).and_then( [&]
+            // 주소는 설정을 읽을 때 검사했다(`PlatformLoginProviderConfig::readEntry`). 빈 주소는 그 방식이 쓰지 않는 칸이라 등록이 건너뛴다.
+            const expected<void> tlsReady = entry._httpClient->registerHostTLS( settings._jwksURL, trustFile, "platformTrustFile" ).and_then( [&]
             {
-                return entry._httpClient->registerConfiguredHost( settings._profileURL, trustFile, "platformTrustFile" );
+                return entry._httpClient->registerHostTLS( settings._profileURL, trustFile, "platformTrustFile" );
             } );
             if ( tlsReady.has_value() == false )
             {
@@ -46,13 +47,13 @@ namespace sw
             {
                 // 교환 · 철회는 JWKS 와 다른 클라이언트로 한다(클라이언트의 응답은 소유한 쪽이 모두 회수한다).
                 entry._secondHTTPClient        = make_unique<OwnedHTTPClient>( clock );
-                const string         tokenURL  = settings._tokenURL.empty() ? string( AppleLoginProvider::kDefaultTokenURL ) : settings._tokenURL;
-                const string         revokeURL = settings._revokeURL.empty() ? string( AppleLoginProvider::kDefaultRevokeURL ) : settings._revokeURL;
+                const SecureURL      tokenURL  = AppleLoginProvider::resolveTokenURL( settings );
+                const SecureURL      revokeURL = AppleLoginProvider::resolveRevokeURL( settings );
                 const expected<void> secondReady =
                     entry._secondHTTPClient->initialize()
-                        ? entry._secondHTTPClient->registerConfiguredHost( tokenURL, trustFile, "platformTrustFile" ).and_then( [&]
+                        ? entry._secondHTTPClient->registerHostTLS( tokenURL, trustFile, "platformTrustFile" ).and_then( [&]
                 {
-                    return entry._secondHTTPClient->registerConfiguredHost( revokeURL, trustFile, "platformTrustFile" );
+                    return entry._secondHTTPClient->registerHostTLS( revokeURL, trustFile, "platformTrustFile" );
                 } )
                         : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client" } ) };
                 if ( secondReady.has_value() == false )

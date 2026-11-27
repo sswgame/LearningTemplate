@@ -43,8 +43,8 @@ namespace sw
         , _oidc{ settings, pSecurity, pOidcHTTPClient }
         , _signingKeyPem{ signingKeyPem }
         , _clientSecret{}
-        , _tokenURL{ settings._tokenURL.empty() ? string( kDefaultTokenURL ) : settings._tokenURL }
-        , _revokeURL{ settings._revokeURL.empty() ? string( kDefaultRevokeURL ) : settings._revokeURL }
+        , _tokenURL{ resolveTokenURL( settings ) }
+        , _revokeURL{ resolveRevokeURL( settings ) }
         , _innerVerifications{}
         , _verificationBuffer{}
         , _revocationBuffer{}
@@ -60,6 +60,16 @@ namespace sw
     }
 
     AppleLoginProvider::~AppleLoginProvider() = default;
+
+    SecureURL AppleLoginProvider::resolveTokenURL( const PlatformLoginProviderConfig& settings )
+    {
+        return settings._tokenURL.empty() ? SecureURL::parse( kDefaultTokenURL ).value() : settings._tokenURL;
+    }
+
+    SecureURL AppleLoginProvider::resolveRevokeURL( const PlatformLoginProviderConfig& settings )
+    {
+        return settings._revokeURL.empty() ? SecureURL::parse( kDefaultRevokeURL ).value() : settings._revokeURL;
+    }
 
     void AppleLoginProvider::splitTicket( string_view ticket, string& outIDToken, string& outNonce, string& outCode )
     {
@@ -112,12 +122,12 @@ namespace sw
         return secret;
     }
 
-    uint64 AppleLoginProvider::submitForm( const string& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*nowMs*/ )
+    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*nowMs*/ )
     {
         const string      body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
-        request._url       = SecureURL::parseFromConfig( url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+        request._url       = url;
         request._timeoutMs = _settings._requestTimeoutMs;
         request._bodyBytes = StringUtil::toBytes( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );

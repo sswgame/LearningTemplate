@@ -9,6 +9,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
 using namespace sw;
 
@@ -140,13 +141,37 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
     }
 }
 
+/**
+ * @brief [PlatformLoginProviderConfigTest] 주소 칸 넷은 설정을 읽을 때 https 만 받는다(개발 빌드도 루프백 밖의 평문은 거절). 읽은 주소는 나눈 값으로 남아 요청마다 다시 읽지 않는다
+ * @details 변이: 칸을 글로 두고 요청마다 `parseFromConfig` 하던 때는 평문 주소가 기동을 지나 요청이 빈 주소로 조용히 끝났다.
+ */
+SW_TEST_CASE( PlatformLoginProviderConfigTest, URLsAreCheckedWhenRead )
+{
+    for ( const utf8* pText : {
+              R"({"name":"google","kind":"oidc","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
+              R"({"name":"kakao","kind":"profile","profileUrl":"http://p","audiencePath":"app_id","clientIds":["1"]})",
+              R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"http://t"})",
+              R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","revokeUrl":"ftp://r"})",
+          } )
+    {
+        PlatformLoginProviderConfig settings;
+        SW_EXPECT_FALSE_MSG( AccountConfigTestUtil::readProvider( pText, settings ), pText );
+    }
+    PlatformLoginProviderConfig settings;
+    SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider(
+        R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j/keys","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"https://t/token"})", settings ) );
+    SW_EXPECT_EQUAL( string( "j" ), settings._jwksURL.getAddress()._host );
+    SW_EXPECT_EQUAL( string( "https://t/token" ), AppleLoginProvider::resolveTokenURL( settings ).str() );
+    SW_EXPECT_EQUAL( string( AppleLoginProvider::kDefaultRevokeURL ), AppleLoginProvider::resolveRevokeURL( settings ).str() ); // 비우면 공식 주소
+}
+
 /** @brief [PlatformLoginProviderConfigTest] 공장은 틀린 설정이나 HTTP 클라이언트 없이는 만들지 않는다. 애플 로그인은 공장이 아니라 제공자 묶음이 만든다 */
 SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
 {
     PlatformLoginProviderConfig settings;
     settings._name       = "naver";
     settings._kind       = PlatformLoginProviderKind::AccessTokenProfile;
-    settings._profileURL = "https://p";
+    settings._profileURL = SecureURL::parse( "https://p" ).value();
     SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
     settings._audiencePath = "app_id";
     settings._listClientID = { "1234" };
