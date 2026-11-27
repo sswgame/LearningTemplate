@@ -150,9 +150,9 @@ def list_leftover_patterns(old_id: str, absorb: PackAbsorb | None) -> list[str]:
     return list_pattern
 
 
-def is_domain_root(asset_id: str) -> bool:
+def is_domain_root(asset_id: str, list_pack_domain: tuple[str, ...]) -> bool:
     """도메인 뿌리(`game/<팩>` · `dlc/<묶음>` · `common` …) — 그 아래 표 하나를 런타임 검색 순서가 읽는다."""
-    return make_redirect_table_id(asset_id) == f"{asset_id}/{REDIRECT_FILE_NAME}"
+    return make_redirect_table_id(asset_id, list_pack_domain) == f"{asset_id}/{REDIRECT_FILE_NAME}"
 
 
 def rewrite_pack_strings(text: str, rename: PackRename) -> tuple[str, PackStringCount]:
@@ -346,9 +346,9 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
     absorb = get_pack_absorb(old_id, new_id)
     scenario = None if is_folder else get_scenario_rename(old_id, new_id, (root / moved_path).read_bytes().decode("utf-8", "surrogateescape"))
     # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
-    is_root_move = is_folder and is_domain_root(old_id)
-    if is_root_move and not is_domain_root(new_id) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
-        print(f"[move-asset] '{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
+    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
+    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
+        print(f"[move-asset] '{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
         return ExitCode.USAGE_ERROR
 
     if not dry_run and not resume:

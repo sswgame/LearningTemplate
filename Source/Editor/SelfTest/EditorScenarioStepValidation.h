@@ -200,18 +200,6 @@ namespace sw::editor
     /** @struct EditorScenarioStepValidation @brief 에디터 시나리오 단계의 속성 읽기와 검사 함수 모음입니다. */
     struct EditorScenarioStepValidation
     {
-        // 단계 종류 이름입니다(단계 등록과 검사 함수 등록이 같은 글을 쓴다).
-        static constexpr const utf8* kClickKind        = "EditorClick";
-        static constexpr const utf8* kDragKind         = "EditorDrag";
-        static constexpr const utf8* kHoverKind        = "EditorHover";
-        static constexpr const utf8* kTextKind         = "EditorText";
-        static constexpr const utf8* kKeyKind          = "EditorKey";
-        static constexpr const utf8* kExpectObjectKind = "EditorExpectObject";
-        static constexpr const utf8* kDockLayoutKind   = "EditorExpectDockLayout";
-        static constexpr const utf8* kCaptureKind      = "CaptureEditorUI";
-        static constexpr const utf8* kSelfTestKind     = "EditorSelfTest";
-        static constexpr const utf8* kWaitStableKind   = "EditorWaitStable";
-        static constexpr const utf8* kDropFilesKind    = "EditorDropFiles";
         /**
          * @brief UI 캡처 한 번이 시나리오 벽시계 상한에 더하는 초입니다. 캡처는 에디터가 가라앉기(애셋 · 배경 작업 — 바깥 일)를 벽시계로 기다린다.
          * @details 캡처 수에 상한이 따라가지 않으면 패널마다 찍는 감사(uiaudit, 40 장 넘게)가 부하 걸린 기계에서 기본 150 초를 넘겨 졌다

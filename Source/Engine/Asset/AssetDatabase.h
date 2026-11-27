@@ -80,6 +80,8 @@ namespace sw
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
         vector<string> _listKeptDerived; ///< 산출물 폴더에 손으로 두는 것을 허락한 파일의 에셋 id 패턴
+        PROPERTY( Required )
+        vector<string> _listPackDomain; ///< 도메인이 두 마디인 뿌리(팩 `game/<팩>` · 묶음 `dlc/<묶음>`) — 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 읽는다
 
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 산출물 폴더 — 그 안의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물(캐시)이다
 
@@ -134,6 +136,11 @@ namespace sw
          *          끊어진 참조 검사(`AssetReferenceFields`)와 산출물 정체성이 이 규칙 하나를 쓴다(파이썬 `asset_guid.py` 의 `iterate_imported_sources`).
          */
         void collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const;
+        /**
+         * @brief 원본 @p sourceID 와 그 `.meta` 산출물 표의 이름 @p outputName 이 가리키는 산출물 자리입니다 — `collectImportedSources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 없음입니다.
+         * @details `<…>/models_raw/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
+         */
+        [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
 
         // ------------------------------------------------------------------------------
         // 디스크의 에셋 파일 하나의 정체성 — 에디터 새로 만들기 · 복제 · 가져오기(새 GUID)와 내용 바꾸기(GUID 유지)가 함께 지난다. 자리는 `classify` 가 정한다.
@@ -303,7 +310,8 @@ namespace sw
         /**
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          임포트 산출물 폴더의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물이다 — 원본이 색인에 있으면 산출물 줄을 적고, 없으면(내용 주소 공유 결과 `_shared/`) 줄이 없다.
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 임포트 산출물 폴더의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물이다 — 원본 표에 이름이 없으면
+         *          결함이고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Tests/AssetIdentityCases.json`).
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**

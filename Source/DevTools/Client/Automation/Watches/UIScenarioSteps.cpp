@@ -43,8 +43,6 @@ namespace sw
      */
     struct UIScenarioSteps
     {
-        static constexpr utf8 kExpectUIKind[]   = "ExpectUI";
-        static constexpr utf8 kLayoutDumpKind[] = "UILayoutDump"; ///< `<UILayoutDump file="x.txt"/>` 입니다. `UISubsystem::makeLayoutDump` 를 산출물 폴더에 씁니다.
 
         /** @brief 속성을 검사합니다. 모르는 속성, 빈 단계, 수가 아닌 `screens` 면 그 이유입니다. */
         [[nodiscard]] static expected<void> validateExpectUI( const AutomationStep& step );
@@ -283,8 +281,8 @@ namespace sw
                                &UIScenarioStepsInternal::readTextOverflowCount, false, false );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIScenarioStepsInternal::readTimePaused, false, false );
     SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIScenarioStepsInternal::readLoadingScreen );
-    SW_AUTOMATION_STEP( uiLayoutDump, UIScenarioSteps::kLayoutDumpKind, &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{} );
-    SW_AUTOMATION_STEP( uiExpect, UIScenarioSteps::kExpectUIKind, &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{} );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{} );
+    SW_AUTOMATION_STEP( uiExpect, "ExpectUI", &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{} );
 } // namespace sw
 
 namespace sw

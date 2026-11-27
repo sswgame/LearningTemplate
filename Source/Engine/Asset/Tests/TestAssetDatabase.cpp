@@ -1,12 +1,16 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
 
@@ -20,6 +24,7 @@ namespace
             rules._listHeaderSuffix   = { ".xml", ".material" };
             rules._listSkipPattern    = { "*/golden/*", "*.md" };
             rules._listKeptDerived    = { "*/models/*.mirrortable.xml" };
+            rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models",   "models_raw", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
                 AssetImportedFolder{"textures", "textures_raw",         { ".png" },                                { ".dds" }, false},
@@ -478,4 +483,111 @@ SW_TEST_CASE( AssetScanCacheTest, KeepsStableRowsOfItsOwnVersion )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
     SW_EXPECT_FALSE( sameVersion.load( path ).has_value() );
     SW_EXPECT_TRUE( sameVersion.find( "a.xml", stable ) == nullptr );
+}
+
+namespace
+{
+    struct AssetIdentityCasesTestUtil
+    {
+        /** @brief 사례 파일의 결함 이름(파이썬 `asset_guid.Issue.kind`)입니다. */
+        static const utf8* getKindName( AssetIdentityIssueKind kind )
+        {
+            switch ( kind )
+            {
+                case AssetIdentityIssueKind::DuplicateGUID:
+                    return "duplicate";
+                case AssetIdentityIssueKind::MissingHeader:
+                    return "missing-header";
+                case AssetIdentityIssueKind::InvalidHeader:
+                    return "invalid-header";
+                case AssetIdentityIssueKind::MissingMeta:
+                    return "missing-meta";
+                case AssetIdentityIssueKind::OrphanMeta:
+                    return "orphan-meta";
+                case AssetIdentityIssueKind::UnlistedOutput:
+                    return "unlisted-output";
+                case AssetIdentityIssueKind::InvalidMeta:
+                    return "invalid-meta";
+                case AssetIdentityIssueKind::InvalidRedirect:
+                    return "invalid-redirect";
+                case AssetIdentityIssueKind::Unreadable:
+                    return "unreadable";
+            }
+            return "";
+        }
+
+        /** @brief 결함 하나를 견줄 글(`종류\t에셋 id\t다른 쪽`)로 바꿉니다. */
+        static string makeIssueLine( string_view kind, string_view assetID, string_view otherAssetID )
+        {
+            StringBuilder<constant::buffer::kMax512> builder;
+            builder.appendFormat( "%#\t%#\t%#", kind, assetID, otherAssetID );
+            return string( builder.view() );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [AssetDatabaseTest] 공통 사례 파일(`AssetIdentityCases.json`)의 사례마다 파이썬 판정(`Scripts/lint/tests/test_asset_identity_cases.py`)과 같은 결함 · GUID 표를 낸다
+ * @details 규칙은 프로젝트 정책(`Config/Dev/AssetIdentity.json`)이다. 두 판정이 갈리면 두 테스트 가운데 하나가 진다 — 사례는 한 파일에만 적는다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
+{
+    SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" ); // 사례 redirect-table-identity-rows 의 틀린 줄
+    const AbsolutePath projectRoot = ProcessRoots::get()._project;
+    AssetIdentityRules rules;
+    SW_REQUIRE_TRUE( rules.load( projectRoot ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( projectRoot.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue           testCase = listCase.at( caseIndex );
+        const string              caseName = testCase.get( "_name" ).asString();
+        const JSONValue           files    = testCase.get( "_listFile" );
+        vector<AssetIdentityFile> listFile;
+        for ( size_t fileIndex = 0; fileIndex < files.size(); ++fileIndex )
+            listFile.push_back( AssetIdentityFile{ files.at( fileIndex ).get( "_assetID" ).asString(), files.at( fileIndex ).get( "_text" ).asString() } );
+
+        vector<AssetIdentityIssue> listIssue;
+        const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
+        vector<string>             listActual;
+        for ( const AssetIdentityIssue& issue : listIssue )
+            listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getKindName( issue._kind ), issue._assetID, issue._otherAssetID ) );
+        const JSONValue issues = testCase.get( "_listIssue" );
+        vector<string>  listExpected;
+        for ( size_t issueIndex = 0; issueIndex < issues.size(); ++issueIndex )
+        {
+            const JSONValue issue = issues.at( issueIndex );
+            listExpected.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_kind" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
+        }
+        VectorUtil::sort( listActual );
+        VectorUtil::sort( listExpected );
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, caseName.c_str() );
+
+        const JSONValue map = testCase.get( "_mapGUID" );
+        SW_EXPECT_TRUE_MSG( database.getCount() == map.size(), caseName.c_str() );
+        for ( const string& guidText : map.getMemberNames() )
+        {
+            const optional<AssetGUID> guid = AssetGUID::tryParse( guidText );
+            SW_REQUIRE_TRUE( guid.has_value() );
+            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), true ), caseName.c_str() );
+        }
+    }
+}
+
+/** @brief [AssetDatabaseTest] 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 공통 사례 파일의 `_listRedirectTableCase` 와 같다 — 파이썬 `make_redirect_table_id` 도 같은 사례를 읽는다 */
+SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
+{
+    AssetIdentityRules rules;
+    SW_REQUIRE_TRUE( rules.load( ProcessRoots::get()._project ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listRedirectTableCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
+        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
+    }
 }

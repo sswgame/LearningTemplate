@@ -36,6 +36,7 @@ from lint.lint_scope import LintScope
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_FOLDER = "Content"
 META_EXTENSION = ".meta"
+REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
 DECLARATION = "<?xml"
 OPENING = "<?asset"
 END_PI = "?>"
@@ -65,6 +66,7 @@ class Rules:
     list_header_suffix: tuple[str, ...]
     list_skip_pattern: tuple[str, ...]
     list_kept_derived: tuple[str, ...]
+    list_pack_domain: tuple[str, ...]   # 도메인이 두 마디인 뿌리(`game/<팩>` · `dlc/<묶음>`) — 리다이렉트 표 자리(`make_redirect_table_id`)
     list_imported: tuple[ImportedFolder, ...]
 
 
@@ -85,6 +87,8 @@ class Issue:
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
             "orphan-meta": f"{path}: 원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
+            "unlisted-output": f"{path}: 임포트 산출물 자리의 파일인데 원본 .meta 의 산출물 표에 그 이름이 없다 — 원본을 다시 임포트한다(손으로 둔 파일이면 산출물 폴더 밖으로 옮긴다)",
+            "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 listKeptDerived 와 .gitignore 예외에 함께 올린다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 머리 · .meta 를 되살린다)",
@@ -94,7 +98,7 @@ class Issue:
 def load_rules(project_root: Path) -> Rules:
     document = json.loads((project_root / RULES_PATH).read_text(encoding="utf-8"))
     list_value = []
-    for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived"):
+    for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived", "listPackDomain"):
         value = document.get(key)
         if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
             raise ValueError(f"{RULES_PATH}: '{key}' 는 빈 글이 없는 목록이어야 한다")
@@ -199,12 +203,40 @@ def classify(asset_id: str, rules: Rules) -> str:
     return SOURCE
 
 
+def is_under_derived_folder(asset_id: str, rules: Rules) -> bool:
+    """임포트 산출물 폴더(`listImportedFolder` 의 folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`."""
+    lower = asset_id.lower()
+    return any(f"/{imported.folder}/" in f"/{lower}" for imported in rules.list_imported)
+
+
 def is_misplaced_in_derived(asset_id: str, rules: Rules) -> bool:
     """임포트 산출물 폴더에 있는데 허락한 손 파일(`listKeptDerived`)이 아니면 True — git 이 추적하거나 무시하지 않는 파일에만 묻는다(산출물은 무시된다)."""
-    lower = asset_id.lower()
-    if not any(f"/{imported.folder}/" in f"/{lower}" for imported in rules.list_imported):
+    if not is_under_derived_folder(asset_id, rules):
         return False
-    return not any(fnmatch.fnmatchcase(lower, pattern) for pattern in rules.list_kept_derived)
+    return not any(fnmatch.fnmatchcase(asset_id.lower(), pattern) for pattern in rules.list_kept_derived)
+
+
+def make_redirect_table_id(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
+    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
+    parts = asset_id.split("/")
+    return "/".join(parts[:2] if parts[0] in list_pack_domain and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
+
+
+def is_valid_redirect_table(text: str) -> bool:
+    """리다이렉트 표의 정체성 대체 줄 — 뿌리 `<Redirects>` 아래가 모두 `<IdentityRedirect from to>` 이고 두 GUID 가 다르며 `from` 이 한 번씩이다(C++ `AssetRedirect::parseIdentityRows`)."""
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError:
+        return False
+    if root.tag != "Redirects":
+        return False
+    set_from: set[str] = set()
+    for node in root:
+        source, target = node.get("from", ""), node.get("to", "")
+        if node.tag != IDENTITY_REDIRECT_ELEMENT or not is_guid(source) or not is_guid(target) or source == target or source in set_from:
+            return False
+        set_from.add(source)
+    return True
 
 
 def is_guid(text: str) -> bool:
@@ -355,11 +387,22 @@ def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
-    """C++ `AssetDatabase::build` 와 같은 규칙. `mapText` 는 에셋 id → 글(머리 글 · .meta 만, 읽지 못하면 None). 반환은 (결함, GUID → 에셋 id)."""
+    """git 이 추적하는 파일 목록의 결함 — 정체성 판정(`evaluate_identities`)에 산출물 폴더의 손 파일(kept-in-derived)을 더한다.
+    손 파일 판정은 "추적하는가" 를 묻는 git 의 일이라 디스크를 훑는 C++ 색인에는 없다(디스크에는 임포트 산출물이 함께 있다)."""
+    list_issue, map_guid = evaluate_identities(map_text, rules)
+    list_issue += [Issue("kept-in-derived", asset_id) for asset_id in sorted(map_text) if classify(asset_id, rules) != SKIP and is_misplaced_in_derived(asset_id, rules)]
+    return list_issue, map_guid
+
+
+def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
+    """C++ `AssetDatabase::build` 와 같은 판정 — 두 쪽이 같은 사례 파일(`Source/Engine/Asset/Tests/AssetIdentityCases.json`)로 같은 답을 내는지 테스트가 본다.
+    `mapText` 는 에셋 id → 글(머리 글 · .meta 만, 읽지 못하면 None). 반환은 (결함, GUID → 에셋 id)."""
     list_issue: list[Issue] = []
     map_guid: dict[str, str] = {}
     set_source = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SOURCE}
     set_sidecar = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SIDECAR}
+    map_source_meta: dict[str, Outputs] = {}   # 원본 에셋 id(소문자) → 산출물 표
+    list_output: list[str] = []                # 정체성 없는 산출물 폴더 파일 — 원본이 모두 오른 뒤에 표와 견준다
 
     def register(guid: str, asset_id: str) -> None:
         if guid in map_guid:
@@ -372,14 +415,16 @@ def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[
         text = map_text[asset_id]
         if kind == SKIP:
             continue
-        if is_misplaced_in_derived(asset_id, rules):
-            list_issue.append(Issue("kept-in-derived", asset_id))
         if kind in (HEADER, SIDECAR) and text is None:
             list_issue.append(Issue("unreadable", asset_id))
         elif kind == HEADER:
+            if asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id, rules.list_pack_domain) == asset_id and not is_valid_redirect_table(text):
+                list_issue.append(Issue("invalid-redirect", asset_id))
             state, guid = read_header(text)
             if state == FOUND:
                 register(guid, asset_id)
+            elif state == MISSING and is_under_derived_folder(asset_id, rules):
+                list_output.append(asset_id)   # 머리 없는 산출물 폴더 글은 임포트 산출물이다 — 정체성은 원본 .meta 의 표 줄이다
             else:
                 list_issue.append(Issue("missing-header" if state == MISSING else "invalid-header", asset_id))
         elif kind == SIDECAR:
@@ -395,10 +440,23 @@ def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[
                 list_issue.append(Issue("invalid-meta", asset_id))
                 continue
             register(meta[0], source_id)
-            for (_, output_guid), output_id in zip(meta[3], list_output_id):   # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다(C++ 색인은 디스크의 산출물만 적는다)
+            map_source_meta[source_id.lower()] = meta[3]
+            for (_, output_guid), output_id in zip(meta[3], list_output_id):   # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다(C++ 색인도 같다)
                 register(output_guid, output_id)
         elif (asset_id + META_EXTENSION).lower() not in set_sidecar:
-            list_issue.append(Issue("missing-meta", asset_id))
+            if is_under_derived_folder(asset_id, rules):
+                list_output.append(asset_id)
+            else:
+                list_issue.append(Issue("missing-meta", asset_id))
+    for output_id in list_output:
+        # 가까운 원본부터 — .meta 가 있는 첫 원본의 표에 이름이 없으면 결함이다(이름으로 짐작하지 않는다). 원본 .meta 가 없으면(공유 결과) 정체성이 없을 뿐이다.
+        for source_id, output_name in iterate_imported_sources(output_id, rules.list_imported):
+            outputs = map_source_meta.get(source_id)
+            if outputs is None:
+                continue
+            if output_name not in {name.lower() for name, _ in outputs}:
+                list_issue.append(Issue("unlisted-output", output_id))
+            break
     return list_issue, map_guid
 
 
@@ -709,8 +767,7 @@ def redirect_identity(project_root: Path, from_id: str, to_id: str) -> str:
     for asset_id in (from_id, to_id):
         if asset_id.lower() not in map_path_to_guid:
             raise ValueError(f"'{asset_id}' 는 정체성 색인에 없다")
-    parts = from_id.split("/")
-    table_id = "/".join(parts[:2] if parts[0] in ("game", "dlc") else parts[:1]) + "/redirects.xml"
+    table_id = make_redirect_table_id(from_id, rules.list_pack_domain)
     table_path = project_root / CONTENT_FOLDER / table_id
     text = table_path.read_text(encoding="utf-8") if table_path.is_file() else write_header("<Redirects>\n</Redirects>\n", create_guid())
     _write(table_path, add_identity_redirect(text, map_path_to_guid[from_id.lower()], map_path_to_guid[to_id.lower()]))

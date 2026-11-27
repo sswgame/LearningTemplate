@@ -3,10 +3,12 @@
 #include "pch.h"
 
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetRegistry.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
 
@@ -182,4 +184,46 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );
 
     (void)AssetRegistry::install( std::move( previous ) );
+}
+
+/**
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일(`AssetReferenceCases.json`)의 글마다 파이썬 `extract_references`(`Scripts/lint/tests/test_asset_reference_cases.py`)와 같은 참조를 낸다
+ * @details 칸 · 줄 · 자리 · 길이 · 경로를 견준다. GUID 참조는 색인의 일이라 파이썬이 내지 않으므로 견주지 않는다. 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Source/Engine/Asset/Reference/Tests/AssetReferenceCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue            testCase = listCase.at( caseIndex );
+        const string               syntax   = testCase.get( "_syntax" ).asString();
+        const AssetReferenceSyntax kind     = syntax == "JSON" ? AssetReferenceSyntax::JSON : ( syntax == "CMake" ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML );
+        vector<AssetReference>     listReference;
+        params.extract( testCase.get( "_text" ).asString(), kind, listReference );
+        vector<string> listActual;
+        for ( const AssetReference& reference : listReference )
+        {
+            if ( reference._guid.has_value() )
+                continue;
+            StringBuilder<constant::buffer::kMax512> line;
+            line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference._line, reference._field, reference._offset, reference._length, reference._path );
+            listActual.push_back( string( line.view() ) );
+        }
+        const JSONValue expected = testCase.get( "_listReference" );
+        vector<string>  listExpected;
+        for ( size_t index = 0; index < expected.size(); ++index )
+        {
+            const JSONValue                          reference = expected.at( index );
+            StringBuilder<constant::buffer::kMax512> line;
+            line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference.get( "_line" ).read<uint32>().value_or( 0 ), reference.get( "_field" ).asString(), reference.get( "_offset" ).read<uint64>().value_or( 0 ),
+                               reference.get( "_length" ).read<uint64>().value_or( 0 ), reference.get( "_path" ).asString() );
+            listExpected.push_back( string( line.view() ) );
+        }
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, syntax );
+    }
 }

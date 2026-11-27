@@ -34,75 +34,58 @@ if(SW_SHIPPING_BUILD)
 endif()
 
 # ------------------------------------------------------------------------------
-# 2) 층 표 — 폴더 목록을 CMake 에 또 적지 않고 `Config/Rules/Layers/CoreLayers.toml` 의 `[layer]`(폴더 = 숫자)와 `[sublayer]`("폴더/하위" = 숫자)를
-#    그대로 읽는다. 파일의 층은 그 폴더 경로의 가장 긴 표 키가 정한다(`Log/Backend/X.cpp` 는 `Log/Backend`). 표에 없는 폴더는 구성이 선다.
+# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generate/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
+#    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layer-includes`)와 같은 함수(`Scripts/common/layer_table.py` 의
+#    `find_core_layer`)다 — 가장 긴 키가 이기고, 단위 테스트(`<폴더>/Tests/`)와 `Source/Core` 바로 아래 .cpp 는 테스트 틀을 쓰므로 맨 위 층이다.
+#    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------
-set(core_layer_table "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/CoreLayers.toml")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${core_layer_table}")
-file(STRINGS "${core_layer_table}" list_core_layer_line ENCODING UTF-8 REGEX "^\"?[A-Za-z0-9_/]+\"?[ \t]*=[ \t]*[0-9]+")
-foreach(layer_line IN LISTS list_core_layer_line)
-	string(REGEX MATCH "^\"?([A-Za-z0-9_/]+)\"?[ \t]*=[ \t]*([0-9]+)" ignored "${layer_line}")
-	set(core_layer_${CMAKE_MATCH_1} ${CMAKE_MATCH_2})
-endforeach()
-if(NOT DEFINED core_layer_Network)
-	message(FATAL_ERROR "[Core] ${core_layer_table} 의 [layer] 에서 Network 의 층을 읽지 못했다 — 소켓 링크(ws2_32)를 걸 부분을 가를 수 없다")
+include("${CMAKE_BINARY_DIR}/generated/sw/config/CoreLayers.cmake")
+if(NOT DEFINED SW_CORE_FOLDER_LAYER_Network OR NOT DEFINED SW_CORE_FOLDER_LAYER_Log)
+	message(FATAL_ERROR "[Core] CoreLayers.cmake 에 Network · Log 의 층이 없다 — 소켓 링크(ws2_32)와 로그 정의를 걸 부분을 가를 수 없다(Config/Rules/Layers/CoreLayers.toml 의 [layer])")
 endif()
-if(NOT DEFINED core_layer_Log)
-	message(FATAL_ERROR "[Core] ${core_layer_table} 의 [layer] 에서 Log 의 층을 읽지 못했다 — 로그가 있는 층을 가를 수 없다")
-endif()
-
-# sw_get_core_layer: `Source/Core` 기준 파일 경로의 층(가장 긴 표 키). 바로 아래 파일이거나 표에 없는 폴더면 빈 값이다.
-function(sw_get_core_layer RELATIVE_PATH OUT_VAR)
-	get_filename_component(folder "${RELATIVE_PATH}" DIRECTORY)
-	set(result "")
-	while(folder)
-		if(DEFINED core_layer_${folder})
-			set(result ${core_layer_${folder}})
-			break()
-		endif()
-		get_filename_component(folder "${folder}" DIRECTORY)
-	endwhile()
-	set(${OUT_VAR} "${result}" PARENT_SCOPE)
-endfunction()
 
 # ------------------------------------------------------------------------------
 # 3) 소스를 층으로 가른다 — 층마다 OBJECT 부분 `Core_layer<N>_objects` 하나(Engine 층 부분 `EngineLayer<N>` 과 같은 틀).
-#    단위 테스트(`<폴더>/Tests/`)와 `Source/Core` 바로 아래 파일은 테스트 틀(TestFramework)을 쓰므로 맨 위 층 부분이 짓는다.
+#    생성 목록은 모든 플랫폼 · 구성의 파일이라 위 1) 이 고른 소스(`list_core_source`)만 남긴다. 고른 소스가 생성 목록에 없으면 구성이 선다.
 # ------------------------------------------------------------------------------
+set(list_core_assigned "")
+foreach(layer IN LISTS SW_CORE_LAYER_LIST)
+	foreach(relative_source IN LISTS SW_CORE_LAYER_${layer}_SOURCES)
+		set(core_source_layer_${relative_source} ${layer})
+		list(APPEND list_core_assigned "${CMAKE_CURRENT_SOURCE_DIR}/${relative_source}")
+	endforeach()
+endforeach()
+set(list_core_unassigned ${list_core_source})
+if(list_core_assigned)
+	list(REMOVE_ITEM list_core_unassigned ${list_core_assigned})
+endif()
+if(list_core_unassigned)
+	message(FATAL_ERROR "[Core] 생성된 층 목록(CoreLayers.cmake)에 없는 소스: ${list_core_unassigned} — configure 를 다시 돌린다")
+endif()
+
+# sw_get_core_layer: `Source/Core` 기준 .cpp 경로의 층(생성 목록). 없으면 빈 값이다.
+function(sw_get_core_layer RELATIVE_PATH OUT_VAR)
+	set(${OUT_VAR} "${core_source_layer_${RELATIVE_PATH}}" PARENT_SCOPE)
+endfunction()
+
 set(list_core_layer "")
-set(list_core_top_source "")
 foreach(source IN LISTS list_core_source)
 	file(RELATIVE_PATH relative_source "${CMAKE_CURRENT_SOURCE_DIR}" "${source}")
-	if(relative_source MATCHES "/Tests/" OR NOT relative_source MATCHES "/")
-		list(APPEND list_core_top_source "${source}")
-		continue()
-	endif()
-	sw_get_core_layer("${relative_source}" source_layer)
-	if(source_layer STREQUAL "")
-		message(FATAL_ERROR "[Core] ${relative_source} 의 폴더가 층 표(Config/Rules/Layers/CoreLayers.toml 의 [layer])에 없다 — 층을 정해 넣는다")
-	endif()
+	set(source_layer ${core_source_layer_${relative_source}})
 	list(APPEND core_layer_source_${source_layer} "${source}")
 	list(APPEND list_core_layer ${source_layer})
 endforeach()
 list(REMOVE_DUPLICATES list_core_layer)
 list(SORT list_core_layer COMPARE NATURAL)
-list(GET list_core_layer -1 core_top_layer)
-list(APPEND core_layer_source_${core_top_layer} ${list_core_top_source})
 
-# 헤더마다 층 — 가드(아래 4)와 층별 pch(아래 5)가 읽는다. 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다.
-sw_glob_source_tree(list_core_header RECURSE RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
-	"${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/*.inl")
+# 헤더마다 층 — 가드(아래 4)와 층별 pch(아래 5)가 읽는다. 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다(생성 목록에 들지 않는다).
 set(list_core_layer_header "")
-foreach(header IN LISTS list_core_header)
-	if(NOT header MATCHES "/")
-		continue()
-	endif()
-	sw_get_core_layer("${header}" header_layer)
-	if(header_layer STREQUAL "")
-		message(FATAL_ERROR "[Core] ${header} 의 폴더가 층 표(Config/Rules/Layers/CoreLayers.toml 의 [layer])에 없다 — 층을 정해 넣는다")
-	endif()
-	set(core_header_layer_${header} ${header_layer})
-	list(APPEND list_core_layer_header "${header}")
+foreach(layer IN LISTS SW_CORE_LAYER_LIST)
+	foreach(header IN LISTS SW_CORE_LAYER_${layer}_HEADERS)
+		string(REGEX REPLACE "^Core/" "" header "${header}")
+		set(core_header_layer_${header} ${layer})
+		list(APPEND list_core_layer_header "${header}")
+	endforeach()
 endforeach()
 
 # ------------------------------------------------------------------------------
@@ -165,13 +148,13 @@ foreach(layer IN LISTS list_core_layer)
 	if(WIN32)
 		target_link_libraries(${part_name} PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization)
 		# 소켓은 맨 위 층 Network 만 쓴다 — 다른 부분이 Winsock 을 물려받지 않는다(Core STATIC · Engine 은 아래에서 그대로 링크한다).
-		if(layer EQUAL core_layer_Network)
+		if(layer EQUAL SW_CORE_FOLDER_LAYER_Network)
 			target_link_libraries(${part_name} PUBLIC ws2_32)
 		endif()
 	endif()
 	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_REGISTRAR_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
 	# 부분마다 pch 를 따로 지으므로(clang 은 pch 와 `-D` 가 다르면 거부) 정의가 달라도 된다.
-	if(NOT layer LESS core_layer_Log)
+	if(NOT layer LESS SW_CORE_FOLDER_LAYER_Log)
 		target_compile_definitions(${part_name} PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"")
 	endif()
 	sw_configure_pch(${part_name} "${pch_entry_dir}/pch.h")

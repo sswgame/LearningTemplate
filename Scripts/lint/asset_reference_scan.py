@@ -23,12 +23,11 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from common.git import run_git, run_git_bytes
-from lint.asset_guid import META_EXTENSION, ImportedFolder, iterate_imported_sources, load_rules
+from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
 CONTENT_FOLDER = "Content"
-REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
 TOKEN_SEPARATORS = ",; \t\r\n#"  # `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`) - 참조는 앞의 파일이다
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
@@ -46,6 +45,7 @@ class FieldConfig:
     list_imported: tuple[ImportedFolder, ...]
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
+    list_pack_domain: tuple[str, ...]   # `Config/Dev/AssetIdentity.json` 의 listPackDomain — 리다이렉트 표 자리
 
 
 @dataclass(frozen=True)
@@ -72,10 +72,10 @@ def load_config(project_root: Path) -> FieldConfig:
     set_field: set[str] = set()
     for owner in _require(generated, "listOwner", list):
         set_field.update(_require(owner, "listField", list))
-    list_imported = load_rules(project_root).list_imported
+    rules = load_rules(project_root)
     return FieldConfig(tuple(_require(document, "listDomain", list)), tuple(_require(document, "listUncheckedDomain", list)),
-                       tuple(_require(document, "listTextExtension", list)), frozenset(set_field), list_imported,
-                       tuple(_require(document, "listCMakeFile", list)), tuple(_require(document, "listCMakeArgument", list)))
+                       tuple(_require(document, "listTextExtension", list)), frozenset(set_field), rules.list_imported,
+                       tuple(_require(document, "listCMakeFile", list)), tuple(_require(document, "listCMakeArgument", list)), rules.list_pack_domain)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -316,13 +316,6 @@ def read_index_blobs(project_root: Path, list_relative_path: list[str]) -> dict[
     return map_text
 
 
-
-
-def make_redirect_table_id(asset_id: str) -> str:
-    """에셋 id 가 속한 도메인의 표 id(`<도메인>/redirects.xml`) — 도메인은 첫 마디, `game/<팩>` · `dlc/<묶음>` 은 두 마디(C++ `AssetRedirect::makeTableID`)."""
-    parts = asset_id.split("/")
-    domain = "/".join(parts[:2]) if parts[0] in ("game", "dlc") and len(parts) > 1 else parts[0]
-    return f"{domain}/{REDIRECT_FILE_NAME}"
 
 
 def collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:

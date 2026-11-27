@@ -68,11 +68,13 @@ namespace sw
         return listRow;
     }
 
-    string AssetRedirect::makeTableID( string_view assetID )
+    string AssetRedirect::makeTableID( string_view assetID, const vector<string>& listPackDomain )
     {
         const size_t firstSlash = assetID.find( '/' );
         string_view  domain     = assetID.substr( 0, firstSlash );
-        if ( firstSlash != string_view::npos && ( domain == "game" || domain == "dlc" ) )
+        const bool   bPack      = VectorUtil::containsIf( listPackDomain, [domain]( const string& pack )
+               { return string_view( pack ) == domain; } );
+        if ( firstSlash != string_view::npos && bPack )
             domain = assetID.substr( 0, assetID.find( '/', firstSlash + 1 ) ); // 팩 도메인은 두 마디다(`game/<팩>`) — 검색 순서의 "game" 이 활성 팩 뿌리다
         return PathText::joinPath( domain, kFileName );
     }

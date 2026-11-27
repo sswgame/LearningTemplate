@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
@@ -33,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
+from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
@@ -41,21 +41,9 @@ CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 
 
-def read_manifest(path: Path) -> dict:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"{path}: 매니페스트를 읽지 못했다 ({exception!r})") from exception
-
-
-def collect_manifests(source_root: Path) -> dict[str, dict]:
+def collect_manifests(source_root: Path) -> dict[str, ModuleManifest]:
     """게임 아닌 모듈 이름 → 매니페스트(게임 의존을 따라가는 데 쓴다)."""
-    map_manifest_by_name: dict[str, dict] = {}
-    for manifest_path in source_root.rglob("*.module.json"):
-        manifest = read_manifest(manifest_path)
-        if manifest.get("_kind") != "Game":
-            map_manifest_by_name[manifest["_name"]] = manifest
-    return map_manifest_by_name
+    return {manifest.name: manifest for manifest in read_module_manifests(source_root) if manifest.kind != "Game"}
 
 
 def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
@@ -91,25 +79,13 @@ def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     return map_owner
 
 
-def collect_game_modules(game_folder: Path, manifest: dict, map_manifest_by_name: dict[str, dict]) -> set[str]:
-    """게임이 가진 모듈 키 — 자기 폴더, 의존을 따라 닿는 것, 오버라이드로 켠 것."""
-    list_pending = [entry["_name"] for entry in manifest.get("_listDependency", [])]
-    list_pending += [entry["_name"] for entry in manifest.get("_listModuleOverride", []) if entry.get("_bEnabled")]
-    set_reached: set[str] = {f"game:{game_folder.name}"}
-    while list_pending:
-        name = list_pending.pop()
-        if name in set_reached:
-            continue
-        set_reached.add(name)
-        dependency = map_manifest_by_name.get(name)
-        if dependency is None:
-            raise GeneratorError(f"{game_folder.name}: 의존 '{name}' 의 매니페스트가 없다")
-        list_pending += [entry["_name"] for entry in dependency.get("_listDependency", [])]
-        # 키트 공유 모듈을 쓰면 서버 · 클라이언트 짝도 쓰인다 — 빌드의 같은 규칙(`ModuleManifest.cmake` 의 활성 닫힘)과 맞춘다. 짝이 없는 키트는 건너뛴다.
-        match = re.fullmatch(r"GF_(?!(?:Server|Client|EditorPlugin)_)(.+)", name)
-        if match:
-            list_pending += [pair for pair in (f"GF_Server_{match.group(1)}", f"GF_Client_{match.group(1)}") if pair in map_manifest_by_name]
-    return set_reached
+def collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
+    """게임이 가진 모듈 키 — 자기 폴더, 의존을 따라 닿는 것(키트의 서버 · 클라이언트 짝 포함), 오버라이드로 켠 것."""
+    def on_missing(name: str) -> None:
+        raise GeneratorError(f"{game_folder.name}: 의존 '{name}' 의 매니페스트가 없다")
+
+    set_reached = collect_dependency_closure(manifest.list_dependency + manifest.list_enabled_override, map_manifest_by_name, include_kit_pairs=True, on_missing=on_missing)
+    return set_reached | {f"game:{game_folder.name}"}
 
 
 def collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
@@ -165,7 +141,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         pack_folder = content_root / pack_root
         if not pack_folder.is_dir():
             raise GeneratorError(f"{preset_path}: _packRoot '{pack_root}' 폴더가 없다")
-        set_module = collect_game_modules(game_folder, read_manifest(game_folder / "SWGame.module.json"), map_manifest_by_name)
+        set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         list_problem += find_problems(pack_root, pack_folder, set_module, map_owner,

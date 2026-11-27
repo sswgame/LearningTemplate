@@ -21,8 +21,6 @@ namespace sw::editor
     {
         struct EditorWheelStepInternal
         {
-            static constexpr const utf8* kWheelKind = "EditorWheel";
-
             [[nodiscard]] static expected<float64> readNotches( const AutomationStep& step )
             {
                 const expected<const string*> value = step.requireAttribute( "dy" );
@@ -67,5 +65,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( editorWheel, EditorWheelStepInternal::kWheelKind, &EditorWheelStepInternal::run, &EditorWheelStepInternal::validate, AutomationStepOptions{}.withPrepare( &EditorWheelStepInternal::prepare ) );
+    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, &EditorWheelStepInternal::validate, AutomationStepOptions{}.withPrepare( &EditorWheelStepInternal::prepare ) );
 } // namespace sw::editor
