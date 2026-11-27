@@ -13,6 +13,7 @@
 
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfiler.h"
@@ -505,18 +506,39 @@ namespace sw
             return false;
         }
 
-        // 필수 기능: 깊이 히스토리 · 노출을 선형으로 읽고(float32-filterable), GPUScene 이 간접 인자에 첫 인스턴스를 적는다(indirect-first-instance). 대체 없이 멈춘다.
-        const WGPUFeatureName   arrRequired[] = { WGPUFeatureName_Float32Filterable, WGPUFeatureName_IndirectFirstInstance };
+        // 엔진이 요구하는 기능은 공용 표(`RHIDeviceFeatureTable`)로 묻고 켠다 — 필수가 없으면 대체 없이 멈춘다. 독립 블렌드는 WebGPU 코어라 짝이 없다(있는 것으로 답한다).
+        // https://www.w3.org/TR/webgpu/#feature-index (float32-filterable · indirect-first-instance)
         vector<WGPUFeatureName> listFeature;
-        for ( const WGPUFeatureName feature : arrRequired )
+        const auto              findWebGPUFeature = []( RHIDeviceFeature feature, WGPUFeatureName& outName )
         {
-            if ( wgpuAdapterHasFeature( _adapter, feature ) == false )
+            switch ( feature )
             {
-                SW_LOG_ERROR_ID( "WebGPU.RequiredFeatureMissing", "WebGPU: the adapter lacks a required feature (%#) - see docs/agents/Platform.md", static_cast<uint32>( feature ) );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
+                case RHIDeviceFeature::IndirectFirstInstance:
+                    outName = WGPUFeatureName_IndirectFirstInstance;
+                    return true;
+                case RHIDeviceFeature::Float32Filterable:
+                    outName = WGPUFeatureName_Float32Filterable;
+                    return true;
+                case RHIDeviceFeature::IndependentBlend:
+                    return false;
             }
-            listFeature.push_back( feature );
+            return false;
+        };
+        const bool bRequiredFeatures = RHIDeviceFeatureTable::apply(
+            "WebGPU", [&]( RHIDeviceFeature feature )
+        {
+            WGPUFeatureName name{};
+            return findWebGPUFeature( feature, name ) == false || wgpuAdapterHasFeature( _adapter, name );
+        }, [&]( RHIDeviceFeature feature )
+        {
+            WGPUFeatureName name{};
+            if ( findWebGPUFeature( feature, name ) )
+                listFeature.push_back( name );
+        } );
+        if ( bRequiredFeatures == false )
+        {
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
         }
         // 선택 기능: 있으면 켜고 깃발에 적는다 — 형식 표(`toTextureFormat` · `supportsTextureFormat`)와 깊이 클립이 읽는다.
         const auto enableOptional = [this, &listFeature]( WGPUFeatureName feature ) -> uint8

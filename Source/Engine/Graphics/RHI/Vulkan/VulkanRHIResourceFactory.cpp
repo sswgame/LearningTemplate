@@ -1485,6 +1485,18 @@ namespace sw
             arrColorBlendAttachment[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._dstAlpha );
             arrColorBlendAttachment[blendIndex].alphaBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._alphaOp );
         }
+        // independentBlend 가 없으면 첨부 상태가 모두 같아야 한다(VUID-VkPipelineColorBlendStateCreateInfo-pAttachments-00605). 섞을 수 없는 형식이 블렌드를 끈 것까지 같이 본다 —
+        // 와이어프레임 · 깊이 클립처럼 다르게 그리지 않고 거절한다.
+        for ( uint32 blendIndex = 1; blendIndex < blendCount && _pDevice->_bIndependentBlend == 0; ++blendIndex )
+        {
+            if ( Memory::compare( &arrColorBlendAttachment[blendIndex], &arrColorBlendAttachment[0], sizeof( VkPipelineColorBlendAttachmentState ) ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateIndependentBlendNeeds", "createPipelineState: render target %# blends differently from target 0, which needs the independentBlend device feature ('%#')",
+                                 blendIndex, desc._vertexShaderPath );
+                destroyShaderModules();
+                return 0;
+            }
+        }
 
         VkPipelineColorBlendStateCreateInfo colorBlending{};
         colorBlending.sType           = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;

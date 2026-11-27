@@ -13,6 +13,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+#include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandList.h"
@@ -264,6 +265,7 @@ namespace sw
         , _bSamplerAnisotropy{ SW_FALSE }
         , _bFillModeNonSolid{ SW_FALSE }
         , _bDepthClamp{ SW_FALSE }
+        , _bIndependentBlend{ SW_FALSE }
         , _bGeometryShader{ 0 }
         , _bTessellationShader{ 0 }
         , _bSwapChainDirty{ SW_FALSE }
@@ -1383,8 +1385,34 @@ namespace sw
         deviceFeatures.fillModeNonSolid = availableFeatures.fillModeNonSolid;
         // 깊이 클립을 끄는 렌더 상태(depthClampEnable)도 마찬가지다.
         deviceFeatures.depthClamp = availableFeatures.depthClamp;
-        // 렌더 타깃마다 다른 블렌드 · 쓰기 마스크(RenderState::_arrBlendTarget). 켜지 않으면 첨부 상태가 모두 같아야 한다.
-        deviceFeatures.independentBlend = availableFeatures.independentBlend;
+        // 엔진이 요구하는 기능은 공용 표(`RHIDeviceFeatureTable`)로 묻고 켠다 — 필수가 없으면 장치를 만들지 않는다. 짝이 없는 표 기능(Float32Filterable 은 Vulkan 에선 형식 기능)은 있는 것으로 답한다.
+        // https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html (drawIndirectFirstInstance · independentBlend)
+        const auto findVulkanFeature = []( RHIDeviceFeature feature ) -> VkBool32 VkPhysicalDeviceFeatures::*
+        {
+            switch ( feature )
+            {
+                case RHIDeviceFeature::IndirectFirstInstance:
+                    return &VkPhysicalDeviceFeatures::drawIndirectFirstInstance;
+                case RHIDeviceFeature::IndependentBlend:
+                    return &VkPhysicalDeviceFeatures::independentBlend;
+                case RHIDeviceFeature::Float32Filterable:
+                    return nullptr;
+            }
+            return nullptr;
+        };
+        const bool bRequiredFeatures = RHIDeviceFeatureTable::apply(
+            "Vulkan", [&]( RHIDeviceFeature feature )
+        {
+            VkBool32 VkPhysicalDeviceFeatures::* const pMember = findVulkanFeature( feature );
+            return pMember == nullptr || availableFeatures.*pMember == VK_TRUE;
+        }, [&]( RHIDeviceFeature feature )
+        {
+            if ( VkBool32 VkPhysicalDeviceFeatures::* const pMember = findVulkanFeature( feature ) )
+                deviceFeatures.*pMember = VK_TRUE;
+        } );
+        if ( bRequiredFeatures == false )
+            return false;
+        _bIndependentBlend = deviceFeatures.independentBlend ? 1 : 0;
         // 프래그먼트 셰이더의 스토리지 버퍼 쓰기 · 원자 연산 — 셰이더 메시지 채널(`SW_GPU_PRINT`)이 픽셀 셰이더에서 쓴다. 없으면 능력이 거짓이고 메시지를 요구한 실행이 멈춘다.
         // https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html — 꺼져 있으면 프래그먼트 단계의 스토리지 자원은 읽기 전용이어야 한다.
         deviceFeatures.fragmentStoresAndAtomics = availableFeatures.fragmentStoresAndAtomics;
