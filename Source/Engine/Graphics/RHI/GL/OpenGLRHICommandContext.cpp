@@ -27,98 +27,51 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRenderStateInternal
         {
-            static GLenum toBlendFactor( BlendFactor factor )
-            {
-                switch ( factor )
-                {
-                    case BlendFactor::Zero:
-                        return GL_ZERO;
-                    case BlendFactor::One:
-                        return GL_ONE;
-                    case BlendFactor::SrcColor:
-                        return GL_SRC_COLOR;
-                    case BlendFactor::InvSrcColor:
-                        return GL_ONE_MINUS_SRC_COLOR;
-                    case BlendFactor::SrcAlpha:
-                        return GL_SRC_ALPHA;
-                    case BlendFactor::InvSrcAlpha:
-                        return GL_ONE_MINUS_SRC_ALPHA;
-                    case BlendFactor::DstColor:
-                        return GL_DST_COLOR;
-                    case BlendFactor::InvDstColor:
-                        return GL_ONE_MINUS_DST_COLOR;
-                    case BlendFactor::DstAlpha:
-                        return GL_DST_ALPHA;
-                    case BlendFactor::InvDstAlpha:
-                        return GL_ONE_MINUS_DST_ALPHA;
-                    case BlendFactor::SrcAlphaSaturate:
-                        return GL_SRC_ALPHA_SATURATE;
-                }
-                return GL_ONE;
-            }
-            static GLenum toBlendOp( BlendOp op )
-            {
-                switch ( op )
-                {
-                    case BlendOp::Add:
-                        return GL_FUNC_ADD;
-                    case BlendOp::Subtract:
-                        return GL_FUNC_SUBTRACT;
-                    case BlendOp::ReverseSubtract:
-                        return GL_FUNC_REVERSE_SUBTRACT;
-                    case BlendOp::Min:
-                        return GL_MIN;
-                    case BlendOp::Max:
-                        return GL_MAX;
-                }
-                return GL_FUNC_ADD;
-            }
-            static GLenum toCompare( CompareFunc func )
-            {
-                switch ( func )
-                {
-                    case CompareFunc::Never:
-                        return GL_NEVER;
-                    case CompareFunc::Less:
-                        return GL_LESS;
-                    case CompareFunc::Equal:
-                        return GL_EQUAL;
-                    case CompareFunc::LessEqual:
-                        return GL_LEQUAL;
-                    case CompareFunc::Greater:
-                        return GL_GREATER;
-                    case CompareFunc::NotEqual:
-                        return GL_NOTEQUAL;
-                    case CompareFunc::GreaterEqual:
-                        return GL_GEQUAL;
-                    case CompareFunc::Always:
-                        return GL_ALWAYS;
-                }
-                return GL_LEQUAL;
-            }
-            static GLenum toStencilOp( StencilOp op )
-            {
-                switch ( op )
-                {
-                    case StencilOp::Keep:
-                        return GL_KEEP;
-                    case StencilOp::Zero:
-                        return GL_ZERO;
-                    case StencilOp::Replace:
-                        return GL_REPLACE;
-                    case StencilOp::IncrementClamp:
-                        return GL_INCR;
-                    case StencilOp::DecrementClamp:
-                        return GL_DECR;
-                    case StencilOp::Invert:
-                        return GL_INVERT;
-                    case StencilOp::IncrementWrap:
-                        return GL_INCR_WRAP;
-                    case StencilOp::DecrementWrap:
-                        return GL_DECR_WRAP;
-                }
-                return GL_KEEP;
-            }
+            static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
+                {            BlendFactor::Zero,                GL_ZERO},
+                {             BlendFactor::One,                 GL_ONE},
+                {        BlendFactor::SrcColor,           GL_SRC_COLOR},
+                {     BlendFactor::InvSrcColor, GL_ONE_MINUS_SRC_COLOR},
+                {        BlendFactor::SrcAlpha,           GL_SRC_ALPHA},
+                {     BlendFactor::InvSrcAlpha, GL_ONE_MINUS_SRC_ALPHA},
+                {        BlendFactor::DstColor,           GL_DST_COLOR},
+                {     BlendFactor::InvDstColor, GL_ONE_MINUS_DST_COLOR},
+                {        BlendFactor::DstAlpha,           GL_DST_ALPHA},
+                {     BlendFactor::InvDstAlpha, GL_ONE_MINUS_DST_ALPHA},
+                {BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
+            } );
+            static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
+                {            BlendOp::Add,              GL_FUNC_ADD},
+                {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
+                {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
+                {            BlendOp::Min,                   GL_MIN},
+                {            BlendOp::Max,                   GL_MAX},
+            } );
+            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareFunc, GLenum>( {
+                {       CompareFunc::Never,    GL_NEVER},
+                {        CompareFunc::Less,     GL_LESS},
+                {       CompareFunc::Equal,    GL_EQUAL},
+                {   CompareFunc::LessEqual,   GL_LEQUAL},
+                {     CompareFunc::Greater,  GL_GREATER},
+                {    CompareFunc::NotEqual, GL_NOTEQUAL},
+                {CompareFunc::GreaterEqual,   GL_GEQUAL},
+                {      CompareFunc::Always,   GL_ALWAYS},
+            } );
+            static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
+                {          StencilOp::Keep,      GL_KEEP},
+                {          StencilOp::Zero,      GL_ZERO},
+                {       StencilOp::Replace,   GL_REPLACE},
+                {StencilOp::IncrementClamp,      GL_INCR},
+                {StencilOp::DecrementClamp,      GL_DECR},
+                {        StencilOp::Invert,    GL_INVERT},
+                { StencilOp::IncrementWrap, GL_INCR_WRAP},
+                { StencilOp::DecrementWrap, GL_DECR_WRAP},
+            } );
+
+            static GLenum toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+            static GLenum toBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
+            static GLenum toCompare( CompareFunc func ) { return kArrCompare[func]; }
+            static GLenum toStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
 
             static void apply( const RenderState& state )
             {
@@ -205,21 +158,30 @@ namespace sw
             {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
         } );
 
-        GLenum toGlPrimitive( RHIPrimitiveTopology topology )
+        /** @brief 정점 속성 형식 하나의 GL 정점 속성 인자입니다. 정수 속성은 `glVertexAttribIPointer` 로 건다. */
+        struct GLVertexFormatRow
         {
-            switch ( topology )
-            {
-                case RHIPrimitiveTopology::TriangleList:
-                    return GL_TRIANGLES;
-                case RHIPrimitiveTopology::LineList:
-                    return GL_LINES;
-                case RHIPrimitiveTopology::PointList:
-                    return GL_POINTS;
-                case RHIPrimitiveTopology::PatchList3:
-                    return GL_PATCHES;
-            }
-            return GL_TRIANGLES;
-        }
+            GLint     _componentCount;
+            GLenum    _type;
+            GLboolean _normalized;
+            uint8     _bInteger;
+        };
+
+        constexpr auto kArrGlVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, GLVertexFormatRow>( {
+            {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Uint1, { 1, GL_UNSIGNED_INT, GL_FALSE, SW_TRUE }},
+            {RHIVertexAttributeFormat::Snorm8x4,         { 4, GL_BYTE, GL_TRUE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
+        } );
+
+        constexpr auto kArrGlPrimitive = makeKeyedEnumTable<RHIPrimitiveTopology, GLenum>( {
+            {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
+            {    RHIPrimitiveTopology::LineList,     GL_LINES},
+            {   RHIPrimitiveTopology::PointList,    GL_POINTS},
+            {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
+        } );
 
         /**
          * @brief 범위 동안 GL_SCISSOR_TEST 를 끄고 끝나면 setScissorRect 가 걸어 둔 상태로 되돌립니다.
@@ -702,27 +664,11 @@ namespace sw
             const void* const pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( desired._offset ) );
             glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
             glEnableVertexAttribArray( attribute._location );
-            switch ( attribute._format )
-            {
-                case RHIVertexAttributeFormat::Float2:
-                    glVertexAttribPointer( attribute._location, 2, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Float3:
-                    glVertexAttribPointer( attribute._location, 3, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Float4:
-                    glVertexAttribPointer( attribute._location, 4, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Uint1:
-                    glVertexAttribIPointer( attribute._location, 1, GL_UNSIGNED_INT, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Snorm8x4:
-                    glVertexAttribPointer( attribute._location, 4, GL_BYTE, GL_TRUE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Half4:
-                    glVertexAttribPointer( attribute._location, 4, GL_HALF_FLOAT, GL_FALSE, stride, pOffset ); // GL 3.0 · GLES 3.0 코어
-                    break;
-            }
+            const GLVertexFormatRow& vertexFormat = kArrGlVertexFormat[attribute._format];
+            if ( vertexFormat._bInteger != SW_FALSE )
+                glVertexAttribIPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, stride, pOffset );
+            else
+                glVertexAttribPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, vertexFormat._normalized, stride, pOffset );
             glVertexAttribDivisor( attribute._location, attribute._bPerInstance != SW_FALSE ? 1u : 0u );
         }
         return true;
@@ -735,7 +681,7 @@ namespace sw
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
         if ( pPSO == nullptr || pPSO->_program == 0 )
             reportFatalError( "GL draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
-        outMode = toGlPrimitive( pPSO->_topology );
+        outMode = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         glUseProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾼다 — 드로우마다 건다

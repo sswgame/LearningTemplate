@@ -57,6 +57,7 @@ namespace sw
         Uint1,    ///< 32비트 부호 없는 정수 하나(셰이더는 uint 로 받는다)
         Snorm8x4, ///< 부호 있는 8비트 넷, [-1, 1] 로 정규화(셰이더는 float 로 받는다)
         Half4,    ///< 16비트 부동소수 넷(셰이더는 float 로 받는다) — Packed 메시의 정점 색
+        Count,    ///< 형식 수(백엔드 변환 표의 크기)
     };
 
     struct RHIVertexAttribute

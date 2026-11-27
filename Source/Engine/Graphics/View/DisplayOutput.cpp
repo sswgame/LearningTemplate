@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/View/DisplayOutput.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -38,16 +39,12 @@ namespace sw
 
     DisplayOutputKind DisplayOutputDesc::getKind( RHIColorSpace colorSpace )
     {
-        switch ( colorSpace )
-        {
-            case RHIColorSpace::SRGBNonLinear:
-                return DisplayOutputKind::SDR;
-            case RHIColorSpace::HDR10ST2084:
-                return DisplayOutputKind::HDR10;
-            case RHIColorSpace::ExtendedSRGBLinear:
-                return DisplayOutputKind::ScRGB;
-        }
-        return DisplayOutputKind::SDR;
+        static constexpr auto kArrKind = makeKeyedEnumTable<RHIColorSpace, DisplayOutputKind>( {
+            {     RHIColorSpace::SRGBNonLinear,   DisplayOutputKind::SDR},
+            {       RHIColorSpace::HDR10ST2084, DisplayOutputKind::HDR10},
+            {RHIColorSpace::ExtendedSRGBLinear, DisplayOutputKind::ScRGB},
+        } );
+        return kArrKind[colorSpace];
     }
 
     DisplayOutputDesc DisplayOutputDesc::resolve( const DisplayOutputDesc& requested, const uint8 supportedMask )

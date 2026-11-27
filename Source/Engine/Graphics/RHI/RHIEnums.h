@@ -67,6 +67,7 @@ namespace sw
         SRGBNonLinear,      ///< sRGB 비선형(지금 그림) — 백버퍼는 EngineConfig `_rhi._backBufferFormat`(RGBA8 · BGRA8)
         HDR10ST2084,        ///< BT.2020 원색 + PQ(ST 2084) — 백버퍼 R10G10B10A2_UNORM
         ExtendedSRGBLinear, ///< scRGB(선형 Rec.709, 1.0 = 80 nits) — 백버퍼 R16G16B16A16_FLOAT
+        Count,              ///< 색 공간 수(백엔드 변환 표의 크기)
     };
 
     /** @brief 색 공간 @p colorSpace 의 능력 비트입니다(`RHICapabilities::_displayOutputSupport`). `DisplayOutputKind` 의 비트와 같은 값이다. */
@@ -142,7 +143,8 @@ namespace sw
         TriangleList, ///< 삼각형 리스트
         LineList,     ///< 선 리스트
         PointList,    ///< 점 리스트
-        PatchList3    ///< 제어점 셋의 패치 리스트(헐 · 도메인 스테이지가 있는 파이프라인)
+        PatchList3,   ///< 제어점 셋의 패치 리스트(헐 · 도메인 스테이지가 있는 파이프라인)
+        Count         ///< 토폴로지 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -152,9 +154,10 @@ namespace sw
     ENUM()
     enum class RHIRenderPassLoadOp : uint32
     {
-        Clear,   ///< 기존 데이터를 지운다.
-        Load,    ///< 기존 데이터를 유지한다.
-        DontCare ///< 이전 내용을 무시한다(최적화).
+        Clear,    ///< 기존 데이터를 지운다.
+        Load,     ///< 기존 데이터를 유지한다.
+        DontCare, ///< 이전 내용을 무시한다(최적화).
+        Count     ///< 동작 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -165,8 +168,9 @@ namespace sw
     ENUM()
     enum class RHIRenderPassStoreOp : uint32
     {
-        Store,   ///< 최종 결과를 메모리에 저장한다.
-        DontCare ///< 결과를 보존하지 않는다.
+        Store,    ///< 최종 결과를 메모리에 저장한다.
+        DontCare, ///< 결과를 보존하지 않는다.
+        Count     ///< 동작 수(백엔드 변환 표의 크기)
     };
 
     /**

@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
@@ -72,133 +73,62 @@ namespace sw
             return index < kRHIFormatCount ? kArrTextureFormatRow[index]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
-        /** @brief 블렌드 계수를 Vulkan 값으로 바꿉니다. */
-        static inline VkBlendFactor toVulkanBlendFactor( BlendFactor factor )
-        {
-            switch ( factor )
-            {
-                case BlendFactor::Zero:
-                    return VK_BLEND_FACTOR_ZERO;
-                case BlendFactor::One:
-                    return VK_BLEND_FACTOR_ONE;
-                case BlendFactor::SrcColor:
-                    return VK_BLEND_FACTOR_SRC_COLOR;
-                case BlendFactor::InvSrcColor:
-                    return VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
-                case BlendFactor::SrcAlpha:
-                    return VK_BLEND_FACTOR_SRC_ALPHA;
-                case BlendFactor::InvSrcAlpha:
-                    return VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-                case BlendFactor::DstColor:
-                    return VK_BLEND_FACTOR_DST_COLOR;
-                case BlendFactor::InvDstColor:
-                    return VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
-                case BlendFactor::DstAlpha:
-                    return VK_BLEND_FACTOR_DST_ALPHA;
-                case BlendFactor::InvDstAlpha:
-                    return VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA;
-                case BlendFactor::SrcAlphaSaturate:
-                    return VK_BLEND_FACTOR_SRC_ALPHA_SATURATE;
-            }
-            return VK_BLEND_FACTOR_ONE;
-        }
+        static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
+            {            BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
+            {             BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
+            {        BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
+            {     BlendFactor::InvSrcColor, VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR},
+            {        BlendFactor::SrcAlpha,           VK_BLEND_FACTOR_SRC_ALPHA},
+            {     BlendFactor::InvSrcAlpha, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA},
+            {        BlendFactor::DstColor,           VK_BLEND_FACTOR_DST_COLOR},
+            {     BlendFactor::InvDstColor, VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR},
+            {        BlendFactor::DstAlpha,           VK_BLEND_FACTOR_DST_ALPHA},
+            {     BlendFactor::InvDstAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
+            {BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
+        } );
+        static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, VkBlendOp>( {
+            {            BlendOp::Add,              VK_BLEND_OP_ADD},
+            {       BlendOp::Subtract,         VK_BLEND_OP_SUBTRACT},
+            {BlendOp::ReverseSubtract, VK_BLEND_OP_REVERSE_SUBTRACT},
+            {            BlendOp::Min,              VK_BLEND_OP_MIN},
+            {            BlendOp::Max,              VK_BLEND_OP_MAX},
+        } );
+        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareFunc, VkCompareOp>( {
+            {       CompareFunc::Never,            VK_COMPARE_OP_NEVER},
+            {        CompareFunc::Less,             VK_COMPARE_OP_LESS},
+            {       CompareFunc::Equal,            VK_COMPARE_OP_EQUAL},
+            {   CompareFunc::LessEqual,    VK_COMPARE_OP_LESS_OR_EQUAL},
+            {     CompareFunc::Greater,          VK_COMPARE_OP_GREATER},
+            {    CompareFunc::NotEqual,        VK_COMPARE_OP_NOT_EQUAL},
+            {CompareFunc::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
+            {      CompareFunc::Always,           VK_COMPARE_OP_ALWAYS},
+        } );
+        static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, VkStencilOp>( {
+            {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
+            {          StencilOp::Zero,                VK_STENCIL_OP_ZERO},
+            {       StencilOp::Replace,             VK_STENCIL_OP_REPLACE},
+            {StencilOp::IncrementClamp, VK_STENCIL_OP_INCREMENT_AND_CLAMP},
+            {StencilOp::DecrementClamp, VK_STENCIL_OP_DECREMENT_AND_CLAMP},
+            {        StencilOp::Invert,              VK_STENCIL_OP_INVERT},
+            { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
+            { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
+        } );
+        static constexpr auto kArrLoadOp      = makeKeyedEnumTable<RHIRenderPassLoadOp, VkAttachmentLoadOp>( {
+            {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
+            {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
+            {RHIRenderPassLoadOp::DontCare, VK_ATTACHMENT_LOAD_OP_DONT_CARE},
+        } );
+        static constexpr auto kArrStoreOp     = makeKeyedEnumTable<RHIRenderPassStoreOp, VkAttachmentStoreOp>( {
+            {   RHIRenderPassStoreOp::Store,     VK_ATTACHMENT_STORE_OP_STORE},
+            {RHIRenderPassStoreOp::DontCare, VK_ATTACHMENT_STORE_OP_DONT_CARE},
+        } );
 
-        /** @brief 블렌드 연산을 Vulkan 값으로 바꿉니다. */
-        static inline VkBlendOp toVulkanBlendOp( BlendOp op )
-        {
-            switch ( op )
-            {
-                case BlendOp::Add:
-                    return VK_BLEND_OP_ADD;
-                case BlendOp::Subtract:
-                    return VK_BLEND_OP_SUBTRACT;
-                case BlendOp::ReverseSubtract:
-                    return VK_BLEND_OP_REVERSE_SUBTRACT;
-                case BlendOp::Min:
-                    return VK_BLEND_OP_MIN;
-                case BlendOp::Max:
-                    return VK_BLEND_OP_MAX;
-            }
-            return VK_BLEND_OP_ADD;
-        }
-
-        /** @brief 비교 함수를 Vulkan 값으로 바꿉니다. */
-        static inline VkCompareOp toVulkanCompareOp( CompareFunc func )
-        {
-            switch ( func )
-            {
-                case CompareFunc::Never:
-                    return VK_COMPARE_OP_NEVER;
-                case CompareFunc::Less:
-                    return VK_COMPARE_OP_LESS;
-                case CompareFunc::Equal:
-                    return VK_COMPARE_OP_EQUAL;
-                case CompareFunc::LessEqual:
-                    return VK_COMPARE_OP_LESS_OR_EQUAL;
-                case CompareFunc::Greater:
-                    return VK_COMPARE_OP_GREATER;
-                case CompareFunc::NotEqual:
-                    return VK_COMPARE_OP_NOT_EQUAL;
-                case CompareFunc::GreaterEqual:
-                    return VK_COMPARE_OP_GREATER_OR_EQUAL;
-                case CompareFunc::Always:
-                    return VK_COMPARE_OP_ALWAYS;
-            }
-            return VK_COMPARE_OP_LESS_OR_EQUAL;
-        }
-
-        /** @brief 스텐실 연산을 Vulkan 값으로 바꿉니다. */
-        static inline VkStencilOp toVulkanStencilOp( StencilOp op )
-        {
-            switch ( op )
-            {
-                case StencilOp::Keep:
-                    return VK_STENCIL_OP_KEEP;
-                case StencilOp::Zero:
-                    return VK_STENCIL_OP_ZERO;
-                case StencilOp::Replace:
-                    return VK_STENCIL_OP_REPLACE;
-                case StencilOp::IncrementClamp:
-                    return VK_STENCIL_OP_INCREMENT_AND_CLAMP;
-                case StencilOp::DecrementClamp:
-                    return VK_STENCIL_OP_DECREMENT_AND_CLAMP;
-                case StencilOp::Invert:
-                    return VK_STENCIL_OP_INVERT;
-                case StencilOp::IncrementWrap:
-                    return VK_STENCIL_OP_INCREMENT_AND_WRAP;
-                case StencilOp::DecrementWrap:
-                    return VK_STENCIL_OP_DECREMENT_AND_WRAP;
-            }
-            return VK_STENCIL_OP_KEEP;
-        }
-
-        /** @brief 렌더 패스 로드 동작을 Vulkan 값으로 바꿉니다. */
-        static inline VkAttachmentLoadOp toVulkanLoadOp( RHIRenderPassLoadOp loadOp )
-        {
-            switch ( loadOp )
-            {
-                case RHIRenderPassLoadOp::Clear:
-                    return VK_ATTACHMENT_LOAD_OP_CLEAR;
-                case RHIRenderPassLoadOp::Load:
-                    return VK_ATTACHMENT_LOAD_OP_LOAD;
-                case RHIRenderPassLoadOp::DontCare:
-                    return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-            }
-            return VK_ATTACHMENT_LOAD_OP_CLEAR;
-        }
-
-        /** @brief 렌더 패스 저장 동작을 Vulkan 값으로 바꿉니다. */
-        static inline VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp )
-        {
-            switch ( storeOp )
-            {
-                case RHIRenderPassStoreOp::Store:
-                    return VK_ATTACHMENT_STORE_OP_STORE;
-                case RHIRenderPassStoreOp::DontCare:
-                    return VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            }
-            return VK_ATTACHMENT_STORE_OP_STORE;
-        }
+        static VkBlendFactor       toVulkanBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+        static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
+        static VkCompareOp         toVulkanCompareOp( CompareFunc func ) { return kArrCompareOp[func]; }
+        static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
+        static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kArrLoadOp[loadOp]; }
+        static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kArrStoreOp[storeOp]; }
 
         /// @brief 컬러 첨부를 만지는 단계와 접근입니다 — 쓰기뿐 아니라 읽기(LOAD · 블렌드)도 첨부 접근이다. 렌더 패스 의존성과 레이아웃 배리어가 같은 값을 쓴다.
         static constexpr VkPipelineStageFlags kColorAttachmentStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;

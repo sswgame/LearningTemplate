@@ -39,19 +39,13 @@ namespace sw
             }
 
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
-            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp )
-            {
-                switch ( loadOp )
-                {
-                    case RHIRenderPassLoadOp::Clear:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR;
-                    case RHIRenderPassLoadOp::Load:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE;
-                    case RHIRenderPassLoadOp::DontCare:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD;
-                }
-                return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE;
-            }
+            static constexpr auto kArrBeginningAccess = makeKeyedEnumTable<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>( {
+                {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
+                {    RHIRenderPassLoadOp::Load, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE},
+                {RHIRenderPassLoadOp::DontCare,  D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD},
+            } );
+
+            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp ) { return kArrBeginningAccess[loadOp]; }
 
             /** @brief 엔진 store op 을 네이티브 패스의 끝 접근으로 옮깁니다. */
             static D3D12_RENDER_PASS_ENDING_ACCESS_TYPE toEndingAccess( RHIRenderPassStoreOp storeOp )

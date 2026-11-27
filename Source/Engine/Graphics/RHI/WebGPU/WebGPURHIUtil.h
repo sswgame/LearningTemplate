@@ -5,6 +5,7 @@
  *          콜백 모양(콜백 정보 구조체 + userdata 둘)과 `WGPUStringView` 는 2025 년 판 기준이다(기억). 판이 바뀌면 이 파일과 콜백을 받는 자리만 고친다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Types.h"
 
 #include "Engine/Graphics/RHI/RHIEnums.h"
@@ -78,155 +79,78 @@ namespace sw
             return view.length == WGPU_STRLEN ? string_view( view.data ) : string_view( view.data, view.length );
         }
 
-        static WGPUBlendFactor toBlendFactor( BlendFactor factor )
-        {
-            switch ( factor )
-            {
-                case BlendFactor::Zero:
-                    return WGPUBlendFactor_Zero;
-                case BlendFactor::One:
-                    return WGPUBlendFactor_One;
-                case BlendFactor::SrcColor:
-                    return WGPUBlendFactor_Src;
-                case BlendFactor::InvSrcColor:
-                    return WGPUBlendFactor_OneMinusSrc;
-                case BlendFactor::SrcAlpha:
-                    return WGPUBlendFactor_SrcAlpha;
-                case BlendFactor::InvSrcAlpha:
-                    return WGPUBlendFactor_OneMinusSrcAlpha;
-                case BlendFactor::DstColor:
-                    return WGPUBlendFactor_Dst;
-                case BlendFactor::InvDstColor:
-                    return WGPUBlendFactor_OneMinusDst;
-                case BlendFactor::DstAlpha:
-                    return WGPUBlendFactor_DstAlpha;
-                case BlendFactor::InvDstAlpha:
-                    return WGPUBlendFactor_OneMinusDstAlpha;
-                case BlendFactor::SrcAlphaSaturate:
-                    return WGPUBlendFactor_SrcAlphaSaturated;
-            }
-            return WGPUBlendFactor_One;
-        }
+        static constexpr auto kArrBlendFactor      = makeKeyedEnumTable<BlendFactor, WGPUBlendFactor>( {
+            {            BlendFactor::Zero,              WGPUBlendFactor_Zero},
+            {             BlendFactor::One,               WGPUBlendFactor_One},
+            {        BlendFactor::SrcColor,               WGPUBlendFactor_Src},
+            {     BlendFactor::InvSrcColor,       WGPUBlendFactor_OneMinusSrc},
+            {        BlendFactor::SrcAlpha,          WGPUBlendFactor_SrcAlpha},
+            {     BlendFactor::InvSrcAlpha,  WGPUBlendFactor_OneMinusSrcAlpha},
+            {        BlendFactor::DstColor,               WGPUBlendFactor_Dst},
+            {     BlendFactor::InvDstColor,       WGPUBlendFactor_OneMinusDst},
+            {        BlendFactor::DstAlpha,          WGPUBlendFactor_DstAlpha},
+            {     BlendFactor::InvDstAlpha,  WGPUBlendFactor_OneMinusDstAlpha},
+            {BlendFactor::SrcAlphaSaturate, WGPUBlendFactor_SrcAlphaSaturated},
+        } );
+        static constexpr auto kArrBlendOperation   = makeKeyedEnumTable<BlendOp, WGPUBlendOperation>( {
+            {            BlendOp::Add,             WGPUBlendOperation_Add},
+            {       BlendOp::Subtract,        WGPUBlendOperation_Subtract},
+            {BlendOp::ReverseSubtract, WGPUBlendOperation_ReverseSubtract},
+            {            BlendOp::Min,             WGPUBlendOperation_Min},
+            {            BlendOp::Max,             WGPUBlendOperation_Max},
+        } );
+        static constexpr auto kArrCompareFunction  = makeKeyedEnumTable<CompareFunc, WGPUCompareFunction>( {
+            {       CompareFunc::Never,        WGPUCompareFunction_Never},
+            {        CompareFunc::Less,         WGPUCompareFunction_Less},
+            {       CompareFunc::Equal,        WGPUCompareFunction_Equal},
+            {   CompareFunc::LessEqual,    WGPUCompareFunction_LessEqual},
+            {     CompareFunc::Greater,      WGPUCompareFunction_Greater},
+            {    CompareFunc::NotEqual,     WGPUCompareFunction_NotEqual},
+            {CompareFunc::GreaterEqual, WGPUCompareFunction_GreaterEqual},
+            {      CompareFunc::Always,       WGPUCompareFunction_Always},
+        } );
+        static constexpr auto kArrStencilOperation = makeKeyedEnumTable<StencilOp, WGPUStencilOperation>( {
+            {          StencilOp::Keep,           WGPUStencilOperation_Keep},
+            {          StencilOp::Zero,           WGPUStencilOperation_Zero},
+            {       StencilOp::Replace,        WGPUStencilOperation_Replace},
+            {StencilOp::IncrementClamp, WGPUStencilOperation_IncrementClamp},
+            {StencilOp::DecrementClamp, WGPUStencilOperation_DecrementClamp},
+            {        StencilOp::Invert,         WGPUStencilOperation_Invert},
+            { StencilOp::IncrementWrap,  WGPUStencilOperation_IncrementWrap},
+            { StencilOp::DecrementWrap,  WGPUStencilOperation_DecrementWrap},
+        } );
+        static constexpr auto kArrCullMode         = makeKeyedEnumTable<CullMode, WGPUCullMode>( {
+            { CullMode::None,  WGPUCullMode_None},
+            {CullMode::Front, WGPUCullMode_Front},
+            { CullMode::Back,  WGPUCullMode_Back},
+        } );
+        /** @brief 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIResourceFactory::createPipelineState`). 표 칸은 삼각형 리스트로 둔다. */
+        static constexpr auto kArrTopology     = makeKeyedEnumTable<RHIPrimitiveTopology, WGPUPrimitiveTopology>( {
+            {RHIPrimitiveTopology::TriangleList, WGPUPrimitiveTopology_TriangleList},
+            {    RHIPrimitiveTopology::LineList,     WGPUPrimitiveTopology_LineList},
+            {   RHIPrimitiveTopology::PointList,    WGPUPrimitiveTopology_PointList},
+            {  RHIPrimitiveTopology::PatchList3, WGPUPrimitiveTopology_TriangleList},
+        } );
+        static constexpr auto kArrVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, WGPUVertexFormat>( {
+            {  RHIVertexAttributeFormat::Float2, WGPUVertexFormat_Float32x2},
+            {  RHIVertexAttributeFormat::Float3, WGPUVertexFormat_Float32x3},
+            {  RHIVertexAttributeFormat::Float4, WGPUVertexFormat_Float32x4},
+            {   RHIVertexAttributeFormat::Uint1,    WGPUVertexFormat_Uint32},
+            {RHIVertexAttributeFormat::Snorm8x4,  WGPUVertexFormat_Snorm8x4},
+            {   RHIVertexAttributeFormat::Half4, WGPUVertexFormat_Float16x4},
+        } );
 
-        static WGPUBlendOperation toBlendOperation( BlendOp op )
-        {
-            switch ( op )
-            {
-                case BlendOp::Add:
-                    return WGPUBlendOperation_Add;
-                case BlendOp::Subtract:
-                    return WGPUBlendOperation_Subtract;
-                case BlendOp::ReverseSubtract:
-                    return WGPUBlendOperation_ReverseSubtract;
-                case BlendOp::Min:
-                    return WGPUBlendOperation_Min;
-                case BlendOp::Max:
-                    return WGPUBlendOperation_Max;
-            }
-            return WGPUBlendOperation_Add;
-        }
-
-        static WGPUCompareFunction toCompareFunction( CompareFunc func )
-        {
-            switch ( func )
-            {
-                case CompareFunc::Never:
-                    return WGPUCompareFunction_Never;
-                case CompareFunc::Less:
-                    return WGPUCompareFunction_Less;
-                case CompareFunc::Equal:
-                    return WGPUCompareFunction_Equal;
-                case CompareFunc::LessEqual:
-                    return WGPUCompareFunction_LessEqual;
-                case CompareFunc::Greater:
-                    return WGPUCompareFunction_Greater;
-                case CompareFunc::NotEqual:
-                    return WGPUCompareFunction_NotEqual;
-                case CompareFunc::GreaterEqual:
-                    return WGPUCompareFunction_GreaterEqual;
-                case CompareFunc::Always:
-                    return WGPUCompareFunction_Always;
-            }
-            return WGPUCompareFunction_Always;
-        }
-
-        static WGPUStencilOperation toStencilOperation( StencilOp op )
-        {
-            switch ( op )
-            {
-                case StencilOp::Keep:
-                    return WGPUStencilOperation_Keep;
-                case StencilOp::Zero:
-                    return WGPUStencilOperation_Zero;
-                case StencilOp::Replace:
-                    return WGPUStencilOperation_Replace;
-                case StencilOp::IncrementClamp:
-                    return WGPUStencilOperation_IncrementClamp;
-                case StencilOp::DecrementClamp:
-                    return WGPUStencilOperation_DecrementClamp;
-                case StencilOp::Invert:
-                    return WGPUStencilOperation_Invert;
-                case StencilOp::IncrementWrap:
-                    return WGPUStencilOperation_IncrementWrap;
-                case StencilOp::DecrementWrap:
-                    return WGPUStencilOperation_DecrementWrap;
-            }
-            return WGPUStencilOperation_Keep;
-        }
-
-        static WGPUCullMode toCullMode( CullMode mode )
-        {
-            switch ( mode )
-            {
-                case CullMode::None:
-                    return WGPUCullMode_None;
-                case CullMode::Front:
-                    return WGPUCullMode_Front;
-                case CullMode::Back:
-                    return WGPUCullMode_Back;
-            }
-            return WGPUCullMode_Back;
-        }
+        static WGPUBlendFactor      toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+        static WGPUBlendOperation   toBlendOperation( BlendOp op ) { return kArrBlendOperation[op]; }
+        static WGPUCompareFunction  toCompareFunction( CompareFunc func ) { return kArrCompareFunction[func]; }
+        static WGPUStencilOperation toStencilOperation( StencilOp op ) { return kArrStencilOperation[op]; }
+        static WGPUCullMode         toCullMode( CullMode mode ) { return kArrCullMode[mode]; }
 
         /** @brief 앞면 감기입니다. WebGPU 의 NDC · 프레임버퍼는 D3D 와 같은 방향이라 그대로 옮긴다(GL 처럼 뒤집지 않는다). */
         static WGPUFrontFace toFrontFace( FrontFace face ) { return face == FrontFace::Clockwise ? WGPUFrontFace_CW : WGPUFrontFace_CCW; }
 
-        /** @brief 위상입니다. 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIResourceFactory::createPipelineState`). */
-        static WGPUPrimitiveTopology toTopology( RHIPrimitiveTopology topology )
-        {
-            switch ( topology )
-            {
-                case RHIPrimitiveTopology::TriangleList:
-                    return WGPUPrimitiveTopology_TriangleList;
-                case RHIPrimitiveTopology::LineList:
-                    return WGPUPrimitiveTopology_LineList;
-                case RHIPrimitiveTopology::PointList:
-                    return WGPUPrimitiveTopology_PointList;
-                case RHIPrimitiveTopology::PatchList3:
-                    break;
-            }
-            return WGPUPrimitiveTopology_TriangleList;
-        }
-
-        static WGPUVertexFormat toVertexFormat( RHIVertexAttributeFormat format )
-        {
-            switch ( format )
-            {
-                case RHIVertexAttributeFormat::Float2:
-                    return WGPUVertexFormat_Float32x2;
-                case RHIVertexAttributeFormat::Float3:
-                    return WGPUVertexFormat_Float32x3;
-                case RHIVertexAttributeFormat::Float4:
-                    return WGPUVertexFormat_Float32x4;
-                case RHIVertexAttributeFormat::Uint1:
-                    return WGPUVertexFormat_Uint32;
-                case RHIVertexAttributeFormat::Snorm8x4:
-                    return WGPUVertexFormat_Snorm8x4;
-                case RHIVertexAttributeFormat::Half4:
-                    return WGPUVertexFormat_Float16x4;
-            }
-            return WGPUVertexFormat_Float32x4;
-        }
+        static WGPUPrimitiveTopology toTopology( RHIPrimitiveTopology topology ) { return kArrTopology[topology]; }
+        static WGPUVertexFormat      toVertexFormat( RHIVertexAttributeFormat format ) { return kArrVertexFormat[format]; }
 
         static WGPULoadOp toLoadOp( RHIRenderPassLoadOp op )
         {

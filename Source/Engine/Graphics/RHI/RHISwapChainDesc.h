@@ -23,6 +23,8 @@ namespace sw
                 return RHIFormat::R10G10B10A2_UNORM;
             case RHIColorSpace::ExtendedSRGBLinear:
                 return RHIFormat::R16G16B16A16_FLOAT;
+            case RHIColorSpace::Count:
+                break;
         }
         return RHIFormat::Unknown;
     }
