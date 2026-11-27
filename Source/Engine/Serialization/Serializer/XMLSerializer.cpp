@@ -720,7 +720,7 @@ namespace sw
                     appendUnknownXMLChildOrphans( root, typeInfo, context, pOutListOrphan );
 
                 // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다). 되돌린 칸은 파일 값이 아니라 뺀다.
-                const bool bWithinRange = PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance }, listRestored );
+                const bool bWithinRange = PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored );
                 return bPropertiesRead && bWithinRange ? SoftReadResult::Read : SoftReadResult::Rejected;
             }
         };
@@ -988,7 +988,7 @@ namespace sw
         if ( listOrphan.empty() == false )
             return false;
         // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다).
-        return PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance } );
+        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance } );
     }
 
     string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )

@@ -210,8 +210,8 @@ namespace sw
                     const LedgerPosting& posting         = request._listPosting[static_cast<size_t>( postingIndex )];
                     const bool           bHolderOk       = posting._from.isValid() && posting._to.isValid() && posting._from != posting._to;
                     const bool           bSystemOnly     = posting._from.isSystem() && posting._to.isSystem();
-                    const bool           bAmountOk       = LedgerItemInstance::isValidAmount( posting._assetID, posting._amount );
-                    const bool           bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || LedgerAssetID::isValid( posting._assetID ) == false;
+                    const bool           bAmountOk       = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
+                    const bool           bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
                     {
                         outFailedPostingIndex = postingIndex;
@@ -245,14 +245,14 @@ namespace sw
                     const LedgerPosting& posting = request._listPosting[postingIndex];
                     if ( posting._from.isSystem() == false )
                     {
-                        Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID );
+                        Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID.getText() );
                         debit._delta -= posting._amount;
                         if ( debit._firstDebitIndex.has_value() == false )
                             debit._firstDebitIndex = static_cast<int32>( postingIndex );
                     }
                     if ( posting._to.isSystem() == false )
                     {
-                        Delta& credit = getOrCreateDelta( outListDelta, posting._to, posting._assetID );
+                        Delta& credit = getOrCreateDelta( outListDelta, posting._to, posting._assetID.getText() );
                         credit._delta += posting._amount;
                         if ( credit._firstCreditIndex.has_value() == false )
                             credit._firstCreditIndex = static_cast<int32>( postingIndex );
@@ -458,9 +458,9 @@ namespace sw
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex];
                     if ( balance._amount > 0 )
-                        request._listPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), balance._assetID, balance._amount } );
+                        request.addPosting( account, LedgerHolder::makeSink(), balance._assetID, balance._amount );
                     else
-                        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), account, balance._assetID, -balance._amount } ); // 빚은 메워 없앤다 — 거둘 사람이 없다
+                        request.addPosting( LedgerHolder::makeMint(), account, balance._assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
                     if ( LedgerItemInstance::isInstanceAssetID( balance._assetID ) )
                         outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
                 }
@@ -610,8 +610,8 @@ namespace sw
             const bool bBurned = posting._to._kind == LedgerHolderKind::Sink;
             if ( bIssued == false && bBurned == false )
                 continue;
-            LedgerSupplyStats& supply = inoutMapSupply[posting._assetID];
-            supply._assetID           = posting._assetID;
+            LedgerSupplyStats& supply = inoutMapSupply[posting._assetID.getText()];
+            supply._assetID           = posting._assetID.getText();
             if ( bIssued )
                 supply._issued += posting._amount;
             if ( bBurned )

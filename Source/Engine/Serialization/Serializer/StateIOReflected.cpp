@@ -22,8 +22,8 @@ namespace sw
     {
         struct StateIOReflectedInternal
         {
-            /** @brief 칸 배치 해시의 규칙 판입니다. 잎 인코딩(열거를 int64 로, 시퀀스 개수를 uint32 로 …)을 바꾸면 올려 모든 배치 해시를 바꾼다. */
-            static constexpr uint32 kLayoutRuleVersion = 0;
+            /** @brief 칸 배치 해시의 규칙 판입니다. 잎 인코딩(열거를 int64 로, 시퀀스 개수를 uint32 로, 잇닿은 비트필드를 한 바이트로 …)을 바꾸면 올려 모든 배치 해시를 바꾼다. */
+            static constexpr uint32 kLayoutRuleVersion = 1;
 
             /**
              * @brief 잎 칸의 종류입니다. 칸마다 한 번 가른다.
@@ -43,6 +43,7 @@ namespace sw
                 Name,
                 Enum,
                 Struct,
+                Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
             };
 
             using ValueNumberFn = void ( * )( StateIO& io, void* pValue );
@@ -123,6 +124,13 @@ namespace sw
                 return facts.findStructType() != nullptr ? LeafKind::Struct : LeafKind::Unsupported;
             }
 
+            /** @brief 칸 @p prop 의 잎 종류입니다. 표 · 열거 · 반사 구조체가 아니면 값 형식의 코덱을 본다. */
+            static LeafKind classifyField( const PropertyInfo& prop, const ReflectValueFacts& facts )
+            {
+                const LeafKind kind = classify( facts );
+                return kind == LeafKind::Unsupported && prop._pStateValue != nullptr ? LeafKind::Codec : kind;
+            }
+
             /** @brief 칸의 잎(값, 시퀀스면 원소) 형식의 사실입니다. 프로퍼티의 묶음에서 읽는다 — 롤백 · 스냅샷마다 칸과 원소 수만큼 이름을 찾지 않는다. */
             static ReflectValueFacts resolveLeafFacts( const TypeRegistry& registry, const PropertyInfo& prop, const bool bSequence )
             {
@@ -142,8 +150,8 @@ namespace sw
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct "
-                                  "or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a SceneObjectReference, "
+                reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, "
+                                  "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a SceneObjectReference, "
                                   "not a runtime handle",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
@@ -186,7 +194,7 @@ namespace sw
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueFacts& facts, const hashed_string& leafType,
                                              const uint32 depth, string& inoutCanonical )
             {
-                const LeafKind kind = classify( facts );
+                const LeafKind kind = classifyField( prop, facts );
                 if ( kind == LeafKind::Unsupported )
                     stopForUnsupportedField( owner, prop );
                 inoutCanonical += leafType.c_str();
@@ -302,7 +310,7 @@ namespace sw
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )
-            check( PropertyConstraints::areValuesWithinDeclaredRanges( type, ObjectAddress{ pObject } ) ); // 손 io.check 처럼 로그 없이 거절한다
+            check( PropertyConstraints::areValuesReadAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
     }
 
     void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )
@@ -357,10 +365,33 @@ namespace sw
                 case LeafKind::Struct:
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
                     return;
+                case LeafKind::Codec:
+                    prop._pStateValue( *this, pValue );
+                    return;
                 case LeafKind::Unsupported:
                     break;
             }
             Internal::stopForUnsupportedField( type, prop );
+        };
+
+        // 잇닿은 비트필드 깃발은 8 개까지 한 바이트에 선언 순서대로(낮은 비트부터) 싣는다 — 언리얼 bitfield bool UPROPERTY 와 같은 자리이고 손 본문이 깃발을 한 바이트로 묶던 모양이다.
+        constexpr uint8     kBitsPerByte = 8;
+        const PropertyInfo* arrBitRun[kBitsPerByte]{};
+        uint8               bitRunCount = 0;
+        auto                flushBitRun = [&]()
+        {
+            if ( bitRunCount == 0 )
+                return;
+            uint8 packed = 0;
+            for ( uint8 bitIndex = 0; isWriting() && bitIndex < bitRunCount; ++bitIndex )
+                packed = static_cast<uint8>( packed | ( arrBitRun[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
+            value( packed );
+            if ( isReading() && check( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
+            {
+                for ( uint8 bitIndex = 0; bitIndex < bitRunCount; ++bitIndex )
+                    arrBitRun[bitIndex]->setValue<bool>( pObject, ( ( packed >> bitIndex ) & 1u ) != 0 );
+            }
+            bitRunCount = 0;
         };
 
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
@@ -369,12 +400,17 @@ namespace sw
                 continue;
             if ( prop._bIsBitField == SW_TRUE )
             {
-                uint8 stored = prop.getValue<bool>( pObject ) ? SW_TRUE : SW_FALSE;
-                flag( stored );
-                if ( isReading() )
-                    prop.setValue<bool>( pObject, stored == SW_TRUE );
+                arrBitRun[bitRunCount++] = &prop;
+                if ( bitRunCount == kBitsPerByte )
+                    flushBitRun();
+                if ( isOk() == false )
+                    return;
+                continue;
             }
-            else if ( const ISequenceContainerWrapper* pSequence = Internal::findSequence( type, prop ) )
+            flushBitRun();
+            if ( isOk() == false )
+                return;
+            if ( const ISequenceContainerWrapper* pSequence = Internal::findSequence( type, prop ) )
             {
                 void*  pContainer   = prop.getRawPtr( pObject );
                 uint32 elementCount = static_cast<uint32>( pSequence->getSize( pContainer ) );
@@ -389,7 +425,7 @@ namespace sw
                         pSequence->clear( pContainer );
                 }
                 const ReflectValueFacts elementFacts = Internal::resolveLeafFacts( registry, prop, true );
-                const LeafKind          elementKind  = Internal::classify( elementFacts );
+                const LeafKind          elementKind  = Internal::classifyField( prop, elementFacts );
                 // 원소는 읽는 만큼만 만든다 — 개수를 먼저 믿고 다 만들면 망가진 개수 하나가 남은 바이트 × 원소 크기만큼 메모리를 잡는다(원소의 최소 바이트를 손으로 적던 자리).
                 const bool bGrowWhileReading = isReading() && pSequence->isFixedSize() == false;
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
@@ -402,11 +438,12 @@ namespace sw
             else
             {
                 const ReflectValueFacts valueFacts = Internal::resolveLeafFacts( registry, prop, false );
-                valueLeaf( prop, valueFacts, Internal::classify( valueFacts ), prop.getRawPtr( pObject ) );
+                valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPtr( pObject ) );
             }
             if ( isOk() == false )
                 return;
         }
+        flushBitRun();
     }
 
 } // namespace sw

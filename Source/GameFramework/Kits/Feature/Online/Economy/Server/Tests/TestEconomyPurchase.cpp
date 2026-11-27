@@ -47,7 +47,7 @@ namespace
     void grant( MemoryServiceDatabase& database, string_view assetID, int64 amount )
     {
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), string( assetID ), amount } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), string( assetID ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant/%#/%#", assetID, amount );
         request._journalKey = string( journalKey.view() );

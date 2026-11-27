@@ -40,8 +40,8 @@ namespace sw
     struct TradeLeg
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 와이어 · 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY()
         int64 _amount{ 0 };
     };

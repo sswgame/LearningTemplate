@@ -6,8 +6,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -128,6 +130,57 @@ namespace sw
         int2 _cell{ 0, 0 };
     };
 
+    /** @brief 비트필드 깃발 아홉과 그 사이의 정수 칸 하나입니다 — 잇닿은 깃발은 한 바이트에 8 개까지 묶이고, 다른 칸이 끼면 묶음이 끊긴다. */
+    REFLECT()
+    struct StateIOReflectedTestFlags
+    {
+        REFLECT_BODY();
+        SW_DECLARE_REFLECTED_STATE_IO();
+
+        PROPERTY( RuntimeState )
+        uint8 _bA : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bB : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bC : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bD : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bE : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bF : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bG : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bH : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bI        : 1;
+        [[maybe_unused]] uint8 _reservedA : 7;
+
+        PROPERTY( RuntimeState )
+        int32 _between = 0;
+
+        PROPERTY( RuntimeState )
+        uint8                  _bJ        : 1;
+        [[maybe_unused]] uint8 _reservedB : 7;
+
+        StateIOReflectedTestFlags()
+            : _bA{ SW_FALSE }
+            , _bB{ SW_FALSE }
+            , _bC{ SW_FALSE }
+            , _bD{ SW_FALSE }
+            , _bE{ SW_FALSE }
+            , _bF{ SW_FALSE }
+            , _bG{ SW_FALSE }
+            , _bH{ SW_FALSE }
+            , _bI{ SW_FALSE }
+            , _reservedA{ 0 }
+            , _bJ{ SW_FALSE }
+            , _reservedB{ 0 }
+        {
+        }
+    };
+
     /** @brief 판 1 인 상태입니다. 판 0 은 체력 하나(int16)였고 `SW_TYPE_VERSION_PATCH` 가 올린다(테스트 .cpp). */
     REFLECT( Version = 1 )
     struct StateIOReflectedTestVersioned
@@ -140,6 +193,37 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float32 _speed = 0.0f;
+    };
+
+    /** @brief 자기 상태 코덱(`serializeState`)을 가진 위층 값 형식입니다. 반사 형식이 아니다. 읽을 때 홀수를 거절한다. */
+    struct StateIOReflectedTestTicket
+    {
+        uint32 _value = 0;
+
+        void serializeState( StateIO& io )
+        {
+            io.value( _value );
+            io.check( _value % 2 == 0 );
+        }
+    };
+
+    /** @brief 값 형식이 낸 상태 코덱으로 실리는 칸(Core 오버로드 셋, 위층 `serializeState` 하나, 그 시퀀스)을 든 상태입니다. */
+    REFLECT()
+    struct StateIOReflectedTestValues
+    {
+        REFLECT_BODY();
+        SW_DECLARE_REFLECTED_STATE_IO();
+
+        PROPERTY( RuntimeState )
+        Countdown _cooldown;
+        PROPERTY( RuntimeState )
+        RateAccumulator _arrival;
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _random;
+        PROPERTY( RuntimeState )
+        StateIOReflectedTestTicket _ticket;
+        PROPERTY( RuntimeState )
+        vector<Countdown> _listCooldown;
     };
 
     /** @brief 리플렉션 칸에 손 본문이 리플렉션 밖 값(`_handOnly`)과 칸 사이 검사를 더하는 상태입니다. */

@@ -145,7 +145,7 @@ namespace sw::editor
     {
         AdminRequest request;
         request._accountID = accountID;
-        request._assetID   = string( assetID );
+        request._assetID   = LedgerAssetID::parseOrEmpty( assetID ); // 규칙 밖 글은 빈 id 로 보내 서버가 거절한다
         request._amount    = amount;
         request._bRefund   = bRefund ? SW_TRUE : SW_FALSE;
         request._memo      = string( memo );

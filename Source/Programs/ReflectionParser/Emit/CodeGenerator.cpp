@@ -228,6 +228,9 @@ namespace sw
         { return typeInfo.requiresTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(`ReflectGenerated.h` 는 끌지 않는다).
+        if ( hasStateValueProperty() )
+            buffer.append( "#include \"Engine/Serialization/Serializer/StateIO.h\"\n\n" );
         buffer.append( emitdirective::kGeneratedNsOpen );
         for ( size_t typeIndex = 0; typeIndex < _header._listType.size(); ++typeIndex )
         {
@@ -261,6 +264,21 @@ namespace sw
             }
         }
         return false;
+    }
+
+    bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
+    {
+        if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
+            return false;
+        const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
+        return _session._typeNameMap.findTraits( leafType ) == nullptr;
+    }
+
+    bool CodeGenerator::hasStateValueProperty() const
+    {
+        return VectorUtil::containsIf( _header._listType, [this]( const ParsedTypeInfo& typeInfo )
+        { return VectorUtil::containsIf( typeInfo._listProperty, [this]( const ParsedPropertyInfo& prop )
+          { return needsStateValue( prop ); } ); } );
     }
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const

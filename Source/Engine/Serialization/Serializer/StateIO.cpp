@@ -91,6 +91,28 @@ namespace sw
         writeRandom( *_pArchive, inoutRandom );
     }
 
+    void StateIO::writeStateValue( const StateValueFunction pStateValue, const void* pValue, vector<uint8>& outBytes )
+    {
+        Archive bytes;
+        {
+            StateIO io( bytes );
+            pStateValue( io, const_cast<void*>( pValue ) );
+        }
+        outBytes.insert( outBytes.end(), bytes.getData(), bytes.getData() + bytes.getSize() );
+    }
+
+    bool StateIO::readStateValue( const StateValueFunction pStateValue, void* pValue, const uint8* pData, const size_t size )
+    {
+        Archive bytes( pData, static_cast<uint64>( size ) );
+        bool    bRead = false;
+        {
+            StateIO io( bytes );
+            pStateValue( io, pValue );
+            bRead = io.isOk();
+        } // 판을 올려 읽었으면 남은 바이트가 이때 돌아온다
+        return bRead && bytes.isOk() && bytes.getRemainingBytes() == 0;
+    }
+
     StateIO::~StateIO()
     {
         if ( _pUpgradedArchive == nullptr )

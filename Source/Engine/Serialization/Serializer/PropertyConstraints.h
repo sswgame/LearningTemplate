@@ -85,5 +85,17 @@ namespace sw
          *          보면 모르는 키 · 읽지 못한 값 하나가 범위 밖 오류 묶음으로 덧나 알려진다. 목록은 `PropertyReadRollback::getRestoredValues` 가 준다.
          */
         [[nodiscard]] SW_API static bool isWithinDeclaredRanges( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
+
+        /**
+         * @brief 읽기 공통 끝입니다 — 선언된 범위(`isWithinDeclaredRanges`)와 읽기 검사(`REFLECT( ReadValidate )`, 값으로 든 구조체까지)를 함께 봅니다.
+         * @details 세 포맷(바이너리 · JSON · XML)의 읽기 끝과 상태 바이트 읽기(`StateIO::reflected`)가 이것만 부른다 — 읽기 검사를 부르는 쪽(세이브 · 레코드 읽기)이
+         *          손으로 따로 부르면 부르지 않는 길이 생긴다(스키마 결합형 읽기는 `LayoutSerializer::readObject` 가 같은 검사를 부른다).
+         *          범위 위반은 칸마다 오류 로그를 남기고, 읽기 검사의 거절은 로그 없이 실패로만 알린다(받은 바이트의 거절 — 손 `io.check` 와 같은 계약).
+         */
+        [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
+        /** @brief 위와 같되 소프트 읽기가 되돌린 칸(@p listRestored)의 범위는 보지 않습니다(`isWithinDeclaredRanges` 의 되돌린 칸 판). */
+        [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
+        /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`areValuesWithinDeclaredRanges` 의 짝). */
+        [[nodiscard]] SW_API static bool areValuesReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
     };
 } // namespace sw

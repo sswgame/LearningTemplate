@@ -52,7 +52,7 @@ namespace
         command._keyLow             = keyLow;
         command._nowMs              = kNowMs;
         command._request._accountID = kPlayer;
-        command._request._assetID   = "cur.gold";
+        command._request._assetID   = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
         command._request._amount    = amount;
         command._request._memo      = "ticket-123";
         return command;

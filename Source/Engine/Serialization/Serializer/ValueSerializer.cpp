@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/InlineAllocator.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -21,6 +22,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -546,6 +548,7 @@ namespace sw
             const ReflectValueFacts facts = pBinding->resolve( typeName, context.getTypeRegistry() );
             codecs._pEnum                 = facts._pEnum;
             codecs._pType                 = facts._pType;
+            codecs._pStateValue           = pBinding->findStateValue();
             if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
             {
                 codecs._builtinIndex = facts._builtinIndex;
@@ -612,6 +615,17 @@ namespace sw
             return true;
         }
 
+        if ( codecs._pStateValue != nullptr )
+        {
+            // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
+            const size_t sizePos = listBuffer.size();
+            LittleEndianUtil::appendUint32( listBuffer, 0 );
+            const size_t blockStart = listBuffer.size();
+            StateIO::writeStateValue( codecs._pStateValue, pValuePtr, listBuffer );
+            LittleEndianUtil::writeUint32( listBuffer.data() + sizePos, static_cast<uint32>( listBuffer.size() - blockStart ) );
+            return true;
+        }
+
         // 실을 수 없는 타입은 아무 바이트도 쓰지 않고 실패를 돌려준다. 이유는 부른 쪽이 프로퍼티 이름과 함께 알린다(바이너리 직렬화기).
         return false;
     }
@@ -653,6 +667,15 @@ namespace sw
                 return FieldReadResult::FieldFailed;
             const string text( reinterpret_cast<const utf8*>( pData + blockStart ), blockSize );
             return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePtr, text ) );
+        }
+
+        if ( codecs._pStateValue != nullptr )
+        {
+            size_t blockStart{ 0 };
+            uint32 blockSize{ 0 };
+            if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
+                return FieldReadResult::FieldFailed;
+            return ContainerVisitor::makeFieldResult( StateIO::readStateValue( codecs._pStateValue, pValuePtr, pData + blockStart, blockSize ) );
         }
 
         // 실을 수 없는 타입이다. 바이트를 건너뛰지 않고 실패를 돌려준다. 알림은 부른 쪽의 규칙을 따른다(엄격 읽기는 실패, 소프트 읽기는 orphan).
@@ -710,6 +733,15 @@ namespace sw
             return;
         }
 
+        if ( codecs._pStateValue != nullptr )
+        {
+            // 글 꼴을 따로 두지 않는다 — 코덱 바이트의 16 진이라 글 · 바이너리 · 상태 바이트가 같은 규칙으로 읽힌다(RuntimeState 칸은 저작 파일에 오지 않는다).
+            vector<uint8> bytes;
+            StateIO::writeStateValue( codecs._pStateValue, pValPtr, bytes );
+            ss.append( HexUtil::encodeBytes( bytes.data(), bytes.size() ).c_str() );
+            return;
+        }
+
         ss.append( "null" );
     }
 
@@ -758,6 +790,15 @@ namespace sw
                 }
                 return NestedObjectCodec::readJSON( pValPtr, *pStructInfo, sv, context );
             }
+        }
+
+        if ( codecs._pStateValue != nullptr )
+        {
+            string_view hexText = StringUtil::trim( valStr );
+            if ( hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"' )
+                hexText = hexText.substr( 1, hexText.size() - 2 );
+            vector<uint8> bytes;
+            return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValPtr, bytes.data(), bytes.size() );
         }
 
         return false;

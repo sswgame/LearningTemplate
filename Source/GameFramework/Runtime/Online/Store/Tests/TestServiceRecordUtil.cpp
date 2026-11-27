@@ -74,3 +74,29 @@ SW_TEST_CASE( ServiceRecordUtilTest, OldVersionIsPatchedNewerIsRefused )
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/newer", sw::makeShape0Bytes( 2, 9 ), untouched ) );
     SW_EXPECT_NEAR( 2.0f, untouched._health, 1.0e-6f );
 }
+
+/**
+ * @brief [ServiceRecordUtilTest] 영속 레코드 읽기는 읽기 검사(`REFLECT( ReadValidate )`)를 부른다 — 검사를 어긴 바이트는 손상으로 거절하고 받을 레코드는 그대로다(바른 값은 읽힌다). 쓰기도 같은 검사로 거절한다
+ */
+SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
+{
+    sw::ServiceRecordTestChecked even;
+    even._count = 4;
+    sw::vector<uint8> evenBytes;
+    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::encode( even, evenBytes ) );
+    sw::ServiceRecordTestChecked restored;
+    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/even", evenBytes, restored ) );
+    SW_EXPECT_EQUAL( 4, restored._count );
+
+    // 쓰기도 같은 검사로 거절한다 — 틀린 바이트는 이진 직렬화기로 바로 만든다
+    sw::ServiceRecordTestChecked odd;
+    odd._count = 3;
+    sw::vector<uint8> oddBytes;
+    SW_EXPECT_LOG( "ServiceRecordUtil.RecordVersionNotWritten" );
+    SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddBytes ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serializeVersionedKeepingUnknown( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>(), &odd, *sw::ServiceRecordTestChecked::StaticType(),
+                                                                             odd._unknownProperties._listField, oddBytes ) );
+    SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
+    SW_EXPECT_EQUAL( 4, restored._count );
+}

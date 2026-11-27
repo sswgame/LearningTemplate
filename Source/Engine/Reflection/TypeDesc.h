@@ -21,6 +21,7 @@ namespace sw
     struct IContainerWrapper;
     struct ReflectEventOps;
     struct ReflectTypeOps;
+    class StateIO;
 
     // ------------------------------------------------------------------------------
     // 1) 프로퍼티
@@ -111,8 +112,9 @@ namespace sw
         void* ( *_pValueAccessor )(void* pInstance){ nullptr };                     ///< `PropertyInfo::ValueAccessor`
         void ( *_pRepNotify )( void* pInstance, const void* pOldValue ){ nullptr }; ///< `PropertyInfo::RepNotifyFunction`
         ReflectValidateFunction _pValidate{ nullptr };
-        void ( *_pSetBit )( void* pInstance ){ nullptr }; ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
-        size_t _ownerSize{ 0 };                           ///< 비트필드의 주인 타입 크기(`resolveBitField`)
+        void ( *_pSetBit )( void* pInstance ){ nullptr };               ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
+        size_t _ownerSize{ 0 };                                         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
+        void ( *_pStateValue )( StateIO& io, void* pValue ){ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`PropertyInfo::StateValueFunction`, `StateIO::findStateValue`)
     };
 
     /**

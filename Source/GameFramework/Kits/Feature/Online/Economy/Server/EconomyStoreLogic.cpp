@@ -156,9 +156,9 @@ namespace sw
                             continue;
                         }
                         const int64    amount   = grant._amount * item._quantity;
-                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, grant._assetID );
+                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, LedgerAssetID::parseOrEmpty( grant._assetID ) );
                         if ( pPosting == nullptr )
-                            inoutRequest._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), account, grant._assetID, amount } );
+                            inoutRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, amount );
                         else if ( pPosting->_amount <= LedgerConstant::kMaxAmount - amount )
                             pPosting->_amount += amount;
                         else
@@ -273,7 +273,7 @@ namespace sw
                 const CurrencyDef* pCurrency = currencies.findCurrency( price._currencyID );
                 if ( pCurrency == nullptr || pCurrency->isVirtual() == false )
                 {
-                    inoutRequest._listPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), price._currencyID, totalAmount } );
+                    inoutRequest.addPosting( account, LedgerHolder::makeSink(), price._currencyID, totalAmount );
                     return EconomyResult::Ok;
                 }
                 int64 remaining = totalAmount;
@@ -289,7 +289,7 @@ namespace sw
                     const int64 take = balance._amount < remaining ? balance._amount : remaining;
                     if ( take > 0 )
                     {
-                        inoutRequest._listPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), fundingAsset, take } );
+                        inoutRequest.addPosting( account, LedgerHolder::makeSink(), fundingAsset, take );
                         remaining -= take;
                     }
                 }
@@ -350,7 +350,7 @@ namespace sw
                 {
                     if ( grant._amount > LedgerConstant::kMaxAmount / count )
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                    outRequest._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), account, grant._assetID, grant._amount * count } );
+                    outRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, grant._amount * count );
                 }
                 return nullopt;
             }
@@ -639,14 +639,14 @@ namespace sw
                 int64 amount = posting._amount;
                 if ( recovery == EconomyRefundRecoveryMode::Unspent )
                 {
-                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID ); // 원장이 적은 분개의 다리다
+                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID.getText() ); // 원장이 적은 분개의 다리다
                     LedgerBalance                 balance;
                     if ( assetID.has_value() == false || Ledger::readBalance( attempt, posting._to, *assetID, balance ) != ServiceStoreResult::Ok )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     amount = balance._amount < amount ? balance._amount : amount; // 남은 만큼만 — 이미 쓴 몫은 빚으로 만들지 않는다
                 }
                 if ( amount > 0 )
-                    request._listPosting.push_back( LedgerPosting{ posting._to, LedgerHolder::makeSink(), posting._assetID, amount } );
+                    request.addPosting( posting._to, LedgerHolder::makeSink(), posting._assetID, amount );
             }
             LedgerTransferResult serviceResult;
             if ( request._listPosting.empty() == false )
@@ -720,15 +720,15 @@ namespace sw
             {
                 if ( posting._to != account )
                     return Internal::finish( outReply, EconomyResult::NotPurchaser );
-                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID ); // 원장이 적은 분개의 다리다
+                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID.getText() ); // 원장이 적은 분개의 다리다
                 LedgerBalance                 balance;
                 if ( assetID.has_value() == false || Ledger::readBalance( attempt, account, *assetID, balance ) != ServiceStoreResult::Ok )
                     return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
                 const int64 unused = balance._amount < posting._amount ? balance._amount : posting._amount; // 쓰지 않은 만큼만 돌려받는다
                 if ( unused <= 0 )
                     continue;
-                request._listPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), posting._assetID, unused } );
-                outReply._listWithdrawn.push_back( LedgerBalance{ posting._assetID, unused } );
+                request.addPosting( account, LedgerHolder::makeSink(), posting._assetID, unused );
+                outReply._listWithdrawn.push_back( LedgerBalance{ posting._assetID.getText(), unused } );
             }
             if ( request._listPosting.empty() )
                 return Internal::finish( outReply, EconomyResult::NothingToWithdraw );
@@ -786,13 +786,13 @@ namespace sw
                 LedgerBalance* pChange = nullptr;
                 for ( LedgerBalance& change : historyEntry._listChange )
                 {
-                    if ( change._assetID == posting._assetID )
+                    if ( change._assetID == posting._assetID.getText() )
                         pChange = &change;
                 }
                 if ( pChange == nullptr )
                 {
                     pChange           = &historyEntry._listChange.emplace_back();
-                    pChange->_assetID = posting._assetID;
+                    pChange->_assetID = posting._assetID.getText();
                 }
                 pChange->_amount += sign * posting._amount;
             }

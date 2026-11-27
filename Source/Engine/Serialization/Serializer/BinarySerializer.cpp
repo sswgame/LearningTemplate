@@ -641,7 +641,7 @@ namespace sw
                 // 읽기 실패 되돌리기는 읽기 전 값(검사한 적 없는 값)을 돌려놓을 뿐이라 보지 않는다(`SerializeContext::setRestoringValueBeforeRead`).
                 if ( context.isRestoringValueBeforeRead() )
                     return FieldReadResult::Read;
-                return PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
+                return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
             case FieldReadResult::FieldFailed:
             case FieldReadResult::ObjectRejected:
                 return taggedResult;
@@ -667,7 +667,7 @@ namespace sw
             case FieldReadResult::ObjectRejected:
                 return SoftReadResult::Rejected;
         }
-        return PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? SoftReadResult::Read : SoftReadResult::Rejected;
+        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? SoftReadResult::Read : SoftReadResult::Rejected;
     }
 
     bool BinarySerializer::serializeVersioned( uint32 version, const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer,

@@ -25,7 +25,7 @@ namespace
     LedgerTransferRequest makeGrant( int64 amount, string_view journalKey )
     {
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), string( kGold ), amount } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), string( kGold ), amount );
         request._journalKey = string( journalKey );
         request._reason     = "test.grant";
         request._timeMs     = 1700000000000ll;

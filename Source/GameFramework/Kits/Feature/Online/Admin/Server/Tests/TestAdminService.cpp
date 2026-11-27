@@ -324,7 +324,7 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
     AdminFixture rig;
     AdminRequest request = makeRequest();
     request._accountID   = kPlayer;
-    request._assetID     = "cur.gold";
+    request._assetID     = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
     request._amount      = 100;
 
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 )._serviceResult == AdminResult::Ok );
