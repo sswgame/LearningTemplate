@@ -405,6 +405,63 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
 }
 
 /**
+ * @brief [SplineRoadCookTest] 카트 서킷(콘텐츠)의 쿠킹 곁 출력이 미리보기와 같다. 구운 길 메시 구간은 미리보기 메시, 깎은 높이장은 미리보기가 레이어로 덮은 높이다
+ * @details 실제 데이터로 쿠킹 변환 둘을 돈다. 길이 지형보다 먼저 읽혀(엔티티 차례) 미리보기가 로드 때 레이어를 넣지 못하므로 여기서 한 번 다시 짓는다(에디터는 틱이 넣는다).
+ *          변이: 곁 출력이 레이어 순서나 감쇠를 다르게 덮으면 높이 단언이 진다.
+ */
+SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
+{
+    const test::ScopedScratchDomain domain;
+    SceneDocument                   doc{};
+    SW_REQUIRE_TRUE( doc.loadXML( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" } ) );
+    Scene built{ "CircuitCook" };
+    SW_REQUIRE_TRUE( built.instantiate( doc ) );
+    GameObject* const pDirector = built.getObjectManager()->findGameObjectByName( hashed_string( "Director" ) );
+    GameObject* const pGround   = built.getObjectManager()->findGameObjectByName( hashed_string( "Ground" ) );
+    SW_REQUIRE_TRUE( pDirector != nullptr && pGround != nullptr );
+    SplineRoadComponent* const pRoad    = pDirector->getComponent<SplineRoadComponent>();
+    TerrainComponent* const    pTerrain = pGround->getComponent<TerrainComponent>();
+    SW_REQUIRE_TRUE( pRoad != nullptr && pTerrain != nullptr && pRoad->isTerrainFlattened() );
+    ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
+    SW_REQUIRE_NOT_NULL( pPreview );
+    pPreview->rebuild( *pRoad );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pTerrain->getHeightLayers().size() );
+
+    vector<SceneCookObject> listObject;
+    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    const SceneCookTransform* const pRoadCook    = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    const SceneCookTransform* const pTerrainCook = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    SW_REQUIRE_TRUE( pRoadCook != nullptr && pTerrainCook != nullptr );
+    SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+
+    // 길 메시: 디렉터(파일 id 3)의 구간이 미리보기와 같은 정점 · 차례다.
+    MeshAssetData baked{};
+    SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ Util::makeScratchID( "circuit.scene.road.mesh" ) }, baked ) );
+    Util::expectBakedMatchesPreview( baked, SplineRoadBuilder::makeBakedSectionName( 3 ), *pDirector );
+
+    // 높이장: 미리보기가 덮은 높이와 같다(저장은 높이 범위를 16 비트로 양자화한다).
+    HeightfieldAsset cooked;
+    SW_REQUIRE_TRUE( cooked.loadFromAsset( AssetID{ Util::makeScratchID( "circuit.scene.cooked.heightfield" ) } ) );
+    TerrainHeightfield readBack;
+    SW_REQUIRE_TRUE( readBack.initialize( cooked, pTerrain->getWorldPosition(), float2{ 256.0f, 256.0f }, pTerrain->getHeightMin(), pTerrain->getHeightMax() ) );
+    const vector<float32>& listPreview = pTerrain->getHeightfield().getHeightSamples();
+    const vector<float32>& listCooked  = readBack.getHeightSamples();
+    const vector<float32>& listBase    = pTerrain->getBaseHeights();
+    SW_REQUIRE_EQUAL( listPreview.size(), listCooked.size() );
+    const float32 tolerance   = ( pTerrain->getHeightMax() - pTerrain->getHeightMin() ) / 65535.0f * 2.0f;
+    uint32        carvedCount = 0;
+    uint32        wrongCount  = 0;
+    for ( size_t index = 0; index < listPreview.size(); ++index )
+    {
+        wrongCount += MathUtil::abs( listPreview[index] - listCooked[index] ) > tolerance ? 1u : 0u;
+        carvedCount += MathUtil::abs( listPreview[index] - listBase[index] ) > tolerance ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 0u, wrongCount );
+    SW_EXPECT_TRUE( carvedCount > 0 ); // 길이 땅을 실제로 깎았다
+}
+
+/**
  * @brief [SplineRoadCookTest] 중첩 씬 멤버의 길도 쿠킹 변환에 잡힌다. 멤버는 문서에 엔티티(넓힌 파일 id)로 펼쳐져 있어 그 파일 id 가 구간 이름이 된다
  * @details 앵커 둘이 같은 내부 씬을 넣으면 멤버 길 둘이 서로 다른 구간을 받는다 — 같은 구간이면 한 길이 다른 길의 메시를 그린다.
  */

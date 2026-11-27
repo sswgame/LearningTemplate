@@ -87,7 +87,7 @@
 					               _attachOwnerID="0"
 					               _attachComponent="None"
 					               _bVisible="true" />
-					<SplineRoadComponent _localID="11820455637914200373" _componentName="SplineRoadComponent" _bActive="true" _bFlattenTerrain="false" _terrainFalloff="4">
+					<SplineRoadComponent _localID="11820455637914200373" _componentName="SplineRoadComponent" _bActive="true" _bFlattenTerrain="true" _terrainFalloff="4">
 						<_shape _sampleSpacing="2" _uvTileLength="4">
 							<_profile _width="11" _shoulderWidth="1" _borderWidth="0.4" _borderHeight="0.15" />
 						</_shape>
@@ -115,6 +115,28 @@
 					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 트랙 아래 땅. 길(Director 의 SplineRoadComponent)이 깎는다. 개발 실행은 미리보기가 높이 레이어로 덮고, 쿠킹본은 깎은 높이장(circuit.scene.cooked.heightfield)을 읽는다.
+		     높이 범위를 길(높이 0) 아래로 낮게 두어 길 밖 땅이 트랙을 가리지 않는다. 카트는 트랙(IVehicleGround)으로 달려 지형 충돌을 쓰지 않는다. -->
+		<entity id="4" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<TerrainComponent _localID="9340517682274950821" _componentName="TerrainComponent"
+					                  _bActive="true"
+					                  _localPosition="-128,0,-128"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachOwnerID="0"
+					                  _attachComponent="None"
+					                  _heightfieldPath="guid:75518446e6f8ea20de63ef832da69631"
+					                  _size="256,256"
+					                  _heightMin="-4"
+					                  _heightMax="1"
+					                  _chunkCells="32"
+					                  _lodDistance="48" />
 				</_listComponent>
 			</GameObject>
 		</entity>
