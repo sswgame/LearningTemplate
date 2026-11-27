@@ -394,8 +394,10 @@ namespace sw
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
                 // 세션 안에서는 작업(`CookJob`) 밖의 리소스 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
-                const CookSession cookSession{ engine::getSubsystem<AssetPaths>() };
-                bool              bSucceeded = true;
+                const CookSession cookSession{ engine::getSubsystem<AssetPaths>(), cookedDir };
+                if ( cookSession.isOpen() == false )
+                    return false; // 까닭은 세션이 남겼다
+                bool bSucceeded = true;
                 if ( bCooksScenes )
                     bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded );
                 // 씬 단계가 실패하면 팩을 베이크하지 않는다 — 빠진 산출물로 베이크한 팩은 배포본에서야 실패가 드러난다.

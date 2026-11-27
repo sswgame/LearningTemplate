@@ -86,15 +86,17 @@ namespace sw
 
 namespace sw
 {
-    CookSession::CookSession( AssetPaths& assetPaths )
+    CookSession::CookSession( AssetPaths& assetPaths, const AbsolutePath& cookedFolder )
         : _assetPaths{ assetPaths }
+        , _bOpen{ SW_FALSE }
     {
-        _assetPaths.openCookSession();
+        _bOpen = assetPaths.openCookSession( cookedFolder ) ? SW_TRUE : SW_FALSE;
     }
 
     CookSession::~CookSession()
     {
-        _assetPaths.closeCookSession();
+        if ( _bOpen == SW_TRUE )
+            _assetPaths.closeCookSession();
     }
 
     CookJob::CookJob( const CookJobDesc& desc )

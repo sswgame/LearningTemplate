@@ -99,7 +99,7 @@ namespace sw
          * @param resourceID 팩 상대 키(검색 순서로 이긴 것) 또는 `engine/`/`common/`/`game/<pack>/`/`editor/` 전역 ID. 디스크 경로는 받지 않는다(빈 값).
          * @return 있으면 디스크 경로, 없으면 빈 값입니다. 런타임 에셋 읽기 · 나열은 이 결과가 아니라 팩까지 보는 `AssetIO` 를 씁니다.
          *         없는 파일의 자리(만들 곳)는 `toDiskPath` 다.
-         * @note 소문자 키로 먼저 찾고, 못 찾으면 원래 표기로 한 번 더 찾습니다(대소문자를 가리는 파일시스템).
+         * @note 소문자 키로 먼저 찾고, 못 찾으면 원래 표기로 한 번 더 찾습니다(대소문자를 가리는 파일시스템). 쿠킹 세션이 열려 있으면 쿠킹 폴더를 먼저 봅니다(`openCookSession`).
          */
         [[nodiscard]] optional<DiskPath> findLooseFile( string_view resourceID ) const;
 
@@ -208,11 +208,15 @@ namespace sw
         void clearPathCache();
 
         /**
-         * @brief 쿠킹 세션을 열고 닫습니다(`CookSession` 만 부른다 — 겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
+         * @brief 쿠킹 세션을 열고 닫습니다(`CookSession` 만 부른다. 겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
          * @details 에셋을 읽는 길의 상태라 경로 상태와 같은 주인이 든다(언리얼 쿠커의 `IsCookingInEditor` 상태가 쿠커 객체에 있는 자리).
+         *          열린 동안 쿠킹 폴더 @p cookedFolder 를 콘텐츠 루트 위에 읽기 전용으로 덮는다. 콘텐츠 루트 아래 자리로 풀리는 id 는 쿠킹 폴더의 같은 상대 자리에 파일이 있으면
+         *          그 파일로 풀린다(`findLooseFile`). 쿠킹본이 가리키는 산출물(`<씬>.cooked.heightfield` 따위)을 쿠킹의 검증 짓기가 배포와 같은 id 로 읽게 하려는 것이다.
+         *          쓰는 자리(`toDiskPath`) · 폴더 나열(`collectLooseFolders`)은 덮지 않는다. 덮는 층을 여는 길은 이것 하나라 쿠킹 프로세스 밖에서는 생기지 않는다.
+         * @return 쿠킹 폴더가 절대 경로가 아니거나 콘텐츠 루트 안이거나, 이미 열린 세션이 다른 쿠킹 폴더를 덮고 있으면 오류를 남기고 false 이며 세션을 열지 않는다.
          */
-        void openCookSession();
-        void closeCookSession();
+        [[nodiscard]] bool openCookSession( const AbsolutePath& cookedFolder );
+        void               closeCookSession();
         /** @brief 쿠킹 세션이 열려 있으면 true 입니다. 어느 스레드에서도 된다. */
         bool isCookSessionOpen() const;
 
