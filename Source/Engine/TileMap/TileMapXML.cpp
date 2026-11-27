@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -27,10 +28,10 @@ namespace sw
              * @brief 0~255 값(높이, 아틀라스, 색)을 읽습니다. 없으면 @p inoutValue 를 둡니다(타일 비주얼의 초기값).
              * @details 범위 밖 값은 자르지 않고 오류다 — 잘라 넣으면 색 "300" 이 44 가, "-1" 이 255 가 되고, 255 로 제한해도 데이터의 실수가 다른 색으로 조용히 돈다.
              */
-            [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, uint8& inoutValue )
+            [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, ValidationContext& context, uint8& inoutValue )
             {
                 int32 value = inoutValue;
-                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value ) == false )
+                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value, context ) == false )
                     return false;
                 inoutValue = static_cast<uint8>( value );
                 return true;
@@ -69,7 +70,7 @@ namespace sw
             }
 
             /** @brief `<t>` 하나에서 레이어 값을 읽습니다. 본문 레이어는 "0" 으로 시작하면 0 이고, 없으면 레이어 표의 기본값입니다. 깨진 숫자는 false 입니다. */
-            [[nodiscard]] static bool readFlag( const XMLNode& tileNode, const TileFlagLayerInfo& info, uint8& outFlag )
+            [[nodiscard]] static bool readFlag( const XMLNode& tileNode, const TileFlagLayerInfo& info, ValidationContext& context, uint8& outFlag )
             {
                 outFlag = info._defaultValue;
                 if ( info._pXMLAttribute == nullptr )
@@ -80,7 +81,7 @@ namespace sw
                     return true;
                 }
                 optional<int32> value;
-                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value ) == false )
+                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value, context ) == false )
                     return false;
                 if ( value.has_value() )
                     outFlag = *value != 0 ? 1 : 0;
@@ -135,11 +136,12 @@ namespace sw
             }
 
             /** @brief `<t>` 하나에서 타일 비주얼(높이 · 아틀라스 · 틴트)을 읽습니다. 높이와 틴트가 없는 타일은 레이어 값으로 비주얼을 만든다(그 타일의 데이터에서 온 값). */
-            static void readTileVisual( const XMLNode& tileNode, int32 index, bool bEncounter, bool bWalkable, bool bPassThrough, TileMapXMLData::Visual& outVisual, bool& inoutValid )
+            static void readTileVisual( const XMLNode& tileNode, int32 index, bool bEncounter, bool bWalkable, bool bPassThrough, ValidationContext& context, TileMapXMLData::Visual& outVisual,
+                                        bool& inoutValid )
             {
                 outVisual._height = bEncounter ? 2 : ( bWalkable ? 1 : 0 );
-                inoutValid        = readByteAttribute( tileNode, "h", outVisual._height ) && inoutValid;
-                inoutValid        = readByteAttribute( tileNode, "atlas", outVisual._atlasID ) && inoutValid;
+                inoutValid        = readByteAttribute( tileNode, "h", context, outVisual._height ) && inoutValid;
+                inoutValid        = readByteAttribute( tileNode, "atlas", context, outVisual._atlasID ) && inoutValid;
 
                 const bool bHasTint = tileNode.findAttribute( "tr" ) != nullptr || tileNode.findAttribute( "tg" ) != nullptr || tileNode.findAttribute( "tb" ) != nullptr;
                 if ( bHasTint )
@@ -148,12 +150,12 @@ namespace sw
                     const bool bFullTint = tileNode.findAttribute( "tr" ) != nullptr && tileNode.findAttribute( "tg" ) != nullptr && tileNode.findAttribute( "tb" ) != nullptr;
                     if ( bFullTint == false )
                     {
-                        SW_LOG_ERROR_ID( "TileMap.InvalidAttributes", "TileMap tile %# needs all of tr, tg and tb", index );
+                        context.addError( "TileMap.InvalidAttributes", "tile %# needs all of tr, tg and tb", index );
                         inoutValid = false;
                     }
-                    inoutValid = readByteAttribute( tileNode, "tr", outVisual._tintR ) && inoutValid;
-                    inoutValid = readByteAttribute( tileNode, "tg", outVisual._tintG ) && inoutValid;
-                    inoutValid = readByteAttribute( tileNode, "tb", outVisual._tintB ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tr", context, outVisual._tintR ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tg", context, outVisual._tintG ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tb", context, outVisual._tintB ) && inoutValid;
                 }
                 else if ( bEncounter )
                 {
@@ -178,23 +180,26 @@ namespace sw
             /** @brief `<tiles>` 의 `<t>` 를 셀 수(@p count)까지 읽어 플래그 레이어와 비주얼을 채웁니다. */
             static void readTiles( const XMLNode& tiles, TileMapXMLData& data, size_t count, bool& inoutValid )
             {
-                int32 index{ 0 };
+                // 타일 줄의 판정은 문맥 하나에 적고 줄을 다 읽은 뒤 낸다.
+                ValidationContext context( data._name );
+                int32             index{ 0 };
                 for ( XMLNode tileNode = tiles.findChild( "t" ); tileNode && index < static_cast<int32>( count ); tileNode = tileNode.findNextSibling( "t" ), ++index )
                 {
                     const size_t elementIndex = static_cast<size_t>( index );
-                    inoutValid                = tileNode.reportUnknownAttributes( kArrKnownTileAttribute, data._name, LogLevel::Error, &isFlagLayerAttribute ) && inoutValid;
+                    inoutValid                = tileNode.reportUnknownAttributes( kArrKnownTileAttribute, context, &isFlagLayerAttribute ) && inoutValid;
                     for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                     {
-                        inoutValid = readFlag( tileNode, info, data.getFlagLayer( info._layer )[elementIndex] ) && inoutValid;
+                        inoutValid = readFlag( tileNode, info, context, data.getFlagLayer( info._layer )[elementIndex] ) && inoutValid;
                     }
                     const bool bEncounter   = data.getFlagLayer( TileFlagLayer::Encounter )[elementIndex] != 0;
                     const bool bWalkable    = data.getFlagLayer( TileFlagLayer::Walkable )[elementIndex] != 0;
                     const bool bPassThrough = data.getFlagLayer( TileFlagLayer::PassThrough )[elementIndex] != 0;
 
                     TileMapXMLData::Visual tileVisual{};
-                    readTileVisual( tileNode, index, bEncounter, bWalkable, bPassThrough, tileVisual, inoutValid );
+                    readTileVisual( tileNode, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, inoutValid );
                     data._listVisual[elementIndex] = tileVisual;
                 }
+                (void)context.report(); // 깨진 값은 inoutValid 가 이미 내렸다
             }
 
             /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutValid 를 내린다. */
@@ -267,7 +272,10 @@ namespace sw
             {
                 TileLayerParams layerParams;
                 const bool      bKnownAttributes = XMLFields::readProperties( tileLayer, layerParams, data._name );
-                if ( ( tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, data._name ) && bKnownAttributes ) == false )
+                // 레이어 읽기의 다른 판정은 아직 출처 이름으로 바로 로그한다 — 문맥은 이 검사 하나의 것이다.
+                ValidationContext context( data._name );
+                const bool        bKnownChildren = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
+                if ( ( context.report() && bKnownChildren && bKnownAttributes ) == false )
                     return false;
                 data._tileSetPath     = layerParams._tileSet.path();
                 const XMLNode palette = tileLayer.findChild( "palette" );
@@ -494,8 +502,10 @@ namespace sw
             *this = {};
             return false;
         }
-        if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, _name ) == false )
+        ValidationContext context( _name );
+        if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, context ) == false )
         {
+            (void)context.report();
             *this = {};
             return false;
         }
