@@ -23,6 +23,7 @@
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateStore.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
@@ -324,9 +325,25 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 지우기 전 확인 둘이다 — 열린 문서(`refuseOpenDocumentDelete`)와 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
+            /**
+             * @brief 원본 임포트 잡이 돌거나 기다리면 true 입니다. 그동안 옮기기 · 지우기는 거절한다.
+             * @details 워커가 옛 자리에 산출물(`.mesh` · 옆 폴더 · `import.stamp`)을 다시 써서, 지운 원본의 산출물이 되살아나거나 옮긴 원본의 산출물이 옛 폴더에 남는다.
+             *          어느 산출물이 어느 원본 것인지는 임포터마다 달라 잡 하나라도 돌면 막는다(유니티도 임포트 중에는 에셋 작업을 받지 않는다). 셸 없는 테스트 호스트에는 임포트가 없다.
+             */
+            [[nodiscard]] static bool isImportBusy()
+            {
+                const AssetHotReload* const pHotReload = editor::findSubsystem<AssetHotReload>();
+                return pHotReload != nullptr && pHotReload->isImportBusy();
+            }
+
+            /** @brief 지우기 전 확인이다 — 임포트 중(`isImportBusy`), 열린 문서(`refuseOpenDocumentDelete`), 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
             [[nodiscard]] static bool refuseDelete( const AbsolutePath& absolutePath )
             {
+                if ( isImportBusy() )
+                {
+                    SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
+                    return true;
+                }
                 return refuseOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
             }
 
@@ -512,6 +529,11 @@ namespace sw::editor
         if ( index.isReady() == false )
         {
             outPlan._failure = "the reference index is still building - try again in a moment";
+            return false;
+        }
+        if ( EditorAssetFileCommandsInternal::isImportBusy() )
+        {
+            outPlan._failure = "an asset import is running - try again when it finishes";
             return false;
         }
         AssetIdentityRules identityRules;
