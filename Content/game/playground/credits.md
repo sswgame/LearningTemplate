@@ -21,6 +21,8 @@
 | `starskirmish/models_raw/kaykit_space/*` · `starskirmish/textures_raw/kaykit_space.png` | KayKit "Space Base Bits 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0>, 커밋 `6dfbcac9927d06283752c4defd4882cfe0d29666`) — 지형 다섯(`terrain_low` · `terrain_tall` · `terrain_slope` · `terrain_slope_inner_corner` · `terrain_slope_outer_corner`) · 바위 넷(`rock_a` · `rock_b` · `rocks_a` · `rocks_b`) — 씬에 견본으로만 둔다 · 아틀라스 `spacebits_texture.png`. 경로 `addons/kaykit_space_base_bits/Assets/gltf/`. `Assets/LICENSE.txt` 원문 "License: (Creative Commons Zero, CC0)". 만든 이 Kay Lousberg | CC0 1.0 |
 | 절벽 바위(`starskirmish/prefabs/cliff_rock_*.prefab.xml`) | Quaternius "Stylized Nature MegaKit" — 공용 원본 `common/models_raw/quaternius/nature/` 의 Rock_Medium_1 · 2 · 3(출처는 `common/credits.md`) | CC0 1.0 |
 | `starskirmish/models_raw/*.glb` | Kenney "Space Kit" (<https://kenney.nl/assets/space-kit>) — 우주선 다섯 · 격납고 셋 · 발전기 · 안테나 · 구조물 · 착륙장 · 포탑 둘 · 결정 · 분화구 | CC0 1.0 |
+| `nilecity/models_raw/statue_*.glb` · `nilecity/models_raw/crops_*.glb` | Kenney "Nature Kit" 2.1 (<https://kenney.nl/assets/nature-kit>) — 조각상 넷(`statue_obelisk` · `statue_head` · `statue_column` · `statue_block`) · 밭(`crops_wheat_stage_a` · `crops_wheat_stage_b` — 밭 흙은 공용 `common/models_raw/kenney_nature_kit/`). 색 상자(`nilecity/prefabs/blockbuilding.prefab.xml`)로 그리는 밭 · 조각상 자리용. 묶음 <https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip> (SHA-256 `fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d`), `License.txt` 원문 "License: (Creative Commons Zero, CC0)" | CC0 1.0 |
+| `nilecity/models_raw/building_type_*.glb` · `nilecity/models_raw/fence_low.glb` · `nilecity/models_raw/path_short.glb` · `nilecity/models_raw/planter.glb` · `nilecity/textures_raw/suburban_colormap.png` | Kenney "City Kit (Suburban)" (<https://kenney.nl/assets/city-kit-suburban>) — 집 여덟 종 · 낮은 울타리 · 보도 · 화분 | CC0 1.0 |
 | `themepark/models_raw/*.glb` · `themepark/textures_raw/coaster_colormap.png` | Kenney "Coaster Kit" (<https://kenney.nl/assets/coaster-kit>) — 강철 레일 · 열차 · 승강장 · 기둥 · 매점 · 길 · 입구 · 휴지통. 모델은 모두 한 장의 팔레트 텍스처(`coaster_colormap`)에서 색을 읽는다(`themepark/materials/palette.material`) | CC0 1.0 |
 | `abilityarena/models_raw/*.glb` · `abilityarena/textures_raw/dungeon_colormap.png` | Kenney "Mini Dungeon" (<https://kenney.nl/assets/mini-dungeon>) — 사람 · 오크 · 바닥 · 벽 · 기둥 · 함정(모두 한 장의 팔레트 텍스처에서 색을 읽는다, 파일 이름은 소문자 `_` 로) | CC0 1.0 |
 | `shooter3d/textures_raw/crosshair.png` | Kenney "Starter Kit FPS" `sprites/crosshair.png` | CC0 1.0 |
@@ -39,6 +41,9 @@
   모양이 치우친 모델을 최대 6 cm 옮기므로 쓰지 않는다. 텍스처가 없고 색은 키트 머티리얼 색을 정점 색으로 굽는다(게임은 주인 색을 곱한다).
 - KayKit Space Base(`starskirmish/models_raw/kaykit_space/`)는 `.gltf` + `.bin` 이고 색은 아틀라스(`starskirmish/textures_raw/kaykit_space.png`, 원본 `spacebits_texture.png` 바이트 그대로)에서 읽는다. 파일 이름을 소문자로 바꾸느라
   `.gltf` 안의 버퍼 `uri` 만 새 `.bin` 이름으로 고쳤다. 키트 배치 오프셋이 없으므로 임포트 규칙 `StarSkirmish_KayKitSpaceBase` 가 먼저 맞아 옮기지 않는다.
+- 나일 도시 미니게임(`nilecity/`)의 모델은 모두 한 장의 팔레트 텍스처(`suburban_colormap`)에서 색을 읽는다. 게임은 `PrimitiveLook::_texturePath` 로 그것을 걸고,
+  서비스 건물은 색을 곱해 종류를 보인다. Nature Kit 모델(조각상 · 밭)은 텍스처 없이 키트 머티리얼 색을 정점 색으로 굽는다.
+  밭 · 조각상은 아직 색 상자로 그린다. 건물 표(`CityBuildingViewComponent::hasModel`)에 이 메시를 이어야 쓰인다.
 - 사격장의 스프라이트 원본: <https://github.com/KenneyNL/Starter-Kit-FPS> (커밋 `185fd2326d74a5cf858cffc616f87cf9696f9cc0`). 에셋(2D 스프라이트 · 3D 모델 · 소리)은
   [CC0](https://creativecommons.org/publicdomain/zero/1.0/), 코드는 MIT 입니다. 우리는 스프라이트 둘만 옮겼고 코드는 쓰지 않았습니다.
 - 원본은 `shooter3d/models_raw/` · `shooter3d/textures_raw/` 에 두고, 엔진이 읽는 `models/*.mesh` · `textures/*.dds` 는 `App --import-models` ·

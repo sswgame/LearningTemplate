@@ -30,7 +30,7 @@ function makeCatalog() {
             makeVariable('gv_backend', ValueKind.Enum, 'DirectX12', { listEnumerator: ['DirectX11', 'DirectX12'] }),
             makeVariable('gv_scene', ValueKind.String, ''),
             makeVariable('gv_editorOnly', ValueKind.Integer, '0', { moduleName: 'Editor', tag: 'test' }),
-            makeVariable('gv_gameOnly', ValueKind.Integer, '0', { moduleName: 'Games', variantName: 'NileCity', variantCacheVariable: 'SW_ACTIVE_GAME' }),
+            makeVariable('gv_gameOnly', ValueKind.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_ACTIVE_GAME' }),
         ],
         listArgument: [
             makeArgument('WIDTH', ['W'], ValueKind.Integer, '1280', kGeneralGroup),

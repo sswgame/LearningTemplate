@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="c3b4f331a76d76f13f2af9360fe458f8"?>
+<!--
+  나일 도시 미니게임(minigames/nilecity)의 입력 차이. Playground 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 직접 묻지 않고 액션 이름만 묻는다. 한 미니게임만 쓰는 이름은 접두(Nile.)를 붙인다.
+  레이어 Nile 은 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 켜진 동안 패드 가상 커서(왼쪽 스틱 = 커서, A · B = 마우스 왼쪽 · 오른쪽)도 켜진다.
+  커서 아래 땅은 포인터 위치(InputSubsystem::getMousePositionNormalized)로 고르고, 누르는 것은 액션(Nile.Place · Nile.Demolish)이다.
+  일시정지는 공통 Pause(P)라 자동 계획은 T 다. 카메라 프리셋(data/nile.cameras.xml)이 회전을 받지 않아 공통 Camera.Rotate 의 Q · E 는 도구 고르기와 겹치지 않는다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Nile" enabled="0" blockLower="0" virtualCursor="LeftStick"/>
+	</layers>
+
+	<!-- 놓기: 고른 도구로 커서 칸에 짓는다(길 도구는 누르는 동안 끌어 잇는다). -->
+	<action name="Nile.Place" layer="Nile" trigger="Pressed">
+		<bind source="Mouse" code="Left"/>
+	</action>
+
+	<!-- 헐기: 커서 칸의 건물 · 길. -->
+	<action name="Nile.Demolish" layer="Nile" trigger="Pressed">
+		<bind source="Mouse" code="Right"/>
+	</action>
+
+	<action name="Nile.NextTool" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Key" code="Tab"/>
+	</action>
+
+	<action name="Nile.PrevTool" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+	</action>
+
+	<action name="Nile.RoadTool" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+
+	<action name="Nile.ToggleAutoPlan" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+</InputMap>

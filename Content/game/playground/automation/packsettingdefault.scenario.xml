@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="450c84e72705804ba8e0216d5a87e8fb"?>
+<!--
+  팩이 사용자 설정의 기본값을 바꾸는 길 — 팩 설정(data/gamesettings.xml 의 _mapUserSettingDefault, display.hdrPaperWhite 240)이 전역 변수 gv_displayPaperWhite 로 적용되는지 본다.
+  엔진 기본값은 200 이라, 팩 설정이 안 먹으면 200 으로 남아 실패한다. 종이 흰색은 HDR 출력에서만 쓰여 SDR 로 찍는 다른 시나리오의 화면에 닿지 않는다.
+  실행: App -scenario=game/playground/automation/packsettingdefault.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+-->
+<Scenario name="game.playground.packsettingdefault" fixedDelta="0.0166667" timeoutFrames="60" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<ExpectVariable name="gv_displayPaperWhite" value="240" tolerance="0.001"/>
+	<Pass/>
+</Scenario>

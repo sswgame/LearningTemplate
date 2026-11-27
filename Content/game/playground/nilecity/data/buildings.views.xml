@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="19e9eb9b00c34ed88428b1e975dff82b"?>
-<!-- NileCity 의 건물 id → Kenney City Kit (Suburban) 모델(규칙 → 뷰 카탈로그 RuleViewCatalog). 줄이 없는 건물은 색 상자로 그린다(밭 · 조각상).
+<!-- 나일 도시 미니게임(minigames/nilecity)의 건물 id → Kenney City Kit (Suburban) 모델(규칙 → 뷰 카탈로그 RuleViewCatalog). 줄이 없는 건물은 색 상자로 그린다(밭 · 조각상).
      mesh = 메시 에셋(쿠킹 도달 계산이 이 칸을 본다), width = 한 칸(1 m)에 맞출 때 나누는 폭 — 크기 n 칸 건물은 n / width 배로 그린다. -->
 <RuleViewCatalog>
   <!-- 집 — 빈 땅은 낮은 울타리, 단계(0..7)마다 커지는 집. 키는 <건물 id>.empty · <건물 id>.<단계> 다 -->

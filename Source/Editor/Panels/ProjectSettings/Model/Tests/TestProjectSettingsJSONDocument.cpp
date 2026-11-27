@@ -186,9 +186,9 @@ SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
 }
 
 /**
- * @brief [ProjectSettingsEntryTest] 고른 게임의 프리셋만 읽혀 있어도 같은 폴더의 다른 게임 프리셋이 같은 형식 페이지로 나오고, 표 페이지로는 나오지 않는다
+ * @brief [ProjectSettingsEntryTest] 게임 프리셋은 형식 페이지 하나(Playground — 게임은 하나다, 구성 검사 BuildOptions.cmake)로만 나오고 표 페이지로는 나오지 않는다
  */
-SW_TEST_CASE( ProjectSettingsEntryTest, OtherGamePresetsAreTyped )
+SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
 {
     const AbsolutePath           projectRoot = ProcessRoots::get()._project;
     vector<ProjectSettingsEntry> listTyped( 1 );
@@ -198,13 +198,8 @@ SW_TEST_CASE( ProjectSettingsEntryTest, OtherGamePresetsAreTyped )
     listTyped[0]._absolutePath = projectRoot.join( listTyped[0]._relativePath );
     ProjectSettingsEntry::addOtherGamePresets( projectRoot, listTyped );
     SW_EXPECT_EQUAL( listTyped[0]._gameName, string( "Playground" ) );
-    const ProjectSettingsEntry* pOtherGame = nullptr;
     for ( const ProjectSettingsEntry& entry : listTyped )
-        pOtherGame = entry._page == "GameConfig/NileCity" ? &entry : pOtherGame;
-    SW_REQUIRE_TRUE( pOtherGame != nullptr );
-    SW_EXPECT_EQUAL( pOtherGame->_typeName, string( "GameConfig" ) );
-    SW_EXPECT_EQUAL( pOtherGame->_gameName, string( "NileCity" ) );
-    SW_EXPECT_EQUAL( pOtherGame->_relativePath, string( "Config/Game/NileCity.json" ) );
+        SW_EXPECT_FALSE( StringUtil::startsWith( entry._page, "GameConfig/" ) );
 
     vector<ProjectSettingsEntry> listTable;
     SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );

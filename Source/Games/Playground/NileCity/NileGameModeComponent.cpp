@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Games/NileCity/NileGameModeComponent.h"
+#include "Games/Playground/NileCity/NileGameModeComponent.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -45,7 +45,7 @@ namespace sw
     void NileGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "NileGameMode.CityFoundedNileWASD", "[Nile] the city is founded on the Nile - WASD pan, wheel zoom, Q/E pick building, R road, left click build, right click demolish, "
-                                                            "P auto plan, Space pause, - = speed, F1 status" );
+                                                            "T auto plan, P pause, - = speed, F1 status" );
     }
 
     void NileGameModeComponent::updateGame( GameSeconds frameTime )

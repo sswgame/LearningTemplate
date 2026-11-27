@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="9dd16f4f092bcca59b028545dffa29a8"?>
 <!--
-  NileCity 월드 원점 시나리오 — 도시는 절대 자리에서 돌고 카메라 · 커서 · 모습만 씬 자리다. world.origin 으로 원점을 옮겨도 포인터 아래 칸이 같고, 거기에 짓고 허물 수 있다.
+  나일 도시 미니게임(nilecity) 월드 원점 시나리오 — 도시는 절대 자리에서 돌고 카메라 · 커서 · 모습만 씬 자리다. world.origin 으로 원점을 옮겨도 포인터 아래 칸이 같고, 거기에 짓고 허물 수 있다.
   포인터는 화면 가운데에서 조금 벗어난 자리다(리그 초점은 칸 경계라 반올림에 흔들린다).
-  실행: ctest -R Scenario.nilecity (SW_ACTIVE_GAME=NileCity) · App -scenario=game/nilecity/automation/worldorigin.scenario.xml -unattended
+  실행: App -scenario=game/playground/automation/nilecity_worldorigin.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.nilecity.worldorigin" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" input="exclusive">
-	<Variable name="gv_nileAutoPlay" value="0"/>
+<Scenario name="game.playground.nilecity_worldorigin" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
 	<MousePosition x="0.513" y="0.507"/>
 	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/> <!-- 커서가 포인터 아래 땅 칸을 잡았다 -->

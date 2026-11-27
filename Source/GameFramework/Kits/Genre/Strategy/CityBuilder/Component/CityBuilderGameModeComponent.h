@@ -3,7 +3,7 @@
  * @brief 도시 건설 키트(`GF_CityBuilder`)의 디렉터 바탕 — 도시(`CitySimulation`) 하나와 카탈로그 · 배속을 들고, 짓기 · 철거 · 시간 명령을 받고, 화면이 읽을 도시 · 알림을 냅니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 모습과 입력은 클라이언트 모듈(`GF_Client_CityBuilder`)이
  *          이 바탕의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
- *          파생은 둘이다: 공유 땅 · 지갑 · 시계 위의 도시(`CityGameModeComponent`)와, 자기 땅 · 금고 · 달력을 가진 게임의 디렉터(NileCity).
+ *          파생은 둘이다: 공유 땅 · 지갑 · 시계 위의 도시(`CityGameModeComponent`)와, 자기 땅 · 금고 · 달력을 가진 디렉터(Playground 의 나일 도시 미니게임 `NileGameModeComponent`).
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
