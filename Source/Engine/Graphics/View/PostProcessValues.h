@@ -43,6 +43,11 @@ namespace sw
         Reinhard, ///< x / (x + 1)
         ACES,     ///< ACES 필름 곡선 근사(Narkowicz 2015 피팅)
         Agx,      ///< AgX 기본 곡선(Troy Sobotka 의 기본 행렬, 6차 다항 근사). 이름 철자는 Godot `TONE_MAPPER_AGX` 처럼 한 낱말로 쓴다
+        /**
+         * LUT 한 장이 곡선이다(Tony McMapface · 언리얼 CombineLUTs 처럼). 곡선 단계는 `x / (x + 1)` 로 [0,1) 에 담기만 하고, 컬러 그레이딩 LUT(`_colorGradingLUT`, 세기 1)가 출력 신호를 준다.
+         * LUT 가 없으면 데이터 오류다. LUT 는 `py -3 -m Scripts bake-tone-lut` 로 공개 식에서 굽는다
+         */
+        LUT,
     };
 
     /**
@@ -175,7 +180,7 @@ namespace sw
         float32 _shadowsMax{ 0.09f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Scene luminance where the highlight range starts (linear, before tonemapping)" )
         float32 _highlightsMin{ 0.5f };
-        PROPERTY( Tooltip = "Tone curve that maps the exposed scene colour to the display (Reinhard, ACES fit, AgX)" )
+        PROPERTY( Tooltip = "Tone curve that maps the exposed scene colour to the display (Reinhard, ACES fit, AgX, or the colour grading LUT as the curve)" )
         ToneCurve _toneCurve{ ToneCurve::Reinhard };
         /// @brief 컬러 그레이딩 LUT 텍스처(가로 N² × 세로 N 띠, 언리얼 256 × 16 과 같은 배치)입니다. 비면 LUT 가 없다. 톤맵한 [0,1] 색을 주소로 읽는다.
         PROPERTY( Tooltip = "Colour grading LUT texture (N*N wide, N tall strip, e.g. 256 x 16); empty is none" )

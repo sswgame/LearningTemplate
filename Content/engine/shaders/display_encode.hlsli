@@ -35,6 +35,7 @@ static const float kDisplayScRGBReferenceNits = 80.0f;
 static const uint kToneCurveReinhard = 0u;
 static const uint kToneCurveACES     = 1u;
 static const uint kToneCurveAgx      = 2u;
+static const uint kToneCurveLUT      = 3u; // 곡선 단계는 Reinhard 와 같은 x / (x + 어깨) 로 담기만 하고, 출력은 뒤의 CameraGrade::applyLUT 가 준다(Tony McMapface 의 입력 꼴)
 
 /** @brief ACES 필름 곡선 근사입니다(Krzysztof Narkowicz 2015 "ACES Filmic Tone Mapping Curve" 의 공개 피팅). 결과는 선형이라 출력 감마로 신호를 만든다. */
 static float3 DisplayEncode::applyACESFit( float3 x )
