@@ -72,6 +72,12 @@ namespace sw
         SecretText( const SecretText& ) = default;
         SecretText& operator=( const SecretText& other );
 
+        /**
+         * @brief @p environmentName 환경 변수가 있고 비지 않으면 @p outSecret 에 담고 true 입니다. 없거나 비면 비운 채 false 이고 로그는 남기지 않습니다.
+         * @details 켜고 끄는 키 · 토큰(서버 운영 토큰 · 클라이언트 텔레메트리 키)처럼 없음이 정해진 뜻인 변수가 쓴다. 클라이언트도 읽으므로 서버 전용 `ServerSecret` 이 아니라 여기 둔다. 받은 그릇은 옮긴 뒤 지운다.
+         */
+        [[nodiscard]] static bool tryReadEnvironmentNonEmpty( string_view environmentName, SecretText& outSecret );
+
         /** @brief 값을 꺼냅니다(해시 · 전송에 넘길 때만). */
         string_view reveal() const { return _text; }
         bool        empty() const { return _text.empty(); }

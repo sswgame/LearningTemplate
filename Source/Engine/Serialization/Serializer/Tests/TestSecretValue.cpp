@@ -1,6 +1,7 @@
 // SecretValueTest — 비밀 값 형식: 글(JSON · XML)에 값이 나가지 않고 가린 글은 값으로 읽히지 않으며, 바이너리 · 고정 배치로는 왕복한다. 지우기와 비교.
 #include "pch.h"
 
+#include "Core/Process/Process.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
@@ -93,4 +94,19 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
     left._digest.wipe();
     SW_EXPECT_TRUE( left._password.empty() );
     SW_EXPECT_TRUE( left._digest.isEqual( Secret32{} ) );
+}
+
+/** @brief [SecretValueTest] 켜고 끄는 키 · 토큰: 변수가 있으면 `SecretText` 에 담고, 없으면 앞 값을 지운 채 false 이며 로그를 남기지 않는다(서버 운영 토큰 · 클라이언트 텔레메트리 키) */
+SW_TEST_CASE( SecretValueTest, OptionalEnvironmentTokenIsReadIntoASecretText )
+{
+    constexpr const utf8* kName = "SW_TEST_SECRET_TOKEN_VALUE_7F3C";
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( kName, "ops-token-abc" ) );
+    SecretText token;
+    SW_EXPECT_TRUE( SecretText::tryReadEnvironmentNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.reveal() == "ops-token-abc" );
+
+    SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kName ) );
+    SW_EXPECT_FALSE( SecretText::tryReadEnvironmentNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.empty() );
+    SW_EXPECT_FALSE( SecretText::tryReadEnvironmentNonEmpty( "", token ) );
 }

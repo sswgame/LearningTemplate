@@ -2,7 +2,6 @@
 
 #include "GameFramework/Runtime/Online/HTTP/TelemetryUploadAdapter.h"
 
-#include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Telemetry/CrashReportSubsystem.h"
@@ -89,8 +88,8 @@ namespace sw
             SW_LOG_INFO_ID( "TelemetryUploadAdapter.NoTelemetryHost", "[TelemetryUpload] this host has no telemetry service - '%#' is not used", endpoint.c_str() );
             return {};
         }
-        string apiKey;
-        if ( _settings._telemetryUploadKeyEnvironment.empty() == false && Process::tryReadEnvironmentNonEmpty( _settings._telemetryUploadKeyEnvironment, apiKey ) == false )
+        SecretText apiKey;
+        if ( _settings._telemetryUploadKeyEnvironment.empty() == false && SecretText::tryReadEnvironmentNonEmpty( _settings._telemetryUploadKeyEnvironment, apiKey ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
         const expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint ); // 기동 때 한 번 — 업로더는 담긴 주소만 쓴다
         if ( endpointURL.has_value() == false )

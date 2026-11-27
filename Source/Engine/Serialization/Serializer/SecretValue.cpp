@@ -4,6 +4,7 @@
 
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -81,5 +82,16 @@ namespace sw
     void SecretText::wipe()
     {
         StringUtil::wipeSecret( _text );
+    }
+
+    bool SecretText::tryReadEnvironmentNonEmpty( string_view environmentName, SecretText& outSecret )
+    {
+        outSecret.wipe();
+        string     value;
+        const bool bSet = environmentName.empty() == false && Process::tryReadEnvironmentNonEmpty( environmentName, value );
+        if ( bSet )
+            outSecret = SecretText( value );
+        StringUtil::wipeSecret( value );
+        return bSet;
     }
 } // namespace sw

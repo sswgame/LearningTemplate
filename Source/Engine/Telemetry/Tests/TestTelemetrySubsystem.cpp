@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Network/HTTPClient.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Telemetry/TelemetryUploader.h"
@@ -215,4 +216,42 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentPurgesAfterQueuedWrites )
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._purgedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
     fixture._service.shutdown();
+}
+
+namespace
+{
+    /** @brief 받은 요청의 키 머리만 적는 창구입니다. */
+    class KeyRecordingHTTPClient final : public IHTTPClient
+    {
+    public:
+        string _apiKey{};
+        int32  _callCount{ 0 };
+
+        HTTPResponse send( const HTTPRequest& request ) override
+        {
+            ++_callCount;
+            _apiKey = string( request.findHeader( "X-Api-Key" ) );
+            HTTPResponse response;
+            response._status = 200;
+            return response;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [TelemetrySubsystemTest] HTTP 업로더는 `SecretText` 로 받은 키를 머리에 싣고, 빈 키면 머리를 싣지 않는다.
+ */
+SW_TEST_CASE( TelemetrySubsystemTest, HTTPUploaderSendsTheKeyFromASecretText )
+{
+    KeyRecordingHTTPClient client;
+    const SecureURL        endpoint = SecureURL::parse( "https://telemetry.example.com/v1" ).value();
+    TelemetryUploadBatch   batch;
+    HTTPTelemetryUploader  keyed{ client, endpoint, SecretText{ "test-key" } };
+    SW_EXPECT_TRUE( keyed.upload( batch ) == TelemetryUploadResult::Sent );
+    SW_EXPECT_TRUE( client._apiKey == "test-key" );
+
+    HTTPTelemetryUploader withoutKey{ client, endpoint, SecretText{} };
+    SW_EXPECT_TRUE( withoutKey.upload( batch ) == TelemetryUploadResult::Sent );
+    SW_EXPECT_TRUE( client._apiKey.empty() );
+    SW_EXPECT_EQUAL( 2, client._callCount );
 }
