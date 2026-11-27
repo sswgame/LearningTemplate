@@ -1402,7 +1402,7 @@ namespace sw
         {
             const CameraComponent* pCamera = getActiveGameCamera();
             if ( pCamera != nullptr )
-                streaming.setCameraSource( pCamera->getWorldPosition() );
+                (void)streaming.setCameraSource( pCamera->getWorldPosition() ); // 거절은 오류로 남았고 지난 원점을 쓴다
         }
         // 시야를 따라가는 서비스(오디오 리스너)는 씬을 모른다 — 이번 프레임의 게임 카메라를 매니저에 둔다.
         _objectManager->setFrameCamera( getActiveGameCamera() );

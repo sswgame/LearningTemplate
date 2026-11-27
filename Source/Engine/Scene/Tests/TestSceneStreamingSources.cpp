@@ -225,6 +225,23 @@ SW_TEST_CASE( SceneStreamingSourcesTest, HugeOrNaNCoordinatesStayBounded )
     SW_EXPECT_EQUAL( 0u, Internal::collectLoadedMask( streaming ) );
 }
 
+/** @brief [SceneStreamingSourcesTest] 카메라 원점도 바깥 원점과 같은 검증을 지난다 — NaN · 무한 자리는 오류로 거절되고 지난 카메라 원점이 남는다 */
+SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
+{
+    SW_EXPECT_LOG( "SceneStreaming.SourcePositionInvalid" );
+    Scene scene{ "Camera" };
+    SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
+    SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+    SW_REQUIRE_TRUE( streaming.setCameraSource( float3{ 5.0f, 0.0f, 5.0f } ) );
+
+    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } ) );
+    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() } ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
+    streaming.update( 0.0f );
+    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Internal::collectLoadedMask( streaming ) ); // 격자 반경 6 m — 셀 1 은 5 m 떨어졌다
+}
+
 /**
  * @brief [SceneStreamingSourcesTest] 조각은 셀 사각형이 아니라 내용 경계로 오르고 내린다 — 피벗 셀이 반경 밖이어도 몸이 반경 안이면 올라 있고, 그 몸이 덮는 자리는 내려가 있으면 바닥이 없다
  */
