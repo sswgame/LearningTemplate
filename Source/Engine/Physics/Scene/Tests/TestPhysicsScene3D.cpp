@@ -611,7 +611,7 @@ SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
  */
 SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.HingeLimitsInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointHingeLimitsInvalid" );
     SW_EXPECT_LOG( "JoltPhysicsScene.ConeAxesInvalid" );
     SW_EXPECT_LOG( "JoltPhysicsScene.ConeLimitsInvalid" );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
@@ -689,7 +689,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
  */
 SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.DistanceInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointDistanceInvalid" );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;
@@ -742,7 +742,7 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
  */
 SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.SliderInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointSliderInvalid" );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;

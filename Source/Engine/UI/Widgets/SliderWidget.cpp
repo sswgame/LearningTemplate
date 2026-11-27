@@ -49,6 +49,10 @@ namespace sw
 
     void SliderWidget::setRange( float32 minValue, float32 maxValue, float32 step )
     {
+        // NaN · 무한대 범위는 값 자르기 · 비율 계산을 NaN 으로 만든다. 부른 쪽 결함이라 단언하고 범위를 그대로 둔다.
+        const bool bFinite = MathUtil::isFinite( minValue ) && MathUtil::isFinite( maxValue ) && MathUtil::isFinite( step );
+        if ( SW_ENSURE( bFinite, "SliderWidget::setRange rejects a non-finite range (%#, %#, %#)", minValue, maxValue, step ) == false )
+            return;
         _minValue = minValue;
         _maxValue = MathUtil::max( minValue, maxValue );
         _step     = MathUtil::max( 0.0f, step );

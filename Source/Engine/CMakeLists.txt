@@ -155,7 +155,7 @@ else()
 endif()
 add_custom_command(
 	OUTPUT "${cook_code_header}"
-	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/Scripts/generate/cook_code_digest.py"
+	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts/generate/cook_code_digest.py"
 		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
 		--vcpkg-status "${cook_vcpkg_status}" --out "${cook_code_header}"
 		--cache "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
