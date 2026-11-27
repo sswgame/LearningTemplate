@@ -19,9 +19,6 @@
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
-#include <algorithm>
-#include <iterator>
-
 namespace sw
 {
     namespace
@@ -36,58 +33,7 @@ namespace sw
                 const AssetManager* const pAssets = engine::findSubsystem<AssetManager>();
                 return pAssets != nullptr ? pAssets->getAssetCache<TextureCache>().getFormatVariantSuffix() : string{};
             }
-
-            /** @brief DDS 머리의 DXGI 번호 하나가 읽히는 RHIFormat 입니다. */
-            struct DDSFormatRow
-            {
-                uint32    _dxgiFormat;
-                RHIFormat _format;
-            };
-
-            /**
-             * @brief DDSLoader 가 쓰는 DXGI 번호(DirectX 헤더 없이 상수로 둔다)를 번호 오름차순으로 적은 표입니다. 여기 없는 번호는 Unknown 이다.
-             * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 쌍 배열을 이진 탐색한다. 정렬 · 중복은 아래 static_assert 가 본다.
-             */
-            static constexpr DDSFormatRow kArrDDSFormatRow[] = {
-                {                              2, RHIFormat::R32G32B32A32_FLOAT}, // DXGI_FORMAT_R32G32B32A32_FLOAT
-                {                              6,    RHIFormat::R32G32B32_FLOAT}, // DXGI_FORMAT_R32G32B32_FLOAT
-                {                             10, RHIFormat::R16G16B16A16_FLOAT}, // DXGI_FORMAT_R16G16B16A16_FLOAT
-                {                             16,       RHIFormat::R32G32_FLOAT}, // DXGI_FORMAT_R32G32_FLOAT
-                {                             28,     RHIFormat::R8G8B8A8_UNORM}, // DXGI_FORMAT_R8G8B8A8_UNORM
-                {                             29,     RHIFormat::R8G8B8A8_UNORM}, // DXGI_FORMAT_R8G8B8A8_UNORM_SRGB. sRGB 디코드는 아직 없다: 선형으로 샘플링한다
-                {                             41,          RHIFormat::R32_FLOAT}, // DXGI_FORMAT_R32_FLOAT
-                {                             61,           RHIFormat::R8_UNORM}, // DXGI_FORMAT_R8_UNORM. 1 채널 마스크(DX10 머리 DDS) — 임포트 규칙 `format: R8_UNORM` 이 낸다
-                {                             71,          RHIFormat::BC1_UNORM}, // DXGI_FORMAT_BC1_UNORM
-                {                             72,          RHIFormat::BC1_UNORM}, // DXGI_FORMAT_BC1_UNORM_SRGB
-                {                             74,          RHIFormat::BC2_UNORM}, // DXGI_FORMAT_BC2_UNORM
-                {                             75,          RHIFormat::BC2_UNORM}, // DXGI_FORMAT_BC2_UNORM_SRGB
-                {                             77,          RHIFormat::BC3_UNORM}, // DXGI_FORMAT_BC3_UNORM
-                {                             78,          RHIFormat::BC3_UNORM}, // DXGI_FORMAT_BC3_UNORM_SRGB
-                {                             80,          RHIFormat::BC4_UNORM}, // DXGI_FORMAT_BC4_UNORM
-                {                             83,          RHIFormat::BC5_UNORM}, // DXGI_FORMAT_BC5_UNORM
-                {                             87,     RHIFormat::B8G8R8A8_UNORM}, // DXGI_FORMAT_B8G8R8A8_UNORM
-                {                             88,     RHIFormat::B8G8R8A8_UNORM}, // DXGI_FORMAT_B8G8R8X8_UNORM. X 채널을 알파로 읽는다(불투명 텍스처라면 255)
-                {                             91,     RHIFormat::B8G8R8A8_UNORM}, // DXGI_FORMAT_B8G8R8A8_UNORM_SRGB
-                {                             95,          RHIFormat::BC6H_UF16}, // DXGI_FORMAT_BC6H_UF16
-                {                             98,          RHIFormat::BC7_UNORM}, // DXGI_FORMAT_BC7_UNORM
-                {                             99,          RHIFormat::BC7_UNORM}, // DXGI_FORMAT_BC7_UNORM_SRGB
-                {   DDSFormat::kDXGIASTC4x4Unorm,     RHIFormat::ASTC_4x4_UNORM}, // 쿠킹한 형식 변형(`TextureFormatFamily`)
-                {DDSFormat::kEngineDXGIETC2RGBA8,   RHIFormat::ETC2_RGBA8_UNORM},
-                {   DDSFormat::kEngineDXGIEACR11,      RHIFormat::EAC_R11_UNORM},
-                {  DDSFormat::kEngineDXGIEACRG11,     RHIFormat::EAC_RG11_UNORM},
-            };
-
-            static constexpr bool isDDSFormatTableSorted()
-            {
-                for ( size_t index = 1; index < SW_COUNT_OF( kArrDDSFormatRow ); ++index )
-                {
-                    if ( kArrDDSFormatRow[index - 1]._dxgiFormat >= kArrDDSFormatRow[index]._dxgiFormat )
-                        return false;
-                }
-                return true;
-            }
         };
-        static_assert( Texture2DInternal::isDDSFormatTableSorted(), "kArrDDSFormatRow needs DXGI numbers in ascending order without duplicates" );
     } // namespace
 
     SW_ASSET_TYPE( Texture, Texture2D::kAssetType );
@@ -114,11 +60,8 @@ namespace sw
 
     RHIFormat Texture2D::toRHIFormatFromDXGI( uint32 dxgiFormat )
     {
-        const Texture2DInternal::DDSFormatRow* const pBegin = std::begin( Texture2DInternal::kArrDDSFormatRow );
-        const Texture2DInternal::DDSFormatRow* const pEnd   = std::end( Texture2DInternal::kArrDDSFormatRow );
-        const Texture2DInternal::DDSFormatRow* const pRow   = std::lower_bound( pBegin, pEnd, dxgiFormat, []( const Texture2DInternal::DDSFormatRow& row, uint32 key )
-          { return row._dxgiFormat < key; } );
-        return ( pRow != pEnd && pRow->_dxgiFormat == dxgiFormat ) ? pRow->_format : RHIFormat::Unknown;
+        const DDSFormatRow* const pRow = DDSFormat::findRow( dxgiFormat );
+        return pRow != nullptr ? pRow->_format : RHIFormat::Unknown;
     }
 
     bool Texture2D::expandToFourChannels( const DDSImageData& image, DDSImageData& outImage )

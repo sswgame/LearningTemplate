@@ -535,15 +535,6 @@ namespace sw::editor
             const string               _stampFileName;
         };
 
-        /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */
-        [[nodiscard]] uint32 variantDXGIFormatInternal( RHIFormat format )
-        {
-            if ( format == RHIFormat::ASTC_4x4_UNORM )
-                return DDSFormat::kDXGIASTC4x4Unorm;
-            if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                return DDSFormat::kEngineDXGIETC2RGBA8;
-            return format == RHIFormat::EAC_R11_UNORM ? DDSFormat::kEngineDXGIEACR11 : DDSFormat::kEngineDXGIEACRG11;
-        }
     } // namespace
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskManager* pTaskManager )
@@ -600,9 +591,15 @@ namespace sw::editor
             if ( pImage == nullptr || TextureBlockEncoder::encodeMip( format, pImage->pixels, static_cast<uint32>( pImage->width ), static_cast<uint32>( pImage->height ), payload, pTaskManager ) == false )
                 return false;
         }
-        const uint32 width    = static_cast<uint32>( metadata.width );
-        const uint32 rowBytes = ( width + 3 ) / 4 * RHIFormatUtil::getBlockInfo( format )._blockBytes;
-        return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), variantDXGIFormatInternal( format ), rowBytes );
+        const uint32           width      = static_cast<uint32>( metadata.width );
+        const uint32           rowBytes   = ( width + 3 ) / 4 * RHIFormatUtil::getBlockInfo( format )._blockBytes;
+        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
+        if ( dxgiFormat.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatUtil::getName( format ), sourcePath.str() );
+            return false;
+        }
+        return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), *dxgiFormat, rowBytes );
     }
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& resourceRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode )
