@@ -60,10 +60,12 @@ namespace sw
 
     string CommandLine::makeUsageText() const
     {
+        // 표는 범위를 보는 `findArgument` 로 읽는다. `initialize` 전(빈 표)에 불러도 줄을 건너뛸 뿐 범위 밖을 읽지 않는다(LoadBot 의 오류 경로가 그렇게 부른다).
         string text{ "Usage: <executable> [-argument | -argument=value] ...\n" };
-#define SW_REGISTER_ARGUMENT( name, usage, valueSample, ... )              \
-    if ( _buildPolicy.isUsageAccepted( CommandLineArgumentUsage::usage ) ) \
-        appendUsageLine( text, { __VA_ARGS__ }, _listArgument[static_cast<size_t>( CommandLineArgument::name )] );
+#define SW_REGISTER_ARGUMENT( name, usage, valueSample, ... )                                      \
+    if ( const ArgumentInfo* pArgument = findArgument( CommandLineArgument::name );                \
+         pArgument != nullptr && _buildPolicy.isUsageAccepted( CommandLineArgumentUsage::usage ) ) \
+        appendUsageLine( text, { __VA_ARGS__ }, *pArgument );
 #include "Core/Predefined/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT

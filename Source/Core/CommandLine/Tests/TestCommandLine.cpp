@@ -815,3 +815,13 @@ SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-EnableEditor" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-scenario" ) );
 }
+
+// LoadBot 오류 경로는 `initialize` 전에 도움말을 찍는다. 빈 표에서 범위 밖을 읽지 않고 인자 줄 없이 머리 · 꼬리만 낸다.
+SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
+{
+    const sw::CommandLine cmdManager;
+    const sw::string      usage = cmdManager.makeUsageText();
+    SW_EXPECT_TRUE( sw::StringUtil::startsWith( usage, "Usage:" ) );
+    SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-gv_<name>" ) );
+    SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );
+}

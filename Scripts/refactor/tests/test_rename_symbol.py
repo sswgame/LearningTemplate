@@ -5,7 +5,7 @@
 - 새 이름이 코드에 이미 있으면 멈추고, `--force` 면 바꾼다.
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만)은 거절한다.
 - 옛 이름을 `_bannedNames` 에 올린다(까닭과 날짜를 적는다).
-- 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다.
+- 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다. 옮길 자리가 이미 있으면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
 - `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
 - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
@@ -214,6 +214,21 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertTrue((self.root / "Source/Engine/Tests/TestNewWidgetPanel.cpp").is_file())
         self.assertFalse((self.root / "Source/Engine/OldWidgetPanel.h").exists())
         self.assertIn('#include "Engine/NewWidgetPanel.h"', self.read("Source/Engine/Tests/TestNewWidgetPanel.cpp"))
+
+    def test_occupied_move_target_changes_nothing(self) -> None:
+        self.write("Source/Engine/NewWidgetPanel.h", "struct Unrelated {};\n")   # 옮길 자리에 다른 파일이 있다(새 이름은 코드에 없다)
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        self.assertEqual(before, after, "계획에서 멈추면 내용 · 금지 이름 표 · 파일 위치 모두 그대로다")
+
+    def test_failed_apply_rolls_back(self) -> None:
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        with mock.patch.object(rename_symbol, "write_naming_table", side_effect=ValueError("깨진 표")):
+            self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        self.assertEqual(before, after, "적용 중 실패하면 옮긴 파일 · 바꾼 글을 되돌린다")
 
     def test_paths_scope_renames_only_under_the_prefix(self) -> None:
         self.write("Source/Editor/Panel.cpp", "int settings = 0;\n")

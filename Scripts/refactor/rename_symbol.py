@@ -20,6 +20,7 @@
 - `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
   `reapply 하지 않는다` 를 적은 줄은 건너뛴다.
 - 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)은 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
+- 계획 → 적용 두 단계다. 옮길 자리 · 쌍 표 모양 · 금지 이름 표 · 쓰기 권한 중 하나라도 어긋나면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
 쌍 표: `[{"old": …, "new": …, "why": …}, …]`. `"scope": "cmake"` 면 CMake 파일(`*.cmake` · `CMakeLists.txt`)만 바꾼다(CMake 지역 변수 — 낙타 · 밑줄 꼴만 받는다).
 `"paths": [파일 · 폴더, …]` 면 그 파일 · 폴더 아래만 바꾼다(지역 변수 · 매개변수 — 같은 철자가 다른 곳에서 다른 뜻이라 저장소 전체 치환을 못 할 때).
 범위가 좁아 흔한 이름도 받고, 파일을 옮기지 않고, 옛 이름을 막지 않는다. 리플렉션 칸은 거절한다.
@@ -32,6 +33,7 @@ import bisect
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import tokenize
@@ -43,7 +45,7 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
 from refactor.rename_files import (
-    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
+    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
@@ -237,13 +239,62 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
     return problems, serialized_pairs
 
 
+def find_pair_shape_problem(list_pair: object) -> str | None:
+    """쌍 표가 `[{"old": 글, "new": 글, …}, …]` 모양이 아니면 그 까닭입니다."""
+    if not isinstance(list_pair, list):
+        return "쌍 표가 목록이 아니다"
+    for index, pair in enumerate(list_pair):
+        if not isinstance(pair, dict) or not isinstance(pair.get("old"), str) or not isinstance(pair.get("new"), str):
+            return f"{index} 번째 쌍에 글 old · new 가 없다"
+        if not isinstance(pair.get("why", ""), str) or not isinstance(pair.get("paths", []), list):
+            return f"{index} 번째 쌍의 why 는 글, paths 는 목록이어야 한다"
+    return None
+
+
+def apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: dict[Path, str], map_origin: dict[Path, Path], map_original: dict[Path, str],
+               naming_path: Path, naming_table: dict | None) -> int:
+    """
+    계획을 디스크에 옮긴다(파일 옮기기 → 글 쓰기 → 금지 이름 표). 중간에 실패하면 옮긴 파일을 거꾸로 되돌리고 바꾼 글을 원래대로 쓴다.
+    @p map_origin 은 옮긴 뒤 경로 → 원래 경로, @p map_original 은 원래 경로 → 원래 글이다.
+    """
+    list_moved: list[tuple[Path, Path]] = []
+    try:
+        for source, target in list_move:
+            move_tracked_file(root, str(source), str(target))
+            list_moved.append((source, target))
+        for path, text in map_write.items():
+            if path == naming_path and naming_table is not None:
+                write_naming_table(path, naming_table)
+            else:
+                write_text(path, text)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"{TAG} 적용 중 실패해 되돌린다: {error}", file=sys.stderr)
+        for source, target in reversed(list_moved):
+            move_tracked_file(root, str(target), str(source))
+        for path in map_write:
+            if (origin := map_origin.get(path, path)) in map_original:
+                write_text(origin, map_original[origin])
+        return ExitCode.FAILURE
+    return ExitCode.PASSED
+
+
 def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace) -> int:
+    """두 단계로 바꾼다. 계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다."""
+    if (shape_problem := find_pair_shape_problem(list_pair)) is not None:
+        print(f"{TAG} 거절: {shape_problem}", file=sys.stderr)
+        return ExitCode.FAILURE
     list_file = list_tracked_text(root, RENAME_TEXT_SUFFIX)
     map_text = {path: read_text(path) for path in list_file}
     problems, serialized_pairs = validate_pairs(root, list_pair, map_text, options)
     if problems:
         return ExitCode.FAILURE
 
+    map_original = dict(map_text)
+    map_origin: dict[Path, Path] = {}   # 옮긴 뒤 경로 → 원래 경로
+    set_moved_away: set[Path] = set()
+    list_move: list[tuple[Path, Path]] = []
+    naming_path = root / BANNED_NAMES_PATH
+    naming_table: dict | None = None
     stamp = datetime.date.today().isoformat()
     set_changed: set[Path] = set()
     list_skipped: list[str] = []
@@ -265,14 +316,17 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         data = [path for path in touched if path.relative_to(root).as_posix().startswith("Content/")]
         print(f"{TAG} {old} → {new}: 파일 {len(touched)}" + (f" · 데이터 {len(data)}" if data else "")
               + (" · 직렬화 이름 {} → {}".format(*serialized_pairs[old]) if old in serialized_pairs else "") + (" (dry-run)" if options.dry_run else ""))
-        if options.dry_run:
-            continue
-        for path in touched:
-            write_text(path, map_text[path])
-            set_changed.add(path)
+        set_changed.update(touched)
         for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") else []:
             target = path.with_name(path.name.replace(old, new, 1))
-            move_tracked_file(root, str(path), str(target))
+            # 옮길 자리에 파일이 있으면 멈춘다. 앞선 쌍이 비운 자리는 빈 자리로 본다(Windows 경로 비교는 대소문자를 가리지 않아 대소문자만 바꾸면 target == path).
+            if target != path and (target in map_text or (target.exists() and target not in set_moved_away)):
+                print(f"{TAG} 거절 {old} → {new}: 옮길 자리 {target.relative_to(root).as_posix()} 에 파일이 이미 있다", file=sys.stderr)
+                problems += 1
+                continue
+            list_move.append((path, target))
+            set_moved_away.add(map_origin.get(path, path))
+            map_origin[target] = map_origin.pop(path, path)
             list_file = [target if item == path else item for item in list_file]
             map_text[target] = map_text.pop(path)
             set_changed.discard(path)
@@ -280,16 +334,30 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             print(f"    파일 {path.relative_to(root).as_posix()} → {target.name}")
         if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
             continue
-        naming_path = root / BANNED_NAMES_PATH
-        table = require_config(naming_path)
-        table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}({stamp})"
-        write_naming_table(naming_path, table)
-        map_text[naming_path] = naming_path.read_text(encoding="utf-8")
+        try:
+            table = json.loads(map_text[naming_path]) if naming_path in map_text else require_config(naming_path)
+            table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}({stamp})"
+            map_text[naming_path] = dump_naming_table(table)
+        except (KeyError, TypeError, ValueError) as error:
+            print(f"{TAG} 거절 {old} → {new}: 금지 이름 표 {BANNED_NAMES_PATH} 를 고칠 수 없다({error})", file=sys.stderr)
+            problems += 1
+            continue
+        naming_table = table
+        set_changed.add(naming_path)
     if list_skipped:
         print(f"{TAG} 문자열 안은 건너뛰었다 — 데이터 · 바깥 이름이면 그대로 두고, 우리 이름이면 손으로 고치거나 --include-strings: "
               + ", ".join(list_skipped[:20]) + (" …" if len(list_skipped) > 20 else ""))
+    map_write = {path: map_text[path] for path in sorted(set_changed) if map_text[path] != map_original.get(map_origin.get(path, path))}
+    list_locked = [path for path in map_write if not os.access(map_origin.get(path, path), os.W_OK)]
+    for path in list_locked:
+        print(f"{TAG} 거절: {path.relative_to(root).as_posix()} 에 쓸 수 없다", file=sys.stderr)
+    if problems or list_locked:
+        print(f"{TAG} 계획에서 멈췄다 — 아무 파일도 바꾸지 않았다", file=sys.stderr)
+        return ExitCode.FAILURE
     if options.dry_run:
         return ExitCode.PASSED
+    if (result := apply_plan(root, list_move, map_write, map_origin, map_original, naming_path, naming_table)) != ExitCode.PASSED:
+        return result
     return format_changed(root, sorted(set_changed))
 
 
