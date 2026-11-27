@@ -414,6 +414,11 @@ namespace sw
             {
                 KartSurfaceZoneDef zone;
                 bValid = XMLFields::readProperties( node, zone, sourceName ) && bValid;
+                if ( zone._section.empty() && zone._from == zone._to )
+                {
+                    SW_LOG_ERROR_ID( "KartTrack.SurfaceNeedsSpan", "%#: track '%#' has a <Surface> with neither a from/to span nor a road section", sourceName, def._id.c_str() );
+                    bValid = false;
+                }
                 def._listSurfaceZone.push_back( zone );
             }
             else

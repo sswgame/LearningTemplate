@@ -51,12 +51,50 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
+		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다.
+		     중심선은 이 오브젝트의 닫힌 스플라인(Scene Spline)이고, 길 메시와 길 폭은 같은 오브젝트의 SplineRoadComponent 가 정한다. 점은 sunny_oval 과 같다. -->
 		<entity id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
+					<SplineComponent _localID="7368120934518845201" _componentName="SplineComponent"
+					                 _bActive="true"
+					                 _localPosition="0,0,0"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _samplesPerSegment="12"
+					                 _type="CatmullRom"
+					                 _bClosed="true">
+						<_listControlPoint>
+							<item>50,0,0</item>
+							<item>38,0,28</item>
+							<item>0,0,40</item>
+							<item>-38,0,28</item>
+							<item>-50,0,0</item>
+							<item>-38,0,-28</item>
+							<item>0,0,-40</item>
+							<item>38,0,-28</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<MeshComponent _localID="4511902277306615889" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _bVisible="true" />
+					<SplineRoadComponent _localID="11820455637914200373" _componentName="SplineRoadComponent" _bActive="true" _bFlattenTerrain="false" _terrainFalloff="4">
+						<_shape _sampleSpacing="2" _uvTileLength="4">
+							<_profile _width="11" _shoulderWidth="1" _borderWidth="0.4" _borderHeight="0.15" />
+						</_shape>
+					</SplineRoadComponent>
 					<KartGameModeComponent _localID="489024443286610025" _componentName="KartGameModeComponent" _bActive="true"
 					                       _trackID="sunny_oval"
+					                       _bSceneSpline="true"
 					                       _itemCatalog="guid:041dc3291ef33e6291a7d17fc9ab5826"
 					                       _vehicleSettings="guid:ac43c1f814fc7ab0ced13bbe596abca2"
 					                       _botCount="3"

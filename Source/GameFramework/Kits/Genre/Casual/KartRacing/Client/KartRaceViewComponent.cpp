@@ -175,7 +175,8 @@ namespace sw
         const KartTrack&                      track    = director.getTrack();
         const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
         _trackViews.begin();
-        for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : listNode.size(); // 씬의 길 메시가 그리면 결승선만 세운다
+        for ( size_t nodeIndex = 0; nodeIndex < pieceCount; ++nodeIndex )
         {
             const float3& from   = listNode[nodeIndex]._position;
             const float3& to     = listNode[( nodeIndex + 1 ) % listNode.size()]._position;

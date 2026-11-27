@@ -61,6 +61,8 @@ namespace sw
         bool             isAcceptingInput() const override;
         const KartRace&  getRace() const { return _race; }
         const KartTrack& getTrack() const { return _track; }
+        /** @brief 같은 오브젝트의 길 메시(`SplineRoadComponent`)가 트랙을 그리면 true 입니다. 뷰는 길 조각을 따로 세우지 않는다. */
+        bool isRoadDrawnByScene() const;
         /** @brief 차 @p racer 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getRacerPosition( int32 racer ) const;
         MatchPhase       getPhase() const { return _race.getPhase(); }

@@ -105,10 +105,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _from{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _to{ 0.0f };
+        /** @brief 길 구간(`SplineRoadSection::_id`)입니다. 적으면 거리 범위는 씬 길의 그 구간이고 `_from` · `_to` 는 적지 않는다(그린 길과 같은 값을 한 곳에만 둔다). */
+        PROPERTY( Tooltip = "Road section id on the scene road; the zone then takes its span from there instead of from/to" )
+        hashed_string _section{};
         PROPERTY()
         float32 _minOffset{ -1000.0f };
         PROPERTY( Min = "_minOffset" )
