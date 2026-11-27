@@ -82,8 +82,9 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
     SW_EXPECT_EQUAL( static_cast<int32>( client.getLocalAddress()._port ), static_cast<int32>( arrReceived[1]._from._port ) );
     SW_EXPECT_EQUAL( 0, server.receiveBatch( arrReceived, 8 ) );
 
-    // 묶음 가운데 하나가 보낼 수 없는 상대(포트 0)여도 그것만 손실이고 뒤의 데이터그램은 간다 — 예전에는 묶음의 나머지를 버렸다.
-    arrView[1] = NetDatagramView{ NetAddress::make( 127, 0, 0, 1, 0 ), arrData, 4 };
+    // 묶음 가운데 하나를 운영체제가 거절해도 그것만 손실이고 뒤의 데이터그램은 간다. 거절은 SO_BROADCAST 없는 소켓의 브로드캐스트다(Windows WSAEACCES, Linux EACCES).
+    // 포트 0 은 Windows sendto 가 받아 버려 거절 경로를 지나지 않는다.
+    arrView[1] = NetDatagramView{ NetAddress::make( 255, 255, 255, 255, serverAddress._port ), arrData, 4 };
     SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
     batchReceived = 0;
     (void)receiveUDPTestDatagramWithin( server, [&]()
