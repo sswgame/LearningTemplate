@@ -12,6 +12,7 @@
     "updateStructuredBuffer": "IRHIResourceFactory::updateBuffer(2026-11-28)",
     "updateStructuredBufferRegionsNative": "IRHIResourceFactory::updateBufferRegionsNative(2026-11-28)",
     "updateGeometryBufferRegionsNative": "IRHIResourceFactory::updateBufferRegionsNative(2026-11-28)",
+    "BitFlagTrait": "Core/Foundation/EnumUtil.h — IsBitFlagEnum 트레이트와 비트 연산자는 한 헤더에 있고, 생성 *.gen.h 도 그 헤더를 include 한다(2026-11-28)",
     "verify-record": "verify-history skip · pass · ok · pre-push — 검증 기록과 테스트 이력은 한 명령(2026-11-28)",
     "VerifyRecordCommand": "VerifyHistoryCommand — 검증 기록 하위 명령은 verify-history 에 있다(2026-11-28)",
     "ShippingCheckCommand": "preflight shipping-check — 배포 확인은 묶음 검증의 하위 명령, 몸통은 shipping_check.run_shipping_check(2026-11-28)",
