@@ -351,7 +351,10 @@ namespace sw
         ServerApp& _server;
     };
 
-    /** @brief 게임 인스턴스 — 모듈 호스트입니다(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트를 열므로 서버 문맥 뒤. */
+    /**
+     * @brief 게임 인스턴스 — 모듈 호스트입니다(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤.
+     *        접속은 아직 받지 않는다. `initialize` 가 서버 서비스를 세운 뒤 `GameNetSession::startListening` 을 부른다.
+     */
     class ServerApp::GameHostSubsystem final : public Subsystem
     {
     public:
@@ -571,12 +574,11 @@ namespace sw
         // 서버 서비스는 모듈 서브시스템이 들고 있다. 게임 뒤에 시작해 서비스가 게임이 정한 상태를 보게 하고, `shutdown` 이 호스트 서브시스템보다 먼저 멈춘다.
         if ( startServerService() == false )
             return false;
-        // 게임 포트가 접속 티켓을 요구하는데 확인할 조립이 서지 않았으면 모든 접속을 거절하는 서버가 된다 — 그런 서버로 뜨지 않는다.
-        if ( _pServerConfig->_bGameConnectTicket && engine::getSubsystem<GameNetSession>().getConnectSecurity().isAuthenticatorBound() == false )
-        {
-            SW_LOG_ERROR_ID( "Server.ServerConfigBGameConnectTicketBut", "Server config _bGameConnectTicket is on but no online kit bound a game connect authenticator (add the account kit 'gameConnect')" );
+        // 게임 포트는 키트가 인증기와 점검 표를 세운 뒤에야 접속을 받는다. 언리얼도 GameMode(PreLogin 판정)를 세운 뒤 UWorld::Listen 으로 넷 드라이버를 연다.
+        // 티켓 포트에 인증기가 묶이지 않았으면 `startListening` 이 거절하고 서버는 뜨지 않는다(모든 접속을 거절하는 서버가 된다).
+        GameNetSession& netSession = engine::getSubsystem<GameNetSession>();
+        if ( netSession.isListenPending() && netSession.startListening() == false )
             return false;
-        }
 
         _bReady = SW_TRUE;
         _observability.beginLoadWindow( ServerAppInternal::nowMonotonicMs() );

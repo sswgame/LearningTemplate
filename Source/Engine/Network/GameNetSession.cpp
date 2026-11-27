@@ -214,6 +214,7 @@ namespace sw
         , _credentials{}
         , _latestServerTick{ 0 }
         , _runWireContent{}
+        , _deferredListen{}
         , _wireContent{}
         , _listenPort{ 0 }
         , _role{ GameNetRole::None }
@@ -244,6 +245,8 @@ namespace sw
         outParams                      = GameNetSessionParams{};
         const bool          bConnect   = gv_netConnectAddress.get().empty() == false;
         const GameNetLaunch overridden = _launchOverride.isBound() ? _launchOverride( outParams ) : GameNetLaunch::None;
+        // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Server/`)은 클라이언트 구성에 없다. 걸려 있으면 전용 서버다.
+        const ServerConfig* pServerConfig = engine::areEngineSubsystemsBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
         if ( overridden != GameNetLaunch::None )
         {
             // 두 역할을 함께 주면 어느 쪽을 바랐는지 모른다 — 한쪽을 골라 띄우지 않는다.
@@ -253,13 +256,14 @@ namespace sw
                 outParams = GameNetSessionParams{};
                 return GameNetLaunch::Invalid;
             }
+            // 전용 서버는 덮어쓴 포트도 키트를 세운 뒤에 받는다(`ServerApp` 이 `startListening` 을 부른다).
+            if ( overridden == GameNetLaunch::Open && outParams._role == GameNetRole::Server && pServerConfig != nullptr )
+                outParams._bDeferListen = true;
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
         if ( bConnect == false )
         {
             // 덮어쓰기가 없으면 전용 서버는 서버 설정의 게임 포트를 연다. 리슨 호스트(App) · 테스트는 서버 설정이 걸려 있지 않아 열지 않는다.
-            // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Server/`)은 클라이언트 구성에 없다.
-            const ServerConfig* pServerConfig = engine::areEngineSubsystemsBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
             if ( pServerConfig == nullptr )
                 return GameNetLaunch::None;
             return makeServerParams( *pServerConfig, outParams ) ? GameNetLaunch::Open : GameNetLaunch::Invalid;
@@ -305,6 +309,7 @@ namespace sw
         outParams._bLoopbackOnly    = bLoopbackOnly;
         outParams._listenFamily     = listenAddress._family;
         outParams._bShardsSharePort = config._bGamePortReuse;
+        outParams._bDeferListen     = true; // 서버 설정 세션은 호스트가 키트를 세운 뒤 받는다(`startListening`)
         if ( config._gameStreamPort < 0 || constant::network::kMaxPort < config._gameStreamPort )
         {
             SW_LOG_ERROR_ID( "GameNetSession.ServerConfigStreamPort", "Server config _gameStreamPort %# is not a TCP port - the game port stays closed", config._gameStreamPort );
@@ -329,7 +334,7 @@ namespace sw
         if ( config._bGameConnectTicket )
         {
             // 접속 티켓(OnlineKits F5): 게임 포트를 암호화하고 연결을 계정 키트가 낸 티켓의 세션 비밀에 묶는다. 인증기는 서버 서비스가 선 뒤에 묶이므로
-            // 자리(`GameConnectSecurity`)를 끼워 두고, 묶이기 전에 온 접속은 거절한다. 암호 제공자가 없으면(게임 인스턴스가 안 넣었다) 열지 않는다.
+            // 자리(`GameConnectSecurity`)를 끼워 두고, `startListening` 은 묶인 뒤에만 받는다. 암호 제공자가 없으면(게임 인스턴스가 안 넣었다) 열지 않는다.
             INetSecurityProvider* pProvider = _connectSecurity.findProvider();
             if ( pProvider == nullptr )
             {
@@ -465,15 +470,6 @@ namespace sw
         }
         if ( bServer )
         {
-            for ( const unique_ptr<Shard>& shard : _listShard )
-            {
-                if ( shard->_host.listen() == false )
-                {
-                    SW_LOG_ERROR_ID( "GameNetSession.NetSessionCouldNot2", "Net session could not listen on port %#", shard->_transport->getLocalAddress()._port );
-                    shutdown();
-                    return false;
-                }
-            }
             _listenPort = _listShard.front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityConfig& security = params._hostSettings._security;
@@ -499,14 +495,14 @@ namespace sw
             _bTicketBound  = bHasTicket ? SW_TRUE : SW_FALSE;
             _connectFuture = startClientConnect();
         }
-        for ( const unique_ptr<Shard>& shard : _listShard )
+        // 미룬 서버는 소켓만 묶었다. 핸드셰이크는 읽지 않고 소켓에 쌓여 `startListening` 뒤에 인증기를 지난다.
+        const bool bDeferred = bServer && params._bDeferListen;
+        if ( bDeferred )
+            _deferredListen = params;
+        else if ( startShards( params ) == false )
         {
-            if ( shard->_thread.start( &shard->_host ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameNetSession.NetSessionCouldNot4", "Net session could not start its network thread" );
-                shutdown();
-                return false;
-            }
+            shutdown();
+            return false;
         }
         // 봉인기는 제공자의 모듈이 만든 객체다 — 제공자가 내려가기 전에 닫는다(종료 순서에 기대지 않는다).
         if ( INetSecurityProvider* const pProvider = params._hostSettings._security._pProvider )
@@ -517,15 +513,70 @@ namespace sw
         _wireContent = *_runWireContent;                    // 위의 shutdown 이 앞 세션 것을 지웠다 — 연 뒤에 적는다
         if ( _role == GameNetRole::Client )
             SW_LOG_INFO_ID( "GameNetSession.NetSessionConnecting", "Net session connecting to %#", _serverAddress.toString() );
-        else if ( params._shardCount == 1 )
+        else if ( bDeferred == false )
+            logListening( params );
+        return true;
+    }
+
+    bool GameNetSession::startListening()
+    {
+        if ( _deferredListen.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "GameNetSession.NoDeferredListen", "Net session has no server waiting to listen - open it with makeServerParams (or the dedicated server launch) first" );
+            return false;
+        }
+        if ( _deferredListen->_hostSettings._security._pAuthenticator == &_connectSecurity && _connectSecurity.isAuthenticatorBound() == false )
+        {
+            SW_LOG_ERROR_ID( "GameNetSession.ListenBeforeAuthenticator",
+                             "The ticket game port does not listen before an online kit binds the game connect authenticator (add the account kit 'gameConnect')" );
+            return false;
+        }
+        const GameNetSessionParams params = std::move( *_deferredListen );
+        _deferredListen.reset();
+        if ( startShards( params ) == false )
+        {
+            shutdown();
+            return false;
+        }
+        logListening( params );
+        return true;
+    }
+
+    bool GameNetSession::startShards( const GameNetSessionParams& params )
+    {
+        if ( params._role == GameNetRole::Server )
+        {
+            for ( const unique_ptr<Shard>& shard : _listShard )
+            {
+                if ( shard->_host.listen() == false )
+                {
+                    SW_LOG_ERROR_ID( "GameNetSession.NetSessionCouldNot2", "Net session could not listen on port %#", shard->_transport->getLocalAddress()._port );
+                    return false;
+                }
+            }
+        }
+        for ( const unique_ptr<Shard>& shard : _listShard )
+        {
+            if ( shard->_thread.start( &shard->_host ) == false )
+            {
+                SW_LOG_ERROR_ID( "GameNetSession.NetSessionCouldNot4", "Net session could not start its network thread" );
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void GameNetSession::logListening( const GameNetSessionParams& params ) const
+    {
+        if ( params._shardCount == 1 )
             SW_LOG_INFO_ID( "GameNetSession.NetSessionListeningUDP", "Net session listening on UDP port %#", _listenPort );
         else if ( params._bShardsSharePort )
             SW_LOG_INFO_ID( "GameNetSession.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards share the port)", _listenPort, params._shardCount );
         else
             SW_LOG_INFO_ID( "GameNetSession.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards, ports %#-%#)", _listenPort, params._shardCount, _listenPort, _listenPort + params._shardCount - 1 );
+        const int32 streamShardCount = GameNetSessionInternal::getStreamShardCount( params );
         if ( streamShardCount > 0 )
             SW_LOG_INFO_ID( "GameNetSession.NetSessionListeningStream", "Net session listening on stream port %# (%# port(s), browser clients)", params._streamListenPort, streamShardCount );
-        return true;
     }
 
     uint32 GameNetSession::combineWireContent( const uint32 wireVersion, const GameNetWireContent& wireContent )
@@ -588,6 +639,7 @@ namespace sw
     void GameNetSession::shutdown()
     {
         _wireContent = GameNetWireContent{};
+        _deferredListen.reset();
         if ( _role == GameNetRole::None && _listShard.empty() )
             return;
         // 스레드를 먼저 멈춘다 — 끊기 패킷은 disconnectAll 이 바로 보낸다(update 를 돌 스레드가 없어도).
