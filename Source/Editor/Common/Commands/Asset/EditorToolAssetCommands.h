@@ -53,7 +53,7 @@ namespace sw::editor
         [[nodiscard]] static bool saveTileMap( AssetWriter& writer, string_view assetRelativePath, const TileMapXMLData& data );
         /**
          * @brief 타일셋(`.tileset.xml`)을 읽습니다. 결과는 `loadTileMap` 과 같은 세 가지입니다.
-         * @details 형식과 규칙은 런타임 읽기(`TileSetAsset::loadFromXMLText`) 하나다 — 에디터가 따로 파서를 두지 않는다. 저장도 그 읽기로 사본을 되읽은 뒤에만 원본을 덮는다.
+         * @details 형식과 규칙은 런타임 읽기(`TileSetAsset::loadFromDetachedText`) 하나다 — 에디터가 따로 파서를 두지 않는다. 저장도 그 읽기로 사본을 되읽은 뒤에만 원본을 덮는다.
          */
         static ToolAssetLoadResult loadTileSet( string_view path, TileSetContent& outData, string& outStatus );
         /** @brief 타일셋을 씁니다(`TileSetContent::saveToXMLText`). 되읽지 못하는 내용이면 원본을 덮지 않고 false 입니다. */

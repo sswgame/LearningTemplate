@@ -79,7 +79,7 @@ namespace sw
         return bValid;
     }
 
-    bool InputMap::loadFromXMLText( string_view xmlText, string_view sourceAssetPath )
+    bool InputMap::loadFromDetachedText( string_view xmlText, string_view sourceAssetPath )
     {
         XMLDocument doc;
         if ( doc.parse( xmlText, sourceAssetPath ) == false )

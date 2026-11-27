@@ -51,7 +51,7 @@ namespace
                               R"(</poses></item></nodes></RigAsset>)",
                               pThreshold );
             shared_ptr<RigAsset> asset = make_shared<RigAsset>();
-            if ( asset->loadFromXMLText( xml.view(), "test.rig.xml" ) == false )
+            if ( asset->loadFromDetachedText( xml.view(), "test.rig.xml" ) == false )
                 return false;
             return _instance.initialize( asset, _skeleton, nullptr, "test" );
         }

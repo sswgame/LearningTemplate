@@ -76,7 +76,7 @@ namespace sw
         uint8 _bOnQuit : 1; ///< 종료에 저장한다
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 슬롯 번호의 로컬 저장 슬롯 이름입니다(`autosave/slot0`). */
         string makeSlotName( int32 slot ) const;
         /** @brief 슬롯 번호의 기록 슬롯 이름입니다(`autosave/slot0.info`). */

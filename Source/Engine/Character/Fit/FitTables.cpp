@@ -57,7 +57,7 @@ namespace sw
 
 namespace sw
 {
-    bool FitTables::loadFromXMLText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
+    bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
         _listLayer.clear();
         _listRegion.clear();

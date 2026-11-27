@@ -381,7 +381,7 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
                         "<Remap id=\"%#\" when=\"locale.ko\" to=\"%#\" />"
                         "</AssetRemap>",
                         logo.str(), logo.str(), logo.str(), logoKo.str() );
-    SW_REQUIRE_TRUE( AssetRemap::loadFromXMLText( table.view(), "test" ) );
+    SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( table.view(), "test" ) );
 
     string text;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( logo, text ) );
@@ -402,13 +402,13 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
 SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
 {
     SW_EXPECT_LOG( "AssetRemap.MissingField" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.SelfRemap" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.Chained" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
     string remapped;
     SW_EXPECT_FALSE( AssetRemap::resolve( "a", remapped ) );
 }

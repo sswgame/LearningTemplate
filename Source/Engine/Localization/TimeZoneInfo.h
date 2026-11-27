@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 일광 절약 시간 규칙입니다. */
     ENUM()
     enum class DaylightRule : uint8
@@ -69,7 +70,7 @@ namespace sw
         /** @brief 이름의 시간대입니다(대소문자 구분, 없으면 nullptr). */
         const TimeZoneInfo* findZone( string_view zoneName ) const;
 
-    private:
-        [[nodiscard]] bool validate() const;
+        /** @brief 이름이 비지 않고 겹치지 않는지, UTC 가 있는지 봅니다. 어긋나면 @p context 에 오류를 적습니다(로더의 검사). */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

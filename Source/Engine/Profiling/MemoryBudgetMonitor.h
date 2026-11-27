@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 예산 파일의 한 줄입니다(`_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `applyBudgetJSON` 이 오류로 돌립니다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
@@ -48,7 +49,7 @@ namespace sw
         static constexpr ConfigFileID<MemoryBudgetFile> kConfigFile{ "Config/Engine/MemoryBudget.json" };
 
         /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다(`ConfigSubsystem::readConfig` 가 부른다). 까닭의 대상은 항목이다. */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 

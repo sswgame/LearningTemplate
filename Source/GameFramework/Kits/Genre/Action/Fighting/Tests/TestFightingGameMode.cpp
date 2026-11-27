@@ -67,7 +67,7 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML )
         {
-            if ( _moves.loadFromXMLText( kFightingDirectorMoveXML, "FightingGameModeTest" ) == false || _fighters.loadFromXMLText( kFightingDirectorCatalogXML, _moves, "FightingGameModeTest" ) == false )
+            if ( _moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) == false || _fighters.loadFromDetachedText( kFightingDirectorCatalogXML, _moves, "FightingGameModeTest" ) == false )
                 return false;
             if ( _scope.bind<const FighterCatalog>( &_fighters ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false )
                 return false;

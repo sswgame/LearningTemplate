@@ -65,7 +65,7 @@ namespace sw
          * @param pfnHandRead 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
          */
         [[nodiscard]] bool loadFromXML( const XMLNode& node, string_view sourceName, bool ( *pfnHandRead )( const utf8* pName ) = nullptr );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 모든 창을 곱해 넓히거나 좁힙니다(난이도 · 접근성). */
         void setScale( float32 scale ) { _scale = scale > 0.0f ? scale : 1.0f; }
         /** @brief 입력 지연 보정(초)입니다. 판정 전에 누른 시각에서 뺍니다. */

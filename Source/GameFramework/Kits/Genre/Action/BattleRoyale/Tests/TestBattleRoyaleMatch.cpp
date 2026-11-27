@@ -57,7 +57,7 @@ namespace
 
         [[nodiscard]] bool loadCatalogs( const utf8* pCatalogXML )
         {
-            return _catalog.loadFromXMLText( pCatalogXML, "BattleRoyaleMatchTest" ) && _items.loadFromXMLText( kMatchItemXML, "items" ) && _loot.loadFromXMLText( kMatchLootXML, "loot" );
+            return _catalog.loadFromDetachedText( pCatalogXML, "BattleRoyaleMatchTest" ) && _items.loadFromDetachedText( kMatchItemXML, "items" ) && _loot.loadFromDetachedText( kMatchLootXML, "loot" );
         }
 
         /** @brief 사람을 세우고 판을 엽니다. 적은 늘 마지막 번호입니다. */

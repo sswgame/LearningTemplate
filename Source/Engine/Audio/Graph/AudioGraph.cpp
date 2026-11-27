@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioClipData.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -177,7 +178,7 @@ namespace sw
     shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& listNodeClip, string_view sourceName )
     {
         vector<uint32> listOrder;
-        const bool     bReady = def.validate( sourceName ) && listNodeClip.size() == def._listNode.size() && def.makeProcessingOrder( listOrder );
+        const bool     bReady = ValidationContext::validateAndReport( def, sourceName ) && listNodeClip.size() == def._listNode.size() && def.makeProcessingOrder( listOrder );
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "AudioGraph.AudioGraphCannotBuilt", "%#: audio graph cannot be built", sourceName );

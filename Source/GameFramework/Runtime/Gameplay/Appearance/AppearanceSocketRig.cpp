@@ -86,7 +86,7 @@ namespace sw
         (void)_rigidBones.addBone( hashed_string( AppearanceSocketRigInternal::kRigidRootBone ), constant::invalid_index::kInt32, float4x4::Identity );
     }
 
-    bool AppearanceSocketRig::rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, CharacterIssueList& outIssues )
+    bool AppearanceSocketRig::rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, ValidationContext& outIssues )
     {
         _table.beginResolve();
         _listUnitPart.clear();

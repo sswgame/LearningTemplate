@@ -47,10 +47,10 @@ namespace sw::editor
         { _content = snapshot; } ) );
     }
 
-    bool PairedAnimationEditModel::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PairedAnimationEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         PairedAnimationDef loaded;
-        if ( loaded.loadFromXMLText( xmlText, sourceName ) == false )
+        if ( loaded.loadFromDetachedText( xmlText, sourceName ) == false )
             return false;
         _content = loaded.getContent();
         _state.reset( saveToXMLText() );
@@ -66,7 +66,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return loadFromXMLText( text, absolutePath.str() );
+        return loadFromDetachedText( text, absolutePath.str() );
     }
 
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -89,7 +89,7 @@ namespace sw::editor
     bool PairedAnimationEditModel::isValid() const
     {
         PairedAnimationDef check;
-        return check.loadFromXMLText( saveToXMLText(), "paired animation editor" );
+        return check.loadFromDetachedText( saveToXMLText(), "paired animation editor" );
     }
 
     expected<void> PairedAnimationEditModel::setDuration( float32 seconds, bool bContinuous )

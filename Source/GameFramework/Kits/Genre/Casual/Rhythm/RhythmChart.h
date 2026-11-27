@@ -162,7 +162,7 @@ namespace sw
 
         RhythmChart();
 
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
 
         /** @brief 박의 음악 시각(초)을 반환합니다. 박 0 보다 앞은 첫 BPM 으로 늘려서 계산합니다. */
         float32 convertBeatToSeconds( float32 beat ) const;

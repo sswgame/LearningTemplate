@@ -116,9 +116,9 @@ namespace
 
         MonsterHuntAlchemyTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
-            SW_REQUIRE_TRUE( _itemCatalog.loadFromXMLText( kMonsterHuntItemXML, "MonsterHuntTest" ) );
-            SW_REQUIRE_TRUE( _recipeCatalog.loadFromXMLText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
+            SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kMonsterHuntItemXML, "MonsterHuntTest" ) );
+            SW_REQUIRE_TRUE( _recipeCatalog.loadFromDetachedText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 16 ) );
             SW_EXPECT_EQUAL( 40, _inventory.addItem( "herb", 40 ) );
             _alchemy.initialize( _catalog, _recipeCatalog );
@@ -158,7 +158,7 @@ namespace
 
         MonsterHuntCombatTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
             _chart.addElement( "Fire" );
             sw::ElementStatusChance burn;
             burn._element = "Fire";
@@ -188,7 +188,7 @@ namespace
         sw::QuestLog           _questLog{}; ///< 진행 중인 퀘스트가 없는 일지
         sw::MonsterHuntCatalog _catalog{};
 
-        MonsterHuntContractTest() { SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) ); }
+        MonsterHuntContractTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) ); }
 
         static sw::vector<sw::MonsterHuntInvestigationEvent> pollAll( sw::MonsterHuntInvestigation& investigation )
         {
@@ -234,7 +234,7 @@ namespace
 
         MonsterHuntMutagensTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
             _mutagens.initialize( _catalog, 3 );
         }
 
@@ -262,7 +262,7 @@ namespace
         sw::SkillTreeCatalog _catalog{};
         sw::SkillTreeState   _state{};
 
-        SkillTreeStateTest() { SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kSkillTreeXML, "MonsterHuntTest" ) ); }
+        SkillTreeStateTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSkillTreeXML, "MonsterHuntTest" ) ); }
     };
 } // namespace
 
@@ -447,7 +447,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, ReadStateRefusesOutOfRangeValues )
 SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
 {
     sw::MonsterHuntCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
     sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
     bestiary.initialize( catalog, chart );
@@ -493,7 +493,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
 SW_TEST_CASE( MonsterHuntBestiaryTest, JumpRevealsEveryWeaknessInBetween )
 {
     sw::MonsterHuntCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
     sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
     bestiary.initialize( catalog, chart );
@@ -523,7 +523,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, JumpRevealsEveryWeaknessInBetween )
 SW_TEST_CASE( MonsterHuntBestiaryTest, MultiplierIgnoresKnowledge )
 {
     sw::MonsterHuntCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
     sw::ElementChart chart;
     chart.addElement( "Silver" );
     chart.addElement( "Necrophage" );
@@ -548,7 +548,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, MultiplierIgnoresKnowledge )
 SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
 {
     sw::MonsterHuntCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterHuntXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
     sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
     bestiary.initialize( catalog, chart );
@@ -836,7 +836,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
   <Stage id="track" next="done"><Objective kind="Investigate" target="tracks"/></Stage>
   <Stage id="done" complete="true"/>
 </Quest></QuestCatalog>)";
-    SW_REQUIRE_TRUE( questCatalog.loadFromXMLText( kQuestXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( questCatalog.loadFromDetachedText( kQuestXML, "MonsterHuntTest" ) );
     sw::QuestLog questLog;
     questLog.initialize( questCatalog );
     SW_REQUIRE_EQUAL( sw::QuestStartResult::Ok, questLog.start( "griffin_quest", 1 ) );
@@ -1235,7 +1235,7 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
   <Skill id="base" maxRank="9"/>
   <Skill id="orphan" requires="missing:1"/>
 </Tree></SkillTreeCatalog>)";
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 선행 스킬(missing)로 로드는 실패다 — 읽은 트리의 판정은 그대로 본다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 선행 스킬(missing)로 로드는 실패다 — 읽은 트리의 판정은 그대로 본다
     const sw::SkillTreeDef* pTree = catalog.find( "t" );
     SW_REQUIRE_TRUE( pTree != nullptr );
     SW_REQUIRE_EQUAL( size_t( 3 ), pTree->_listSkill.size() ); // base · plain · orphan
@@ -1266,7 +1266,7 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
   <Skill id="tooHigh" requires="early:3"/>
   <Skill id="afterRing" requires="ringA,early"/>
 </Tree></SkillTreeCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "MonsterHuntTest" ) );
     const sw::SkillTreeDef* pTree = catalog.find( "t" );
     SW_REQUIRE_TRUE( pTree != nullptr );
     const sw::vector<sw::hashed_string> listUnlearnable = pTree->collectUnlearnableSkills();
@@ -1288,7 +1288,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
   <Item id="later_oil" kind="Oil" hits="1"/>
   <Sign id="later_sign"/>
 </MonsterHuntCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLaterXML, "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLaterXML, "MonsterHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findMonster( "early" ) != nullptr );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.findMonster( "early" )->_listWeakness.size() );
 }
@@ -1315,7 +1315,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
   <Contract id="broken"><Step id="s"><Clue id="c" radius="-1"/></Step></Contract>
   <Mystery/>
 </MonsterHuntCatalog>)";
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 약점(ghost_item)으로 로드는 실패다 — 읽은 항목의 판정은 그대로 본다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 약점(ghost_item)으로 로드는 실패다 — 읽은 항목의 판정은 그대로 본다
     SW_EXPECT_TRUE( catalog.findAlchemy( "dry_oil" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findAlchemy( "good_bomb" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "too_deep" ) == nullptr );

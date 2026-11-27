@@ -47,7 +47,7 @@ namespace
 SW_TEST_CASE( HapticEffectTest, InterpolatesBetweenKeysAndHoldsTheEnd )
 {
     HapticEffectDef effect;
-    SW_EXPECT_TRUE( effect.loadFromXMLText( kRampXML ) );
+    SW_EXPECT_TRUE( effect.loadFromDetachedText( kRampXML ) );
     SW_EXPECT_NEAR( effect.getDuration(), 0.5f, 1.0e-6f );
     const float2 middle = effect.evaluate( 0.25f );
     SW_EXPECT_NEAR( middle._x, 0.5f, 1.0e-5f );
@@ -63,15 +63,15 @@ SW_TEST_CASE( HapticEffectTest, RejectsKeysThatDoNotStartAtZeroOrGoBackInTime )
     SW_EXPECT_LOG( "HapticEffect.BadKey" );
     SW_EXPECT_LOG( "HapticEffect.LoopWithoutLength" );
     HapticEffectDef effect;
-    SW_EXPECT_FALSE( effect.loadFromXMLText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0.1" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
-    SW_EXPECT_FALSE( effect.loadFromXMLText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /><HapticKeyDef _time="0" _low="0" _high="0" /></_listKey></HapticEffectDef>)" ) );
-    SW_EXPECT_FALSE( effect.loadFromXMLText( R"(<HapticEffectDef _bLoop="true"><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0.1" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /><HapticKeyDef _time="0" _low="0" _high="0" /></_listKey></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef _bLoop="true"><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
 }
 
 SW_TEST_CASE( HapticEffectTest, PlaybackSendsScaledValuesAndStopsAtTheEnd )
 {
     shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
-    SW_EXPECT_TRUE( pEffect->loadFromXMLText( kRampXML ) );
+    SW_EXPECT_TRUE( pEffect->loadFromDetachedText( kRampXML ) );
 
     RecordingFeedbackDevice output;
     HapticPlayback          playback;

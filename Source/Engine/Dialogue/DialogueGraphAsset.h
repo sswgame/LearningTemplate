@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
 
     /**
      * @brief 대화 노드 타입입니다. 파일에는 열거자 이름(`"Choice"`)으로 적힙니다.
@@ -199,7 +200,7 @@ namespace sw
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 읽습니다. 틀린 글이면 false 이고 그래프는 비어 있습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
@@ -274,6 +275,6 @@ namespace sw
         vector<GraphCommentBox> _listComment;
 
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

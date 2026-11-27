@@ -143,7 +143,7 @@ namespace sw
         return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTarget, name );
     }
 
-    bool RigAsset::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool RigAsset::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ) );
     }

@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -14,22 +15,22 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool HapticEffectDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool HapticEffectDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
-    bool HapticEffectDef::validate( string_view sourceName ) const
+    void HapticEffectDef::validate( ValidationContext& context ) const
     {
         if ( _listKey.empty() )
         {
-            SW_LOG_ERROR_ID( "HapticEffect.NoKeys", "%#: haptic effect has no keys", sourceName );
-            return false;
+            context.addError( "HapticEffect.NoKeys", "haptic effect has no keys" );
+            return;
         }
         if ( _listKey.front()._time != 0.0f )
         {
-            SW_LOG_ERROR_ID( "HapticEffect.FirstKeyNotZero", "%#: the first haptic key must be at time 0 (it is at %#)", sourceName, _listKey.front()._time );
-            return false;
+            context.addError( "HapticEffect.FirstKeyNotZero", "the first haptic key must be at time 0 (it is at %#)", _listKey.front()._time );
+            return;
         }
         for ( size_t index = 0; index < _listKey.size(); ++index )
         {
@@ -38,16 +39,16 @@ namespace sw
             const bool          bTimeOrder = index == 0 || key._time > _listKey[index - 1]._time;
             if ( bInRange == false || bTimeOrder == false )
             {
-                SW_LOG_ERROR_ID( "HapticEffect.BadKey", "%#: haptic key #%# needs strengths in [0, 1] and a time after the previous key", sourceName, static_cast<uint32>( index ) );
-                return false;
+                context.addError( "HapticEffect.BadKey", "haptic key #%# needs strengths in [0, 1] and a time after the previous key", static_cast<uint32>( index ) );
+                return;
             }
         }
         if ( _bLoop && getDuration() <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "HapticEffect.LoopWithoutLength", "%#: a looping haptic effect needs two keys or more (its length is 0)", sourceName );
-            return false;
+            context.addError( "HapticEffect.LoopWithoutLength", "a looping haptic effect needs two keys or more (its length is 0)" );
+            return;
         }
-        return true;
+        return;
     }
 
     float32 HapticEffectDef::getDuration() const

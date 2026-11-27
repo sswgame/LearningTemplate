@@ -3,11 +3,11 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -28,7 +28,7 @@ namespace
 SW_TEST_CASE( InventorySlotUpgradeTest, CurrentRoundTripAndNewerRefused )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCatalogXML, "InventorySlotUpgradeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
     Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 2 ) );
     InventorySlot dyed;
@@ -73,8 +73,8 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
     SW_REQUIRE_TRUE( document.parse( R"(<CustomizationSchemaCatalog><Schema id="Armor" version="2"><Migration toVersion="1"/><Migration toVersion="2"/>
         <Color name="Tint" default="1 1 1 1"/></Schema></CustomizationSchemaCatalog>)" ) );
     CustomizationSchemaCatalog schemas;
-    AppearanceLoadReport       report;
-    SW_REQUIRE_TRUE( schemas.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), report, "test" ) );
+    ValidationContext          context;
+    SW_REQUIRE_TRUE( schemas.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" ) );
     CustomizationValue tint;
     tint._parameter = hashed_string( "Tint" );
     tint._number    = kRed;
@@ -83,7 +83,7 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
     SW_REQUIRE_TRUE( sword.setCustomization( dyed ) );
 
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCatalogXML, "InventorySlotUpgradeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
     Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 1 ) );
     SW_REQUIRE_TRUE( original.addStack( sword ) );

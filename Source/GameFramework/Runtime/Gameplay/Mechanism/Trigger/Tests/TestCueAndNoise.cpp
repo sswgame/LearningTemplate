@@ -83,7 +83,7 @@ SW_TEST_CASE( MechanismSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 SW_TEST_CASE( MechanismSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "MechanismSignalTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "MechanismSignalTest" ) );
     const AbilityPresentationDef* pCue = catalog.findCue( TagID::request( "Explosion" ) );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
@@ -92,7 +92,7 @@ SW_TEST_CASE( MechanismSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    (void)broken.loadFromXMLText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "MechanismSignalTest" );
+    (void)broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "MechanismSignalTest" );
     SW_EXPECT_TRUE( broken.findCue( TagID::request( "Explosion" ) ) == nullptr );
 }
 

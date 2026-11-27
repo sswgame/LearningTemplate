@@ -66,10 +66,10 @@ namespace
 
         OutlawRig()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kOutlawXML, "WesternOutlawTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
             _reputation.initialize( _catalog.getHonorReputation() );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockSettings{} ) );
-            SW_REQUIRE_TRUE( _loot.loadFromXMLText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
+            SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( _outlaw.initialize( _catalog, &_loot, _wallet, _reputation, _clock, _flags, _weather, &_bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
         }
@@ -281,7 +281,7 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
     const string_view oldBounty = R"(bounty="25")";
     text.replace( text.find( oldBounty ), oldBounty.size(), R"(bounty="40")" );
     WesternCatalog reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromXMLText( text, "WesternOutlawTestReloaded" ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( text, "WesternOutlawTestReloaded" ) );
     rig._outlaw.rebindCatalog( reloaded );
     Archive reader( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( rig._outlaw.readState( reader ) );

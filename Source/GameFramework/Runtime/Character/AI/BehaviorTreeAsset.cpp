@@ -398,13 +398,13 @@ namespace sw
         return readFlatText( bComposed ? string_view( flatText ) : string_view( text ), assetID.view(), source );
     }
 
-    bool BehaviorTreeAsset::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         DataInheritanceAssetSource source;
-        return loadFromXMLText( xmlText, sourceName, source );
+        return loadFromDetachedText( xmlText, sourceName, source );
     }
 
-    bool BehaviorTreeAsset::loadFromXMLText( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
+    bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
     {
         // 쿠킹본은 이미 펼쳤다 — 글 검색 한 번으로 지나간다.
         string flatText;
@@ -419,7 +419,7 @@ namespace sw
     bool BehaviorTreeAsset::readFlatText( string_view flatText, string_view sourceName, DataInheritanceSource& source )
     {
         _pSource           = &source;
-        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromXMLText( flatText, sourceName );
+        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromDetachedText( flatText, sourceName );
         _pSource           = nullptr;
         return bLoaded;
     }

@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class StopToken;
 
     /** @class SavedCleanupSubsystem @brief `Saved` 의 오래된 실행 산출물을 지우는 서브시스템입니다. */
@@ -71,7 +72,7 @@ namespace sw
             vector<RetentionRule> _listRule;
 
             /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
-            [[nodiscard]] expected<void> validate() const;
+            void validate( ValidationContext& context ) const;
         };
 
         /** @brief 규칙대로 오래된 산출물을 버릴 자리로 옮기고 그 자리를 비웁니다(일꾼 스레드 본문). */

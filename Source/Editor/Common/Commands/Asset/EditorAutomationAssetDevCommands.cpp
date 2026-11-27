@@ -230,7 +230,7 @@ namespace sw::editor
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
                 if ( bBadID )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one resource id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
@@ -377,7 +377,7 @@ namespace sw::editor
                 const auto isScratchID = [&scratchPrefix]( const string& id )
                 { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentDirectoryComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two resource ids under the scratch folder first)", pCommand } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
                 const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathText::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )

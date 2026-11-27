@@ -15,6 +15,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -156,6 +157,13 @@ namespace sw
                 break;
         }
         return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+    }
+
+    expected<void> ConfigSubsystem::validateConfig( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
+    {
+        ValidationContext context( pSourceLabel );
+        pfnValidate( pConfig, context );
+        return context.toExpected();
     }
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )

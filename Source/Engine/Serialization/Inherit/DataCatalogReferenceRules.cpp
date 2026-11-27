@@ -227,10 +227,10 @@ namespace sw
             SW_LOG_ERROR_ID( "DataCatalogReferences.TableUnreadable", "Catalog reference rule table '%#' could not be read", kTableAssetID );
             return false;
         }
-        return loadFromXMLText( text, kTableAssetID );
+        return loadFromDetachedText( text, kTableAssetID );
     }
 
-    bool DataCatalogReferenceRules::loadFromXMLText( string_view tableText, string_view sourceName )
+    bool DataCatalogReferenceRules::loadFromDetachedText( string_view tableText, string_view sourceName )
     {
         using Internal = DataCatalogReferencesInternal;
         _listRule.clear();

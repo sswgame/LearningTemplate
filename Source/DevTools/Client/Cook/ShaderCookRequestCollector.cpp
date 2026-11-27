@@ -201,7 +201,7 @@ namespace sw
                 if ( PathText::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
                 {
                     // 훑기(`collectContentFiles`)가 콘텐츠 루트 아래에서 낸 파일이라 오지 않는 자리다 — 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
-                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the resource root '%#' - its requests have no asset origin", absPath, contentRoot );
+                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot );
                     return PathText::normalizePath( absPath ).str();
                 }
                 return PathText::normalizePath( relativePath ).str();

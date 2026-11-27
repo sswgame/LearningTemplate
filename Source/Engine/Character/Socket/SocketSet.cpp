@@ -54,7 +54,7 @@ namespace sw
 
 namespace sw
 {
-    bool SocketKindTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
@@ -133,7 +133,7 @@ namespace sw
 
 namespace sw
 {
-    bool SocketSet::loadFromXMLText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
+    bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
         clear();
         _baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
@@ -149,7 +149,7 @@ namespace sw
     {
         if ( pBones != nullptr )
         {
-            CharacterIssueList boneIssues;
+            ValidationContext boneIssues;
             if ( validateBones( *pBones, &boneIssues ) == false )
                 reader.addIssues( boneIssues );
         }
@@ -200,7 +200,7 @@ namespace sw
             const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &kinds]( const string& deltaText )
             {
                 SocketSet reread;
-                return reread.loadFromXMLText( deltaText, absPath.str(), kinds ) ? reread.saveToXMLText() : string{};
+                return reread.loadFromDetachedText( deltaText, absPath.str(), kinds ) ? reread.saveToXMLText() : string{};
             } );
             if ( isBackRead.has_value() == false )
             {
@@ -406,7 +406,7 @@ namespace sw
         }
     }
 
-    bool SocketSet::validateReferences( const SocketKindTable& kinds, CharacterIssueList* pOutIssues ) const
+    bool SocketSet::validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
         for ( const SocketDef& socket : _listSocket )
@@ -418,7 +418,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
-                    pOutIssues->add( "Character.SocketKindUnknown", string( builder.view() ) );
+                    pOutIssues->addError( "Character.SocketKindUnknown", "%#", builder.view() );
                 }
             }
             for ( const hashed_string& fallback : socket._listFallback )
@@ -430,14 +430,14 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "socket '%#' has unknown fallback '%#'", socket._name.c_str(), fallback.c_str() );
-                    pOutIssues->add( "Character.SocketFallbackUnknown", string( builder.view() ) );
+                    pOutIssues->addError( "Character.SocketFallbackUnknown", "%#", builder.view() );
                 }
             }
         }
         return bValid;
     }
 
-    bool SocketSet::validateBones( const CharacterBoneArray& bones, CharacterIssueList* pOutIssues ) const
+    bool SocketSet::validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
         for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
@@ -452,7 +452,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(),
                                       bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
-                pOutIssues->add( "Character.VirtualBoneBoneUnknown", string( builder.view() ) );
+                pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "%#", builder.view() );
             }
         }
         for ( const SocketDef& socket : _listSocket )
@@ -465,7 +465,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "socket '%#' has unknown parent bone '%#'", socket._name.c_str(), socket._parent.c_str() );
-                pOutIssues->add( "Character.SocketParentBoneUnknown", string( builder.view() ) );
+                pOutIssues->addError( "Character.SocketParentBoneUnknown", "%#", builder.view() );
             }
         }
         return bValid;

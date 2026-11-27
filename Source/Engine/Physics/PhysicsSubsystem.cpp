@@ -10,6 +10,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -80,7 +81,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSubsystem.CreateScene3DPhysicsSystemNot", "createScene3D: the physics system is not initialized" );
             return nullptr;
         }
-        if ( settings.validate() == false )
+        if ( ValidationContext::validateAndReport( settings, "createScene3D settings" ) == false )
             return nullptr;
         return PhysicsBackend::createScene3D( settings );
     }
@@ -98,7 +99,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSubsystem.CreateScene2DPhysicsSystemNot", "createScene2D: the physics system is not initialized" );
             return nullptr;
         }
-        if ( settings.validate() == false )
+        if ( ValidationContext::validateAndReport( settings, "createScene2D settings" ) == false )
             return nullptr;
         return PhysicsBackend::createScene2D( settings );
     }
@@ -124,7 +125,7 @@ namespace sw
 
     bool PhysicsSubsystem::setSettings( const PhysicsSettings& settings )
     {
-        if ( settings.validate() == false )
+        if ( ValidationContext::validateAndReport( settings, "setSettings" ) == false )
             return false;
         _settings = settings;
         return true;

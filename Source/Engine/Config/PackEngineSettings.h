@@ -94,7 +94,7 @@ namespace sw
          */
         [[nodiscard]] bool loadFromPack( const DataPath& packRoot );
         /** @brief `loadFromPack` 의 XML 문자열 버전입니다(테스트가 씁니다). @p sourceName 은 오류 로그에 씁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
         /** @brief 팩이 적은 @p packValue 가 있으면 그것, 없으면 엔진이 가진 @p engineValue 의 경로입니다(UI 규칙 칸 — 엔진 기본을 팩이 덮어쓴다). */
         [[nodiscard]] static const string& resolve( const DataPath& packValue, const DataPath& engineValue );

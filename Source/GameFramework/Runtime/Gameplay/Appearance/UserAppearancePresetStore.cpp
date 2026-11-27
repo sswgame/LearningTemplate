@@ -135,7 +135,7 @@ namespace sw
         return JSONSerializer::serializePretty( &file, *UserAppearancePresetFile::StaticType() );
     }
 
-    bool UserAppearancePresetStore::loadFromXMLText( string_view text )
+    bool UserAppearancePresetStore::loadFromDetachedText( string_view text )
     {
         UserAppearancePresetFile file;
         // 모르는 키 · 빠진 필수 칸 · 읽지 못한 값은 키 이름과 함께 오류로 남는다.
@@ -162,6 +162,6 @@ namespace sw
 
     bool UserAppearancePresetStore::readBytes( const uint8* pData, size_t size )
     {
-        return loadFromXMLText( string_view( reinterpret_cast<const utf8*>( pData ), size ) );
+        return loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( pData ), size ) );
     }
 } // namespace sw

@@ -1,8 +1,8 @@
 /**
  * @file TileSetEditModel.h
  * @brief 타일셋 편집 창의 모델 — 런타임 내용(`TileSetContent`) 한 벌, 고른 브러시 · 규칙, 브러시 · 규칙 · 이웃 패턴 · 모습(셀 · 프레임) 편집, 규칙 위반 목록, 상태 줄. ImGui 를 모릅니다.
- * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromXMLText` · `TileSetContent::saveToXMLText` ·
- *          `collectIssues`)이라 에디터가 보이는 문제와 로드 오류가 같다. 유니티 Tile Palette · Rule Tile 인스펙터, Godot TileSet 편집기의 아틀라스 셀 고르기와 같은 일을 한다.
+ * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromDetachedText` · `TileSetContent::saveToXMLText` ·
+ *          `validate`)이라 에디터가 보이는 문제와 로드 오류가 같다. 유니티 Tile Palette · Rule Tile 인스펙터, Godot TileSet 편집기의 아틀라스 셀 고르기와 같은 일을 한다.
  *          패널(`TileSetPanel`)은 그리기와 dirty · 되돌리기 기록만 한다(스프라이트 클립 창과 같은 선). 편집 명령은 바뀌었으면 true 를 돌려준다.
  */
 #pragma once
@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace sw::editor
@@ -47,7 +48,15 @@ namespace sw::editor
         const TileSetContent& getContent() const { return _content; }
         const string&         getStatus() const { return _status; }
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
-        void collectIssues( vector<TileSetIssue>& outListIssue ) const;
+        void validate( ValidationContext& context ) const;
+        /** @brief 규칙 위반을 다시 모아 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
+        uint32 refreshIssues();
+        /** @brief 지난 `refreshIssues` 의 위반 수입니다. */
+        uint32 getIssueCount() const { return static_cast<uint32>( _issues.getIssues().size() ); }
+        /** @brief 브러시 @p brushIndex 자신이나 그 규칙에 위반이 있으면 true 입니다. */
+        [[nodiscard]] bool hasBrushIssue( int32 brushIndex ) const;
+        /** @brief 자리(브러시 · 규칙)가 꼭 맞는 위반 글을 @p outListMessage 에 덧붙입니다(둘 다 비면 타일셋 전체). */
+        void collectIssueMessages( optional<int32> brushIndex, optional<int32> ruleIndex, vector<string>& outListMessage ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 아틀라스
@@ -129,6 +138,7 @@ namespace sw::editor
         void clampSelection();
 
     private:
+        ValidationContext           _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
         TileSetContent              _content;
         string                      _status;
         int32                       _selectedBrush;

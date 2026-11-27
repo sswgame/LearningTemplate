@@ -54,8 +54,8 @@ namespace
             (void)domain.makeDiskFolder( "diner" ); // 폴더만 만든다
             if ( FileUtil::writeTextFile( domain.makeDiskPath( "diner/market.shops.xml" ), kRestaurantShopXML ).has_value() == false )
                 return false;
-            const bool bCatalogs = _catalog.loadFromXMLText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromXMLText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
-                                   _items.loadFromXMLText( kRestaurantItemXML, "RestaurantGameModeTest" );
+            const bool bCatalogs = _catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
+                                   _items.loadFromDetachedText( kRestaurantItemXML, "RestaurantGameModeTest" );
             if ( bCatalogs == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const ItemCatalog>( &_items ) == false || _scope.bind<const RestaurantCatalog>( &_catalog ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> sceneText;
@@ -108,7 +108,7 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     RecipeCatalog     recipes;
     ItemCatalog       items;
     SubsystemScope    scope;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromXMLText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const RestaurantCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope        scopedScope( scope );
     GameObjectManager            manager;

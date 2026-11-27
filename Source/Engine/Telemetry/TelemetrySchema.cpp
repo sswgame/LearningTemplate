@@ -79,7 +79,7 @@ namespace sw
         return loadRoot( doc.getRoot( TelemetrySchemaInternal::kRootName ), origin.toString() );
     }
 
-    bool TelemetrySchema::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool TelemetrySchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         if ( doc.parse( xmlText, sourceName ) == false )

@@ -86,7 +86,7 @@ SW_TEST_CASE( RTSCommandTest, ReadListRefusesDamagedBytes )
 SW_TEST_CASE( RTSCommandTest, ApplyTakesOnlyTheIssuersUnits )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSCommandTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSCommandTest" ) );
     sw::RTSSimulation world;
     SW_REQUIRE_TRUE( world.initialize( catalog, 32, 32 ) );
     sw::Wallet arrWallet[2];

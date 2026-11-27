@@ -15,7 +15,7 @@ namespace sw
 {
     CharacterDataReader::CharacterDataReader( string_view sourceName )
         : _sourceName{ sourceName.empty() ? string_view( "<memory>" ) : sourceName }
-        , _listError{}
+        , _issues{}
     {
     }
 
@@ -62,30 +62,26 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%#: <%#> %#", _sourceName, node.isValid() ? node.getName() : "?", message );
-        _listError.push_back( { string( text.view() ), pID } );
+        _issues.addError( pID, "%#", text.view() );
     }
 
     bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
     {
-        XMLFieldsIssueSink sink;
-        sink._pContext = this;
-        sink._pfnAdd   = []( void* pContext, const utf8* pID, string_view text )
-        { static_cast<CharacterDataReader*>( pContext )->_listError.push_back( { string( text ), pID } ); };
-        return XMLFields::readProperties( node, pInstance, typeInfo, _sourceName, listHandRead, nullptr, sink );
+        return XMLFields::readProperties( node, pInstance, typeInfo, _sourceName, listHandRead, nullptr, &_issues );
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )
     {
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%#: %#", _sourceName, message );
-        _listError.push_back( { string( text.view() ), pID } );
+        _issues.addError( pID, "%#", text.view() );
     }
 
-    void CharacterDataReader::addIssues( const CharacterIssueList& issues )
+    void CharacterDataReader::addIssues( const ValidationContext& issues )
     {
-        for ( const CharacterIssue& issue : issues.getIssues() )
+        for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            addError( issue._pID, string_view( issue._text.c_str(), issue._text.size() ) );
+            addError( issue._pLogID, string_view( issue._message.c_str(), issue._message.size() ) );
         }
     }
 
@@ -209,9 +205,9 @@ namespace sw
         const utf8* pText = node.findAttribute( pName );
         if ( pText == nullptr )
             return;
-        const size_t errorCountBefore = _listError.size();
+        const size_t errorCountBefore = _issues.getIssues().size();
         const T      value            = ( this->*parseText )( node, pName, pText );
-        if ( _listError.size() == errorCountBefore )
+        if ( _issues.getIssues().size() == errorCountBefore )
             inoutValue = value;
     }
 
@@ -267,12 +263,7 @@ namespace sw
 
     bool CharacterDataReader::finish() const
     {
-        for ( const Error& error : _listError )
-        {
-            // id 는 호출한 쪽이 글자 상수로 넘긴 것이다(`addError` 의 약속).
-            SW_LOG_WRITE( sw::LogLevel::Error, error._pID, "%#", error._text );
-        }
-        return _listError.empty();
+        return _issues.report();
     }
 
     string CharacterDataReader::formatFloat( float32 value )

@@ -26,22 +26,22 @@ namespace
         /** @brief 맑음은 어느 계절에나, 비는 여름에만 옵니다. 전환 10 초, 길이는 고정입니다. */
         static void loadTwoWeathers( WeatherCatalog& outCatalog )
         {
-            SW_REQUIRE_TRUE( outCatalog.loadFromXMLText( R"(<WeatherCatalog transition="10">
+            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
                 <Weather id="Clear" minDuration="100" maxDuration="100"><Values wetness="0"/></Weather>
                 <Weather id="Rain" seasons="Summer:1" minDuration="50" maxDuration="50"><Values wetness="1"/></Weather>
             </WeatherCatalog>)",
-                                                         "weather" ) );
+                                                              "weather" ) );
         }
 
         /** @brief 셋이 고르게 나오는 표입니다. 순서가 시드에 따라 달라집니다. */
         static void loadThreeWeathers( WeatherCatalog& outCatalog )
         {
-            SW_REQUIRE_TRUE( outCatalog.loadFromXMLText( R"(<WeatherCatalog transition="1">
+            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="1">
                 <Weather id="A" minDuration="10" maxDuration="20"/>
                 <Weather id="B" minDuration="10" maxDuration="20"/>
                 <Weather id="C" minDuration="10" maxDuration="20"/>
             </WeatherCatalog>)",
-                                                         "weather" ) );
+                                                              "weather" ) );
         }
 
         /** @brief 지금 날씨가 끝날 때까지 흘려 다음 날씨로 넘깁니다. */
@@ -70,11 +70,11 @@ SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidSeasonWeight" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
     WeatherCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<WeatherCatalog>
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
         <Weather id="Good"/>
         <Weather id="Bad" seasons="Spring:-1"/>
     </WeatherCatalog>)",
-                                             "weather" ) );
+                                                  "weather" ) );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Good" ) ) != nullptr );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
 }
@@ -83,7 +83,7 @@ SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
 SW_TEST_CASE( WeatherStateTest, StartsOnceASeasonAllowsAWeather )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<WeatherCatalog><Weather id="Rain" seasons="Summer:1"/></WeatherCatalog>)", "weather" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog><Weather id="Rain" seasons="Summer:1"/></WeatherCatalog>)", "weather" ) );
     WeatherState weather;
     weather.initialize( &catalog, 7, WeatherStateTestUtil::kSpring );
     SW_EXPECT_TRUE( weather.getCurrent().empty() );
@@ -250,7 +250,7 @@ SW_TEST_CASE( WeatherStateTest, RefusedStateLeavesTheSystemAlone )
     saved.writeState( written );
 
     WeatherCatalog otherCatalog;
-    SW_REQUIRE_TRUE( otherCatalog.loadFromXMLText( R"(<WeatherCatalog><Weather id="Snow"/></WeatherCatalog>)", "weather" ) );
+    SW_REQUIRE_TRUE( otherCatalog.loadFromDetachedText( R"(<WeatherCatalog><Weather id="Snow"/></WeatherCatalog>)", "weather" ) );
     WeatherState other;
     other.initialize( &otherCatalog, 3, WeatherStateTestUtil::kSpring );
     const float32 remaining = other.getRemaining();
@@ -271,11 +271,11 @@ SW_TEST_CASE( WeatherStateTest, RefusedStateLeavesTheSystemAlone )
 SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
         <MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>
         <Weather id="Rain" minDuration="50" maxDuration="50"><Values wetness="1" puddle="0.5"/></Weather>
     </WeatherCatalog>)",
-                                              "weather" ) );
+                                                   "weather" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getMaterialBindings().size() ) );
     SW_EXPECT_TRUE( catalog.getMaterialCollection() == "engine/materials/weather.matparams.xml" );
     WeatherState weather;
@@ -291,7 +291,7 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 
     WeatherCatalog broken;
     SW_EXPECT_LOG( "WeatherState.MaterialBindingNoCollection" );
-    (void)broken.loadFromXMLText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDuration="100" maxDuration="100"/></WeatherCatalog>)", "weather" );
+    (void)broken.loadFromDetachedText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDuration="100" maxDuration="100"/></WeatherCatalog>)", "weather" );
     SW_EXPECT_TRUE( broken.getMaterialBindings().empty() );
 }
 
@@ -299,14 +299,14 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<WeatherCatalog transition="10">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
         <SceneBinding target="SunIntensity" value="skyLight" atZero="0.2" atOne="1"/>
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="4"/>
         <SceneBinding target="WindSpeed" value="gale" atZero="1" atOne="2"/>
         <SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain" opennessParameter="WeatherOpenness"/>
         <Weather id="Storm" minDuration="50" maxDuration="50"><Values skyLight="0" wind="0.5" gale="1" rain="1"/></Weather>
     </WeatherCatalog>)",
-                                              "weather" ) );
+                                                   "weather" ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( catalog.getSceneBindings().size() ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getSoundBindings().size() ) );
     WeatherState weather;
@@ -320,13 +320,13 @@ SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
 SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<WeatherCatalog transition="10">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
         <SceneBinding target="SunIntensity" value="skyLight" atZero="0.25" atOne="1"/>
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="3"/>
         <SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain"/>
         <Weather id="Storm" minDuration="50" maxDuration="50"><Values skyLight="0" wind="1" rain="1"/></Weather>
     </WeatherCatalog>)",
-                                              "weather" ) );
+                                                   "weather" ) );
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
     GameObjectManager manager;

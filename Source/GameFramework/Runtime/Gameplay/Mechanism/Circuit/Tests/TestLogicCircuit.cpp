@@ -5,6 +5,7 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuit.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitDef.h"
@@ -125,8 +126,8 @@ namespace
 
         void build()
         {
-            vector<string> listError;
-            SW_REQUIRE_TRUE( _circuit.populate( _def, _registry, listError ) );
+            ValidationContext issues;
+            SW_REQUIRE_TRUE( _circuit.populate( _def, _registry, issues ) );
             _sensor = _circuit.findNode( hashed_string( "s" ) ).value();
             _gate   = _circuit.findNode( hashed_string( "g" ) ).value();
             _count  = _circuit.findNode( hashed_string( "c" ) ).value();
@@ -135,13 +136,13 @@ namespace
         /** @brief 정의가 거절되는지와 오류 글에 @p pExpected 가 있는지 봅니다. */
         void expectRefused( const utf8* pExpected )
         {
-            vector<string> listError;
-            SW_EXPECT_FALSE( _circuit.populate( _def, _registry, listError ) );
+            ValidationContext issues;
+            SW_EXPECT_FALSE( _circuit.populate( _def, _registry, issues ) );
             SW_EXPECT_FALSE( _circuit.isBuilt() );
             bool bFound = false;
-            for ( const string& error : listError )
+            for ( const ValidationIssue& issue : issues.getIssues() )
             {
-                bFound = bFound || error.find( pExpected ) != string::npos;
+                bFound = bFound || issue._message.find( pExpected ) != string::npos;
             }
             SW_EXPECT_TRUE_MSG( bFound, pExpected );
         }
@@ -215,9 +216,9 @@ SW_TEST_CASE( LogicCircuitTest, DefinitionOrderDoesNotMatter )
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
     SW_REQUIRE_TRUE( def.addWire( "s.Out", "g.A" ) );
     SW_REQUIRE_TRUE( def.addWire( "g.Out", "c.In" ) );
-    LogicCircuit   circuit;
-    vector<string> listError;
-    SW_REQUIRE_TRUE( circuit.populate( def, registry, listError ) );
+    LogicCircuit      circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     circuit.setSensorValue( circuit.findNode( hashed_string( "s" ) ).value(), 1.0f );
     circuit.step();
     SW_EXPECT_EQUAL( 1, circuit.getIntState( circuit.findNode( hashed_string( "c" ) ).value(), 0 ) );
@@ -232,9 +233,9 @@ SW_TEST_CASE( LogicCircuitTest, RaisedOutputsKeepStepOrderAcrossSteps )
     (void)def.addNode( hashed_string( "a" ), hashed_string( "Sensor" ) );
     (void)def.addNode( hashed_string( "b" ), hashed_string( "Sensor" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) ); // 펄스 목록에 이름이 없는 노드는 건너뛴다
-    LogicCircuit   circuit;
-    vector<string> listError;
-    SW_REQUIRE_TRUE( circuit.populate( def, registry, listError ) );
+    LogicCircuit      circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     const int32           a = circuit.findNode( hashed_string( "a" ) ).value();
     const int32           b = circuit.findNode( hashed_string( "b" ) ).value();
     vector<hashed_string> listPort( static_cast<size_t>( circuit.getNodeCount() ) );
@@ -263,9 +264,9 @@ SW_TEST_CASE( LogicCircuitTest, InvertedWireFlipsTheSignal )
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
     SW_REQUIRE_TRUE( def.addWire( "s.Out", "g.A", true ) );
-    LogicCircuit   circuit;
-    vector<string> listError;
-    SW_REQUIRE_TRUE( circuit.populate( def, registry, listError ) );
+    LogicCircuit      circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     circuit.step();
     SW_EXPECT_TRUE( circuit.getOutput( 1, 0 ) );
     circuit.setSensorValue( 0, 5.0f );
@@ -534,9 +535,9 @@ SW_TEST_CASE( LogicCircuitTest, ChangedNodeKindIsAMismatch )
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "Sensor" ) ); // 종류를 바꿨다
     (void)def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
-    LogicCircuit   circuit;
-    vector<string> listError;
-    SW_REQUIRE_TRUE( circuit.populate( def, registry, listError ) );
+    LogicCircuit      circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     const LogicCircuitStateLoad result = circuit.loadState( saved, LogicCircuitStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == LogicCircuitStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
@@ -561,9 +562,9 @@ SW_TEST_CASE( LogicCircuitTest, DuplicateSavedIDIsAMismatch )
 SW_TEST_CASE( LogicCircuitTest, ValidateBuildsNothing )
 {
     LogicCircuitFixture rig;
-    vector<string>      listError;
-    SW_EXPECT_TRUE( LogicCircuit::validate( rig._def, rig._registry, listError ) );
-    SW_EXPECT_TRUE( listError.empty() );
+    ValidationContext   issues;
+    SW_EXPECT_TRUE( LogicCircuit::validate( rig._def, rig._registry, issues ) );
+    SW_EXPECT_TRUE( issues.getIssues().empty() );
     SW_EXPECT_FALSE( rig._circuit.isBuilt() );
 }
 
@@ -597,15 +598,16 @@ SW_TEST_CASE( LogicCircuitTest, BuiltinMoverModeReadsEnumeratorNames )
     {
         LogicCircuitDef def;
         def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ).setParam( hashed_string( "mode" ), pMode );
-        LogicCircuit   circuit;
-        vector<string> listError;
-        SW_EXPECT_TRUE_MSG( circuit.populate( def, registry, listError ), pMode );
+        LogicCircuit      circuit;
+        ValidationContext issues;
+        SW_EXPECT_TRUE_MSG( circuit.populate( def, registry, issues ), pMode );
     }
     LogicCircuitDef def;
     def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ).setParam( hashed_string( "mode" ), "pingpong" );
-    LogicCircuit   circuit;
-    vector<string> listError;
-    SW_EXPECT_FALSE( circuit.populate( def, registry, listError ) );
-    SW_REQUIRE_FALSE( listError.empty() );
-    SW_EXPECT_TRUE( listError[0].find( "mode must be" ) != string::npos );
+    LogicCircuit      circuit;
+    ValidationContext issues;
+    SW_EXPECT_FALSE( circuit.populate( def, registry, issues ) );
+    SW_REQUIRE_FALSE( issues.getIssues().empty() );
+    SW_EXPECT_TRUE( issues.getIssues()[0]._message.find( "mode must be" ) != string::npos );
+    SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "m" ).getHash() ), issues.getIssues()[0]._sourceID ); // 노드의 문제는 그 노드 id 가 출처다
 }

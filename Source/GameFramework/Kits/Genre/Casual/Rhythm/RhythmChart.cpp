@@ -110,9 +110,9 @@ namespace sw
         return GameDataXML::loadFromAsset( *this, &RhythmChart::loadRoot, assetID, "Chart" );
     }
 
-    bool RhythmChart::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool RhythmChart::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return GameDataXML::loadFromXMLText( *this, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" );
+        return GameDataXML::loadFromDetachedText( *this, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" );
     }
 
     float32 RhythmChart::convertBeatToSeconds( float32 beat ) const

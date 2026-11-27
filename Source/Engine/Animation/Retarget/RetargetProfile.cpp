@@ -110,7 +110,7 @@ namespace sw
         _translationMode = mode;
     }
 
-    bool RetargetProfile::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool RetargetProfile::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ) );
     }
@@ -153,7 +153,7 @@ namespace sw
             return AssetComposer::saveDelta( absPath, fullText, parent.toXML(), RetargetProfileInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
             {
                 RetargetProfile reread;
-                return reread.loadFromXMLText( deltaText, absPath.str() ) ? reread.toXML() : string{};
+                return reread.loadFromDetachedText( deltaText, absPath.str() ) ? reread.toXML() : string{};
             } );
         }
         if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, fullText ) ) == false ) // 차이면 펼친 글이 짝이다

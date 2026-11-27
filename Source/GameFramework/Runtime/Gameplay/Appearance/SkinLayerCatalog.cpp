@@ -12,9 +12,9 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 namespace sw
@@ -77,7 +77,7 @@ namespace sw
         return bMirrorCopy ? float2{ 1.0f - layerUV._x, layerUV._y } : layerUV;
     }
 
-    bool SkinLayerValue::readFromXML( const XMLNode& node, AppearanceLoadReport& report, string_view sourceName )
+    bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName )
     {
         // 속성은 리플렉션 칸이다(필수 층 이름 · 범위 · 모르는 속성은 XMLFields 가 알린다). 적지 않은 칸은 지금 값이 남는다. 회전 범위는 kMaxRotation 과 같다(PROPERTY 는 글자 범위만 받는다).
         SkinLayerValueParams def;
@@ -88,7 +88,7 @@ namespace sw
         def._rotation    = _rotation;
         def._bMirror     = _bMirror != SW_FALSE;
         def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = AppearanceXMLUtil::readProperties( node, def, report, sourceName );
+        const bool bRead = AppearanceXMLUtil::readProperties( node, def, context, sourceName );
         _layer           = def._layer;
         _color           = def._color;
         _opacity         = def._opacity;
@@ -284,32 +284,32 @@ namespace sw
         return result;
     }
 
-    bool SkinLayerCatalog::loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName )
+    bool SkinLayerCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
-        const size_t errorCountBefore = report.getErrors().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, report, sourceName );
+        const size_t errorCountBefore = context.getIssues().size();
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
             if ( StringUtil::equals( node.getName(), "SkinLayer" ) == false )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, report, sourceName );
+                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;
             }
             SkinLayerDef layer;
-            if ( AppearanceXMLUtil::readProperties( node, layer, report, sourceName ) == false )
+            if ( AppearanceXMLUtil::readProperties( node, layer, context, sourceName ) == false )
                 continue;
             const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
             if ( bInvalidRegion )
-                report.addErrorWithID( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", sourceName, layer._id.c_str() );
+                context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", sourceName, layer._id.c_str() );
             if ( findLayer( layer._id ) != nullptr )
             {
-                report.addErrorWithID( "Appearance.IDDuplicate", "%#: <SkinLayer> has a duplicate id '%#'", sourceName, layer._id.c_str() );
+                context.addError( "Appearance.IDDuplicate", "%#: <SkinLayer> has a duplicate id '%#'", sourceName, layer._id.c_str() );
                 continue;
             }
             _listLayer.push_back( layer );
         }
-        return report.getErrors().size() == errorCountBefore;
+        return context.getIssues().size() == errorCountBefore;
     }
 
     SkinLayerDef::SkinLayerDef() = default;

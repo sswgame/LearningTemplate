@@ -229,7 +229,7 @@ namespace
 
         RestaurantReadStateTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kCatalogXML, "RestaurantReadStateTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "RestaurantReadStateTest" ) );
             _simulation.initialize( _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantSettings{} );
         }
 
@@ -273,7 +273,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RealAndCraftedStatesRead )
 SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
 {
     sw::RecipeCatalog recipes;
-    SW_REQUIRE_TRUE( recipes.loadFromXMLText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
         run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );

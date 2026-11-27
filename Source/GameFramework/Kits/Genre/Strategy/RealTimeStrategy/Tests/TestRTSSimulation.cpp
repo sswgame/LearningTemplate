@@ -291,7 +291,7 @@ namespace
 SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     match.run( 0, 40 );
@@ -319,7 +319,7 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
 SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     ScriptedMatch straight;
     SW_REQUIRE_TRUE( straight.setUp( catalog ) );
     straight.run( 0, 20 );
@@ -356,7 +356,7 @@ SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
 SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     sw::RTSSimulation world;
     SW_REQUIRE_TRUE( world.initialize( catalog, RTSFixture::kSize, RTSFixture::kSize ) );
     sw::Wallet wallet;
@@ -428,7 +428,7 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
 SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     sw::RTSSimulation world;
     SW_REQUIRE_TRUE( world.initialize( catalog, RTSFixture::kSize, RTSFixture::kSize ) );
     sw::Wallet wallet;
@@ -529,7 +529,7 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     sw::RTSSimulation world;
     SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
 
@@ -550,16 +550,16 @@ SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_LOG( "RTSCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( R"(<RTSCatalog supplyMax="200"><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
     sw::RTSCatalog partial;
-    SW_EXPECT_FALSE( partial.loadFromXMLText( R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05"/><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
+    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05"/><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
 }
 
 /** @brief [RTSSimulationTest] 공격 이동(A + 클릭): 싸울 수 있는 유닛은 `AttackMove` 명령을 받고 쉬프트 입력은 뒤에 붙는다. 건물과 없는 유닛은 거절한다. */
 SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     const sw::RTSUnitID marine = match._arrArmy[0][0];
@@ -587,7 +587,7 @@ SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
 SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     const sw::RTSUnitID     depot    = match._arrDepot[0];
@@ -621,7 +621,7 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
     constexpr int32 kStepCount = 120; // 한 걸음은 10 틱(1/3 초) — 저장은 60 걸음(20 초)
     constexpr int32 kSaveStep  = kStepCount / 2;
     const auto      setup      = [&catalog]( ScriptedMatch& match )

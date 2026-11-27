@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class Texture2D;
     class XMLDocument;
     class XMLNode;
@@ -141,18 +142,10 @@ namespace sw
         string _pattern{};
     };
 
-    /** @brief 타일셋 내용의 규칙 위반 하나입니다(`TileSetContent::collectIssues`). 읽기는 이것을 오류로 남기고, 에디터는 그 브러시 · 규칙 옆에 보인다. */
-    struct TileSetIssue
-    {
-        string          _message{};    ///< 영어 한 문장
-        optional<int32> _brushIndex{}; ///< 문제가 난 브러시 번호(타일셋 전체의 문제면 비어 있다)
-        optional<int32> _ruleIndex{};  ///< 문제가 난 규칙 번호(브러시 자체 · 기본 모습이면 비어 있다)
-    };
-
     /**
      * @struct TileSetContent
-     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromXMLText`)가 채우고 쓰기(`saveToXMLText`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
-     * @details 규칙(아틀라스 밖 셀 · 같은 이름 · 규칙 없는 규칙 타일 · fps 없는 애니메이션 · 칸 수)은 `collectIssues` 한 곳이다. 읽기도 이것으로 판정하므로 에디터가 보이는 문제와 로드 오류가 갈리지 않는다.
+     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromDetachedText`)가 채우고 쓰기(`saveToXMLText`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
+     * @details 규칙(아틀라스 밖 셀 · 같은 이름 · 규칙 없는 규칙 타일 · fps 없는 애니메이션 · 칸 수)은 `validate` 한 곳이다. 읽기도 이것으로 판정하므로 에디터가 보이는 문제와 로드 오류가 갈리지 않는다.
      */
     struct SW_API TileSetContent
     {
@@ -169,9 +162,12 @@ namespace sw
         /** @brief 아틀라스 셀 수(`columns` × `rows`)입니다. */
         int32 getCellCount() const { return _columnCount * _rowCount; }
         /**
-         * @brief 규칙 위반을 모두 @p outListIssue 에 덧붙입니다. 하나도 없으면 읽을 수 있는 내용입니다.
+         * @brief 규칙 위반을 모두 @p context 에 오류(`TileSet.Invalid`)로 적습니다. 하나도 없으면 읽을 수 있는 내용입니다.
+         * @details 결과의 프로퍼티 이름은 문제가 난 자리의 경로다(`makeIssuePath` — 타일셋 전체면 비어 있다). 읽기는 이것을 로그로 내고, 에디터는 그 브러시 · 규칙 옆에 보인다.
          */
-        void collectIssues( vector<TileSetIssue>& outListIssue ) const;
+        void validate( ValidationContext& context ) const;
+        /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_listBrush[2]`, 그 규칙이면 `_listBrush[2]._listRule[1]`, 타일셋 전체면 빈 글입니다. */
+        static string makeIssuePath( optional<int32> brushIndex, optional<int32> ruleIndex );
         /**
          * @brief `.tileset.xml` 글로 씁니다. 읽기의 형식 그대로이고 기본값 칸(`solid` 거짓 · `navCost` 1 · `outside` empty · 빈 노멀 아틀라스)은 적지 않습니다.
          * @details 모습은 셀이 하나면 `cell`, 둘 이상이면 `frames` + `fps` 다. 규칙의 `pattern` 은 세 줄 아홉 글자이고 가운데는 '.' 다.
@@ -217,11 +213,11 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `TileSetAsset.cpp` 의 공유 캐시 줄). 접미사가 있어 에디터 종류 · 콘텐츠 브라우저가 타일셋 편집 창으로 연다. */
         static constexpr AssetTypeDef kAssetType{ "TileSetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 본문을 읽습니다. 형식이 틀리거나 규칙 위반(`TileSetContent::collectIssues`)이 있으면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        /** @brief XML 본문을 읽습니다. 형식이 틀리거나 규칙 위반(`TileSetContent::validate`)이 있으면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /**
-         * @brief 형식만 읽어 @p outContent 를 채웁니다(모르는 요소 · 속성 · 패턴 글자 · 빠진 모습은 오류). 규칙 위반(`collectIssues`)은 보지 않습니다.
-         * @details `loadFromXMLText` 의 앞 절반이다. 에디터의 되돌리기 글은 편집 중의 상태라 위반(밖으로 나간 셀 등)이 든 채로 돌아와야 해 이것으로 읽는다.
+         * @brief 형식만 읽어 @p outContent 를 채웁니다(모르는 요소 · 속성 · 패턴 글자 · 빠진 모습은 오류). 규칙 위반(`validate`)은 보지 않습니다.
+         * @details `loadFromDetachedText` 의 앞 절반이다. 에디터의 되돌리기 글은 편집 중의 상태라 위반(밖으로 나간 셀 등)이 든 채로 돌아와야 해 이것으로 읽는다.
          */
         [[nodiscard]] static bool parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent );
         /** @brief 읽은 문서(조건을 푼 글)를 내용으로 옮깁니다(형식만). 글 입구와 에셋 입구가 함께 쓴다. */
@@ -257,7 +253,7 @@ namespace sw
     private:
         /** @brief 에셋 경로의 타일셋을 읽습니다. 실패하면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<TileSetAsset>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 형식 뒤의 규칙(`collectIssues`)을 보고 통과하면 내용을 들인다. 실패하면 오류를 남기고 내용은 바뀌지 않는다. */
+        /** @brief 형식 뒤의 규칙(`validate`)을 보고 통과하면 내용을 들인다. 실패하면 오류를 남기고 내용은 바뀌지 않는다. */
         [[nodiscard]] bool applyContent( TileSetContent&& loaded, string_view sourceName );
 
     private:

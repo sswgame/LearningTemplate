@@ -15,6 +15,7 @@
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -201,7 +202,7 @@ namespace sw
                     return false;
                 }
                 const bool bSceneSettingsRead = XMLSerializer::deserialize( &outSettings, *SceneSettings::StaticType(), sceneSettingsNode.toString() );
-                if ( bSceneSettingsRead == false || outSettings.validate( sceneName ) == false )
+                if ( bSceneSettingsRead == false || ValidationContext::validateAndReport( outSettings, sceneName ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.SceneCouldNotRead", "Scene <%#> could not be read or is not usable in %# - the scene is not loaded", SceneSettings::kElementName, absPath );
                     return false;
@@ -563,7 +564,7 @@ namespace sw
             return false;
         }
         // 읽는 쪽이 받지 않는 월드 설정은 쓰지 않는다.
-        if ( _sceneSettings.validate( _name ) == false )
+        if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
 
         XMLNode root = xmlDoc.appendRoot( SceneDocumentInternal::kRoot );
@@ -652,7 +653,7 @@ namespace sw
         Archive arch( head.data(), head.size() );
 
         arch >> _name;
-        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || _sceneSettings.validate( _name ) == false )
+        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneWorldSettings", "Binary scene world settings could not be read or are not usable: %#", absPath );
             *this = {};
@@ -726,7 +727,7 @@ namespace sw
     bool SceneDocument::saveBinary( const AbsolutePath& absPath ) const
     {
         // 읽는 쪽이 받지 않는 월드 설정 · 셀은 쓰지 않는다.
-        if ( _sceneSettings.validate( _name ) == false )
+        if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
         if ( _listStreamingCell.empty() == false && _sceneSettings._bStreaming == false )
         {

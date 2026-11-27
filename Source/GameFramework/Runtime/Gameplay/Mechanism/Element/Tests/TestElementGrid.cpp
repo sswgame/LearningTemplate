@@ -46,7 +46,7 @@ namespace
 
         ElementGridTestTable()
         {
-            SW_EXPECT_TRUE( _table.loadFromXMLText( kXML, "test" ) );
+            SW_EXPECT_TRUE( _table.loadFromDetachedText( kXML, "test" ) );
             _fire     = _table.findStimulus( "Fire" ).value_or( -1 );
             _electric = _table.findStimulus( "Electric" ).value_or( -1 );
             _burning  = _table.findStatus( "Burning" ).value_or( -1 );
@@ -95,9 +95,9 @@ SW_TEST_CASE( ElementGridTest, CatalogRefusesUndeclaredNames )
 {
     ElementRuleCatalog table;
     SW_EXPECT_LOG( "ElementRuleCatalog.NamesNothingDeclaredTable" );
-    SW_EXPECT_FALSE( table.loadFromXMLText( R"(<ElementRules><Material id="A"/><Stimulus id="S"><On elementMaterial="B" setMaterial="A"/></Stimulus></ElementRules>)", "test" ) );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<ElementRules><Material id="A"/><Stimulus id="S"><On elementMaterial="B" setMaterial="A"/></Stimulus></ElementRules>)", "test" ) );
     SW_EXPECT_LOG( "ElementRuleCatalog.FloodStatusNeedsThroughFlag" );
-    SW_EXPECT_FALSE( table.loadFromXMLText( R"(<ElementRules><Status id="X"/><Material id="A"/><Stimulus id="S"><On floodStatus="X"/></Stimulus></ElementRules>)", "test" ) );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<ElementRules><Status id="X"/><Material id="A"/><Stimulus id="S"><On floodStatus="X"/></Stimulus></ElementRules>)", "test" ) );
 }
 
 /** @brief [ElementGridTest] 자극은 위에서부터 처음 맞는 규칙 하나만 적용한다 — 얼음은 녹기만 하고, 타는 칸에는 다시 붙지 않는다 */
@@ -224,7 +224,7 @@ SW_TEST_CASE( ElementGridTest, StateRoundTripAndRejects )
     SW_EXPECT_EQUAL( before, other.computeStateHash() );
 
     ElementRuleCatalog small;
-    SW_REQUIRE_TRUE( small.loadFromXMLText( R"(<ElementRules><Material id="Empty"/></ElementRules>)", "small" ) );
+    SW_REQUIRE_TRUE( small.loadFromDetachedText( R"(<ElementRules><Material id="Empty"/></ElementRules>)", "small" ) );
     ElementGrid reduced;
     SW_REQUIRE_TRUE( reduced.initialize( 4, 2, small ) );
     Archive forReduced( written.getData(), written.getSize() );

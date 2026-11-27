@@ -98,10 +98,10 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRefusesMissingSlotCount )
 SW_TEST_CASE( PlayerStateComponentsTest, QuestLogRoundTripsWithItsCatalog )
 {
     QuestCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<QuestCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="intro"><Stage id="talk" next="end"><Objective kind="Talk" target="elder"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
-                                              "PlayerStateComponentsTest" ) );
+                                                   "PlayerStateComponentsTest" ) );
     const hashed_string intro( "intro" );
     GameObjectManager   manager;
     QuestLogComponent*  pQuestLog = manager.createGameObject( hashed_string( "Player" ) )->addComponent<QuestLogComponent>();

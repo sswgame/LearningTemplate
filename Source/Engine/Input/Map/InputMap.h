@@ -247,7 +247,7 @@ namespace sw
          * @brief `saveToXMLText` 의 글(맵 파일 하나 — `loadFromAsset` 과 같은 형식)을 읽습니다. 읽은 파일은 @p sourceAssetPath 하나다(묶음이 아니다).
          * @details 에디터 InputMap 패널의 되돌리기가 쓴다. 실패하면 맵은 일부만 읽힌 채라 부른 쪽이 다시 읽는다(`loadFromAsset` 과 같다).
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceAssetPath );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
         /** @brief 한 프레임의 입력 상태를 평가하고 델리게이트를 디스패치합니다. */
         void update( float32 deltaSeconds );
 
@@ -678,7 +678,7 @@ namespace sw
          * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadBundle`).
          */
         [[nodiscard]] bool loadDefinition( const AssetID& assetID, bool bAppend, bool bCheckConflicts );
-        /** @brief `loadDefinition` · `loadFromXMLText` 의 본문입니다 — 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름). */
+        /** @brief `loadDefinition` · `loadFromDetachedText` 의 본문입니다 — 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름). */
         [[nodiscard]] bool loadDefinitionDocument( const XMLDocument& doc, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts );
         /** @brief `loadBundle` · `loadBundleTexts` 의 끝입니다 — 다 읽은 맵의 겹침을 보고, 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
         [[nodiscard]] bool finishBundle( bool bValid, string_view sourceName );

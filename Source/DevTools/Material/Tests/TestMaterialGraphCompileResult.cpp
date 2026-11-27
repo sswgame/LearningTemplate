@@ -57,7 +57,7 @@ namespace
         [[nodiscard]] static bool compileNodes( string_view nodes, MaterialGraphCompileResult& outResult )
         {
             MaterialGraphDef graph;
-            if ( graph.loadFromXMLText( wrapGraph( nodes ), kSource ) == false )
+            if ( graph.loadFromDetachedText( wrapGraph( nodes ), kSource ) == false )
             {
                 MaterialGraphIssue issue;
                 issue._id = "Unreadable";
@@ -97,7 +97,7 @@ namespace
             string nodes = makeNode( "Out", "Output", {}, "BaseColor=1 1 1,Roughness=0.8" );
             nodes.append( layerNodes );
             MaterialGraphDef graph;
-            if ( graph.loadFromXMLText( wrapGraph( nodes ), kSource ) == false )
+            if ( graph.loadFromDetachedText( wrapGraph( nodes ), kSource ) == false )
                 return false;
             for ( MaterialGraphNodeDef& node : graph._listNode )
             {
@@ -342,7 +342,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     string           nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
     nodes.append( MaterialGraphTestUtil::makeNode( "Sub", "Subgraph", "Scale=Two.Out" ) );
     nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Sub.Doubled" ) );
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
     graph._listNode[1]._subgraph = subgraphID;
 
     MaterialGraphCompileResult result;
@@ -360,7 +360,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     string selfNodes = MaterialGraphTestUtil::makeNode( "Self", "Subgraph" );
     selfNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Self.Doubled", "Name=Doubled" ) );
     MaterialGraphDef selfGraph;
-    SW_REQUIRE_TRUE( selfGraph.loadFromXMLText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
+    SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
     selfGraph._listNode[0]._subgraph = subgraphID;
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ).has_value() );
     MaterialGraphCompileResult cycleResult;
@@ -380,7 +380,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     child.append( test::ScopedScratchDomain::makeID( "parent.matgraph.xml" ).str() );
     child.append( "\"><_listNode><MaterialGraphNodeDef _name=\"Tint\"><_listValue><MaterialGraphValue _name=\"Default\" _value=\"0 1 0 1\" /></_listValue></MaterialGraphNodeDef></_listNode></MaterialGraphDef>" );
     MaterialGraphDef graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( child, "child" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( child, "child" ) );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
     bool bFound = false;

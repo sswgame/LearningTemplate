@@ -84,7 +84,7 @@ namespace sw
 
 namespace sw
 {
-    bool AssetRemap::loadFromXMLText( string_view text, string_view sourceName )
+    bool AssetRemap::loadFromDetachedText( string_view text, string_view sourceName )
     {
         using Internal = AssetRemapInternal;
         XMLDocument doc;
@@ -153,7 +153,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetRemap.NotFound", "Asset remap table '%#' could not be read", assetID.view() );
             return false;
         }
-        return loadFromXMLText( text, assetID.view() );
+        return loadFromDetachedText( text, assetID.view() );
     }
 
     void AssetRemap::clear()

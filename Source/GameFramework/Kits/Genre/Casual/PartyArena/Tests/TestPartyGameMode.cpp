@@ -37,7 +37,7 @@ namespace
 
         PartyGameModeTest()
         {
-            SW_REQUIRE_TRUE( _rounds.loadFromXMLText( kPartyRoundXML, "PartyGameModeTest" ) );
+            SW_REQUIRE_TRUE( _rounds.loadFromDetachedText( kPartyRoundXML, "PartyGameModeTest" ) );
             SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const PartyRoundSeries>( &_rounds ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<PartyGameModeComponent>();

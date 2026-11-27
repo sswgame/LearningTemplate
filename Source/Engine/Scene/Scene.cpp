@@ -29,6 +29,7 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -457,7 +458,7 @@ namespace sw
     {
         if ( _objectManager == nullptr )
             return false;
-        if ( doc._sceneSettings.validate( _name ) == false )
+        if ( ValidationContext::validateAndReport( doc._sceneSettings, _name ) == false )
             return false;
         _sceneSettings = doc._sceneSettings;
         _baseScenePath = doc._baseScenePath;

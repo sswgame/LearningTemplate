@@ -26,7 +26,7 @@ namespace
 SW_TEST_CASE( ActionPlatformerRespawnWorldTest, StandingStaysAndPitMovesToTheNearestEdge )
 {
     sw::PlatformTileMap map;
-    SW_REQUIRE_TRUE( map.loadFromXMLText( kPitTerrain, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( kPitTerrain, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     const sw::ActionPlatformerRespawnWorld world( map, kHalfExtents );
 
     const sw::optional<sw::float3> standing = world.findSafeLocation( sw::float3{ 1.3f, 1.45f, 0.0f }, 5.0f );
@@ -54,7 +54,7 @@ SW_TEST_CASE( ActionPlatformerRespawnWorldTest, StandingStaysAndPitMovesToTheNea
 SW_TEST_CASE( ActionPlatformerRespawnWorldTest, HazardAndOutOfRadiusGiveNoLocation )
 {
     sw::PlatformTileMap map;
-    SW_REQUIRE_TRUE( map.loadFromXMLText( kPitTerrain, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( kPitTerrain, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     const sw::ActionPlatformerRespawnWorld world( map, kHalfExtents );
 
     // x 9 칸은 위험 칸 아래라 설 칸이 아니다 — 가장 가까운 것은 x 8

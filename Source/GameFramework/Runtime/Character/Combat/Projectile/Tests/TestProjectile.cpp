@@ -128,7 +128,7 @@ namespace
 SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 {
     ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kProjectileXML, "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "" );
     SW_REQUIRE_TRUE( rifle.compileAccepts( "test" ) );
 
@@ -148,7 +148,7 @@ SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
 {
     ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kProjectileXML, "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "Ammo.Rifle" );
     SW_REQUIRE_TRUE( rifle.compileAccepts( "test" ) );
     SW_EXPECT_TRUE( rifle.canAccept( *catalog.find( hashed_string( "rifle_round" ) ) ) );
@@ -200,7 +200,7 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
 SW_TEST_CASE( ProjectileTest, ImpactDependsOnSurfaceAndProjectile )
 {
     ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kProjectileXML, "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     const hashed_string        body( "Body" );
     const ProjectileImpactDef* pFire  = catalog.findImpact( body, catalog.find( hashed_string( "incendiary" ) )->_tags );
     const ProjectileImpactDef* pPlain = catalog.findImpact( body, catalog.find( hashed_string( "rifle_round" ) )->_tags );
@@ -214,7 +214,7 @@ SW_TEST_CASE( ProjectileTest, ImpactDependsOnSurfaceAndProjectile )
 SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
 {
     ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kProjectileXML, "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     const ResolvedShot shot = ResolvedShot::resolve( *catalog.find( hashed_string( "incendiary" ) ), {}, {} );
     SW_REQUIRE_EQUAL( size_t( 2 ), shot._listHitAction.size() );
 

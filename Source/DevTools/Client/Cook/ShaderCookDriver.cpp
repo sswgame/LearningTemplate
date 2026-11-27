@@ -44,6 +44,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -639,16 +640,22 @@ namespace sw
         return cookRequests( cookedDir, listRequest, targetFormat );
     }
 
-    expected<void> ShaderCookSampleRule::validate() const
+    void ShaderCookSampleRule::validate( ValidationContext& context ) const
     {
         if ( _listCoverAxis.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_listCoverAxis needs at least one axis", kConfigFile.getPath() } );
+        {
+            context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis needs at least one axis" );
+            return;
+        }
         for ( size_t index = 1; index < _listCoverAxis.size(); ++index )
         {
             if ( std::find( _listCoverAxis.begin(), _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ), _listCoverAxis[index] ) != _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_listCoverAxis takes each axis once", kConfigFile.getPath() } );
+            {
+                context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis takes each axis once" );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     vector<ShaderCookRequest> ShaderCookDriver::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )

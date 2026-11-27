@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class AppearanceLoadReport;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 세트 조각입니다. 슬롯 하나와, 그 슬롯에서 조각으로 인정하는 아이템 목록을 담습니다. 목록의 첫 아이템이 세트를 입힐 때 고르는 아이템입니다. */
@@ -83,7 +83,7 @@ namespace sw
     class SW_GF_API EquipmentSetCatalog : public IEquipmentSetLookup
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listSet.clear(); }
 
         const EquipmentSetDef*         findSet( const hashed_string& id ) const;

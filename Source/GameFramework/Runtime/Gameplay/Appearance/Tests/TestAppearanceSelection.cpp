@@ -46,11 +46,11 @@ namespace
             , _database{}
             , _current{}
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( R"(<ItemCatalog>
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helm_visual"/>
                 <Item id="gold_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="gold_visual"/>
             </ItemCatalog>)",
-                                                       "test" ) );
+                                                            "test" ) );
             loadInto( _database, kHeightSlider );
             SW_REQUIRE_TRUE( expandBase( _current ) );
         }
@@ -125,6 +125,7 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
     </ItemVisualCatalog>)",
                                                       "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( &catalog ) );
+    (void)database.getLoadIssues().report();
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

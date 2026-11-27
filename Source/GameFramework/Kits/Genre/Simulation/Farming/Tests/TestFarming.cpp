@@ -57,7 +57,7 @@ namespace
 SW_TEST_CASE( FarmingTest, FieldActionsReportWhyTheyFail )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField field;
     field.initialize( 3, 2, catalog );
 
@@ -88,7 +88,7 @@ SW_TEST_CASE( FarmingTest, FieldActionsReportWhyTheyFail )
 SW_TEST_CASE( FarmingTest, CropsGrowOnlyOnWateredDays )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField field;
     field.initialize( 2, 2, catalog );
     SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
@@ -123,7 +123,7 @@ SW_TEST_CASE( FarmingTest, CropsGrowOnlyOnWateredDays )
 SW_TEST_CASE( FarmingTest, RainWatersAndRegrowingCropsStay )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField field;
     field.initialize( 2, 1, catalog );
     SW_REQUIRE_TRUE( field.till( 1, 0 ) == sw::FarmActionResult::Done );
@@ -159,7 +159,7 @@ SW_TEST_CASE( FarmingTest, RainWatersAndRegrowingCropsStay )
 SW_TEST_CASE( FarmingTest, CropsWitherOutOfSeason )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField field;
     field.initialize( 1, 1, catalog );
     SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
@@ -187,7 +187,7 @@ SW_TEST_CASE( FarmingTest, CropsWitherOutOfSeason )
 SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField original;
     original.initialize( 2, 2, catalog );
     SW_REQUIRE_TRUE( original.till( 1, 1 ) == sw::FarmActionResult::Done );
@@ -230,7 +230,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
 SW_TEST_CASE( FarmingTest, ShippingBinSellsAtCatalogPrices )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::ItemCatalog items;
     catalog.fillItemCatalog( items, 99 );
     sw::Inventory bag;
@@ -260,7 +260,7 @@ SW_TEST_CASE( FarmingTest, ShippingBinSellsAtCatalogPrices )
 SW_TEST_CASE( FarmingTest, FieldStateRefusesImpossibleTiles )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmField field;
     field.initialize( 1, 1, catalog );
 
@@ -289,7 +289,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRefusesImpossibleTiles )
 SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesRepeatedItemsAndSettlesLargeCounts )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmShippingBin bin;
 
     sw::Archive repeated;
@@ -320,7 +320,7 @@ SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesRepeatedItemsAndSettlesLargeCo
 SW_TEST_CASE( FarmingTest, FieldDeterminism )
 {
     sw::CropCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCropXML, "FarmingTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     constexpr int32 kWidth  = 4;
     constexpr int32 kHeight = 3;
     const auto      setup   = [&catalog]( sw::FarmField& field )

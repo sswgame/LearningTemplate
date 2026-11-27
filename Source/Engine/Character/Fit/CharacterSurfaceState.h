@@ -72,7 +72,7 @@ namespace sw
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 모르는 속성이나 원소, 겹친 이름은 오류입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 채널을 더합니다(같은 이름은 바꿈). */
         void addChannel( const SurfaceChannelDef& channel );
         /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */

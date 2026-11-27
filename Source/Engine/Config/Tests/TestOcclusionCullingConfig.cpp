@@ -4,6 +4,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;
@@ -22,12 +23,12 @@ SW_TEST_CASE( OcclusionCullingConfigTest, ValidateRejectsOutOfRange )
     OcclusionCullingConfig config;
     config._footprintTexels = 2;
     config._depthBias       = 0.0f;
-    SW_EXPECT_TRUE( config.validate().has_value() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( config, {} ).has_value() );
     config._footprintTexels = 0;
-    SW_EXPECT_FALSE( config.validate().has_value() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( config, {} ).has_value() );
     config._footprintTexels = OcclusionCullingConfig::kMaxFootprintTexels + 1u;
-    SW_EXPECT_FALSE( config.validate().has_value() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( config, {} ).has_value() );
     config._footprintTexels = 2;
     config._depthBias       = -0.001f;
-    SW_EXPECT_FALSE( config.validate().has_value() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( config, {} ).has_value() );
 }

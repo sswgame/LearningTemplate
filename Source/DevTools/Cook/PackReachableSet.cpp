@@ -24,7 +24,7 @@ namespace sw
     {
         struct PackReachabilityInternal
         {
-            /** @brief 게임 설정의 필수 데이터 요소와 그 속성입니다(`GameSettings::loadFromXMLText` 가 읽는 이름 — Engine 이 GameFramework 를 볼 수 없어 이름을 여기에도 적는다). */
+            /** @brief 게임 설정의 필수 데이터 요소와 그 속성입니다(`GameSettings::loadFromDetachedText` 가 읽는 이름 — Engine 이 GameFramework 를 볼 수 없어 이름을 여기에도 적는다). */
             static constexpr const utf8* kRequiredDataElement = "RequiredData";
             static constexpr const utf8* kRequiredDataKind    = "kind";
             static constexpr const utf8* kRequiredDataPack    = "pack";

@@ -10,6 +10,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -121,12 +122,15 @@ namespace sw
         return FileUtil::writeTextFile( path, writeText() ).has_value();
     }
 
-    expected<void> MemorySnapshotPolicy::validate() const
+    void MemorySnapshotPolicy::validate( ValidationContext& context ) const
     {
         const bool bBadFolder = _exportFolder.empty() || _exportFolder.find_first_of( "/\\:" ) != string::npos || _exportFolder == ".." || _exportFolder == ".";
         if ( bBadFolder )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_exportFolder must be one folder name", kConfigFile.getPath() } );
-        return {};
+        {
+            context.addError( "MemorySnapshotPolicy.Invalid", "_exportFolder must be one folder name" );
+            return;
+        }
+        return;
     }
 
     string MemorySnapshotExport::formatMegabytes( uint64 bytes )

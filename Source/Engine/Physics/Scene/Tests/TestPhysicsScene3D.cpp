@@ -158,13 +158,12 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
 {
     // 빠진 칸은 반사의 `Min = 1` 이 먼저 거절한다(0 은 범위 밖) — validate 의 용량 검사까지 가지 않는다.
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_LOG( "PhysicsSettings.PhysicsSettingsTextCould" );
     PhysicsSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromXMLText( R"(<PhysicsSettings>
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings>
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
     </PhysicsSettings>)" ) );
-    SW_EXPECT_TRUE( settings.loadFromXMLText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
         <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>

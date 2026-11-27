@@ -144,7 +144,7 @@ namespace sw::editor
         const auto diskPath = getDocumentDiskPath(); // 읽은 그 자리
         if ( diskPath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
-        _model.collectIssues( _listIssue );
+        _model.collectNodeIssues( _listIssue );
         if ( _listIssue.empty() == false )
             SW_LOG_WARNING_ID( "BehaviorTreePanel.SavingBehaviorTreeProblems", "Saving behavior tree '%#' with %# problems - the game will not load it until they are fixed", path.c_str(), _listIssue.size() );
         const expected<string> saveText = _model.makeSaveText(); // 변형(`_base`)은 부모와의 차이로 쓴다
@@ -209,7 +209,7 @@ namespace sw::editor
             return;
         }
 
-        _model.collectIssues( _listIssue );
+        _model.collectNodeIssues( _listIssue );
         _model.collectPreorder( _listPreorder );
         drawCanvasArea();
         ImGui::SameLine();
@@ -332,14 +332,10 @@ namespace sw::editor
         }
 
         vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const BehaviorTreeEditIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            if ( issue._nodeID.has_value() == false )
-                continue;
-            EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = *issue._nodeID;
-            nodeIssue._message = issue._message;
-            listNodeIssue.push_back( std::move( nodeIssue ) );
+            if ( issue._nodeID != 0 ) // 0 은 트리 전체의 문제라 노드 위에 그리지 않는다
+                listNodeIssue.push_back( issue );
         }
         _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
@@ -674,9 +670,9 @@ namespace sw::editor
             return;
         }
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Problems", TextArgumentList().addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
-        for ( const BehaviorTreeEditIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            const string where = issue._nodeID.has_value() ? _model.makeDisplayName( *issue._nodeID ) : string{ "Tree" };
+            const string where = issue._nodeID != 0 ? _model.makeDisplayName( issue._nodeID ) : string{ "Tree" };
             ImGui::BulletText( "%s: %s", where.c_str(), issue._message.c_str() );
         }
     }

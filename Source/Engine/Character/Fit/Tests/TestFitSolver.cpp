@@ -60,17 +60,17 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     using Internal = FitSolverTestInternal;
     FitSolver solver;
     FitTables tables;
-    SW_REQUIRE_TRUE( tables.loadFromXMLText( R"(<FitTables>
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
         <Layer name="Body" order="0"/><Layer name="Shirt" order="10"/>
         <Region name="Torso" group="torso"/><Region name="Head" group="head"/>
         <Profile name="Skin" rigidity="0" coverageDistance="0.02"/>
         <Profile name="Cloth" rigidity="0" shrinkStrength="1" pushDistance="0.004" falloffWidth="0.05" coverageDistance="0.02"/>
         <Interaction inner="Skin" outer="Cloth" operator="Cut"/></FitTables>)",
-                                             "test", solver.getOperatorRegistry() ) );
+                                                  "test", solver.getOperatorRegistry() ) );
     FitPartDef bodyFit;
     FitPartDef shirtFit;
-    SW_REQUIRE_TRUE( bodyFit.loadFromXMLText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
-    SW_REQUIRE_TRUE( shirtFit.loadFromXMLText( R"(<PartFit layer="Shirt" profile="Cloth"><Hide region="Torso"/></PartFit>)", "shirt" ) );
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( shirtFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"><Hide region="Torso"/></PartFit>)", "shirt" ) );
 
     const AppearanceGeometry body  = Internal::makeBodyStrip();
     const AppearanceGeometry shirt = Internal::makeFarShirt();

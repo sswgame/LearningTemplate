@@ -12,13 +12,13 @@ using namespace sw;
 SW_TEST_CASE( AbilityCatalogReferencesTest, CleanLinksLoad )
 {
     AbilityCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AbilityCatalog>
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilitySet id="AS_Start"><Ability id="GA_Strike"/><Effect id="GE_Buff"/></AbilitySet>
   <Ability id="GA_Strike" class="ApplyEffects" cooldown="GE_Cooldown"/>
   <AbilityEffect id="GE_Cooldown" duration="HasDuration" seconds="1"><GrantedTag tag="Cooldown.Strike"/></AbilityEffect>
   <AbilityEffect id="GE_Buff" duration="Infinite"><GrantAbility id="GA_Strike"/></AbilityEffect>
 </AbilityCatalog>)",
-                                             "AbilityCatalogReferencesTest" ) );
+                                                  "AbilityCatalogReferencesTest" ) );
     SW_EXPECT_NOT_NULL( catalog.findAbilitySet( "AS_Start" ) );
 }
 
@@ -27,12 +27,12 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, BrokenLinksFailTheLoad )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 넷 — 같은 id 의 선언 하나가 모두 센다
     AbilityCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<AbilityCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <Ability id="GA_Strike" class="ApplyEffects" cost="GE_Missing"/>
   <AbilityEffect id="GE_Buff" duration="Infinite"><GrantAbility id="GA_Missing"/></AbilityEffect>
   <AbilitySet id="AS_Start"><Ability id="GA_Nobody"/><Effect id="GE_Nobody"/></AbilitySet>
 </AbilityCatalog>)",
-                                              "AbilityCatalogReferencesTest" ) );
+                                                   "AbilityCatalogReferencesTest" ) );
 }
 
 /** @brief [AbilityCatalogReferencesTest] 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 로드가 실패한다. 다른 글이 같은 id 를 다시 적는 합치기와 코드 추가 API 의 교체는 그대로다 */
@@ -40,16 +40,16 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDInOneTextIsAnErrorButMerg
 {
     SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
     AbilityCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<AbilityCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_Twice" duration="HasDuration" seconds="1"/>
   <AbilityEffect id="GE_Twice" duration="HasDuration" seconds="2"/>
 </AbilityCatalog>)",
-                                              "AbilityCatalogReferencesTest" ) ); // 실패한 로드의 내용은 쓰지 않는다(공유 캐시는 실패한 파일을 내주지 않는다)
+                                                   "AbilityCatalogReferencesTest" ) ); // 실패한 로드의 내용은 쓰지 않는다(공유 캐시는 실패한 파일을 내주지 않는다)
 
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="1"/></AbilityCatalog>)", "first" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="1"/></AbilityCatalog>)", "first" ) );
     const shared_ptr<const AbilityEffectDef> pFirst = catalog.findEffect( "GE_Once" );
     SW_REQUIRE_NOT_NULL( pFirst );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="2"/></AbilityCatalog>)", "second" ) ); // 뒤 글이 이긴다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="2"/></AbilityCatalog>)", "second" ) ); // 뒤 글이 이긴다
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) != pFirst );
 
     const shared_ptr<const AbilityEffectDef> pSecond = catalog.findEffect( "GE_Once" );
@@ -63,13 +63,13 @@ SW_TEST_CASE( AbilityCatalogTest, CooldownEffectWithoutGrantedTagIsRejected )
     SW_EXPECT_LOG( "AbilityCatalog.CooldownEffectGrantsNoTag" );
     SW_EXPECT_LOG( "AbilityCatalog.AbilityInvalidFieldsSkipped" );
     AbilityCatalog catalog;
-    (void)catalog.loadFromXMLText( R"(<AbilityCatalog>
+    (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_NoTag" duration="HasDuration" seconds="1"/>
   <AbilityEffect id="GE_Tagged" duration="HasDuration" seconds="1"><GrantedTag tag="Cooldown.Good"/></AbilityEffect>
   <Ability id="GA_Spam" class="ApplyEffects" cooldown="GE_NoTag"/>
   <Ability id="GA_Good" class="ApplyEffects" cooldown="GE_Tagged"/>
 </AbilityCatalog>)",
-                                   "AbilityCatalogTest" );
+                                        "AbilityCatalogTest" );
     SW_EXPECT_NULL( catalog.findAbility( "GA_Spam" ) );
     SW_EXPECT_NOT_NULL( catalog.findAbility( "GA_Good" ) );
 }
@@ -79,12 +79,12 @@ SW_TEST_CASE( AbilityCatalogTest, NonPositivePeriodIsRejected )
 {
     SW_EXPECT_LOG( "AbilityCatalog.EffectPeriodInvalid" ); // 둘 — 같은 id 의 선언 하나가 모두 센다
     AbilityCatalog catalog;
-    (void)catalog.loadFromXMLText( R"(<AbilityCatalog>
+    (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_ZeroPeriod" duration="Infinite" period="0"/>
   <AbilityEffect id="GE_InstantPeriod" duration="Instant" period="1"/>
   <AbilityEffect id="GE_Regen" duration="Infinite" period="1"/>
 </AbilityCatalog>)",
-                                   "AbilityCatalogTest" );
+                                        "AbilityCatalogTest" );
     SW_EXPECT_NULL( catalog.findEffect( "GE_ZeroPeriod" ) );
     SW_EXPECT_NULL( catalog.findEffect( "GE_InstantPeriod" ) );
     SW_EXPECT_NOT_NULL( catalog.findEffect( "GE_Regen" ) );

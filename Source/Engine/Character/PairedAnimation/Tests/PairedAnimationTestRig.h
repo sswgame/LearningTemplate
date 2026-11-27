@@ -40,11 +40,11 @@ namespace sw::test
             writeClip( "victim" );
             writeClip( "idle" ); // 역할이 나갈 때 재생하는 상태(없으면 `play` 가 오류를 남긴다)
             shared_ptr<PairedAnimationDef> def = make_shared<PairedAnimationDef>();
-            SW_REQUIRE_TRUE( def->loadFromXMLText( R"(<PairedAnimation duration="1">
+            SW_REQUIRE_TRUE( def->loadFromDetachedText( R"(<PairedAnimation duration="1">
                 <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlend="0" exitState="testproject/paired/idle" exitBlend="0"/>
                 <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlend="0" exitState="testproject/paired/idle" exitBlend="0"/>
             </PairedAnimation>)",
-                                                   "rig" ) );
+                                                        "rig" ) );
             _pAttacker = _manager.createGameObject( hashed_string( "Attacker" ) )->addComponent<SkeletalAnimatorComponent>();
             _pVictim   = _manager.createGameObject( hashed_string( "Victim" ) )->addComponent<SkeletalAnimatorComponent>();
             SW_REQUIRE_TRUE( _pAttacker != nullptr && _pVictim != nullptr );

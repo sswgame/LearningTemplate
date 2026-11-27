@@ -123,8 +123,8 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML = kBattleRoyaleGameModeXML )
         {
-            const bool bLoaded = _catalog.loadFromXMLText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromXMLText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
-                                 _projectiles.loadFromXMLText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromXMLText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
+            const bool bLoaded = _catalog.loadFromDetachedText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
+                                 _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
             const bool bBound = bLoaded && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const BattleRoyaleCatalog>( &_catalog ) && _scope.bind<const WeaponCatalog>( &_weapons ) &&
                                 _scope.bind<const ProjectileCatalog>( &_projectiles ) && _scope.bind<const ItemCatalog>( &_items );
             if ( bBound == false )

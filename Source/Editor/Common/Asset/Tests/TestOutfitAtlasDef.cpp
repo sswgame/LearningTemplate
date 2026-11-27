@@ -36,7 +36,7 @@ namespace
 SW_TEST_CASE( OutfitAtlasDefTest, ParsesPartsMapsAndNumbers )
 {
     OutfitAtlasDef def;
-    SW_REQUIRE_TRUE( OutfitAtlasDef::loadFromXMLText( OutfitAtlasDefTestInternal::kValidText, "knight.outfitatlas.xml", def ) );
+    SW_REQUIRE_TRUE( OutfitAtlasDef::loadFromDetachedText( OutfitAtlasDefTestInternal::kValidText, "knight.outfitatlas.xml", def ) );
     SW_EXPECT_TRUE( def._group == hashed_string( "Outfit" ) );
     SW_EXPECT_EQUAL( string( "game/x/atlas/knight_outfit.mesh" ), def._outputMesh );
     SW_EXPECT_EQUAL( 512, def._size );
@@ -56,7 +56,7 @@ SW_TEST_CASE( OutfitAtlasDefTest, UnknownPartIsRefusedAndClearsTheDef )
 {
     SW_EXPECT_LOG( "Outfit.MapPartUnknown" );
     OutfitAtlasDef def;
-    SW_EXPECT_FALSE( OutfitAtlasDef::loadFromXMLText( OutfitAtlasDefTestInternal::kUnknownPartText, "broken.outfitatlas.xml", def ) );
+    SW_EXPECT_FALSE( OutfitAtlasDef::loadFromDetachedText( OutfitAtlasDefTestInternal::kUnknownPartText, "broken.outfitatlas.xml", def ) );
     SW_EXPECT_TRUE( def._listPart.empty() );
     SW_EXPECT_TRUE( def._listMap.empty() );
 }

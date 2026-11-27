@@ -55,7 +55,7 @@ namespace
             : _catalog{}
             , _log{}
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kQuestXML, "QuestLogTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kQuestXML, "QuestLogTest" ) );
             _log.initialize( _catalog );
         }
 
@@ -266,7 +266,7 @@ SW_TEST_CASE_F( QuestLogTest, SaveSurvivesChangedData )
     _log.writeState( archive );
 
     QuestCatalog changed;
-    SW_REQUIRE_TRUE( changed.loadFromXMLText( kChangedQuestXML, "QuestLogTest" ) );
+    SW_REQUIRE_TRUE( changed.loadFromDetachedText( kChangedQuestXML, "QuestLogTest" ) );
     QuestLog restored;
     restored.initialize( changed );
     Archive reading( archive.getData(), archive.getSize() );
@@ -303,14 +303,14 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
 
     QuestCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<QuestCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="next"><Stage id="a" next="gone"/></Quest>
   <Quest id="branch"><Stage id="a"><Branch choice="x" next="gone"/></Stage></Quest>
   <Quest id="deadEnd"><Stage id="a"/></Quest>
   <Quest id="empty"/>
   <Quest id="duplicate"><Stage id="a" complete="true"/><Stage id="a" fail="true"/></Quest>
 </QuestCatalog>)",
-                                              "QuestLogTest" ) );
+                                                   "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.find( "next" ) != nullptr );
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
     SW_EXPECT_TRUE( catalog.find( "empty" ) == nullptr );

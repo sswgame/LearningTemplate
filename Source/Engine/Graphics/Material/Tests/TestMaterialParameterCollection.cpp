@@ -6,6 +6,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -101,9 +102,9 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ValidateRejectsBadNames )
 {
     SW_EXPECT_LOG( "MaterialParameterCollection.BadName" );
     MaterialParameterCollectionDef desc = Util::makeDesc();
-    SW_EXPECT_TRUE( desc.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( desc, "test" ) );
     desc._listParameter.push_back( desc._listParameter[0] );
-    SW_EXPECT_FALSE( desc.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( desc, "test" ) );
 }
 
 /**
@@ -120,7 +121,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants
     desc._listParameter[1]._name   = "Rain";
     desc._listParameter[1]._global = MaterialGlobalSlot::Rain;
     desc._listParameter[2]._name   = "Tint";
-    SW_EXPECT_TRUE( desc.validate( "globals" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( desc, "globals" ) );
 
     MaterialParameterCollection collection{ desc };
     const uint32                generation = collection.getGeneration();
@@ -141,7 +142,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants
     SW_EXPECT_FALSE( MaterialParameterCollection{ desc }.writeGlobals( globals ) );
     SW_EXPECT_LOG( "MaterialParameterCollection.GlobalRepeated" );
     desc._listParameter[1]._global = MaterialGlobalSlot::Weather;
-    SW_EXPECT_FALSE( desc.validate( "globals" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( desc, "globals" ) );
 }
 
 /** @brief [MaterialParameterCollectionTest] 묶음 변형은 값을 이름으로 합친다 */

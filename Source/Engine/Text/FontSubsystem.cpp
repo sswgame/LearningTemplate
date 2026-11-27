@@ -13,6 +13,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/SystemFontLocator.h"
 #include "Engine/Text/TextItemizer.h"
 
@@ -139,7 +140,7 @@ namespace sw
     bool FontSubsystem::initializeFromCatalog( FontCatalogDef catalog )
     {
         shutdown();
-        if ( catalog.validate() == false )
+        if ( ValidationContext::validateAndReport( catalog, "font catalog" ) == false )
             return false;
         _catalog                     = std::move( catalog );
         _glyphCache                  = make_unique<GlyphCache>( *_rasterizer, _catalog._glyphField, GlyphAtlasLayout{ _catalog._glyphAtlasPageSize, _catalog._glyphAtlasMaxPageCount, _catalog._glyphRetainFrameCount } );

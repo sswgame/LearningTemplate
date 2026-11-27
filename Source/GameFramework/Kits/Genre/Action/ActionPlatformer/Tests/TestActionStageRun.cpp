@@ -91,7 +91,7 @@ namespace
 SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
 
@@ -122,7 +122,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
 SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
     run.update( 10.0f );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
 SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_REQUIRE_TRUE( run.start( catalog, kStageBare ) );
     run.update( -5.0f );
@@ -174,7 +174,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
 SW_TEST_CASE( ActionStageRunTest, CheckpointsOnlyMoveForward )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_EXPECT_FALSE( run.reachCheckpoint( kCheckpoint1 ) ); // 시작 전
     SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
@@ -194,7 +194,7 @@ SW_TEST_CASE( ActionStageRunTest, CheckpointsOnlyMoveForward )
 SW_TEST_CASE( ActionStageRunTest, DeathReturnsOnlyUncommittedSecrets )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
     SW_EXPECT_FALSE( run.collectSecret( sw::hashed_string( "unknown" ) ) );
@@ -218,7 +218,7 @@ SW_TEST_CASE( ActionStageRunTest, DeathReturnsOnlyUncommittedSecrets )
 SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
     run.update( 3.0f );
@@ -254,7 +254,7 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
 SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run;
     run.restartStage();
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::NotStarted );
@@ -279,7 +279,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
 SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun original;
     SW_REQUIRE_TRUE( original.start( catalog, kStage1 ) );
     original.update( 12.0f );
@@ -322,7 +322,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
 SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     const sw::ActionStageState arrState[] = { sw::ActionStageState::Playing, sw::ActionStageState::Cleared, sw::ActionStageState::GameOver };
     for ( const sw::ActionStageState state : arrState )
     {
@@ -349,7 +349,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
 SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun target;
     SW_REQUIRE_TRUE( target.start( catalog, kStage1 ) );
     target.update( 4.0f );
@@ -409,14 +409,14 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.GradingNeedsLeastOne" );
 
     sw::ActionPlatformerCatalog noGrading;
-    SW_EXPECT_FALSE( noGrading.loadFromXMLText( R"(<ActionPlatformer><Stage id="a" name="a"/></ActionPlatformer>)", "noGrading" ) );
+    SW_EXPECT_FALSE( noGrading.loadFromDetachedText( R"(<ActionPlatformer><Stage id="a" name="a"/></ActionPlatformer>)", "noGrading" ) );
     sw::ActionPlatformerCatalog zeroWeights;
-    SW_EXPECT_FALSE( zeroWeights.loadFromXMLText( R"(<ActionPlatformer><Grading time="0" hits="0" collect="0"><Grade id="S" min="1"/></Grading></ActionPlatformer>)", "zeroWeights" ) );
+    SW_EXPECT_FALSE( zeroWeights.loadFromDetachedText( R"(<ActionPlatformer><Grading time="0" hits="0" collect="0"><Grade id="S" min="1"/></Grading></ActionPlatformer>)", "zeroWeights" ) );
     sw::ActionPlatformerCatalog emptyGrading;
-    SW_EXPECT_FALSE( emptyGrading.loadFromXMLText( R"(<ActionPlatformer><Grading/></ActionPlatformer>)", "emptyGrading" ) );
+    SW_EXPECT_FALSE( emptyGrading.loadFromDetachedText( R"(<ActionPlatformer><Grading/></ActionPlatformer>)", "emptyGrading" ) );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kStageRunXML, "ActionStageRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), catalog.getGrading()._listGrade.size() );
     SW_EXPECT_EQUAL( kGradeS, catalog.getGrading()._listGrade[0]._grade );
     SW_EXPECT_EQUAL( kGradeC, catalog.getGrading()._listGrade[1]._grade );
@@ -431,7 +431,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternDuplicateState" );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ActionPlatformer>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Stage id="twoSecrets" name="a" secrets="g,g"/>
@@ -440,7 +440,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
   <Pattern id="twoStates" start="a"><State id="a"/><State id="a"/></Pattern>
   <Pattern id="finePattern" start="a"><State id="a"/></Pattern>
 </ActionPlatformer>)",
-                                              "duplicates" ) );
+                                                   "duplicates" ) );
     SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "twoSecrets" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "twoCheckpoints" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "fine" ) ) != nullptr ); // 비밀과 체크포인트는 이름 공간이 다르다
@@ -457,14 +457,14 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ActionPlatformer>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Combo id="empty"/>
   <Pattern id="fine" start="a"><State id="a"/></Pattern>
   <Mystery/>
 </ActionPlatformer>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.findCombo( sw::hashed_string( "empty" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "fine" ) ) != nullptr );
 }
@@ -484,7 +484,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DanglingTransitionsFailTheLoad )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<ActionPlatformer>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Pattern id="noState" start="a"/>
@@ -495,5 +495,5 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DanglingTransitionsFailTheLoad )
   <Pattern id="badHit" start="a"><State id="a" onHit="ghost"/></Pattern>
   <Pattern id="badBoth" start="a"><State id="a" next="a" onHit="nowhere"/></Pattern>
 </ActionPlatformer>)",
-                                              "dangling" ) );
+                                                   "dangling" ) );
 }

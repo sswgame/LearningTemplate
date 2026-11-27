@@ -135,7 +135,7 @@ namespace sw
         /** @brief `kTableAssetID` 를 읽습니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 false 입니다(규칙 없이 통과시키지 않는다). */
         [[nodiscard]] bool loadFromAsset();
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view tableText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
 
         /** @brief 루트 @p rootName 을 팩에 이진 쿠킹본으로 담으면 true 입니다(`<Cooked root>`). 카탈로그 프레임(`XMLCatalog`)의 루트는 모두 이 줄이 있어야 한다. */
         [[nodiscard]] bool isCookedRoot( string_view rootName ) const;

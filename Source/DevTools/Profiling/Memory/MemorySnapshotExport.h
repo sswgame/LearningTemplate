@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @struct CSVTable
      * @brief CSV 표 하나입니다 — 머리말 한 줄과 줄들(칸 수는 머리말과 같다). 글은 RFC 4180 · UTF-8 BOM · CRLF 로 짓는다.
@@ -56,7 +57,7 @@ namespace sw
         uint32 _allocationSiteLimit{ 0 }; ///< 할당 사이트 시트의 줄 상한(1 이상 — 기호 풀기 비용)
 
         /** @brief 내보내기 폴더가 폴더 이름 하나인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
     };
 
     /** @brief 내보낸 파일 하나의 결과입니다(로그 · 개발 명령 답 · 패널 알림). */

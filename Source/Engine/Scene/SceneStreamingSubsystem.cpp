@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -95,7 +96,7 @@ namespace sw
                                               const uint64 maxFileCellFileID )
     {
         endWorld();
-        if ( settings._bStreaming == false || settings.validate( scene.getName() ) == false )
+        if ( settings._bStreaming == false || ValidationContext::validateAndReport( settings, scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneStreamingCellsBut", "Scene '%#' has streaming cells but no usable streaming settings - its cells are not loaded", scene.getName() );
             return false;

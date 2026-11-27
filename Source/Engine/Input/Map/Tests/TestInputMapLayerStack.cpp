@@ -85,9 +85,9 @@ SW_TEST_CASE( InputMapLayerStackTest, EntriesSurviveReload )
     const utf8* const   pText = R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)";
     InputMap            map;
     const hashed_string onFoot( "OnFoot" );
-    SW_REQUIRE_TRUE( map.loadFromXMLText( pText, "InputMapLayerStackTest" ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( pText, "InputMapLayerStackTest" ) );
     Subscription pawn = map.pushLayer( onFoot );
-    SW_REQUIRE_TRUE( map.loadFromXMLText( pText, "InputMapLayerStackTest" ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( pText, "InputMapLayerStackTest" ) );
     SW_EXPECT_TRUE( map.isLayerEnabled( onFoot ) );
     pawn.reset();
     SW_EXPECT_FALSE( map.isLayerEnabled( onFoot ) );

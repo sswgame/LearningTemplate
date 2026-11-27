@@ -5,6 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
+
 #include "GameFramework/Runtime/Character/Movement/InertiaSettings.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
@@ -284,16 +286,16 @@ SW_TEST_CASE( KinematicVehicleMotorTest, RailRollsDownAndStopsAtTheEnd )
 SW_TEST_CASE( KinematicVehicleMotorTest, ValidateRejectsConflictingModules )
 {
     KinematicVehicleSettings settings;
-    SW_EXPECT_TRUE( settings.validate( "ok" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( settings, "ok" ) );
     settings._hover._bEnabled = true;
     settings._rail._bEnabled  = true;
     SW_EXPECT_LOG( "KinematicVehicle.HoverAndRail" );
-    SW_EXPECT_FALSE( settings.validate( "both" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "both" ) );
 
     KinematicVehicleSettings tiers;
     tiers._drift._arrMiniTurboTime[2] = 0.1f;
     SW_EXPECT_LOG( "KinematicVehicle.TierTimeOrder" );
-    SW_EXPECT_FALSE( tiers.validate( "tiers" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( tiers, "tiers" ) );
 }
 
 /** @brief [KinematicVehicleMotorTest] 결함: 화면이 고정 걸음보다 빠르면(144 Hz) 걸음이 없는 프레임의 점프 · 부스트 눌림이 사라졌다 — 다음 걸음이 한 번 쓴다 */

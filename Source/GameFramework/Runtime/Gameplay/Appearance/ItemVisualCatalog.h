@@ -16,9 +16,9 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
 
@@ -83,7 +83,7 @@ namespace sw
     class SW_GF_API ItemVisualCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listVisual.clear(); }
 
         const ItemVisualDef* findVisual( const hashed_string& id ) const;

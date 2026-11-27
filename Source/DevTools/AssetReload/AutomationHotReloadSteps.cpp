@@ -19,6 +19,7 @@
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -90,16 +91,22 @@ namespace sw
         };
     } // namespace
 
-    expected<void> ModuleRebuildVariantTable::validate() const
+    void ModuleRebuildVariantTable::validate( ValidationContext& context ) const
     {
         for ( const auto& [name, variant] : _mapVariant )
         {
             if ( variant._text.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a module rebuild variant needs a non-empty _text", name } );
+            {
+                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant needs a non-empty _text (%#)", name );
+                return;
+            }
             if ( AutomationHotReloadStepsInternal::isPlainRelativePath( variant._header ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a module rebuild variant _header is a relative path under the build tree's generated/ folder", variant._header } );
+            {
+                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant _header is a relative path under the build tree's generated/ folder (%#)", variant._header );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     expected<ModuleRebuildVariant> ModuleRebuildVariantTable::find( string_view variantName ) const

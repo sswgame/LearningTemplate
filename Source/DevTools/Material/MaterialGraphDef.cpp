@@ -49,7 +49,7 @@ namespace sw
         return loadComposed( text, assetID.view(), AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) );
     }
 
-    bool MaterialGraphDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool MaterialGraphDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         return loadComposed( xmlText, sourceName, AssetComposeContext::forType( *StaticType() ) );
     }

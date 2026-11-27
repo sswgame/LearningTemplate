@@ -270,7 +270,7 @@ namespace sw::editor
         }
         else
         {
-            bLoaded = _inputMap.loadFromXMLText( text, _inputMapPath.c_str() );
+            bLoaded = _inputMap.loadFromDetachedText( text, _inputMapPath.c_str() );
         }
         if ( bLoaded == false )
         {

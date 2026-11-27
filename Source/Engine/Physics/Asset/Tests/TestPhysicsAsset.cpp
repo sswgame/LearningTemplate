@@ -44,7 +44,7 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     PhysicsAsset                             child;
     StringBuilder<constant::buffer::kMax256> childXML;
     childXML.appendFormat( "<PhysicsAsset _base=\"%#\" />", baseID );
-    SW_REQUIRE_TRUE( child.loadFromXMLText( childXML.view(), "child.physics.xml" ) );
+    SW_REQUIRE_TRUE( child.loadFromDetachedText( childXML.view(), "child.physics.xml" ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( child._listBody.size() ) );
     SW_EXPECT_EQUAL( baseID, child._baseID );
     child._listBody[1]._mass = 4.0f;

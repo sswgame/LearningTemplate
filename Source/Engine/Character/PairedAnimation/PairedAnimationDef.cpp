@@ -173,7 +173,7 @@ namespace sw
         outYaw                = MathUtil::wrapAngle( anchorYaw + role._yaw.radians() );
     }
 
-    bool PairedAnimationDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         clear();
         CharacterDataReader reader( sourceName );

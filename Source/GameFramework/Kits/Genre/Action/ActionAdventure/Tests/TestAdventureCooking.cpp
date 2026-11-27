@@ -62,7 +62,7 @@ namespace
 
         [[nodiscard]] bool setUp( int32 slotCount )
         {
-            const bool bLoaded = _cooking.loadFromXMLText( kCookXML, "cooking" ) && _items.loadFromXMLText( kCookItemXML, "items" ) && _recipes.loadFromXMLText( kCookRecipeXML, "recipes" );
+            const bool bLoaded = _cooking.loadFromDetachedText( kCookXML, "cooking" ) && _items.loadFromDetachedText( kCookItemXML, "items" ) && _recipes.loadFromDetachedText( kCookRecipeXML, "recipes" );
             if ( bLoaded == false )
                 return false;
             _crafter.initialize( _recipes );
@@ -82,7 +82,7 @@ namespace
 SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     SW_EXPECT_EQUAL( 3, cooking.getMaxIngredientCount() );
 
     sw::AdventureDish dish;
@@ -100,7 +100,7 @@ SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
@@ -130,7 +130,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCapped )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 1, dish._effectTier );
@@ -149,7 +149,7 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
 SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kApple, kPepper }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kDubious, dish._itemID );
@@ -169,17 +169,17 @@ SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsSkipped )
 {
     SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffectNot" );
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( R"(<AdventureCooking>
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( R"(<AdventureCooking>
   <Ingredient id="bad" effect="Ghost"/>
   <Ingredient id="good"/>
 </AdventureCooking>)",
-                                              "undeclared" ) );
+                                                   "undeclared" ) );
     SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "bad" ) ) == nullptr );
     SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "good" ) ) != nullptr );
 
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::AdventureCooking empty;
-    SW_EXPECT_FALSE( empty.loadFromXMLText( R"(<AdventureCooking><Effect id="Chilly"/></AdventureCooking>)", "empty" ) );
+    SW_EXPECT_FALSE( empty.loadFromDetachedText( R"(<AdventureCooking><Effect id="Chilly"/></AdventureCooking>)", "empty" ) );
 }
 
 /**

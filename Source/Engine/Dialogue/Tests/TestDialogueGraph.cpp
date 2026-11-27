@@ -170,7 +170,7 @@ SW_TEST_CASE( DialogueGraphTest, NodeTypeNameRoundTripsForEveryValue )
     }
     const string       written = source.toXML();
     DialogueGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( written ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );
     SW_REQUIRE_EQUAL( static_cast<uint32>( source._listNode.size() ), static_cast<uint32>( reread._listNode.size() ) );
     for ( size_t nodeIndex = 0; nodeIndex < source._listNode.size(); ++nodeIndex )
     {
@@ -191,10 +191,10 @@ SW_TEST_CASE( DialogueGraphTest, MissingRequiredOrDuplicateIDIsRejected )
     SW_EXPECT_LOG( "Dialogue.NodeIDInvalid" );        // 노드 id 가 겹친다
     SW_EXPECT_LOG( "Serialization.OrphanValue" );     // 옛 키 이름
     DialogueGraphAsset asset;
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _type="Start" /></_listNode></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /></_listNode><_listLink><DialogueAssetLink _fromPin="102" _toPin="201" /></_listLink></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><nodes><node id="1" type="Start" /></nodes><links /></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _type="Start" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /></_listNode><_listLink><DialogueAssetLink _fromPin="102" _toPin="201" /></_listLink></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><nodes><node id="1" type="Start" /></nodes><links /></DialogueGraphAsset>)" ) );
     SW_EXPECT_TRUE( asset._listNode.empty() );
     SW_EXPECT_TRUE( asset._listLink.empty() );
 }
@@ -229,7 +229,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     const DialogueGraphAsset source = makeChoiceGraph();
 
     DialogueGraphAsset parsed;
-    SW_EXPECT_TRUE( parsed.loadFromXMLText( source.toXML() ) );
+    SW_EXPECT_TRUE( parsed.loadFromDetachedText( source.toXML() ) );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( parsed._listNode.size() ) );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( parsed._listLink.size() ) );
     SW_EXPECT_TRUE( parsed._listNode[1]._type == DialogueAssetNodeKind::Choice );
@@ -345,8 +345,8 @@ SW_TEST_CASE( DialogueGraphTest, MakeNodeFillsTheBodyField )
 SW_TEST_CASE( DialogueGraphTest, SpeakerIsAnIDOfTheSpeakerList )
 {
     DialogueGraphAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listSpeaker><DialogueSpeaker _id="3" _name="Elder" /></_listSpeaker>)"
-                                            R"(<_listNode><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="2" _type="Dialogue" _speaker="3" _text="Hello" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listSpeaker><DialogueSpeaker _id="3" _name="Elder" /></_listSpeaker>)"
+                                                 R"(<_listNode><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="2" _type="Dialogue" _speaker="3" _text="Hello" /></_listNode></DialogueGraphAsset>)" ) );
     const DialogueAssetNode* pLine = asset.findNode( 2 );
     SW_REQUIRE_NOT_NULL( pLine );
     SW_EXPECT_EQUAL( 3u, pLine->_speaker );
@@ -358,10 +358,10 @@ SW_TEST_CASE( DialogueGraphTest, SpeakerIsAnIDOfTheSpeakerList )
     SW_EXPECT_LOG( "Dialogue.SpeakerIDInvalid" ); // 겹친 화자 id
     SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 화자 칸에 이름 글(옛 모양) — 읽지 못한 값
     SW_EXPECT_LOG( "Dialogue.StartNodeCount" );   // 시작 없는 그래프
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Dialogue" _speaker="7" /></_listNode></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Dialogue" _speaker="7" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<DialogueGraphAsset><_listSpeaker><DialogueSpeaker _id="1" _name="A" /><DialogueSpeaker _id="1" _name="B" /></_listSpeaker><_listNode /></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Dialogue" _speaker="Elder" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Dialogue" _speaker="Elder" /></_listNode></DialogueGraphAsset>)" ) );
     SW_EXPECT_TRUE( asset._listSpeaker.empty() );
 }
 
@@ -372,11 +372,11 @@ SW_TEST_CASE( DialogueGraphTest, RejectsGraphWithoutExactlyOneStart )
 {
     DialogueGraphAsset asset;
     SW_EXPECT_LOG( "Dialogue.StartNodeCount" );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="2" _type="Start" /></_listNode></DialogueGraphAsset>)" ) );
     SW_EXPECT_TRUE( asset.findStartNode() == nullptr );
-    SW_EXPECT_TRUE( asset.loadFromXMLText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Start" /></_listNode></DialogueGraphAsset>)" ) );
     SW_REQUIRE_NOT_NULL( asset.findStartNode() );
 }
 
@@ -389,7 +389,7 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
     SW_EXPECT_LOG( "Dialogue.LinkDangling" );
     const DialogueGraphAsset valid = makeChoiceGraph();
     DialogueGraphAsset       asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( valid.toXML() ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( valid.toXML() ) );
 
     const int32 arrBadLink[][2] = {
         {      DialogueGraphAsset::encodePin( 4,  DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 9,  DialogueGraphAsset::kPinOffsetIn )}, // 없는 노드로
@@ -403,7 +403,7 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
     {
         DialogueGraphAsset broken = valid;
         broken._listLink.push_back( DialogueAssetLink{ 99, badLink[0], badLink[1] } );
-        SW_EXPECT_FALSE( asset.loadFromXMLText( broken.toXML() ) );
+        SW_EXPECT_FALSE( asset.loadFromDetachedText( broken.toXML() ) );
         SW_EXPECT_TRUE( asset._listNode.empty() );
     }
 }
@@ -432,6 +432,6 @@ SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
         return asset;
     };
     DialogueGraphAsset asset;
-    SW_EXPECT_FALSE( asset.loadFromXMLText( makeLoop( DialogueAssetNodeKind::Action ).toXML() ) );
-    SW_EXPECT_TRUE( asset.loadFromXMLText( makeLoop( DialogueAssetNodeKind::Dialogue ).toXML() ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Action ).toXML() ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Dialogue ).toXML() ) );
 }

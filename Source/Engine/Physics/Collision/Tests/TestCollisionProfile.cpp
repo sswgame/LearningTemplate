@@ -128,7 +128,7 @@ SW_TEST_CASE( CollisionProfileTest, ProfilesResolveWeakerResponseAndTraceMasks )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const CollisionLayers layers    = settings.makeCollisionLayers();
     const uint8           floor     = Internal::findLayer( settings, "Floor" );
     const uint8           solid     = Internal::findLayer( settings, "Solid" );
@@ -164,7 +164,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.ProfileObjectChannel" );
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromXMLText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
         <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_listChannel>
         <_listProfile>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
@@ -223,7 +223,7 @@ SW_TEST_CASE( CollisionProfileTest, JoltBlockOverlapIgnore )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox3D( float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );
@@ -262,7 +262,7 @@ SW_TEST_CASE( CollisionProfileTest, Box2DBlockOverlapIgnore )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox2D( float2{ 0.0f, -0.5f }, float2{ 20.0f, 0.5f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );

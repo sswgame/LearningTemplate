@@ -234,7 +234,7 @@ namespace sw
         string text;
         if ( FileUtil::readTextFile( path, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the scenario", path.str() } );
-        expected<LoadBotScenario> scenario = loadFromXMLText( text );
+        expected<LoadBotScenario> scenario = loadFromDetachedText( text );
         if ( scenario.has_value() )
             return scenario;
         Error error = scenario.error();
@@ -242,7 +242,7 @@ namespace sw
         return unexpected( error );
     }
 
-    expected<LoadBotScenario> LoadBotScenario::loadFromXMLText( string_view jsonText )
+    expected<LoadBotScenario> LoadBotScenario::loadFromDetachedText( string_view jsonText )
     {
         JSONDocument document;
         if ( document.parse( jsonText, "<scenario>" ) == false )

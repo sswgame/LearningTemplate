@@ -87,17 +87,17 @@ namespace sw::editor
         float32 layoutNode( int32 id, uint32 depth, float32& inoutNextRow );
 
     private:
-        BehaviorTreeEditModel         _model;
-        EditorNodeGraph               _nodeGraph;
-        vector<BehaviorTreeEditIssue> _listIssue;
-        vector<Placement>             _listPlacement;
-        vector<int32>                 _listPreorder;
-        vector<string>                _listTaskName;
-        EditorPropertyGrid            _grid;
-        string                        _statusText;
-        int32                         _selectedID;
-        uint8                         _bLayoutPending : 1;
-        uint8                         _bSelectPending : 1;
-        uint8                         _bGridEdited    : 1;
+        BehaviorTreeEditModel        _model;
+        EditorNodeGraph              _nodeGraph;
+        vector<EditorGraphNodeIssue> _listIssue;
+        vector<Placement>            _listPlacement;
+        vector<int32>                _listPreorder;
+        vector<string>               _listTaskName;
+        EditorPropertyGrid           _grid;
+        string                       _statusText;
+        int32                        _selectedID;
+        uint8                        _bLayoutPending : 1;
+        uint8                        _bSelectPending : 1;
+        uint8                        _bGridEdited    : 1;
     };
 } // namespace sw::editor

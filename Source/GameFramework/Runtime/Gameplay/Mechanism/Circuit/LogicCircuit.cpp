@@ -13,6 +13,7 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -51,6 +52,13 @@ namespace sw
                 outValue._vector = float4{ listValue[0], listValue[1], listValue[2], listValue[3] };
                 return true;
             }
+
+            /** @brief 문제를 적습니다. 출처 id 는 @p nodeID 의 해시이고 비면 0(회로 전체)이다 — 편집 모델이 이것으로 그래프 노드를 찾는다. */
+            static void addError( ValidationContext& context, const hashed_string& nodeID, const string_view message )
+            {
+                context.setSource( nodeID.empty() ? 0 : static_cast<uint64>( nodeID.getHash() ), context.getSourceLabel() );
+                context.addError( message );
+            }
         };
     } // namespace
 } // namespace sw
@@ -87,15 +95,15 @@ namespace sw
         _transitionCount = 0;
     }
 
-    bool LogicCircuit::validate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError )
+    bool LogicCircuit::validate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context )
     {
         LogicCircuit circuit;
-        return circuit.populate( def, registry, outListError );
+        return circuit.populate( def, registry, context );
     }
 
-    bool LogicCircuit::populate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError )
+    bool LogicCircuit::populate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context )
     {
-        const size_t errorBase = outListError.size();
+        const size_t issueBase = context.getIssues().size();
         clear();
         _stepTime = def.getStepTime() > 0.0f ? def.getStepTime() : constant::time::kDefaultFixedStepSeconds;
         _timer    = FixedStepTimer( _stepTime, constant::time::kDefaultMaxFrameSeconds );
@@ -107,14 +115,15 @@ namespace sw
             utf8 arrBuffer[constant::buffer::kMax256]{};
             formatstring( arrBuffer, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
                           static_cast<uint64>( listNodeDef.size() ), LogicCircuitState::kMaxNodeCount );
-            outListError.push_back( string( arrBuffer ) );
+            LogicCircuitInternal::addError( context, hashed_string{}, arrBuffer );
             return false;
         }
-        populateNodes( def, registry, outListError );
-        populateWires( def, outListError );
-        initializeNodeStates( def, outListError );
-        computeEvaluationOrder( def, outListError );
-        if ( outListError.size() != errorBase )
+        populateNodes( def, registry, context );
+        populateWires( def, context );
+        initializeNodeStates( def, context );
+        computeEvaluationOrder( def, context );
+        context.setSource( 0, context.getSourceLabel() ); // 부르는 쪽이 이어 적는 결과에 마지막 노드가 남지 않게
+        if ( context.getIssues().size() != issueBase )
         {
             clear();
             return false;
@@ -123,7 +132,7 @@ namespace sw
         return true;
     }
 
-    void LogicCircuit::populateNodes( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError )
+    void LogicCircuit::populateNodes( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context )
     {
         using Internal                                 = LogicCircuitInternal;
         const vector<LogicCircuitNodeDef>& listNodeDef = def.getNodes();
@@ -139,7 +148,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: node #%# has no id", def.describeSource(), static_cast<uint64>( nodeIndex ) );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, nodeDef._id, message.view() );
                 continue;
             }
             for ( size_t otherIndex = 0; otherIndex < nodeIndex; ++otherIndex )
@@ -148,21 +157,21 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> message;
                     message.appendFormat( "%#: duplicate node id", def.describeNode( nodeDef ) );
-                    outListError.push_back( string( message.view() ) );
+                    Internal::addError( context, nodeDef._id, message.view() );
                 }
             }
             if ( const expected<void> assigned = nodeIDIndex.assign( nodeDef._id.view(), nodeDef._id.getHash() ); assigned.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: node ids share a 32-bit name hash (%#) - saved states match nodes by it; rename one", def.describeNode( nodeDef ), assigned.error().detail() );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, nodeDef._id, message.view() );
             }
             node._pKind = registry.findKind( nodeDef._kind );
             if ( node._pKind == nullptr )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: unknown node kind", def.describeNode( nodeDef ) );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, nodeDef._id, message.view() );
                 continue;
             }
             const LogicCircuitNodeKind& kind = *node._pKind;
@@ -179,7 +188,7 @@ namespace sw
                     message.appendFormat( "%#: unknown parameter '%#' (parameters: ", def.describeNode( nodeDef ), param._name.c_str() );
                     Internal::appendNames( message, listParamName );
                     message.append( ')' );
-                    outListError.push_back( string( message.view() ) );
+                    Internal::addError( context, nodeDef._id, message.view() );
                 }
             }
             node._paramStart = static_cast<uint32>( _listParam.size() );
@@ -191,7 +200,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> message;
                     message.appendFormat( "%#: parameter '%#' is not a number: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pText != nullptr ? *pText : paramInfo._defaultText );
-                    outListError.push_back( string( message.view() ) );
+                    Internal::addError( context, nodeDef._id, message.view() );
                 }
                 _listParam.push_back( value );
             }
@@ -202,7 +211,7 @@ namespace sw
         }
     }
 
-    void LogicCircuit::populateWires( const LogicCircuitDef& def, vector<string>& outListError )
+    void LogicCircuit::populateWires( const LogicCircuitDef& def, ValidationContext& context )
     {
         using Internal = LogicCircuitInternal;
         vector<vector<InputWire>> listWirePerNode( _listNode.size() );
@@ -216,13 +225,13 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: unknown source node '%#'", where.view(), wire._fromNode.c_str() );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, wire._toNode, message.view() );
             }
             if ( toNode.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: unknown target node '%#'", where.view(), wire._toNode.c_str() );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, wire._fromNode, message.view() );
             }
             const LogicCircuitNodeKind* pFromKind = fromNode.has_value() ? _listNode[static_cast<size_t>( *fromNode )]._pKind : nullptr;
             const LogicCircuitNodeKind* pToKind   = toNode.has_value() ? _listNode[static_cast<size_t>( *toNode )]._pKind : nullptr;
@@ -234,7 +243,7 @@ namespace sw
                 message.appendFormat( "%#: unknown output '%#' (outputs: ", where.view(), wire._fromPort.c_str() );
                 Internal::appendNames( message, pFromKind->_listOutput );
                 message.append( ')' );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, wire._fromNode, message.view() );
             }
             if ( pToKind != nullptr && toPort.has_value() == false )
             {
@@ -242,7 +251,7 @@ namespace sw
                 message.appendFormat( "%#: unknown input '%#' (inputs: ", where.view(), wire._toPort.c_str() );
                 Internal::appendNames( message, pToKind->_listInput );
                 message.append( ')' );
-                outListError.push_back( string( message.view() ) );
+                Internal::addError( context, wire._toNode, message.view() );
             }
             if ( fromPort.has_value() == false || toPort.has_value() == false )
                 continue;
@@ -263,7 +272,7 @@ namespace sw
         }
     }
 
-    void LogicCircuit::initializeNodeStates( const LogicCircuitDef& def, vector<string>& outListError )
+    void LogicCircuit::initializeNodeStates( const LogicCircuitDef& def, ValidationContext& context )
     {
         const vector<LogicCircuitNodeDef>& listNodeDef = def.getNodes();
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
@@ -272,19 +281,19 @@ namespace sw
             if ( node._pKind == nullptr || node._pKind->_pInitialize == nullptr )
                 continue;
             string                  error;
-            LogicCircuitNodeContext context = makeContext( node );
-            context._pError                 = &error;
-            if ( node._pKind->_pInitialize( context ) == false )
+            LogicCircuitNodeContext nodeContext = makeContext( node );
+            nodeContext._pError                 = &error;
+            if ( node._pKind->_pInitialize( nodeContext ) == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: %#", def.describeNode( listNodeDef[nodeIndex] ), error.empty() ? string_view( "invalid parameters" ) : string_view( error ) );
-                outListError.push_back( string( message.view() ) );
+                LogicCircuitInternal::addError( context, listNodeDef[nodeIndex]._id, message.view() );
             }
-            node._outputBits = context._outputBits;
+            node._outputBits = nodeContext._outputBits;
         }
     }
 
-    void LogicCircuit::computeEvaluationOrder( const LogicCircuitDef& def, vector<string>& outListError )
+    void LogicCircuit::computeEvaluationOrder( const LogicCircuitDef& def, ValidationContext& context )
     {
         // 고리를 끊는 노드(Delay)는 앞 스텝의 입력을 쓰므로 맨 앞에 두고 간선에서 뺀다. 나머지는 배선의 원천이 먼저인 위상 순서다(준비된 것은 데이터 차례).
         const auto isEvaluated = []( const NodeRuntime& node )
@@ -319,7 +328,7 @@ namespace sw
                 bFirstNode = false;
                 message.append( _listNode[nodeIndex]._id.c_str() );
             }
-            outListError.push_back( string( message.view() ) );
+            LogicCircuitInternal::addError( context, hashed_string{}, message.view() ); // 고리는 여러 노드의 문제다
             return;
         }
         for ( const uint32 nodeIndex : order._listOrder )

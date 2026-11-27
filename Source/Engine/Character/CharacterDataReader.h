@@ -11,8 +11,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/CharacterIssue.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include <initializer_list>
 
@@ -56,7 +56,7 @@ namespace sw
         /** @brief id 가 붙은, 원소와 상관없는 오류 하나를 남깁니다(@p pID 는 위와 같다). */
         void addError( const utf8* pID, string_view message );
         /** @brief 검사가 모은 문제(종류 id 와 글)를 오류로 옮깁니다. id 는 문제마다 검사가 정한 것이다. */
-        void addIssues( const CharacterIssueList& issues );
+        void addIssues( const ValidationContext& issues );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 스키마 @p outDef 로 읽습니다(`XMLFields::readProperties` — 모르는 이름 · 빠진 필수 · 범위 밖 값). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
          * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readFloat` · `readOptionalFloat` 를 부르고 속성 이름표를 따로 들지 않는다.
@@ -101,7 +101,7 @@ namespace sw
         void readNameList( const XMLNode& node, const utf8* pName, vector<hashed_string>& outListName );
 
         /** @brief 오류가 하나라도 있으면 true 입니다. */
-        bool hasError() const { return _listError.empty() == false; }
+        bool hasError() const { return _issues.hasError(); }
         /** @brief 오류가 있으면 한 줄씩 로그(Error)로 내고 false, 없으면 true 입니다. 로더가 끝에서 부릅니다. */
         [[nodiscard]] bool finish() const;
         /** @brief 읽는 파일 이름입니다. */
@@ -134,14 +134,7 @@ namespace sw
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
 
     private:
-        /** @brief 모은 오류 하나입니다. `_pID` 는 글자 상수입니다. */
-        struct Error
-        {
-            string      _text;
-            const utf8* _pID{ nullptr };
-        };
-
-        string        _sourceName;
-        vector<Error> _listError;
+        string            _sourceName;
+        ValidationContext _issues; ///< 모은 오류(글은 파일 · 원소 이름을 이미 담아 출처 이름을 따로 두지 않는다)
     };
 } // namespace sw

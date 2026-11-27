@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 전환이 기다리는 맞춤 지점입니다. */
     ENUM()
     enum class AudioMusicSync : uint8
@@ -145,10 +146,10 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 이름, 레이어, 길이, 템포, 시작 구간, 다음 구간, 전환 이름, 곡선 순서를 검사합니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 구간 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findSegmentIndex( const hashed_string& name ) const;

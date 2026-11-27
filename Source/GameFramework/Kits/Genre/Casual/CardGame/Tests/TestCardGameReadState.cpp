@@ -638,7 +638,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
 SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
 {
     sw::CardBattleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCardBattleXML, "CardGameReadStateTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCardBattleXML, "CardGameReadStateTest" ) );
     sw::CardBattleSettings settings;
     settings._playerHP      = 50;
     settings._energyPerTurn = 3;

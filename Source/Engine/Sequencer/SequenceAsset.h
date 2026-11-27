@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct SequenceSpanHandler;
 } // namespace sw
 
@@ -393,11 +394,11 @@ namespace sw
          * @details 실패하면 빈 에셋이 남는다. 일부만 비우면 앞 시퀀스의 프레임 범위와 노트가 그대로 남아, 트랙 없는 이전
          *          시퀀스가 새 시퀀스인 척한다.
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xml );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
         /** @brief 프레임 번호의 범위 · 순서와 종류 · 채널 수를 봅니다. 칸 · 바인딩도 본다. 어긋난 곳마다 오류를 남깁니다(로더의 검사). */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        void validate( ValidationContext& context ) const;
         /** @brief 종류의 특성 항목을 반환합니다. 표에 없는 값이면 nullptr 입니다. */
         static const SequenceItemKindInfo* findItemKindInfo( SequenceItemKind kind );
         /** @brief 종류 표의 줄 수입니다(`SequenceItemKind::Count` 와 같다). 표를 도는 쪽(에디터 메뉴 · 테스트)이 `findItemKindInfo` 와 함께 쓴다. */
@@ -420,7 +421,7 @@ namespace sw
         /** @brief 읽고 검사한 에셋의 커브를 시각 순으로 맞춥니다. 세 읽기 입구가 로더(`ReflectedXMLFile::loadAsset`) 뒤에 부릅니다. */
         [[nodiscard]] bool finishLoad();
         /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 봅니다. */
-        [[nodiscard]] bool validateBindings( string_view sourceLabel ) const;
+        void validateBindings( ValidationContext& context ) const;
 
     public:
         /** @brief 카메라 컷 항목이 하나라도 있으면 true 를 반환합니다. 없으면 시퀀스가 게임 카메라를 건드리지 않습니다. */

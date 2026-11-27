@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @struct ModuleRebuildVariant @brief 모듈 다시 짓기 판 하나입니다 — 빌드 트리의 판 머리(`generated/` 아래 상대 경로)에 쓸 글. */
     REFLECT()
     struct SW_DEVTOOLS_API ModuleRebuildVariant
@@ -45,7 +46,7 @@ namespace sw
         map<string, ModuleRebuildVariant> _mapVariant;
 
         /** @brief 판마다 글이 비지 않았고 머리가 빌드 트리 `generated/` 아래 상대 경로인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
         /** @brief 이름이 @p variantName 인 판입니다. 없으면 까닭입니다. */
         [[nodiscard]] expected<ModuleRebuildVariant> find( string_view variantName ) const;
     };

@@ -69,10 +69,10 @@ namespace
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
             if ( FileUtil::writeTextFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
                 return false;
-            if ( _recipes.loadFromXMLText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeTextFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false ||
+            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeTextFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false ||
                  _scope.bind<const ItemCatalog>( &_items ) == false )
                 return false;
-            if ( _catalog.loadFromXMLText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.bind<const MonsterHuntCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.bind<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<MonsterHuntGameModeComponent _contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
@@ -132,7 +132,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     RecipeCatalog      recipes;
     ItemCatalog        items;
     SubsystemScope     scope;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const MonsterHuntCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;

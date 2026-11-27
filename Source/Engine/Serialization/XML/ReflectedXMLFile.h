@@ -17,10 +17,25 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw
 {
+    /**
+     * @struct ReflectedXMLReadOptions
+     * @brief 데이터 에셋 읽기가 종류마다 더 받는 것입니다. 빈 값이면 아무것도 하지 않는다.
+     * @details 언리얼 `UObject::PostLoad` · 유니티 `ISerializationCallbackReceiver` 처럼 종류가 몸통을 다시 쓰지 않고 읽기 한 단계에만 끼어든다.
+     */
+    struct ReflectedXMLReadOptions
+    {
+        /** @brief 합친 글을 읽기 전에 한 번 더 펼치는 함수입니다(같은 글 안의 부모 — `AudioEventLibrary` 프리셋). 펼칠 것이 없으면 @p outText 를 비운 채 true, 틀리면 오류를 남기고 false 입니다. */
+        using ComposedTextTransform = bool ( * )( string_view composedText, string_view sourceName, string& outText );
+
+        string*               _pOutBaseID{ nullptr }; ///< 읽은 원문의 `_base`(펼치면 지워지는 표시 — 저장이 부모와의 차이로 쓰려고 든다). 실패하면 빈 글이다
+        ComposedTextTransform _pTransform{ nullptr }; ///< 합친 글을 읽기 전에 펼치는 함수
+    };
+
     /**
      * @struct ReflectedXMLFile
      * @brief 리플렉션 desc 를 XML 로 읽고(에셋 id) 씁니다(디스크 경로).
@@ -36,9 +51,9 @@ namespace sw
          *          로그만 보고는 알 수 없습니다. 타입 이름을 함께 찍으므로 어느 에셋인지 드러납니다.
          */
         template <typename DescType>
-        [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc )
+        [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return loadDescInternal( assetID, &outDesc, DescType::StaticType() );
+            return loadDescInternal( assetID, &outDesc, DescType::StaticType(), options );
         }
 
         /**
@@ -49,44 +64,45 @@ namespace sw
          *          게임 런타임 코드는 쓰지 않습니다.
          */
         template <typename DescType>
-        [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc )
+        [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return loadDescFromDiskFileInternal( diskPath, &outDesc, DescType::StaticType() );
+            return loadDescFromDiskFileInternal( diskPath, &outDesc, DescType::StaticType(), options );
         }
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename DescType>
-        [[nodiscard]] static bool loadDescFromText( string_view text, string_view sourceName, DescType& outDesc )
+        [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return parseDesc( sourceName, AssetID{}, string( text ), &outDesc, DescType::StaticType() );
+            return parseDesc( sourceName, AssetID{}, string( text ), &outDesc, DescType::StaticType(), options );
         }
 
         /**
          * @brief 데이터 에셋 하나를 에셋 id 로 읽습니다. 비우고, 합쳐 엄격하게 읽고(`loadDesc`), 검사하고, 틀리면 다시 비웁니다(반쯤 찬 에셋을 남기지 않는다).
-         * @details 종류는 칸과 검사 `[[nodiscard]] bool validate( string_view sourceLabel ) const`(오류는 그 함수가 로그로 남긴다)만 적는다.
+         * @details 종류는 칸과 검사 `void validate( ValidationContext& context ) const`(오류는 문맥에 적고 로더가 로그로 낸다)만 적는다.
          *          언리얼 `UDataAsset` · 유니티 `ScriptableObject` · Godot `Resource` 처럼 읽는 몸통을 종류마다 다시 쓰지 않는다. 복사한 몸통은 id 를 버리는 입구와 갈라진 로그를 낳았다.
+         *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p options 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(비운 뒤에 채운다).
          */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset )
+        [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDesc( assetID, outAsset ), assetID.view(), outAsset );
+            return finishAsset( loadDesc( assetID, outAsset, options ), assetID.view(), outAsset );
         }
 
         /** @brief `loadAsset` 의 글 판입니다. 에셋 id 가 없어 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAssetFromText( string_view text, string_view sourceName, TAsset& outAsset )
+        [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDescFromText( text, sourceName, outAsset ), sourceName, outAsset );
+            return finishAsset( loadDescFromDetachedText( text, sourceName, outAsset, options ), sourceName, outAsset );
         }
 
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset )
+        [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDescFromDiskFile( diskPath, outAsset ), diskPath.str(), outAsset );
+            return finishAsset( loadDescFromDiskFile( diskPath, outAsset, options ), diskPath.str(), outAsset );
         }
 
         /**
@@ -120,7 +136,7 @@ namespace sw
         template <typename TAsset>
         [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& outAsset )
         {
-            if ( bRead && static_cast<const TAsset&>( outAsset ).validate( sourceLabel ) )
+            if ( bRead && ValidationContext::validateAndReport( static_cast<const TAsset&>( outAsset ), sourceLabel ) )
                 return true;
             outAsset = TAsset{};
             return false;
@@ -130,14 +146,14 @@ namespace sw
          * @brief 템플릿을 얇게 두려고 타입을 지운 실제 구현입니다(`XMLSerializer` 는 .cpp 에서만 봅니다).
          * @details 에셋 id 와 디스크 경로는 입구를 형식으로 가른다 — 한 함수가 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
          */
-        [[nodiscard]] static bool loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo );
+        [[nodiscard]] static bool loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options );
         /** @brief 디스크 파일 판입니다. */
-        [[nodiscard]] static bool loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo );
+        [[nodiscard]] static bool loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options );
         /**
          * @brief 두 입구가 읽은 본문을 desc 로 풉니다. @p sourceName 은 로그에 찍는 이름입니다.
          * @param assetID 에셋 입구면 그 id(덮어쓰기 층 · 다시 읽기 기록), 디스크 입구면 빈 id 입니다.
          */
-        [[nodiscard]] static bool parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo );
+        [[nodiscard]] static bool parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options );
         /** @brief 쓰기 쪽의 같은 구현입니다. @p pParent 와 같은 칸은 쓰지 않습니다. @p baseID 가 있으면 @p pParent 는 그 부모이고, 없으면 형식 기본값입니다. */
         [[nodiscard]] static bool saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, string_view baseID, const TypeInfo* pTypeInfo );
     };

@@ -88,17 +88,17 @@ namespace sw::editor
         void editSetInvert( int32 wireID, bool bInvert );
 
     private:
-        LogicCircuitGraphEditModel     _model;
-        EditorNodeGraph                _nodeGraph;
-        vector<LogicCircuitGraphIssue> _listIssue;
-        LogicCircuitEditSession        _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
-        PortChoice                     _formFrom;
-        PortChoice                     _formTo;
-        string                         _editText;
-        string                         _statusText;
-        uint64                         _signature;
-        uint32                         _editID;
-        int32                          _selectedNode;
-        uint8                          _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        LogicCircuitGraphEditModel   _model;
+        EditorNodeGraph              _nodeGraph;
+        vector<EditorGraphNodeIssue> _listIssue;
+        LogicCircuitEditSession      _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
+        PortChoice                   _formFrom;
+        PortChoice                   _formTo;
+        string                       _editText;
+        string                       _statusText;
+        uint64                       _signature;
+        uint32                       _editID;
+        int32                        _selectedNode;
+        uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
     };
 } // namespace sw::editor

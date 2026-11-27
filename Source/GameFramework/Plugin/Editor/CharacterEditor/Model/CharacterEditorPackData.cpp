@@ -58,10 +58,10 @@ namespace sw::editor
         return false;
     }
 
-    bool CharacterEditorPackData::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool CharacterEditorPackData::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         *this = CharacterEditorPackData{};
-        if ( GameDataXML::loadFromXMLText( *this, &CharacterEditorPackData::loadRoot, xmlText, sourceName, CharacterEditorPackDataInternal::kRootName ) )
+        if ( GameDataXML::loadFromDetachedText( *this, &CharacterEditorPackData::loadRoot, xmlText, sourceName, CharacterEditorPackDataInternal::kRootName ) )
             return true;
         *this = CharacterEditorPackData{};
         return false;

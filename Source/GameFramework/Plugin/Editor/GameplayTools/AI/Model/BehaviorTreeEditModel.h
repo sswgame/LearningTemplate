@@ -2,7 +2,7 @@
  * @file BehaviorTreeEditModel.h
  * @brief 행동 트리 편집 창의 화면 없는 편집 모델입니다. 데이터 파일(`*.bt.xml`)을 고칠 수 있는 트리로 읽고, 노드 더하기 · 지우기 · 순서 바꾸기 · 속성 고치기를 받고, 파일 글로 되씁니다.
  * @details ImGui 를 모른다. 로더(`BehaviorTreeAsset`)는 틀린 파일을 읽지 않지만 편집기는 틀린 중간 상태(자식 없는 컴포짓, 아직 안 고른 작업 이름)를
- *          들고 있어야 하므로 트리 짓기는 따로 두고, 구조 문제는 `collectIssues` 가 알린다. 노드 원소의 칸 읽기 · 쓰기는 로더와 같은 `BehaviorTreeXML` 이다(스키마는 `BehaviorTreeNodeParams.h`).
+ *          들고 있어야 하므로 트리 짓기는 따로 두고, 구조 문제는 `validate` 가 알린다. 노드 원소의 칸 읽기 · 쓰기는 로더와 같은 `BehaviorTreeXML` 이다(스키마는 `BehaviorTreeNodeParams.h`).
  *          저장하면 주석이 사라진다(트리를 글로 새로 쓴다) - 설명은 노드 `name` 에 적는다. 노드 번호(`_id`)는 편집 중에만 안정이고, 파일에는 쓰지 않는다.
  *          깊이 우선(앞 자식부터) 순서가 런타임 `BehaviorTree` 의 노드 번호와 같다(`collectPreorder`) - 플레이 중 활성 노드 표시가 이 대응을 쓴다.
  */
@@ -20,8 +20,14 @@ namespace sw
     class XMLNode;
 } // namespace sw
 
+namespace sw
+{
+    class ValidationContext;
+} // namespace sw
+
 namespace sw::editor
 {
+    struct EditorGraphNodeIssue;
     class DocumentEditRecorder;
     /** @brief 편집 중인 노드 하나입니다. 칸은 런타임과 같은 `BehaviorTreeNodeData` 이고(종류에 맞는 칸만 뜻이 있다), 편집기는 번호 · 부모 · 자식 목록만 더한다. */
     struct BehaviorTreeEditNode : BehaviorTreeNodeData
@@ -29,16 +35,6 @@ namespace sw::editor
         int32         _id{ 0 };      ///< 편집 중에만 안정인 번호입니다.
         int32         _parent{ -1 }; ///< 부모 번호입니다(루트는 -1).
         vector<int32> _listChild{};  ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 저장 전에 고쳐야 할 문제 하나입니다. */
-    struct BehaviorTreeEditIssue
-    {
-        optional<int32> _nodeID; ///< 문제가 난 노드. 트리 전체의 문제면 비어 있다
-        string          _message{};
     };
 } // namespace sw::editor
 
@@ -57,7 +53,7 @@ namespace sw::editor
         void clear();
         /**
          * @brief 파일 글을 읽어 모델을 바꿉니다. 모르는 노드 · 속성 이름, 루트가 둘이거나 없는 글은 읽지 않고 이유(`Error`)를 돌려줍니다(모델은 그대로).
-         * @details 동작 이름이 레지스트리에 있는지는 보지 않는다 - 그것은 `collectIssues` 의 문제 표시다(편집기는 아직 안 만든 작업의 트리도 열 수 있어야 한다).
+         * @details 동작 이름이 레지스트리에 있는지는 보지 않는다 - 그것은 `validate` 의 문제 표시다(편집기는 아직 안 만든 작업의 트리도 열 수 있어야 한다).
          */
         [[nodiscard]] expected<void> parse( string_view xmlText );
         /** @brief 파일 글로 씁니다(`<BehaviorTree>` 루트, 노드마다 한 줄, 탭 들여쓰기). 루트가 없으면 빈 `<BehaviorTree/>` 입니다. */
@@ -113,8 +109,13 @@ namespace sw::editor
         /** @brief 루트가 0 인 깊이입니다. 없는 번호면 0 입니다. */
         uint32 getDepth( int32 id ) const;
 
-        /** @brief 저장 전에 고쳐야 할 문제를 모읍니다: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간. */
-        void collectIssues( vector<BehaviorTreeEditIssue>& outListIssue ) const;
+        // 저장 전에 고쳐야 할 문제: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간.
+        /**
+         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 트리 전체의 문제면 0 입니다(노드 번호는 1 부터).
+         */
+        void validate( ValidationContext& context ) const;
+        /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 트리 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
+        void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
         void collectPreorder( vector<int32>& outListID ) const;
         /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 종류 이름). */

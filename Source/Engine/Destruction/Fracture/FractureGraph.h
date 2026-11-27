@@ -18,6 +18,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 계층의 노드 하나입니다. 잎은 조각 하나이고, 묶음은 자식 노드들입니다. */
     struct FractureNode
     {
@@ -66,7 +67,7 @@ namespace sw
         /** @brief 가장 깊은 노드의 깊이 + 1 입니다. */
         uint32 getDepthCount() const;
         /** @brief 구조가 맞는지(잎 구간, 부모, 자식, 연결 범위) 검사합니다. 틀리면 그 까닭(문장이 틀린 곳)입니다. */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
         /** @brief 모두 비웁니다. */
         void clear();
 

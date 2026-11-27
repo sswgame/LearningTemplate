@@ -31,10 +31,10 @@ namespace sw
         return true;
     }
 
-    bool MinigameDefinition::loadFromXMLText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition )
+    bool MinigameDefinition::loadFromDetachedText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition )
     {
         MinigameDefinition definition;
-        if ( GameDataXML::loadFromXMLText( definition, &MinigameDefinition::loadRoot, xmlText, sourceName, kMinigameRootName ) == false )
+        if ( GameDataXML::loadFromDetachedText( definition, &MinigameDefinition::loadRoot, xmlText, sourceName, kMinigameRootName ) == false )
             return false;
         outDefinition = std::move( definition );
         return true;

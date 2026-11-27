@@ -62,7 +62,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     string schemaText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), schemaText ).has_value() );
     UserSettingsSchema schema;
-    SW_REQUIRE_TRUE( schema.loadFromXMLText( schemaText, "engine.settings.xml" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
     const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
     SW_REQUIRE_NOT_NULL( pSetting );
     SW_EXPECT_TRUE( pSetting->_targetKind == UserSettingTargetKind::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );

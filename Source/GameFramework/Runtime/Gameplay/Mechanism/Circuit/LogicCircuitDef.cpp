@@ -61,7 +61,7 @@ namespace sw
         return loadRoot( XMLCatalogRoot{ root } );
     }
 
-    bool LogicCircuitDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool LogicCircuitDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         XMLNode     root;

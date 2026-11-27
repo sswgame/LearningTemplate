@@ -181,9 +181,9 @@ namespace sw
         return loadRoot( root, *pMoves, sourceName ); // 프레임 데이터는 기술마다 복사해 온다 — 기반을 쥐지 않는다
     }
 
-    bool FighterCatalog::loadFromXMLText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName )
+    bool FighterCatalog::loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName )
     {
-        return GameDataXML::loadFromXMLText( *this, &FighterCatalog::loadRoot, moveCatalog, xmlText, sourceName, "FighterCatalog" );
+        return GameDataXML::loadFromDetachedText( *this, &FighterCatalog::loadRoot, moveCatalog, xmlText, sourceName, "FighterCatalog" );
     }
 
     void FighterCatalog::addFighter( const FighterDef& fighter )

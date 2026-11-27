@@ -50,7 +50,7 @@ namespace
 
         explicit DirectorRig( uint32 seed = 7 )
         {
-            SW_REQUIRE_TRUE( _profile.loadFromXMLText( kProfileXML, "DirectorTest" ) );
+            SW_REQUIRE_TRUE( _profile.loadFromDetachedText( kProfileXML, "DirectorTest" ) );
             _director.initialize( &_profile, nullptr, seed );
         }
 
@@ -281,7 +281,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     <Encounter id="expensive" cost="9"/>
   </Pool>)" );
     AIDirectorProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromXMLText( xml, "DirectorTest" ) );
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
     director.initialize( &profile, nullptr, 1 );
 
@@ -314,7 +314,7 @@ SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
 {
     const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" interval="1"><Encounter id="once" maxCount="2"/></Pool>)" );
     AIDirectorProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromXMLText( xml, "DirectorTest" ) );
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
     director.initialize( &profile, nullptr, 1 );
     vector<AIDirectorEvent> listEvent;
@@ -336,7 +336,7 @@ SW_TEST_CASE( AIDirectorPoolTest, LongFrameIsCappedPerUpdate )
 {
     const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" interval="1"><Encounter id="tick"/></Pool>)" );
     AIDirectorProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromXMLText( xml, "DirectorTest" ) );
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
     director.initialize( &profile, nullptr, 1 );
     director.update( 500.0f );
@@ -459,23 +459,23 @@ SW_TEST_CASE( AIDirectorProfileTest, RefusesBrokenData )
     SW_EXPECT_LOG( "AIDirectorProfile.PoolListsTwice" );
     {
         AIDirectorProfile profile;
-        SW_EXPECT_FALSE( profile.loadFromXMLText( R"(<AIDirector startPhase="A"><Phase id="A"/><Phase id="A"/></AIDirector>)", "DirectorTest" ) );
+        SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<AIDirector startPhase="A"><Phase id="A"/><Phase id="A"/></AIDirector>)", "DirectorTest" ) );
     }
     {
         AIDirectorProfile profile;
-        SW_EXPECT_FALSE( profile.loadFromXMLText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval"/>)" ), "DirectorTest" ) );
+        SW_EXPECT_FALSE( profile.loadFromDetachedText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval"/>)" ), "DirectorTest" ) );
     }
     {
         AIDirectorProfile profile;
-        SW_EXPECT_FALSE( profile.loadFromXMLText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="PhaseEnter"><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
+        SW_EXPECT_FALSE( profile.loadFromDetachedText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="PhaseEnter"><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
     }
     {
         AIDirectorProfile profile;
-        SW_EXPECT_FALSE( profile.loadFromXMLText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="PhaseEnter" phase="Z"><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
+        SW_EXPECT_FALSE( profile.loadFromDetachedText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="PhaseEnter" phase="Z"><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
     }
     {
         AIDirectorProfile profile;
-        SW_EXPECT_FALSE( profile.loadFromXMLText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval"><Encounter id="e"/><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
+        SW_EXPECT_FALSE( profile.loadFromDetachedText( DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval"><Encounter id="e"/><Encounter id="e"/></Pool>)" ), "DirectorTest" ) );
     }
 }
 
@@ -538,7 +538,7 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     SW_REQUIRE_TRUE( at != string::npos );
     tuned.replace( at, string_view( "<Phase id=\"Peak\" spawnScale=\"2\">" ).size(), "<Phase id=\"Peak\" spawnScale=\"3\">" );
     AIDirectorProfile tunedProfile;
-    SW_REQUIRE_TRUE( tunedProfile.loadFromXMLText( tuned, "DirectorTest" ) );
+    SW_REQUIRE_TRUE( tunedProfile.loadFromDetachedText( tuned, "DirectorTest" ) );
     SW_REQUIRE_TRUE( rig._director.rebindProfile( &tunedProfile ) );
     SW_EXPECT_TRUE( rig._director.getProfile() == &tunedProfile );
     SW_EXPECT_TRUE( rig._director.getPhase() == phaseBefore );
@@ -550,7 +550,7 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     SW_REQUIRE_TRUE( endAt != string::npos );
     reshaped.insert( endAt, "<Pool id=\"extra\" trigger=\"Interval\" interval=\"10\"><Encounter id=\"lurker\"/></Pool>\n" );
     AIDirectorProfile reshapedProfile;
-    SW_REQUIRE_TRUE( reshapedProfile.loadFromXMLText( reshaped, "DirectorTest" ) );
+    SW_REQUIRE_TRUE( reshapedProfile.loadFromDetachedText( reshaped, "DirectorTest" ) );
     const uint64 hashBefore = rig._director.computeStateHash();
     SW_EXPECT_FALSE( rig._director.rebindProfile( &reshapedProfile ) );
     SW_EXPECT_TRUE( rig._director.getProfile() == &tunedProfile );

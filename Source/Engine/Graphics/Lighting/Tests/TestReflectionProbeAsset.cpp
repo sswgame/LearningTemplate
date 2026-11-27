@@ -9,6 +9,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 using namespace sw;
 
@@ -207,7 +208,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, BytesRoundTrip )
 
     ReflectionProbeAsset asset;
     SW_REQUIRE_TRUE( asset.readFromBytes( listByte.data(), listByte.size() ) );
-    SW_EXPECT_TRUE( asset.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
     SW_EXPECT_NEAR( 2.0f, asset._capturePosition._y, 0.0f );
     SW_EXPECT_EQUAL( source._resolution, asset._resolution );
     SW_EXPECT_EQUAL( source._levelCount, asset._levelCount );
@@ -297,24 +298,24 @@ SW_TEST_CASE( ReflectionProbeAssetTest, HeaderSizeMustMatchTheLength )
 SW_TEST_CASE( ReflectionProbeAssetTest, IsValidBoundaries )
 {
     ReflectionProbeAsset asset = Util::makeAsset();
-    SW_EXPECT_TRUE( asset.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
 
     asset._listTexel.pop_back();
-    SW_EXPECT_FALSE( asset.validate() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( asset, {} ).has_value() );
 
     ReflectionProbeAsset big;
     big._resolution = ReflectionProbeAsset::kMaxResolution;
     big._levelCount = ReflectionProbeAsset::kMaxLevelCount;
     big._listTexel.resize( static_cast<size_t>( big._resolution ) * big._resolution * big._levelCount );
-    SW_EXPECT_TRUE( big.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( big, {} ).has_value() );
     big._resolution = ReflectionProbeAsset::kMaxResolution + 1u;
-    SW_EXPECT_FALSE( big.validate() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( big, {} ).has_value() );
     big._resolution = ReflectionProbeAsset::kMaxResolution;
     big._levelCount = ReflectionProbeAsset::kMaxLevelCount + 1u;
-    SW_EXPECT_FALSE( big.validate() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( big, {} ).has_value() );
 
     asset.clear();
-    SW_EXPECT_FALSE( asset.validate() );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( asset, {} ).has_value() );
 }
 
 /** @brief [ReflectionProbeAssetTest] 단계의 거칠기는 l / (n − 1) 이다. 단계 0 은 거르지 않은 빛이다 */
@@ -470,7 +471,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterKeepsAUniformEnvironment )
     ReflectionProbeAsset data;
     const float3         position{ 4.0f, 5.0f, 6.0f };
     SW_REQUIRE_TRUE( ReflectionProbeAsset::makeFromFaces( position, arrFace, 8, 3, 16, Util::kMipCount, data ) );
-    SW_EXPECT_TRUE( data.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( data, {} ).has_value() );
     SW_EXPECT_TRUE( Util::isNear( position, data._capturePosition, 0.0f ) );
     uint32 wrongTexelCount = 0;
     for ( const float3& texel : data._listTexel )

@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
@@ -50,8 +51,8 @@ namespace sw::editor
                 const int32 plate = *plateID;
                 const int32 door  = *doorID;
                 context.expect( model.addWire( plate, "Active", door, "Open" ).has_value(), "a Signal -> Door wire was rejected" );
-                vector<LogicCircuitGraphIssue> listIssue;
-                model.collectIssues( listIssue );
+                vector<EditorGraphNodeIssue> listIssue;
+                model.collectNodeIssues( listIssue );
                 context.expect( listIssue.empty(), "a valid two-node circuit reported problems" );
                 // 복제는 노드 둘과 그 사이 배선 하나를 새 번호로 만든다(원본은 그대로).
                 const vector<int32> listCopy = model.duplicateNodes( vector<int32>{ plate, door }, float2{ 40.0f, 40.0f } );

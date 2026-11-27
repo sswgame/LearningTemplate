@@ -46,9 +46,9 @@ namespace sw
                     return;
                 }
                 writer.addLine( "target", pCircuit->getOwner() != nullptr ? string( pCircuit->getOwner()->getName().c_str() ) : string( "?" ) );
-                for ( const string& error : pCircuit->getErrors() )
+                for ( const ValidationIssue& issue : pCircuit->getIssues() )
                 {
-                    writer.addLine( "error", error );
+                    writer.addLine( "error", issue._message );
                 }
                 if ( pCircuit->getCircuit().isBuilt() == false )
                 {

@@ -13,6 +13,7 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Destruction/Fracture/FractureSiteUtil.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -393,7 +394,7 @@ namespace sw
         {
             Internal::appendPiece( listCell[pieces._listSiteOfPiece[listLeafOrder[leaf]]], leaf, boundsMin, boundsMax - boundsMin, outAsset );
         }
-        if ( const expected<void> valid = outAsset.validate(); valid.has_value() == false )
+        if ( const expected<void> valid = ValidationContext::validateToExpected( outAsset, {} ); valid.has_value() == false )
         {
             outAsset.clear();
             return unexpected( Error{ ErrorKind::InvalidArgument, "polygon fracture produced an invalid asset", valid.error().message() } );

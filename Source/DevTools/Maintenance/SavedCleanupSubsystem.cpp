@@ -13,6 +13,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -73,13 +74,16 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    expected<void> SavedCleanupSubsystem::RetentionSettings::validate() const
+    void SavedCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
     {
         const bool bEmpty = _trashFolder.empty() || VectorUtil::containsIf( _listRule, []( const RetentionRule& rule )
         { return rule._folder.empty(); } );
         if ( bEmpty )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_trashFolder and every _folder must not be empty", kConfigFile.getPath() } );
-        return {};
+        {
+            context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must not be empty" );
+            return;
+        }
+        return;
     }
 
     void SavedCleanupSubsystem::run( const StopToken& stopToken )

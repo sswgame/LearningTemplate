@@ -1,6 +1,6 @@
 /**
  * @file AIControllerGameActions.h
- * @brief AI 조종자의 공통 동작 어휘(`ai.*`)와 조건(`aiHasDestination`)의 칸입니다. 행동 트리 데이터(`*.bt.xml`)의 잎이 이 이름으로 목표를 정합니다.
+ * @brief AI 조종자의 공통 동작(`ai.*`)과 조건(`aiHasDestination`)의 칸입니다. 행동 트리 데이터(`*.bt.xml`)의 잎이 이 이름으로 목표를 정합니다.
  * @details 언리얼 BT 의 기본 작업(Move To · Rotate To Face · Set Blackboard Value)과 같은 자리다. 위치 · 대상은 블랙보드 키로 받는다 — 감각(`AIControllerComponent::updateBlackboard`)이 적은 값이다.
  *          모두 그 자리에서 끝나는 동작이다(`Succeeded` · `Failed`). 매 판단 루트부터 다시 고르는 트리(반응형 판단)가 상태 기계의 `switch` 와 같은 결과를 낸다.
  *          조종자 칸(`AIControllerSlot`)이 없는 실행기(지휘관 AI · 스케줄 · 대화)에서는 실패한다.

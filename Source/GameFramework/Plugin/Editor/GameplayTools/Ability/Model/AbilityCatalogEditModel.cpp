@@ -373,6 +373,6 @@ namespace sw::editor
     {
         // 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 편집기가 따로 적지 않는다.
         AbilityCatalog catalog;
-        return catalog.loadFromXMLText( _document.getText(), assetPath );
+        return catalog.loadFromDetachedText( _document.getText(), assetPath );
     }
 } // namespace sw::editor

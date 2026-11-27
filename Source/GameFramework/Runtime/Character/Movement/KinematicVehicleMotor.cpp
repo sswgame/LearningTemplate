@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -32,23 +33,19 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool KinematicVehicleSettings::validate( string_view sourceName ) const
+    void KinematicVehicleSettings::validate( ValidationContext& context ) const
     {
-        bool bOk = true;
         for ( int32 tierIndex = 1; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
             if ( _drift._arrMiniTurboTime[tierIndex] < _drift._arrMiniTurboTime[tierIndex - 1] )
             {
-                SW_LOG_ERROR_ID( "KinematicVehicle.TierTimeOrder", "%#: mini-turbo tier times must not go down (tier %# < tier %#)", sourceName, tierIndex + 1, tierIndex );
-                bOk = false;
+                context.addError( "KinematicVehicle.TierTimeOrder", "mini-turbo tier times must not go down (tier %# < tier %#)", tierIndex + 1, tierIndex );
             }
         }
         if ( _hover._bEnabled && _rail._bEnabled )
         {
-            SW_LOG_ERROR_ID( "KinematicVehicle.HoverAndRail", "%#: the hover and rail modules cannot both be on", sourceName );
-            bOk = false;
+            context.addError( "KinematicVehicle.HoverAndRail", "the hover and rail modules cannot both be on" );
         }
-        return bOk;
     }
 
     /** @brief `KinematicVehicleSettings` 의 데이터 파일 종류입니다(`AssetRef<KinematicVehicleSettings>` 가 접미사로 가른다). */

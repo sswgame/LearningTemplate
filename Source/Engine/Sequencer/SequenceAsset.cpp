@@ -19,6 +19,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Presentation/ISubtitleSink.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -95,14 +96,13 @@ namespace sw
 
         static_assert( isTrackKindTableOrdered(), "kArrSequenceTrackKindInfo must be ordered by SequenceTrackKind with 1..kSequenceMaxChannelCount channels" );
 
-        /** @brief 프레임 번호가 `kSequenceFrameLimit` 안이면 true 입니다. 밖이면 오류를 남깁니다(@p pWhat 은 칸 이름). */
-        bool isFrameWithinLimit( float64 frame, string_view sourceLabel, const utf8* pWhat )
+        /** @brief 프레임 번호가 `kSequenceFrameLimit` 밖이면 오류를 적습니다(@p pWhat 은 칸 이름). */
+        void validateFrameLimit( float64 frame, ValidationContext& context, const utf8* pWhat )
         {
             const float64 limit = static_cast<float64>( kSequenceFrameLimit );
             if ( -limit <= frame && frame <= limit )
-                return true;
-            SW_LOG_ERROR_ID( "Sequence.FrameOutOfRange", "Sequence '%#': %# %# is outside +-%# frames", sourceLabel, pWhat, frame, kSequenceFrameLimit );
-            return false;
+                return;
+            context.addError( "Sequence.FrameOutOfRange", "%# %# is outside +-%# frames", pWhat, frame, kSequenceFrameLimit );
         }
 
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꾼다). */
@@ -152,9 +152,9 @@ namespace sw
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
     }
 
-    bool SequenceAsset::loadFromXMLText( string_view xml )
+    bool SequenceAsset::loadFromDetachedText( string_view xml )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, "<sequence text>", *this ) && finishLoad();
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sequence text>", *this ) && finishLoad();
     }
 
     bool SequenceAsset::finishLoad()
@@ -170,47 +170,41 @@ namespace sw
         return true;
     }
 
-    bool SequenceAsset::validateBindings( string_view sourceLabel ) const
+    void SequenceAsset::validateBindings( ValidationContext& context ) const
     {
-        bool                  bValid = true;
         unordered_set<uint32> setID;
         for ( const SequenceBinding& binding : _listBinding )
         {
             if ( binding._id == kSequenceNoBinding || binding._id >= _nextBindingID )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.BindingIDRange", "Sequence '%#': binding '%#' id %# must be 1 or more and below _nextBindingID %#", sourceLabel, binding._name, binding._id, _nextBindingID );
-                bValid = false;
+                context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, _nextBindingID );
             }
             if ( setID.insert( binding._id ).second == false )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.BindingIDDuplicate", "Sequence '%#': binding id %# appears twice ('%#')", sourceLabel, binding._id, binding._name );
-                bValid = false;
+                context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
             }
         }
-        return bValid;
     }
 
-    bool SequenceAsset::validate( string_view sourceLabel ) const
+    void SequenceAsset::validate( ValidationContext& context ) const
     {
         // 프레임 번호는 `kSequenceFrameLimit` 안이어야 아래의 `+ 1` 과 재생 · 타임라인 쪽의 뺄셈들이 넘치지 않는다.
-        bool bValid = isFrameWithinLimit( _frameMin, sourceLabel, "_frameMin" );
-        bValid      = isFrameWithinLimit( _frameMax, sourceLabel, "_frameMax" ) && bValid;
-        bValid      = isFrameWithinLimit( _cameraPrerollFrames, sourceLabel, "_cameraPrerollFrames" ) && bValid;
-        bValid      = validateBindings( sourceLabel ) && bValid;
+        validateFrameLimit( _frameMin, context, "_frameMin" );
+        validateFrameLimit( _frameMax, context, "_frameMax" );
+        validateFrameLimit( _cameraPrerollFrames, context, "_cameraPrerollFrames" );
+        validateBindings( context );
         if ( _frameMax <= _frameMin )
         {
-            SW_LOG_ERROR_ID( "Sequence.FrameOrder", "Sequence '%#': _frameMax %# must be after _frameMin %#", sourceLabel, _frameMax, _frameMin );
-            bValid = false;
+            context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
         }
         for ( const SequenceTrackItem& item : _listItem )
         {
-            bValid = isFrameWithinLimit( item._start, sourceLabel, "_start" ) && bValid;
-            bValid = isFrameWithinLimit( item._end, sourceLabel, "_end" ) && bValid;
-            bValid = isFrameWithinLimit( item._prerollFrames, sourceLabel, "_prerollFrames" ) && bValid;
+            validateFrameLimit( item._start, context, "_start" );
+            validateFrameLimit( item._end, context, "_end" );
+            validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
             if ( item._prerollFrames < SequenceTrackItem::kUseSequencePreroll )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.SequenceItemPrerollFramesMust", "Sequence '%#': item '%#' _prerollFrames %# must be 0 or more (-1: the sequence value)", sourceLabel, item._name, item._prerollFrames );
-                bValid = false;
+                context.addError( "SequenceAsset.SequenceItemPrerollFramesMust", "item '%#' _prerollFrames %# must be 0 or more (-1: the sequence value)", item._name, item._prerollFrames );
             }
             SequenceItemField            field = SequenceItemField::Count;
             const SequenceItemFieldIssue issue = item.findFieldIssue( &field );
@@ -222,22 +216,19 @@ namespace sw
                 }
                 case SequenceItemFieldIssue::UnknownKind:
                 {
-                    SW_LOG_ERROR_ID( "SequenceAsset.SequenceItemNoItem", "Sequence '%#': item '%#' has no item kind", sourceLabel, item._name );
+                    context.addError( "SequenceAsset.SequenceItemNoItem", "item '%#' has no item kind", item._name );
                     break;
                 }
                 case SequenceItemFieldIssue::MissingField:
                 case SequenceItemFieldIssue::FieldNotAllowed:
                 {
-                    SW_LOG_ERROR_ID( "SequenceAsset.SequenceItemField", "Sequence '%#': item '%#' - %# is %# for its kind", sourceLabel, item._name, SequenceTrackItem::getFieldPropertyName( field ),
-                                     issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
+                    context.addError( "SequenceAsset.SequenceItemField", "item '%#' - %# is %# for its kind", item._name, SequenceTrackItem::getFieldPropertyName( field ), issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
                     break;
                 }
             }
-            bValid = issue == SequenceItemFieldIssue::None && bValid;
             if ( item._binding != kSequenceNoBinding && findBinding( item._binding ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.ItemBindingUnknown", "Sequence '%#': item '%#' refers to binding %# that the sequence does not have", sourceLabel, item._name, item._binding );
-                bValid = false;
+                context.addError( "SequenceAsset.ItemBindingUnknown", "item '%#' refers to binding %# that the sequence does not have", item._name, item._binding );
             }
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
@@ -249,8 +240,7 @@ namespace sw
                 continue;
             if ( setSpawned.insert( item._binding ).second == false )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.SpawnBindingTwice", "Sequence '%#': two spawn items fill binding %# - each spawned object needs its own binding", sourceLabel, item._binding );
-                bValid = false;
+                context.addError( "SequenceAsset.SpawnBindingTwice", "two spawn items fill binding %# - each spawned object needs its own binding", item._binding );
             }
         }
         for ( const SequenceKeyTrack& track : _listTrack )
@@ -258,24 +248,20 @@ namespace sw
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
             if ( channelCount == 0 || track._listChannel.size() != channelCount )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.SequenceTrackNeedsChannel", "Sequence '%#': track '%#' needs %# channel(s) for its kind, has %#", sourceLabel, track._name, channelCount,
-                                 track._listChannel.size() );
-                bValid = false;
+                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its kind, has %#", track._name, channelCount, track._listChannel.size() );
             }
             if ( findBinding( track._binding ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "SequenceAsset.TrackBindingUnknown", "Sequence '%#': track '%#' refers to binding %# that the sequence does not have", sourceLabel, track._name, track._binding );
-                bValid = false;
+                context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
             }
             for ( const FloatCurve& channel : track._listChannel )
             {
                 for ( const FloatCurveKey& key : channel._listKey )
                 {
-                    bValid = isFrameWithinLimit( static_cast<float64>( key._time ), sourceLabel, "key _time" ) && bValid;
+                    validateFrameLimit( static_cast<float64>( key._time ), context, "key _time" );
                 }
             }
         }
-        return bValid;
     }
 
     SequenceItemFieldIssue SequenceTrackItem::findFieldIssue( SequenceItemField* pOutField ) const

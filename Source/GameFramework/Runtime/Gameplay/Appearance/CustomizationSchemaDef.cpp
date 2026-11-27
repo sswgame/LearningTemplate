@@ -10,11 +10,11 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -50,61 +50,61 @@ namespace sw
                 return kind == CustomizationDriveKind::Morph || kind == CustomizationDriveKind::BoneProportion || kind == CustomizationDriveKind::MaterialScalar;
             }
 
-            static void reportUnknownParamAttributes( const XMLNode& node, CustomizationKind kind, AppearanceLoadReport& report, string_view sourceName )
+            static void reportUnknownParamAttributes( const XMLNode& node, CustomizationKind kind, ValidationContext& context, string_view sourceName )
             {
                 switch ( kind )
                 {
                     case CustomizationKind::Slider:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSliderField, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSliderField, context, sourceName );
                         return;
                     case CustomizationKind::Color:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrColorField, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrColorField, context, sourceName );
                         return;
                     case CustomizationKind::Choice:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrChoiceField, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrChoiceField, context, sourceName );
                         return;
                     case CustomizationKind::Attachment:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrAttachmentField, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrAttachmentField, context, sourceName );
                         return;
                 }
             }
 
-            static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, AppearanceLoadReport& report, string_view sourceName, const hashed_string& schemaID )
+            static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName, const hashed_string& schemaID )
             {
                 // 구간을 적지 않으면 매개변수의 범위다(이 데이터의 값). 깨진 값 · 모르는 종류 · 채널 0..3 밖은 오류다(PROPERTY 가 본다).
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
-                if ( AppearanceXMLUtil::readProperties( node, drive, report, sourceName, { "include", "exclude" } ) == false )
+                if ( AppearanceXMLUtil::readProperties( node, drive, context, sourceName, { "include", "exclude" } ) == false )
                     return;
                 AppearanceXMLUtil::readNameList( node, "include", drive._listInclude );
                 AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude );
                 if ( drive.isSectionTargeted() && drive.isMaterialDrive() == false )
                 {
-                    report.addErrorWithID( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", sourceName, schemaID.c_str(),
-                                           inoutParam._name.c_str(), getEnumName( drive._kind ) );
+                    context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", sourceName, schemaID.c_str(),
+                                      inoutParam._name.c_str(), getEnumName( drive._kind ) );
                     return;
                 }
                 if ( drive._owner.empty() == false && drive.isMaterialDrive() == false )
                 {
-                    report.addErrorWithID( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name an owner (owner is for material drives)", sourceName, schemaID.c_str(),
-                                           inoutParam._name.c_str(), getEnumName( drive._kind ) );
+                    context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name an owner (owner is for material drives)", sourceName, schemaID.c_str(),
+                                      inoutParam._name.c_str(), getEnumName( drive._kind ) );
                     return;
                 }
                 const bool bSliderDrive = isSliderDrive( drive._kind );
                 const bool bFits        = ( inoutParam._kind == CustomizationKind::Slider && bSliderDrive ) || ( inoutParam._kind == CustomizationKind::Color && bSliderDrive == false );
                 if ( bFits == false || drive._target.empty() )
                 {
-                    report.addErrorWithID( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", sourceName, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._kind ), drive._target.c_str() );
+                    context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", sourceName, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._kind ), drive._target.c_str() );
                     return;
                 }
                 inoutParam._listDrive.push_back( drive );
             }
 
-            static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, AppearanceLoadReport& report, string_view sourceName, const hashed_string& schemaID )
+            static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName, const hashed_string& schemaID )
             {
                 CustomizationOptionParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, report, sourceName ); // 오류는 보고서에 쌓인다
+                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName ); // 오류는 보고서에 쌓인다
                 CustomizationOptionDef option;
                 option._name               = params._name;
                 option._visual             = params._visual;
@@ -117,30 +117,30 @@ namespace sw
                 option._rotation           = params._rotation;
                 const bool bChoiceOnly     = option._visual.empty() == false || option._variant.empty() == false || option._materialVariant.empty() == false;
                 if ( option._name.empty() || inoutParam.findOption( option._name ) != nullptr )
-                    report.addErrorWithID( "Appearance.OptionNameInvalid", "%#: schema '%#' parameter '%#' has an option without a name ('None' reads as no name) or a duplicate option '%#'", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
+                    context.addError( "Appearance.OptionNameInvalid", "%#: schema '%#' parameter '%#' has an option without a name ('None' reads as no name) or a duplicate option '%#'", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
                 else if ( inoutParam._kind == CustomizationKind::Attachment && bChoiceOnly )
-                    report.addErrorWithID( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' attachment '%#' option '%#' may only name a prefab or sprite", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
+                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' attachment '%#' option '%#' may only name a prefab or sprite", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
                 else if ( inoutParam._kind == CustomizationKind::Choice && option._asset.empty() == false )
-                    report.addErrorWithID( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' choice '%#' option '%#' cannot name a prefab or sprite", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
+                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' choice '%#' option '%#' cannot name a prefab or sprite", sourceName, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
                 else if ( prefab.empty() == false && sprite.empty() == false )
-                    report.addErrorWithID( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", sourceName, schemaID.c_str(), option._name.c_str() );
+                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", sourceName, schemaID.c_str(), option._name.c_str() );
                 else
                     inoutParam._listOption.push_back( option );
             }
 
-            static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, AppearanceLoadReport& report, string_view sourceName )
+            static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName )
             {
                 CustomizationConditionParams params;
                 CustomizationConditionDef    condition;
-                (void)AppearanceXMLUtil::readProperties( node, params, report, sourceName, { "options" } ); // 구간은 대상을 안 뒤에 다시 읽는다
+                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "options" } ); // 구간은 대상을 안 뒤에 다시 읽는다
                 condition._parameter = params._parameter;
                 AppearanceXMLUtil::readNameList( node, "options", condition._listOption );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
                 {
-                    report.addErrorWithID( "Appearance.ConditionNotDeclaredBefore", "%#: schema '%#' parameter '%#' condition must name a parameter declared before it, not '%#'", sourceName, schema._id.c_str(), inoutParam._name.c_str(),
-                                           condition._parameter.c_str() );
+                    context.addError( "Appearance.ConditionNotDeclaredBefore", "%#: schema '%#' parameter '%#' condition must name a parameter declared before it, not '%#'", sourceName, schema._id.c_str(), inoutParam._name.c_str(),
+                                      condition._parameter.c_str() );
                     return;
                 }
                 if ( pTarget->_kind == CustomizationKind::Slider )
@@ -151,24 +151,24 @@ namespace sw
                 }
                 else if ( pTarget->_kind == CustomizationKind::Color || condition._listOption.empty() )
                 {
-                    report.addErrorWithID( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", sourceName, schema._id.c_str(), inoutParam._name.c_str(),
-                                           condition._parameter.c_str() );
+                    context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", sourceName, schema._id.c_str(), inoutParam._name.c_str(),
+                                      condition._parameter.c_str() );
                     return;
                 }
                 for ( const hashed_string& option : condition._listOption )
                 {
                     if ( pTarget->findOption( option ) == nullptr )
-                        report.addErrorWithID( "Appearance.OptionUnknown", "%#: schema '%#' parameter '%#' condition names unknown option '%#' of '%#'", sourceName, schema._id.c_str(), inoutParam._name.c_str(), option.c_str(),
-                                               condition._parameter.c_str() );
+                        context.addError( "Appearance.OptionUnknown", "%#: schema '%#' parameter '%#' condition names unknown option '%#' of '%#'", sourceName, schema._id.c_str(), inoutParam._name.c_str(), option.c_str(),
+                                          condition._parameter.c_str() );
                 }
                 inoutParam._listCondition.push_back( condition );
             }
 
-            static void readParameter( const XMLNode& node, CustomizationKind kind, CustomizationSchemaDef& inoutSchema, AppearanceLoadReport& report, string_view sourceName )
+            static void readParameter( const XMLNode& node, CustomizationKind kind, CustomizationSchemaDef& inoutSchema, ValidationContext& context, string_view sourceName )
             {
-                reportUnknownParamAttributes( node, kind, report, sourceName ); // 종류마다 받는 칸
+                reportUnknownParamAttributes( node, kind, context, sourceName ); // 종류마다 받는 칸
                 CustomizationParamEntryParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, report, sourceName, { "default" } ); // 기본값은 종류마다 꼴이 달라 아래에서 읽는다
+                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "default" } ); // 기본값은 종류마다 꼴이 달라 아래에서 읽는다
                 CustomizationParamDef param;
                 param._kind     = kind;
                 param._name     = params._name;
@@ -180,66 +180,66 @@ namespace sw
                 param._max      = params._max;
                 if ( param._name.empty() || inoutSchema.findParameter( param._name ) != nullptr )
                 {
-                    report.addErrorWithID( "Appearance.ParameterNameInvalid", "%#: schema '%#' has a parameter without a name or a duplicate '%#'", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
+                    context.addError( "Appearance.ParameterNameInvalid", "%#: schema '%#' has a parameter without a name or a duplicate '%#'", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                     return;
                 }
                 if ( kind == CustomizationKind::Slider && ( param._max > param._min ) == false )
-                    report.addErrorWithID( "Appearance.SliderRange", "%#: schema '%#' slider '%#' needs min < max", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
+                    context.addError( "Appearance.SliderRange", "%#: schema '%#' slider '%#' needs min < max", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                 if ( kind == CustomizationKind::Attachment && param._socket.empty() )
-                    report.addErrorWithID( "Appearance.AttachmentNeedsSocket", "%#: schema '%#' attachment '%#' needs a socket", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
+                    context.addError( "Appearance.AttachmentNeedsSocket", "%#: schema '%#' attachment '%#' needs a socket", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                 // 슬라이더 기본값을 적지 않으면 범위의 아래 끝이다. 범위 밖 기본값은 자르지 않고 오류다.
                 param._default = param._min;
                 if ( kind == CustomizationKind::Slider )
-                    AppearanceXMLUtil::readOptionalFloat( node, "default", param._min, param._max, param._default, report, sourceName );
+                    AppearanceXMLUtil::readOptionalFloat( node, "default", param._min, param._max, param._default, context, sourceName );
                 if ( kind == CustomizationKind::Color )
-                    AppearanceXMLUtil::readOptionalFloat4( node, "default", param._defaultColor, report, sourceName );
+                    AppearanceXMLUtil::readOptionalFloat4( node, "default", param._defaultColor, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName      = child.getName();
                     const bool  bHasOption = kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment;
                     if ( StringUtil::equals( pName, "Drive" ) && bHasOption == false )
-                        readDrive( child, param, report, sourceName, inoutSchema._id );
+                        readDrive( child, param, context, sourceName, inoutSchema._id );
                     else if ( StringUtil::equals( pName, "Option" ) && bHasOption )
-                        readOption( child, param, report, sourceName, inoutSchema._id );
+                        readOption( child, param, context, sourceName, inoutSchema._id );
                     else if ( StringUtil::equals( pName, "Condition" ) )
-                        readCondition( child, inoutSchema, param, report, sourceName );
+                        readCondition( child, inoutSchema, param, context, sourceName );
                     else
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                 }
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
                     param._defaultOption = XMLReadUtil::readOptionalName( node, "default" ); // 적지 않으면 첫 선택지
                     if ( param._listOption.empty() )
-                        report.addErrorWithID( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
+                        context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                     else if ( param._defaultOption.empty() )
                         param._defaultOption = param._listOption.front()._name;
                     else if ( param.findOption( param._defaultOption ) == nullptr )
-                        report.addErrorWithID( "Appearance.DefaultNotAnOption", "%#: schema '%#' parameter '%#' default '%#' is not one of its options", sourceName, inoutSchema._id.c_str(), param._name.c_str(),
-                                               param._defaultOption.c_str() );
+                        context.addError( "Appearance.DefaultNotAnOption", "%#: schema '%#' parameter '%#' default '%#' is not one of its options", sourceName, inoutSchema._id.c_str(), param._name.c_str(),
+                                          param._defaultOption.c_str() );
                 }
                 inoutSchema._listParameter.push_back( param );
             }
 
             /** @brief 견본 묶음(`<Palette id><Swatch name color/></Palette>`)을 읽습니다. 견본이 없거나 이름이 겹치면 오류입니다. */
-            static void readPalette( const XMLNode& node, vector<CustomizationSchemaCatalog::Palette>& inoutListPalette, AppearanceLoadReport& report, string_view sourceName )
+            static void readPalette( const XMLNode& node, vector<CustomizationSchemaCatalog::Palette>& inoutListPalette, ValidationContext& context, string_view sourceName )
             {
                 CustomizationSchemaCatalog::Palette palette;
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrIDAttribute, report, sourceName );
-                palette._id = AppearanceXMLUtil::readRequiredName( node, "id", report, sourceName );
+                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrIDAttribute, context, sourceName );
+                palette._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( StringUtil::equals( child.getName(), "Swatch" ) == false )
                     {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
                     }
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSwatchAttribute, report, sourceName );
-                    const hashed_string name = AppearanceXMLUtil::readRequiredName( child, "name", report, sourceName );
+                    (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSwatchAttribute, context, sourceName );
+                    const hashed_string name = AppearanceXMLUtil::readRequiredName( child, "name", context, sourceName );
                     float4              color{};
-                    AppearanceXMLUtil::readRequiredFloat4( child, "color", color, report, sourceName );
+                    AppearanceXMLUtil::readRequiredFloat4( child, "color", color, context, sourceName );
                     if ( VectorUtil::contains( palette._listSwatchName, name ) )
                     {
-                        report.addErrorWithID( "Appearance.IDDuplicate", "%#: palette '%#' repeats swatch '%#'", sourceName, palette._id.c_str(), name.c_str() );
+                        context.addError( "Appearance.IDDuplicate", "%#: palette '%#' repeats swatch '%#'", sourceName, palette._id.c_str(), name.c_str() );
                         continue;
                     }
                     palette._listSwatchName.push_back( name );
@@ -250,7 +250,7 @@ namespace sw
                 const bool bRepeated = VectorUtil::containsBy<&CustomizationSchemaCatalog::Palette::_id>( inoutListPalette, palette._id );
                 if ( bRepeated || palette._listSwatch.empty() )
                 {
-                    report.addErrorWithID( "Appearance.PaletteInvalid", "%#: palette '%#' needs a unique id and at least one <Swatch>", sourceName, palette._id.c_str() );
+                    context.addError( "Appearance.PaletteInvalid", "%#: palette '%#' needs a unique id and at least one <Swatch>", sourceName, palette._id.c_str() );
                     return;
                 }
                 inoutListPalette.push_back( std::move( palette ) );
@@ -260,17 +260,17 @@ namespace sw
              * @brief 판 올림 단계 묶음(`<Migration toVersion="n">` — 자식 `Rename` · `Split` · `PaletteIndexToColor` · `Remove`)을 읽습니다.
              * @details 판은 1 부터 빈 판 없이 차례로 적는다(n 은 지금까지 읽은 묶음 수 + 1). 견본 묶음은 카탈로그가 다 읽은 뒤 잇는다(`loadFromXML`).
              */
-            static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, AppearanceLoadReport& report, string_view sourceName )
+            static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationAttribute, report, sourceName );
+                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationAttribute, context, sourceName );
                 CustomizationMigrationDef migration;
                 const int32               expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationMigrationDef::kFirstVersion );
                 int32                     toVersion       = 0;
-                AppearanceXMLUtil::readOptionalInt( node, "toVersion", static_cast<int32>( CustomizationMigrationDef::kFirstVersion ), inoutSchema._version, toVersion, report, sourceName );
+                AppearanceXMLUtil::readOptionalInt( node, "toVersion", static_cast<int32>( CustomizationMigrationDef::kFirstVersion ), inoutSchema._version, toVersion, context, sourceName );
                 if ( toVersion != expectedVersion )
                 {
-                    report.addErrorWithID( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", sourceName, inoutSchema._id.c_str(),
-                                           expectedVersion, inoutSchema._version );
+                    context.addError( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", sourceName, inoutSchema._id.c_str(),
+                                      expectedVersion, inoutSchema._version );
                     return;
                 }
                 migration._toVersion = static_cast<uint32>( toVersion );
@@ -280,34 +280,34 @@ namespace sw
                     const utf8*              pName = child.getName();
                     if ( StringUtil::equals( pName, "Rename" ) || StringUtil::equals( pName, "Split" ) )
                     {
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationMoveAttribute, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationMoveAttribute, context, sourceName );
                         op._kind = StringUtil::equals( pName, "Rename" ) ? CustomizationMigrationKind::Rename : CustomizationMigrationKind::Split;
-                        op._from = AppearanceXMLUtil::readRequiredName( child, "from", report, sourceName );
+                        op._from = AppearanceXMLUtil::readRequiredName( child, "from", context, sourceName );
                         AppearanceXMLUtil::readNameList( child, "to", op._listTo );
                         const bool bCountFits = op._kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
                         if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
                         {
-                            report.addErrorWithID( "Appearance.MigrationTargets", "%#: schema '%#' <%#> from '%#' needs %# new name(s) other than itself in 'to'", sourceName, inoutSchema._id.c_str(), pName,
-                                                   op._from.c_str(), op._kind == CustomizationMigrationKind::Rename ? "one" : "two or more" );
+                            context.addError( "Appearance.MigrationTargets", "%#: schema '%#' <%#> from '%#' needs %# new name(s) other than itself in 'to'", sourceName, inoutSchema._id.c_str(), pName,
+                                              op._from.c_str(), op._kind == CustomizationMigrationKind::Rename ? "one" : "two or more" );
                             continue;
                         }
                     }
                     else if ( StringUtil::equals( pName, "PaletteIndexToColor" ) )
                     {
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationPaletteAttribute, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationPaletteAttribute, context, sourceName );
                         op._kind    = CustomizationMigrationKind::PaletteIndexToColor;
-                        op._from    = AppearanceXMLUtil::readRequiredName( child, "parameter", report, sourceName );
-                        op._palette = AppearanceXMLUtil::readRequiredName( child, "palette", report, sourceName );
+                        op._from    = AppearanceXMLUtil::readRequiredName( child, "parameter", context, sourceName );
+                        op._palette = AppearanceXMLUtil::readRequiredName( child, "palette", context, sourceName );
                     }
                     else if ( StringUtil::equals( pName, "Remove" ) )
                     {
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationParamAttribute, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationParamAttribute, context, sourceName );
                         op._kind = CustomizationMigrationKind::Remove;
-                        op._from = AppearanceXMLUtil::readRequiredName( child, "parameter", report, sourceName );
+                        op._from = AppearanceXMLUtil::readRequiredName( child, "parameter", context, sourceName );
                     }
                     else
                     {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
                     }
                     if ( op._from.empty() == false )
@@ -423,54 +423,54 @@ namespace sw
         return VectorUtil::findBy<&CustomizationParamDef::_name>( _listParameter, name );
     }
 
-    bool CustomizationSchemaCatalog::loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName )
+    bool CustomizationSchemaCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
-        const size_t errorCountBefore = report.getErrors().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, report, sourceName );
+        const size_t errorCountBefore = context.getIssues().size();
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode schemaNode = root.findChild(); schemaNode; schemaNode = schemaNode.findNextSibling() )
         {
             if ( StringUtil::equals( schemaNode.getName(), "Palette" ) )
             {
-                CustomizationSchemaInternal::readPalette( schemaNode, _listPalette, report, sourceName );
+                CustomizationSchemaInternal::readPalette( schemaNode, _listPalette, context, sourceName );
                 continue;
             }
             if ( StringUtil::equals( schemaNode.getName(), "Schema" ) == false )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, schemaNode, report, sourceName );
+                AppearanceXMLUtil::reportUnknownChild( root, schemaNode, context, sourceName );
                 continue;
             }
 
             CustomizationSchemaDef schema;
-            (void)AppearanceXMLUtil::readProperties( schemaNode, schema, report, sourceName );
+            (void)AppearanceXMLUtil::readProperties( schemaNode, schema, context, sourceName );
             if ( schema._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findSchema( schema._id ) != nullptr )
             {
-                report.addErrorWithID( "Appearance.IDDuplicate", "%#: <Schema> has a duplicate id '%#'", sourceName, schema._id.c_str() );
+                context.addError( "Appearance.IDDuplicate", "%#: <Schema> has a duplicate id '%#'", sourceName, schema._id.c_str() );
                 continue;
             }
             for ( XMLNode paramNode = schemaNode.findChild(); paramNode; paramNode = paramNode.findNextSibling() )
             {
                 if ( StringUtil::equals( paramNode.getName(), "Migration" ) )
-                    CustomizationSchemaInternal::readMigration( paramNode, schema, report, sourceName );
+                    CustomizationSchemaInternal::readMigration( paramNode, schema, context, sourceName );
                 else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) ) // 원소 이름이 매개변수 종류다
-                    CustomizationSchemaInternal::readParameter( paramNode, *kind, schema, report, sourceName );
+                    CustomizationSchemaInternal::readParameter( paramNode, *kind, schema, context, sourceName );
                 else
-                    AppearanceXMLUtil::reportUnknownChild( schemaNode, paramNode, report, sourceName );
+                    AppearanceXMLUtil::reportUnknownChild( schemaNode, paramNode, context, sourceName );
             }
             // 판 n 의 값은 판 n+1 .. 지금 판의 단계를 모두 지나야 한다 — 빠진 판이 있으면 그 판의 세이브를 올릴 수 없다.
             if ( schema._listMigration.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
-                report.addErrorWithID( "Appearance.MigrationMissing", "%#: schema '%#' is version %# but has %# <Migration> step(s) - versions 1..%# each need one", sourceName, schema._id.c_str(), schema._version,
-                                       schema._listMigration.size(), schema._version );
+                context.addError( "Appearance.MigrationMissing", "%#: schema '%#' is version %# but has %# <Migration> step(s) - versions 1..%# each need one", sourceName, schema._id.c_str(), schema._version,
+                                  schema._listMigration.size(), schema._version );
             // 공유 코드와 네트워크는 매개변수 이름을 32 비트 해시로 싣는다. 한 스키마 안에서 해시가 겹치면 안 된다.
             for ( size_t lhs = 0; lhs < schema._listParameter.size(); ++lhs )
             {
                 for ( size_t rhs = lhs + 1; rhs < schema._listParameter.size(); ++rhs )
                 {
                     if ( static_cast<uint32>( schema._listParameter[lhs]._name.getHash() ) == static_cast<uint32>( schema._listParameter[rhs]._name.getHash() ) )
-                        report.addErrorWithID( "Appearance.IDHashClash", "%#: schema '%#' parameters '%#' and '%#' share a 32-bit name hash - rename one", sourceName, schema._id.c_str(),
-                                               schema._listParameter[lhs]._name.c_str(), schema._listParameter[rhs]._name.c_str() );
+                        context.addError( "Appearance.IDHashClash", "%#: schema '%#' parameters '%#' and '%#' share a 32-bit name hash - rename one", sourceName, schema._id.c_str(),
+                                          schema._listParameter[lhs]._name.c_str(), schema._listParameter[rhs]._name.c_str() );
                 }
             }
             _listSchema.push_back( schema );
@@ -486,8 +486,8 @@ namespace sw
                         continue;
                     const Palette* pPalette = findPalette( op._palette );
                     if ( pPalette == nullptr )
-                        report.addErrorWithID( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", sourceName, schema._id.c_str(), migration._toVersion,
-                                               op._palette.c_str() );
+                        context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", sourceName, schema._id.c_str(), migration._toVersion,
+                                          op._palette.c_str() );
                     else
                         op._listSwatch = pPalette->_listSwatch;
                 }
@@ -501,21 +501,21 @@ namespace sw
                         continue;
                     const CustomizationParamDef* pOwner = schema.findParameter( drive._owner );
                     if ( pOwner == nullptr || pOwner->_kind != CustomizationKind::Choice )
-                        report.addErrorWithID( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive owner '%#' is not a <Choice> of the schema", sourceName, schema._id.c_str(),
-                                               param._name.c_str(), drive._owner.c_str() );
+                        context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive owner '%#' is not a <Choice> of the schema", sourceName, schema._id.c_str(),
+                                          param._name.c_str(), drive._owner.c_str() );
                 }
                 if ( param._palette.empty() )
                     continue;
                 const Palette* pPalette = findPalette( param._palette );
                 if ( pPalette == nullptr )
                 {
-                    report.addErrorWithID( "Appearance.PaletteUnknown", "%#: schema '%#' color '%#' names unknown palette '%#'", sourceName, schema._id.c_str(), param._name.c_str(), param._palette.c_str() );
+                    context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' color '%#' names unknown palette '%#'", sourceName, schema._id.c_str(), param._name.c_str(), param._palette.c_str() );
                     continue;
                 }
                 param._listSwatch = pPalette->_listSwatch;
             }
         }
-        return report.getErrors().size() == errorCountBefore;
+        return context.getIssues().size() == errorCountBefore;
     }
 
     const CustomizationSchemaCatalog::Palette* CustomizationSchemaCatalog::findPalette( const hashed_string& id ) const

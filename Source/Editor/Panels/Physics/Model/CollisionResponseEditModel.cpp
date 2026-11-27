@@ -207,7 +207,7 @@ namespace sw::editor
     bool CollisionResponseEditModel::acceptText( string text )
     {
         PhysicsSettings physicsSettings;
-        if ( physicsSettings.loadFromXMLText( text ) == false )
+        if ( physicsSettings.loadFromDetachedText( text ) == false )
         {
             _status = "The physics settings do not read (see the log)";
             return false;

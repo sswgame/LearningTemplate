@@ -5,6 +5,7 @@
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Sky/SkyLightCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 // 스카이 라이트 — 하늘을 거칠기 단계마다 거른 데이터(반사 · SH9)와 다시 거르는 때. 셰이더 쪽 읽기(lighting.hlsli SkyLight)는 시나리오 그림으로 본다.
 
@@ -56,7 +57,7 @@ SW_TEST_CASE( SkyLightTest, UniformSkyGivesTheSameLightEverywhere )
 
     SkyLightData data;
     SW_REQUIRE_TRUE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
-    SW_EXPECT_TRUE( data._reflection.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( data._reflection, {} ).has_value() );
     SW_EXPECT_EQUAL( 16u, data._reflection._resolution );
     SW_EXPECT_EQUAL( 4u, data._reflection._levelCount );
     uint32 wrongTexelCount = 0;

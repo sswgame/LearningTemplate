@@ -51,7 +51,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
     SW_REQUIRE_TRUE( model.commitSelectedFrameBorder() );
 
     SpriteClipAsset readBack;
-    SW_REQUIRE_TRUE( readBack.loadFromXMLText( model.captureText() ) );
+    SW_REQUIRE_TRUE( readBack.loadFromDetachedText( model.captureText() ) );
     SW_EXPECT_NEAR( 256.0f, readBack._atlasPixelSize._x, 1e-3f );
     SW_REQUIRE_EQUAL( 1, readBack.getFrameCount() );
     SW_EXPECT_TRUE( readBack._listFrame[0].hasBorder() );
@@ -543,7 +543,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, EdgeDragKeepsFlipAndSize )
 
     // 저장 글을 런타임이 같은 uv 로 읽는다.
     SpriteClipAsset readBack;
-    SW_REQUIRE_TRUE( readBack.loadFromXMLText( model.captureText() ) );
+    SW_REQUIRE_TRUE( readBack.loadFromDetachedText( model.captureText() ) );
     SW_EXPECT_NEAR( -0.3f, readBack._listFrame[0]._uvRect._z, 1e-5f );
 }
 

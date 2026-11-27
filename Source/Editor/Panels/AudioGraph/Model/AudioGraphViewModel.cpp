@@ -53,7 +53,7 @@ namespace sw::editor
     {
         clearNodeRefs();
         AudioGraphDef restored;
-        if ( restored.loadFromXMLText( xmlText, "<audio graph undo>" ) == false )
+        if ( restored.loadFromDetachedText( xmlText, "<audio graph undo>" ) == false )
             SW_LOG_ERROR_ID( "AudioGraphViewModel.AudioGraphUndoSnapshot", "Audio graph undo snapshot could not be read - the graph is cleared" );
         restored._baseID = _editGraph._baseID; // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
         _editGraph       = std::move( restored );

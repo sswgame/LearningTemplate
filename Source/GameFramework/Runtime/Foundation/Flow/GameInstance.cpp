@@ -445,7 +445,9 @@ namespace sw
           {
             if ( _pAppearanceDatabase->loadFromFolder( folder, _pItemCatalog.get() ) == false )
             {
-                SW_LOG_ERROR_ID( "GameInstance.AppearanceDataReport", "Appearance data report - %#", _pAppearanceDatabase->getReport().joined().c_str() );
+                const ValidationContext& issues = _pAppearanceDatabase->getLoadIssues();
+                (void)issues.report();
+                SW_LOG_ERROR_ID( "GameInstance.AppearanceDataReport", "Appearance data has %# issues (logged above)", static_cast<uint64>( issues.getIssues().size() ) );
                 return false;
             }
             // 고친 외형 파일을 실행 중에 다시 읽는다. 팩 데이터면 디스크 폴더가 없어 감시하지 않는다(그 까닭은 감시자가 알린다).

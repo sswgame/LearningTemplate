@@ -8,6 +8,7 @@
 
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -65,14 +66,14 @@ namespace sw
     }
 
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead,
-                                    AcceptAttributeFunction pfnHandRead, const XMLFieldsIssueSink& sink )
+                                    AcceptAttributeFunction pfnHandRead, ValidationContext* const pIssues )
     {
         using Internal = XMLFieldsInternal;
         // 오류는 받는 곳이 있으면 그리로, 없으면 로그로 간다(id 는 글자 상수라 로그 쪽은 갈래마다 적는다).
-        const auto report = [&sink]( const utf8* pID, const string& text )
+        const auto report = [pIssues]( const utf8* pID, const string& text )
         {
-            if ( sink._pfnAdd != nullptr )
-                sink._pfnAdd( sink._pContext, pID, text );
+            if ( pIssues != nullptr )
+                pIssues->addError( pID, "%#", text );
             else if ( StringUtil::equals( pID, "XMLFields.UnknownField" ) )
                 SW_LOG_ERROR_ID( "XMLFields.UnknownField", "%#", text );
             else if ( StringUtil::equals( pID, "XMLFields.ValueUnreadable" ) )
@@ -179,7 +180,7 @@ namespace sw
         for ( const string& rangeError : listRangeError )
         {
             // 받는 곳이 없으면 바이너리 · JSON 의 읽기 공통 끝과 같은 id 로도 남긴다.
-            if ( sink._pfnAdd == nullptr )
+            if ( pIssues == nullptr )
                 SW_LOG_ERROR_ID( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%#: <%#> %#", sourceName, pElement, rangeError.c_str() );
@@ -191,17 +192,11 @@ namespace sw
 
     expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
     {
-        string                   firstIssue;
-        const XMLFieldsIssueSink sink{ []( void* pContext, const utf8* /*pID*/, string_view text )
-        {
-            string& first = *static_cast<string*>( pContext );
-            if ( first.empty() )
-                first = string( text );
-        },
-                                       &firstIssue };
-        if ( readProperties( node, pInstance, typeInfo, sourceName, {}, nullptr, sink ) )
+        ValidationContext issues;
+        if ( readProperties( node, pInstance, typeInfo, sourceName, {}, nullptr, &issues ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable", firstIssue } );
+        // 첫 문제만 — 뒤 문제는 대개 첫 문제의 결과다.
+        return unexpected( Error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable", issues.getIssues().empty() ? string_view{} : string_view( issues.getIssues().front()._message ) } );
     }
 
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )

@@ -19,11 +19,11 @@ SW_TEST_CASE( AnimationNotifyTableTest, FootContactReadsUnderscoreProperties )
 {
     const AnimationNotifyHandlerRegistrySubsystem& registry = sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>();
     AnimationNotifyTable                           table;
-    SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<AnimationNotifies>
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<AnimationNotifies>
         <Notify name="FootL" handler="Footstep" socket="foot_l"/>
         <FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0.6"/>
     </AnimationNotifies>)",
-                                            "good", registry ) );
+                                                 "good", registry ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     const AnimationFootContactDef& def = table.getFootContacts()[0];
     SW_EXPECT_TRUE( def._bone == hashed_string( "foot.l" ) );
@@ -40,7 +40,7 @@ namespace
         AnimationNotifyTable                     table;
         StringBuilder<constant::buffer::kMax256> xml;
         xml.appendFormat( R"(<AnimationNotifies><Notify name="FootL" handler="Footstep" socket="foot_l"/>%#</AnimationNotifies>)", pLine );
-        return table.loadFromXMLText( xml.view(), "bad", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
+        return table.loadFromDetachedText( xml.view(), "bad", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
     }
 } // namespace
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildTableMergesByKeys )
     AnimationNotifyTable                     table;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<AnimationNotifies _base=\"%#\"><Notify name=\"FootR\" _op=\"Remove\"/><FootContact notify=\"FootL\" bone=\"foot.b\"/></AnimationNotifies>", baseID );
-    SW_REQUIRE_TRUE( table.loadFromXMLText( xml.view(), "child", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( xml.view(), "child", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, table.getEntries().size() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     SW_EXPECT_TRUE( table.getFootContacts()[0]._bone == hashed_string( "foot.b" ) );
@@ -105,7 +105,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetMergesByName )
     SocketSet                                sockets;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<SocketSet _base=\"%#\"><Socket name=\"Eyes\" parent=\"head_b\"/><Socket name=\"Chest\" _op=\"Remove\"/></SocketSet>", baseID );
-    SW_REQUIRE_TRUE( sockets.loadFromXMLText( xml.view(), "child", kinds ) );
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", kinds ) );
     const SocketDef* pEyes = sockets.findSocket( hashed_string( "Eyes" ) );
     SW_REQUIRE_TRUE( pEyes != nullptr );
     SW_EXPECT_TRUE( pEyes->_parent == hashed_string( "head_b" ) );
@@ -130,7 +130,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SocketSet                                sockets;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<SocketSet _base=\"%#\"><Socket name=\"Eyes\" parent=\"head_b\"/><Socket name=\"Chest\" _op=\"Remove\"/></SocketSet>", baseID );
-    SW_REQUIRE_TRUE( sockets.loadFromXMLText( xml.view(), "child", kinds ) );
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", kinds ) );
     SW_EXPECT_EQUAL( baseID, sockets.getBaseID() );
     SocketDef eyes    = *sockets.findSocket( hashed_string( "Eyes" ) );
     eyes._translation = float3{ 0.0f, 2.0f, 0.0f };

@@ -255,14 +255,14 @@ namespace sw
 SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
 {{
     sw::{name}Catalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<{name}Catalog><Entry id="first" name="First"/></{name}Catalog>)", "{name}CatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<{name}Catalog><Entry id="first" name="First"/></{name}Catalog>)", "{name}CatalogTest" ) );
     const sw::{name}Def* pEntry = catalog.findEntry( sw::CatalogKey<sw::{name}Def>( sw::hashed_string( "first" ) ) );
     SW_REQUIRE_TRUE( pEntry != nullptr );
     SW_EXPECT_TRUE( pEntry->_name == "First" );
 
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     sw::{name}Catalog duplicated;
-    SW_EXPECT_FALSE( duplicated.loadFromXMLText( R"(<{name}Catalog><Entry id="first" name="A"/><Entry id="first" name="B"/></{name}Catalog>)", "{name}CatalogTest" ) );
+    SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<{name}Catalog><Entry id="first" name="A"/><Entry id="first" name="B"/></{name}Catalog>)", "{name}CatalogTest" ) );
 }}
 '''
     files[f"Editor/GF_EditorPlugin_{name}.module.json"] = make_manifest(f"GF_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",

@@ -164,8 +164,8 @@ namespace
 
         JRPGRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kJRPGXML, "JRPGTest" ) );
-            SW_REQUIRE_TRUE( _itemCatalog.loadFromXMLText( kItemXML, "JRPGTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kJRPGXML, "JRPGTest" ) );
+            SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kItemXML, "JRPGTest" ) );
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 5 ) );
             initializeParty( _party );
             sw::TimingWindow window;
@@ -1207,7 +1207,7 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
 SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
 {
     sw::JRPGCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kJRPGXML, "JRPGTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kJRPGXML, "JRPGTest" ) );
     SW_EXPECT_EQUAL( 30, catalog.getCurve().getMaxLevel() );
     SW_EXPECT_EQUAL( 100, catalog.getCurve().getXPToNext( 1 ) );
 
@@ -1238,14 +1238,14 @@ SW_TEST_CASE( JRPGTest, DuplicateIDKeepsTheFirstDefinition )
 {
     sw::JRPGCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<JRPGCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
   <Enemy id="slime" name="First" hp="10"/><Enemy id="slime" name="Second" hp="20"/>
   <Class id="hero" name="First" hp="10"/><Class id="hero" name="Second" hp="20"/>
   <Combo id="c" name="First" members="a,b" power="1"/><Combo id="c" name="Second" members="a,b" power="2"/>
   <Manual id="m" name="First"/><Manual id="m" name="Second"/>
   <Area id="a" rate="0.5"/><Area id="a" rate="0.25"/>
 </JRPGCatalog>)",
-                                              "JRPGTest" ) );
+                                                   "JRPGTest" ) );
     SW_EXPECT_EQUAL( 10, catalog.findEnemy( "slime" )->_arrStat[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
     SW_EXPECT_EQUAL( 10, catalog.findClass( "hero" )->_arrBase[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
     SW_EXPECT_EQUAL( 1, catalog.findCombo( "c" )->_power );
@@ -1267,7 +1267,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<JRPGCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
   <Enemy id="good" name="Good"/>
   <Enemy id="negative" name="Negative" str="-1"/>
   <Enemy id="deadborn" name="Deadborn" hp="0"/>
@@ -1279,7 +1279,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
   <Spell id="typo" name="Typo" mpp="1"/>
   <Spell id="cheap" name="Cheap" mp="-1"/>
 </JRPGCatalog>)",
-                                              "JRPGTest" ) );
+                                                   "JRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findEnemy( "good" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "negative" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "deadborn" ) == nullptr );
@@ -1303,14 +1303,14 @@ SW_TEST_CASE( JRPGTest, CatalogReportsUnknownReferences )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
   <Class id="hero" name="Hero"><Learn spell="nope"/></Class>
   <Manual id="m" name="M"><Stage technique="nope"/></Manual>
   <Area id="a"><Group enemies="nope"/></Area>
   <Enemy id="e" name="E" cast="nope"/>
   <Spell id="s" name="S" manual="nope"/>
 </JRPGCatalog>)",
-                                              "JRPGTest" ) );
+                                                   "JRPGTest" ) );
 
     // 모르는 주문은 배우지 않는다 - 배우면 그 멤버의 세이브가 읽히지 않는다.
     const sw::ItemCatalog itemCatalog{};

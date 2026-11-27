@@ -132,7 +132,7 @@ namespace sw
         TelemetrySchema();
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         void               clear();
 
         const TelemetryEventDef*         findEvent( const hashed_string& eventID ) const;

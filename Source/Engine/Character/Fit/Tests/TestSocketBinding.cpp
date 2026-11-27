@@ -316,11 +316,11 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     SocketKindTable kinds;
     kinds.addKind( hashed_string( "Attach" ) );
     SocketSet sockets;
-    SW_REQUIRE_TRUE( sockets.loadFromXMLText( "<SocketSet><Socket name='Tip' parent='arm' kind='Attach' translation='0.5 0 0'/></SocketSet>", "hero2d.sockets.xml", kinds,
-                                              &bones2D ) );
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( "<SocketSet><Socket name='Tip' parent='arm' kind='Attach' translation='0.5 0 0'/></SocketSet>", "hero2d.sockets.xml", kinds,
+                                                   &bones2D ) );
     ResolvedSocketTable table;
     table.beginResolve();
-    CharacterIssueList issues;
+    ValidationContext issues;
     SW_REQUIRE_TRUE( table.addUnit( hashed_string(), 0, sockets, bones2D, nullptr, issues ) );
     table.endResolve();
     float4x4 tipInUnit;

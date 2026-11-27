@@ -40,7 +40,7 @@
 
 namespace sw
 {
-    struct AssetComposeContext;
+    class ValidationContext;
 
     /** @brief 뼈의 바디를 부모 쪽 바디에 연결하는 관절입니다. 축은 뼈 로컬이고, 각은 라디안입니다. */
     REFLECT()
@@ -163,17 +163,15 @@ namespace sw
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 문자열을 읽고 검사합니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 자체의 규칙을 검사합니다(뼈 이름이 겹치지 않고, 바디마다 셰이프가 있고, 쌍의 뼈가 에셋에 있다). */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        void validate( ValidationContext& context ) const;
         /** @brief 모든 바디의 뼈가 스켈레톤의 이름에 있는지 검사합니다. 없는 뼈는 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateAgainstSkeleton( span<const hashed_string> listBoneName, string_view sourceName ) const;
         /** @brief 뼈 이름의 바디 번호입니다. 없으면 없음입니다. */
         optional<uint32> findBodyIndex( const hashed_string& bone ) const;
 
     private:
-        /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
-        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<PhysicsAsset>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };

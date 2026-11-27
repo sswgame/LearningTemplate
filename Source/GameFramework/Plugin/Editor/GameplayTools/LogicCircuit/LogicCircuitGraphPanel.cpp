@@ -101,7 +101,7 @@ namespace sw::editor
 
     void LogicCircuitGraphPanel::refreshIssues()
     {
-        _model.collectIssues( _listIssue );
+        _model.collectNodeIssues( _listIssue );
     }
 
     void LogicCircuitGraphPanel::drawComments()
@@ -245,14 +245,10 @@ namespace sw::editor
         }
 
         vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const LogicCircuitGraphIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            if ( issue._nodeGraphID == LogicCircuitGraphEditModel::kNoGraphID )
-                continue;
-            EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = issue._nodeGraphID;
-            nodeIssue._message = issue._message;
-            listNodeIssue.push_back( std::move( nodeIssue ) );
+            if ( issue._nodeID != LogicCircuitGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
+                listNodeIssue.push_back( issue );
         }
         _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
@@ -606,7 +602,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "The circuit is valid" );
             return;
         }
-        for ( const LogicCircuitGraphIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._message.c_str() );
         }

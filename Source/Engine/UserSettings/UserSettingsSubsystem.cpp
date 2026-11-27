@@ -122,7 +122,7 @@ namespace sw
     bool UserSettingsSubsystem::loadSchemaFromXMLText( string_view xmlText, string_view sourceName )
     {
         const UserSettingsSchema backup  = _schema;
-        const bool               bLoaded = _schema.loadFromXMLText( xmlText, sourceName );
+        const bool               bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
         if ( appendSchema( bLoaded ) )
             return true;
         _schema = backup;

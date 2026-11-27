@@ -566,7 +566,7 @@ namespace sw
         return loadRoot( doc.getRoot( "UserSettingsSchema" ), assetPath );
     }
 
-    bool UserSettingsSchema::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool UserSettingsSchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         if ( doc.parse( xmlText, sourceName ) == false )

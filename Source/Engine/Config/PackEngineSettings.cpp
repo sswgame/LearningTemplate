@@ -22,10 +22,10 @@ namespace sw
             SW_LOG_ERROR_ID( "PackEngineSettings.PackSettingsFileCould", "%#: the pack settings file could not be read", path.c_str() );
             return false;
         }
-        return loadFromXMLText( text, path );
+        return loadFromDetachedText( text, path );
     }
 
-    bool PackEngineSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PackEngineSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         const string label( sourceName );
         XMLDocument  document;

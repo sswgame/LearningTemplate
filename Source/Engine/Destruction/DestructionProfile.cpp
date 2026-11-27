@@ -64,7 +64,7 @@ namespace sw
         return _listStrainThreshold[MathUtil::min( static_cast<size_t>( depth ), _listStrainThreshold.size() - 1 )];
     }
 
-    bool DestructionProfile::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         *this = DestructionProfile{};
         CharacterDataReader reader( sourceName );

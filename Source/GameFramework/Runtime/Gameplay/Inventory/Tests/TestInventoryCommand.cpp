@@ -3,10 +3,10 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -28,12 +28,12 @@ namespace
 
         BagFixture()
         {
-            SW_REQUIRE_TRUE( _items.loadFromXMLText( R"(<ItemCatalog>
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="potion" category="Consumable" maxStack="10" weight="0.1" useEffect="Heal"/>
   <Item id="sword" category="Weapon" slot="MainHand" maxStack="1" weight="3"><Stats attack="12"/></Item>
   <Item id="stone" category="Material" maxStack="10" weight="1"/>
 </ItemCatalog>)",
-                                                     "InventoryCommandTest" ) );
+                                                          "InventoryCommandTest" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             _equipment.initialize( _items, "Head,MainHand", nullptr, nullptr );
         }
@@ -131,12 +131,12 @@ SW_TEST_CASE( InventoryCommandTest, DropEquipUnequipAndUse )
 SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAreNeverLost )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( R"(<ItemCatalog>
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="helm" category="Armor" slot="Head" maxStack="1"><Requires equippedTag="InventoryCommandTest.Plate"/></Item>
   <Item id="cape" category="Armor" slot="Back" maxStack="1" breakPolicy="KeepHidden"><Requires equippedTag="InventoryCommandTest.Missing"/></Item>
   <Item id="plate" category="Armor" slot="Body" maxStack="1" tags="InventoryCommandTest.Plate"/>
 </ItemCatalog>)",
-                                            "InventoryCommandTest" ) );
+                                                 "InventoryCommandTest" ) );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Back,Body", nullptr, nullptr );
     sw::Inventory bag;
@@ -167,16 +167,16 @@ SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAr
 SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( R"(<ItemCatalog>
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="helm" category="Armor" slot="Head" maxStack="1"/>
   <Item id="cape" category="Armor" slot="Back" maxStack="1"><Requires set="Knight" pieces="1"/></Item>
 </ItemCatalog>)",
-                                            "InventoryCommandTest" ) );
-    sw::AppearanceLoadReport report;
-    sw::XMLDocument          doc;
+                                                 "InventoryCommandTest" ) );
+    sw::ValidationContext context;
+    sw::XMLDocument       doc;
     SW_REQUIRE_TRUE( doc.parseData( R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
     sw::EquipmentSetCatalog sets;
-    SW_REQUIRE_TRUE( sets.loadFromXML( doc.getRoot(), report, "InventoryCommandTest" ) );
+    SW_REQUIRE_TRUE( sets.loadFromXML( doc.getRoot(), context, "InventoryCommandTest" ) );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Back", &sets, nullptr );
     SW_EXPECT_TRUE( equipment.evaluateEquip( sw::hashed_string( "Back" ), sw::hashed_string( "cape" ) ) == sw::EquipResult::ConditionNotMet );
@@ -194,11 +194,11 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
 SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( R"(<ItemCatalog>
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="crown" category="Armor" slot="Head" maxStack="1"><Requires characterTag="InventoryCommandTest.Royal"/></Item>
   <Item id="belt" category="Armor" slot="Waist" maxStack="1" breakPolicy="KeepHidden"><Requires bodyShape="Slim,Average"/></Item>
 </ItemCatalog>)",
-                                            "InventoryCommandTest" ) );
+                                                 "InventoryCommandTest" ) );
     sw::EquipmentCharacterContext character;
     character._tags.addTag( sw::TagID::request( "InventoryCommandTest.Royal" ) );
     character._bodyShape = sw::hashed_string( "Slim" );

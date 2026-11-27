@@ -66,7 +66,7 @@ namespace
 
         SRPGRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kSRPGXML, "SRPGTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSRPGXML, "SRPGTest" ) );
             _settings                  = _catalog.getRules(); // 칸 하나씩 바꿔 보는 테스트는 열기 전에 카탈로그 규칙으로 되돌려 쓴다
             _settings._bSupportAttack  = false;
             _settings._bSupportDefense = false;
@@ -1662,7 +1662,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Mystery/>
 </SRPGCatalog>)";
     sw::SRPGCatalog       catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( kBrokenXML, "SRPGTest" ) ); // 깨진 참조(ghost · phantom)로 로드는 실패다 — 읽은 항목의 형식 판정은 그대로 본다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) ); // 깨진 참조(ghost · phantom)로 로드는 실패다 — 읽은 항목의 형식 판정은 그대로 본다
     SW_EXPECT_TRUE( catalog.findTerrain( "short" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findTerrain( "long" ) == nullptr );
     SW_REQUIRE_TRUE( catalog.findTerrain( "fine" ) != nullptr );
@@ -1686,9 +1686,9 @@ SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "SRPGCatalog.RulesMoraleOutOfOrder" );
     sw::SRPGCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( R"(<SRPGCatalog><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<SRPGCatalog><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
     sw::SRPGCatalog partial;
-    SW_EXPECT_FALSE( partial.loadFromXMLText( R"(<SRPGCatalog><Rules baseHit="70"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
     sw::SRPGCatalog invalidOrder;
-    SW_EXPECT_FALSE( invalidOrder.loadFromXMLText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
 }

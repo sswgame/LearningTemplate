@@ -409,7 +409,7 @@ namespace sw::editor
         if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), _pItems.get() ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Appearance data has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Appearance data has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return;
         }
@@ -445,7 +445,7 @@ namespace sw::editor
         const bool bSave = _bSaveAfterRead == SW_TRUE;
         const bool bNone = completion._result == LocalStoreResult::NotFound;
         const bool bRead = completion._result == LocalStoreResult::Ok &&
-                           _presetStore.loadFromXMLText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
+                           _presetStore.loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
         _bSaveAfterRead = SW_FALSE;
         _bPresetsRead   = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
         if ( bNone )
@@ -617,7 +617,7 @@ namespace sw::editor
         if ( _database.loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Exported preset has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Exported preset has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }
@@ -627,7 +627,7 @@ namespace sw::editor
         else if ( pGameData->loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getReport().joined() );
+            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }

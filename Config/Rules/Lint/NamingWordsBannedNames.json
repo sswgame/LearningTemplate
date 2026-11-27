@@ -3849,6 +3849,14 @@
     "startsWithComponentText": "internal::isPathAtOrUnderComponentText(PathKey.h)(2026-11-27)",
     "setGlobalBackend": "Logger::bindGlobalBackend — 칸 하나, 토큰이 걷는다, 테스트는 suspendGlobalBackend(2026-11-27)",
     "registerGlobalBackend": "Logger::bindGlobalBackend(2026-11-27)",
-    "unregisterGlobalBackend": "Logger::bindGlobalBackend 가 돌려준 토큰의 reset(2026-11-27)"
+    "unregisterGlobalBackend": "Logger::bindGlobalBackend 가 돌려준 토큰의 reset(2026-11-27)",
+    "loadFromXMLText": "loadFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
+    "loadAssetFromText": "loadAssetFromDetachedText — ReflectedXMLFile 의 id 없는 데이터 에셋 글 입구(loadFromDetachedText 와 같은 낱말)(2026-11-27)",
+    "loadDescFromText": "loadDescFromDetachedText — ReflectedXMLFile 의 id 없는 desc 글 입구(loadFromDetachedText 와 같은 낱말)(2026-11-27)",
+    "CharacterIssueList": "ValidationContext — 검사 결과 형식은 하나(언리얼 FDataValidationContext)(2026-11-27)",
+    "TileSetIssue": "ValidationContext — 자리는 결과의 프로퍼티 경로(TileSetContent::makeIssuePath)(2026-11-27)",
+    "XMLFieldsIssueSink": "ValidationContext* — XMLFields::readProperties 의 결과 받는 곳(2026-11-27)",
+    "BehaviorTreeEditIssue": "ValidationContext(_sourceID 가 노드 번호) — 패널은 EditorGraphNodeIssue(2026-11-27)",
+    "LogicCircuitGraphIssue": "ValidationContext(_sourceID 가 노드 그래프 번호) — 패널은 EditorGraphNodeIssue(2026-11-27)"
   }
 }

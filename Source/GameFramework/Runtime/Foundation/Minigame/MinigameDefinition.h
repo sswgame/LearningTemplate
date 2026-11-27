@@ -48,7 +48,7 @@ namespace sw
     };
 
     /**
-     * @brief 미니게임 정의 하나입니다. `loadFromAsset` · `loadFromXMLText` 가 읽고(모르는 속성 · 원소 · 깨진 값은 오류), `validate` 가 참조를 봅니다.
+     * @brief 미니게임 정의 하나입니다. `loadFromAsset` · `loadFromDetachedText` 가 읽고(모르는 속성 · 원소 · 깨진 값은 오류), `validate` 가 참조를 봅니다.
      * @details 읽기는 글만 보고, 참조(게임 기능 이름 · 맵 · UI 문서)는 `validate` 가 등록부 · 에셋으로 본다 — 쿠킹 · 테스트가 엔진 없이도 형식을 읽게 둘로 나눈다.
      */
     REFLECT()
@@ -99,7 +99,7 @@ namespace sw
         /** @brief 에셋 @p assetID 의 XML 을 읽습니다. 실패하면 이유를 알리고 false 이며, @p outDefinition 은 그대로입니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, MinigameDefinition& outDefinition );
         /** @brief `loadFromAsset` 의 글 버전입니다(테스트). @p sourceName 은 오류에 적는 이름입니다. */
-        [[nodiscard]] static bool loadFromXMLText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition );
+        [[nodiscard]] static bool loadFromDetachedText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition );
 
         /**
          * @brief 참조를 봅니다 — 게임 기능 이름이 @p features 에 있고 겹치지 않는지, 입력 문맥 · 카탈로그가 겹치지 않는지, 맵 · UI 문서가 있는지.
@@ -113,7 +113,7 @@ namespace sw
         [[nodiscard]] bool validateInputLayers( const InputMap& inputMap, string_view sourceName ) const;
 
     private:
-        /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromXMLText`). */
+        /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromDetachedText`). */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
     };
 } // namespace sw
