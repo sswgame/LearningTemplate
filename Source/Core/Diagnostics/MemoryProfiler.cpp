@@ -88,8 +88,8 @@ namespace sw
 
             static inline thread_local bool       t_bIsInsideProfiler = false;
             static inline atomic<MemoryProfiler*> s_activeProfiler{ nullptr };
-            /** @brief 기준선 창의 기록 수준 질의입니다(`setLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
-            static inline atomic<LeakBaselineDetailQuery> s_leakBaselineDetailQuery{ nullptr };
+            /** @brief 기준선 창의 기록 수준 질의입니다(`bindLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
+            static inline ObserverSlot<LeakBaselineDetailQuerySignature> s_leakBaselineDetailQuery{};
 
             /** @brief 이 스레드에만 있는 변수입니다. 그 주소가 살아 있는 스레드 사이에서 겹치지 않아 스레드 식별 값으로 쓴다. */
             static inline thread_local uint8 t_threadMarker = 0;
@@ -239,7 +239,7 @@ namespace sw
     void MemoryProfiler::captureMemoryLeakBaseline()
     {
         // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-gv_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
-        const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.load( std::memory_order_acquire );
+        const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.get();
         const LeakWindowDetail        detail = query != nullptr ? query() : LeakWindowDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,
         // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakWindow::close` → `LeakWindowReport::print`) 본다.
@@ -257,9 +257,9 @@ namespace sw
 #endif
     }
 
-    void MemoryProfiler::setLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
+    MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::bindLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
     {
-        MemoryProfilerInternal::s_leakBaselineDetailQuery.store( query, std::memory_order_release );
+        return MemoryProfilerInternal::s_leakBaselineDetailQuery.bind( query );
     }
 
     int32 MemoryProfiler::reportMemoryLeaks( const utf8* pPhaseTag )
