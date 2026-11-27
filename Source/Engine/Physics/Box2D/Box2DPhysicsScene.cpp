@@ -236,6 +236,51 @@ namespace sw
                 return false;
             }
 
+            /**
+             * @brief Box2D 가 받지 않는 관절 값이면 오류를 남기고 false 입니다(Jolt 입구의 `validateJointDesc` 와 같은 자리).
+             * @details Box2D 3.1 은 이 조건(b2CreateRevoluteJoint 의 [-0.99π, 0.99π] 와 아래 <= 위, b2CreatePrismaticJoint 의 아래 <= 위, b2CreateDistanceJoint 의 0 보다 긴 길이)을
+             *          Debug 단언으로만 본다. Release 에서는 뒤집힌 한계 · 0 이동축(b2Normalize 가 0 을 돌려준다) · 0 길이로 관절을 짓는다.
+             */
+            [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc2D& desc )
+            {
+                constexpr float32 kMaxHingeAngle = 0.99f * MathUtil::kPi;
+                const bool        bFiniteLimits  = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
+                if ( desc._type == PhysicsJointType::Hinge && desc._bLimitsEnabled )
+                {
+                    const bool bLimitsValid = bFiniteLimits && desc._minLimit >= -kMaxHingeAngle && desc._maxLimit <= kMaxHingeAngle && desc._minLimit <= desc._maxLimit;
+                    if ( bLimitsValid == false )
+                    {
+                        SW_LOG_ERROR_ID( "Box2DPhysicsScene.HingeLimitsInvalid", "createJoint: 2D hinge limits [%#, %#] are not usable - both must be in [-0.99 pi, 0.99 pi] with lower <= upper",
+                                         desc._minLimit, desc._maxLimit );
+                        return false;
+                    }
+                }
+                if ( desc._type == PhysicsJointType::Slider )
+                {
+                    const float32 axisLength = b2Length( Box2DUtil::toBox2D( desc._axis ) );
+                    if ( MathUtil::isFinite( axisLength ) == false || axisLength < FLT_EPSILON )
+                    {
+                        SW_LOG_ERROR_ID( "Box2DPhysicsScene.SliderAxisInvalid", "createJoint: 2D slider axis (%#, %#) has no direction", desc._axis._x, desc._axis._y );
+                        return false;
+                    }
+                    if ( desc._bLimitsEnabled && ( bFiniteLimits == false || desc._minLimit > desc._maxLimit ) )
+                    {
+                        SW_LOG_ERROR_ID( "Box2DPhysicsScene.SliderLimitsInvalid", "createJoint: 2D slider limits [%#, %#] are not usable - lower must not exceed upper", desc._minLimit, desc._maxLimit );
+                        return false;
+                    }
+                }
+                if ( desc._type == PhysicsJointType::Distance )
+                {
+                    const float32 length = b2Distance( Box2DUtil::toBox2D( desc._anchor ), Box2DUtil::toBox2D( desc._anchorB ) );
+                    if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
+                    {
+                        SW_LOG_ERROR_ID( "Box2DPhysicsScene.DistanceLengthInvalid", "createJoint: 2D distance joint anchors are %# apart - they must be a finite distance apart", length );
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             /** @brief 관절 종류에 맞는 Box2D 관절을 만듭니다. 만들지 못하는 종류(Cone)면 널 관절입니다. */
             static b2JointId createJointOfType( b2WorldId worldID, const PhysicsJointDesc2D& desc, b2BodyId bodyIDA, b2BodyId bodyIDB, const b2Vec2& anchor, float32 referenceAngle )
             {
@@ -264,10 +309,11 @@ namespace sw
                         jointDef.localAnchorB       = b2Body_GetLocalPoint( bodyIDB, anchor );
                         jointDef.referenceAngle     = referenceAngle;
                         jointDef.enableLimit        = desc._bLimitsEnabled;
-                        jointDef.lowerAngle         = desc._minLimit;
-                        jointDef.upperAngle         = desc._maxLimit;
-                        jointDef.collideConnected   = bCollideConnected;
-                        jointID                     = b2CreateRevoluteJoint( worldID, &jointDef );
+                        // Box2D 는 한계를 끈 관절의 값도 단언한다 — 끈 한계는 기본값(0)을 넘긴다.
+                        jointDef.lowerAngle       = desc._bLimitsEnabled ? desc._minLimit : 0.0f;
+                        jointDef.upperAngle       = desc._bLimitsEnabled ? desc._maxLimit : 0.0f;
+                        jointDef.collideConnected = bCollideConnected;
+                        jointID                   = b2CreateRevoluteJoint( worldID, &jointDef );
                         break;
                     }
                     case PhysicsJointType::Cone:
@@ -306,8 +352,8 @@ namespace sw
                         jointDef.localAxisA          = b2Body_GetLocalVector( bodyIDA, b2Normalize( Box2DUtil::toBox2D( desc._axis ) ) );
                         jointDef.referenceAngle      = referenceAngle;
                         jointDef.enableLimit         = desc._bLimitsEnabled;
-                        jointDef.lowerTranslation    = desc._minLimit;
-                        jointDef.upperTranslation    = desc._maxLimit;
+                        jointDef.lowerTranslation    = desc._bLimitsEnabled ? desc._minLimit : 0.0f;
+                        jointDef.upperTranslation    = desc._bLimitsEnabled ? desc._maxLimit : 0.0f;
                         jointDef.collideConnected    = bCollideConnected;
                         jointID                      = b2CreatePrismaticJoint( worldID, &jointDef );
                         break;
@@ -1242,6 +1288,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Box2DPhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
+        if ( Box2DPhysicsSceneInternal::validateJointDesc( desc ) == false )
+            return PhysicsJointHandle{};
         const b2BodyId bodyIDA        = pRecordA->_bodyID;
         const b2BodyId bodyIDB        = pRecordB != nullptr ? pRecordB->_bodyID : _groundBodyID;
         const b2Vec2   anchor         = Box2DUtil::toBox2D( desc._anchor );
