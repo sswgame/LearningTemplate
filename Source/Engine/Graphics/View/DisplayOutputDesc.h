@@ -5,6 +5,7 @@
  *          모두 이 값 하나에서 정한다(따로 받지 않아 맞지 않는 짝을 만들 수 없다). 능력 밖 요청은 정보 로그 한 줄과 SDR 이다 — 능력 표가 정한 길이지 실패의 대체가 아니다.
  */
 #pragma once
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 

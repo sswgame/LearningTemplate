@@ -3,6 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -29,7 +30,7 @@ SW_TEST_CASE( PickupStateTest, DroppedItemKeepsItsDurability )
 
     PickupComponent* pRebuilt = manager.createGameObject( hashed_string( "Rebuilt" ) )->addComponent<PickupComponent>();
     SW_REQUIRE_NOT_NULL( pRebuilt );
-    pRebuilt->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRebuilt, std::move( bytes ) );
     manager.beginPlay();
     SW_EXPECT_TRUE( pRebuilt->getItem()._itemID == hashed_string( "sword" ) );
     SW_EXPECT_NEAR( 12.0f, pRebuilt->getItem()._durability, 1.0e-6f );

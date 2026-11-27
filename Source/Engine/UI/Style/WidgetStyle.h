@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
@@ -122,7 +123,7 @@ namespace sw
         /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 철자 그대로)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] static bool tryFindField( string_view name, UIStyleField& outField );
         /** @brief 비트 하나(칸 하나)입니다. */
-        static constexpr uint32 makeBit( UIStyleField field ) { return 1u << static_cast<uint32>( field ); }
+        static constexpr uint32 makeBit( UIStyleField field ) { return EnumUtil::bit<uint32>( field ); }
     };
 } // namespace sw
 

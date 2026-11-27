@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Foundation/EnumUtil.h"
+
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -38,7 +40,7 @@ namespace sw
         // 표(`kArrRow`)의 초기식에서 부르므로 표를 든 형식 밖에 둔다 — 형식 안의 constexpr 함수는 형식이 끝나기 전에 상수식에 쓸 수 없다.
         constexpr uint32 computeFeatureBit( FrameFeature feature )
         {
-            return 1u << static_cast<uint32>( feature );
+            return EnumUtil::bit<uint32>( feature );
         }
     } // namespace FrameFeatureTableInternal
 

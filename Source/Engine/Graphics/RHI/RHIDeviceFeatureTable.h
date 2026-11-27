@@ -3,6 +3,7 @@
  * @brief 엔진이 장치에 요구하는 기능 표입니다. 백엔드는 이 표 하나로 기능을 묻고 켜며, 필수 기능이 없으면 시작을 거절합니다.
  */
 #pragma once
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -87,7 +88,7 @@ namespace sw
     {
     public:
         /** @brief 기능 하나의 비트입니다. */
-        [[nodiscard]] static constexpr RHIDeviceFeatureMask makeBit( RHIDeviceFeature feature ) { return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature ); }
+        [[nodiscard]] static constexpr RHIDeviceFeatureMask makeBit( RHIDeviceFeature feature ) { return EnumUtil::bit<RHIDeviceFeatureMask>( feature ); }
 
         static constexpr RHIDeviceFeatureRule kRules[] = {
             {                    RHIDeviceFeature::IndirectFirstInstance, Requirement::Required,                     "IndirectFirstInstance"},

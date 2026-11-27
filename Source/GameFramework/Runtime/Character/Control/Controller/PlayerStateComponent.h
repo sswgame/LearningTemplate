@@ -44,8 +44,6 @@ namespace sw
 
         /** @brief `ComponentStateCodec` 계약입니다 — 판 · 진행 플래그를 씁니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief 저장된 바이트로 진행 플래그를 되살립니다. 읽지 못하면 경고를 남기고 지금 값을 둡니다. */
-        void restoreState( vector<uint8>&& bytes );
 
     private:
         SW_CODEC_STATE GameFlags _progressFlags;

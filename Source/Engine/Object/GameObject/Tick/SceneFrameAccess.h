@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -75,7 +76,7 @@ namespace sw
         }
 
     private:
-        static constexpr uint64 toBit( SceneDataKind kind ) { return uint64{ 1 } << static_cast<uint32>( kind ); }
+        static constexpr uint64 toBit( SceneDataKind kind ) { return EnumUtil::bit<uint64>( kind ); }
 
         uint64 _bits;
     };

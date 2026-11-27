@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -49,7 +50,7 @@ namespace sw
     struct LightKindTable
     {
         /** @brief 처리 @p ability 의 비트입니다. */
-        static constexpr uint32 bit( LightAbility ability ) { return 1u << static_cast<uint32>( ability ); }
+        static constexpr uint32 bit( LightAbility ability ) { return EnumUtil::bit<uint32>( ability ); }
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `bit` 를 상수식으로 부를 수 없다. */
         static const EnumArray<LightKind, uint32> kArrAbilityBits;

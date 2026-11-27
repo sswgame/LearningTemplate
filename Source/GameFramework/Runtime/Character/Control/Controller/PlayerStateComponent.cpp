@@ -29,10 +29,4 @@ namespace sw
             return;
         _progressFlags.serializeState( io );
     }
-
-    void PlayerStateComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), static_cast<uint64>( bytes.size() ) );
-        (void)readState( archive ); // 맞지 않는 묶음은 serializeState 가 알리고 지금 값으로 둔다
-    }
 } // namespace sw

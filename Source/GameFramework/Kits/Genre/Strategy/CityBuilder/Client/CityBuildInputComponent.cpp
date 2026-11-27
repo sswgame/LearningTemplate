@@ -82,13 +82,6 @@ namespace sw
             _selectedTool = selectedTool; // 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
     }
 
-    void CityBuildInputComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "City.SavedToolRefused", "[City] the saved build tool does not match this build - the tool is kept as it is" );
-    }
-
     bool CityBuildInputComponent::findCursor( int2& outTile, int32& outSize ) const
     {
         if ( _bCursorValid == SW_FALSE )

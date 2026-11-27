@@ -56,16 +56,10 @@ namespace sw
                     return nullptr;
             }
 
-            static constexpr bool isStateNumber( const ReflectBuiltinIndex builtinIndex )
-            {
-                const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
-                return traits.hasRole( ReflectBuiltinRole::State ) && traits._layout == ReflectBuiltinLayout::Number;
-            }
-
             static FoldNumberFn findFoldNumber( const ReflectBuiltinIndex builtinIndex )
             {
                 static constexpr FoldNumberFn kArrFoldNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, isStateNumber( ReflectBuiltinIndex::k##Canon )>(),
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

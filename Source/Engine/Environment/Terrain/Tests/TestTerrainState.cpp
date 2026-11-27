@@ -9,6 +9,7 @@
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/Tests/TerrainTestServices.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -80,7 +81,7 @@ SW_TEST_CASE( TerrainStateTest, UnsavedHeightEditsRoundTrip )
     TerrainComponent* pRestored = Util::addTerrain( manager, "Restored", heightfieldID );
     SW_REQUIRE_NOT_NULL( pRestored );
     SW_EXPECT_NEAR( diskHeight, pRestored->getHeightfield().getHeightSamples()[sampleIndex], 1.0e-4f ); // 다시 읽은 것은 디스크 값이다
-    pRestored->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     SW_EXPECT_NEAR( diskHeight + 4.5f, pRestored->getHeightfield().getHeightSamples()[sampleIndex], 1.0e-4f );
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHeightSamples() == pEdited->getHeightfield().getHeightSamples() );
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHoleCells() == pEdited->getHeightfield().getHoleCells() );

@@ -15,16 +15,6 @@
 
 namespace sw
 {
-    bool AudioMixerDef::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool AudioMixerDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
-    }
-
     namespace
     {
         struct AudioMixerDescInternal
@@ -341,7 +331,6 @@ namespace sw
 
 namespace sw
 {
-
     /** @brief 오디오 믹서 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
     SW_ASSET_TYPE( AudioMixerDef, AudioMixerDef::kAssetType.withPathRule( AssetPathRule{ {}, {}, ".audiomixer.xml" } ).withLoader( AssetTypeLoader::of<AudioMixerDef>() ) );
 } // namespace sw

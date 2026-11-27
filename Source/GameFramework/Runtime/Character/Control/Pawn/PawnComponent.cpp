@@ -153,13 +153,6 @@ namespace sw
             requestControlRotation( yaw, pitch );
     }
 
-    void PawnComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "Pawn.SavedControlRotationUnreadable", "The saved control rotation of '%#' did not read - it looks forward", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-    }
-
     void PawnComponent::requestControlRotation( float32 yaw, float32 pitch )
     {
         const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;

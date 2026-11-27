@@ -212,13 +212,6 @@ namespace sw
             startRagdoll( float3{}, nullopt );
     }
 
-    void RagdollComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "Ragdoll.SavedStateUnreadable", "'%#': the saved ragdoll state did not read - the body starts animated", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-    }
-
     void RagdollComponent::setPhysicsAssetPath( string_view path )
     {
         _physicsAssetPath = path;

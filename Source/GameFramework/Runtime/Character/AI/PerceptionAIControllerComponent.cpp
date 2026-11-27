@@ -40,7 +40,6 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         /** @brief 기억한 대상입니다. 판단의 상태(블랙보드 · 목적지 …)는 바탕의 코덱이 따로 싣는다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
@@ -101,13 +100,6 @@ namespace sw
         io.header( PerceptionAIControllerComponentInternal::kStateFormat );
         io.valueAtomic( _perception );
         io.end();
-    }
-
-    void PerceptionAIControllerComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "PerceptionAIController.SavedMemoryUnreadable", "'%#': the saved perception memory did not read - it remembers nothing", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
     }
 
     void PerceptionAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )

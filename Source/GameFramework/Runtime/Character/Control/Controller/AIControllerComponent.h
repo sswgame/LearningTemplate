@@ -83,7 +83,6 @@ namespace sw
          * @details 행동 트리의 도는 잎은 싣지 않는다 — 되살린 블랙보드로 다음 판단이 처음부터 고른다(언리얼 행동 트리도 블랙보드만 되살린다).
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
         /** @brief 이동 상태입니다. 내비 에이전트가 있으면 그 상태이고, 없으면 목적지가 있을 때 Moving, 닿았을 때 Arrived 입니다. */
         NavMoveStatus getMoveStatus() const;
         bool          hasDestination() const { return _bHasDestination == SW_TRUE; }

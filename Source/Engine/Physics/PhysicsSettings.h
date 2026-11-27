@@ -21,6 +21,7 @@
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -124,7 +125,7 @@ namespace sw
      * @details 프로필 순서가 바디의 레이어 번호다(0..31). 채널 · 프로필 · 재질은 데이터가 하나 이상 적어야 한다 — 비면 `validate` 가 오류다(코드가 채우지 않는다).
      */
     REFLECT()
-    struct SW_API PhysicsSettings
+    struct SW_API PhysicsSettings : public ReflectedXMLAsset<PhysicsSettings>
     {
         REFLECT_BODY();
 
@@ -202,10 +203,6 @@ namespace sw
         PROPERTY( Tooltip = "Profiles foot and hand IK ground traces hit (the walkable world - not characters, ragdolls, debris or projectiles)", Meta = "NameSource=CollisionProfile" )
         vector<hashed_string> _listGroundQueryLayer;
 
-        /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 파일이 없거나 모르는 이름이거나 이름이 겹쳐서 실패하면 오류를 남기고 false 를 반환합니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /**
          * @brief 채널 · 프로필 · 재질이 하나 이상인지, 이름이 겹치지 않는지, 32 개 이하인지, 프로필의 오브젝트 채널이 오브젝트 채널인지, 응답이 가리키는 채널이 있는지 검사합니다.
          *        어긋나면 @p context 에 오류를 적습니다.

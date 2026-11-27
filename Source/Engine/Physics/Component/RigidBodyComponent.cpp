@@ -270,13 +270,6 @@ namespace sw
         _pPosePage->_arrAngularVelocity[getPoseIndex()] = angular;
     }
 
-    void RigidBodyComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "RigidBodyComponent.SavedVelocityUnreadable", "'%#': the saved velocity did not read - the body starts at rest", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-    }
-
     void RigidBodyComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );

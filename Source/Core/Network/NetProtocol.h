@@ -21,8 +21,7 @@ namespace sw
      */
     struct NetWireVersion
     {
-        static constexpr uint32 kCore          = 0;
-        static constexpr int32  kValueBitCount = 32; ///< 판 값 하나의 비트 수 — 바이트씩 섞는다
+        static constexpr uint32 kCore = 0;
 
         /** @brief 계층별 버전을 값 하나로 섞습니다. FNV-1a 이므로 순서도 결과에 반영됩니다. */
         static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
@@ -30,10 +29,7 @@ namespace sw
             uint32 hash = HashUtil::kFNVOffset32;
             for ( const uint32 version : listVersion )
             {
-                for ( int32 shift = 0; shift < kValueBitCount; shift += 8 )
-                {
-                    hash = HashUtil::fnvStep32( hash, ( version >> shift ) & 0xFFu );
-                }
+                hash = HashUtil::fnvStepUint32( hash, version );
             }
             return hash;
         }

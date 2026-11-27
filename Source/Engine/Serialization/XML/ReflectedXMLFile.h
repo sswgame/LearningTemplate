@@ -157,4 +157,23 @@ namespace sw
         /** @brief 쓰기 쪽의 같은 구현입니다. @p pParent 와 같은 칸은 쓰지 않습니다. @p baseID 가 있으면 @p pParent 는 그 부모이고, 없으면 형식 기본값입니다. */
         [[nodiscard]] static bool saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, string_view baseID, const TypeInfo* pTypeInfo );
     };
+
+    /**
+     * @class ReflectedXMLAsset
+     * @brief 데이터 에셋이 물려받으면 `loadFromAsset( id )` 와 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다. 둘 다 `ReflectedXMLFile::loadAsset` 한 길로 읽는다.
+     * @details 종류는 칸과 `validate` 만 적는다(언리얼 `UDataAsset`, GameFramework 카탈로그의 `XMLCatalog` 와 같은 자리). 종류의 로더(`AssetTypeLoader::of`)와 테스트 · 에디터 미리 보기가 이 이름을 부른다.
+     *          읽기 옵션(`_base` · 펼치기)이 필요한 종류는 물려받지 않고 자기 함수를 둔다.
+     */
+    template <typename TAsset>
+    class ReflectedXMLAsset
+    {
+    public:
+        /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 빈 에셋으로 둡니다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return ReflectedXMLFile::loadAsset( assetID, static_cast<TAsset&>( *this ) ); }
+        /** @brief XML 글에서 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" )
+        {
+            return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, static_cast<TAsset&>( *this ) );
+        }
+    };
 } // namespace sw

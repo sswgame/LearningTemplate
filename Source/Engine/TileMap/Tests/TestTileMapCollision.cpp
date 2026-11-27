@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -325,7 +326,7 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
 
     Internal::Rig restored( 8, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( restored._pScene );
-    restored._pTiles->restoreState( vector<uint8>( bytes ) );
+    ComponentStateCodec::restoreComponent( *restored._pTiles, vector<uint8>( bytes ) );
     restored.update( 1 );
     SW_EXPECT_EQUAL( rig._pTiles->getSolidRects().size(), restored._pTiles->getSolidRects().size() );
     SW_EXPECT_TRUE( restored.overlapAt( restored.toWorld( 3.5f, -0.5f ) ).empty() );
@@ -334,8 +335,8 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
     Internal::Rig narrow( 4, 1, { 0 } ); // 칸 번호가 맵 밖이다
     SW_REQUIRE_NOT_NULL( narrow._pScene );
     const size_t rectCount = narrow._pTiles->getSolidRects().size();
-    SW_EXPECT_LOG( "TileMap.SavedPaintUnreadable" );
-    narrow._pTiles->restoreState( std::move( bytes ) );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
+    ComponentStateCodec::restoreComponent( *narrow._pTiles, std::move( bytes ) );
     narrow.update( 1 );
     SW_EXPECT_EQUAL( rectCount, narrow._pTiles->getSolidRects().size() );
 }

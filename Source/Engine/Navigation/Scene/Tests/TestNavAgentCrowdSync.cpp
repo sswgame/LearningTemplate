@@ -9,6 +9,7 @@
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/Scene/NavAgentCrowdSync.h"
 #include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -198,7 +199,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, DestinationSurvivesRestore )
     GameObject*            pRestoredObject = restoredManager.createGameObject( hashed_string( "Walker" ) );
     NavMeshAgentComponent* pRestored       = pRestoredObject->addComponent<NavMeshAgentComponent>();
     restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
-    pRestored->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     SW_EXPECT_TRUE( pRestored->hasDestination() );
     SW_EXPECT_NEAR( 12.0f, pRestored->getDestination()._x, 1.0e-3f );
     SW_EXPECT_NEAR( -4.0f, pRestored->getDestination()._z, 1.0e-3f );

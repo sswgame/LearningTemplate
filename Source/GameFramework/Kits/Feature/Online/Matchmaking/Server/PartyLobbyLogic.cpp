@@ -15,20 +15,6 @@ namespace sw
     {
         struct PartyLobbyLogicInternal
         {
-            /** @brief 키가 비지 않았고 `[0-9a-z_.]` 만 쓰는지입니다. 길이 상한은 `LobbySetting::_key` 의 `PROPERTY( MaxCount )` 를 읽기가 본다. */
-            static bool isValidSettingKey( string_view key )
-            {
-                if ( key.empty() )
-                    return false;
-                for ( const utf8 ch : key )
-                {
-                    const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_' || ch == '.';
-                    if ( bAllowed == false )
-                        return false;
-                }
-                return true;
-            }
-
             /**
              * @brief 만들기 요청이 `PROPERTY` 로 적을 수 없는 규칙(이름 있음, 정원 하한, 모드 id, 설정 키 글자)을 지키는지입니다.
              * @details 상한(이름 · 설정 수 · 값 길이 · 정원 위)은 `LobbySnapshot` 의 `PROPERTY( Max · MaxCount )` 가 원본이고, 요청 본문을 읽는 레이아웃 스키마가 막는다(`MatchmakingService`).
@@ -41,7 +27,7 @@ namespace sw
                     return false;
                 for ( const LobbySetting& setting : request._listSetting )
                 {
-                    if ( isValidSettingKey( setting._key ) == false )
+                    if ( ServiceKeyUtil::isTokenText( setting._key, PartyLobbyLimit::kMaxSettingKeySize, "_." ) == false )
                         return false;
                 }
                 return true;

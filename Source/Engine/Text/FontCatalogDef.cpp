@@ -17,16 +17,6 @@ namespace sw
 
 namespace sw
 {
-    bool FontCatalogDef::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool FontCatalogDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
-    }
-
     void FontCatalogDef::validate( ValidationContext& context ) const
     {
         vector<string> listName;

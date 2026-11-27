@@ -14,15 +14,6 @@ namespace sw
         /** @brief 접은 값이 0 이 나왔을 때 대신 쓰는 값입니다 — 0 은 "등록 없음" 의 뜻으로 남겨 둔다. */
         constexpr uint64 kNonEmptySchemaHash = 1;
 
-        /** @brief 32 비트 값 하나를 FNV-1a 에 바이트 단위로 섞습니다(`NetWireVersion::combine` 과 같은 순서). */
-        uint32 foldNetChannelWord( uint32 hash, uint32 value )
-        {
-            for ( int32 shift = 0; shift < 32; shift += 8 )
-            {
-                hash = HashUtil::fnvStep32( hash, ( value >> shift ) & 0xFFu );
-            }
-            return hash;
-        }
     } // namespace
 } // namespace sw
 
@@ -85,15 +76,15 @@ namespace sw
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
         VectorUtil::sort( _listEntry, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint32 version = foldNetChannelWord( HashUtil::kFNVOffset32, baseSettings._wireVersion );
+        uint32 version = HashUtil::fnvStepUint32( HashUtil::kFNVOffset32, baseSettings._wireVersion );
         for ( const Entry& entry : _listEntry )
         {
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.
             if ( entry._role == EntryRole::Replicated )
-                version = foldNetChannelWord( version, static_cast<uint32>( entry._role ) );
-            version = foldNetChannelWord( version, entry._kind );
-            version = foldNetChannelWord( version, static_cast<uint32>( entry._schemaHash ) );
-            version = foldNetChannelWord( version, static_cast<uint32>( entry._schemaHash >> 32 ) );
+                version = HashUtil::fnvStepUint32( version, static_cast<uint32>( entry._role ) );
+            version = HashUtil::fnvStepUint32( version, entry._kind );
+            version = HashUtil::fnvStepUint32( version, static_cast<uint32>( entry._schemaHash ) );
+            version = HashUtil::fnvStepUint32( version, static_cast<uint32>( entry._schemaHash >> 32 ) );
         }
         outSettings              = baseSettings;
         outSettings._wireVersion = version;

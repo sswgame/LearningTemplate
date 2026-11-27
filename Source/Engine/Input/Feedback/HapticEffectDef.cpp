@@ -10,16 +10,6 @@
 
 namespace sw
 {
-    bool HapticEffectDef::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool HapticEffectDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
-    }
-
     void HapticEffectDef::validate( ValidationContext& context ) const
     {
         if ( _listKey.empty() )

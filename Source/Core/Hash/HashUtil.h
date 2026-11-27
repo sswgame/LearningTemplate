@@ -141,6 +141,16 @@ namespace sw
 
         /** @brief FNV-1a 32 비트의 한 걸음입니다. @p hash 에 @p value 를 `xor` 한 뒤 소수를 곱합니다. 바이트가 아닌 값(헤더 · 칸 필드)을 하나씩 섞을 때 씁니다. */
         [[nodiscard]] static constexpr uint32 fnvStep32( const uint32 hash, const uint32 value ) noexcept { return ( hash ^ value ) * kFNVPrime32; }
+        /** @brief 32 비트 값 @p value 의 네 바이트를 낮은 쪽부터 FNV-1a 32 비트로 섞습니다(와이어 버전 · 패킷 체크섬 머리). 상수식이라 컴파일 때 버전에도 쓴다. */
+        [[nodiscard]] static constexpr uint32 fnvStepUint32( uint32 hash, uint32 value ) noexcept
+        {
+            for ( size_t byteIndex = 0; byteIndex < sizeof( value ); ++byteIndex )
+            {
+                hash = fnvStep32( hash, value & 0xFFu );
+                value >>= 8;
+            }
+            return hash;
+        }
 
         /** @brief FNV-1a 64 비트의 한 걸음입니다. @p hash 에 @p value 를 `xor` 한 뒤 소수를 곱합니다. */
         [[nodiscard]] static constexpr uint64 fnvStep64( const uint64 hash, const uint64 value ) noexcept { return ( hash ^ value ) * kFNVPrime64; }

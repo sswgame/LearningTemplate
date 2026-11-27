@@ -4,6 +4,7 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/CalendarDate.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -61,12 +62,6 @@ namespace sw
                     return false;
                 outTimeMs = computeRunTimeMs( run );
                 return true;
-            }
-
-            static int64 floorDivide( int64 value, int64 divisor )
-            {
-                const int64 quotient = value / divisor;
-                return ( value % divisor != 0 && ( value < 0 ) != ( divisor < 0 ) ) ? quotient - 1 : quotient;
             }
         };
     } // namespace
@@ -241,7 +236,7 @@ namespace sw
         if ( nowMs < 0 )
             return nullopt;
         const int64 minuteOffsetMs = static_cast<int64>( definition._minuteOfDay ) * ServiceSchedulerInternal::kMinuteMs;
-        const int64 dayIndex       = ServiceSchedulerInternal::floorDivide( nowMs, ServiceSchedulerInternal::kDayMs );
+        const int64 dayIndex       = CalendarDate::floorDivide( nowMs, ServiceSchedulerInternal::kDayMs );
         int64       occurrenceMs   = 0;
         switch ( definition._kind )
         {
@@ -270,7 +265,7 @@ namespace sw
             }
             case ScheduleKind::Interval:
             {
-                occurrenceMs = ServiceSchedulerInternal::floorDivide( nowMs, definition._intervalMs ) * definition._intervalMs;
+                occurrenceMs = CalendarDate::floorDivide( nowMs, definition._intervalMs ) * definition._intervalMs;
                 break;
             }
         }

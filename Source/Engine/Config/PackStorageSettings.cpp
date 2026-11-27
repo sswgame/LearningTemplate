@@ -10,11 +10,6 @@
 
 namespace sw
 {
-    bool PackStorageSettings::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
     void PackStorageSettings::validate( ValidationContext& context ) const
     {
         bool bValid = _listStoredExtension.empty() == false;

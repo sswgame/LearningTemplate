@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -122,7 +123,7 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_API AudioMusicDef
+    struct SW_API AudioMusicDef : public ReflectedXMLAsset<AudioMusicDef>
     {
         REFLECT_BODY();
 
@@ -142,11 +143,6 @@ namespace sw
         uint32 _beatsPerBar{ 4 };
         PROPERTY( Tooltip = "Switch point when no rule matches" )
         AudioMusicSync _defaultSync{ AudioMusicSync::NextBar };
-
-        /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 이름, 레이어, 길이, 템포, 시작 구간, 다음 구간, 전환 이름, 곡선 순서를 검사합니다. */
         void validate( ValidationContext& context ) const;

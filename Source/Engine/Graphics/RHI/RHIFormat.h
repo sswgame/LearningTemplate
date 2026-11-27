@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/AsyncLoadState.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
@@ -75,7 +76,7 @@ namespace sw
     /** @brief 색 공간 @p colorSpace 의 능력 비트입니다(`RHICapabilities::_displayOutputSupport`). `DisplayOutputKind` 의 비트와 같은 값이다. */
     constexpr uint8 makeColorSpaceBit( RHIColorSpace colorSpace )
     {
-        return static_cast<uint8>( 1u << static_cast<uint32>( colorSpace ) );
+        return EnumUtil::bit<uint8>( colorSpace );
     }
 
     /**

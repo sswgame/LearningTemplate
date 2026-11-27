@@ -13,16 +13,6 @@
 
 namespace sw
 {
-    bool MeshLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
-    }
-
-    bool MeshLODSettings::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
     void MeshLODSettings::validate( ValidationContext& context ) const
     {
         // 모든 값이 필수다(0 은 읽지 못한 값).

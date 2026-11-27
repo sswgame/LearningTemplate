@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -47,7 +48,7 @@ namespace sw
         /** @brief 이 종류가 @p layout 을 처리할 수 있는지입니다. */
         bool supportsLayout( AudioChannelLayout layout ) const { return ( _supportedLayoutMask & makeLayoutBit( layout ) ) != 0; }
         /** @brief 레이아웃 하나의 비트입니다(`_supportedLayoutMask` 를 채울 때 씁니다). */
-        static constexpr uint8 makeLayoutBit( AudioChannelLayout layout ) { return static_cast<uint8>( 1u << static_cast<uint32>( layout ) ); }
+        static constexpr uint8 makeLayoutBit( AudioChannelLayout layout ) { return EnumUtil::bit<uint8>( layout ); }
     };
 } // namespace sw
 

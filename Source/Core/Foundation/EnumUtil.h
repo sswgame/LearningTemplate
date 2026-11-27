@@ -61,6 +61,19 @@ namespace sw
             using Underlying = std::underlying_type_t<E>;
             return static_cast<E>( static_cast<Underlying>( flags ) & static_cast<Underlying>( ~static_cast<Underlying>( flag ) ) );
         }
+
+        /**
+         * @brief 차례 열거자 @p value 의 자리에 비트 하나를 켠 @p TMask 입니다(`1 << value`). 자리가 @p TMask 의 폭을 넘으면 0 입니다.
+         * @details 열거자 집합을 정수 마스크로 드는 형식(`LightKindTable` · `RHIBufferKindSet` 등)이 식을 저마다 적지 않게 한 곳에 둔다. 부호 있는 마스크는 받지 않는다(부호 비트 시프트는 UB).
+         */
+        template <typename TMask, typename E>
+        static constexpr TMask bit( E value ) noexcept
+        {
+            static_assert( std::is_enum_v<E>, "EnumUtil::bit requires an enum type" );
+            static_assert( std::is_unsigned_v<TMask>, "EnumUtil::bit makes unsigned masks only" );
+            const uint64 index = static_cast<uint64>( value );
+            return index < sizeof( TMask ) * 8 ? static_cast<TMask>( uint64{ 1 } << index ) : TMask{ 0 };
+        }
     };
 } // namespace sw
 

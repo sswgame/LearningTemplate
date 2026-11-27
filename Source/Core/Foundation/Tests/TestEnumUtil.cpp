@@ -18,6 +18,20 @@ namespace
         Write   = 1 << 1,
         Execute = 1 << 2,
     };
+
+    /** @brief 차례 열거자(0, 1, 2 …)입니다 — `EnumUtil::bit` 이 자리를 비트로 바꾼다. */
+    enum class PlainIndex : uint8
+    {
+        First,
+        Second,
+        Ninth = 8,
+    };
+
+    // 폭 안은 1 << 자리, 폭을 넘으면 0 이다(부호 비트 시프트 · 잘린 비트를 만들지 않는다).
+    static_assert( sw::EnumUtil::bit<uint8>( PlainIndex::First ) == 1u );
+    static_assert( sw::EnumUtil::bit<uint32>( PlainIndex::Second ) == 2u );
+    static_assert( sw::EnumUtil::bit<uint16>( PlainIndex::Ninth ) == 256u );
+    static_assert( sw::EnumUtil::bit<uint8>( PlainIndex::Ninth ) == 0u );
 } // namespace
 
 /**

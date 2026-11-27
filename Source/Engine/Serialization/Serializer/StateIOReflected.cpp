@@ -64,18 +64,11 @@ namespace sw
                     return nullptr;
             }
 
-            /** @brief State 역할인 num 줄이면 참입니다. */
-            static constexpr bool isStateNumber( const ReflectBuiltinIndex builtinIndex )
-            {
-                const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
-                return traits.hasRole( ReflectBuiltinRole::State ) && traits._layout == ReflectBuiltinLayout::Number;
-            }
-
             /** @brief num 줄마다 칸 함수입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
             static ValueNumberFn findValueNumber( const ReflectBuiltinIndex builtinIndex )
             {
                 static constexpr ValueNumberFn kArrValueNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, isStateNumber( ReflectBuiltinIndex::k##Canon )>(),
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

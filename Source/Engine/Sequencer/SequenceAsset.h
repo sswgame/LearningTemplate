@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
@@ -80,7 +81,7 @@ namespace sw
     /** @brief 칸 하나의 비트입니다. */
     constexpr uint16 makeSequenceFieldBit( SequenceItemField field )
     {
-        return static_cast<uint16>( 1u << static_cast<uint32>( field ) );
+        return EnumUtil::bit<uint16>( field );
     }
 
     /** @brief 항목 종류 하나가 타임라인에 무엇을 하는지입니다. 표의 한 줄입니다(`SequenceAsset::findItemKindInfo`). */

@@ -291,12 +291,23 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 보간 · 정렬 · 난수 · 분수
         // ------------------------------------------------------------------------------
-        /** @brief 선형 보간(Linear Interpolation)을 수행합니다. */
+        /** @brief 선형 보간 `x * ( 1 - a ) + y * a` 입니다. @p a 가 1 이면 정확히 @p y 입니다. */
         template <typename T>
         static SW_INLINE constexpr T lerp( T x, T y, T a )
         {
             static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
             return x * ( T( 1 ) - a ) + y * a;
+        }
+
+        /**
+         * @brief 선형 보간의 차이 꼴 `x + ( y - x ) * a` 입니다(언리얼 `FMath::Lerp` · HLSL `lerp` 와 같은 식). @p a 가 0 이면 정확히 @p x 이고, 1 이면 @p y 와 한 비트쯤 다를 수 있습니다.
+         * @details `lerp` 와 비트가 다르다. 결과를 저장 · 비교하는 곳(노이즈 · 파티클 스폰 · 메시 칠)은 이미 쓰던 식을 이름으로 고른다 — 두 식을 지역 사본으로 다시 적지 않는다.
+         */
+        template <typename T>
+        static SW_INLINE constexpr T lerpDelta( T x, T y, T a )
+        {
+            static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
+            return x + ( y - x ) * a;
         }
 
         /** @brief `pos` 가 두 값 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */

@@ -123,11 +123,6 @@ namespace sw
 
 namespace sw
 {
-    bool LiveLinkFaceLayout::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
-    }
-
     void LiveLinkFaceLayout::validate( ValidationContext& context ) const
     {
         for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
@@ -144,11 +139,6 @@ namespace sw
             return;
         }
         return;
-    }
-
-    bool LiveLinkFaceLayout::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
     optional<uint32> LiveLinkFaceLayout::findChannelIndex( const hashed_string& channel ) const

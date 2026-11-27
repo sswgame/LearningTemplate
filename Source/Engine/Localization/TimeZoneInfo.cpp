@@ -66,11 +66,6 @@ namespace sw
 
 namespace sw
 {
-    bool TimeZoneTable::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
     void TimeZoneTable::validate( ValidationContext& context ) const
     {
         for ( size_t index = 0; index < _listZone.size(); ++index )

@@ -71,15 +71,6 @@ namespace sw
         struct HasDespawnViews<T, std::void_t<decltype( std::declval<T&>().despawnViews() )>> : std::true_type
         {
         };
-        /** @brief @p T 가 PROPERTY 밖의 상태를 싣는 `restoreState( vector<uint8>&& )` 를 가졌는지 봅니다(쓰기 `serializeState` 와 짝으로 선언한다). */
-        template <typename T, typename = void>
-        struct HasRestoreState : std::false_type
-        {
-        };
-        template <typename T>
-        struct HasRestoreState<T, std::void_t<decltype( std::declval<T&>().restoreState( std::declval<vector<uint8>&&>() ) )>> : std::true_type
-        {
-        };
     } // namespace StatefulComponentTraits
 
     /**
@@ -93,8 +84,8 @@ namespace sw
     template <typename TComponent>
     class StatefulComponentRegistrar final : public StatefulComponentRegistration
     {
-        static_assert( StatefulComponentTraits::HasRestoreState<TComponent>::value || StatefulComponentTraits::HasDespawnViews<TComponent>::value,
-                       "StatefulComponentRegistrar needs serializeState/restoreState or despawnViews" );
+        static_assert( ComponentStateCodecTraits::kHasStateCodec<TComponent> || StatefulComponentTraits::HasDespawnViews<TComponent>::value,
+                       "StatefulComponentRegistrar needs serializeState/readState or despawnViews" );
 
     public:
         explicit StatefulComponentRegistrar( const utf8* pTypeName, SourceLocation site = SourceLocation::current() )
@@ -105,7 +96,7 @@ namespace sw
     private:
         static ComponentStateCodec selectCodec( const utf8* pTypeName )
         {
-            if constexpr ( StatefulComponentTraits::HasRestoreState<TComponent>::value )
+            if constexpr ( ComponentStateCodecTraits::kHasStateCodec<TComponent> )
                 return ComponentStateCodec::make<TComponent>( pTypeName );
             else
                 return ComponentStateCodec{ pTypeName, &TComponent::StaticType, nullptr, nullptr };

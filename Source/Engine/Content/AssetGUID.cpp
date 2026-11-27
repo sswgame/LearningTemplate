@@ -3,6 +3,7 @@
 #include "Engine/Content/AssetGUID.h"
 
 #include "Core/Hash/HashUtil.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -10,7 +11,6 @@ namespace sw
     {
         struct AssetGUIDInternal
         {
-            static constexpr string_view kBOM         = "\xEF\xBB\xBF";
             static constexpr string_view kDeclaration = "<?xml";
             static constexpr string_view kEndPI       = "?>";
             static constexpr string_view kGUIDKey     = "guid=\"";
@@ -46,8 +46,7 @@ namespace sw
             static HeadSpan findHead( string_view text )
             {
                 HeadSpan span{};
-                size_t   pos = text.substr( 0, kBOM.size() ) == kBOM ? kBOM.size() : 0;
-                pos          = skipSpace( text, pos );
+                size_t   pos = skipSpace( text, text.size() - StringUtil::skipUTF8Bom( text ).size() );
                 if ( startsPI( text, pos, kDeclaration ) )
                 {
                     const size_t declarationEnd = text.find( kEndPI, pos );

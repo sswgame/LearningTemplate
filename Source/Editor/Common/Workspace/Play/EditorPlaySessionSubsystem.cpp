@@ -16,6 +16,7 @@
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Foundation/EngineScope.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -232,7 +233,7 @@ namespace sw::editor
                     GameObject*       pObj     = pObjects->findGameObjectByID( snap._identity._objectID );
                     TerrainComponent* pTerrain = pObj != nullptr ? pObj->getComponent<TerrainComponent>() : nullptr;
                     if ( pTerrain != nullptr )
-                        pTerrain->restoreState( std::move( snap._listTerrainEdit ) );
+                        ComponentStateCodec::restoreComponent( *pTerrain, std::move( snap._listTerrainEdit ) );
                 }
 
                 SW_LOG_TRACE_ID( "EditorPlaySessionSubsystem.PlaySnapshotRestoredObjects", "Play snapshot restored (%# objects).",

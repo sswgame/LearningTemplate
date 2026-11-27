@@ -15,16 +15,6 @@
 
 namespace sw
 {
-    bool AudioMusicDef::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool AudioMusicDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
-    }
-
     void AudioMusicDef::validate( ValidationContext& context ) const
     {
         if ( _listSegment.empty() )

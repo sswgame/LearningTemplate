@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -37,7 +38,7 @@ namespace sw::editor
     /** @brief 문맥 하나의 비트입니다. */
     constexpr uint8 makeSelectionContextBit( EditorSelectionContext context )
     {
-        return static_cast<uint8>( 1u << static_cast<uint32>( context ) );
+        return EnumUtil::bit<uint8>( context );
     }
 
     /** @brief 문맥 하나의 칸 — 마지막으로 고른 것의 애셋과 그 오브젝트, 바뀐 번호입니다. */

@@ -53,8 +53,6 @@ namespace sw
 
         /** @brief 고른 도구를 씁니다(`ComponentStateCodec::captureObject`). */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `writeState` 가 쓴 바이트로 고른 도구를 되돌립니다. 읽지 못하면 알리고 그대로 둡니다. */
-        void restoreState( vector<uint8>&& bytes );
 
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
         /** @brief 커서가 땅 위에 있으면 true 를 반환하고, @p outTile 과 @p outSize 에 타일과 고른 것의 크기(타일 수)를 채웁니다. */

@@ -17,7 +17,7 @@ namespace sw::shadermath
     }
     [[nodiscard]] inline float32 lerp( float32 from, float32 to, float32 t )
     {
-        return from + ( to - from ) * t;
+        return MathUtil::lerpDelta( from, to, t );
     }
     [[nodiscard]] inline float32 max( float32 a, float32 b )
     {

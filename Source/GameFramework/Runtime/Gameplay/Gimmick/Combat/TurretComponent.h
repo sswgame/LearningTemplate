@@ -80,7 +80,6 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 날아가는 탄입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄이 없으면 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
         void stepOnce();
 
         /**

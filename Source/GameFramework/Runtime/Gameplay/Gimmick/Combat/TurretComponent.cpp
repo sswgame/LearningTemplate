@@ -216,13 +216,6 @@ namespace sw
         _projectiles = std::move( projectiles );
     }
 
-    void TurretComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "Turret.SavedShotsUnreadable", "'%#': the saved shots in flight did not read - they are gone", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-    }
-
     void TurretComponent::stepOnce()
     {
         GameObject*              pOwner   = getOwner();

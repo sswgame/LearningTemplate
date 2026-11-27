@@ -88,8 +88,6 @@ namespace sw
         bool setTileBrush( int32 x, int32 y, string_view brushName );
         /** @brief 맵을 읽은 뒤 칠한 칸(`setTileBrush`)의 자리와 브러시 이름입니다. 칠하지 않은 맵은 쓰는 것이 없습니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `serializeState` 의 바이트를 되돌립니다 — 읽은 맵 위에 다시 칠합니다. */
-        void restoreState( vector<uint8>&& bytes );
 
         /** @brief 칸 하나가 지금 보이는 아틀라스 칸입니다(빈 칸이면 -1). 시각은 애니메이션 시각입니다. */
         optional<int32> getDisplayedCell( int32 x, int32 y ) const;
