@@ -37,6 +37,7 @@ namespace sw
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
         , _editorLibrary{}
+        , _api{}
         , _loadCount{ 0 }
         , _entryCallCount{ 0 }
         , _bLoadAttempted{ SW_FALSE }
@@ -62,7 +63,7 @@ namespace sw
         }
     }
 
-    void* EditorModuleHeadlessSession::findEntry( const utf8* pSymbol, const utf8* pPurpose )
+    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* pPurpose )
     {
         if ( _bLoadAttempted == SW_FALSE )
         {
@@ -83,7 +84,8 @@ namespace sw
                 return nullptr;
             }
             _bTypesRegistered = SW_TRUE;
-            if ( ModuleInstanceUtil::matchesModuleABI( _editorLibrary.getView(), kEditorModuleSymbols ) == false )
+            // 인스턴스 경로와 같은 표를 받는다 — ABI 대조와 표 받기가 한 절차다(`ModuleInstanceUtil::exportAPIFromLibrary`).
+            if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( _editorLibrary.getView(), kEditorModuleSymbols, _api ) == false )
             {
                 engine::unregisterModuleTypes( sw::config::kTargetEditorModule );
                 _bTypesRegistered = SW_FALSE;
@@ -92,14 +94,8 @@ namespace sw
         }
         if ( _editorLibrary.isValid() == false || _bTypesRegistered == SW_FALSE )
             return nullptr;
-        void* const pEntry = _editorLibrary.findSymbol( pSymbol );
-        if ( pEntry == nullptr )
-        {
-            SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorModuleDoesNot", "The editor module does not export %#", pSymbol );
-            return nullptr;
-        }
         ++_entryCallCount;
-        return pEntry;
+        return &_api;
     }
 
     bool EditorModuleHeadlessSession::loadExtensions()
@@ -135,18 +131,18 @@ namespace sw
         struct EditorModuleCommandletsInternal
         {
             /**
-             * @brief 세션이 올린 에디터 모듈의 진입점 @p pSymbol 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
-             * @details @p call 은 `( TEntryFn, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
+             * @brief 세션이 올린 에디터 모듈의 표에서 헤드리스 항목 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
+             * @details @p call 은 `( const EditorAPI&, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
              */
-            template <typename TEntryFn, typename TCall>
-            [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pSymbol, const utf8* pPurpose, TCall&& call )
+            template <typename TCall>
+            [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
             {
-                const TEntryFn pfnEntry = reinterpret_cast<TEntryFn>( session.findEntry( pSymbol, pPurpose ) );
-                if ( pfnEntry == nullptr )
+                const EditorAPI* const pAPI = session.findAPI( pPurpose );
+                if ( pAPI == nullptr )
                     return false;
                 SubsystemScope service;
                 engine::bindModuleSubsystems( service, false );
-                return call( pfnEntry, static_cast<const ISubsystemLocator&>( service ) );
+                return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
             }
         };
     } // namespace
@@ -157,10 +153,9 @@ namespace sw
     bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, bool bCheckOnly )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_ImportEditorAssets>(
-            *this, kImportEditorAssetsSymbol, "Asset importing", [kind, bCheckOnly]( PFN_ImportEditorAssets pfnImport, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset importing", [kind, bCheckOnly]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnImport( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
+            return api.importAssets( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
         } );
     }
 
@@ -168,19 +163,17 @@ namespace sw
     {
         const string poPathText( poPath );
         const string projectText( projectArgument );
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_RunEditorLocalizationTask>(
-            *this, kRunEditorLocalizationTaskSymbol, "Localization tools", [task, &poPathText, &projectText]( PFN_RunEditorLocalizationTask pfnRun, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnRun( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
+            return api.runLocalizationTask( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
         } );
     }
 
     bool EditorModuleHeadlessSession::validateAssetReferences()
     {
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_CheckEditorAssetReferences>(
-            *this, kCheckEditorAssetReferencesSymbol, "Asset reference check", []( PFN_CheckEditorAssetReferences pfnCheck, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnCheck( &service ) == 0;
+            return api.validateAssetReferences( &service ) == 0;
         } );
     }
 
@@ -191,10 +184,10 @@ namespace sw
             SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorTestsNeedUnattended", "--test-editor needs -unattended - the editor instance would read and write the user's editor state" );
             return false;
         }
-        EditorAPI                 api{};
-        const PFN_ExportEditorAPI pfnExport = reinterpret_cast<PFN_ExportEditorAPI>( findEntry( kEditorModuleSymbols._pExportSymbol, "Editor unit tests" ) );
-        if ( pfnExport == nullptr || pfnExport( &api ) == false || loadExtensions() == false )
+        const EditorAPI* const pAPI = findAPI( "Editor unit tests" );
+        if ( pAPI == nullptr || loadExtensions() == false )
             return false;
+        EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
         // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemScope services;
         engine::bindModuleSubsystems( services, false );
@@ -223,6 +216,7 @@ namespace sw
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
         , _editorLibrary{}
+        , _api{}
         , _loadCount{ 0 }
         , _entryCallCount{ 0 }
         , _bLoadAttempted{ SW_FALSE }
@@ -233,7 +227,7 @@ namespace sw
 
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
-    void* EditorModuleHeadlessSession::findEntry( const utf8* /*pSymbol*/, const utf8* /*pPurpose*/ )
+    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* /*pPurpose*/ )
     {
         return nullptr;
     }

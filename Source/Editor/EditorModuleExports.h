@@ -9,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Backend/FileDialog.h"
+#include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
@@ -82,7 +83,10 @@ namespace sw
         pOutAPI->requestBackgroundStop = []( sw::EditorHandle editorHandle ) { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::requestBackgroundStop ); };                                     \
         pOutAPI->getRedrawReasons      = []( sw::EditorHandle editorHandle ) -> uint32                                                                                                                                         \
         { return editorHandle != nullptr ? sw::editor::EditorRedrawUtil::collectReasons() : 0u; };                                                                                                                             \
-        pOutAPI->isReloadHeld = []() -> bool { return sw::FileDialog::isOpen(); };                                                                                                                                             \
+        pOutAPI->isReloadHeld            = []() -> bool { return sw::FileDialog::isOpen(); };                                                                                                                                  \
+        pOutAPI->importAssets            = &sw::editor::EditorHeadlessEntry::importAssets;                                                                                                                                     \
+        pOutAPI->runLocalizationTask     = &sw::editor::EditorHeadlessEntry::runLocalizationTask;                                                                                                                              \
+        pOutAPI->validateAssetReferences = &sw::editor::EditorHeadlessEntry::validateAssetReferences;                                                                                                                          \
         return true;                                                                                                                                                                                                           \
     }
 // NOLINTEND(bugprone-macro-parentheses)

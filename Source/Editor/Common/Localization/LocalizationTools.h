@@ -74,7 +74,7 @@ namespace sw
 {
     /**
      * @struct LocalizationTools
-     * @brief 상태 없는 도구 함수 모음입니다. 헤드리스 진입점(`runEditorLocalizationTask`)과 테스트가 호출합니다. 헤드리스 진입점은 App 이 에디터 모듈을 로드한 뒤 호출합니다.
+     * @brief 상태 없는 도구 함수 모음입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 테스트가 호출합니다. 헤드리스 진입점은 App 이 에디터 모듈을 로드한 뒤 호출합니다.
      */
     struct LocalizationTools
     {
