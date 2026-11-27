@@ -950,7 +950,27 @@ namespace sw
             }
         }
         {
-            // 루프가 모두 멈췄다 — 이제 fd 를 쓰는 스레드가 없다. 시한 안에 거두지 못한 연결의 fd 를 여기서 놓는다.
+            // 루프가 모두 멈췄다 — 이제 이 스레드가 연결의 주인이다. 시한 안에 거두지 못한 연결(멈추는 사이 붙은 것 포함)도 닫고 닫힘을 알린 뒤 슬롯을 돌린다.
+            // 맡은 연결을 모두 끝낸 뒤에야 나간다(IOCP 전송의 `failPort` 와 같은 규칙). 닫힘 알림을 빠뜨리면 주인이 그 연결을 영영 열린 것으로 둔다.
+            vector<EpollConnection*> listConnection;
+            {
+                ScopedLock<mutex> lock{ state._tableMutex };
+                for ( const unique_ptr<EpollConnection>& connection : state._listConnection )
+                {
+                    listConnection.push_back( connection.get() );
+                }
+            }
+            for ( uint32 index = 0; index < static_cast<uint32>( listConnection.size() ); ++index )
+            {
+                {
+                    ScopedLock<mutex> connectionLock{ listConnection[index]->getMutex() };
+                    (void)listConnection[index]->closeForShutdownLocked(); // 이미 닫혔으면 할 일이 없다
+                }
+                state.retireIfClosed( *listConnection[index], index );
+            }
+        }
+        {
+            // 거두는 동안 놓지 못한 fd 가 남았으면 여기서 놓는다(이제 fd 를 쓰는 스레드가 없다).
             ScopedLock<mutex> lock{ state._tableMutex };
             for ( const unique_ptr<EpollConnection>& connection : state._listConnection )
             {
