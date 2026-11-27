@@ -200,7 +200,7 @@ namespace
         void spend( AccountID accountID, int64 amount, string_view assetID = "cur.gem_paid" )
         {
             LedgerTransferRequest request;
-            request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), string( assetID ), amount } );
+            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), string( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, amount );
             request._journalKey = string( journalKey.view() );

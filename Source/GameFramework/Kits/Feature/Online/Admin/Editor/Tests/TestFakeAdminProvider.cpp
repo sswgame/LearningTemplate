@@ -34,7 +34,7 @@ namespace
         {
             AdminRequest request;
             request._accountID = FakeAdminProvider::kSeedPlayerID;
-            request._assetID   = "cur.gold";
+            request._assetID   = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
             request._amount    = amount;
             request._memo      = string( memo );
             return request;
@@ -164,11 +164,11 @@ SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
 {
     FakeAdminProvider provider{ kNowMs };
     AdminRequest      request = FakeAdminProviderTestUtil::makeAdjust( 5 );
-    request._assetID          = "Bad Asset";
+    request._assetID          = sw::LedgerAssetID::parseOrEmpty( "Bad Asset" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ).hasError( OnlineError::kInvalidRequest ) );
-    request._assetID = "";
+    request._assetID = sw::LedgerAssetID::parseOrEmpty( "" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ).hasError( OnlineError::kInvalidRequest ) );
-    request._assetID = "cur.silver";
+    request._assetID = sw::LedgerAssetID::parseOrEmpty( "cur.silver" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ) == AdminResult::Ok ); // 없던 자산의 줄이 생긴다
     SW_EXPECT_EQUAL( size_t( 2 ), provider.findAccount( FakeAdminProvider::kSeedPlayerID )->_listBalance.size() );
 }

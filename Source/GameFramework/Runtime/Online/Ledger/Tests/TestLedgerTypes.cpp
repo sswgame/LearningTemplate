@@ -184,14 +184,14 @@ SW_TEST_CASE( LedgerTypesTest, HolderWireRoundTripsAndRefusesBadBodies )
     }
 }
 
-/** @brief [LedgerTypesTest] 다리는 왕복하고, 자산 id 가 상한을 넘으면 읽기가 거절한다 */
+/** @brief [LedgerTypesTest] 다리는 왕복하고, 자산 id 가 상한을 넘거나 규칙 밖이면 읽기가 거절한다(바른 id 는 읽힌다) */
 SW_TEST_CASE( LedgerTypesTest, PostingWireRoundTripsAndCapsTheAssetID )
 {
-    // 틀리면: 금액 부호 · 자산 칸이 왕복에서 바뀌면 같음 단언이, 자산 상한을 읽기에서 보지 않으면 거절 단언이 진다.
+    // 틀리면: 금액 부호 · 자산 칸이 왕복에서 바뀌면 같음 단언이, 자산 상한 · 규칙을 읽기에서 보지 않으면 거절 단언이 진다.
     LedgerPosting posting;
     posting._from    = LedgerHolder::makeAccount( 7 );
     posting._to      = LedgerHolder::makeEscrow( "mail", "m1" );
-    posting._assetID = "cur.gold";
+    posting._assetID = *LedgerAssetID::tryParse( "cur.gold" );
     posting._amount  = -25; // 음수도 그대로 싣는다(금액 규칙은 원장이 본다)
     {
         BitWriter writer;
@@ -201,16 +201,20 @@ SW_TEST_CASE( LedgerTypesTest, PostingWireRoundTripsAndCapsTheAssetID )
         SW_REQUIRE_TRUE( LedgerPosting::read( reader, read ) );
         SW_EXPECT_TRUE( read._from == posting._from );
         SW_EXPECT_TRUE( read._to == posting._to );
-        SW_EXPECT_EQUAL( posting._assetID, read._assetID );
+        SW_EXPECT_TRUE( posting._assetID == read._assetID );
         SW_EXPECT_EQUAL( posting._amount, read._amount );
     }
-    posting._assetID = Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' );
+    // 틀린 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 글을 넣어 쓴다(보낸 쪽이 손댄 바이트와 같은 꼴)
+    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) );
+    SW_REQUIRE_TRUE( pText != nullptr );
+    for ( const sw::string& bad : { Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' ), sw::string( "Cur.gold" ), sw::string() } )
     {
+        pText->setValue( &posting._assetID, bad );
         BitWriter writer;
         LedgerPosting::write( writer, posting );
         BitReader     reader = Util::makeReader( writer );
         LedgerPosting read;
-        SW_EXPECT_FALSE( LedgerPosting::read( reader, read ) );
+        SW_EXPECT_FALSE_MSG( LedgerPosting::read( reader, read ), bad.c_str() );
     }
 }
 

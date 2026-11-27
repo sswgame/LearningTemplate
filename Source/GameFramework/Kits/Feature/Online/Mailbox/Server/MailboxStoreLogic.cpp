@@ -128,7 +128,7 @@ namespace sw
                     request._actorKind = LedgerActorKind::Player;
                     for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
                     {
-                        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount } );
+                        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
                     }
                     ServiceTransaction   transaction;
                     LedgerTransferResult serviceResult;
@@ -199,7 +199,7 @@ namespace sw
                 request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ escrow, target, attachment._assetID, attachment._amount } );
+                    request.addPosting( escrow, target, attachment._assetID, attachment._amount );
                 }
                 LedgerTransferResult serviceResult;
                 LedgerResult         staged = Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult );
@@ -249,7 +249,7 @@ namespace sw
                 request._actorKind = LedgerActorKind::System;
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ escrow, LedgerHolder::makeSink(), attachment._assetID, attachment._amount } );
+                    request.addPosting( escrow, LedgerHolder::makeSink(), attachment._assetID, attachment._amount );
                 }
                 LedgerTransferResult serviceResult;
                 return Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult ) == LedgerResult::Ok;
@@ -371,7 +371,7 @@ namespace sw
                 request._actorKind = LedgerActorKind::Player;
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ funding, LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount } );
+                    request.addPosting( funding, LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
                 }
                 const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
                 if ( staged != LedgerResult::Ok )

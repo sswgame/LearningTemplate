@@ -52,7 +52,7 @@ namespace
     TradeLeg makeLeg( string assetID, int64 amount )
     {
         TradeLeg leg;
-        leg._assetID = std::move( assetID );
+        leg._assetID = sw::LedgerAssetID::parseOrEmpty( std::move( assetID ) );
         leg._amount  = amount;
         return leg;
     }

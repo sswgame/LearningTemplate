@@ -86,7 +86,7 @@ namespace sw
                     if ( amount > 0 && PlaygroundOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                         return false;
                     if ( amount > 0 )
-                        listLeg.push_back( TradeLeg{ currency, amount } );
+                        listLeg.push_back( TradeLeg{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
                     (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( verb == "lock" && bAlone )
@@ -152,7 +152,7 @@ namespace sw
                 int64         gold     = 0;
                 for ( const TradeLeg& leg : snapshot._arrSide[bOwnSide ? *sideIndex : 1 - *sideIndex]._listLeg )
                 {
-                    if ( leg._assetID == currency )
+                    if ( leg._assetID.getText() == currency )
                         gold += leg._amount;
                 }
                 outValue = static_cast<float64>( gold );

@@ -106,8 +106,8 @@ namespace sw
         string _displayName{}; ///< LookupAccount 에서 계정 id 대신 쓴다. 계정 키트의 이름 색인으로 찾으므로 접속하지 않은 계정도 찾는다
         PROPERTY( MaxCount = ServiceAuditEntry::kMaxTextSize )
         string _subject{}; ///< ListAudit 의 주체 접두어이다(예: `acct.<16진>/`)
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{}; ///< 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같다
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 자산 명령만 쓴다. 규칙 밖 글은 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY( MaxCount = ServiceSanctionState::kMaxReasonCodeSize )
         string _reasonCode{}; ///< 제재 표시 사유이며 로컬라이제이션 키이다
         PROPERTY( MaxCount = AdminProtocol::kMaxMemoSize )

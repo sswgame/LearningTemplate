@@ -80,7 +80,7 @@ namespace
         TradeCompletion offer( AccountID accountID, uint64 tradeID, string_view assetID, int64 amount )
         {
             TradeLeg leg;
-            leg._assetID     = string( assetID );
+            leg._assetID     = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount      = amount;
             const uint64 tag = _nextTag++;
             _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, UnixMilliseconds{ _nowMs }, tag );
@@ -141,7 +141,7 @@ namespace
         void grant( AccountID accountID, string_view assetID, int64 amount )
         {
             LedgerTransferRequest request;
-            request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount } );
+            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
@@ -153,7 +153,7 @@ namespace
         void spend( AccountID accountID, string_view assetID, int64 amount )
         {
             LedgerTransferRequest request;
-            request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), string( assetID ), amount } );
+            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), string( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );

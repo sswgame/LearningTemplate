@@ -600,15 +600,15 @@ namespace sw
             case LoadBotAction::GuildDeposit:
             {
                 GuildAssetRequest request;
-                request._assetID = LedgerAssetID::tryParse( step._text ).value_or( LedgerAssetID{} ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildDeposit>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::GuildWithdraw:
             {
-                GuildAssetRequest request;                                                            // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
-                request._assetID = LedgerAssetID::tryParse( step._text ).value_or( LedgerAssetID{} ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+                GuildAssetRequest request;                                    // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
+                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildWithdraw>( _socialClient, request );
                 return true;
@@ -683,8 +683,8 @@ namespace sw
         _listTradeLeg.clear();
         if ( ( _botIndex & 1 ) == 0 )
         {
-            TradeLeg& leg = _listTradeLeg.emplace_back(); // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
-            leg._assetID  = step._text;
+            TradeLeg& leg = _listTradeLeg.emplace_back();              // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
+            leg._assetID  = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
             leg._amount   = step._amount;
         }
         _tradeID           = 0;
