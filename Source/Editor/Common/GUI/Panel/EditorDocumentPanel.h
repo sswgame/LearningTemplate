@@ -157,9 +157,8 @@ namespace sw::editor
          */
         virtual void onAssetMoved( string_view /*oldPath*/, string_view /*newPath*/ ) {}
         /**
-         * @brief 연 문서가 아닌 @p assetPath 에 쓰는 저장(다른 이름 저장)이 그 자리의 파일을 덮게 되면 경고를 남기고 false 입니다. 연 문서 자신이나 빈 자리면 true 입니다.
-         * @details 다른 이름 저장은 새 파일만 만들고, 덮어쓰기는 읽어 온 문서에만 한다. 저장할 때 연 파일과 다른 파일을 쓰는 패널(스프라이트 클립 · 타일맵의 경로 칸)이 쓰기 전에 부른다.
-         *          유니티 `AssetDatabase.GenerateUniqueAssetPath` · 언리얼 Save As 가 있는 에셋을 말없이 덮지 않는 것과 같은 자리다.
+         * @brief 연 문서가 아닌 @p assetPath 에 쓰는 저장(다른 이름 저장)이 그 자리의 파일을 덮게 되면 알리고 false 입니다(`AssetWriter::validateCreate`). 연 문서 자신이나 빈 자리면 true 입니다.
+         * @details 저장할 때 연 파일과 다른 파일을 쓰는 패널(스프라이트 클립 · 타일맵의 경로 칸)이 쓰기 전에 부른다.
          */
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */

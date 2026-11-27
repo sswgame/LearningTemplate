@@ -122,11 +122,7 @@ namespace sw::editor
             return true;
         vector<DiskPath> listPath;
         appendFileToSave( assetPath, listPath );
-        if ( listPath.empty() || FileUtil::isRegularFile( listPath.front() ) == false )
-            return true; // 풀지 못한 자리는 저장 자신이 이유를 남기고 진다
-        SW_LOG_WARNING_ID( "EditorDocumentPanel.SaveAsTargetExists", "%#: not saved - '%#' already exists and is not the open document, open it to edit it or pick a new path",
-                           getPanelTitle(), assetPath );
-        return false;
+        return listPath.empty() || AssetWriter::validateCreate( listPath.front() ); // 풀지 못한 자리는 저장 자신이 이유를 남기고 진다
     }
 
     void EditorDocumentPanel::appendFileToSave( string_view path, vector<DiskPath>& outListPath )

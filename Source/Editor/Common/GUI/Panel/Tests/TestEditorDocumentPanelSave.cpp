@@ -201,7 +201,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, SaveAsRefusesAnExistingFile )
     const SaveProbePanel panel{ file };
 
     SW_EXPECT_TRUE( panel.validateSaveAsTarget( file.str() ) ); // 아직 없는 자리다
-    SW_EXPECT_LOG( "EditorDocumentPanel.SaveAsTargetExists" );
+    SW_EXPECT_LOG( "AssetWriter.TargetExists" );
     SW_EXPECT_FALSE( panel.validateSaveAsTarget( other.str() ) );
     SW_EXPECT_EQUAL( readText( other ), string( "keep" ) );
 }
