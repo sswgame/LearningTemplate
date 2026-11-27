@@ -5,7 +5,8 @@
  *          데이터(`SplineRoadProfile`)로 두는 것이다. 카트 트랙(`KartGameModeComponent` 의 Scene Spline)이 같은 폭과 구간을 읽어 그린 길과 달리는 길이 같다.
  *          메시는 스플라인이나 이 칸이 바뀔 때만 다시 짓고(`getPathRevision` 비교), 같은 오브젝트의 `MeshComponent` 마다 건다. 머티리얼 슬롯 k 는 구간 이름 `slot<k>` 이고,
  *          그 이름을 `_sectionName` 으로 가진 메시 컴포넌트가 자기 머티리얼로 그린다.
- *          지형 깎기(`flattenTerrainHeights`)는 원래 높이에 길 높이를 덮어 쓴 사본을 만든다. 원래 높이는 그대로 두므로 스플라인을 옮기면 옛 자리는 원래 땅으로 돌아간다(언리얼 Landscape Edit Layer 와 같은 비파괴 꼴).
+ *          지형 깎기는 지형의 높이 레이어 하나(`TerrainHeightLayer`, `buildTerrainLayer`)다. 지형은 원본만 저장하고 이 레이어는 저장된 스플라인 · 단면에서 다시 짓는다.
+ *          그래서 저장 · 다시 열기 · 스플라인 이동에서 옛 자리는 원래 땅으로 돌아간다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -23,8 +24,9 @@ namespace sw
 {
     class SplinePath;
     struct MeshAssetData;
-    struct TerrainSampleRect;
+    class TerrainComponent;
     class TerrainHeightfield;
+    struct TerrainHeightLayer;
 
     /** @brief 길 단면입니다. 가운데부터 바깥으로 포장, 갓길, 경계석 순서이고 좌우가 같습니다. */
     REFLECT()
@@ -147,14 +149,14 @@ namespace sw
          */
         [[nodiscard]] static bool buildMesh( const SplinePath& path, const SplineRoadShape& shape, MeshAssetData& outData );
         /**
-         * @brief 원래 높이 @p listBaseHeight(@p heightfield 와 같은 배치)에 길을 깎아 @p outListHeight 에 담습니다. 길 위는 길 높이이고 경계석 바깥 @p falloffWidth(m) 안은 원래 높이로 섞습니다.
-         * @details 월드 곡선 @p worldPath 의 호 길이 표 구간마다 닿는 샘플만 돌며 수평으로 가장 가까운 구간을 고르고, 옆 거리와 뱅크로 길 높이를 구한다
-         *          (샘플마다 곡선 전체를 보지 않는다 — 비용은 길 둘레 넓이에 비례한다). 열린 곡선의 끝 너머는 깎지 않는다.
-         *          @p outRect 는 바뀐 샘플을 덮는 사각형이다(`TerrainComponent::writeHeights` 에 그대로 넘긴다).
-         * @return 원래 높이 크기가 높이장과 맞지 않거나 곡선이 비었으면 false 입니다.
+         * @brief 길 아래를 길 높이로 덮는 지형 높이 레이어(`TerrainHeightBlend::Replace`)를 @p heightfield 의 배치로 짓습니다. 길 위는 마스크 1, 경계 바깥 @p falloffWidth(m) 안은 1 에서 0 으로 섞입니다.
+         * @details 월드 곡선 @p worldPath 의 호 길이 표 구간마다 닿는 샘플만 돌며 수평으로 가장 가까운 구간(`SplinePath::projectFlatOnSpan`)을 고르고, 옆 거리와 뱅크로 길 높이를 구한다
+         *          (비용은 길 둘레 넓이에 비례한다). 열린 곡선의 끝 너머는 덮지 않는다. `_pSource` 는 부른 쪽이 채운다.
+         * @return 높이장이 없거나 곡선이 비었거나 뱅크 조절점 순서가 어긋나면 false 입니다.
          */
-        [[nodiscard]] static bool flattenTerrainHeights( const SplinePath& worldPath, const SplineRoadShape& shape, float32 falloffWidth, const TerrainHeightfield& heightfield,
-                                                         const vector<float32>& listBaseHeight, vector<float32>& outListHeight, TerrainSampleRect& outRect );
+        [[nodiscard]] static bool buildTerrainLayer( const SplinePath& worldPath, const SplineRoadShape& shape, float32 falloffWidth, const TerrainHeightfield& heightfield, TerrainHeightLayer& outLayer );
+        /** @brief 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
+        void onUnregister( GameObjectManager& manager ) override;
 
         const SplineRoadShape& getShape() const { return _shape; }
         void                   setShape( const SplineRoadShape& shape );
@@ -163,8 +165,10 @@ namespace sw
     private:
         /** @brief 같은 오브젝트의 스플라인 로컬 곡선으로 메시를 짓고 같은 오브젝트의 메시 컴포넌트에 겁니다. 스플라인이 없으면 오류를 한 번 남깁니다. */
         void rebuildMesh();
-        /** @brief 지형 깎기를 켰으면 덮는 지형에 깎은 높이를 씁니다. 처음 깎을 때 원래 높이를 받아 두고 다음부터는 그 사본에서 다시 깎습니다. */
+        /** @brief 지형 깎기를 켰으면 길 아래 지형에 이 길의 높이 레이어를 넣고(바꾸고), 껐으면 뺍니다. 지형의 원본 높이는 건드리지 않습니다. */
         void flattenTerrain();
+        /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
+        TerrainComponent* findTerrain() const;
 
     private:
         PROPERTY( Category = "Road", DisplayName = "Shape", Tooltip = "Profile, banking, material spans and UV tiling" )
@@ -174,8 +178,9 @@ namespace sw
         PROPERTY( Category = "Terrain", DisplayName = "Falloff", Min = 0.0, Units = m, Tooltip = "Width outside the curb over which the carve blends back to the terrain" )
         float32 _terrainFalloff;
 
-        SW_TRANSIENT uint32 _lastRevision;            ///< 마지막으로 지은 스플라인 곡선 번호
-        SW_TRANSIENT vector<float32> _listBaseHeight; ///< 처음 깎기 전 지형 높이(비파괴 깎기의 원본)
-        SW_TRANSIENT bool            _bReportedMissing;
+        SW_TRANSIENT uint32                  _lastRevision;           ///< 마지막으로 지은 스플라인 곡선 번호
+        SW_TRANSIENT const TerrainComponent* _pLayerTerrain;          ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
+        SW_TRANSIENT uint32                  _layerTerrainGeneration; ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
+        SW_TRANSIENT bool                    _bReportedMissing;
     };
 } // namespace sw

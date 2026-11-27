@@ -233,7 +233,7 @@ namespace sw::editor
                 if ( heightfield.isValid() == false )
                     return AssetWriteResult::Failed;
                 HeightfieldAsset data;
-                heightfield.makeHeightfieldAsset( terrain.getHeightMin(), terrain.getHeightMax(), data );
+                terrain.makeBaseHeightfieldAsset( data ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
                 return writer.saveAsset( filePath, data );
             }
 
@@ -386,7 +386,7 @@ namespace sw::editor
                     }
                     case TerrainBrushTarget::Height:
                     {
-                        vector<float32> listHeight = heightfield.getHeightSamples();
+                        vector<float32> listHeight = pTerrain->getBaseHeights();
                         bWritten                   = TerrainBrushToolInternal::pasteRect( bAfter ? record._listHeightAfter : record._listHeightBefore, heightfield.getResolution(), record._rect, listHeight ) &&
                                    pTerrain->writeHeights( listHeight, record._rect );
                         break;
@@ -522,12 +522,12 @@ namespace sw::editor
                 shared_ptr<TerrainBrushToolInternal::ResizeRecord> record      = make_shared<TerrainBrushToolInternal::ResizeRecord>();
                 record->_object                                                = terrain.getOwner()->getHandle();
                 record->_resolutionBefore                                      = heightfield.getResolution();
-                record->_listHeightBefore                                      = heightfield.getHeightSamples();
+                record->_listHeightBefore                                      = terrain.getBaseHeights();
                 record->_listHoleBefore                                        = heightfield.getHoleCells();
                 if ( terrain.resampleHeightfield( resolution ) == false )
                     return false;
                 record->_resolutionAfter = heightfield.getResolution();
-                record->_listHeightAfter = heightfield.getHeightSamples();
+                record->_listHeightAfter = terrain.getBaseHeights();
                 record->_listHoleAfter   = heightfield.getHoleCells();
                 transaction.push( SW_UNDO_STEP( TerrainBrushToolState::applyResizeRecord, *record, false ),
                                   SW_UNDO_STEP( TerrainBrushToolState::applyResizeRecord, *record, true ), "Resize Terrain" );
@@ -564,7 +564,7 @@ namespace sw::editor
                     }
                     case TerrainBrushTarget::Height:
                     {
-                        stroke._listHeight       = heightfield.getHeightSamples();
+                        stroke._listHeight       = terrain.getBaseHeights(); // 브러시는 원본을 고친다(높이 레이어는 그 위에 덮인다)
                         stroke._listHeightBefore = stroke._listHeight;
                         break;
                     }

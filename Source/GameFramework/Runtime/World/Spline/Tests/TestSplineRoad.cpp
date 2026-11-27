@@ -4,6 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
+#include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -139,12 +140,14 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     SW_REQUIRE_TRUE( heightfield.initialize( asset, float3{ -64.0f, 0.0f, -64.0f }, float2{ 128.0f, 128.0f }, 0.0f, 10.0f ) );
     const vector<float32> listBase = heightfield.getHeightSamples();
 
-    const SplinePath  path = Util::makeRing( 3.0f );
-    SplineRoadShape   shape;
-    vector<float32>   listHeight;
-    TerrainSampleRect rect;
-    SW_REQUIRE_TRUE( SplineRoadComponent::flattenTerrainHeights( path, shape, 4.0f, heightfield, listBase, listHeight, rect ) );
-    SW_EXPECT_FALSE( rect.isEmpty() );
+    const SplinePath   path = Util::makeRing( 3.0f );
+    SplineRoadShape    shape;
+    TerrainHeightLayer layer;
+    SW_REQUIRE_TRUE( SplineRoadComponent::buildTerrainLayer( path, shape, 4.0f, heightfield, layer ) );
+    SW_EXPECT_FALSE( layer._rect.isEmpty() );
+    SW_EXPECT_TRUE( layer._blend == TerrainHeightBlend::Replace );
+    vector<float32> listHeight = listBase;
+    layer.applyTo( listHeight, kResolution, layer._rect );
 
     // 곡선 위 점 가까이의 샘플은 곡선 높이(3), 가운데(원점)와 모서리는 원래 높이(10)다.
     const float2& cell     = heightfield.getCellSize();
@@ -160,10 +163,10 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     SW_EXPECT_NEAR( 10.0f, heightAt( -64.0f, -64.0f ), 1.0e-3f );
     SW_EXPECT_NEAR( 10.0f, listBase[0], 1.0e-3f );
 
-    vector<float32>   listAgain;
-    TerrainSampleRect againRect;
-    SW_REQUIRE_TRUE( SplineRoadComponent::flattenTerrainHeights( path, shape, 4.0f, heightfield, listBase, listAgain, againRect ) );
-    SW_EXPECT_TRUE( listAgain == listHeight );
+    // 같은 정의에서 다시 지으면 같은 레이어다(저장된 스플라인 · 단면에서 다시 덮는 길).
+    TerrainHeightLayer again;
+    SW_REQUIRE_TRUE( SplineRoadComponent::buildTerrainLayer( path, shape, 4.0f, heightfield, again ) );
+    SW_EXPECT_TRUE( again._listHeight == layer._listHeight && again._listWeight == layer._listWeight );
 
-    SW_EXPECT_FALSE( SplineRoadComponent::flattenTerrainHeights( path, shape, 4.0f, heightfield, vector<float32>( 3, 0.0f ), listAgain, againRect ) );
+    SW_EXPECT_FALSE( SplineRoadComponent::buildTerrainLayer( SplinePath{}, shape, 4.0f, heightfield, again ) );
 }

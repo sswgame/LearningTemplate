@@ -85,3 +85,80 @@ SW_TEST_CASE( TerrainStateTest, UnsavedHeightEditsRoundTrip )
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHeightSamples() == pEdited->getHeightfield().getHeightSamples() );
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHoleCells() == pEdited->getHeightfield().getHoleCells() );
 }
+
+namespace TerrainStateTestUtil
+{
+    /** @brief 샘플 열 @p column 하나를 높이 @p height 로 덮는 레이어입니다(길 한 줄을 흉내 낸다). */
+    TerrainHeightLayer makeColumnLayer( const void* pSource, uint32 column, float32 height )
+    {
+        TerrainHeightLayer layer;
+        layer._pSource = pSource;
+        layer._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
+        layer._listWeight.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
+        for ( uint32 sampleZ = 0; sampleZ < kResolution; ++sampleZ )
+        {
+            const size_t index       = static_cast<size_t>( sampleZ ) * kResolution + column;
+            layer._listHeight[index] = height;
+            layer._listWeight[index] = 1.0f;
+            layer._rect.include( column, sampleZ );
+        }
+        return layer;
+    }
+} // namespace TerrainStateTestUtil
+
+/**
+ * @brief [TerrainStateTest] 높이 레이어는 비파괴다: 덮은 높이는 원본에 들지 않아 저장 · 다시 열기 뒤에도 원본이 그대로이고, 레이어를 옮기면 옛 자리는 원래 땅으로 돌아온다. 브러시 쓰기는 원본을 고친다
+ */
+SW_TEST_CASE( TerrainStateTest, HeightLayersKeepTheOriginalGround )
+{
+    namespace Util = TerrainStateTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent*               pTerrain = Util::addTerrain( manager, "Layered", heightfieldID );
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    const float32     ground          = pTerrain->getHeightfield().getHeightSamples()[0];
+    const int32       source          = 0;       // 레이어를 낸 쪽의 열쇠(주소)
+    constexpr float32 kSavedTolerance = 1.0e-2f; // 저장은 높이 범위를 16 비트로 양자화한다
+
+    SW_REQUIRE_TRUE( pTerrain->setHeightLayer( Util::makeColumnLayer( &source, 4, ground + 3.0f ) ) );
+    SW_EXPECT_NEAR( ground + 3.0f, pTerrain->getHeightfield().getSampleHeight( 4, 10 ), 1.0e-4f );
+    SW_EXPECT_NEAR( ground, pTerrain->getBaseHeights()[static_cast<size_t>( 10 ) * Util::kResolution + 4], 1.0e-4f ); // 원본은 그대로
+    SW_EXPECT_FALSE( pTerrain->setHeightLayer( TerrainHeightLayer{} ) );                                              // 크기가 맞지 않는다
+
+    // 브러시 쓰기(원본)는 레이어 아래로 들어간다 — 덮인 자리는 레이어 높이 그대로다.
+    vector<float32> listBase                                    = pTerrain->getBaseHeights();
+    listBase[static_cast<size_t>( 10 ) * Util::kResolution + 4] = ground + 1.0f;
+    listBase[static_cast<size_t>( 10 ) * Util::kResolution + 6] = ground + 1.0f;
+    TerrainSampleRect brushRect{};
+    brushRect.include( 4, 10 );
+    brushRect.include( 6, 10 );
+    SW_REQUIRE_TRUE( pTerrain->writeHeights( listBase, brushRect ) );
+    SW_EXPECT_NEAR( ground + 3.0f, pTerrain->getHeightfield().getSampleHeight( 4, 10 ), 1.0e-4f );
+    SW_EXPECT_NEAR( ground + 1.0f, pTerrain->getHeightfield().getSampleHeight( 6, 10 ), 1.0e-4f );
+
+    // 저장은 원본만 싣는다 — 다시 연 지형에는 레이어 높이가 없고, 낸 쪽이 다시 넣으면 같은 땅이다.
+    HeightfieldAsset saved;
+    pTerrain->makeBaseHeightfieldAsset( saved );
+    vector<uint8> bytes;
+    saved.saveToMemory( bytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "saved.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ) );
+    TerrainComponent* pReopened = Util::addTerrain( manager, "Reopened", test::ScopedScratchDomain::makeID( "saved.heightfield" ).str() );
+    SW_REQUIRE_NOT_NULL( pReopened );
+    SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 4, 3 ), kSavedTolerance );
+    SW_EXPECT_NEAR( ground + 1.0f, pReopened->getHeightfield().getSampleHeight( 6, 10 ), kSavedTolerance );
+    SW_REQUIRE_TRUE( pReopened->setHeightLayer( Util::makeColumnLayer( &source, 4, ground + 3.0f ) ) );
+    SW_EXPECT_NEAR( ground + 3.0f, pReopened->getHeightfield().getSampleHeight( 4, 3 ), kSavedTolerance );
+
+    // 레이어를 옆 열로 옮기면 옛 열은 원래 땅(브러시로 올린 샘플 포함)으로 돌아온다.
+    SW_REQUIRE_TRUE( pReopened->setHeightLayer( Util::makeColumnLayer( &source, 20, ground + 3.0f ) ) );
+    SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 4, 3 ), kSavedTolerance );
+    SW_EXPECT_NEAR( ground + 1.0f, pReopened->getHeightfield().getSampleHeight( 4, 10 ), kSavedTolerance );
+    SW_EXPECT_NEAR( ground + 3.0f, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
+    SW_EXPECT_EQUAL( size_t( 1 ), pReopened->getHeightLayers().size() );
+
+    SW_EXPECT_TRUE( pReopened->removeHeightLayer( &source ) );
+    SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
+    SW_EXPECT_FALSE( pReopened->removeHeightLayer( &source ) );
+}

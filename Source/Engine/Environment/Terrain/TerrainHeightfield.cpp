@@ -294,15 +294,15 @@ namespace sw
         return true;
     }
 
-    void TerrainHeightfield::makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
+    void TerrainHeightfield::makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
     {
         outData._resolution = _resolution;
-        outData._listHeight.resize( _listHeight.size() );
+        outData._listHeight.resize( listHeight.size() );
         outData._listHoleCell     = _listHoleCell;
         const float32 heightRange = heightMax - heightMin;
-        for ( size_t sampleIndex = 0; sampleIndex < _listHeight.size(); ++sampleIndex )
+        for ( size_t sampleIndex = 0; sampleIndex < listHeight.size(); ++sampleIndex )
         {
-            const float32 normalized         = heightRange > 0.0f ? ( _listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
+            const float32 normalized         = heightRange > 0.0f ? ( listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
             outData._listHeight[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * 65535.0f ), 0.0f, 65535.0f ) );
         }
     }

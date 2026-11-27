@@ -155,7 +155,8 @@ namespace sw
         , _bFlattenTerrain{ false }
         , _terrainFalloff{ 4.0f }
         , _lastRevision{ 0 }
-        , _listBaseHeight{}
+        , _pLayerTerrain{ nullptr }
+        , _layerTerrainGeneration{ 0 }
         , _bReportedMissing{ false }
     {
         setCanEverTick( true );
@@ -180,9 +181,21 @@ namespace sw
         Component::onTick( context );
         const GameObject* const      pOwner  = getOwner();
         const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-        if ( pSpline == nullptr || pSpline->getPathRevision() == _lastRevision )
+        if ( pSpline == nullptr )
             return;
-        // 메시 컴포넌트 · 지형에 쓰는 일이라 틱 뒤로 미룬다(지형 쓰기는 틱 밖에서만).
+        // 지형이 늦게 읽혔거나 다시 읽혔으면(세대가 바뀌었으면) 레이어를 다시 넣는다. 깎기를 끈 길은 곡선 번호만 본다.
+        const TerrainComponent* const pTerrain      = _bFlattenTerrain ? findTerrain() : nullptr;
+        const bool                    bTerrainStale = _bFlattenTerrain && pTerrain != nullptr &&
+                                   ( pTerrain != _pLayerTerrain || pTerrain->getHeightfieldGeneration() != _layerTerrainGeneration );
+        if ( pSpline->getPathRevision() == _lastRevision && bTerrainStale == false )
+            return;
+        // 메시 컴포넌트 · 지형에 쓰는 일이라 틱 뒤로 미룬다(지형 쓰기는 틱 밖에서만). 지형만 바뀌었으면 메시는 그대로다.
+        if ( pSpline->getPathRevision() == _lastRevision )
+        {
+            context.deferPostTickOnComponent( *this, []( SplineRoadComponent& road )
+            { road.flattenTerrain(); } );
+            return;
+        }
         context.deferPostTickOnComponent( *this,
                                           []( SplineRoadComponent& road )
         {
@@ -235,25 +248,44 @@ namespace sw
     {
         const GameObject* const      pOwner   = getOwner();
         const SplineComponent* const pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-        const GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        if ( _bFlattenTerrain == false || pSpline == nullptr || pManager == nullptr || pSpline->getWorldPath().isValid() == false )
+        TerrainComponent* const      pTerrain = findTerrain();
+        // 지형이 바뀌었거나(길을 옮겼다) 깎기를 껐으면 옛 지형의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
+        if ( _pLayerTerrain != nullptr && ( _pLayerTerrain != pTerrain || _bFlattenTerrain == false ) )
+        {
+            if ( pTerrain != nullptr && pTerrain == _pLayerTerrain )
+                (void)pTerrain->removeHeightLayer( this ); // 없었으면 뺄 것이 없다
+            _pLayerTerrain = nullptr;
+        }
+        if ( _bFlattenTerrain == false || pSpline == nullptr || pTerrain == nullptr )
             return;
-        const SplineSample      start    = pSpline->getWorldPath().sampleAtDistance( 0.0f );
-        TerrainComponent* const pTerrain = TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
-        if ( pTerrain == nullptr )
-            return; // 길 아래 지형이 없다
-        const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
-        if ( _listBaseHeight.size() != heightfield.getHeightSamples().size() )
-            _listBaseHeight = heightfield.getHeightSamples(); // 처음 깎을 때의 땅이 원본이다
-        vector<float32>   listHeight;
-        TerrainSampleRect rect;
-        if ( flattenTerrainHeights( pSpline->getWorldPath(), _shape, _terrainFalloff, heightfield, _listBaseHeight, listHeight, rect ) == false || rect.isEmpty() )
+        TerrainHeightLayer layer;
+        if ( buildTerrainLayer( pSpline->getWorldPath(), _shape, _terrainFalloff, pTerrain->getHeightfield(), layer ) == false )
             return;
-        // 옛 자리를 원래 땅으로 돌리려면 사각형이 아니라 전체를 써야 한다(깎은 사본은 원본 위에서 다시 만들었다).
-        TerrainSampleRect fullRect;
-        fullRect.include( 0, 0 );
-        fullRect.include( heightfield.getResolution() - 1, heightfield.getResolution() - 1 );
-        (void)pTerrain->writeHeights( listHeight, fullRect ); // 실패는 지형이 남겼다
+        layer._pSource = this;
+        if ( pTerrain->setHeightLayer( std::move( layer ) ) == false )
+            return; // 까닭은 지형이 남겼다
+        _pLayerTerrain          = pTerrain;
+        _layerTerrainGeneration = pTerrain->getHeightfieldGeneration();
+    }
+
+    TerrainComponent* SplineRoadComponent::findTerrain() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        if ( pSpline == nullptr || pManager == nullptr || pSpline->getWorldPath().isValid() == false )
+            return nullptr;
+        const SplineSample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
+        return TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
+    }
+
+    void SplineRoadComponent::onUnregister( GameObjectManager& manager )
+    {
+        TerrainComponent* const pTerrain = findTerrain();
+        if ( pTerrain != nullptr && pTerrain == _pLayerTerrain )
+            (void)pTerrain->removeHeightLayer( this ); // 없었으면 뺄 것이 없다
+        _pLayerTerrain = nullptr;
+        Component::onUnregister( manager );
     }
 
     bool SplineRoadComponent::buildMesh( const SplinePath& path, const SplineRoadShape& shape, MeshAssetData& outData )
@@ -333,18 +365,19 @@ namespace sw
         return true;
     }
 
-    bool SplineRoadComponent::flattenTerrainHeights( const SplinePath& worldPath, const SplineRoadShape& shape, float32 falloffWidth, const TerrainHeightfield& heightfield,
-                                                     const vector<float32>& listBaseHeight, vector<float32>& outListHeight, TerrainSampleRect& outRect )
+    bool SplineRoadComponent::buildTerrainLayer( const SplinePath& worldPath, const SplineRoadShape& shape, float32 falloffWidth, const TerrainHeightfield& heightfield, TerrainHeightLayer& outLayer )
     {
         using Internal          = SplineRoadComponentInternal;
         using TablePoint        = SplinePath::TablePoint;
-        outRect                 = TerrainSampleRect{};
+        outLayer                = TerrainHeightLayer{};
         const uint32 resolution = heightfield.getResolution();
-        const bool   bUsable    = heightfield.isValid() && listBaseHeight.size() == static_cast<size_t>( resolution ) * resolution && worldPath.isValid() &&
-                             worldPath.getLength() > Internal::kMinLength && shape.hasOrderedBankPoints();
+        const bool   bUsable    = heightfield.isValid() && worldPath.isValid() && worldPath.getLength() > Internal::kMinLength && shape.hasOrderedBankPoints();
         if ( bUsable == false )
             return false;
-        outListHeight = listBaseHeight;
+        const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
+        outLayer._blend          = TerrainHeightBlend::Replace;
+        outLayer._listHeight.assign( sampleCount, 0.0f );
+        outLayer._listWeight.assign( sampleCount, 0.0f );
 
         const float32 halfExtent = shape._profile.getHalfExtent();
         const float32 falloff    = MathUtil::max( 0.0f, falloffWidth );
@@ -352,54 +385,39 @@ namespace sw
         const float3& origin     = heightfield.getOrigin();
         const float2& cellSize   = heightfield.getCellSize();
         // 샘플마다 가장 가까운 구간의 (수평 거리², 옆 비킴, 가운데 높이, 비율)을 고른다.
-        vector<float32> listBestDistSq( listBaseHeight.size(), MathUtil::kMaxFloat );
-        vector<float3>  listBest( listBaseHeight.size() );
+        vector<float32> listBestDistSq( sampleCount, MathUtil::kMaxFloat );
+        vector<float3>  listBest( sampleCount );
 
         const vector<TablePoint>& listPoint = worldPath.getTablePoints();
-        const size_t              spanCount = worldPath.isClosed() ? listPoint.size() : listPoint.size() - 1;
+        const uint32              spanCount = worldPath.getTableSpanCount();
         const float32             length    = worldPath.getLength();
-        for ( size_t spanIndex = 0; spanIndex < spanCount; ++spanIndex )
+        for ( uint32 spanIndex = 0; spanIndex < spanCount; ++spanIndex )
         {
-            const bool        bClosing   = spanIndex + 1 == listPoint.size();
             const TablePoint& from       = listPoint[spanIndex];
-            const TablePoint& to         = listPoint[bClosing ? 0 : spanIndex + 1];
-            const float32     toDistance = bClosing ? length : to._distance;
-            const float32     deltaX     = to._position._x - from._position._x;
-            const float32     deltaZ     = to._position._z - from._position._z;
-            const float32     lengthSq   = deltaX * deltaX + deltaZ * deltaZ;
-            if ( lengthSq < Internal::kMinLength )
-                continue;
-            const float32 spanLength = MathUtil::sqrt( lengthSq );
-            const float32 minX       = MathUtil::min( from._position._x, to._position._x ) - reach;
-            const float32 maxX       = MathUtil::max( from._position._x, to._position._x ) + reach;
-            const float32 minZ       = MathUtil::min( from._position._z, to._position._z ) - reach;
-            const float32 maxZ       = MathUtil::max( from._position._z, to._position._z ) + reach;
-            const int32   lastSample = static_cast<int32>( resolution ) - 1;
-            const int32   fromX      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minX - origin._x ) / cellSize._x ) ), 0, lastSample );
-            const int32   toX        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxX - origin._x ) / cellSize._x ) ), 0, lastSample );
-            const int32   fromZ      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minZ - origin._z ) / cellSize._y ) ), 0, lastSample );
-            const int32   toZ        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxZ - origin._z ) / cellSize._y ) ), 0, lastSample );
+            const TablePoint& to         = listPoint[spanIndex + 1 == listPoint.size() ? 0 : spanIndex + 1];
+            const float32     minX       = MathUtil::min( from._position._x, to._position._x ) - reach;
+            const float32     maxX       = MathUtil::max( from._position._x, to._position._x ) + reach;
+            const float32     minZ       = MathUtil::min( from._position._z, to._position._z ) - reach;
+            const float32     maxZ       = MathUtil::max( from._position._z, to._position._z ) + reach;
+            const int32       lastSample = static_cast<int32>( resolution ) - 1;
+            const int32       fromX      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minX - origin._x ) / cellSize._x ) ), 0, lastSample );
+            const int32       toX        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxX - origin._x ) / cellSize._x ) ), 0, lastSample );
+            const int32       fromZ      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minZ - origin._z ) / cellSize._y ) ), 0, lastSample );
+            const int32       toZ        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxZ - origin._z ) / cellSize._y ) ), 0, lastSample );
             for ( int32 sampleZ = fromZ; sampleZ <= toZ; ++sampleZ )
             {
                 for ( int32 sampleX = fromX; sampleX <= toX; ++sampleX )
                 {
-                    const float3  position = heightfield.getSamplePosition( static_cast<uint32>( sampleX ), static_cast<uint32>( sampleZ ) );
-                    const float32 rawAlpha = ( ( position._x - from._position._x ) * deltaX + ( position._z - from._position._z ) * deltaZ ) / lengthSq;
+                    const float3           position = heightfield.getSamplePosition( static_cast<uint32>( sampleX ), static_cast<uint32>( sampleZ ) );
+                    const SplineProjection hit      = worldPath.projectFlatOnSpan( position, spanIndex );
                     // 열린 곡선의 양 끝 너머는 깎지 않는다.
-                    const bool bPastStart = worldPath.isClosed() == false && spanIndex == 0 && rawAlpha < 0.0f;
-                    const bool bPastEnd   = worldPath.isClosed() == false && spanIndex + 1 == spanCount && rawAlpha > 1.0f;
-                    if ( bPastStart || bPastEnd )
+                    const bool   bPastStart = worldPath.isClosed() == false && spanIndex == 0 && hit._spanAlpha < 0.0f;
+                    const bool   bPastEnd   = worldPath.isClosed() == false && spanIndex + 1 == spanCount && hit._spanAlpha > 1.0f;
+                    const size_t index      = static_cast<size_t>( sampleZ ) * resolution + static_cast<size_t>( sampleX );
+                    if ( bPastStart || bPastEnd || hit._distanceSq > reach * reach || hit._distanceSq >= listBestDistSq[index] )
                         continue;
-                    const float32 alpha  = MathUtil::saturate( rawAlpha );
-                    const float32 nearX  = from._position._x + deltaX * alpha;
-                    const float32 nearZ  = from._position._z + deltaZ * alpha;
-                    const float32 distSq = ( position._x - nearX ) * ( position._x - nearX ) + ( position._z - nearZ ) * ( position._z - nearZ );
-                    const size_t  index  = static_cast<size_t>( sampleZ ) * resolution + static_cast<size_t>( sampleX );
-                    if ( distSq > reach * reach || distSq >= listBestDistSq[index] )
-                        continue;
-                    const float32 lateral = ( ( position._x - nearX ) * deltaZ - ( position._z - nearZ ) * deltaX ) / spanLength; // 오른쪽 (dz, -dx) 이 +
-                    listBestDistSq[index] = distSq;
-                    listBest[index]       = float3{ lateral, MathUtil::lerp( from._position._y, to._position._y, alpha ), MathUtil::lerp( from._distance, toDistance, alpha ) / length };
+                    listBestDistSq[index] = hit._distanceSq;
+                    listBest[index]       = float3{ hit.computeOffset( position ), hit._position._y, hit._distance / length };
                 }
             }
         }
@@ -411,13 +429,14 @@ namespace sw
                 const size_t index = static_cast<size_t>( sampleZ ) * resolution + sampleX;
                 if ( listBestDistSq[index] == MathUtil::kMaxFloat )
                     continue;
-                const float3& best       = listBest[index];
-                const float32 side       = MathUtil::abs( best._x );
-                const float32 edge       = MathUtil::clamp( best._x, -halfExtent, halfExtent );
-                const float32 roadHeight = best._y + edge * MathUtil::tan( shape.computeBankAngle( best._z, worldPath.isClosed() ) );
-                const float32 weight     = side <= halfExtent || falloff <= 0.0f ? 1.0f : 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, ( side - halfExtent ) / falloff );
-                outListHeight[index]     = MathUtil::lerp( listBaseHeight[index], roadHeight, weight );
-                outRect.include( sampleX, sampleZ );
+                const float3& best          = listBest[index];
+                const float32 side          = MathUtil::abs( best._x );
+                const float32 edge          = MathUtil::clamp( best._x, -halfExtent, halfExtent );
+                const float32 roadHeight    = best._y + edge * MathUtil::tan( shape.computeBankAngle( best._z, worldPath.isClosed() ) );
+                const float32 weight        = side <= halfExtent || falloff <= 0.0f ? 1.0f : 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, ( side - halfExtent ) / falloff );
+                outLayer._listHeight[index] = roadHeight;
+                outLayer._listWeight[index] = weight;
+                outLayer._rect.include( sampleX, sampleZ );
             }
         }
         return true;
