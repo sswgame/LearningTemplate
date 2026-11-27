@@ -122,9 +122,9 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RigAsset>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
-        [[nodiscard]] bool parseTarget( const XMLNode& value, string_view sourceLabel );
-        [[nodiscard]] bool loadNodeFromXML( const XMLNode& value, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
+        [[nodiscard]] bool parseTarget( const XMLNode& value, ValidationContext& issues );
+        [[nodiscard]] bool loadNodeFromXML( const XMLNode& value, ValidationContext& issues );
 
     private:
         vector<RigTargetDef>        _listTarget;
