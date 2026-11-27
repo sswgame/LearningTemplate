@@ -313,6 +313,23 @@ SW_TEST_CASE( AssetImportDigestTest, FileHashFollowsTheContent )
 }
 
 /**
+ * @brief [AssetImportDigestTest] 워커의 `.meta` 고쳐 쓰기는 바탕 글이 그대로일 때만 쓴다 — 그 사이 에디터가 쓴 임포트 설정 · 이름 바꾸기를 덮어 잃지 않는다
+ */
+SW_TEST_CASE( AssetImportDigestTest, MetaRewriteKeepsAConcurrentEdit )
+{
+    const AbsolutePath path = test::makeScratchPath( "crate.fbx.meta" );
+    SW_REQUIRE_TRUE( writeText( path, "read" ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::replaceMetaText( path, "read", "outputs" ) == AssetWriteResult::Written );
+
+    SW_REQUIRE_TRUE( writeText( path, "edited in the editor" ) ); // 워커가 읽은 뒤 에디터가 쓴 서술
+    SW_EXPECT_TRUE( AssetImportDigestUtil::replaceMetaText( path, "outputs", "outputs again" ) == AssetWriteResult::Refused );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+    SW_EXPECT_TRUE( text == "edited in the editor" );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::replaceMetaText( test::makeScratchPath( "gone.meta" ), "read", "x" ) == AssetWriteResult::Refused );
+}
+
+/**
  * @brief [AssetImportDigestTest] 다른 원본의 결과를 읽는 원본은 다른 원본 폴더의 것까지 모두 끝난 뒤에 임포트하고, 나머지는 큰 원본부터 임포트한다
  */
 SW_TEST_CASE( AssetImportDigestTest, DependentSourcesRunAfterEveryFolder )

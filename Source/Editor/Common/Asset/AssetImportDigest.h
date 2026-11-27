@@ -13,6 +13,8 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -254,5 +256,12 @@ namespace sw::editor
 
         /** @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다. */
         static uint64 computeFileHash( const DiskPath& path );
+        /**
+         * @brief 워커가 원본 `.meta` 를 고쳐 씁니다 — 쓰기 직전에 다시 읽어 @p readText(고칠 글을 만든 바탕) 그대로일 때만 @p text 를 씁니다.
+         * @details 에디터 스레드가 그 사이 쓴 서술(임포트 설정 · 이름 바꾸기)을 워커가 옛 바탕으로 덮어 그 편집이 사라지던 자리다. 에디터의 서술 쓰기도 기대 글 비교 쓰기다
+         *          (`AssetWriter::replaceText`) — 두 쪽이 서로의 쓰기를 덮지 않는다. 바뀌었으면 쓰지 않고 `Refused` 다(그 편집이 부른 다시 임포트가 다시 맞춘다).
+         *          shortcut: 다시 읽기와 바꿔 끼우기 사이(수 µs)는 막지 않는다. 두 프로세스가 같은 서술을 자주 쓰게 되면 파일 잠금으로 바꾼다.
+         */
+        [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
     };
 } // namespace sw::editor

@@ -746,10 +746,14 @@ namespace sw::editor
                     problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - 다시 임포트합니다", file._assetPath, meta._listOutput.size(), listOutput.size() );
                     return string( problemBuilder.view() );
                 }
-                meta._listOutput = std::move( listOutput );
-                if ( FileUtil::writeTextFile( metaPath, meta.toXML() ) )
+                meta._listOutput               = std::move( listOutput );
+                const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( metaPath, metaText, meta.toXML() );
+                if ( written == AssetWriteResult::Written )
                     return {};
-                problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
+                if ( written == AssetWriteResult::Refused )
+                    problemBuilder.appendFormat( "%#: 원본 .meta 가 임포트하는 동안 바뀌어 산출물 표를 쓰지 않았습니다 - 다음 임포트가 맞춥니다", file._assetPath );
+                else
+                    problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
                 return string( problemBuilder.view() );
             }
 
@@ -1097,5 +1101,16 @@ namespace sw::editor
         FileStat   fileStat{};
         const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
         return bMissingOrEmpty ? 0 : ContentHash::computeFile( path );
+    }
+
+    AssetWriteResult AssetImportDigestUtil::replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text )
+    {
+        string                 currentText;
+        const OptionalFileRead read = FileUtil::readOptionalTextFile( metaPath, currentText );
+        if ( read == OptionalFileRead::Failed )
+            return AssetWriteResult::Failed; // 읽기가 이유를 남겼다
+        if ( read == OptionalFileRead::Missing || currentText != readText )
+            return AssetWriteResult::Refused;
+        return FileUtil::writeTextFile( metaPath, text ) ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 } // namespace sw::editor
