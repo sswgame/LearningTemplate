@@ -321,26 +321,28 @@ namespace sw
     bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
     {
         *this = VisemeTrack{};
+        // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
+        ValidationContext context( sourceLabel );
         if ( status != XMLRootStatus::Found )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackMalformedXML", "Viseme track '%#': malformed XML (expected a <VisemeTrack> root)", sourceLabel );
-            return false;
+            context.addError( "LipSync.VisemeTrackMalformedXML", "malformed XML (expected a <VisemeTrack> root)" );
+            return context.report();
         }
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, sourceLabel ) == false )
-            return false;
+        if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, context ) == false )
+            return context.report();
         const XMLNode           visemes                  = root.findChild( "_listViseme" );
         const XMLNode           frames                   = root.findChild( "_listFrame" );
-        const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate" );
+        const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate", context );
         const bool              bMissingVisemeProperties = frameRate.has_value() == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
         if ( bMissingVisemeProperties )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackNeedsFrameRate", "Viseme track '%#' needs _frameRate, _listViseme and _listFrame", sourceLabel );
-            return false;
+            context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );
+            return context.report();
         }
         if ( *frameRate <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackFrameRate", "Viseme track '%#': _frameRate must be positive", sourceLabel );
-            return false;
+            context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
+            return context.report();
         }
         _frameRate = *frameRate;
         for ( XMLNode viseme = visemes.findChild(); viseme.isValid(); viseme = viseme.findNextSibling() )
@@ -353,9 +355,9 @@ namespace sw
         {
             if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
             {
-                SW_LOG_ERROR_ID( "LipSync.VisemeTrackFrameMust", "Viseme track '%#': frame %# must hold one weight per viseme", sourceLabel, frameIndex );
+                context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
                 *this = VisemeTrack{};
-                return false;
+                return context.report();
             }
             _listWeight.insert( _listWeight.end(), listFrame.begin(), listFrame.end() );
         }
