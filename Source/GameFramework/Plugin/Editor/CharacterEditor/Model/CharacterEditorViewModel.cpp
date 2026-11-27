@@ -38,6 +38,12 @@ namespace sw::editor
         {
             static constexpr const utf8* kDefaultPresetName = "MyLook";
             static constexpr const utf8* kDefaultExportID   = "MyCharacter";
+
+            /** @brief 모델을 @p assetPath(디스크 @p writePath)에 써도 되면 true 입니다. 읽은 파일 @p openedFile 이면 덮고, 아니면 새로 만들 때만 쓴다(있으면 알리고 거절). */
+            static bool validateSaveTarget( string_view openedFile, string_view assetPath, const DiskPath& writePath )
+            {
+                return assetPath == openedFile || AssetWriter::validateCreate( writePath );
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -64,6 +70,8 @@ namespace sw::editor
         , _presetRequest{}
         , _thumbnailRequest{}
         , _paths{}
+        , _socketFile{}
+        , _refPoseFile{}
         , _status{}
         , _selectedSocket{}
         , _selectedBone{}
@@ -179,6 +187,7 @@ namespace sw::editor
         }
         _status.clear();
         _writer.capture( *readPath );
+        _socketFile      = string( _paths._socketPath.c_str() );
         _selectedSocket  = hashed_string{};
         _bExternalChange = SW_FALSE;
         _pReloadWatch->markSeen();
@@ -261,27 +270,33 @@ namespace sw::editor
         bool bSaved = true;
         if ( _sockets.isDirty() )
         {
-            const auto writePath = editor::getSubsystem<AssetPaths>().toDiskPath( string_view( _paths._socketPath.c_str() ) );
-            if ( writePath.has_value() == false || _sockets.saveDocument( writer, *writePath ) == false )
+            const string_view socketPath( _paths._socketPath.c_str() );
+            const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
+            if ( writePath.has_value() == false || CharacterEditorViewModelInternal::validateSaveTarget( _socketFile, socketPath, *writePath ) == false ||
+                 _sockets.saveDocument( writer, *writePath ) == false )
             {
                 _status = "Socket file could not be saved";
                 bSaved  = false;
             }
             else
             {
+                _socketFile = string( socketPath );
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
             }
         }
         if ( _pose.isDirty() )
         {
-            const auto writePath = editor::getSubsystem<AssetPaths>().toDiskPath( string_view( _paths._refPosePath.c_str() ) );
-            if ( writePath.has_value() == false || _pose.saveDocument( writer, *writePath ) == false )
+            const string_view refPosePath( _paths._refPosePath.c_str() );
+            const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
+            if ( writePath.has_value() == false || CharacterEditorViewModelInternal::validateSaveTarget( _refPoseFile, refPosePath, *writePath ) == false ||
+                 _pose.saveDocument( writer, *writePath ) == false )
             {
                 _status = "Reference pose file could not be saved";
                 bSaved  = false;
             }
             else
             {
+                _refPoseFile = string( refPosePath );
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.ReferencePoseFileSaved", "Reference pose file saved to %#", writePath->c_str() );
             }
         }
@@ -318,8 +333,17 @@ namespace sw::editor
     void CharacterEditorViewModel::clearSockets()
     {
         _sockets.clear();
+        _socketFile.clear();
         _selectedSocket = hashed_string{};
         _status.clear();
+    }
+
+    void CharacterEditorViewModel::moveSocketFile( string_view oldPath, string_view newPath )
+    {
+        if ( string_view( _paths._socketPath.c_str() ) == oldPath )
+            _paths._socketPath = newPath;
+        if ( string_view( _socketFile ) == oldPath )
+            _socketFile = string( newPath );
     }
 
     void CharacterEditorViewModel::loadReferencePose()
@@ -332,6 +356,7 @@ namespace sw::editor
         else
         {
             _writer.capture( *readPath );
+            _refPoseFile = string( _paths._refPosePath.c_str() );
             _status.clear();
         }
     }
