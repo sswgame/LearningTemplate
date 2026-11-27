@@ -159,8 +159,8 @@ namespace
             {                     "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
             {                                      "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
             {                                 "Config/Environment/",                                   "Scripts/setup/setup_environment.py - machine-local",                          nullptr},
-            {                                      "Config/Editor/",                                             "editor types are not in the Engine image",                          nullptr},
-            {                                         "Config/Dev/",          "DevTools types are not in the Engine image (DevTools reads them at startup)",                          nullptr},
+            {                                      "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
+            {                                         "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
             {                                       "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                          nullptr},
             {                                       "Config/Build/",         "build policy data: CMake and the sanitizer runtime read them, not the engine",                          nullptr},
         };

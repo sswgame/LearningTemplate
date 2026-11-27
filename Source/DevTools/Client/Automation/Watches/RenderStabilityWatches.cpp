@@ -84,7 +84,7 @@ namespace sw
     namespace
     {
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */
-        constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/ScenarioRun.json _mapConditionThreshold was not loaded";
+        constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold was not loaded";
 
         /** @brief 조건 `RenderTemporalAccumulation` 입니다(`RenderConvergenceSample::evaluateTemporalAccumulation`). */
         AutomationReadiness readTemporalAccumulation()

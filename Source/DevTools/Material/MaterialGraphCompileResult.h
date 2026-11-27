@@ -25,7 +25,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<MaterialGraphLayerLimits> kConfigFile{ "Config/Dev/MaterialLayers.json" };
+        static constexpr ConfigFileID<MaterialGraphLayerLimits> kConfigFile{ kDevConfigFile, "_materialLayers" };
 
         PROPERTY( Required, Min = 1 )
         uint32 _maxLayerCount{ 0 }; ///< 머티리얼 하나의 층 수

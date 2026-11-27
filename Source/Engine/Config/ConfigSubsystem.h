@@ -361,17 +361,20 @@ namespace sw
         }
 
         /**
-         * @brief 자리가 정해진 설정 파일(`ConfigFileID`)을 읽습니다 — 파일이 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
-         * @return 파일이 없으면 `NotFound`(로그 없음 — 없어도 되는 파일은 부르는 쪽이 가른다), 틀렸으면 `InvalidArgument`(칸 이름은 로그에 남았다)입니다. 대상 글은 경로다.
+         * @brief 자리가 정해진 설정(`ConfigFileID` — 파일 하나 또는 파일 안의 섹션 하나)을 읽습니다. 자리가 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
+         * @return 파일이나 섹션이 없으면 `NotFound`(로그 없음 — 없어도 되는 설정은 부르는 쪽이 가른다), 틀렸으면 `InvalidArgument`(칸 이름은 로그에 남았다)입니다. 대상 글은 `경로` 또는 `경로:섹션` 이다.
          */
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            const expected<string> text = readProjectText( file.getPath() );
+            const expected<string> text = readProjectText( file.getPath(), file.getSection() );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
-            return parseConfig<T>( *text, file.getPath() );
+            const string label = makeSourceLabel( file.getPath(), file.getSection() );
+            return parseConfig<T>( *text, label.c_str() );
         }
+        /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
+        [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
         /** @brief `readConfig` 의 글 판입니다(테스트). */
         template <typename T>
         [[nodiscard]] static expected<T> parseConfig( string_view jsonStr, const utf8* pSourceLabel )
@@ -464,8 +467,11 @@ namespace sw
             static_cast<const T*>( pConfig )->validate( context );
         }
 
-        /** @brief 프로젝트 루트 기준 글 파일을 읽습니다(`readConfig`). 없으면 `NotFound`(로그 없음), 읽지 못하면 `ExternalFailure` 입니다. */
-        [[nodiscard]] static expected<string> readProjectText( const utf8* pPath );
+        /**
+         * @brief 프로젝트 루트 기준 글 파일을 읽습니다(`readConfig`). @p pSection 이 있으면 그 맨 위 키의 값만 JSON 글로 돌려줍니다.
+         * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다.
+         */
+        [[nodiscard]] static expected<string> readProjectText( const utf8* pPath, const utf8* pSection );
 
         /** @brief 파일에서 읽은 설정 하나의 경로와 다시 읽는 함수입니다. */
         struct HotReloadKind

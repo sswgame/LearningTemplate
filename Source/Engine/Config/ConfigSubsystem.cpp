@@ -144,19 +144,38 @@ namespace sw
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
-    expected<string> ConfigSubsystem::readProjectText( const utf8* pPath )
+    expected<string> ConfigSubsystem::readProjectText( const utf8* pPath, const utf8* pSection )
     {
-        string text;
-        switch ( FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text ) )
-        {
-            case OptionalFileRead::Read:
-                return text;
-            case OptionalFileRead::Missing:
-                return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
-            case OptionalFileRead::Failed:
-                break;
-        }
-        return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+        string                 text;
+        const OptionalFileRead read = FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text );
+        if ( read == OptionalFileRead::Missing )
+            return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
+        if ( read != OptionalFileRead::Read )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+        if ( pSection == nullptr )
+            return text;
+        const string label = makeSourceLabel( pPath, pSection );
+        JSONDocument document;
+        if ( document.parse( text, pPath ) == false || document.getRoot().isObject() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPath } );
+        const JSONValue section = document.getRoot().get( pSection );
+        if ( section.isValid() == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
+        if ( section.isObject() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", label } );
+        expected<string> sectionText = section.dump();
+        if ( sectionText.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
+        return sectionText;
+    }
+
+    string ConfigSubsystem::makeSourceLabel( const utf8* pPath, const utf8* pSection )
+    {
+        if ( pSection == nullptr )
+            return string( pPath );
+        StringBuilder<constant::buffer::kMax256> builder;
+        builder.appendFormat( "%#:%#", pPath, pSection );
+        return string( builder.view() );
     }
 
     expected<void> ConfigSubsystem::validateConfig( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
