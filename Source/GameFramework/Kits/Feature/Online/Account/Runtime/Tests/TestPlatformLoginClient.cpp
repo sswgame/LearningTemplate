@@ -14,7 +14,7 @@ namespace
 
     struct PlatformLoginTestUtil
     {
-        static string toText( const vector<uint8>& bytes ) { return string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ); }
+        static string toText( const SecretBuffer& bytes ) { return string( bytes.view() ); }
 
         /** @brief 계정 서버가 낸 모양의 nonce 입니다. */
         static LoginNonce makeServerNonce()

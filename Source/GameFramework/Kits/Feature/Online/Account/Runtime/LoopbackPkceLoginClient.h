@@ -85,7 +85,7 @@ namespace sw
         [[nodiscard]] bool             makeRandomText( int32 byteCount, string& outText );
         /** @brief 토큰 끝점의 답으로 로그인을 끝냅니다. */
         void   finishExchange( const PendingLogin& login, const HTTPClientResponse& response );
-        void   finish( const PendingLogin& pending, bool bSucceeded, bool bCancelled, string_view failureText, vector<uint8> ticketBytes );
+        void   finish( const PendingLogin& pending, bool bSucceeded, bool bCancelled, string_view failureText, SecretBuffer&& ticketBytes );
         string makeRedirectURI() const;
 
     private:

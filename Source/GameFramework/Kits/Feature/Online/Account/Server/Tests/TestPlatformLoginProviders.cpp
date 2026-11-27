@@ -580,7 +580,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
     const PlatformLoginVerification verification = rig._http.verify( *rig._pProvider, ticket.view() );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "player-7" ), verification._subject );
-    SW_EXPECT_EQUAL( string( "R-1" ), verification._linkSecret );
+    SW_EXPECT_TRUE( verification._linkSecret.reveal() == "R-1" );
 
     const HTTPServerRequest* pExchange = rig._http.findLastRequest( "/auth/token" );
     SW_REQUIRE_TRUE( pExchange != nullptr );

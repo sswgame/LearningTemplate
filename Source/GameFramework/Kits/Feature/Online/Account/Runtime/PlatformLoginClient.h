@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
@@ -21,12 +22,12 @@ namespace sw
     /** @brief 끝난 외부 로그인 하나입니다. */
     struct PlatformLoginClientResult
     {
-        vector<uint8> _ticket{}; ///< 성공했을 때의 티켓이다. 계정 서버의 외부 로그인에 그대로 넘긴다
-        string        _provider{};
-        string        _failureText{}; ///< 실패했을 때 사람이 읽는 이유이다. 로그와 화면에 쓴다
-        uint64        _requestID{ 0 };
-        uint8         _bSucceeded{ SW_FALSE };
-        uint8         _bCancelled{ SW_FALSE }; ///< 사용자가 거절했거나(`error=access_denied`) 시한이 지났다
+        SecretBuffer _ticket{}; ///< 성공했을 때의 티켓(ID · 액세스 토큰)이다. 계정 서버의 외부 로그인에 그대로 넘긴다. 결과가 사라질 때 지워진다
+        string       _provider{};
+        string       _failureText{}; ///< 실패했을 때 사람이 읽는 이유이다. 로그와 화면에 쓴다
+        uint64       _requestID{ 0 };
+        uint8        _bSucceeded{ SW_FALSE };
+        uint8        _bCancelled{ SW_FALSE }; ///< 사용자가 거절했거나(`error=access_denied`) 시한이 지났다
     };
 } // namespace sw
 

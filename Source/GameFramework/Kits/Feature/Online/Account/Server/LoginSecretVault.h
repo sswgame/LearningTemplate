@@ -12,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 
@@ -43,8 +45,8 @@ namespace sw
 
         /** @brief @p plain 을 @p context(제공자 이름)에 묶어 봉인합니다. 준비되지 않았거나 암호화에 실패하면 false 입니다. */
         [[nodiscard]] bool seal( string_view plain, string_view context, vector<uint8>& outListSealed ) const;
-        /** @brief 봉인된 바이트를 풉니다. 형식 · 버전 · 태그(키 · 문맥)가 틀리면 false 입니다. */
-        [[nodiscard]] bool open( const vector<uint8>& listSealed, string_view context, string& outPlain ) const;
+        /** @brief 봉인된 바이트를 풉니다. 형식 · 버전 · 태그(키 · 문맥)가 틀리면 false 이고 @p outPlain 은 빈다. 푼 값은 사라질 때 지우는 형식으로만 받는다. */
+        [[nodiscard]] bool open( const vector<uint8>& listSealed, string_view context, SecretText& outPlain ) const;
 
     private:
         INetSecurityProvider* _pSecurity;

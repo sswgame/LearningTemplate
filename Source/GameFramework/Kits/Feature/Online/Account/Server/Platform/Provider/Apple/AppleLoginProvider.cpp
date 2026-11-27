@@ -188,7 +188,7 @@ namespace sw
         {
             const JSONValue refreshToken = document.getRoot().get( "refresh_token" );
             if ( refreshToken.isString() )
-                verified._linkSecret = refreshToken.asString();
+                verified._linkSecret = SecretText( refreshToken.asString() );
         }
         document.wipe(); // 응답 DOM 의 토큰(액세스 · 갱신 · id) 사본을 지운다
         if ( verified._linkSecret.empty() )

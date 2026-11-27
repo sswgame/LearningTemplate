@@ -456,14 +456,13 @@ namespace sw
                 SW_LOG_WARNING_ID( "LoginLogic.LoginRevokeQueueHolds", "login revoke queue holds a secret of provider '%#' that is not configured here - it stays in the queue", entry._provider.c_str() );
                 continue;
             }
-            string secret;
+            SecretText secret; // 풀어 낸 비밀 — 사라질 때 지운다
             if ( _pSecretVault->open( entry._sealedSecret, entry._provider, secret ) == false )
             {
                 SW_LOG_ERROR_ID( "LoginLogic.LoginRevokeQueueEntry", "login revoke queue entry '%#' cannot be opened (wrong secret key?) - it stays in the queue", entry._key.c_str() );
                 continue;
             }
-            const uint64 revocationID = pProvider->submitRevocation( secret, nowMs );
-            StringUtil::wipeSecret( secret ); // 풀어 낸 비밀을 남기지 않는다
+            const uint64 revocationID = pProvider->submitRevocation( secret.reveal(), nowMs );
             (void)_revocations.track( ProviderRequestKey{ pProvider, revocationID }, 0, [this, key = std::move( entry._key )]( const PlatformLoginRevocation& revocation )
             {
                 // 제공자에 닿지 못했으면 대기열에 남아 다음 읽기가 다시 한다. 지우지 못하면 다음 읽기가 같은 철회를 다시 한다(제공자는 이미 무효인 토큰을 받아들인다).
@@ -1232,7 +1231,7 @@ namespace sw
         if ( verification._linkSecret.empty() == false )
         {
             // 연동 비밀은 암호화해서만 저장한다. 도구가 없거나 암호화에 실패하면 비밀을 버린다(로그인은 성공이다 — 탈퇴 때 철회할 것이 없을 뿐이다).
-            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret, pending._provider, input._listSealedLinkSecret );
+            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret.reveal(), pending._provider, input._listSealedLinkSecret );
             if ( bSealed == false )
             {
                 input._listSealedLinkSecret.clear();

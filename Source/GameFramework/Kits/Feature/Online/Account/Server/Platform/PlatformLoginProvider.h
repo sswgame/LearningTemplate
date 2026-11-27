@@ -17,6 +17,8 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 
 namespace sw
@@ -24,12 +26,12 @@ namespace sw
     /** @brief 끝난 확인 하나입니다. */
     struct PlatformLoginVerification
     {
-        string _subject{};     ///< 성공했을 때 제공자 안의 주체 id(`sub`)이다
-        string _displayName{}; ///< 성공했을 때 제공자가 준 표시 이름이다. 없으면 빈 문자열이며 계정 이름의 힌트일 뿐이다
-        string _linkSecret{};  ///< 성공했을 때 제공자가 탈퇴 철회에 쓸 비밀(refresh token)을 줬으면 그 글이다. 없으면 빈 문자열이다. 서비스가 저장소에 쓰기 전에 암호화한다
-        uint64 _verificationID{ 0 };
-        uint8  _bRejected{ SW_FALSE };    ///< 티켓이 틀렸다. 서명, 만료, 대상이 틀렸거나 401 을 받은 경우이다
-        uint8  _bUnavailable{ SW_FALSE }; ///< 제공자에 닿지 못했다. 다시 시도한다
+        string     _subject{};     ///< 성공했을 때 제공자 안의 주체 id(`sub`)이다
+        string     _displayName{}; ///< 성공했을 때 제공자가 준 표시 이름이다. 없으면 빈 문자열이며 계정 이름의 힌트일 뿐이다
+        SecretText _linkSecret{};  ///< 성공했을 때 제공자가 탈퇴 철회에 쓸 비밀(refresh token)을 줬으면 그 글이다. 없으면 비어 있다. 서비스가 저장소에 쓰기 전에 암호화한다
+        uint64     _verificationID{ 0 };
+        uint8      _bRejected{ SW_FALSE };    ///< 티켓이 틀렸다. 서명, 만료, 대상이 틀렸거나 401 을 받은 경우이다
+        uint8      _bUnavailable{ SW_FALSE }; ///< 제공자에 닿지 못했다. 다시 시도한다
 
         bool isVerified() const { return _bRejected == SW_FALSE && _bUnavailable == SW_FALSE && _subject.empty() == false; }
     };
