@@ -435,7 +435,7 @@ namespace sw::editor
         CharacterEditorLocalStore* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
-        _presetRequest = pStore->getChannel().submitRead( CharacterEditorLocalStore::kPresetSlot,
+        _presetRequest = pStore->getChannel().submitRead( CharacterEditorLocalStore::kPresetSlot, LocalStoreSeal::None, // 쓰기가 기본 선택(None)으로 쓴다
                                                           SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsRead, this ) );
         _status        = "Loading presets...";
     }

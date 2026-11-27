@@ -132,9 +132,9 @@ namespace sw
         _keyProvider.reset();
     }
 
-    Subscription LocalStoreChannel::submitRead( string_view slot, const CompletionFunction& onComplete )
+    Subscription LocalStoreChannel::submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete )
     {
-        return track( _store->submitRead( slot ), onComplete );
+        return track( _store->submitRead( slot, seal ), onComplete );
     }
 
     Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete )

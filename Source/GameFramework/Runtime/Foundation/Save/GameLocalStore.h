@@ -30,6 +30,8 @@ namespace sw
         static constexpr const utf8* kSubsystemName = "GameLocalStore";
         /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `saves`(슬롯 `save/slot0` 은 `saves/save/slot0.swls`). */
         static constexpr const utf8* kSaveDirectory = "saves";
+        /** @brief 게임 상태 세이브 · 자동 저장 슬롯의 봉인입니다. 쓰기와 읽기가 이 값 하나를 쓴다(사람이 열어 볼 세이브라 CRC 만). */
+        static constexpr LocalStoreSeal kGameSaveSeal = LocalStoreSeal::None;
 
         /** @brief 끝난 요청 하나를 받습니다. */
         using CompletionFunction = LocalStoreChannel::CompletionFunction;
@@ -51,7 +53,7 @@ namespace sw
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 슬롯 하나를 읽습니다(`LocalStoreChannel::submitRead`). */
-        [[nodiscard]] Subscription submitRead( string_view slot, const CompletionFunction& onComplete ) { return _channel.submitRead( slot, onComplete ); }
+        [[nodiscard]] Subscription submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete ) { return _channel.submitRead( slot, seal, onComplete ); }
         /** @brief 슬롯 하나에 씁니다(`LocalStoreChannel::submitWrite`). */
         [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete )
         {

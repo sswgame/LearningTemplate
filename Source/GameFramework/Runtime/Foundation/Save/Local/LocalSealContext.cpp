@@ -194,18 +194,20 @@ namespace sw
         return LocalStoreResult::Ok;
     }
 
-    LocalStoreResult LocalSealContext::open( const LocalSealContext& context, const uint8* pEnvelopeBytes, size_t envelopeByteCount, vector<uint8>& outBodyBytes,
-                                             uint32& outFormatVersion )
+    LocalStoreResult LocalSealContext::open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,
+                                             vector<uint8>& outBodyBytes, uint32& outFormatVersion )
     {
         using Internal = LocalSlotEnvelopeInternal;
         outBodyBytes.clear();
+        if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
+            return LocalStoreResult::Invalid;
         const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || std::memcmp( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
             return LocalStoreResult::Corrupt;
-        if ( pEnvelopeBytes[5] > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
-            return LocalStoreResult::Corrupt; // 모르는 봉인
+        if ( pEnvelopeBytes[5] != static_cast<uint8>( expectedSeal ) )
+            return LocalStoreResult::Tampered; // 바꿔 넣은 봉투나 낮춘 봉인 — 머리가 적은 봉인으로 열지 않는다
         Internal::Header header;
-        header._seal  = static_cast<LocalStoreSeal>( pEnvelopeBytes[5] );
+        header._seal  = expectedSeal;
         header._codec = pEnvelopeBytes[6];
         // 머리 8 바이트(마법 수 · 판 · 봉인 · 코덱 · 예비) 뒤 형식 판 · 원래 크기 · 본문 크기 · 키 id 다. 길이는 위에서 kHeaderSize 로 맞췄다.
         ByteReader headerReader( pEnvelopeBytes + 8, kHeaderSize - 8 );
@@ -257,7 +259,7 @@ namespace sw
                     const uint8* pTag        = pNonce + NetSecurityConstant::kAEADNonceSize;
                     uint8        arrEmpty[1] = {};
                     if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize + bodySize ), pTag, NetSecurityConstant::kAEADTagSize, arrEmpty ) == false )
-                        return LocalStoreResult::Corrupt;
+                        return LocalStoreResult::Tampered;
                     pBody = pEnvelopeBytes + kHeaderSize;
                     break;
                 }
@@ -266,7 +268,7 @@ namespace sw
                 plainBody.resize( bodySize );
                 if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize ), pCipher, static_cast<int32>( bodySize + NetSecurityConstant::kAEADTagSize ),
                                  plainBody.data() ) == false )
-                    return LocalStoreResult::Corrupt;
+                    return LocalStoreResult::Tampered;
                 pBody = plainBody.data();
                 break;
             }

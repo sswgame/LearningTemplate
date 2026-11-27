@@ -27,7 +27,8 @@ namespace sw
         Corrupt,  ///< 봉투, 체크섬, 태그가 맞지 않는다(변조나 반쪽 쓰기. 원자 쓰기라 보통은 변조)
         WrongKey, ///< 봉인을 풀 키가 이 장치 · 계정 것이 아니다
         IOError,  ///< 디스크 가득 참, 권한, 경로, 종료된 저장소
-        Invalid   ///< 슬롯 이름 규칙이나 크기 상한(64 MiB) 위반, 또는 봉인할 암호 인터페이스가 없다
+        Invalid,  ///< 슬롯 이름 규칙이나 크기 상한(64 MiB) 위반, 또는 봉인할 암호 인터페이스가 없다
+        Tampered  ///< 봉투의 봉인이 슬롯이 바라는 봉인과 다르거나 AEAD 태그가 틀렸다. 직전 세대로 돌아가지 않는다(되감기 막기)
     };
 } // namespace sw
 
@@ -132,7 +133,8 @@ namespace sw
         ILocalStore( const ILocalStore& )            = delete;
         ILocalStore& operator=( const ILocalStore& ) = delete;
 
-        virtual uint64 submitRead( string_view slot )                                                              = 0;
+        /** @brief 슬롯 하나를 읽습니다. @p seal 은 그 슬롯을 쓰는 쪽이 정한 봉인이며, 봉투 머리의 봉인이 다르면 Tampered 다(머리는 열쇠 없이 고칠 수 있다). */
+        virtual uint64 submitRead( string_view slot, LocalStoreSeal seal )                                         = 0;
         virtual uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options ) = 0;
         virtual uint64 submitErase( string_view slot )                                                             = 0;
         /** @brief 그룹 접두(`save/`)로 나열합니다. 빈 문자열이면 모두 나열합니다. */
