@@ -189,7 +189,7 @@ namespace sw
             }
 
             /**
-             * @brief 파일 id 가 0 이거나 겹치는 엔티티가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤)와 쿠킹 바이너리(머리 · 셀 내용)가 함께 쓴다.
+             * @brief 파일 id 가 0 이거나 겹치는 엔티티가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 엔티티 목록이 함께 쓴다.
              * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다 — 겹치면 한쪽만 찾아 엉뚱한 엔티티에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
              */
             [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
@@ -838,7 +838,8 @@ namespace sw
     {
         outListNode.clear();
         Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false )
+        // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
+        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             outListNode.clear();
             return false;
