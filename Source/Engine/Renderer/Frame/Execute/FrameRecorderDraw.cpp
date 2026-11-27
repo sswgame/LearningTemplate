@@ -694,7 +694,7 @@ namespace sw
         context._lastCbLayoutHash      = cbLayoutHash;
 
         // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
-        if ( getRenderPassKindInfo( context._passType ).isGPUMessageTarget() )
+        if ( RenderPassKindInfo::find( context._passType ).isGPUMessageTarget() )
             _state._gpuMessages.bindGraphics( *context._pCmd );
         return true;
     }
@@ -835,7 +835,7 @@ namespace sw
         state._bMerge = isDrawMergeEnabled() && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE;
         // 패스가 머티리얼로 배치를 거르면(메시 외곽선 — 외곽선을 켠 머티리얼만) 그 밖의 배치는 그리지도 묶지도 않는다. 거르기는 패스 서술의 것이다(서술이 없는 그리기는 표의 기본값).
         state._passType        = context._passType;
-        state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &getRenderPassKindInfo( context._passType ).getDefaultMaterialFilter();
+        state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
 
         state._argsBuffer = _state._gpuScene.getCullView( context._cullViewIndex )._indirectArgs._buffer;
         // 추가 뷰의 투명 패스는 그 뷰의 순서로 배치를 돈다(GPUViewTransparentOrder). 묶기는 그 순서에서 이웃이고 번호도 이어진 것만 — 간접 인자는 번호 순으로 놓여 있다.
@@ -854,7 +854,7 @@ namespace sw
         // 겹침 모드(ShadedWireframe)는 배치를 두 번 그린다 — Lit PSO 로 한 번, 그 모드의 PSO(선 · 깊이 바이어스)로 한 번. 입자는 첫 번째에만 끼운다.
         // 보기 모드는 지금 그리는 뷰의 설정이다(씬 뷰만 ShadedWireframe 이고 게임 뷰는 Lit 일 수 있다).
         const RenderViewMode viewMode       = _pActiveView->_settings._viewMode;
-        const bool           bOverlayDraw   = getViewModeInfo( viewMode )._bOverlay && getRenderPassKindInfo( state._passType ).shouldApplyViewMode();
+        const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassKindInfo::find( state._passType ).shouldApplyViewMode();
         const RenderViewMode arrDrawMode[]  = { bOverlayDraw ? RenderViewMode::Lit : viewMode, viewMode };
         const uint32         drawRoundCount = bOverlayDraw ? 2u : 1u;
         for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
@@ -862,7 +862,7 @@ namespace sw
             if ( _psoManager.findBatchPSORow( pso, bTransparentPass, arrDrawMode[drawRound], state._pBatchPSO, state._listVariant ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
-                                      getViewModeInfo( arrDrawMode[drawRound] )._pName );
+                                      RenderViewModeInfo::find( arrDrawMode[drawRound] )._pName );
                 continue;
             }
             SW_ASSERT( state._listVariant.size() == state._batches.size() );

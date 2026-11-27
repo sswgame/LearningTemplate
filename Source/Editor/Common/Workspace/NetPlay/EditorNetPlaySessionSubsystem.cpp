@@ -285,9 +285,9 @@ namespace sw::editor
         SW_ASSERT( playOptions._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
         // 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 제 틀로 정한다(`GenericWindow::createMainWindow`) — 틀은 창 스타일 · DPI · 창 관리자가 정해 에디터는 모른다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), playOptions._windowColumnCount );
+        textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), playOptions._windowColumnCount );
         StringBuilder<constant::buffer::kMax256> textBuilder2;
-        textBuilder2.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_TILE ), windowIndex );
+        textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), windowIndex );
         StringBuilder<constant::buffer::kMax256> textBuilder3;
         textBuilder3.appendFormat( "-H=%#", playOptions._windowHeight );
         StringBuilder<constant::buffer::kMax256> textBuilder4;

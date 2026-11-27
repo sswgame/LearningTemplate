@@ -129,7 +129,7 @@ namespace sw
 
     const RenderPassInputSignature* findRenderPassInputSignature( RenderPassKind type )
     {
-        const RenderPassKindInfo& info = getRenderPassKindInfo( type );
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         return info.hasInputContract() ? &info.getInputContract() : nullptr;
     }
 } // namespace sw

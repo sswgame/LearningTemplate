@@ -79,7 +79,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 먼저 주인 타입을 찾는다. 첫 "예" 에서 멈춘다.
 
-1. **주인 우선 — one type owns it?** A function over one type's data or invariants is its member (`static` / `private` as needed); static-only types or `vector<T>` functions beside a data type belong to it (린트 `cpp-style` 규칙 4 강제); a `.cpp` state struct mutated by static functions becomes a class (린트 `cpp-style` 규칙 10 강제). 주인이 열거형이면 멤버를 둘 수 없으니 그 옆 자유 함수(`getKeyName` · `findKeyByName`, Godot `keycode_get_string`)로 두고 `XxxUtil` 을 만들지 않는다.
+1. **주인 우선 — one type owns it?** A function over one type's data or invariants is its member (`static` / `private` as needed); static-only types or `vector<T>` functions beside a data type belong to it (린트 `cpp-style` 규칙 4 강제); a `.cpp` state struct mutated by static functions becomes a class (린트 `cpp-style` 규칙 10 강제). 첫 인자나 주로 다루는 데이터가 우리 형식이면 그 형식의 멤버 · 정적 함수다. 열거라도 딸린 형식(표 줄 `XxxInfo` · `XxxDesc` · 표 `XxxTable` · 설정 구조체)이 있으면 조회 · 판정은 그 형식의 정적 함수다(`RenderViewModeInfo::find`, `RHIFormatInfoTable::find`). 자유 함수로 두는 것은 넷뿐이다: (1) 딸린 형식이 없는 열거만의 함수(`getKeyName` · `findKeyByName`, Godot `keycode_get_string`. 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std 컨테이너 · 문자열 · 기본형 · 서드파티), (3) ADL · 연산자 맞춤 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(저장소에 주인을 정한 선례가 있으면 그쪽). 주인 헤더가 함수의 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
 2. **No owner, several TUs** → a `XxxUtil` static struct in a header (never `Internal`).
 3. **No owner, one `.cpp`** → that file's anonymous namespace.
 

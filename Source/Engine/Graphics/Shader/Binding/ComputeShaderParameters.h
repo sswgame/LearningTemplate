@@ -30,12 +30,24 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. `_ordinal` 은 그 형식의 `Parameter` 값이고 줄 번호와 같아야 한다(`isComputeShaderParameterTableOrdered`). */
+    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. `_ordinal` 은 그 형식의 `Parameter` 값이고 줄 번호와 같아야 한다(`isTableOrdered`). */
     struct ComputeShaderParameterInfo
     {
         uint8                      _ordinal;
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
         ComputeShaderParameterKind _kind;
+
+        /** @brief 표의 줄 번호와 서수가 같은지입니다. 셰이더 형식마다 `static_assert` 로 검사한다(서수로 값을 넣는 자리가 다른 줄을 채우지 않게). */
+        template <size_t N>
+        [[nodiscard]] static constexpr bool isTableOrdered( const ComputeShaderParameterInfo ( &arrInfo )[N] )
+        {
+            for ( size_t index = 0; index < N; ++index )
+            {
+                if ( arrInfo[index]._ordinal != index )
+                    return false;
+            }
+            return true;
+        }
     };
 
     /** @brief 셰이더 형식 하나의 매개변수 표입니다(그 형식의 `kParameters`). 표가 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
@@ -57,18 +69,6 @@ namespace sw
         {
         }
     };
-
-    /** @brief 표의 줄 번호와 서수가 같은지입니다 — 셰이더 형식마다 `static_assert` 로 검사한다(서수로 값을 넣는 자리가 다른 줄을 채우지 않게). */
-    template <size_t N>
-    constexpr bool isComputeShaderParameterTableOrdered( const ComputeShaderParameterInfo ( &arrInfo )[N] )
-    {
-        for ( size_t index = 0; index < N; ++index )
-        {
-            if ( arrInfo[index]._ordinal != index )
-                return false;
-        }
-        return true;
-    }
 
     /**
      * @class ComputeShaderBindings
@@ -134,7 +134,7 @@ namespace sw
     public:
         using Parameter = typename TShader::Parameter;
         static_assert( TShader::Count <= ComputeShaderBindings::kMaxParameters, "compute shader parameter table is larger than ComputeShaderBindings::kMaxParameters" );
-        static_assert( isComputeShaderParameterTableOrdered( TShader::kParameters ), "kParameters rows must follow the Parameter order" );
+        static_assert( ComputeShaderParameterInfo::isTableOrdered( TShader::kParameters ), "kParameters rows must follow the Parameter order" );
 
         ComputeShaderParameters()
         {

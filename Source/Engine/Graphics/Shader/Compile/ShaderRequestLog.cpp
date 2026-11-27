@@ -42,7 +42,7 @@ namespace sw
                 for ( uint32 index = 0; index < static_cast<uint32>( ShaderStage::Count ); ++index )
                 {
                     const ShaderStage stage = static_cast<ShaderStage>( index );
-                    if ( string_view( getShaderStageInfo( stage )._pTag ) == tag )
+                    if ( string_view( ShaderStageInfo::find( stage )._pTag ) == tag )
                         return stage;
                 }
                 return nullopt;
@@ -66,7 +66,7 @@ namespace sw
         using Internal = ShaderRequestLogInternal;
         StringBuilder<constant::buffer::kMax256> line;
         line.append( ShaderCooker::getSubfolderForFormat( desc._targetFormat ) ).append( Internal::kFieldSeparator );
-        line.append( getShaderStageInfo( desc._stage )._pTag ).append( Internal::kFieldSeparator );
+        line.append( ShaderStageInfo::find( desc._stage )._pTag ).append( Internal::kFieldSeparator );
         line.append( desc._source.str() ).append( Internal::kFieldSeparator ).append( desc._entryPoint );
         for ( const ShaderMacroDefine& define : desc._listDefine )
         {

@@ -116,7 +116,7 @@ namespace sw
             pIssues->getLog().removeSource( objectID );
     }
 
-    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
         : _log{}

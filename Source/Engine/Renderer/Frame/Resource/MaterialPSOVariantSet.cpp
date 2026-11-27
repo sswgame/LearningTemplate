@@ -38,7 +38,7 @@ namespace sw
         [[nodiscard]] bool applyViewModeToDesc( RHIPipelineStateDesc& desc, RenderViewMode viewMode )
         {
             bool                      bChanged{ false };
-            const RenderViewModeInfo& info = getViewModeInfo( viewMode );
+            const RenderViewModeInfo& info = RenderViewModeInfo::find( viewMode );
             if ( info._bWireframe )
             {
                 desc._renderState._fillMode = FillMode::Wireframe;
@@ -72,7 +72,7 @@ namespace sw
 
             // 셰이딩을 바꾸는 모드(Unlit, Normals, Depth, Overdraw)는 조명 항을 셰이더에서 컴파일 아웃한다. 런타임 분기가 아니라 퍼뮤테이션이다.
             // define 은 쿠커와 같은 원본(findViewModeDefine)에서 얻는다. 쿠커가 쿠킹하지 않은 define 은 Shipping 에서 PSO 를 만들 수 없다.
-            const utf8* pViewModeDefine = getViewModeInfo( viewMode )._pShaderDefine;
+            const utf8* pViewModeDefine = RenderViewModeInfo::find( viewMode )._pShaderDefine;
             if ( pViewModeDefine == nullptr )
                 return bChanged;
             for ( const string& existing : desc._listShaderDefine )
@@ -182,7 +182,7 @@ namespace sw
         {
             for ( const auto& [passType, passState] : _pCache->getEnginePSOs() )
             {
-                const RenderPassKindInfo& info = getRenderPassKindInfo( passType );
+                const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
                 if ( passState._pso._handle != 0 && info.shouldDrawSceneMeshes() )
                     fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
             }
@@ -191,7 +191,7 @@ namespace sw
             {
                 const RenderGraphPassDesc& pass = listPass[passIndex];
                 // 앞 패스와 PSO 를 함께 쓰는 패스는 그 패스 차례에 이미 불렀다(같은 변형을 두 번 만들지 않는다).
-                if ( ( _listPassPSOOwner[passIndex] == pass._resolvedName ) == false || getRenderPassKindInfo( pass._type ).shouldDrawSceneMeshes() == false )
+                if ( ( _listPassPSOOwner[passIndex] == pass._resolvedName ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                     continue;
                 RHIPipelineStateHandle pso{ 0 };
                 if ( _pCache->findPipelinePassPSO( pass._resolvedName, pso ) && pso != 0 )
@@ -215,7 +215,7 @@ namespace sw
                 return RenderPSOCache::MaterialPSOEntry::failed();
             }
 
-            const RenderPassKindInfo& passInfo = getRenderPassKindInfo( passType );
+            const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
             bool                      bChanged{ false };
             if ( pPermutation != nullptr )
             {
@@ -250,8 +250,8 @@ namespace sw
                                          pPermutation->_shaderPath, static_cast<uint32>( _pDevice->getBackendType() ) );
                         return RenderPSOCache::MaterialPSOEntry::failed();
                     }
-                    desc._hullEntryPoint   = string( getShaderStageInfo( ShaderStage::Hull )._pEntryPoint );
-                    desc._domainEntryPoint = string( getShaderStageInfo( ShaderStage::Domain )._pEntryPoint );
+                    desc._hullEntryPoint   = string( ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint );
+                    desc._domainEntryPoint = string( ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint );
                     desc._topology         = RHIPrimitiveTopology::PatchList3;
                     bChanged               = true;
                 }
@@ -260,7 +260,7 @@ namespace sw
                 {
                     desc._pixelShaderPath = desc._vertexShaderPath;
                     if ( desc._pixelEntryPoint.empty() )
-                        desc._pixelEntryPoint = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+                        desc._pixelEntryPoint = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
                     bChanged = true;
                 }
                 // 같은 이름은 머티리얼 값으로 바꾼다(패스의 MATERIAL_TEXTURE_COUNT=0 → 머티리얼 칸 수) — 쿠커와 같은 함수(MaterialPermutation::mergeDefine).
@@ -306,7 +306,7 @@ namespace sw
             {
                 // 컴파일 실패다. 패스 PSO(다른 셰이더 · 다른 보기 모드)로 그리면 틀린 그림이 통과하므로 이 조합은 그리지 않고 오류를 남긴다.
                 SW_LOG_ERROR_ID( "FramePSOManager.MaterialPSOVariantView", "Material PSO variant '%#' (view mode %#) failed to build - these batches are not drawn", desc._vertexShaderPath,
-                                 getViewModeInfo( viewMode )._pName );
+                                 RenderViewModeInfo::find( viewMode )._pName );
                 return RenderPSOCache::MaterialPSOEntry::failed();
             }
             _pCache->registerLayout( pso._handle, desc, _pDevice->getShaderTargetFormat() );
@@ -330,7 +330,7 @@ namespace sw
 
             forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
             {
-                const bool                        bTransparentPass = getRenderPassKindInfo( passType ).usesTransparentBatch();
+                const bool                        bTransparentPass = RenderPassKindInfo::find( passType ).usesTransparentBatch();
                 const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? listTransparentRequest : listOpaqueRequest;
                 for ( const MaterialPSORequest& request : listRequest )
                 {
@@ -361,10 +361,10 @@ namespace sw
                     const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                     forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
                     {
-                        const bool bTransparentPass = getRenderPassKindInfo( passType ).usesTransparentBatch();
+                        const bool bTransparentPass = RenderPassKindInfo::find( passType ).usesTransparentBatch();
                         if ( bTransparentPass != bTransparentMaterial || filter.shouldDraw( &permutation._listDefine ) == false )
                             return;
-                        const uint32 passModeMask = getPassViewModeMask( getRenderPassKindInfo( passType ), viewModeMask );
+                        const uint32 passModeMask = getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask );
                         for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
                         {
                             if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
@@ -430,7 +430,7 @@ namespace sw
             // 이 패스가 그리지 않는 배치(외곽선을 켜지 않은 머티리얼)의 변형은 만들지 않는다. 쿠커도 그것을 쿠킹하지 않는다.
             if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_listDefine : nullptr ) == false )
                 return;
-            const uint32 passModeMask = getPassViewModeMask( getRenderPassKindInfo( passType ), viewModeMask );
+            const uint32 passModeMask = getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask );
             for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
             {
                 if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
@@ -577,7 +577,7 @@ namespace sw
                 return;
             forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
             {
-                const RenderPassKindInfo&         passInfo         = getRenderPassKindInfo( passType );
+                const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
                 const bool                        bTransparentPass = passInfo.usesTransparentBatch();
                 const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
                 const uint32                      passModeMask     = getPassViewModeMask( passInfo, viewModeMask );
@@ -603,7 +603,7 @@ namespace sw
         bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
                               span<const uint32>& outListVariant ) const
         {
-            const RenderViewMode pipelineMode = getViewModePipeline( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
+            const RenderViewMode pipelineMode = RenderViewModeInfo::getPipelineMode( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
             for ( const BatchPSORowRange& row : _listBatchPSORow )
             {
                 if ( row._passPSO != passPSO || ( row._bTransparentBatch != SW_FALSE ) != bTransparentBatch )

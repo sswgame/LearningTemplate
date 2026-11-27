@@ -11,12 +11,12 @@ using namespace sw;
 SW_TEST_CASE( MaterialRenderStateTest, ScopeComesFromThePassTable )
 {
     using Scope = RenderStateOverride::Scope;
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent ).getMaterialStateScope() == Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ForwardOpaque ).getMaterialStateScope() == Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ForwardOpaqueNoDepthWrite ).getMaterialStateScope() == Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ForwardOnlyOpaque ).getMaterialStateScope() == Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::GBuffer ).getMaterialStateScope() == Scope::FixedState );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Shadow ).getMaterialStateScope() == Scope::CullOnly );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DepthPrepass ).getMaterialStateScope() == Scope::CullOnly );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::MeshOutline ).getMaterialStateScope() == Scope::CullOnly );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Transparent ).getMaterialStateScope() == Scope::FixedAndBlend );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ForwardOpaque ).getMaterialStateScope() == Scope::FixedAndBlend );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ForwardOpaqueNoDepthWrite ).getMaterialStateScope() == Scope::FixedAndBlend );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ForwardOnlyOpaque ).getMaterialStateScope() == Scope::FixedAndBlend );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::GBuffer ).getMaterialStateScope() == Scope::FixedState );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Shadow ).getMaterialStateScope() == Scope::CullOnly );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DepthPrepass ).getMaterialStateScope() == Scope::CullOnly );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::MeshOutline ).getMaterialStateScope() == Scope::CullOnly );
 }
