@@ -9,6 +9,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -22,7 +23,7 @@ namespace sw
         struct FighterCatalogInternal
         {
             /** @brief "Standing,Crouching,Airborne,Stance" 를 비트로 읽습니다. 문자열이 비면 @p inoutMask 를 그대로 둡니다(스키마 초기값). 모르는 낱말은 오류입니다. */
-            [[nodiscard]] static bool readPostureMask( string_view text, string_view sourceName, const hashed_string& moveID, uint8& inoutMask )
+            [[nodiscard]] static bool readPostureMask( string_view text, ValidationContext& context, const hashed_string& moveID, uint8& inoutMask )
             {
                 if ( text.empty() )
                     return true;
@@ -40,7 +41,7 @@ namespace sw
                         mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Stance ) ) );
                     else
                     {
-                        SW_LOG_ERROR_ID( "FighterCatalog.MoveUnknownPostureStanding", "%#: move '%#' has an unknown posture '%#' (Standing, Crouching, Airborne, Stance)", sourceName, moveID.c_str(), string( token ) );
+                        context.addError( "FighterCatalog.MoveUnknownPostureStanding", "move '%#' has an unknown posture '%#' (Standing, Crouching, Airborne, Stance)", moveID.c_str(), string( token ) );
                         bValid = false;
                     }
                 } );
@@ -50,25 +51,25 @@ namespace sw
             }
 
             /** @brief 반드시 적는 커맨드 속성 @p pName 을 읽습니다. 없거나 읽지 못하면 오류입니다. */
-            [[nodiscard]] static bool readRequiredCommand( const InputCommandParser& parser, const XMLNode& node, const utf8* pName, string_view sourceName,
+            [[nodiscard]] static bool readRequiredCommand( const InputCommandParser& parser, const XMLNode& node, const utf8* pName, ValidationContext& context,
                                                            InputCommand& outCommand )
             {
                 const string_view notation = node.getAttributeText( pName );
                 if ( notation.empty() == false && parser.parse( notation, outCommand ) )
                     return true;
-                SW_LOG_ERROR_ID( "FighterCatalog.IdNeedsReadableCommand", "%#: <%# id=\"%#\"> needs a readable %#=\"...\" command", sourceName, node.getName(), node.getAttributeText( "id" ), pName );
+                context.addError( "FighterCatalog.IdNeedsReadableCommand", "<%# id=\"%#\"> needs a readable %#=\"...\" command", node.getName(), node.getAttributeText( "id" ), pName );
                 return false;
             }
 
             /** @brief 없어도 되는 정수 속성을 읽습니다. 없으면 @p inoutValue 를 그대로 두고, 깨졌거나 @p minValue 보다 작으면 오류입니다. */
-            [[nodiscard]] static bool readOptionalInt( const XMLNode& node, const utf8* pName, int32 minValue, string_view sourceName, int32& inoutValue )
+            [[nodiscard]] static bool readOptionalInt( const XMLNode& node, const utf8* pName, int32 minValue, ValidationContext& context, int32& inoutValue )
             {
                 optional<int32> value;
-                const bool      bRead = node.readOptionalAttribute( pName, value );
+                const bool      bRead = node.readOptionalAttribute( pName, value, context );
                 if ( bRead == false || ( value.has_value() && *value < minValue ) )
                 {
-                    SW_LOG_ERROR_ID( "FighterCatalog.IdNeedsIntegerMore", "%#: <%# id=\"%#\" %#=\"%#\"> needs an integer of %# or more", sourceName, node.getName(), node.getAttributeText( "id" ), pName,
-                                     node.getAttributeText( pName ), minValue );
+                    context.addError( "FighterCatalog.IdNeedsIntegerMore", "<%# id=\"%#\" %#=\"%#\"> needs an integer of %# or more", node.getName(), node.getAttributeText( "id" ), pName,
+                                      node.getAttributeText( pName ), minValue );
                     return false;
                 }
                 if ( value.has_value() )
@@ -84,32 +85,32 @@ namespace sw
             }
 
             /** @brief `<Move>` 하나를 읽습니다. 오류면 false 이고 @p outMove 를 쓰지 않습니다. */
-            [[nodiscard]] static bool readMove( const XMLNode& node, const InputCommandParser& parser, const MoveCatalog& moveCatalog, string_view sourceName,
+            [[nodiscard]] static bool readMove( const XMLNode& node, const InputCommandParser& parser, const MoveCatalog& moveCatalog, ValidationContext& context,
                                                 FighterMove& outMove )
             {
-                const utf8* pMoveID = XMLReadUtil::findRequiredID( node, sourceName );
+                const utf8* pMoveID = XMLReadUtil::findRequiredID( node, context );
                 if ( pMoveID == nullptr )
                     return false;
                 FighterMove                     move;
-                bool                            bValid   = XMLFields::readProperties( node, move, sourceName, { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
+                bool                            bValid   = XMLFields::readProperties( node, move, context.getSourceLabel(), { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
                 if ( pFrame == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "FighterCatalog.MoveNoFrameData", "%#: move '%#' has no frame data in the MoveCatalog", sourceName, pMoveID );
+                    context.addError( "FighterCatalog.MoveNoFrameData", "move '%#' has no frame data in the MoveCatalog", pMoveID );
                     return false;
                 }
                 move._frame       = *pFrame;
                 move._frame._id   = hashed_string( pMoveID );
-                bValid            = readRequiredCommand( parser, node, "command", sourceName, move._command ) && bValid;
+                bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
                 move._command._id = move._frame._id;
-                bValid            = readOptionalInt( node, "priority", 0, sourceName, move._command._priority ) && bValid;
-                bValid            = readOptionalInt( node, "maxGap", 1, sourceName, move._command._maxGap ) && bValid;
+                bValid            = readOptionalInt( node, "priority", 0, context, move._command._priority ) && bValid;
+                bValid            = readOptionalInt( node, "maxGap", 1, context, move._command._maxGap ) && bValid;
                 if ( move._stance.empty() == false )
                     move._postureMask = static_cast<uint8>( 1u << static_cast<uint32>( FighterPosture::Stance ) );
                 else
-                    bValid = readPostureMask( node.getAttributeText( "from" ), sourceName, move._frame._id, move._postureMask ) && bValid;
+                    bValid = readPostureMask( node.getAttributeText( "from" ), context, move._frame._id, move._postureMask ) && bValid;
                 const string_view breakButtons = node.getAttributeText( "breakButtons" );
                 if ( breakButtons.empty() == false )
                 {
@@ -118,7 +119,7 @@ namespace sw
                         move._breakButtons = breakCommand._listStep[0]._buttons;
                     else
                     {
-                        SW_LOG_ERROR_ID( "FighterCatalog.MoveUnreadableBreakButtonsOne", "%#: move '%#' has unreadable breakButtons '%#' (one step such as \"1\" or \"1+2\")", sourceName, pMoveID, breakButtons );
+                        context.addError( "FighterCatalog.MoveUnreadableBreakButtonsOne", "move '%#' has unreadable breakButtons '%#' (one step such as \"1\" or \"1+2\")", pMoveID, breakButtons );
                         bValid = false;
                     }
                 }
@@ -220,27 +221,30 @@ namespace sw
             {
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-                FighterDef fighter;
-                bool       bValid = XMLFields::readProperties( node, fighter, sourceName, { "sidestep", "sidestepDown", "jump" } );
-                bValid            = Internal::readRequiredCommand( _parser, node, "sidestep", sourceName, fighter._sidestepUp ) && bValid;
-                bValid            = Internal::readRequiredCommand( _parser, node, "sidestepDown", sourceName, fighter._sidestepDown ) && bValid;
-                bValid            = Internal::readRequiredCommand( _parser, node, "jump", sourceName, fighter._jump ) && bValid;
+                // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+                ValidationContext context( sourceName );
+                FighterDef        fighter;
+                bool              bValid = XMLFields::readProperties( node, fighter, sourceName, { "sidestep", "sidestepDown", "jump" } );
+                bValid                   = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
+                bValid                   = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
+                bValid                   = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
                 if ( bValid == false )
                 {
-                    SW_LOG_ERROR_ID( "FighterCatalog.FighterIdErrorsNot", "%#: <Fighter id=\"%#\"> has errors - not added", sourceName, fighter._id.c_str() );
-                    return false;
+                    context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );
+                    return context.report();
                 }
                 // 틀린 기술은 그 기술만 버린다(오류는 남긴다) — 나머지 기술로 캐릭터를 쓸 수 있다.
                 for ( XMLNode child = node.findChild( "Move" ); child; child = child.findNextSibling( "Move" ) )
                 {
                     FighterMove move;
-                    if ( Internal::readMove( child, _parser, _moveCatalog, sourceName, move ) )
+                    if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )
                         fighter._listMove.push_back( move );
                     else
-                        SW_LOG_ERROR_ID( "FighterCatalog.FighterMoveNotRead", "%#: fighter '%#' move was not read - skipped", sourceName, fighter._id.c_str() );
+                        context.addError( "FighterCatalog.FighterMoveNotRead", "fighter '%#' move was not read - skipped", fighter._id.c_str() );
                 }
                 if ( fighter._listMove.empty() )
-                    SW_LOG_WARNING_ID( "FighterCatalog.FighterNoUsableMove", "%#: fighter '%#' has no usable <Move>", sourceName, fighter._id.c_str() );
+                    context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
+                (void)context.report(); // 버린 기술은 캐릭터를 막지 않는다
                 _catalog.addFighter( fighter );
                 return true;
             }
