@@ -184,7 +184,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     };
     for ( const auto& soundProperty : kArrSoundProperty )
     {
-        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( soundProperty[0] );
+        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
         SW_REQUIRE_NOT_NULL( pProperty );
         *pProperty->getValuePtr<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
     }
