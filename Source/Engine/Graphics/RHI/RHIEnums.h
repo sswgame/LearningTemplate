@@ -132,6 +132,21 @@ namespace sw
         UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`prepareTextureForUnorderedAccess`)
     };
 
+    // 두 상태의 열거자 수다(백엔드 표 `makeEnumTable` 이 읽는다). 끝 표식 `Count` 를 두면 백엔드마다 상태를 받는 switch 에 그 칸이 생겨 특수화로 준다. 열거자를 더하면 끝 열거자 이름을 바꾼다.
+    // 선언만 두어 `EnumArray.h` 를 끌어오지 않는다(이 헤더는 RHI 헤더 대부분이 포함한다). 기본 인자는 `EnumArray.h` 의 선언이 준다.
+    template <typename E, typename>
+    struct EnumCount;
+    template <>
+    struct EnumCount<RHIBufferState, void>
+    {
+        static constexpr size_t kValue = static_cast<size_t>( RHIBufferState::CopySource ) + 1;
+    };
+    template <>
+    struct EnumCount<RHITextureState, void>
+    {
+        static constexpr size_t kValue = static_cast<size_t>( RHITextureState::UnorderedAccess ) + 1;
+    };
+
     /**
      * @enum RHIPrimitiveTopology
      * @brief 프리미티브 토폴로지입니다.
