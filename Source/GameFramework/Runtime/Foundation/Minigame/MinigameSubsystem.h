@@ -14,7 +14,7 @@
  *          넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절한다(세션의 모든 피어가 같은 씬을 돌아야 한다 — 세션 이동 갈래는 돌아올 자리 형식에 더할 자리만 둔다).
  *          `SubLevel` 은 들어갈 때의 활성 씬에 맵을 하위 레벨(이름 = 미니게임 이름)로 더하고 나올 때 뺀다. 자리는 진입을 건 사물(트리거)의 변환이다 — 언리얼 레벨 인스턴스 액터 자리,
  *          얹을 자리 없이는 들어가지 않는다(원점에 엉뚱하게 얹히지 않게). 바탕 틱은 멈추지 않는다 — 미니게임 입력은 `inputContexts` 레이어가 위에서 가린다.
- *          넷 세션에서 `SubLevel` 은 서버가 들어가고 클라이언트는 본다 — 서버의 목록(`MinigameReplication.h`)을 받아 기능 · 카탈로그를 켜고 같은 하위 레벨을 세우되 입력 문맥 · UI 는 열지 않으며, 칸 스택에 들지 않는다.
+ *          넷 세션에서 `SubLevel` 은 서버가 들어가고 클라이언트는 본다 — 서버의 목록(`MinigameReplicationServer.h`)을 받아 기능 · 카탈로그를 켜고 같은 하위 레벨을 세우되 입력 문맥 · UI 는 열지 않으며, 칸 스택에 들지 않는다.
  *          장치 밖 씬 이동(세이브 불러오기 · 타이틀로 · 시나리오의 씬 열기)이 오면 칸 스택과 미니게임 범위를 비운다 — 씬 매니저의 받아들임 알림으로 이 흐름이 요청하지 않은 게임 이동을 듣는다.
  *          월드가 플레이를 시작할 때 활성 씬이 씬 전환 미니게임의 맵이면(에디터가 미니게임 맵을 편집하다 플레이 · 모듈 리로드 뒤 다시 시작) 그 미니게임 안으로 시작하고, 멈추면 비운다 —
  *          언리얼 Lyra 가 월드 설정의 기본 경험으로 에디터 플레이를 여는 자리다. 실행 전역 변수로 들어간 것과 같은 칸(돌아올 씬 없음)이다.
@@ -36,7 +36,8 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameDefinition.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplication.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationClient.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationServer.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
 

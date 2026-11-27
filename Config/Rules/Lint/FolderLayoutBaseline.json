@@ -392,7 +392,6 @@
     "Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Client/Dev/RTSCommandInputComponentDevTools.cpp": {"main-type": 1},
     "Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Client/Dev/RTSUnitViewComponentDevTools.cpp": {"main-type": 1},
     "Source/GameFramework/Runtime/Foundation/Flow/Tests/ContentPreparationTestToken.h": {"main-type": 1},
-    "Source/GameFramework/Runtime/Foundation/Minigame/MinigameReplication.h": {"main-type": 1},
     "Source/GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h": {"main-type": 1},
     "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.cpp": {"stem:Types": 1},
     "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.h": {"stem:Types": 1, "main-type": 1},

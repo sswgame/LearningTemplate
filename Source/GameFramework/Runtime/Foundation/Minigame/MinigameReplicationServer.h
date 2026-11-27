@@ -1,5 +1,5 @@
 /**
- * @file MinigameReplication.h
+ * @file MinigameReplicationServer.h
  * @brief 서버가 들어간 하위 레벨 미니게임을 클라이언트에 알립니다 — 목록 복제와 준비 확인(`MinigameSubsystem` 가 쥐고 돌린다).
  * @details 하위 레벨은 프로세스마다 더한다(`SceneSubLevelSubsystem`). 서버만 더하면 서버에는 서 있는 바닥 · 벽이 클라이언트에는 없어, 그 자리를 걷는 예측이 어긋나고 늦은 참가자는 영영 보지 못한다.
  *          언리얼 서버가 스트리밍 레벨을 클라이언트에 알리고 보임을 되받는(`ClientUpdateLevelStreamingStatus` · `ServerUpdateLevelVisibility`) 자리다.
@@ -100,33 +100,5 @@ namespace sw
         INetPeers*               _pPeers;
         uint32                   _nextEntryID;
         uint8                    _bChanged; ///< 목록이 마지막으로 보낸 뒤 바뀌었다
-    };
-
-    /**
-     * @class MinigameReplicationClient
-     * @brief 클라이언트 쪽 — 받은 목록을 들고, 준비를 알립니다. 세우는 일은 `MinigameSubsystem` 가 합니다.
-     */
-    class SW_GF_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, MinigameNetMessage::State>
-    {
-    public:
-        MinigameReplicationClient();
-
-        void initialize( INetPeers* pPeers );
-        /** @brief 항목 @p entryID 의 맵을 다 읽었다(@p bLoaded) · 읽지 못했다고 서버에 알립니다. */
-        void sendReady( uint32 entryID, bool bLoaded );
-
-        NetHandleResult receive( MinigameNetMessage::State, const NetMessageContext& context, BitReader& body );
-        /** @brief 새 월드입니다 — 앞 월드의 목록을 잊습니다. 서버가 처음부터 보낸다. */
-        void onWorldOpened( uint32 generation ) override;
-
-        /** @brief 이 월드의 목록을 받았으면 true 입니다. */
-        bool                            isKnown() const { return _bKnown == SW_TRUE; }
-        const vector<MinigameNetEntry>& getEntries() const { return _listEntry; }
-
-    private:
-        vector<MinigameNetEntry> _listEntry;
-        NetMessageWriter         _writer;
-        INetPeers*               _pPeers;
-        uint8                    _bKnown;
     };
 } // namespace sw
