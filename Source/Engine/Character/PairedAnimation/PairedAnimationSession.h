@@ -19,7 +19,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/PairedAnimation/PairedAnimationSnapshot.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

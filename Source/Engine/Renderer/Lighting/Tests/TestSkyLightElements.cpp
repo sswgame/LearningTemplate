@@ -3,7 +3,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Environment/Sky/SkyLight.h"
+#include "Engine/Environment/Sky/SkyLightCache.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Scene/Scene.h"

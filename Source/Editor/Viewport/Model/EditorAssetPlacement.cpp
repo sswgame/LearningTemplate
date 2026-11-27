@@ -6,7 +6,7 @@
 
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 
 namespace sw::editor
 {

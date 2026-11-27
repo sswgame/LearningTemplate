@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"

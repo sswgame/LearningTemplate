@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw

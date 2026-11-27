@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigNodeParams.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

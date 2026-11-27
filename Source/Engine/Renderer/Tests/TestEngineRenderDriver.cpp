@@ -9,7 +9,7 @@
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/EngineRenderDriver.h"
 
 using namespace sw;

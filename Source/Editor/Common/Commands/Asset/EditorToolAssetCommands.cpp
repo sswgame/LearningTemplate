@@ -41,7 +41,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace sw::editor

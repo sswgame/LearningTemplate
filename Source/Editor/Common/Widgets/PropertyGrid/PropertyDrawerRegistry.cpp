@@ -38,7 +38,7 @@
 #include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"

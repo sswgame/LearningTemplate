@@ -12,7 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsEnums.h"
 
 namespace sw

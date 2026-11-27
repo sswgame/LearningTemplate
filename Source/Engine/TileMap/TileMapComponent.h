@@ -20,7 +20,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/TileMap/TileGridUtil.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace sw

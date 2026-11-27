@@ -6,7 +6,7 @@
  *          두 저장의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다 — 넣은 뒤에는 참조가 무효다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"

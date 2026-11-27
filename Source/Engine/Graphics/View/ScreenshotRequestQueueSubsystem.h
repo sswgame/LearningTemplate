@@ -18,7 +18,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 // ------------------------------------------------------------------------------
 // ScreenshotTicketState — 스크린샷 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `RenderThread::findScreenshotResult`).

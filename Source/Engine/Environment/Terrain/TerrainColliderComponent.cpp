@@ -10,7 +10,7 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 

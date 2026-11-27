@@ -3,7 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 
 // BodyShapeChannelsTest — 체형 축을 "채널 → 본 · 모프" 매핑으로 쓴다: 회전 보정(하이힐 발목), 응답 곡선, 받지 않는 채널 선언, 발 들림 축(nogpu).
 

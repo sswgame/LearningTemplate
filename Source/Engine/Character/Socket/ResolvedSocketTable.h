@@ -20,7 +20,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/Fit/SurfaceTransfer.h"
+#include "Engine/Character/Fit/SurfaceBinding.h"
 #include "Engine/Character/Socket/SocketSet.h"
 
 namespace sw

@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"

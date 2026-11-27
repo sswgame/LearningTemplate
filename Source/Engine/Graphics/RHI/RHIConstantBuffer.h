@@ -17,7 +17,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

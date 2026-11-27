@@ -13,7 +13,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 using namespace sw;

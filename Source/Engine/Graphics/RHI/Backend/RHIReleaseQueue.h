@@ -12,7 +12,7 @@
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHIDeviceCallbacks.h"
+#include "Engine/Graphics/RHI/RHIFrameCompletion.h"
 
 namespace sw
 {

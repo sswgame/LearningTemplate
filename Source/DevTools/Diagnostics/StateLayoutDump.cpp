@@ -10,7 +10,7 @@
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Format/DurableRecordTypeList.h"
+#include "Engine/Serialization/Format/DurableRecordType.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw

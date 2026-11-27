@@ -20,7 +20,7 @@
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 

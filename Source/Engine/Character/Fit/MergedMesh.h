@@ -17,7 +17,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

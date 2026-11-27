@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"

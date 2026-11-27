@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Navigation/INavMover.h"
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Reflection/ReflectionMacros.h"

@@ -12,7 +12,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Localization/TimeZoneInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Format/SchemaMigrate.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

@@ -48,7 +48,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"

@@ -10,7 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetProtocol.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw

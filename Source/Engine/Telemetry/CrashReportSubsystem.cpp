@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/pair.h"
-#include "Core/Diagnostics/CrashContext.h"
+#include "Core/Diagnostics/CrashContextStore.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"

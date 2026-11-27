@@ -47,7 +47,7 @@
 #include "Engine/Console/StandardInputCommands.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"

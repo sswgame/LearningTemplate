@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Character/Fit/SurfaceState.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
 
 using namespace sw;
 

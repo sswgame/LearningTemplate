@@ -11,7 +11,7 @@
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"

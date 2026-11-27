@@ -7,7 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/Serialization/ByteStream.h"
 #include "Core/Serialization/LittleEndianUtil.h"

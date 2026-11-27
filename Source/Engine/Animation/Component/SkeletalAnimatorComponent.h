@@ -16,7 +16,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/AnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/CurveAccumulator.h"

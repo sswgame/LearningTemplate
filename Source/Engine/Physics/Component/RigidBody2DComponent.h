@@ -13,7 +13,7 @@
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsEnums.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

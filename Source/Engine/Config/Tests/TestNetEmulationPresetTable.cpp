@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"

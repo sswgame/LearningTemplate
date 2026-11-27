@@ -6,7 +6,7 @@
 #include "DevTools/Cook/PackPatchBuilder.h"
 
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/Tests/PackTestUtil.h"
 
 using namespace sw;

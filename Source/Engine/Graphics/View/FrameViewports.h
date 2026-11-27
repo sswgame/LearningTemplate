@@ -8,7 +8,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
 #include "Engine/Presentation/ViewCameraProvider.h"
 

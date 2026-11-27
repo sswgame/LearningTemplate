@@ -2,7 +2,7 @@
  * gpu_message.hlsli — 셰이더 메시지 채널: 출력 · 로그 · assert (언리얼 ShaderPrint · ShaderDebug, 유니티 셰이더 printf 선과 같은 자리).
  *
  * 셰이더가 (메시지 id, 픽셀 · 스레드, 인자 넷)을 UAV 링에 원자적으로 적는다. CPU 가 몇 프레임 뒤 비동기 되읽기로 읽어 id 의 서식으로 풀어 로그로 낸다
- * (C++: Source/Engine/Graphics/Debug/GPUMessage.h `GPUMessageChannel`). GPU 에는 문자열이 없다 — 서식 · 심각도 · 인자 종류는 CPU 표(`SW_GPU_MESSAGE_FORMAT`)가 id 로 정한다.
+ * (C++: Source/Engine/Graphics/Debug/GPUMessageChannel.h `GPUMessageChannel`). GPU 에는 문자열이 없다 — 서식 · 심각도 · 인자 종류는 CPU 표(`SW_GPU_MESSAGE_FORMAT`)가 id 로 정한다.
  * 버퍼 배치와 id 는 gpu_message_ids.hlsli.
  *
  * 쓰는 법(컴퓨트 · 픽셀 셰이더 — 슬롯 u4):

@@ -31,7 +31,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Foundation/Commandlet.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"

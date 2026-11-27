@@ -4,7 +4,7 @@
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Destruction/DestructionDamage.h"
+#include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/DestructionState.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"

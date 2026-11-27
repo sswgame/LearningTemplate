@@ -26,7 +26,7 @@
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/TimeZoneInfo.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 

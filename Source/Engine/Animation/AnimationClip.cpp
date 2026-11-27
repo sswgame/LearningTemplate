@@ -11,7 +11,7 @@
 #include "Core/Serialization/ByteStream.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 
 namespace sw

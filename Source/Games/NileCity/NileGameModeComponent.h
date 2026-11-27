@@ -15,7 +15,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"

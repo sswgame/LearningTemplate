@@ -11,7 +11,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw

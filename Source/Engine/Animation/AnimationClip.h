@@ -12,7 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/AnimationPlayback.h"
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"

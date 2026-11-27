@@ -8,9 +8,9 @@
 
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/Jolt/JoltJobManager.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include <Jolt/Jolt.h>

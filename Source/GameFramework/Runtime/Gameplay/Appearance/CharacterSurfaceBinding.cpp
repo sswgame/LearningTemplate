@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/Fit/SurfaceState.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"

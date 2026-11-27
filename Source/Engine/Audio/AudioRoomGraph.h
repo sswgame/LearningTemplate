@@ -16,7 +16,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Audio/AudioSpatial.h"
+#include "Engine/Audio/AudioSpatializer.h"
 
 namespace sw
 {

@@ -20,7 +20,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
-#include "Engine/Physics/Collision/PhysicsContact.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Jolt/JoltSoftBodySet.h"

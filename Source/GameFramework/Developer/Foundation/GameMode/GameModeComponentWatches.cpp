@@ -17,7 +17,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/ReflectVisit.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"

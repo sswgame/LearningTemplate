@@ -8,7 +8,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Environment/Surface/GroundSurfaceComponent.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"

@@ -10,7 +10,7 @@
 #include "Engine/Text/ITextShaper.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
 #include "Engine/Text/Tests/ShapingTestFontBytes.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 
 namespace
 {

@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioEngineState.h"
+#include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizedText.h"

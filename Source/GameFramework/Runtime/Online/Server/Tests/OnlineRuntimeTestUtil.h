@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"

@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 // 패스 밖의 일(전이 · 복사 · 디스패치)이 열린 렌더 패스를 닫으면 그 패스의 남은 드로우가 빠진다(G버퍼가 패스를 연 뒤 입력을 걸어 장면이 사라졌다).
 // 기반 커맨드 컨텍스트가 그 자리에서 알리고, 패스를 먼저 닫은 정상 순서는 알리지 않는다.

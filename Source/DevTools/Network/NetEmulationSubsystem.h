@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"

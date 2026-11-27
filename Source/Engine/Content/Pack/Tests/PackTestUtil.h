@@ -12,7 +12,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include <utility>
 

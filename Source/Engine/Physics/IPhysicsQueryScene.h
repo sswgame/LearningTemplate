@@ -10,8 +10,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Physics/Collision/PhysicsQuery.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsEnums.h"
 
 namespace sw

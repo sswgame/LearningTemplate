@@ -13,7 +13,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 
 namespace sw
 {

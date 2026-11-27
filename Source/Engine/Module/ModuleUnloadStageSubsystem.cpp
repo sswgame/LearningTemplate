@@ -7,7 +7,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 #include "Engine/Presentation/IEngineAudioDriver.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"

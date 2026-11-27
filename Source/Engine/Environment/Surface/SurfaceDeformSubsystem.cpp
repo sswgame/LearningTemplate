@@ -11,7 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Audio/AudioBinaural.h"
+#include "Engine/Audio/AudioBinauralFilter.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClip.h"
 #include "Engine/Audio/AudioDownmix.h"

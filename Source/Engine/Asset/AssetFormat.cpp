@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
 namespace sw
 {

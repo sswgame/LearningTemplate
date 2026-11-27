@@ -18,7 +18,7 @@
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioEvent.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Audio/IAudioRenderListener.h"

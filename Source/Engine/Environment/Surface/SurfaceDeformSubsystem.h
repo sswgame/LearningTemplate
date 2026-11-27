@@ -25,7 +25,7 @@
 
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Environment/Surface/SurfaceDeformGrid.h"
-#include "Engine/Environment/Surface/SurfaceStamp.h"
+#include "Engine/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw

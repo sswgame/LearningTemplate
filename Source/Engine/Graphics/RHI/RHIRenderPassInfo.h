@@ -6,7 +6,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

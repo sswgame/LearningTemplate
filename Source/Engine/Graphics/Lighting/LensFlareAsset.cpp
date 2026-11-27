@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw

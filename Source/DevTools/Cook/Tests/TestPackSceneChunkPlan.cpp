@@ -12,7 +12,7 @@
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 using namespace sw;
 

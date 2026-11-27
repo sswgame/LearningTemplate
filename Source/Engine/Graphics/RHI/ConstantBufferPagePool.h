@@ -21,7 +21,7 @@
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

@@ -7,7 +7,7 @@
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 

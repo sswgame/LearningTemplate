@@ -8,8 +8,8 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/SchemaMigrate.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

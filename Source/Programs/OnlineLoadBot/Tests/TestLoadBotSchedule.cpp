@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/TestFramework/TestFramework.h"
 

@@ -28,7 +28,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Registry/FactoryRegistrationList.h"
+#include "Core/Registry/FactoryRegistration.h"
 #include "Core/Serialization/BitStream.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"

@@ -19,7 +19,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw

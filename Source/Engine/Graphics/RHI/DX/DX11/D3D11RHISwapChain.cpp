@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHISwapChain.h"
 
-#include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+#include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/DXGITearing.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 

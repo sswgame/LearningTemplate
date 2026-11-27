@@ -14,7 +14,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 
-#include "Engine/Physics/PhysicsDebugDraw.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

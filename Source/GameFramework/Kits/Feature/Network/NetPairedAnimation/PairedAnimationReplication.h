@@ -29,10 +29,10 @@
 #include "Core/Network/NetChannelKind.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSnapshot.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/NetObjectID.h"
-#include "Engine/Network/NetMessageBody.h"
+#include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

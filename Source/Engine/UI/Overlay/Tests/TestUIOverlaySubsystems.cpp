@@ -5,7 +5,7 @@
 #include "Core/TestFramework/ScopedGlobalVariableValue.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Audio/AudioEngineState.h"
+#include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"

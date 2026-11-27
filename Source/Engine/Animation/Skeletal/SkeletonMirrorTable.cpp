@@ -6,8 +6,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

@@ -4,7 +4,7 @@
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Audio/AudioBlock.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 
 using namespace sw;
 

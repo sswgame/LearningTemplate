@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/Serializer/Diff/ObjectDiffSerializer.h"
 
-#include "Engine/Reflection/ReflectVisit.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 

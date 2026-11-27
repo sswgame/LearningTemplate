@@ -13,7 +13,7 @@
 #include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Window/CursorShape.h"
 
 namespace sw

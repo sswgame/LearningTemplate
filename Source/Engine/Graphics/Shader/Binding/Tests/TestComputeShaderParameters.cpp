@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 

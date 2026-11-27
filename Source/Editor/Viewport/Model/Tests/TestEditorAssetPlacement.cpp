@@ -7,7 +7,7 @@
 #include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 
 namespace sw
 {

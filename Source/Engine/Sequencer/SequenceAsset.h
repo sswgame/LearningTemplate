@@ -16,7 +16,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Automation/Scenario/ScenarioAssetKind.h"
+#include "Engine/Automation/Scenario/ScenarioAsset.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"

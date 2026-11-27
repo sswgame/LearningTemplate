@@ -17,8 +17,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/StreamFrame.h"
 #include "Core/Network/NetProtocol.h"
+#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/NetTransport.h"
 
 #include <condition_variable>
 

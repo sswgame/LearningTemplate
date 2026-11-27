@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
 using namespace sw::editor;

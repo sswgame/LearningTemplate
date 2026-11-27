@@ -21,7 +21,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/FactoryRegistrationList.h"
+#include "Core/Registry/FactoryRegistration.h"
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/Time/TimePoint.h"
 

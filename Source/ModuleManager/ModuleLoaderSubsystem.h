@@ -13,7 +13,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"

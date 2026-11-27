@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Character/Fit/BodyShape.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"

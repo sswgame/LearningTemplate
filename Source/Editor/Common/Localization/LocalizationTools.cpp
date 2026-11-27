@@ -29,7 +29,7 @@
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Localization/CultureInfo.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

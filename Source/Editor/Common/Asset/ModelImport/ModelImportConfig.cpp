@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Reflection/EnumNameCache.h"

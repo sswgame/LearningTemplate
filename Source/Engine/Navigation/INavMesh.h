@@ -23,7 +23,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Navigation/INavMeshTileStore.h"
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 
 namespace sw
 {

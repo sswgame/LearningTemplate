@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Engine/Reflection/ReflectionMetadataBox.h"
+#include "Engine/Reflection/ReflectMetadataBox.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Environment/Surface/SurfaceStamp.h"
+#include "Engine/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Reflection/ReflectionMacros.h"

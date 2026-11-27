@@ -42,7 +42,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

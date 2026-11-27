@@ -18,7 +18,7 @@
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/View/FrameViewHistory.h"
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 #include "Engine/Renderer/Lighting/ShadowSetup.h"

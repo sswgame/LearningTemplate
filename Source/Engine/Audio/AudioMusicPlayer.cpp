@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioMusicDef.h"
 
 namespace sw
 {

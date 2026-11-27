@@ -24,7 +24,7 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/Visual/MeshLODSettings.h"
 
 using namespace sw;

@@ -8,7 +8,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Physics/PhysicsDebugDraw.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 
 struct ImDrawList;
 

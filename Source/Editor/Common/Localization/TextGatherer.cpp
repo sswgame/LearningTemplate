@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/ReflectValueBinding.h"

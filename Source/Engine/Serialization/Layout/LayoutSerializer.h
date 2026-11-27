@@ -24,9 +24,9 @@
 #include "Core/Serialization/BitStream.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Reflection/ReflectMetadataBox.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Reflection/ReflectionFwd.h"
-#include "Engine/Reflection/ReflectionMetadataBox.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Reflection/TypeLookupCache.h"
 

@@ -5,7 +5,7 @@
 
 #include "Engine/Text/RichTextParser.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 
 /** @brief [RichTextTest] 포갠 태그 — "a[b]b[color=#ff0000]c[/color][/b]d" 는 평문 "abcd", 구간 b(굵게) · c(굵게 + 빨강) */
 SW_TEST_CASE( RichTextTest, ParsesNestedTags )

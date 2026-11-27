@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Tests/AnimationTestUtil.h"

@@ -15,7 +15,7 @@
 
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 
 struct rcCompactHeightfield;
 struct rcConfig;

@@ -12,8 +12,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/CharacterLODSettings.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Character/Fit/FitPartDef.h"

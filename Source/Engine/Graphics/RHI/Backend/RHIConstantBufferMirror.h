@@ -11,7 +11,7 @@
 #include "Core/Hash/HashUtil.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw

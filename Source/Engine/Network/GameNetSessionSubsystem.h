@@ -66,7 +66,7 @@
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetMessageRange.h"
 #include "Core/Network/NetProtocol.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -74,7 +74,7 @@
 
 #include "Engine/EngineHooks.h"
 #include "Engine/Network/GameConnectSecurity.h"
-#include "Engine/Network/NetMessageBody.h"
+#include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"

@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
-#include "Engine/Graphics/RHI/RHIDeviceCallbacks.h"
+#include "Engine/Graphics/RHI/RHIFrameCompletion.h"
 #include "Engine/Graphics/RHI/RHIMinimal.h"
 
 namespace sw

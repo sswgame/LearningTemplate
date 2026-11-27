@@ -11,7 +11,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Tests/AnimationTestUtil.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"

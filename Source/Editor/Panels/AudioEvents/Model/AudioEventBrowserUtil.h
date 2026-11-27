@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioEngineState.h"
+#include "Engine/Audio/AudioPublishedState.h"
 
 namespace sw
 {

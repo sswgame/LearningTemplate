@@ -18,7 +18,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 
 namespace sw
 {

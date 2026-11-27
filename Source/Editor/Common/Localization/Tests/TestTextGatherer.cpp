@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Localization/TextGatherer.h"
 
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 
 namespace
 {

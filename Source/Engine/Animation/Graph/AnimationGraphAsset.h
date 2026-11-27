@@ -13,7 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Graph/AnimationBoneMask.h"
+#include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Content/AssetID.h"

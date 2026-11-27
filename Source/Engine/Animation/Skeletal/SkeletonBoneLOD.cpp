@@ -9,8 +9,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

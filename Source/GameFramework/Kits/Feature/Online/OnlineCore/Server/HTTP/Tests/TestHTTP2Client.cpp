@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/TestFramework/TestFramework.h"
 #include "Core/Time/IClock.h"
 

@@ -9,7 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 namespace sw::test

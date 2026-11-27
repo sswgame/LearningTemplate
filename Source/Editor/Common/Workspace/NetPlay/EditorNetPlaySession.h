@@ -37,7 +37,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetStatsReport.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/MonotonicClock.h"
 

@@ -16,7 +16,7 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 
 #include "ModuleAPI/ABI/GameAPI.h"
 #include "ModuleAPI/Service/IModuleCompiler.h"

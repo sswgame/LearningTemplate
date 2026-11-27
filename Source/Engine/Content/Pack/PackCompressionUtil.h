@@ -10,7 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Content/Pack/PackFormat.h"
+#include "Engine/Content/Pack/PackHeader.h"
 
 namespace sw
 {

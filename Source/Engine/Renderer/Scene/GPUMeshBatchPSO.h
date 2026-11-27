@@ -3,7 +3,7 @@
  * @brief 메시 배치를 그릴 PSO 하나와 그 바인딩 레이아웃 · 만들기 상태입니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
 namespace sw

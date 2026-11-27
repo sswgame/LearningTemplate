@@ -12,7 +12,7 @@
 
 #include "Engine/Object/Component/ComponentDataStore.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsEnums.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 

@@ -37,8 +37,8 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/NetEmulation.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 

@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
 
 namespace

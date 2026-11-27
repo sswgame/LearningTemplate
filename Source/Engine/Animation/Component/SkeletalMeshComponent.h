@@ -13,7 +13,7 @@
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"

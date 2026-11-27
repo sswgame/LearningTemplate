@@ -17,7 +17,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/DedicatedWorker.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 

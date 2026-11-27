@@ -9,7 +9,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 
 #include "Engine/Character/CharacterIssue.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw::editor
 {

@@ -3,7 +3,7 @@
 #include "Engine/Environment/Water/BuoyancyVolumeComponent.h"
 
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 

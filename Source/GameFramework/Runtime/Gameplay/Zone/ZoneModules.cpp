@@ -12,9 +12,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Character/Fit/SurfaceState.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
-#include "Engine/Environment/Surface/SurfaceStamp.h"
+#include "Engine/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

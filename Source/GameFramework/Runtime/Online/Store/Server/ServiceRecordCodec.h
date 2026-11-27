@@ -20,7 +20,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Format/DurableRecordTypeList.h"
+#include "Engine/Serialization/Format/DurableRecordType.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"

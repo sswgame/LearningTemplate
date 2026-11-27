@@ -16,7 +16,7 @@
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Debug/GPUMessage.h"
+#include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/TextureCache.h"

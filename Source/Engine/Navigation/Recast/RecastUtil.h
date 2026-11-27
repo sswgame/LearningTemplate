@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 
 #include <recastnavigation/DetourNavMeshQuery.h>
 

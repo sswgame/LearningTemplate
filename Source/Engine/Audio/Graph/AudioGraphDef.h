@@ -40,7 +40,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
-#include "Engine/Audio/AudioSpatial.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"

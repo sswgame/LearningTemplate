@@ -12,7 +12,7 @@
 
 #include "Engine/Animation/Rig/RigBuiltinNodes.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"

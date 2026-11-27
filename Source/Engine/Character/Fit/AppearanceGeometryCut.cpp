@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

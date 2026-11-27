@@ -43,7 +43,7 @@
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
-#include "Core/Network/Replication/NetParallel.h"
+#include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
 #include "Core/Serialization/BitStream.h"

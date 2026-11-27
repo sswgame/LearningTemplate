@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Facial/LipSync.h"
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Presentation/IVoiceDecoder.h"

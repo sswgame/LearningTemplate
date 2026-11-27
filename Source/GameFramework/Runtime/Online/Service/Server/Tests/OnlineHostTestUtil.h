@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetRequest.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 #include "Core/Time/IClock.h"

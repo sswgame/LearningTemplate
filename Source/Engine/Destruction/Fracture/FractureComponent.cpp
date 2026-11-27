@@ -5,7 +5,7 @@
 #include "Core/Foundation/Macros.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Object/GameObject/GameObject.h"

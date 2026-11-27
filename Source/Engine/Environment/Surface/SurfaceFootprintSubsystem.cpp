@@ -6,7 +6,7 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/AudioEvent.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"

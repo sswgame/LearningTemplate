@@ -6,10 +6,10 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionDesc.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/Tests/ScopedTestModule.h"
+#include "Engine/Reflection/TypeDesc.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"

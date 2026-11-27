@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Engine/Reflection/ContainerKind.h"
-#include "Engine/Reflection/ReflectionMetadataBox.h"
+#include "Engine/Reflection/ReflectMetadataBox.h"
 
 namespace sw
 {

@@ -16,7 +16,7 @@
 #include "Editor/Common/Widgets/EditableAssetPath.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"

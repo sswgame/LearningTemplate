@@ -5,7 +5,7 @@
 #include "Core/Network/Connection/NetSendThrottle.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/TestFramework/TestFramework.h"
 
 // 송신 속도 조절(AIMD, 감사 N-11) — 계수 검사, 손실 · 줄 지연에 곱셈 감소와 하한, 맑은 회선에 덧셈 증가와 상한,

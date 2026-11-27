@@ -13,9 +13,9 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;

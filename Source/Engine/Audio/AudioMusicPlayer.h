@@ -12,8 +12,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioEngineState.h"
 #include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/AudioPublishedState.h"
 
 namespace sw
 {

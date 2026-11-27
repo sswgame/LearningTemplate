@@ -30,7 +30,7 @@
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Graphics/RHI/RHIEnums.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
 #include "sw/config/ConfigConstants.h"

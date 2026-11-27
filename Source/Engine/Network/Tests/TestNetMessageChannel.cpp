@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 

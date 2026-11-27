@@ -35,7 +35,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Physics/Collision/PhysicsContact.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/IPhysicsBuoyancyScene.h"
 #include "Engine/Physics/IPhysicsCharacterScene.h"
@@ -43,7 +43,7 @@
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 #include "Engine/Physics/IPhysicsSoftBodyScene.h"
 #include "Engine/Physics/IPhysicsVehicleScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsEnums.h"
 
 namespace sw

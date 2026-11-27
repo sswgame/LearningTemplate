@@ -26,7 +26,7 @@
 #include "DevTools/Client/Automation/Scenario/ScenarioPlayer.h"
 
 #include "Engine/Automation/Scenario/AutomationScratch.h"
-#include "Engine/Automation/Scenario/AutomationStageReset.h"
+#include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Config/GameSelection.h"
@@ -37,7 +37,7 @@
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

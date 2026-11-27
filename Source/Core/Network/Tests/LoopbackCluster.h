@@ -10,8 +10,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Connection/NetEndpointThread.h"
-#include "Core/Network/Transport/NetEmulation.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 
 namespace sw::test
 {

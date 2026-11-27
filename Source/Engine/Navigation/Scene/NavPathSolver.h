@@ -10,7 +10,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Navigation/NavigationQuery.h"
+#include "Engine/Navigation/NavPath.h"
 #include "Engine/Navigation/PathRequestQueue.h"
 
 namespace sw

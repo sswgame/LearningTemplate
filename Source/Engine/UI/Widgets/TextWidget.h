@@ -11,7 +11,7 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Text/RichTextParser.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 namespace sw

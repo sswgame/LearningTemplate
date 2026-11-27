@@ -23,7 +23,7 @@
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Frame/View/RenderConvergence.h"
 #include "Engine/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"

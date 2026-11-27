@@ -20,7 +20,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/IFitOperator.h"
 #include "Engine/Character/Fit/SurfaceBVH.h"
 

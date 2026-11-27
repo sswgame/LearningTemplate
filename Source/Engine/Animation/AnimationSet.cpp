@@ -10,7 +10,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"

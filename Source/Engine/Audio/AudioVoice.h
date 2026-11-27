@@ -10,8 +10,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Audio/AudioBinaural.h"
-#include "Engine/Audio/AudioBlock.h"
+#include "Engine/Audio/AudioBinauralFilter.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClip.h"
 #include "Engine/Audio/AudioPanDirection.h"

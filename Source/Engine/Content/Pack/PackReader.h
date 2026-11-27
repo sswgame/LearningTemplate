@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/Pack/PackFormat.h"
+#include "Engine/Content/Pack/PackHeader.h"
 
 namespace sw
 {

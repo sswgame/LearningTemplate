@@ -8,7 +8,7 @@
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackReachableSet.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"

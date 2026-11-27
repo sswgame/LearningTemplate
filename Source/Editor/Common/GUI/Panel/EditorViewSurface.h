@@ -12,7 +12,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw::editor
 {

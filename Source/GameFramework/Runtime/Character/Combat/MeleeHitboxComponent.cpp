@@ -4,7 +4,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Character/Hit/MeleeHitWindow.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"

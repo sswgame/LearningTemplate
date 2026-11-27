@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace sw::editor

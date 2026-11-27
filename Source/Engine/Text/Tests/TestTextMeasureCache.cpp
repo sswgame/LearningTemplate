@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/Text/TextMeasureCache.h"
 
 namespace sw

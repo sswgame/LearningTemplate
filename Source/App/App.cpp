@@ -38,7 +38,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"

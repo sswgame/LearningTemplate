@@ -23,7 +23,7 @@
     #include "Engine/Foundation/EnginePlatformHeaders.h"
     #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
-    #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+    #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/RHI/DX/DXGITearing.h"
     #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 

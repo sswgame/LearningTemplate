@@ -9,7 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
 using namespace sw;

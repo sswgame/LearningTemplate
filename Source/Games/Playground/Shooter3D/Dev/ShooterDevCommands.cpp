@@ -15,7 +15,7 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
-#include "Engine/Character/Hit/MeleeHitWindow.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"

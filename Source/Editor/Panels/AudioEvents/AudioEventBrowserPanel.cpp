@@ -21,8 +21,8 @@
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Audio/AudioEngineState.h"
 #include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"

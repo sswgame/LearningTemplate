@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Spatial/BVHTree3D.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

@@ -9,7 +9,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 
 using namespace sw;

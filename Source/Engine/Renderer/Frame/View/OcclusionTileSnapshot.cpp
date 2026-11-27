@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
 
 namespace sw
 {
