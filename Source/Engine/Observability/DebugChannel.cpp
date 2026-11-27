@@ -132,17 +132,17 @@ namespace sw
             Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.packed() );
             if ( pConnection == nullptr )
                 return;
-            pConnection->_buffer.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
+            pConnection->_buffer.append( pData, static_cast<size_t>( size ) );
             while ( bReject == false )
             {
-                const size_t lineEnd = pConnection->_buffer.find( '\n' );
+                const size_t lineEnd = pConnection->_buffer.view().find( '\n' );
                 if ( lineEnd == string::npos )
                 {
                     bTooLong = static_cast<int32>( pConnection->_buffer.size() ) > _settings->_maxLineBytes;
                     bReject  = bTooLong;
                     break;
                 }
-                const string_view line  = StringUtil::trim( string_view( pConnection->_buffer ).substr( 0, lineEnd ) );
+                const string_view line  = StringUtil::trim( pConnection->_buffer.view().substr( 0, lineEnd ) );
                 const size_t      space = line.find( ' ' );
                 const string_view token = space == string_view::npos ? line : line.substr( 0, space );
                 if ( SecureUtil::equalsConstantTime( token, _settings->_token.reveal() ) == false )
@@ -155,7 +155,7 @@ namespace sw
                     request._packedHandle = handle.packed();
                     request._command      = string( StringUtil::trim( line.substr( space + 1 ) ) );
                 }
-                pConnection->_buffer.erase( 0, lineEnd + 1 );
+                pConnection->_buffer.consumeFront( lineEnd + 1 ); // 토큰을 실은 줄이다 — 덜어 낸 자리를 지운다
                 if ( bTooBusy )
                     break;
             }

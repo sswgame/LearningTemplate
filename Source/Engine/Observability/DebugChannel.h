@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -68,8 +69,8 @@ namespace sw
     private:
         struct Connection
         {
-            string _buffer{};
-            uint64 _packedHandle{ 0 };
+            SecretBuffer _buffer{}; ///< 줄마다 앞에 토큰이 온다. 덜어 내거나 닫으면 지운다
+            uint64       _packedHandle{ 0 };
         };
         struct Request
         {

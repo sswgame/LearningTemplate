@@ -14,6 +14,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -83,7 +84,7 @@ namespace sw
             unique_ptr<HTTPLink>  _link{};        ///< 연결을 맺은 뒤에 연다(`connectLocked`). 그 전에는 비어 있다
             ITLSContext*          _pTLSContext{}; ///< 링크를 열 때 쓸 TLS 맥락(평문이면 nullptr)
             HTTPMessageParser     _parser{};
-            vector<uint8>         _requestBytes{};
+            SecretBuffer          _requestBytes{}; ///< 키 · 토큰을 실은 머리와 본문이다. 보낸 뒤 지우고, 보내지 못하고 끝나도 사라질 때 지운다
             vector<uint8>         _plainBytes{};
             string                _resolveHost{}; ///< 해석을 기다리는 호스트 이름(숫자 주소면 비어 있다)
             NetAddress            _address{};     ///< 연결할 주소. 해석이 끝나면 채운다

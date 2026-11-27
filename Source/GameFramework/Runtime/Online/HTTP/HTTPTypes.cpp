@@ -55,6 +55,7 @@ namespace sw
             }
 
             static void   appendText( vector<uint8>& outBytes, string_view text ) { outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() ); }
+            static void   appendText( SecretBuffer& outBytes, string_view text ) { outBytes.append( text ); }
             static string makeHex( size_t value )
             {
                 string text;
@@ -62,7 +63,8 @@ namespace sw
                 return text;
             }
 
-            static void appendHeader( vector<uint8>& outBytes, string_view name, string_view value )
+            template <typename TBytes>
+            static void appendHeader( TBytes& outBytes, string_view name, string_view value )
             {
                 appendText( outBytes, name );
                 appendText( outBytes, ": " );
@@ -601,10 +603,10 @@ namespace sw
         return _state;
     }
 
-    void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes )
+    void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
         using Internal = HTTPTypesInternal;
-        outBytes.clear();
+        outBytes.wipe();
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
         Internal::appendText( outBytes, url._target );
@@ -621,7 +623,7 @@ namespace sw
                 Internal::appendHeader( outBytes, header._name, header._value );
         }
         Internal::appendText( outBytes, "\r\n" );
-        outBytes.insert( outBytes.end(), request._bodyBytes.begin(), request._bodyBytes.end() );
+        outBytes.append( request._bodyBytes.data(), request._bodyBytes.size() );
     }
 
     void HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )

@@ -269,3 +269,26 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     for ( const utf8* pText : { "", "Sun, 06 Xxx 1994 08:49:37 GMT", "Sun, 06 anF 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:49:37 KST", "Sunday, 06-Nov-94 08:49:37 GMT" } )
         SW_EXPECT_FALSE( sw::HTTPClientResponse::parseDate( pText ).has_value() );
 }
+
+/**
+ * @brief [HTTPMessageParserTest] 요청 바이트는 지우는 버퍼(`SecretBuffer`)에 쓴다. 다시 쓰면 앞 요청은 남지 않고, 클라이언트가 지키는 머리는 요청이 덮어쓰지 못한다
+ * @details 변이: `vector<uint8>` 에 쓰던 때는 늘릴 때마다 키 · 토큰 머리의 사본이 놓인 블록에 남았다(값 검사로는 보이지 않아 형식으로 막는다).
+ */
+SW_TEST_CASE( HTTPMessageParserTest, RequestIsWrittenIntoASecretBuffer )
+{
+    sw::HTTPClientRequest request;
+    request._method = sw::HTTPMethod::Post;
+    request._url    = sw::SecureURL::parse( "https://api.test/v1/token" ).value();
+    request._listHeader.push_back( sw::HTTPHeader{ "Authorization", "Bearer test-only-value" } );
+    request._listHeader.push_back( sw::HTTPHeader{ "Host", "other.test" } );
+    request._bodyBytes = { 'a', '=', '1' };
+    sw::SecretBuffer bytes;
+    sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes );
+    SW_EXPECT_EQUAL( sw::string( "POST /v1/token HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\nContent-Length: 3\r\nAuthorization: Bearer test-only-value\r\n\r\na=1" ),
+                     sw::string( bytes.view() ) );
+
+    sw::HTTPClientRequest next;
+    next._url = sw::SecureURL::parse( "https://api.test/" ).value();
+    sw::HTTPClientRequest::write( next, next._url.getAddress(), bytes );
+    SW_EXPECT_EQUAL( sw::string( "GET / HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\n\r\n" ), sw::string( bytes.view() ) );
+}

@@ -261,7 +261,7 @@ namespace sw
             finishLocked( call, "could not send the request" );
             _transport->close( handle, StreamCloseMode::Abort );
         }
-        call._requestBytes.clear();
+        call._requestBytes.wipe();
     }
 
     void HTTPClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )

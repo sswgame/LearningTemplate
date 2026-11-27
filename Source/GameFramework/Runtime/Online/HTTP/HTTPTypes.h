@@ -12,6 +12,7 @@
  *          - 호스트는 IPv4 글자나 `localhost` 만 쓸 수 있다. Core 주소에 이름 해석이 없기 때문이며, 실제 제공자 호스트 이름은 후보 절(`Candidates-network.md`)에 있다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -177,7 +178,8 @@ namespace sw
         int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         HTTPMethod         _method{ HTTPMethod::Get };
 
-        static void write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes );
+        /** @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다. */
+        static void write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };
 } // namespace sw
 
