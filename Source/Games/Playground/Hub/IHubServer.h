@@ -24,7 +24,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Games/Playground/Hub/HubSimulation.h"

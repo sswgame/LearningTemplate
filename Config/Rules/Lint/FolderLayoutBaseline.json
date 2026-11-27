@@ -382,7 +382,6 @@
     "Source/Engine/Window/WindowTextInput.h": {"main-type": 1},
     "Source/Engine/Window/Windows/Win32Clipboard.cpp": {"main-type": 1},
     "Source/GameFramework/GameFrameworkExports.h": {"main-type": 1},
-    "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h": {"main-type": 1},
     "Source/GameFramework/Kits/Genre/RPG/OpenWorldWestern/Client/Dev/WesternRiderViewComponentDevTools.cpp": {"main-type": 1},
     "Source/GameFramework/Kits/Genre/RPG/OpenWorldWestern/Dev/WesternDeedComponentDevTools.cpp": {"main-type": 1},
     "Source/GameFramework/Kits/Genre/RPG/OpenWorldWestern/Dev/WesternHorseComponentDevTools.cpp": {"main-type": 1},

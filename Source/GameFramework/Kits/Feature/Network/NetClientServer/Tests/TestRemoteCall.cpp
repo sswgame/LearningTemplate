@@ -14,7 +14,8 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 
 #include <limits>
 

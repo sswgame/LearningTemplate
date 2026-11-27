@@ -612,7 +612,7 @@
     "Source/GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.cpp": {"float": 3},
     "Source/GameFramework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h": {"integer": 1},
     "Source/GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.cpp": {"integer": 1},
-    "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h": {"integer": 1},
+    "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h": {"integer": 1},
     "Source/GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.cpp": {"float": 1},
     "Source/GameFramework/Kits/Feature/Network/NetKitMessageRange.h": {"hex": 7},
     "Source/GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h": {"float": 1},

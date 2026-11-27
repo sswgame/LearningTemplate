@@ -9,7 +9,8 @@
 
 #include "Engine/Reflection/TypeRegistry.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRemoteTarget.h"

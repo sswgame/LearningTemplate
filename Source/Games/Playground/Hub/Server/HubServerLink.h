@@ -17,7 +17,7 @@
 
 #include "Engine/Scene/StreamingCellGrid.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Games/Playground/Hub/HubSimulation.h"

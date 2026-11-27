@@ -25,7 +25,7 @@ namespace sw
         static constexpr uint8 kMMO             = NetMessageRange::kFramework + 3 * NetMessageRange::kSize; ///< GF_NetMMO
         static constexpr uint8 kDestruction     = NetMessageRange::kFramework + 4 * NetMessageRange::kSize; ///< GF_NetDestruction
         static constexpr uint8 kPairedAnimation = NetMessageRange::kFramework + 5 * NetMessageRange::kSize; ///< GF_NetPairedAnimation
-        static constexpr uint8 kRemoteCall      = NetMessageRange::kFramework + 6 * NetMessageRange::kSize; ///< GF_NetClientServer 의 반사 함수 호출(`RemoteCall.h`)
+        static constexpr uint8 kRemoteCall      = NetMessageRange::kFramework + 6 * NetMessageRange::kSize; ///< GF_NetClientServer 의 반사 함수 호출(`RemoteCallServer.h`)
         static constexpr uint8 kHousing         = NetMessageRange::kFramework + 7 * NetMessageRange::kSize; ///< GF_Housing 의 서버 권위 배치(`NetHousingMessage.h`)
         static constexpr uint8 kSequence        = NetMessageRange::kFramework + 8 * NetMessageRange::kSize; ///< GF_NetSequence 의 컷씬 재생(`SequenceReplicationServer.h`) — 마지막 키트 영역이다
 
