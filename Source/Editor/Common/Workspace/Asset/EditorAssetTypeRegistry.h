@@ -14,7 +14,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Config/EditorIconName.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 

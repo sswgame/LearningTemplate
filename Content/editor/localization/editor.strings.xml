@@ -1668,7 +1668,7 @@
 		</entry>
 		<entry key="EdField.Label" source="Label">
 			<origins>
-				<item>Source/Editor/SelfTest/EditorSelfTestCases.cpp</item>
+				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.LatencyMs" source="Latency (ms)">
@@ -3002,7 +3002,7 @@
 		<entry key="EdSection.GPUMemory" source="GPU Memory">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-				<item>Source/Editor/SelfTest/EditorSelfTestCases.cpp</item>
+				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.GPUPasses" source="GPU Passes">
@@ -4698,13 +4698,13 @@
 		</entry>
 		<entry key="EdVisualizer.PropertyShapesLabel" source="Shapes">
 			<origins>
-				<item>Source/Editor/Panels/Scene/PropertyShapeTool.cpp</item>
+				<item>Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.PropertyShapesTip"
 		       source="Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values">
 			<origins>
-				<item>Source/Editor/Panels/Scene/PropertyShapeTool.cpp</item>
+				<item>Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.RigTargetGizmoLabel" source="Rig Target">

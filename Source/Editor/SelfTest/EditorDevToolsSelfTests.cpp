@@ -1,5 +1,5 @@
 /**
- * @file EditorSelfTestDevTools.cpp
+ * @file EditorDevToolsSelfTests.cpp
  * @brief 개발 편의 기능이 씬 뷰, 게임 뷰, 상단 툴바에 실제로 그려지는지 확인하는 에디터 자체 테스트입니다. 디버그 드로우, 기즈모, 디버그 오버레이, 자동 플레이가 대상입니다.
  */
 #include "pch.h"

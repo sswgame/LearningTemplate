@@ -75,5 +75,6 @@
   {"old": "EditorSelfTestSession", "new": "EditorSelfTestSessionSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem — FAssetEditorManager 가 UAssetEditorSubsystem 이 된 자리)"},
   {"old": "SceneViewOverlayLayoutStore", "new": "SceneViewOverlayLayoutSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem — FAssetEditorManager 가 UAssetEditorSubsystem 이 된 자리)"},
   {"old": "SceneViewOverlayLayoutStoreTest", "new": "SceneViewOverlayLayoutSubsystemTest", "why": "SceneViewOverlayLayoutStore → SceneViewOverlayLayoutSubsystem 를 따른다"},
-  {"old": "ViewportInputOverlaySettings", "new": "ViewportInputOverlaySubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem — FAssetEditorManager 가 UAssetEditorSubsystem 이 된 자리)"}
+  {"old": "ViewportInputOverlaySettings", "new": "ViewportInputOverlaySubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem — FAssetEditorManager 가 UAssetEditorSubsystem 이 된 자리)"},
+  {"old": "DebugHUD", "new": "DebugHUDSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem) — 폴더 DebugHUD 는 그대로 둔다"}
 ]

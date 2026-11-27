@@ -14,8 +14,8 @@
 
 #include "Editor/Common/Config/EditorComponentIconTable.h"
 #include "Editor/Common/Config/EditorDefaultAssets.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/Config/EditorThemeTokens.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 

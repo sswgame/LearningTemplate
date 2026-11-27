@@ -14,7 +14,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorPreferences.h"

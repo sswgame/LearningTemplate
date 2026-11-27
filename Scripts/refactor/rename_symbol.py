@@ -8,7 +8,7 @@
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선 · 쌍 표는 지킨다(`refactor/rename_files.py`).
-- 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`DebugHUD/DebugHUD.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
+- 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
@@ -165,7 +165,7 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
         if is_inside(list_literal, match.start()):
             skipped += 1
             return match.group(0)
-        if text.startswith("/", match.end()):   # 경로의 폴더 낱말(`DebugHUD/DebugHUD.h`) — 이 도구는 폴더를 옮기지 않으니 바꾸면 include 가 깨진다
+        if text.startswith("/", match.end()):   # 경로의 폴더 낱말(`FooPanel/FooPanel.h`) — 이 도구는 폴더를 옮기지 않으니 바꾸면 include 가 깨진다
             return match.group(0)
         return new
 

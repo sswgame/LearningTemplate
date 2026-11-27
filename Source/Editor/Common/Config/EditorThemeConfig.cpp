@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 namespace sw::editor

@@ -1,5 +1,5 @@
 /**
- * @file EditorSelfTestUnitTests.cpp
+ * @file EditorUnitTestSelfTests.cpp
  * @brief 에디터 단위 테스트 가운데 에디터 화면(활성 씬 · 프레임)이 필요한 케이스(태그 `editorApp`)를 에디터 안에서 돌리는 자체 테스트입니다.
  * @details 나머지 에디터 케이스는 창 · GPU 없이 `App --test-editor`(ctest `UnitTests.Editor`)가 한 번 돈다 — 화면을 보지 않는 CPU 케이스를 백엔드마다 되풀이하지 않는다.
  */

@@ -35,7 +35,7 @@
 	<DevCommand line="ability.apply GE_Dash"/>
 	<WaitUntil watch="Editor.AbilityDebugLogCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="hud.print ability"/>
-	<ExpectLog id="DebugHUD.PrintLine" contains="Applied GE_Dash from devcommand" atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Applied GE_Dash from devcommand" atLeast="1"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="abilityarena_abilitydebugger/log.png"/>
 	<DevCommand line="debug.target clear"/>

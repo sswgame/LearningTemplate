@@ -1,5 +1,5 @@
 /**
- * @file DevTools/Client/Profiling/MemorySnapshotGPUSource.cpp
+ * @file DevTools/Client/Profiling/GPUMemorySnapshotSource.cpp
  * @brief 메모리 스냅숏의 GPU 자원 원천입니다 — 클라이언트 전용 소스(Client/)라 전용 서버 구성은 짓지 않고, 그 구성에는 이 원천이 없다.
  */
 #include "pch.h"

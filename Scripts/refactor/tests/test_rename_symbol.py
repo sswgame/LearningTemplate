@@ -59,8 +59,8 @@ class RenameRuleTest(unittest.TestCase):
         assert rewritten == "def runOgg():  # Ogg\n    return f\"Ogg {OGG}\" + 'Ogg' + OGG + \"\"\"\nOgg\n\"\"\"\n", rewritten   # 이름 토큰만 — 여러 줄 문자열 · 주석은 지킨다
         assert skipped == 4, skipped
         # 폴더 이름과 같은 형식 이름: 경로의 폴더 낱말은 두고 파일 낱말 · 코드만 바꾼다
-        rewritten, _ = rename_symbol.rename_in_text(Path("a.cpp"), "a.cpp", '#include "A/DebugHUD/DebugHUD.h"\nDebugHUD* p; x = a / DebugHUD::k;\n', "DebugHUD", "DebugHUDSubsystem", True)
-        assert rewritten == '#include "A/DebugHUD/DebugHUDSubsystem.h"\nDebugHUDSubsystem* p; x = a / DebugHUDSubsystem::k;\n', rewritten
+        rewritten, _ = rename_symbol.rename_in_text(Path("a.cpp"), "a.cpp", '#include "A/FooPanel/FooPanel.h"\nFooPanel* p; x = a / FooPanel::k;\n', "FooPanel", "FooPanelView", True)
+        assert rewritten == '#include "A/FooPanel/FooPanelView.h"\nFooPanelView* p; x = a / FooPanelView::k;\n', rewritten
         assert rename_symbol.is_cmake_file(Path("cmake/A.cmake")) and rename_symbol.is_cmake_file(Path("Source/CMakeLists.txt")) and not rename_symbol.is_cmake_file(Path("Source/A.cpp"))
 
     def test_marked_lines_stay(self) -> None:

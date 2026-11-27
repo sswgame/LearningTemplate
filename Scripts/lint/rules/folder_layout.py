@@ -82,10 +82,11 @@ def defines_owner_members(stem: str, code: str) -> bool:
 
 def find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> str | None:
     stem = get_stem(path)
-    if stem.endswith(tuple(registration_suffixes)):   # 개발 전용 등록 파일(`<X>Watches` · `<X>DevCommands`)은 등록하는 것으로 이름 짓는다
+    if stem.endswith(tuple(registration_suffixes)):   # 등록 파일(`<X>Watches` · `<X>DevCommands` · `<X>SelfTests` …)은 등록하는 것으로 이름 짓는다
         return None
     if path.endswith(".h") and not declares_main_type(stem, code):
-        return f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나 형식마다 파일을 나눈다(FolderLayout 4 절)"
+        return (f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나, 주 형식이 없으면 쓰는 주인 헤더로 합친다"
+                f"(작은 형식은 한 헤더에 함께 둔다, FolderLayout 4 절)")
     if path.endswith(".cpp") and not has_header and not defines_owner_members(stem, code):
         return f"{path}: 짝 헤더가 없는데 '{stem}'(또는 그 앞머리) 형식의 멤버도 진입점도 없다 — 정의하는 형식 이름으로 바꾼다(FolderLayout 4 절)"
     return None

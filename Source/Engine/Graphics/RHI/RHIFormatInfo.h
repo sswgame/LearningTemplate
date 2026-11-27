@@ -87,7 +87,7 @@ namespace sw
 {
     /**
      * @struct RHIFormatUtil
-     * @brief `RHIFormat` 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · 이름)을 읽는 static 함수 묶음입니다. 열거라 멤버를 둘 수 없어 `TextureImportFormatUtil` 과 같은 꼴로 둔다.
+     * @brief `RHIFormat` 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · 이름)을 읽는 static 함수 묶음입니다. 열거라 멤버를 둘 수 없어 `TextureImportFormatTable` 과 같은 꼴로 둔다.
      * @details 예전에는 자유 함수 열 개가 이름공간에 흩어져 있었다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
      */
     struct SW_API RHIFormatUtil

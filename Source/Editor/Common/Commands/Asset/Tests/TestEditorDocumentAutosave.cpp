@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 
 #include "Engine/Content/AssetRegistry.h"
 

@@ -7,7 +7,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUD.h"
+#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"

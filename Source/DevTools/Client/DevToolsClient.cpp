@@ -18,7 +18,7 @@
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "DevTools/Client/Capture/StartupCaptureSubsystem.h"
-#include "DevTools/Client/DebugHUD/DebugHUD.h"
+#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "DevTools/Client/Shader/ShaderRecompiler.h"
 #include "DevTools/Console/DevConsoleController.h"
@@ -362,14 +362,14 @@ namespace sw
                 }
                 // 디버그 HUD 는 런타임 UI 위에 그린다 — UI 가 있는 실행만.
                 if ( UISystem* const pUISystem = startup.find<UISystem>() )
-                    (void)startup.emplaceSubsystem<DebugHUD>( *pUISystem, startup.find<UserSettingsManager>() );
+                    (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, startup.find<UserSettingsManager>() );
             }
 
             void onAfterSceneTick( InputMap* pShellMap ) override
             {
                 DevToolsClientInternal::applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
                 DevToolsClientInternal::applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
-                if ( DebugHUD* const pDebugHUD = engine::findSubsystem<DebugHUD>() )
+                if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }
 

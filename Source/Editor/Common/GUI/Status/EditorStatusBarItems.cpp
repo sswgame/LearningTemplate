@@ -9,7 +9,7 @@
 
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Status/EditorStatusBar.h"
+#include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"

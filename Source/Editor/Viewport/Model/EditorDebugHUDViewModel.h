@@ -22,7 +22,7 @@ namespace sw::editor
     /**
      * @class EditorDebugHUDViewModel
      * @brief 씬 뷰 HUD 의 섹션 줄입니다(언리얼 에디터 뷰포트의 `stat` 표시에 해당 — 뷰포트마다 켜고, 내용은 게임과 같은 통계 체계).
-     * @details 게임 HUD(`DebugHUD`)는 런타임 UI 라 게임 뷰에만 그려진다. 씬 뷰는 같은 섹션 본문을 4 Hz 로 불러 적어 둔다.
+     * @details 게임 HUD(`DebugHUDSubsystem`)는 런타임 UI 라 게임 뷰에만 그려진다. 씬 뷰는 같은 섹션 본문을 4 Hz 로 불러 적어 둔다.
      *          섹션 켜짐은 게임 HUD 와 같은 설정(`debug.hudSections`)이다. `kUsesFrameProfiler` 섹션은 프로파일러가 꺼져 있으면 건너뛰고 그 수를 센다.
      *          대상을 보는 섹션(npc · movement · ability · sequence · animrewind …)의 대상은 메인 씬 선택을 따른다(`followSelection`) — 언리얼 Gameplay Debugger 가
      *          뷰포트에서 고른 액터의 카테고리를 그리는 자리다. 선택이 바뀔 때만 대상을 바꾸므로 그 사이 `debug.target` 으로 정한 대상은 다음 선택까지 남는다.

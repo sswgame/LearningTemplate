@@ -1,7 +1,7 @@
 // 문서 패널 자동 저장 사본의 디스크 규칙과 쓰기 잡입니다.
 #include "pch.h"
 
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"

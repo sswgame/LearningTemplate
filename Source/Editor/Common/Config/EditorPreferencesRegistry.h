@@ -187,7 +187,7 @@ namespace sw::editor
 
 /**
  * @brief 그리기 함수 하나로 된 환경설정 페이지를 등록합니다. 값의 주인이 에디터 환경설정 파일 밖에 있을 때 씁니다.
- * @code SW_EDITOR_PREFERENCES_PAGE( DebugHUD, "debug_hud", "Editor/Debug HUD", 360, &draw ); @endcode
+ * @code SW_EDITOR_PREFERENCES_PAGE( DebugHUDSubsystem, "debug_hud", "Editor/Debug HUD", 360, &draw ); @endcode
  */
 #define SW_EDITOR_PREFERENCES_PAGE( name, pID, pLabel, order, pfnDraw )                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorPreferencesRegistration, Preferences_##name, { pID, order }, pLabel, \

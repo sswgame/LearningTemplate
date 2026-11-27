@@ -7,7 +7,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"

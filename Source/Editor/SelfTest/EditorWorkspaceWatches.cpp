@@ -13,7 +13,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUD.h"
+#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
@@ -329,10 +329,10 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 게임 디버그 HUD 의 켜짐(`debug.hud`) 상태입니다. 화면이 열렸는지(엔진 감시 값 `DebugHUD.Shown`)와 달리 정지 상태에서도 켜짐 여부를 반환합니다. 조종자가 없으면 값을 내지 않습니다. */
+        /** @brief 게임 디버그 HUD 의 켜짐(`debug.hud`) 상태입니다. 화면이 열렸는지(엔진 감시 값 `DebugHUDSubsystem.Shown`)와 달리 정지 상태에서도 켜짐 여부를 반환합니다. 조종자가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readDebugHUDEnabled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const DebugHUD* pHUD = editor::findSubsystem<DebugHUD>();
+            const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
             if ( pHUD == nullptr )
                 return false; // HUD 를 아직 만들지 않았다
             outValue = pHUD->isShown() ? 1.0 : 0.0;
@@ -342,7 +342,7 @@ namespace sw::editor
         /** @brief 켜진 디버그 HUD 섹션 수입니다. HUD 가 꺼져 있어도 셉니다. */
         [[nodiscard]] bool readDebugHUDShownSections( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( DebugHUD::getShownSectionCount() );
+            outValue = static_cast<float64>( DebugHUDSubsystem::getShownSectionCount() );
             return true;
         }
 

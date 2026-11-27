@@ -1,5 +1,5 @@
 /**
- * @file DebugHUD.h
+ * @file DebugHUDSubsystem.h
  * @brief 런타임 디버그 오버레이 HUD 입니다(개발 도구 `DevTools` — 배포 빌드는 짓지 않는다). 게임 창, 에디터 게임 뷰, 모든 Dev 실행에서 런타임 UI 위에 그립니다.
  */
 #pragma once
@@ -43,7 +43,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @class DebugHUD
+     * @class DebugHUDSubsystem
      * @brief 디버그 HUD 를 제어하는 컨트롤러입니다. 마스터 단축키, 켜짐 상태, HUD 화면과 설정 창을 관리합니다(언리얼의 `stat`, Godot 의 디버그 모니터에 해당).
      * @details 상태는 사용자 설정(`engine/settings/debughud.settings.xml`의 `debug.hud`, `debug.hudSections`, `debug.hudCorner`, `debug.hudOpacity`)이고
      *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
@@ -55,11 +55,11 @@ namespace sw
      *
      *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHostSubsystem`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISystem::update` 앞)에 `update` 를 부른다.
      */
-    class SW_DEVTOOLS_API DebugHUD final : public Subsystem
+    class SW_DEVTOOLS_API DebugHUDSubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8*               kSubsystemName    = "DebugHUD";
+        static constexpr const utf8*               kSubsystemName    = "DebugHUDSubsystem";
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 HUD 조작 · 감시 값이 찾는다
         // 설정 스키마(Dev 기동이 엔진과 게임 스키마 뒤에 덧붙인다)와 섹션 체크 상자 창 문서는 엔진 기본 에셋 표가 기준이다
         // (`EngineDefaultAssets::_debugHUDSettingsSchema` · `_uiDebugHUD`, 창은 `UISystem::getEngineDocuments()._debugHUD`).
@@ -75,10 +75,10 @@ namespace sw
          * @brief UI 시스템과 설정 출처를 잇습니다. 개발 도구(`DevToolsHostSubsystem`)가 UI 가 있는 기동 단계 범위에 더한다.
          * @param pSettings 설정 매니저입니다(nullptr 이거나 HUD 스키마를 읽지 않았으면 전역 변수에 바로 씁니다).
          */
-        DebugHUD( UISystem& ui, UserSettingsManager* pSettings );
-        ~DebugHUD() override;
-        DebugHUD( const DebugHUD& )            = delete;
-        DebugHUD& operator=( const DebugHUD& ) = delete;
+        DebugHUDSubsystem( UISystem& ui, UserSettingsManager* pSettings );
+        ~DebugHUDSubsystem() override;
+        DebugHUDSubsystem( const DebugHUDSubsystem& )            = delete;
+        DebugHUDSubsystem& operator=( const DebugHUDSubsystem& ) = delete;
 
         SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                    shutdownSubsystem() override { shutdown(); }
@@ -124,9 +124,9 @@ namespace sw
         bool               isWindowOpen() const;
         /** @brief HUD 화면이 열려 있으면 true 입니다(켜짐과 다음 `update` 사이에는 다를 수 있습니다). */
         bool isScreenOpen() const;
-        /** @brief HUD 화면이 지금 그리는 사용자 섹션 수입니다(화면이 없으면 0. 감시 값 `DebugHUD.SectionCount` — 실행 상태 섹션은 세지 않아 보이는 실행과 숨김 실행의 값이 같다). */
+        /** @brief HUD 화면이 지금 그리는 사용자 섹션 수입니다(화면이 없으면 0. 감시 값 `DebugHUDSubsystem.SectionCount` — 실행 상태 섹션은 세지 않아 보이는 실행과 숨김 실행의 값이 같다). */
         uint32 getDrawnSectionCount() const;
-        /** @brief HUD 화면이 섹션 @p name 을 그리고 있으면 true 입니다(감시 값 `DebugHUD.SectionShown`). */
+        /** @brief HUD 화면이 섹션 @p name 을 그리고 있으면 true 입니다(감시 값 `DebugHUDSubsystem.SectionShown`). */
         bool isSectionDrawn( string_view name ) const;
         /**
          * @brief HUD 패널이 실제로 놓인 모서리를 구합니다(지난 레이아웃 결과이며, 패널 가운데가 뷰포트의 어느 4 분면에 있는지로 판정).

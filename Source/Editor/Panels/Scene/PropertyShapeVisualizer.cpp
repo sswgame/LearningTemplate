@@ -1,5 +1,5 @@
 /**
- * @file PropertyShapeTool.cpp
+ * @file PropertyShapeVisualizer.cpp
  * @brief 선언형 모양 손잡이 도구(MVVM View)입니다 — 값(`PropertyShapeHandleEdit::gather`)으로 손잡이를 그리고 마우스를 명령(잡기 · 끌기 · 놓기)으로 냅니다.
  * @details 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 적용 · 되돌리기는 Model `PropertyShapeHandleEdit`. 콜라이더 손잡이 도구(`EditorColliderHandleTool`)와 같은 차례다.
  *          ezEngine 조작기 · 언리얼 `MakeEditWidget` · 유니티 Handles 처럼 컴포넌트는 손잡이 코드를 쓰지 않고 프로퍼티 메타만 적는다.

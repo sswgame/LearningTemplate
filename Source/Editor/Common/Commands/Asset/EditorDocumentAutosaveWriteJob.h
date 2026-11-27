@@ -1,5 +1,5 @@
 /**
- * @file EditorDocumentAutosave.h
+ * @file EditorDocumentAutosaveWriteJob.h
  * @brief 문서 패널(머티리얼 · 타일맵 · 시퀀서 …)의 자동 저장 사본과 그 복구 후보입니다(ImGui 없음). 씬 자동 저장(`EditorAutosaveCommands`)의 세션 폴더 안 `documents/` 에 쓴다.
  * @details 감사 E-1 남은 몫 — 예전에는 씬만 사본을 두어 문서 패널의 미저장 편집은 비정상 종료와 함께 사라졌다. 언리얼 Auto Save 는 dirty 패키지(맵 · 에셋)를 모두 사본으로 둔다.
  *          - 쓰는 곳: `<세션 폴더>/documents/<문서 칸>.autosave.txt`(문서 글 — 문서 되돌리기와 같은 `captureDocumentText`)와 옆의 `<문서 칸>.meta`(문서 id · 프로젝트 · 원본 해시 · 저장 시각).

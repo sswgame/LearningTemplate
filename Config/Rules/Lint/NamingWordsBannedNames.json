@@ -276,7 +276,7 @@
     "AssetImportStampUtil": "AssetImportDigestUtil — 원본 폴더를 내용 해시 표와 대조하고 어긋난 것을 임포트한다(2026-11-27)",
     "AssetCompanionRegistry": "AssetCompanionRule — 등록 · 조회가 줄 형식의 정적 멤버다(2026-11-24)",
     "EnumNameTable": "NamedValue · 리플렉션 열거형(EnumName.h) — 쓰는 곳이 없던 표(2026-11-24)",
-    "SceneDebugDraw": "디버그 HUD 범주(SW_DEBUG_HUD_CATEGORY) — 그리기는 기능이 등록하고 DebugHUD 가 켜진 것만 부른다(2026-11-24)",
+    "SceneDebugDraw": "디버그 HUD 범주(SW_DEBUG_HUD_CATEGORY) — 그리기는 기능이 등록하고 DebugHUDSubsystem 가 켜진 것만 부른다(2026-11-24)",
     "drawServiceDebug": "디버그 HUD 범주(SW_DEBUG_HUD_CATEGORY) — 씬 서비스의 가상 그리기 훅을 두지 않는다(2026-11-24)",
     "gv_navDebugDraw": "디버그 HUD 범주 navmesh · navagents · navobstacles · navsurface · navstream(2026-11-24)",
     "gv_physicsDebugDraw": "디버그 HUD 범주 physics(2026-11-24)",
@@ -3567,6 +3567,8 @@
     "sw_apply_editor_core_settings": "sw_configure_editor_core_target — 코어 부분 타깃에 정의 · include · 링크 · 속성을 건다 — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-27)",
     "SpringChainSpec": "SpringChainDesc — 스프링 뼈대 사슬 하나를 만들 서술 — 만들기 서술은 Desc(2026-11-27)",
     "writeSettingsXML": "writeSceneSettingsXML — 엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만(2026-11-27)",
-    "restoreSettingsXML": "restoreSceneSettingsXML — 엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만(2026-11-27)"
+    "restoreSettingsXML": "restoreSceneSettingsXML — 엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만(2026-11-27)",
+    "DebugHUD": "DebugHUDSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem) — 폴더 DebugHUD 는 그대로 둔다(2026-11-27)",
+    "TextureImportFormatUtil": "TextureImportFormatTable — 열거형 TextureImportFormat 과 DXGI 이름 · 번호 · 용도를 잇는 표 — 열거형은 멤버를 가질 수 없어 주인 멤버로 옮길 수 없다(2026-11-27)"
   }
 }
