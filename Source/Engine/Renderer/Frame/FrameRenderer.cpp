@@ -779,10 +779,15 @@ namespace sw
         // 지난 뷰-투영과 견주므로 applyViewProjection(지난 것을 이번 것으로 바꾼다) 앞이다.
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
         // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
+        // 데칼은 CPU 가 상자를 알아 그 프레임에 정확히 판정한다 — 절두체에 걸치는 데칼이 없으면 데칼 패스와 DBuffer 를 뺀다.
         FrameViewResources::ViewPassSceneState mainSceneState = sceneState;
+        const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
         if ( _pDevice != nullptr )
-            mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, Frustum::fromViewProjection( mainViewProj ), _pDevice->getFrameNumber(),
+            mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
                                                                                         engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+        if ( mainSceneState._bDecals == SW_TRUE && VectorUtil::containsIf( _state._listFrameDecalDraw, [&mainFrustum]( const FrameRenderState::FrameDecalDraw& draw )
+        { return draw._element.overlaps( mainFrustum ); } ) == false )
+            mainSceneState._bDecals = SW_FALSE;
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );

@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Math/Frustum.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeRolloverUtil.h"
@@ -181,6 +183,16 @@ namespace sw
             uint32   _albedoTexture{ kInvalidDescriptorIndex };
             uint32   _normalTexture{ kInvalidDescriptorIndex };
             uint32   _padding{};
+
+            /** @brief 상자(-0.5..0.5 × `_world`)가 @p frustum 과 겹치면 true 입니다(상자를 감싼 월드 AABB 로 본다 — 보수적). 밖이면 그 뷰에서 덮는 픽셀이 없다. */
+            bool overlaps( const Frustum& frustum ) const
+            {
+                const float3 center{ _world._41, _world._42, _world._43 };
+                const float3 extent{ 0.5f * ( MathUtil::abs( _world._11 ) + MathUtil::abs( _world._21 ) + MathUtil::abs( _world._31 ) ),
+                                     0.5f * ( MathUtil::abs( _world._12 ) + MathUtil::abs( _world._22 ) + MathUtil::abs( _world._32 ) ),
+                                     0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
+                return frustum.overlapsBox( center - extent, center + extent );
+            }
         };
         static constexpr uint32 kGPUDecalShaderBytes = 176; ///< decal.hlsl DecalData 의 크기(행렬 둘 + float4 셋)
         static_assert( sizeof( GPUDecal ) == kGPUDecalShaderBytes, "GPUDecal must match decal.hlsl DecalData" );
