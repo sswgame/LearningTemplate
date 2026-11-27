@@ -138,9 +138,14 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief 씬이 있으면 `destroyViews` 로 세운 모습을 걷고 플레이를 끝냅니다. 파생은 이것 대신 `destroyViews` 를 재정의한다. */
+        void onEndPlay() override;
 
     protected:
         explicit GameModeViewComponent( const GameModeViewBinding& binding );
+
+        /** @brief 플레이가 끝날 때 이 뷰가 세운 오브젝트(뷰 풀 · 표지)를 걷습니다. 씬이 없으면 불리지 않는다. 세운 것이 없는 뷰는 재정의하지 않는다. */
+        virtual void destroyViews( GameObjectManager& manager ) { (void)manager; }
 
         /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. */
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );

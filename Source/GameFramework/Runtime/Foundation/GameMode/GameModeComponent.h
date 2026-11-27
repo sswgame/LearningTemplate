@@ -313,6 +313,11 @@ namespace sw
         const GameObjectManager* getObjectManager() const;
         /** @brief 쓰기 가능한 매니저입니다. 틱 밖(플러시 · 틱 뒤 일)에서만 부른다 — 틱 중이면 `GameObject::getMutableManager` 가 단언한다. */
         GameObjectManager* getObjectManager();
+        /**
+         * @brief `readCameraFocus` 의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
+         * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.
+         */
+        [[nodiscard]] bool answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
     private:
         /** @brief 판을 열며 받은 @p asset 을 쥐고 다시 읽히는지 봅니다. 비었으면 빈 참조입니다. */

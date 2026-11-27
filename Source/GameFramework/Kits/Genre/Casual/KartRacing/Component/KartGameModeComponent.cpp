@@ -174,12 +174,7 @@ namespace sw
 
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        const GameObjectManager* const pManager = getObjectManager();
-        outFocusObject                          = GameObjectHandle{};
-        if ( isStarted() == false || pManager == nullptr )
-            return false;
-        outFocusPosition = pManager->getWorldOrigin().toLocal( getRacerPosition( kPlayerRacer ) );
-        return true;
+        return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
     }
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )

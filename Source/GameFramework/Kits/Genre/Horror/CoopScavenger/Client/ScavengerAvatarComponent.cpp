@@ -45,7 +45,7 @@ namespace sw
         virtual ~ScavengerAvatarComponent() override;
 
         /** @brief 세운 표식을 지웁니다. */
-        void onEndPlay() override;
+        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 판을 그리며 HUD 를 채웁니다. */
@@ -142,13 +142,9 @@ namespace sw
 
     ScavengerAvatarComponent::~ScavengerAvatarComponent() = default;
 
-    void ScavengerAvatarComponent::onEndPlay()
+    void ScavengerAvatarComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager != nullptr )
-            _markers.destroyAll( *pManager );
-        GameModeViewComponent::onEndPlay();
+        _markers.destroyAll( manager );
     }
 
     void ScavengerAvatarComponent::updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director )

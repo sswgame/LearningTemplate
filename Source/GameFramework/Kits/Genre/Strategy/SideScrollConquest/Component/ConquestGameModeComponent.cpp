@@ -121,12 +121,7 @@ namespace sw
 
     bool ConquestGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        const GameObjectManager* const pManager = getObjectManager();
-        outFocusObject                          = GameObjectHandle{};
-        if ( isStarted() == false || pManager == nullptr )
-            return false;
-        outFocusPosition = pManager->getWorldOrigin().toLocal( makePosition( getCommanderX() ) );
-        return true;
+        return answerCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
     }
 
     void ConquestGameModeComponent::stepAutoPlay()

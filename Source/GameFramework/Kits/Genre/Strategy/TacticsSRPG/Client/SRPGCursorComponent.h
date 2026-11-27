@@ -41,7 +41,7 @@ namespace sw
 
         void onBeginPlay() override;
         /** @brief 세운 모습을 지웁니다. */
-        void onEndPlay() override;
+        void destroyViews( GameObjectManager& manager ) override;
 
         // ---- 자동화 감시 값이 읽는 것 ----
         int32 getCursorX() const { return _cursor._x; }

@@ -240,11 +240,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject   = GameObjectHandle{};
-        outFocusPosition = getPersonPosition( kPlayer )._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( outFocusPosition );
-        return isStarted();
+        return answerCameraFocus( getPersonPosition( kPlayer )._value, outFocusObject, outFocusPosition );
     }
 
     void BattleRoyaleGameModeComponent::landPerson( int32 person )

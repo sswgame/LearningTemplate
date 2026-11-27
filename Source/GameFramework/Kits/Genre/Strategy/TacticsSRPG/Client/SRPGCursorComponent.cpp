@@ -72,16 +72,10 @@ namespace sw
         _lastStep      = int2{};
     }
 
-    void SRPGCursorComponent::onEndPlay()
+    void SRPGCursorComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager != nullptr )
-        {
-            _cubeViews.destroyAll( *pManager );
-            _unitViews.destroyAll( *pManager );
-        }
-        GameModeViewComponent::onEndPlay();
+        _cubeViews.destroyAll( manager );
+        _unitViews.destroyAll( manager );
     }
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )

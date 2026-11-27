@@ -43,7 +43,7 @@ namespace sw
 
         void onBeginPlay() override;
         /** @brief 세운 모습을 지웁니다. */
-        void onEndPlay() override;
+        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HP 바 · 그리기를 합니다. */
@@ -110,13 +110,9 @@ namespace sw
         _bPlayerViewMissing = SW_FALSE;
     }
 
-    void ActionCombatAvatarComponent::onEndPlay()
+    void ActionCombatAvatarComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager != nullptr )
-            _sphereViews.destroyAll( *pManager );
-        GameModeViewComponent::onEndPlay();
+        _sphereViews.destroyAll( manager );
     }
 
     void ActionCombatAvatarComponent::updateAvatar( GameObjectManager& manager, ActionCombatGameModeComponent& director )
