@@ -14,16 +14,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Module/ModuleLibraryUtil.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
-#include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
+#include "ModuleManager/ModuleLibrary.h"
 #include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
@@ -44,7 +41,7 @@ namespace sw
         public:
             ToolHostScope()
                 : _launch{}
-                , _listLoadedModule{}
+                , _listModule{}
                 , _unloadSubscription{}
                 , _botModule{}
             {
@@ -115,28 +112,24 @@ namespace sw
             static constexpr const utf8* kArrModule[] = { SW_LOADBOT_MODULES };
 
             /**
-             * @brief 모듈을 하나씩 올려 정적 등록자가 서게 하고, 올릴 때마다 그 모듈 이름으로 리플렉션 타입을 등록합니다(전역 등록자 머리가 그 모듈 것만 남게).
-             * @details 하나라도 못 올리면 false 입니다(기동 멈춤 — `DynamicLibrary::loadAt` 이 OS 오류를 남긴다). 등록은 엔진 종료 때 `unregisterModules` 가 거둔다.
+             * @brief 모듈을 하나씩 올립니다(`ModuleLibrary::load` — ABI 대조 · 그 모듈 이름으로 타입 등록).
+             * @details 하나라도 못 올리면 false 입니다(기동 멈춤 — 이유는 올리는 쪽이 남긴다). 등록은 엔진 종료 때 `unregisterModules` 가 거둔다.
              */
             [[nodiscard]] bool loadModules()
             {
                 for ( const utf8* pModule : kArrModule )
                 {
-                    const AbsolutePath libraryPath = ModuleLibraryUtil::findModuleLibraryPath( pModule );
-                    // 정적 소멸자가 그 코드를 부르므로 라이브러리는 프로세스 끝까지 둔다(`unregisterModules` 는 등록만 거둔다).
-                    const DynamicLibraryView library = libraryPath.empty() == false ? DynamicLibrary::loadAt( libraryPath ).leakForProcessLifetime() : DynamicLibraryView{};
-                    if ( library.isValid() == false )
+                    ModuleLibrary module = ModuleLibrary::load( pModule );
+                    if ( module.isValid() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotLoadModule", "OnlineLoadBot: cannot load the module %#", pModule );
                         return false;
                     }
-                    _listLoadedModule.push_back( pModule ); // 올렸으면 등록이 일부 실패해도 내릴 때 거둔다
-                    if ( engine::isModuleBuiltWithThisEngine( library, pModule ) == false )
-                        return false;
-                    if ( engine::registerModuleTypes( pModule ) == false )
-                        return false;
+                    // 정적 소멸자가 그 코드를 부르므로 라이브러리는 프로세스 끝까지 둔다(`unregisterModules` 는 등록만 거둔다).
+                    module.keepLoadedForProcessLifetime();
                     if ( string_view{ pModule } == LoadBotModuleEntry::kModuleName )
-                        _botModule = library;
+                        _botModule = module.getView();
+                    _listModule.push_back( std::move( module ) );
                 }
                 if ( _botModule.isValid() == false )
                 {
@@ -149,18 +142,18 @@ namespace sw
             /** @brief 올린 모듈의 등록을 역순으로 거둡니다. 라이브러리는 프로세스가 끝날 때까지 둔다(정적 소멸자가 그 코드를 부른다). */
             void unregisterModules()
             {
-                for ( auto moduleIt = _listLoadedModule.rbegin(); moduleIt != _listLoadedModule.rend(); ++moduleIt )
+                for ( auto moduleIt = _listModule.rbegin(); moduleIt != _listModule.rend(); ++moduleIt )
                 {
-                    engine::unregisterModuleTypes( *moduleIt );
+                    moduleIt->unload();
                 }
-                _listLoadedModule.clear();
+                _listModule.clear();
             }
 
         private:
-            HostLaunch          _launch;
-            vector<const utf8*> _listLoadedModule;
-            Subscription        _unloadSubscription;
-            DynamicLibraryView  _botModule;
+            HostLaunch            _launch;
+            vector<ModuleLibrary> _listModule; ///< 올린 순서
+            Subscription          _unloadSubscription;
+            DynamicLibraryView    _botModule;
         };
     } // namespace
 } // namespace sw

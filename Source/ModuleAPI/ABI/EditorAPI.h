@@ -93,9 +93,19 @@ namespace sw
     /** 앱이 끝나는 중이니 에디터의 백그라운드 잡(색인 스캔 · 임포트 …)은 일찍 끝내라는 협조 신호를 올립니다. 호스트가 종료 대기(flushRenderWorkers) 앞에서 한 번 부릅니다. */                  \
     X( void, requestBackgroundStop, ( EditorHandle editor ) )                                                                                                                                   \
     /** 지금 이 모듈을 내리면 안 되면 true 입니다(다른 스레드가 이 모듈 코드에 있다 — 열린 파일 대화상자). 인스턴스가 없어도 부를 수 있다. 호스트가 리로드 잡음으로 건다. */                    \
-    X( bool, isReloadHeld, () )
+    X( bool, isReloadHeld, () )                                                                                                                                                                 \
+    /** 헤드리스 에셋 임포트입니다(인스턴스 없이 부른다). kind 는 EditorImportKind, checkOnly 가 0 이 아니면 대조만 한다. 남은 문제 수, 설정을 못 읽거나 모르는 종류면 음수입니다. */           \
+    X( int32, importAssets, ( uint32 kind, uint32 checkOnly, const ISubsystemLocator* pService ) )                                                                                              \
+    /** 헤드리스 로컬라이제이션 작업입니다(인스턴스 없이 부른다). task 는 EditorLocalizationTask, pPoPath 는 ImportPo 만 읽는다. 0 이면 성공입니다. */                                          \
+    X( int32, runLocalizationTask, ( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService ) )                                                      \
+    /** 헤드리스 에셋 참조 검사입니다(인스턴스 없이 부른다). 문제 수, 칸 목록이나 트리를 못 읽으면 음수입니다. */                                                                               \
+    X( int32, validateAssetReferences, ( const ISubsystemLocator* pService ) )
 
-    /** @brief EditorModule 이 exportEditorAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다. */
+    /**
+     * @brief EditorModule 이 exportEditorAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다.
+     * @details 인스턴스 경로(`EditorGameModuleManager`)와 헤드리스 작업(`EditorModuleHeadlessSession`)이 이 표 하나를 받는다. 언리얼 에디터 모듈이 진입점 하나(IModuleInterface)로
+     *          커맨드릿과 에디터를 함께 여는 자리다. 헤드리스 작업을 하나 더하면 목록 한 줄과 표를 채우는 매크로 한 줄을 고친다(심볼 이름 · 함수 포인터 형을 따로 두지 않는다).
+     */
     struct EditorAPI
     {
         SW_EDITOR_API_ENTRIES( SW_MODULE_ABI_ENTRY_MEMBER )
@@ -113,26 +123,8 @@ namespace sw
         TextureVariant = 3, ///< `textures_raw/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
     };
 
-    /**
-     * @brief 이름으로 찾는 헤드리스 진입점(에디터 인스턴스 없이 모듈만 올려 부른다)의 목록입니다 — `X( 반환형, 형 이름, ( 매개변수 ) )` 가 `PFN_<형 이름>` 이 됩니다.
-     * @details 시그니처가 바뀌면 헤더 지문(엔진 ABI 다이제스트)이 바뀝니다(v2 에서 `importEditorAssets` 가 서비스 표를 받게 된 변경이 이 자리).
-     *          심볼 이름은 아래 `k...Symbol` 이고, 구현은 아래 extern "C" 선언입니다.
-     */
-#define SW_EDITOR_HEADLESS_ENTRIES( X )                                                                                                          \
-    /** 헤드리스 에셋 임포트(심볼 kImportEditorAssetsSymbol). */                                                                                 \
-    X( int32, ImportEditorAssets, ( uint32 kind, uint32 checkOnly, const ISubsystemLocator* pService ) )                                         \
-    /** 헤드리스 로컬라이제이션(심볼 kRunEditorLocalizationTaskSymbol). */                                                                       \
-    X( int32, RunEditorLocalizationTask, ( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService ) ) \
-    /** 헤드리스 에셋 참조 검사(심볼 kCheckEditorAssetReferencesSymbol). */                                                                      \
-    X( int32, CheckEditorAssetReferences, ( const ISubsystemLocator* pService ) )
-
-    SW_EDITOR_HEADLESS_ENTRIES( SW_MODULE_ABI_ENTRY_PFN )
-
     /** @brief 에디터 모듈 경계의 할당 태그입니다 — 표 항목(`EditorModuleForwardUtil`)과 모듈 매니저의 로드 · 리로드가 이 값 하나를 쓴다. */
     inline constexpr MemoryTag kEditorModuleMemoryTag = MemoryTag::Editor;
-
-    /** @brief `importEditorAssets` 의 심볼 이름입니다. 에디터 인스턴스 없이 모듈만 올려 부릅니다(`App --import-textures` · `--import-models`). */
-    inline constexpr const utf8* kImportEditorAssetsSymbol = "importEditorAssets";
 
     /** @brief 헤드리스 로컬라이제이션 작업입니다. C ABI 로는 uint32 로 건넵니다. */
     enum class EditorLocalizationTask : uint32
@@ -142,12 +134,6 @@ namespace sw
         ImportPo   = 2, ///< PO 하나를 번역 표로 가져온다(`App --import-po=<파일>`)
         ExportPo   = 3, ///< 문화권마다 `po/<culture>.po` 를 쓴다(`App --export-po`)
     };
-
-    /** @brief `runEditorLocalizationTask` 의 심볼 이름입니다. 에디터 인스턴스 없이 모듈만 올려 부릅니다(`App --gather-text` · `--check-text`). */
-    inline constexpr const utf8* kRunEditorLocalizationTaskSymbol = "runEditorLocalizationTask";
-
-    /** @brief `validateEditorAssetReferences` 의 심볼 이름입니다. 에디터 인스턴스 없이 모듈만 올려 부릅니다(`App --check-asset-refs`). */
-    inline constexpr const utf8* kCheckEditorAssetReferencesSymbol = "validateEditorAssetReferences";
 } // namespace sw
 
 extern "C"
@@ -157,27 +143,4 @@ extern "C"
     // ------------------------------------------------------------------------------
     /** @brief EditorModule API 테이블을 내보냅니다. */
     SW_MODULE_API bool exportEditorAPI( sw::EditorAPI* pOutAPI );
-
-    /**
-     * @brief 콘텐츠 트리의 @p kind(`sw::EditorImportKind`) 원본을 그 폴더의 `import.stamp` 와 대조하고, @p checkOnly 가 0 이면 어긋난 것을 임포트합니다.
-     * @details 에디터 인스턴스 · 창 · RHI 없이 부릅니다. 콘텐츠 루트와 로거는 호스트(Engine)가 이미 세워 두었어야 합니다.
-     *          @p pService 가 있으면 임포트하는 동안 에디터 서비스로 묶습니다 — 텍스처 압축이 작업 시스템(`TaskSubsystem`)으로 나뉩니다. 없으면 한 스레드로 돕니다.
-     * @return 남은 문제 수입니다(0 이면 원본과 임포트 결과가 맞습니다). 설정을 읽지 못하거나 모르는 종류면 음수입니다.
-     */
-    SW_MODULE_API int32 importEditorAssets( uint32 kind, uint32 checkOnly, const sw::ISubsystemLocator* pService );
-
-    /**
-     * @brief 로컬라이제이션 작업 @p task(`sw::EditorLocalizationTask`) 하나를 돌립니다. 소스 트리 · 콘텐츠 트리가 있어야 합니다.
-     * @details 에디터 인스턴스 · 창 · RHI 없이 부릅니다. 모든 타입 공급자 모듈이 올라온 뒤여야 리플렉션 프로퍼티(`Meta = "Localizable"`)를 봅니다.
-     *          @p pPoPath 는 `ImportPo` 에서만 읽고, @p pProjectArgument 가 비면(nullptr 포함) 엔진 프로젝트와 활성 게임 팩의 프로젝트 전부입니다.
-     * @return 0 이면 성공(확인 모드는 표가 최신), 아니면 실패입니다.
-     */
-    SW_MODULE_API int32 runEditorLocalizationTask( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const sw::ISubsystemLocator* pService );
-
-    /**
-     * @brief 에셋 참조를 검사합니다 — 글 에셋 · 테스트 CMake 의 경로 칸이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록에 있는지.
-     * @details 에디터 인스턴스 · 창 · RHI 없이 부릅니다. 모든 타입 공급자 모듈이 올라온 뒤여야 리플렉션 프로퍼티를 다 봅니다. 칸 목록은 `Config/Dev/AssetReferenceFields.json` 입니다.
-     * @return 문제 수입니다(0 이면 통과). 칸 목록이나 트리를 읽지 못하면 음수입니다.
-     */
-    SW_MODULE_API int32 validateEditorAssetReferences( const sw::ISubsystemLocator* pService );
 }

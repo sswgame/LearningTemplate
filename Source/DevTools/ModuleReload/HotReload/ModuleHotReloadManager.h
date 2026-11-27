@@ -36,6 +36,7 @@
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/IModuleHotReloadManager.h"
+#include "ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {
@@ -215,19 +216,11 @@ namespace sw
             string       _moduleName;
             CallbackSlot _slot;
         };
-        /** @brief `loadSharedModule` 이 올린 공용 모듈 라이브러리입니다. */
-        struct SharedLibrary
-        {
-            string         _name;
-            DynamicLibrary _library{}; ///< 섀도 복사 없이 원본 경로로 올린 라이브러리
-        };
-
         struct PreparedShadow
         {
-            DynamicLibrary               _library{};
+            ModuleLibrary                _library; ///< 올려 대조만 한 새 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
             AbsolutePath                 _tempPath;
             FileStat                     _sourceStat{};  ///< 원본의 도장(크기 · 100 ns 쓰기 시각) — 커밋하면 "로드한 원본" 이 된다
-            engine::ModuleRegistrarHeads _heads;         ///< 로드한 라이브러리의 정적 등록자 머리(커밋 때 올린다)
             engine::ModuleRegistrarHeads _previousHeads; ///< 로드 전 전역 머리(중단하면 되돌린다)
         };
 
@@ -246,7 +239,7 @@ namespace sw
             AbsolutePath             _originalModulePath;
             AbsolutePath             _tempModulePath;
             ShadowLibraryNameState   _libraryName;
-            DynamicLibrary           _library;
+            ModuleLibrary            _library;
             FileStat                 _loadedSourceStat; ///< 로드한 원본의 도장. 이것과 다르면 다시 빌드된 것이다(초 단위 크기 비교는 같은 초 안의 빌드를 놓쳤다)
             FileStat                 _debounceStat;     ///< 조용해지기를 기다리는 동안 마지막으로 본 원본의 도장
             Stopwatch                _debounceTimer;
@@ -338,7 +331,7 @@ namespace sw
     private:
         unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;         ///< 이름 집합은 `_dependencyGraph` 와 같다(`getOrCreateRecord` · `clearRecords`). 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
         ModuleDependencyGraph                            _dependencyGraph;   ///< 모듈 이름 → 의존 모듈 이름. 연쇄 교체 대상과 순서를 계산한다
-        vector<SharedLibrary>                            _listSharedModule;  ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
+        vector<ModuleLibrary>                            _listSharedModule;  ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         FileWatchService&                                _fileWatch;         ///< 파일 감시 창구(빌림)
         Subscription                                     _moduleFolderWatch; ///< 모듈 폴더(하위 폴더 없이)의 구독. 첫 `registerModule` 이 건다
         AbsolutePath                                     _buildMarkerPath;   ///< 바깥 빌드의 성공 스탬프(`Bin/Modules/` + `config::kFileModuleBuildMarker`). 감시를 시작할 때 정한다

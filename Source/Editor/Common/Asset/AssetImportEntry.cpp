@@ -1,8 +1,7 @@
 /**
  * @file AssetImportEntry.cpp
- * @brief 에디터 모듈의 헤드리스 에셋 임포트 진입점(`importEditorAssets`)입니다. `App --import-textures` · `--check-textures` ·
+ * @brief 에디터 모듈의 헤드리스 에셋 임포트 진입점(`EditorAPI::importAssets`)입니다. `App --import-textures` · `--check-textures` ·
  *        `--import-models` · `--check-models` · `--import-heightfields` · `--check-heightfields` 가 부릅니다.
- * @note 모듈 전용입니다. `EditorTest` 는 이 파일을 넣지 않고 `TextureImporter::importAllTextures` · `ModelImporter::importAllModels` 를 바로 부릅니다.
  */
 #include "pch.h"
 
@@ -15,6 +14,7 @@
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -119,13 +119,16 @@ namespace sw::editor
     } // namespace
 } // namespace sw::editor
 
-extern "C" SW_MODULE_API int32 importEditorAssets( uint32 kind, uint32 checkOnly, const sw::ISubsystemLocator* pService )
+namespace sw::editor
 {
-    // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(작업 시스템 · 로거 같은 엔진 서비스).
-    if ( pService != nullptr )
-        sw::editor::bindEditorSubsystems( *pService );
-    const int32 result = sw::editor::AssetImportEntryInternal::importAssets( static_cast<sw::EditorImportKind>( kind ), checkOnly != 0 );
-    if ( pService != nullptr )
-        sw::editor::unbindEditorSubsystems();
-    return result;
-}
+    int32 EditorHeadlessEntry::importAssets( uint32 kind, uint32 checkOnly, const ISubsystemLocator* pService )
+    {
+        // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(작업 시스템 · 로거 같은 엔진 서비스).
+        if ( pService != nullptr )
+            bindEditorSubsystems( *pService );
+        const int32 result = AssetImportEntryInternal::importAssets( static_cast<EditorImportKind>( kind ), checkOnly != 0 );
+        if ( pService != nullptr )
+            unbindEditorSubsystems();
+        return result;
+    }
+} // namespace sw::editor

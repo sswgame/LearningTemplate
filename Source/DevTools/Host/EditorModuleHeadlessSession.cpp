@@ -10,18 +10,15 @@
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 
-// 동적 모듈 구성에만 있다 — 정적 구성(배포 · 웹 · Android 개발)은 에디터 모듈이 없고 모듈 라이브러리를 내리는 길(`DynamicLibrary::unloadModule`)도 짓지 않는다.
+// 동적 모듈 구성에만 있다 — 정적 구성(배포 · 웹 · Android 개발)은 에디터 모듈이 없다.
 // 부르는 자리(아래 작업 표의 본문)는 `build::kStaticModules` 로 가른다 — 버려지는 갈래라 정의가 없어도 된다(docs/agents/CppStyle.md "Build configuration switches" 첫 줄).
 #if SW_WITH_DYNAMIC_MODULES
-    #include "Core/File/FileUtil.h"
     #include "Core/Module/ModuleLibraryUtil.h"
-    #include "Core/Path/AbsolutePath.h"
 
     #include "DevTools/Diagnostics/UnitTestRun.h"
 
@@ -36,70 +33,53 @@ namespace sw
 {
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
-        , _editorLibrary{}
+        , _editorModule{}
+        , _api{}
         , _loadCount{ 0 }
         , _entryCallCount{ 0 }
         , _bLoadAttempted{ SW_FALSE }
-        , _bTypesRegistered{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
 
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession()
     {
+        // 확장은 에디터 모듈에 의존한다 — 올린 순서의 거꾸로 내린다.
         for ( auto it = _listExtension.rbegin(); it != _listExtension.rend(); ++it )
         {
-            engine::unregisterModuleTypes( it->_name );
-            (void)it->_library.unloadModule(); // 남으면 프로세스 끝까지 로드된 채다(이유는 경고로 남는다)
+            it->unload();
         }
-        if ( _bTypesRegistered == SW_TRUE )
-            engine::unregisterModuleTypes( sw::config::kTargetEditorModule );
-        if ( _editorLibrary.isValid() )
+        if ( _editorModule.isValid() )
         {
             SW_LOG_INFO_ID( "EditorModuleCommandlets.SessionUnloaded", "Editor module loaded %# time(s) for %# commandlet(s)", _loadCount, _entryCallCount );
-            // 언로드하지 못하면(다른 코드가 아직 그 이미지의 이벤트 채널을 구독한다) 프로세스 끝까지 로드된 채로 남을 뿐이다. 이유는 경고로 남는다.
-            (void)_editorLibrary.unloadModule();
+            _editorModule.unload();
         }
     }
 
-    void* EditorModuleHeadlessSession::findEntry( const utf8* pSymbol, const utf8* pPurpose )
+    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* pPurpose )
     {
         if ( _bLoadAttempted == SW_FALSE )
         {
-            _bLoadAttempted               = SW_TRUE;
-            const AbsolutePath modulePath = ModuleLibraryUtil::findModuleLibraryPath( sw::config::kTargetEditorModule );
-            DynamicLibrary     library    = FileUtil::exists( modulePath ) ? DynamicLibrary::loadAt( modulePath ) : DynamicLibrary{};
-            if ( library.isValid() == false )
+            _bLoadAttempted = SW_TRUE;
+            _editorModule   = ModuleLibrary::load( sw::config::kTargetEditorModule );
+            if ( _editorModule.isValid() == false )
             {
-                SW_LOG_ERROR_ID( "EditorModuleCommandlets.NeedsEditorModuleBin", "%# needs the editor module in Bin/Modules: %#", pPurpose, modulePath.c_str() );
+                SW_LOG_ERROR_ID( "EditorModuleCommandlets.NeedsEditorModuleBin", "%# needs the editor module in Bin/Modules: %#", pPurpose,
+                                 ModuleLibraryUtil::findModuleLibraryPath( sw::config::kTargetEditorModule ).c_str() );
                 return nullptr;
             }
-            _editorLibrary = std::move( library );
             ++_loadCount;
-            // 로드하는 순간 모듈의 정적 등록기가 전역 헤드에 매달린다. 모듈 이름으로 등록해 두어야 언로드하기 전에 해제할 수 있다.
-            if ( engine::registerModuleTypes( sw::config::kTargetEditorModule ) == false )
+            // 인스턴스 경로와 같은 표를 받는다 — ABI 대조와 표 받기가 한 절차다(`ModuleInstanceUtil::exportAPIFromLibrary`).
+            if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( _editorModule.getView(), kEditorModuleSymbols, _api ) == false )
             {
-                SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotRegisterEditorModule", "%# cannot register the editor module types", pPurpose );
-                return nullptr;
-            }
-            _bTypesRegistered = SW_TRUE;
-            if ( ModuleInstanceUtil::matchesModuleABI( _editorLibrary.getView(), kEditorModuleSymbols ) == false )
-            {
-                engine::unregisterModuleTypes( sw::config::kTargetEditorModule );
-                _bTypesRegistered = SW_FALSE;
+                _editorModule.unload();
                 return nullptr; // 대조가 이유를 남겼다
             }
         }
-        if ( _editorLibrary.isValid() == false || _bTypesRegistered == SW_FALSE )
+        if ( _editorModule.isValid() == false )
             return nullptr;
-        void* const pEntry = _editorLibrary.findSymbol( pSymbol );
-        if ( pEntry == nullptr )
-        {
-            SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorModuleDoesNot", "The editor module does not export %#", pSymbol );
-            return nullptr;
-        }
         ++_entryCallCount;
-        return pEntry;
+        return &_api;
     }
 
     bool EditorModuleHeadlessSession::loadExtensions()
@@ -113,15 +93,13 @@ namespace sw
             const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
             if ( pManifest == nullptr || pManifest->_kind != ModuleKind::EditorExtension )
                 continue;
-            DynamicLibrary library = DynamicLibrary::loadAt( ModuleLibraryUtil::findModuleLibraryPath( moduleName ) );
-            if ( library.isValid() == false )
+            ModuleLibrary extension = ModuleLibrary::load( moduleName );
+            if ( extension.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", moduleName );
                 return false;
             }
-            _listExtension.push_back( ExtensionLibrary{ moduleName, std::move( library ) } );
-            if ( engine::registerModuleTypes( moduleName ) == false )
-                return false; // 등록이 이유를 남겼다
+            _listExtension.push_back( std::move( extension ) );
         }
         return true;
     }
@@ -135,18 +113,18 @@ namespace sw
         struct EditorModuleCommandletsInternal
         {
             /**
-             * @brief 세션이 올린 에디터 모듈의 진입점 @p pSymbol 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
-             * @details @p call 은 `( TEntryFn, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
+             * @brief 세션이 올린 에디터 모듈의 표에서 헤드리스 항목 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
+             * @details @p call 은 `( const EditorAPI&, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
              */
-            template <typename TEntryFn, typename TCall>
-            [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pSymbol, const utf8* pPurpose, TCall&& call )
+            template <typename TCall>
+            [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
             {
-                const TEntryFn pfnEntry = reinterpret_cast<TEntryFn>( session.findEntry( pSymbol, pPurpose ) );
-                if ( pfnEntry == nullptr )
+                const EditorAPI* const pAPI = session.findAPI( pPurpose );
+                if ( pAPI == nullptr )
                     return false;
                 SubsystemCollection service;
                 engine::bindModuleSubsystems( service, false );
-                return call( pfnEntry, static_cast<const ISubsystemLocator&>( service ) );
+                return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
             }
         };
     } // namespace
@@ -157,10 +135,9 @@ namespace sw
     bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, bool bCheckOnly )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_ImportEditorAssets>(
-            *this, kImportEditorAssetsSymbol, "Asset importing", [kind, bCheckOnly]( PFN_ImportEditorAssets pfnImport, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset importing", [kind, bCheckOnly]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnImport( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
+            return api.importAssets( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
         } );
     }
 
@@ -168,19 +145,17 @@ namespace sw
     {
         const string poPathText( poPath );
         const string projectText( projectArgument );
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_RunEditorLocalizationTask>(
-            *this, kRunEditorLocalizationTaskSymbol, "Localization tools", [task, &poPathText, &projectText]( PFN_RunEditorLocalizationTask pfnRun, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnRun( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
+            return api.runLocalizationTask( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
         } );
     }
 
     bool EditorModuleHeadlessSession::validateAssetReferences()
     {
-        return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_CheckEditorAssetReferences>(
-            *this, kCheckEditorAssetReferencesSymbol, "Asset reference check", []( PFN_CheckEditorAssetReferences pfnCheck, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return pfnCheck( &service ) == 0;
+            return api.validateAssetReferences( &service ) == 0;
         } );
     }
 
@@ -191,10 +166,10 @@ namespace sw
             SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorTestsNeedUnattended", "--test-editor needs -unattended - the editor instance would read and write the user's editor state" );
             return false;
         }
-        EditorAPI                 api{};
-        const PFN_ExportEditorAPI pfnExport = reinterpret_cast<PFN_ExportEditorAPI>( findEntry( kEditorModuleSymbols._pExportSymbol, "Editor unit tests" ) );
-        if ( pfnExport == nullptr || pfnExport( &api ) == false || loadExtensions() == false )
+        const EditorAPI* const pAPI = findAPI( "Editor unit tests" );
+        if ( pAPI == nullptr || loadExtensions() == false )
             return false;
+        EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
         // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemCollection services;
         engine::bindModuleSubsystems( services, false );
@@ -222,18 +197,18 @@ namespace sw
     // 정적 모듈 구성 — 에디터 모듈이 없다. 작업 표가 세션을 쥐지만 작업은 모듈을 찾기 전에 실패로 답한다(`build::kStaticModules`).
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
-        , _editorLibrary{}
+        , _editorModule{}
+        , _api{}
         , _loadCount{ 0 }
         , _entryCallCount{ 0 }
         , _bLoadAttempted{ SW_FALSE }
-        , _bTypesRegistered{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
 
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
-    void* EditorModuleHeadlessSession::findEntry( const utf8* /*pSymbol*/, const utf8* /*pPurpose*/ )
+    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* /*pPurpose*/ )
     {
         return nullptr;
     }

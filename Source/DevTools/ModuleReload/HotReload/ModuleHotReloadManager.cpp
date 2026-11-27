@@ -259,9 +259,9 @@ namespace sw
                 return false;
             }
         }
-        for ( const SharedLibrary& loaded : _listSharedModule )
+        for ( const ModuleLibrary& loaded : _listSharedModule )
         {
-            if ( ModuleHotReloadManagerInternal::isSameModuleName( loaded._name, moduleName ) )
+            if ( ModuleHotReloadManagerInternal::isSameModuleName( loaded.getName(), moduleName ) )
                 return true;
         }
 
@@ -275,17 +275,15 @@ namespace sw
         if ( ModuleHotReloadManagerInternal::isLibraryFileUsable( moduleName, modulePath ) == false )
             return false;
 
-        // 불변 조건: 여기서 전역 헤드는 비어 있다(등록할 때마다 비운다). 로드하면 이 모듈의 정적 등록기만 매달린다.
-        DynamicLibrary sharedLibrary = modulePath.empty() ? DynamicLibrary{} : DynamicLibrary::loadAt( modulePath );
-        if ( sharedLibrary.isValid() == false )
+        // 파일은 위에서 대조했다. 올리는 길은 다른 모듈과 같은 `ModuleLibrary` 다(걸린 라이브러리는 그 안에서 내린다). 실패는 기동을 멈춘다.
+        ModuleLibrary sharedModule = ModuleLibrary::open( moduleName, modulePath );
+        if ( sharedModule.isValid() == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadSharedModule", "Failed to load the shared module %#", modulePath.str() );
             return false;
         }
-        // 라이브러리는 남긴다(정적 초기화가 이미 돌았다) — 실패는 기동을 멈춘다.
-        _listSharedModule.push_back( SharedLibrary{ string{ moduleName }, std::move( sharedLibrary ) } );
-        if ( engine::registerModuleTypes( moduleName ) == false )
-            return false;
+        sharedModule.registerTypes();
+        _listSharedModule.push_back( std::move( sharedModule ) );
         SW_LOG_INFO_ID( "ModuleHotReloadManager.SharedModuleLoaded", "Shared module loaded: %#", moduleName );
         return true;
     }
@@ -294,9 +292,9 @@ namespace sw
     {
         // 공용 모듈(GameFramework)은 키트 · 게임보다 오래 산다는 전제가 그 함수 정적(데이터 표 캐시 · 카탈로그 · 서비스 표)의 근거다.
         // 리로드 대상(_mapModule)에 오르는 길은 여기 하나뿐이므로, 공용 모듈을 내리거나 다시 올리는 길을 여기서 막는다.
-        for ( const SharedLibrary& shared : _listSharedModule )
+        for ( const ModuleLibrary& shared : _listSharedModule )
         {
-            if ( ModuleHotReloadManagerInternal::isSameModuleName( shared._name, moduleName ) )
+            if ( ModuleHotReloadManagerInternal::isSameModuleName( shared.getName(), moduleName ) )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.SharedModuleOutlivesModules", "Shared module %# outlives the modules that link it and cannot be registered for reload or unload", moduleName );
                 return false;
@@ -747,40 +745,25 @@ namespace sw
 
         BLOCK( "Load Dynamic Library" )
         {
-            // 불변 조건: engine::registerModuleTypes 가 로드할 때마다 전역 헤드를 nullptr 로 비우므로, 여기에 들어올 때 세 헤드는
-            // 항상 nullptr 이다(연쇄 교체의 두 번째 모듈 이후도 마찬가지다). abort 는 이 스냅샷을 되돌리므로, 정상 상태에서는
-            // nullptr 로 되돌리는 것이 올바른 결과다.
+            // 불변 조건: 올릴 때마다 전역 헤드를 비우므로(`ModuleLibrary::open`) 여기에 들어올 때 헤드는 항상 비어 있다(연쇄 교체의 두 번째 모듈 이후도 마찬가지다).
+            // abort 는 이 스냅샷을 되돌리므로, 정상 상태에서는 빈 값으로 되돌리는 것이 올바른 결과다.
             outShadow._previousHeads = engine::peekGlobalRegistrarHeads();
 
             // 교체 라이브러리의 정적 등록자는 옛 라이브러리가 도는 동안 돈다 — 같은 이름의 등록(개발 명령 · 감시 값 · 시나리오 단계 · 에디터 등록)을 거절하지 않고 대체하게 한다.
             // 첫 로드는 진짜 중복(두 모듈이 같은 이름을 정의)이 있을 수 있으니 거절을 그대로 둔다.
+            // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. `open` 이 대조하고, 걸리면 적용 전에 거절한다(옛 라이브러리는 그대로).
             if ( context._library.isValid() )
             {
                 RegistrationReloadScope reloadScope;
-                outShadow._library = DynamicLibrary::loadAt( libraryPath );
+                outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
             }
             else
             {
-                outShadow._library = DynamicLibrary::loadAt( libraryPath );
+                outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
             }
             if ( outShadow._library.isValid() == false )
             {
-                context._libraryName._current = context._libraryName._loaded;
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadDynamicLibrary", "Failed to load dynamic library (keeping old): %#", libraryPath.c_str() );
-                ModuleShadowCopy::removeArtifacts( outShadow._tempPath );
-                outShadow = {};
-                return false;
-            }
-
-            outShadow._heads = engine::peekGlobalRegistrarHeads();
-            engine::setGlobalRegistrarHeads( engine::ModuleRegistrarHeads{} );
-        }
-
-        BLOCK( "Check Registrar Module" )
-        {
-            // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. 아니면 적용 전에 거절한다(옛 라이브러리는 그대로).
-            if ( engine::verifyModuleRegistrars( context._moduleName, outShadow._heads ) == false )
-            {
                 abortShadowCopy( context, outShadow );
                 outShadow = {};
                 return false;
@@ -841,24 +824,23 @@ namespace sw
             {
                 // onBefore 뒤에 남은 작업을 비운다. 이미 모듈을 내렸으면 교체를 계속하고, 제한 시간을 넘기면 그래프를 깨진 상태로 표시만 한다.
                 flushTasksBeforeUnload();
-                engine::unregisterModuleTypes( context._moduleName );
+                context._library.unregisterTypes();
             }
 
-            DynamicLibrary previousLibrary = std::move( context._library ); // 아래 미룬 언로드가 넘겨받는다
-            context._library               = std::move( prepared._library );
-            context._tempModulePath        = prepared._tempPath;
-            context._loadedSourceStat      = prepared._sourceStat;
-            context._libraryName._loaded   = context._libraryName._current;
-            prepared._tempPath             = {};
+            ModuleLibrary previousLibrary = std::move( context._library ); // 아래 미룬 언로드가 넘겨받는다
+            context._library              = std::move( prepared._library );
+            context._tempModulePath       = prepared._tempPath;
+            context._loadedSourceStat     = prepared._sourceStat;
+            context._libraryName._loaded  = context._libraryName._current;
+            prepared._tempPath            = {};
 
-            engine::registerModuleTypes( context._moduleName, prepared._heads );
-            prepared._heads = engine::ModuleRegistrarHeads{};
+            context._library.registerTypes();
 
             invokeAfterReload( context );
 
             // 옛 라이브러리는 바로 언로드하지 않고 언로드를 미룬다. 그래프가 깨진 경우도 같다(핸들을 잃지 않는다).
             if ( previousLibrary.isValid() )
-                _deferredUnloadQueue.deferUnload( context._moduleName, std::move( previousLibrary ), previousTempModule );
+                _deferredUnloadQueue.deferUnload( context._moduleName, previousLibrary.releaseLibrary(), previousTempModule );
         }
 
         if ( _bReloadGraphBroken == SW_TRUE )
@@ -909,13 +891,10 @@ namespace sw
     void ModuleHotReloadManager::abortShadowCopy( ModuleRecord& context, PreparedShadow& prepared )
     {
         context._libraryName._current = context._libraryName._loaded;
-        if ( prepared._library.isValid() )
-        {
-            engine::setGlobalRegistrarHeads( prepared._previousHeads );
-            prepared._library.reset();
-        }
+        // 로드에 실패한 라이브러리가 정적 등록자를 일부 달았을 수 있어 라이브러리가 없어도 머리를 되돌린다(로드 전 값이라 정상이면 빈 값).
+        engine::setGlobalRegistrarHeads( prepared._previousHeads );
+        prepared._library.unload(); // 타입을 올리기 전이라 걷을 등록이 없다
 
-        prepared._heads         = engine::ModuleRegistrarHeads{};
         prepared._previousHeads = engine::ModuleRegistrarHeads{};
         ModuleShadowCopy::removeArtifacts( prepared._tempPath );
         prepared._tempPath   = {};
@@ -932,8 +911,7 @@ namespace sw
             SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingModuleHandle", "Unloading module %# (handle=%#)", context._moduleName.c_str(), context._library.getView().getOSHandle() );
             flushTasksBeforeUnload();
 
-            engine::unregisterModuleTypes( context._moduleName );
-            context._library.reset();
+            context._library.unload();
         }
 
         ModuleShadowCopy::removeArtifacts( context._tempModulePath );
@@ -944,22 +922,17 @@ namespace sw
     {
         if ( _listSharedModule.empty() )
             return;
-        // 서비스가 이미 내려갔으면 등록을 제 이름으로 해제할 곳이 없다 — 라이브러리를 두면 정적 등록이 남은 채로 프로세스가 끝난다(예전 동작).
+        // 서비스가 이미 내려갔으면 등록을 제 이름으로 해제할 곳이 없다. `ModuleLibrary::unload` 가 라이브러리를 프로세스 끝까지 둔다.
         if ( engine::areEngineSubsystemsBound() == false )
         {
-            for ( SharedLibrary& shared : _listSharedModule )
-            {
-                (void)shared._library.leakForProcessLifetime();
-            }
             _listSharedModule.clear();
             return;
         }
         flushTasksBeforeUnload();
         for ( auto it = _listSharedModule.rbegin(); it != _listSharedModule.rend(); ++it )
         {
-            SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingSharedModuleHandle", "Unloading shared module %# (handle=%#)", it->_name.c_str(), it->_library.getView().getOSHandle() );
-            engine::unregisterModuleTypes( it->_name );
-            it->_library.reset();
+            SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingSharedModuleHandle", "Unloading shared module %# (handle=%#)", it->getName().c_str(), it->getView().getOSHandle() );
+            it->unload();
         }
         _listSharedModule.clear();
     }

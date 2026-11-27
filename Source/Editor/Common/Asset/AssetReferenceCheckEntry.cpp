@@ -1,6 +1,6 @@
 /**
  * @file AssetReferenceCheckEntry.cpp
- * @brief 에디터 모듈의 헤드리스 에셋 참조 검사 진입점(`validateEditorAssetReferences`)입니다. `App --check-asset-refs`(ctest `ToolCheckAssetRefs`)가 부릅니다.
+ * @brief 에디터 모듈의 헤드리스 에셋 참조 검사 진입점(`EditorAPI::validateAssetReferences`)입니다. `App --check-asset-refs`(ctest `ToolCheckAssetRefs`)가 부릅니다.
  * @details 두 가지를 본다. 1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`Config/Dev/AssetReferenceFields.generated.json`)에 있는지 — 새 경로 칸이 목록을 비켜 가면
  *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋과 테스트 CMake 의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물은 원본이 있으면 있다).
  *          커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
@@ -17,6 +17,7 @@
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
@@ -124,13 +125,16 @@ namespace sw::editor
     } // namespace
 } // namespace sw::editor
 
-extern "C" SW_MODULE_API int32 validateEditorAssetReferences( const sw::ISubsystemLocator* pService )
+namespace sw::editor
 {
-    // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(`importEditorAssets` 와 같은 길).
-    if ( pService != nullptr )
-        sw::editor::bindEditorSubsystems( *pService );
-    const int32 result = sw::editor::AssetReferenceCheckEntryInternal::validateAssetReferences();
-    if ( pService != nullptr )
-        sw::editor::unbindEditorSubsystems();
-    return result;
-}
+    int32 EditorHeadlessEntry::validateAssetReferences( const ISubsystemLocator* pService )
+    {
+        // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(`importAssets` 와 같은 길).
+        if ( pService != nullptr )
+            bindEditorSubsystems( *pService );
+        const int32 result = AssetReferenceCheckEntryInternal::validateAssetReferences();
+        if ( pService != nullptr )
+            unbindEditorSubsystems();
+        return result;
+    }
+} // namespace sw::editor
