@@ -235,7 +235,6 @@
     "Source/Engine/Reflection/ReflectedValue.h": {"suffix:Util": 1},
     "Source/Engine/Renderer/Graph/RenderGraph.h": {"suffix:Util": 1},
     "Source/Engine/Scene/SceneManager.h": {"suffix:Subsystem": 1},
-    "Source/Engine/Scene/Tests/TestScenePersistentObjects.cpp": {"suffix:Codec": 1},
     "Source/Engine/Window/CursorShape.h": {"suffix:Util": 1},
     "Source/GameFramework/Client/Flow/LoadingScreenController.cpp": {"word:resource": 1},
     "Source/GameFramework/Client/Flow/LoadingScreenController.h": {"suffix:Subsystem": 1, "word:resource": 1},

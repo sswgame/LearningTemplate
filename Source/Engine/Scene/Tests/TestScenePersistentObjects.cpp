@@ -18,7 +18,7 @@ using namespace sw;
 namespace
 {
     /** @brief 테스트 동안 `SceneComponent` 에 상태 코덱을 겁니다 — 뜬 상태는 값 하나이고, 되돌린 값을 센다. */
-    class ScopedSceneComponentCodec
+    class ScopedComponentStateCodecRegistration
     {
     public:
         static constexpr uint8 kStateByte = 42;
@@ -26,16 +26,16 @@ namespace
         static inline uint32 s_restoredCount = 0;
         static inline uint8  s_restoredByte  = 0;
 
-        ScopedSceneComponentCodec()
-            : _codec{ "SceneComponent", &SceneComponent::StaticType, &ScopedSceneComponentCodec::write, &ScopedSceneComponentCodec::restore }
+        ScopedComponentStateCodecRegistration()
+            : _codec{ "SceneComponent", &SceneComponent::StaticType, &ScopedComponentStateCodecRegistration::write, &ScopedComponentStateCodecRegistration::restore }
         {
             s_restoredCount = 0;
             s_restoredByte  = 0;
             SW_EXPECT_TRUE( ComponentStateCodec::add( &_codec ) );
         }
-        ~ScopedSceneComponentCodec() { ComponentStateCodec::remove( &_codec ); }
-        ScopedSceneComponentCodec( const ScopedSceneComponentCodec& )            = delete;
-        ScopedSceneComponentCodec& operator=( const ScopedSceneComponentCodec& ) = delete;
+        ~ScopedComponentStateCodecRegistration() { ComponentStateCodec::remove( &_codec ); }
+        ScopedComponentStateCodecRegistration( const ScopedComponentStateCodecRegistration& )            = delete;
+        ScopedComponentStateCodecRegistration& operator=( const ScopedComponentStateCodecRegistration& ) = delete;
 
     private:
         static void write( Component& /*component*/, vector<uint8>& outBytes ) { outBytes.assign( 1, kStateByte ); }
@@ -90,9 +90,9 @@ namespace
 /** @brief [ScenePersistentObjectsTest] 옮겨 심은 오브젝트는 같은 id · 같은 절대 자리로 서고 PROPERTY 밖 상태를 돌려받으며, 파생 자식은 옮기지 않는다 */
 SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
 {
-    const ScopedSceneComponentCodec codec;
-    SceneManager                    sceneManager;
-    Scene* const                    pFrom = sceneManager.createEmptyActiveScene( "From" );
+    const ScopedComponentStateCodecRegistration codec;
+    SceneManager                                sceneManager;
+    Scene* const                                pFrom = sceneManager.createEmptyActiveScene( "From" );
     SW_REQUIRE_TRUE( pFrom != nullptr );
     GameObject* const     pRoot      = pFrom->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
     SceneComponent* const pRootScene = pRoot->addComponent<SceneComponent>();
@@ -116,8 +116,8 @@ SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
     const GameObject* const pCarried = pTo->getObjectManager()->findGameObjectByID( rootID );
     SW_REQUIRE_TRUE( pCarried != nullptr );
     SW_EXPECT_NEAR( 10.0f, pCarried->getPrimarySceneComponent()->getLocalPosition()._x, 0.01f ); // 들어온 씬의 원점은 0 이다
-    SW_EXPECT_EQUAL( 1u, ScopedSceneComponentCodec::s_restoredCount );
-    SW_EXPECT_EQUAL( uint32{ ScopedSceneComponentCodec::kStateByte }, uint32{ ScopedSceneComponentCodec::s_restoredByte } );
+    SW_EXPECT_EQUAL( 1u, ScopedComponentStateCodecRegistration::s_restoredCount );
+    SW_EXPECT_EQUAL( uint32{ ScopedComponentStateCodecRegistration::kStateByte }, uint32{ ScopedComponentStateCodecRegistration::s_restoredByte } );
     SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( partID ) == nullptr );
     sceneManager.setWorldPlaying( false );
 }

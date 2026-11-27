@@ -143,5 +143,6 @@
   {"old": "bSpecMatch", "new": "bFormatMatch", "why": "붙임 형식이 속도 버퍼 서술과 맞는가", "ban": false, "paths": ["Source/Engine/Renderer/Pipeline/RenderPipelineAsset.cpp"]},
   {"old": "bSpec", "new": "bHardware", "why": "코어 · 메모리 · GPU 메모리 문턱을 넘는가", "ban": false, "paths": ["Source/Engine/UserSettings/UserSettingsSchema.cpp"]},
   {"old": "AnimationNotifyParamDef", "new": "AnimationNotifyParamDesc", "why": "코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만"},
-  {"old": "RowWidgetDef", "new": "RowWidgetDesc", "why": "코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만"}
+  {"old": "RowWidgetDef", "new": "RowWidgetDesc", "why": "코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만"},
+  {"old": "ScopedSceneComponentCodec", "new": "ScopedComponentStateCodecRegistration", "why": "테스트 동안 ComponentStateCodec 하나를 올렸다 내리는 등록 — 부호화 짝(write/read)을 가진 Codec 이 아니다", "ban": false, "paths": ["Source/Engine/Scene/Tests/TestScenePersistentObjects.cpp"]}
 ]
