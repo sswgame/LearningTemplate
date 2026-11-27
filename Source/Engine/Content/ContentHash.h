@@ -121,7 +121,7 @@ namespace sw
         {
         public:
             explicit WriteObserver( ContentHashCache& owner );
-            void recordFileWritten( string_view filePath ) override;
+            void recordFileWritten( const AbsolutePath& filePath ) override;
 
         private:
             ContentHashCache& _owner;

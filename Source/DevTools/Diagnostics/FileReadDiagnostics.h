@@ -29,7 +29,7 @@ namespace sw
         ~FileReadDiagnostics() override;
 
         void recordDeviceRead( size_t byteCount ) override;
-        void recordFileOpenedForRead( string_view filePath, size_t byteCount ) override;
+        void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount ) override;
 
     private:
         atomic<int64>                              _emulatedDiskBusyUntilNano; ///< 디스크 흉내의 장치가 비는 시각(`MonotonicClock` 나노초) — 읽기마다 이 뒤에 제 지연을 붙인다

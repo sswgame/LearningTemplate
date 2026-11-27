@@ -187,7 +187,7 @@ namespace sw
                         if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
                         bumpCreationEpoch();
-                        PlatformFileUtil::recordFileWritten( filePath.str() );
+                        PlatformFileUtil::recordFileWritten( filePath );
                         return FileWriteResult::Written;
                     }
                     ThreadUtil::sleepForMilliseconds( 20 );
@@ -270,7 +270,7 @@ namespace sw
                 const OptionalFileRead result = readRange( fileName, 0, std::numeric_limits<uint64>::max(), outText, bMissingIsError );
                 if ( result != OptionalFileRead::Read )
                     return result;
-                PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
+                PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
 
                 // BOM 판정의 기준은 skipUTF8Bom 이다. 여기서 바이트를 따로 세면 한쪽만 고쳤을 때 읽기 경로와 질의 경로가 서로 다른 답을 준다.
                 const string_view withoutBom = StringUtil::skipUTF8Bom( outText );
@@ -509,7 +509,7 @@ namespace sw
     {
         if ( FileUtilInternal::readRange( fileName, offset, maxReadCount, outBytes, true ) != OptionalFileRead::Read )
             return FileUtilInternal::failIO( "readFile", fileName.str() );
-        PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
+        PlatformFileUtil::recordFileOpenedForRead( fileName, outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
         return {};
     }
 
@@ -543,7 +543,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FileUtil.FailedReadEnd", "Failed to read %# to the end (%#)", fileName.str(), bReadError ? "read error" : "larger than the limit" );
             return FileUtilInternal::failIO( "readStreamTextFile", fileName.str() );
         }
-        PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outText.size() );
+        PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() );
         return {};
     }
 
@@ -589,7 +589,7 @@ namespace sw
             return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
         const size_t written = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
         const bool   bClosed = std::fclose( pFile ) == 0;
-        PlatformFileUtil::recordFileWritten( fileName.str() ); // 끊긴 덧붙이기도 내용을 바꿨다
+        PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
         if ( written != text.size() || bClosed == false )
             return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
         FileUtilInternal::bumpCreationEpoch();
@@ -607,7 +607,7 @@ namespace sw
         FileUtilInternal::bumpRemovalEpoch(); // 일부만 옮겼어도 옮긴 항목의 옛 경로는 낡았다
         for ( const AbsolutePath& path : listPath )
         {
-            PlatformFileUtil::recordFileWritten( path.str() );
+            PlatformFileUtil::recordFileWritten( path );
         }
         return FileUtilInternal::toIOResult( bMoved, "moveToRecycleBin", string_view{} );
     }
@@ -873,7 +873,7 @@ namespace sw
             {
                 std::fclose( pFile );
                 FileUtilInternal::bumpCreationEpoch();
-                PlatformFileUtil::recordFileWritten( path.str() );
+                PlatformFileUtil::recordFileWritten( path );
                 return path;
             }
             if ( exists( path ) == false )
@@ -973,7 +973,7 @@ namespace sw
             SW_LOG_WARNING_ID( "FileUtil.CouldNotSetWrite", "Could not set the write time of '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
             return FileUtilInternal::failIO( "setFileWriteTime", path.str() );
         }
-        PlatformFileUtil::recordFileWritten( path.str() ); // 내용은 그대로지만 도장이 바뀌었다 — 옛 시각으로 되돌리면 다른 내용의 옛 도장과 겹칠 수 있다
+        PlatformFileUtil::recordFileWritten( path ); // 내용은 그대로지만 도장이 바뀌었다 — 옛 시각으로 되돌리면 다른 내용의 옛 도장과 겹칠 수 있다
         return {};
     }
 
@@ -1001,8 +1001,8 @@ namespace sw
             SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %#", source.str(), destination.str(), PlatformFileSystem::describeLastError().c_str() );
             return FileUtilInternal::failIO( "copyFile", destination.str() );
         }
-        FileUtilInternal::bumpCreationEpoch();                    // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
-        PlatformFileUtil::recordFileWritten( destination.str() ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
+        FileUtilInternal::bumpCreationEpoch();              // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
+        PlatformFileUtil::recordFileWritten( destination ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
         return {};
     }
 
@@ -1058,7 +1058,7 @@ namespace sw
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
-            PlatformFileUtil::recordFileWritten( path.str() );
+            PlatformFileUtil::recordFileWritten( path );
         }
         if ( exists( path ) == false )
             return {};
@@ -1075,7 +1075,7 @@ namespace sw
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch();
-            PlatformFileUtil::recordFileWritten( path.str() );
+            PlatformFileUtil::recordFileWritten( path );
         }
         return exists( path ) == false;
     }
@@ -1091,8 +1091,8 @@ namespace sw
         if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
             return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
-        PlatformFileUtil::recordFileWritten( from.str() );
-        PlatformFileUtil::recordFileWritten( to.str() ); // 이름 바꾸기는 쓰기 시각을 그대로 옮긴다 — 도장만으로는 대상이 바뀐 것을 모른다
+        PlatformFileUtil::recordFileWritten( from );
+        PlatformFileUtil::recordFileWritten( to ); // 이름 바꾸기는 쓰기 시각을 그대로 옮긴다 — 도장만으로는 대상이 바뀐 것을 모른다
         return {};
     }
 
@@ -1112,7 +1112,7 @@ namespace sw
             if ( removedCount > 0 )
             {
                 FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
-                PlatformFileUtil::recordFileWritten( directory );
+                PlatformFileUtil::recordFileWritten( path );
             }
         }
         if ( isDirectory( path ) == false )

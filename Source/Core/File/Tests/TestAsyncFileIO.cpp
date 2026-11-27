@@ -426,7 +426,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         const auto          onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID, &path]()
                         {
             openThreadID = std::this_thread::get_id();
-            return sw::AsyncFileHandle::open( path );
+            return sw::AsyncFileHandle::open( sw::FileUtil::toDiskPath( path ) );
         } );
         const auto          onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
                     {
@@ -458,7 +458,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
 {
     const sw::string path = writeTestFile( "ranges.bin" );
     SW_REQUIRE_FALSE( path.empty() );
-    const sw::AsyncFileHandle file = sw::AsyncFileHandle::open( path );
+    const sw::AsyncFileHandle file = sw::AsyncFileHandle::open( sw::FileUtil::toDiskPath( path ) );
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( file.getSize(), uint64{ kFileBytes } );
 

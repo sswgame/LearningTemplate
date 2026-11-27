@@ -36,7 +36,7 @@ namespace sw
 {
     AsyncFileHandle DiskContentFileSource::open( string_view path ) const
     {
-        return AsyncFileHandle::open( path );
+        return AsyncFileHandle::open( FileUtil::toDiskPath( path ) );
     }
 
     bool DiskContentFileSource::isFile( string_view path ) const

@@ -50,7 +50,7 @@ namespace sw
         /** @brief 장치에서 @p byteCount 를 읽기 직전에 불립니다(위치 지정 읽기 · 비동기 IO 덩이). 구현이 이 스레드를 재우면 그만큼 읽기가 늦는다. */
         virtual void recordDeviceRead( size_t byteCount ) = 0;
         /** @brief 파일 하나를 읽으려고 연 뒤 불립니다. @p byteCount 는 읽은 바이트이고 핸들만 연 경우 0 입니다. */
-        virtual void recordFileOpenedForRead( string_view filePath, size_t byteCount ) = 0;
+        virtual void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount ) = 0;
     };
 
     /**
@@ -76,7 +76,7 @@ namespace sw
          * @brief @p filePath 의 내용이나 도장을 이 프로세스가 바꾼 뒤에 불립니다(쓰기 · 덧붙이기 · 복사 대상 · 이름 바꾸기 대상 · 시각 바꾸기 · 지우기).
          * @details 경로는 쓰기 입구가 받은 그대로(구분자만 정규화)다. 폴더 지우기 · 옮기기는 폴더 경로 하나로 온다.
          */
-        virtual void recordFileWritten( string_view filePath ) = 0;
+        virtual void recordFileWritten( const AbsolutePath& filePath ) = 0;
     };
 
     /**
@@ -191,7 +191,7 @@ namespace sw
          *        걸린 읽기 관찰자에 알린다.
          * @param byteCount 읽은 바이트. 핸들만 연 경우(뒤에 위치 지정 읽기가 온다)는 0 입니다.
          */
-        static void recordFileOpenedForRead( string_view filePath, size_t byteCount );
+        static void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount );
 
         /** @brief 읽기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
         using ReadObserverSubscription = ObserverSlot<IFileReadObserver>::Subscription;
@@ -213,7 +213,7 @@ namespace sw
         [[nodiscard]] static ReadObserverSubscription bindReadObserver( IFileReadObserver* pObserver );
 
         /** @brief 이 프로세스가 @p filePath 를 바꾼 뒤 부릅니다 — 걸린 쓰기 관찰자(`IFileWriteObserver::recordFileWritten`)에 알린다. `FileUtil` 의 쓰기 입구가 부릅니다. */
-        static void recordFileWritten( string_view filePath );
+        static void recordFileWritten( const AbsolutePath& filePath );
         /**
          * @brief 쓰기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(읽기 관찰자와 같은 모양).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.

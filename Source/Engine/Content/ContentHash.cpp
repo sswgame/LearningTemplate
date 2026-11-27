@@ -105,9 +105,9 @@ namespace sw
     {
     }
 
-    void ContentHashCache::WriteObserver::recordFileWritten( string_view filePath )
+    void ContentHashCache::WriteObserver::recordFileWritten( const AbsolutePath& filePath )
     {
-        _owner.recordOwnWrite( FileUtil::toDiskPath( filePath ) );
+        _owner.recordOwnWrite( filePath );
     }
 
     ContentHashCache::ContentHashCache()

@@ -231,7 +231,7 @@ namespace sw
             pObserver->recordDeviceRead( byteCount );
     }
 
-    void PlatformFileUtil::recordFileOpenedForRead( string_view filePath, size_t byteCount )
+    void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
         if ( IFileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
@@ -248,7 +248,7 @@ namespace sw
         return ReadObserverSuspension{ PlatformFileUtilInternal::s_readObserverSlot };
     }
 
-    void PlatformFileUtil::recordFileWritten( string_view filePath )
+    void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
         if ( IFileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
             pObserver->recordFileWritten( filePath );

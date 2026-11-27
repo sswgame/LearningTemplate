@@ -103,18 +103,17 @@ namespace sw
     {
     }
 
-    AsyncFileHandle AsyncFileHandle::open( string_view filePath )
+    AsyncFileHandle AsyncFileHandle::open( const DiskPath& filePath )
     {
         AsyncFileHandle handle;
         if ( filePath.empty() )
             return handle;
 
-        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath );
-        const string           pathText( filePath );
-        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( pathText ) );
+        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath.str() );
+        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( filePath );
         if ( nativeHandle == kInvalidNativeFileHandle )
             return handle;
-        PlatformFileUtil::recordFileOpenedForRead( pathText, 0 ); // 핸들만 연다 - 바이트는 뒤의 위치 지정 읽기가 읽는다
+        PlatformFileUtil::recordFileOpenedForRead( filePath, 0 ); // 핸들만 연다 - 바이트는 뒤의 위치 지정 읽기가 읽는다
 
         const int64 size = PlatformFileUtil::getNativeFileSize( nativeHandle );
         if ( size < 0 )
@@ -122,7 +121,7 @@ namespace sw
             PlatformFileUtil::closeNativeFile( nativeHandle );
             return handle;
         }
-        handle._pOpenFile = sw::make_shared<AsyncOpenFile>( nativeHandle, 0u, static_cast<uint64>( size ), pathText );
+        handle._pOpenFile = sw::make_shared<AsyncOpenFile>( nativeHandle, 0u, static_cast<uint64>( size ), filePath.str() );
         return handle;
     }
 
@@ -397,7 +396,7 @@ namespace sw
     {
         if ( request._pFile == nullptr )
         {
-            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen() : AsyncFileHandle::open( request._path );
+            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen() : AsyncFileHandle::open( FileUtil::toDiskPath( request._path ) );
             request._onOpen            = {};
             if ( file.isValid() == false )
                 return AsyncIOStatus::FileNotFound;

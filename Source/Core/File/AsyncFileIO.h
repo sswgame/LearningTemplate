@@ -103,7 +103,7 @@ namespace sw
          * @brief 읽기용으로 엽니다. 다른 프로세스의 읽기 · 쓰기 · 삭제를 막지 않습니다.
          * @return 열지 못했으면 `isValid() == false` 인 핸들입니다.
          */
-        static AsyncFileHandle open( string_view filePath );
+        static AsyncFileHandle open( const DiskPath& filePath );
 
         /**
          * @brief 이미 연 OS 핸들의 구간 [@p baseOffset, @p baseOffset + @p size) 을 파일 하나로 엽니다. 묶음 안에 압축하지 않고 저장된 파일(APK 의 팩, `AAsset_openFileDescriptor64`)에 씁니다.

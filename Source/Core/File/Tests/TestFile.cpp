@@ -943,14 +943,14 @@ namespace
     {
     public:
         void recordDeviceRead( size_t ) override {}
-        void recordFileOpenedForRead( sw::string_view, size_t ) override {}
+        void recordFileOpenedForRead( const sw::DiskPath&, size_t ) override {}
     };
 
     /** @brief 아무것도 하지 않는 쓰기 관찰자입니다. */
     class SilentWriteObserverForTest final : public sw::IFileWriteObserver
     {
     public:
-        void recordFileWritten( sw::string_view ) override {}
+        void recordFileWritten( const sw::AbsolutePath& ) override {}
     };
 
     sw::expected<void> allowEveryWriteForTest( sw::string_view )
