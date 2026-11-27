@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValues.h"
+#include "Core/Math/PackedValueTraits.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"

@@ -6,7 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"

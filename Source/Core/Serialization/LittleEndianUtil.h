@@ -21,6 +21,17 @@ namespace sw
     struct LittleEndianUtil
     {
     public:
+        /**
+         * @brief 네 글자 표식(FourCC)입니다. 형식 표식 · 상태 구간 태그를 16 진 값 대신 네 글자로 적는다.
+         * @details 첫 글자가 낮은 바이트라 리틀 엔디언으로 쓰면 파일 앞 네 바이트가 글자 순서 그대로다(`makeFourCC( "SWHF" )` → 파일에 `S W H F`).
+         *          DDS · glTF 같은 바깥 형식의 표식과 같은 규약이다. `char[5]` 만 받아 글자 수가 넷이 아니면 컴파일되지 않는다.
+         */
+        [[nodiscard]] static constexpr uint32 makeFourCC( const utf8 ( &text )[5] ) noexcept
+        {
+            return static_cast<uint32>( static_cast<uint8>( text[0] ) ) | ( static_cast<uint32>( static_cast<uint8>( text[1] ) ) << 8 ) |
+                   ( static_cast<uint32>( static_cast<uint8>( text[2] ) ) << 16 ) | ( static_cast<uint32>( static_cast<uint8>( text[3] ) ) << 24 );
+        }
+
         static constexpr void writeUint16( uint8* pOut, const uint16 value ) noexcept
         {
             pOut[0] = static_cast<uint8>( value & 0xFFu );

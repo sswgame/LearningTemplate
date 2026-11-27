@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/string_splitter.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
@@ -223,8 +222,8 @@ namespace sw::editor
         string text;
         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
             return false;
-        const string_splitter listLine( text, '\n' );
-        if ( listLine.getCount() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )
+        const vector<string_view> listLine = StringUtil::split( text, "\n", { ._bDropEmpty = true } );
+        if ( listLine.size() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )
             return false;
         uint64            windowFrame{ 0 };
         uint64            capturedFrame{ 0 };
@@ -236,22 +235,22 @@ namespace sw::editor
             return false;
 
         vector<ScopeTrack> listTrack;
-        for ( uint32 lineIndex = 3; lineIndex < listLine.getCount(); ++lineIndex )
+        for ( uint32 lineIndex = 3; lineIndex < listLine.size(); ++lineIndex )
         {
             const string_view line = StringUtil::trim( listLine[lineIndex] );
             if ( line.empty() )
                 continue;
-            const string_splitter listColumn( line, '\t' );
-            uint64                kind{ 0 };
-            const bool            bMalformedTrackLine = listColumn.getCount() != 3 || StringUtil::parseUint64( listColumn[0], kind ) == false || kind > static_cast<uint64>( ProfilerScopeKind::Counter );
+            const vector<string_view> listColumn = StringUtil::split( line, "\t", { ._bDropEmpty = true } );
+            uint64                    kind{ 0 };
+            const bool                bMalformedTrackLine = listColumn.size() != 3 || StringUtil::parseUint64( listColumn[0], kind ) == false || kind > static_cast<uint64>( ProfilerScopeKind::Counter );
             if ( bMalformedTrackLine )
                 return false;
             ScopeTrack track;
             track._name = string{ listColumn[1] };
             track._kind = static_cast<ProfilerScopeKind>( kind );
             track._listValue.reserve( windowFrame );
-            const string_splitter listValue( listColumn[2], ',' );
-            if ( listValue.getCount() != windowFrame )
+            const vector<string_view> listValue = StringUtil::split( listColumn[2], ",", { ._bDropEmpty = true } );
+            if ( listValue.size() != windowFrame )
                 return false;
             for ( const string_view token : listValue )
             {

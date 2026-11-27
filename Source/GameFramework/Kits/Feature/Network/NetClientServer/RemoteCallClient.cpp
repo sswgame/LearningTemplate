@@ -31,7 +31,7 @@ namespace sw
         , _pRouter{ nullptr }
         , _invokedCount{ 0 }
         , _nextSequence{ 1 }
-        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &RemoteCallClient::releaseTarget, this ) }
+        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallClient::releaseTarget, this ) }
     {
     }
 

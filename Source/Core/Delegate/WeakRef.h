@@ -46,7 +46,7 @@ namespace sw
         friend class WeakRef;
 
         static constexpr uint64 kReferenceID = 1;
-        SubscriptionList        _list{ SubscriptionList::ReleaseFunction{} };
+        SubscriptionList<>      _list{ SubscriptionList<>::ReleaseFunction{} };
     };
 
     /**

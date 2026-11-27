@@ -172,7 +172,7 @@ namespace sw
         atomic<void*>                            _pExtraTextUser;
         atomic<uint64>                           _extraTextWriterID; ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
         atomic<uint64>                           _nextExtraTextWriterID;
-        SubscriptionList                         _extraTextSubscriptions;
+        SubscriptionList<>                       _extraTextSubscriptions;
         CrashHandler*                            _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
         uint8                                    _bInstalled : 1;
 

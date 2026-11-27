@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 

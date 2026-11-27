@@ -10,7 +10,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/NetChannelKind.h"
+#include "Core/Network/NetProtocol.h"
 #include "Core/Serialization/BitWriter.h"
 
 namespace sw

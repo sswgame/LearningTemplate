@@ -17,7 +17,7 @@
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"

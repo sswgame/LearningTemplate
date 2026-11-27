@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"

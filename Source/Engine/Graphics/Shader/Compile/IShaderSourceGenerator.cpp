@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 namespace sw
 {

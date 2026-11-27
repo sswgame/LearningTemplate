@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/RGB10A2.h"
-#include "Core/Math/XorShift32.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -91,8 +91,8 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
         float32 arrChannel[3]{};
         for ( float32& channel : arrChannel )
         {
-            state   = sw::XorShift32::next( state );
-            channel = sw::XorShift32::toUnit24( state );
+            state   = sw::DeterministicRandom32::step( state );
+            channel = sw::DeterministicRandom32::toUnit24( state );
         }
         const sw::float4  source{ arrChannel[0], arrChannel[1], arrChannel[2], 1.0f };
         const sw::RGB10A2 packed = sw::RGB10A2::fromFloat4( source );
@@ -108,3 +108,6 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
     constexpr sw::RGB10A2 kCompileTime = sw::RGB10A2::fromFloat4( sw::float4{ 0.5f, 0.25f, 0.75f, 0.5f } );
     static_assert( kCompileTime.getPacked() == ( 512u | ( 256u << 10 ) | ( 767u << 20 ) | ( 2u << 30 ) ), "constexpr 양자화가 런타임과 같은 비트여야 한다" );
 }
+
+// 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
+static_assert( sw::RGB10A2::fromRaw( 1u, 2u, 3u, 3u ).getPacked() == 0xC0300801u, "R 은 낮은 비트, A 는 높은 두 비트다" );

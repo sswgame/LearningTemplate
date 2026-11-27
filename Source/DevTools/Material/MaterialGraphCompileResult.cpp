@@ -3,6 +3,7 @@
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 
 #include "Core/Container/DependencyGraph.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
@@ -42,19 +43,13 @@ namespace sw
                 vector<NamedValue> _listOutput;
             };
 
-            [[nodiscard]] static bool isIdentifierChar( utf8 c )
-            {
-                const bool bLetter = ( 'a' <= c && c <= 'z' ) || ( 'A' <= c && c <= 'Z' );
-                return bLetter || ( '0' <= c && c <= '9' ) || c == '_';
-            }
-
             [[nodiscard]] static bool isIdentifier( string_view text )
             {
                 if ( text.empty() || ( '0' <= text.front() && text.front() <= '9' ) )
                     return false;
                 for ( const utf8 c : text )
                 {
-                    if ( isIdentifierChar( c ) == false )
+                    if ( CharUtil::isIdentifierChar( c ) == false )
                         return false;
                 }
                 return true;
@@ -67,7 +62,7 @@ namespace sw
                     return false;
                 for ( const utf8 c : text )
                 {
-                    if ( isIdentifierChar( c ) == false && c != ' ' && c != '-' && c != '.' )
+                    if ( CharUtil::isIdentifierChar( c ) == false && c != ' ' && c != '-' && c != '.' )
                         return false;
                 }
                 return true;
@@ -445,7 +440,7 @@ namespace sw
                             continue;
                         }
                         size_t tokenEnd = position + 1;
-                        while ( tokenEnd < expression.size() && isIdentifierChar( expression[tokenEnd] ) )
+                        while ( tokenEnd < expression.size() && CharUtil::isIdentifierChar( expression[tokenEnd] ) )
                         {
                             ++tokenEnd;
                         }

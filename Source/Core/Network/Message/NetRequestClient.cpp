@@ -4,7 +4,6 @@
 
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Math/SecureRandom.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -32,6 +31,25 @@ namespace sw
                 const uint64 low  = reader.readBits( 32 );
                 return ( high << 32 ) | low;
             }
+
+            /** @brief 128 비트 값을 32 비트씩 위에서부터 씁니다(와이어 형식 `[32 x 4비트]`). */
+            template <typename TTag>
+            static void writeID128( BitWriter& writer, const ID128<TTag>& value )
+            {
+                writer.writeBits( static_cast<uint32>( value.getHigh() >> 32 ), 32 );
+                writer.writeBits( static_cast<uint32>( value.getHigh() ), 32 );
+                writer.writeBits( static_cast<uint32>( value.getLow() >> 32 ), 32 );
+                writer.writeBits( static_cast<uint32>( value.getLow() ), 32 );
+            }
+
+            /** @brief `writeID128` 이 쓴 값을 @p TID(`LogTraceID` · `NetIdempotencyKey`)로 읽습니다. */
+            template <typename TID>
+            static TID readID128( BitReader& reader )
+            {
+                const uint64 high = readHighFirstUint64( reader );
+                const uint64 low  = readHighFirstUint64( reader );
+                return TID{ high, low };
+            }
         };
     } // namespace
 } // namespace sw
@@ -48,16 +66,6 @@ namespace sw
         };
         const size_t index = static_cast<size_t>( status );
         return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
-    }
-
-    NetIdempotencyKey NetIdempotencyKey::makeRandom()
-    {
-        NetIdempotencyKey key;
-        key._high = SecureRandom::nextUint64();
-        key._low  = SecureRandom::nextUint64();
-        if ( key.isValid() == false )
-            key._low = 1;
-        return key;
     }
 } // namespace sw
 
@@ -140,21 +148,11 @@ namespace sw
                 _writer.writeVarUint( static_cast<uint64>( options._timeoutSeconds * constant::time::kMillisecondsPerSecond ) );
                 _writer.writeBool( options._idempotencyKey.isValid() );
                 if ( options._idempotencyKey.isValid() )
-                {
-                    _writer.writeBits( static_cast<uint32>( options._idempotencyKey._high >> 32 ), 32 );
-                    _writer.writeBits( static_cast<uint32>( options._idempotencyKey._high ), 32 );
-                    _writer.writeBits( static_cast<uint32>( options._idempotencyKey._low >> 32 ), 32 );
-                    _writer.writeBits( static_cast<uint32>( options._idempotencyKey._low ), 32 );
-                }
+                    NetRequestInternal::writeID128( _writer, options._idempotencyKey );
                 const LogTraceID traceID = options._traceID.isValid() ? options._traceID : LogContext::getCurrent()._traceID;
                 _writer.writeBool( traceID.isValid() );
                 if ( traceID.isValid() )
-                {
-                    _writer.writeBits( static_cast<uint32>( traceID._high >> 32 ), 32 );
-                    _writer.writeBits( static_cast<uint32>( traceID._high ), 32 );
-                    _writer.writeBits( static_cast<uint32>( traceID._low >> 32 ), 32 );
-                    _writer.writeBits( static_cast<uint32>( traceID._low ), 32 );
-                }
+                    NetRequestInternal::writeID128( _writer, traceID );
                 _writer.alignToByte();
                 if ( bodySize > 0 )
                     _writer.writeBytes( pBody, bodySize );
@@ -392,17 +390,11 @@ namespace sw
         outHeader._method       = static_cast<uint16>( reader.readBits( 16 ) );
         outHeader._timeoutMilli = reader.readVarUint();
         if ( reader.readBool() )
-        {
-            outHeader._key._high = NetRequestInternal::readHighFirstUint64( reader );
-            outHeader._key._low  = NetRequestInternal::readHighFirstUint64( reader );
-        }
+            outHeader._key = NetRequestInternal::readID128<NetIdempotencyKey>( reader );
         if ( reader.readBool() )
-        {
-            outHeader._traceID._high = NetRequestInternal::readHighFirstUint64( reader );
-            outHeader._traceID._low  = NetRequestInternal::readHighFirstUint64( reader );
-        }
+            outHeader._traceID = NetRequestInternal::readID128<LogTraceID>( reader );
         if ( outHeader._traceID.isValid() == false )
-            outHeader._traceID = LogTraceID::makeRandom(); // 클라이언트가 싣지 않았으면 서버가 만든다 — 서버 쪽 줄은 늘 요청마다 갈린다
+            outHeader._traceID = LogTraceID::create(); // 클라이언트가 싣지 않았으면 서버가 만든다 — 서버 쪽 줄은 늘 요청마다 갈린다
         if ( reader.hasOverflowed() )
             return false;
         NetRequestInternal::findPayload( reader, pBody, bodySize, outHeader._pPayload, outHeader._payloadSize );
@@ -434,7 +426,7 @@ namespace sw
         if ( header._key.isValid() )
         {
             const bool bPrincipal   = principalID != 0;
-            inFlight._scope         = ScopeKey{ bPrincipal ? principalID : handle.packed(), header._key._high, header._key._low, header._method,
+            inFlight._scope         = ScopeKey{ bPrincipal ? principalID : handle.packed(), header._key.getHigh(), header._key.getLow(), header._method,
                                         static_cast<uint8>( bPrincipal ? SW_FALSE : SW_TRUE ) };
             IdempotencyEntry& entry = _mapIdempotency[inFlight._scope];
             if ( entry._bDone == SW_TRUE )

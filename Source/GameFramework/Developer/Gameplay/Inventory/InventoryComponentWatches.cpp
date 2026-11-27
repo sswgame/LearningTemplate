@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"

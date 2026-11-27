@@ -16,7 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"

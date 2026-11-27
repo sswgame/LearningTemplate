@@ -16,7 +16,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Audit/ServiceAuditEntry.h"
@@ -119,7 +119,7 @@ namespace sw
         shared_ptr<const IServiceWriteGuard> _pGuard{}; ///< 필수. 같은 일 안에서 허락을 본다(`ServiceOperator::_pGuard`)
         ServiceAuditEntry                    _auditEntry{};
         ServiceTransaction                   _change{}; ///< 쓰기 하나(표 형식 `put` 또는 `erase`). 커밋이 그 레코드를 읽은 버전을 조건으로 건다
-        NetIdempotencyKey                    _auditUnique{ NetIdempotencyKey::makeRandom() };
+        NetIdempotencyKey                    _auditUnique{ NetIdempotencyKey::create() };
 
         /**
          * @brief 운영자가 건 쓰기의 감사 칸을 채웁니다 — 가드(`_pGuard`)와 감사 줄의 행위자 · 동작 · 대상 · 메모 · 시각입니다.

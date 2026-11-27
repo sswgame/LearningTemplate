@@ -148,8 +148,8 @@ namespace sw
         , _pRouter{ nullptr }
         , _pClock{ []() -> int64
     { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; } }
-        , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
-        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
+        , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
+        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {
     }
 

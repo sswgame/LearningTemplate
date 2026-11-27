@@ -5,6 +5,7 @@
  *          덮어쓰기 · 말없는 실패 · 앞 값 반환 · bool 반환이 섞여 두 주인이 서로의 등록을 지웠다(테스트 할당 계수기가 Tracy 관찰자를 덮고 nullptr 로 지움).
  *          - `bind` 는 빈 칸에만 건다. 이미 걸려 있으면 이중 등록이라 단언으로 알리고 빈 토큰을 돌려준다(덮어쓰지 않는다).
  *          - `tryBind` 는 이미 걸려 있으면 말없이 빈 토큰이다 — "먼저 건 쪽이 주인" 이 계약인 자리(엔진 기록기가 걸린 뒤 테스트의 지역 기록기)만 쓴다.
+ *          - `rebind` 는 앞 값을 갈아 끼운다 — "뒤에 건 쪽이 주인" 인 자리(핫 리로드 순서)만 쓴다. 위험한 쪽이라 이름을 따로 둔다.
  *          - 토큰 해제는 비교 교환이라 그사이 다른 쪽이 건 값을 지우지 않는다.
  *          `sw::Subscription`(Delegate, 층 4)을 쓸 수 없는 층용이라 같은 뜻의 중첩 `Subscription` 을 두고(층 0 — 단언 대화상자 칸도 쓴다), 정적 초기화 순서를 타지 않게 상수 초기화된다(main 전 할당도 읽는다).
  *          언리얼은 `FMallocProfiler` 같은 칸을 손으로 둔다 — 여기서는 칸을 형식 하나로 묶어 계약을 한 벌로 한다.
@@ -139,6 +140,19 @@ namespace sw
             T* pExpected = nullptr;
             if ( _pObserver.compare_exchange_strong( pExpected, pObserver, std::memory_order_acq_rel, std::memory_order_relaxed ) == false )
                 return {};
+            return Subscription{ this, pObserver };
+        }
+
+        /**
+         * @brief 앞 값이 있어도 @p pObserver 로 갈아 끼웁니다. nullptr 이면 빈 토큰입니다.
+         * @details 뒤에 건 쪽이 먼저 걸리고 앞 쪽이 늦게 풀리는 자리(핫 리로드 순서 — 태스크 프로파일 훅)만 쓴다. 앞 토큰의 해제는 비교 교환이라 새 값을 지우지 않는다.
+         *          같은 값을 두 번 건 토큰은 서로를 구별하지 않는다(먼저 풀린 쪽이 칸을 비운다).
+         */
+        Subscription rebind( T* pObserver ) noexcept
+        {
+            if ( pObserver == nullptr )
+                return {};
+            _pObserver.store( pObserver, std::memory_order_release );
             return Subscription{ this, pObserver };
         }
 

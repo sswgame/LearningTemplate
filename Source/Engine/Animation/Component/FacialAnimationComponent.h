@@ -189,13 +189,13 @@ namespace sw
         const LiveLinkFaceSource*    _pLiveSource;          ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
 
         /** @brief 지금 입력이 @p pSource 이면 뗍니다(입력 구독이 풀릴 때 — 교체된 옛 구독이면 할 일이 없다). */
-        void                                           detachLiveSource( const LiveLinkFaceSource* pSource );
-        ItemSubscriptionList<const LiveLinkFaceSource> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `detachLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        SW_TRANSIENT vector<vector<optional<uint32>>> _listExpressionTarget;     ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        SW_TRANSIENT vector<vector<optional<uint32>>> _listVisemeTarget;         ///< 비즘마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        SW_TRANSIENT vector<optional<uint32>> _listBlinkTarget;                  ///< 깜빡임 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        SW_TRANSIENT vector<uint32> _listEyeBone;                                ///< 눈 본 번호(스켈레톤에 있는 것만)
-        SW_TRANSIENT vector<optional<uint32>> _listTrackToRigViseme;             ///< 립싱크 비즘 순서 → 리그 비즘 번호(리그에 없으면 없음)
+        void                                        detachLiveSource( const LiveLinkFaceSource* pSource );
+        SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `detachLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SW_TRANSIENT vector<vector<optional<uint32>>> _listExpressionTarget;  ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        SW_TRANSIENT vector<vector<optional<uint32>>> _listVisemeTarget;      ///< 비즘마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        SW_TRANSIENT vector<optional<uint32>> _listBlinkTarget;               ///< 깜빡임 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        SW_TRANSIENT vector<uint32> _listEyeBone;                             ///< 눈 본 번호(스켈레톤에 있는 것만)
+        SW_TRANSIENT vector<optional<uint32>> _listTrackToRigViseme;          ///< 립싱크 비즘 순서 → 리그 비즘 번호(리그에 없으면 없음)
         SW_TRANSIENT vector<float32> _listScratchVisemeWeight;
         shared_ptr<const WrinkleMap> _pWrinkleMap;                          ///< 주름 매핑(몸 프로필이 준다). 없으면 nullptr
         SW_TRANSIENT vector<hashed_string> _listScratchExpressionName;      ///< 주름 계산의 표정 이름(리그 표정 순서)

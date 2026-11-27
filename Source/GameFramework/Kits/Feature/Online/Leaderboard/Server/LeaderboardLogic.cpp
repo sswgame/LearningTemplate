@@ -480,7 +480,7 @@ namespace sw
             static ServiceStoreResult findReplayedValue( IServiceStoreConnection& connection, const LeaderboardWriteInput& input, int64& outValue )
             {
                 vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, input._key, input._idempotencyKey._high, input._idempotencyKey._low, listReply );
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), listReply );
                 if ( found != ServiceStoreResult::Ok )
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
@@ -530,7 +530,7 @@ namespace sw
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
                         std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
-                        committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey._high, input._idempotencyKey._low, std::move( listReply ) );
+                        committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), std::move( listReply ) );
                     }
                     else
                         committed = attempt.commit( transaction );

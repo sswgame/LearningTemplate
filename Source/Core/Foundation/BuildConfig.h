@@ -1,11 +1,34 @@
 /**
  * @file BuildConfig.h
- * @brief 빌드 구성 깃발 상수입니다(배포 · 검사 · Debug · 정적 모듈) — `SW_SHIPPING` · `SW_DO_CHECKS` · `SW_DEBUG` · `SW_STATIC_MODULES` 의 C++ 짝과, 그 깃발로 고르는 진단 기본값.
- * @details 구성 이름 · 플랫폼 · 타깃 이름(`BuildInfo.h`)과 달리 CMake 이름 매크로가 없어도 컴파일된다 — 리플렉션 파서처럼 sw_global_options 를 링크하지 않는
- *          도구가 읽는 기반 헤더(`MemoryTag.h` 등)는 이 헤더만 포함한다(언리얼 `Build.h` 의 UE_BUILD_* 와 같은 자리).
+ * @brief 빌드 구성 깃발과 이름 상수입니다. 배포 · 검사 · Debug · 정적 모듈 깃발(`SW_SHIPPING` · `SW_DO_CHECKS` · `SW_DEBUG` · `SW_STATIC_MODULES`)의 C++ 짝,
+ *        DLL 모듈 스위치 `SW_WITH_DYNAMIC_MODULES`, 그 깃발로 고르는 진단 기본값, CMake 가 정한 구성 · 플랫폼 · 타깃 이름을 한 곳에 둔다(언리얼 `Build.h` 자리).
+ * @details 깃발 쪽은 CMake 이름 매크로 없이도 컴파일된다. 리플렉션 파서의 libclang 해석은 플랫폼 매크로만 받으므로(`ReflectionCodeGen.cmake`) 이 헤더를 포함하는
+ *          기반 헤더(`MemoryTag.h` 등)도 읽힌다. 이름 상수(`kConfigName` · `kPlatformName` · `kTargetName`)는 세 매크로가 모두 있을 때만 생기고,
+ *          sw_global_options 를 링크하지 않은 타깃에서 쓰면 그 자리가 컴파일 오류다(값을 지어내지 않는다).
+ *          이름의 원본은 CMake 한 곳이다. `SW_BUILD_CONFIG_NAME` · `SW_TARGET_NAME` 은 `cmake/Modules/Build/OutputLayout.cmake`,
+ *          `SW_PLATFORM_NAME` 은 `cmake/Toolchain/Platform/` 의 플랫폼 파일이 정의한다. 코드에서 `#if` 사슬로 다시 만들지 않는다.
+ *          클라이언트 · 서버 코드를 담는지는 타깃 이름에서 만든 상수라 전처리 갈래(`#if`)로 클라이언트 구역을 두지 못한다(`TargetMacroCheck.h`).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+/**
+ * @brief DLL 모듈을 올리고 내리는가입니다. 모듈을 정적으로 한 실행 파일에 링크하는 구성(`SW_STATIC_MODULES` — 배포 전부, 웹 · Android 개발 구성
+ *        Web-Release · Android-Release)은 0 이다(언리얼 `IS_MONOLITHIC`). CMake 옵션 `SW_STATIC_MODULES` 가 정의한다(cmake/Modules/Build/OutputLayout.cmake).
+ * @details 0 이면 모듈 언로드 장치(언로드 · 섀도 복사 · 미룬 언로드), RHI 백엔드 DLL 로드, 핫 리로드(DevTools `ModuleReload/` — `IHostDevLayer` 의 리로드 창구는 리로드가 없다고 답한다),
+ *          에디터 모듈 올리기가 빠진다. 쓰는 코드가 남으면 그 구성이 컴파일에서 멈춘다. 배포인지(`SW_SHIPPING`: 진단 · 개발 도구 · 테스트)와는 따로다.
+ *          값만 다른 갈래는 `build::kStaticModules` 를, 헤더 · 함수가 없는 갈래는 이 매크로를 쓴다.
+ */
+#if defined( SW_STATIC_MODULES )
+    #define SW_WITH_DYNAMIC_MODULES 0
+#else
+    #define SW_WITH_DYNAMIC_MODULES 1
+#endif
+
+#if defined( SW_SHIPPING ) && SW_WITH_DYNAMIC_MODULES
+    #error "A shipping build links its modules statically - SW_SHIPPING needs SW_STATIC_MODULES (cmake/Modules/Config/BuildOptions.cmake)"
+#endif
 
 namespace sw::build
 {
@@ -47,6 +70,7 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
+    static_assert( kShipping == false || kStaticModules, "a shipping build links its modules statically (SW_STATIC_MODULES)" );
 
     // 진단 기본값. 구성마다 켜고 끄는 진단을 파일마다 따로 고르지 않고 여기서 정한다(언리얼 `Build.h` 의 `STATS` · `ENABLE_LOW_LEVEL_MEM_TRACKER` 자리).
     /**
@@ -64,3 +88,21 @@ namespace sw::build
     /** @brief 비싼 프로파일 카운터(`SW_PROFILE_COUNT_VERBOSE`, 항목마다 세는 값)를 세는 구성이면 true 입니다. 언리얼 stat 의 verbose 단계 자리다. */
     inline constexpr bool kVerboseProfileCounters = kDebug;
 } // namespace sw::build
+
+#if defined( SW_BUILD_CONFIG_NAME ) && defined( SW_PLATFORM_NAME ) && defined( SW_TARGET_NAME )
+namespace sw::build
+{
+    /** @brief 빌드 구성 이름입니다("Debug" · "Release" · "Shipping"). */
+    inline constexpr const utf8* kConfigName = SW_BUILD_CONFIG_NAME;
+    /** @brief 플랫폼 이름입니다("Windows" · "Linux" · "Android" · "Web"). */
+    inline constexpr const utf8* kPlatformName = SW_PLATFORM_NAME;
+    /** @brief 빌드 타깃 종류 이름입니다("Game" · "Client" · "Server"). CMake `SW_TARGET_TYPE` 이 정합니다. */
+    inline constexpr const utf8* kTargetName = SW_TARGET_NAME;
+    /** @brief 이 빌드에 클라이언트 코드(창 · 렌더 · 입력 장치 · 오디오 장치)가 들어 있으면 true 입니다(Game · Client). */
+    inline constexpr bool kWithClientCode = string_view( kTargetName ) != "Server";
+    /** @brief 이 빌드에 서버 코드가 들어 있으면 true 입니다(Game · Server). */
+    inline constexpr bool kWithServerCode = string_view( kTargetName ) != "Client";
+    static_assert( string_view( kTargetName ) == "Game" || string_view( kTargetName ) == "Client" || string_view( kTargetName ) == "Server",
+                   "SW_TARGET_NAME must be Game, Client or Server (SW_TARGET_TYPE via sw_global_options)" );
+} // namespace sw::build
+#endif

@@ -8,7 +8,7 @@
  *          캡처를 미루는 화면 덮개(로딩 화면 · 페이드)는 자동화 층의 것이라 여기 없다(`AutomationCaptureUtil::isReadyForCapture` 가 더한다).
  */
 #pragma once
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 

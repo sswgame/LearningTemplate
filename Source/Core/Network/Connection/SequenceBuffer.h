@@ -10,7 +10,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/NetSequence.h"
+#include "Core/Network/NetProtocol.h"
 
 namespace sw
 {

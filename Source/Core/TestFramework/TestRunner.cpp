@@ -11,12 +11,13 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -231,8 +232,7 @@ namespace sw::test
             /** @brief 케이스 이름 패턴에 올 수 있는 글자인지입니다 — 이름 글자 · `.` · `*` · `?` · `/`. */
             static bool isNamePatternCharacter( utf8 character )
             {
-                return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) || character == '_' ||
-                       character == '.' || character == '*' || character == '?' || character == '/';
+                return CharUtil::isIdentifierChar( character ) || CharUtil::isAnyOf( character, ".*?/" );
             }
 
             /**
@@ -347,13 +347,13 @@ namespace sw::test
                 return fromClock;
             }
 
-            /** @brief 피셔-예이츠 섞기(XorShift32 — 표준 라이브러리마다 다른 std::shuffle 을 쓰지 않는다. 같은 씨앗이면 어느 빌드에서나 같은 순서다). */
+            /** @brief 피셔-예이츠 섞기(xorshift32 — 표준 라이브러리마다 다른 std::shuffle 을 쓰지 않는다. 같은 씨앗이면 어느 빌드에서나 같은 순서다). */
             static void shuffle( vector<const TestCaseRegistration*>& inoutList, uint32 seed )
             {
                 uint32 state = seed;
                 for ( size_t index = inoutList.size(); index > 1; --index )
                 {
-                    state             = XorShift32::next( state );
+                    state             = DeterministicRandom32::step( state );
                     const size_t pick = state % index;
                     std::swap( inoutList[index - 1], inoutList[pick] );
                 }

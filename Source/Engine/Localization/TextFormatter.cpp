@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/set.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -91,16 +92,14 @@ namespace sw
                     _error = string( reason );
             }
 
-            static bool isSpace( utf8 character ) { return character == ' ' || character == '\t' || character == '\n' || character == '\r'; }
             static bool isNameCharacter( utf8 character )
             {
-                return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                       character == '_' || character == '-' || character == ':' || character == '.';
+                return CharUtil::isIdentifierChar( character ) || CharUtil::isAnyOf( character, "-:." );
             }
 
             void skipSpace()
             {
-                while ( _position < _pattern.size() && isSpace( _pattern[_position] ) )
+                while ( _position < _pattern.size() && CharUtil::isSpace( _pattern[_position] ) )
                 {
                     ++_position;
                 }

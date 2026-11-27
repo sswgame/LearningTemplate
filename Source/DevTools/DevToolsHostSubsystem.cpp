@@ -4,13 +4,12 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/Time/MonotonicClock.h"
@@ -113,9 +112,8 @@ namespace sw
                 const string nameList = gv_dumpReflection.get();
                 if ( nameList.empty() )
                     return;
-                const TypeRegistry&   registry = engine::getSubsystem<TypeRegistry>();
-                const string_splitter parts( string_view{ nameList }, { "," } );
-                for ( const string_view part : parts.getSplitList() )
+                const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                for ( const string_view part : StringUtil::split( string_view{ nameList }, ",", { ._bDropEmpty = true } ) )
                 {
                     const string_view name = StringUtil::trim( part );
                     if ( name.empty() )

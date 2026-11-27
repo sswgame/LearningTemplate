@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/DynamicModules.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 

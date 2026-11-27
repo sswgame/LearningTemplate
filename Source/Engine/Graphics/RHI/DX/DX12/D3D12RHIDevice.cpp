@@ -6,7 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"

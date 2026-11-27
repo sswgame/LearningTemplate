@@ -1,7 +1,7 @@
 // VFXEffectPoolTest — 한 번 터지는 효과의 풀: 효과마다 상한까지 오브젝트를 만들고, 모두 재생 중이면 가장 오래 전에 튼 것을 다시 튼다(nogpu).
 #include "pch.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"

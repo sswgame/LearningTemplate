@@ -5,7 +5,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
@@ -138,8 +137,7 @@ namespace sw
             {
                 if ( StringUtil::trim( value ).empty() )
                     return false;
-                const string_splitter parts( value, { "," } );
-                for ( const string_view part : parts.getSplitList() )
+                for ( const string_view part : StringUtil::split( value, ",", { ._bDropEmpty = true } ) )
                 {
                     const string_view term = StringUtil::trim( part );
                     float32           number{ 0.0f };
@@ -174,41 +172,10 @@ namespace sw
             args.remove_prefix( 1 );
         }
 
+        // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다. 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
         vector<string> listToken;
-        bool           bInQuote   = false;
-        size_t         tokenStart = 0;
-
-        for ( size_t charIndex = 0; charIndex < args.size(); ++charIndex )
-        {
-            const utf8 character = args[charIndex];
-            // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다 — 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
-            if ( character == '\\' && bInQuote )
-            {
-                ++charIndex;
-                continue;
-            }
-            if ( character == '"' )
-            {
-                bInQuote = ( bInQuote == false );
-                continue;
-            }
-            if ( character == ',' && bInQuote == false )
-            {
-                if ( charIndex > tokenStart )
-                {
-                    string_view token = StringUtil::trim( args.substr( tokenStart, charIndex - tokenStart ) );
-                    if ( token.empty() == false )
-                        listToken.emplace_back( token );
-                }
-                tokenStart = charIndex + 1;
-            }
-        }
-        if ( args.size() > tokenStart )
-        {
-            string_view token = StringUtil::trim( args.substr( tokenStart ) );
-            if ( token.empty() == false )
-                listToken.emplace_back( token );
-        }
+        for ( const string_view token : StringUtil::split( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } ) )
+            listToken.emplace_back( token );
         return listToken;
     }
 

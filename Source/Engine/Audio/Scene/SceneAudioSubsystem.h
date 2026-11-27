@@ -155,6 +155,6 @@ namespace sw
         uint32                                             _activeListenerMask;      /**< 지난 프레임에 켠 리스너 칸입니다. */
         uint8                                              _bUpdateEnabled : 1;      /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
         /** @brief 에미터 등록의 구독입니다(에미터는 O(1) 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseEmitter` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        ItemSubscriptionList<AudioEmitterComponent> _emitterSubscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<AudioEmitterComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseEmitter, this ) };
+        SubscriptionList<AudioEmitterComponent*> _emitterSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<AudioEmitterComponent*>::ReleaseFunction, &SceneAudioSubsystem::releaseEmitter, this ) };
     };
 } // namespace sw

@@ -241,8 +241,8 @@ namespace sw
         , _bGlyphStyleKnown{ SW_FALSE }
         , _bOnScreenSuppressed{ SW_FALSE }
         , _pauseRequest{}
-        , _screenCloseSubscriptions{ make_unique<SubscriptionList>( SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
-        , _layerHideSubscriptions{ make_unique<SubscriptionList>( SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
+        , _screenCloseSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
+        , _layerHideSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
     {
     }
 

@@ -2,10 +2,10 @@
 
 #include "Core/Math/Color.h"
 
-#include "Core/Foundation/HexDigitUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 
 namespace sw
 {
@@ -141,12 +141,12 @@ namespace sw
             bool   bParsed = false;
             if ( bShort )
             {
-                bParsed = HexDigitUtil::tryParseDigit( text[channelIndex], high );
+                bParsed = CharUtil::tryParseHexDigit( text[channelIndex], high );
                 low     = high;
             }
             else
             {
-                bParsed = HexDigitUtil::tryParseDigit( text[channelIndex * 2], high ) && HexDigitUtil::tryParseDigit( text[channelIndex * 2 + 1], low );
+                bParsed = CharUtil::tryParseHexDigit( text[channelIndex * 2], high ) && CharUtil::tryParseHexDigit( text[channelIndex * 2 + 1], low );
             }
             if ( bParsed == false )
                 return false;
@@ -193,7 +193,7 @@ namespace sw
     void Color::toHex( utf8 ( &outText )[10] ) const noexcept
     {
         outText[0] = '#';
-        HexDigitUtil::writeDigits( outText + 1, toRGBA(), 8, HexCase::Upper );
+        CharUtil::writeHexDigits( outText + 1, toRGBA(), 8, HexCase::Upper );
         outText[9] = '\0';
     }
 

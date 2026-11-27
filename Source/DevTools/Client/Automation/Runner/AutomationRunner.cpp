@@ -4,7 +4,7 @@
 
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"

@@ -69,12 +69,12 @@ if(SW_FLAG_LIBRARIES)
 	target_link_libraries(sw_global_options INTERFACE ${SW_FLAG_LIBRARIES})
 endif()
 
-# 빌드 구성 이름(sw::build::kConfigName, Core/Foundation/BuildInfo.h) — Shipping 이면 "Shipping", 아니면 실제 구성 이름.
+# 빌드 구성 이름(sw::build::kConfigName, Core/Foundation/BuildConfig.h) — Shipping 이면 "Shipping", 아니면 실제 구성 이름.
 # 생성기 식이라 다중 구성 생성기에서도 그 구성의 이름이 된다.
 target_compile_definitions(sw_global_options INTERFACE "SW_BUILD_CONFIG_NAME=\"$<IF:$<BOOL:${SW_SHIPPING_BUILD}>,Shipping,$<CONFIG>>\"")
 
 # 빌드 타깃 종류(SW_TARGET_TYPE) — 코드는 이름 글(`SW_TARGET_NAME`)에서 만든 상수 `sw::build::kTargetName` · `kWithClientCode` · `kWithServerCode` 만 읽는다
-# (`Core/Foundation/BuildInfo.h`). 전처리 갈래용 매크로(예전 `SW_WITH_CLIENT_CODE` · `SW_WITH_SERVER_CODE`)는 두지 않는다 — `#if` 구역은 서버가 짓지 않는
+# (`Core/Foundation/BuildConfig.h`). 전처리 갈래용 매크로(예전 `SW_WITH_CLIENT_CODE` · `SW_WITH_SERVER_CODE`)는 두지 않는다 — `#if` 구역은 서버가 짓지 않는
 # 헤더를 서버 가드(`serverbuild`) 밖에 숨겨, 클라이언트 일은 폴더(`Client/` · `SW_EXCLUDED_ENGINE_FOLDERS`)와 모듈(`_listTarget`)로 가른다. 상수 갈래(`if constexpr`)는
 # 두 갈래가 모든 구성에서 컴파일되므로 가드를 비켜 가지 못한다. 옛 이름은 GCC · Clang 이 독으로 막는다(`TargetMacroCheck.h`).
 target_compile_definitions(sw_global_options INTERFACE "SW_TARGET_NAME=\"${SW_TARGET_TYPE}\"")
@@ -101,7 +101,7 @@ if(SW_TARGET_TYPE STREQUAL "Server")
 	set(SW_EXCLUDED_ENGINE_FOLDERS ${SW_SERVER_EXCLUDED_ENGINE_FOLDERS}) # Scripts/common/project_constants.py — 서버 가드 생성기와 같은 값
 endif()
 
-# 정적 모듈 구성 — C++ 는 `SW_WITH_DYNAMIC_MODULES`(Core/Foundation/DynamicModules.h) · `build::kStaticModules`(BuildInfo.h)로 읽는다.
+# 정적 모듈 구성 — C++ 는 `SW_WITH_DYNAMIC_MODULES` · `build::kStaticModules`(Core/Foundation/BuildConfig.h)로 읽는다.
 if(SW_STATIC_MODULES)
 	target_compile_definitions(sw_global_options INTERFACE SW_STATIC_MODULES)
 	if(NOT SW_SHIPPING_BUILD)

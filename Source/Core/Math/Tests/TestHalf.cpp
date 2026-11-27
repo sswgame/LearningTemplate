@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/Half.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/XorShift32.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
@@ -35,7 +35,7 @@ namespace sw
                 uint32 hash  = 0u;
                 for ( uint32 sampleIndex = 0; sampleIndex < 4096; ++sampleIndex )
                 {
-                    state = XorShift32::next( state );
+                    state = DeterministicRandom32::step( state );
                     hash  = hash * 31u + half::fromFloat( BitUtil::bitsToFloat( state ) ).getBits();
                 }
                 return hash;
@@ -182,16 +182,16 @@ SW_TEST_CASE( HalfTest, RoundTripErrorIsWithinHalfStep )
     float32 worstSubnormalAbs = 0.0f;
     for ( uint32 sampleIndex = 0; sampleIndex < HalfTestInternal::kSampleCount; ++sampleIndex )
     {
-        state                   = sw::XorShift32::next( state );
-        const float32 mantissa  = 1.0f + sw::XorShift32::toUnit24( state );
-        state                   = sw::XorShift32::next( state );
+        state                   = sw::DeterministicRandom32::step( state );
+        const float32 mantissa  = 1.0f + sw::DeterministicRandom32::toUnit24( state );
+        state                   = sw::DeterministicRandom32::step( state );
         const int32   exponent  = static_cast<int32>( state % 29u ) - 14; // 2^-14 .. 2^14 (최대 half 아래)
         const float32 value     = std::ldexp( mantissa, exponent );
         const float32 roundTrip = sw::half::fromFloat( value ).toFloat();
         worstRelative           = sw::MathUtil::max( worstRelative, sw::MathUtil::abs( roundTrip - value ) / value );
 
-        state                     = sw::XorShift32::next( state );
-        const float32 subnormal   = sw::XorShift32::toUnit24( state ) * sw::half::kMinNormalValue;
+        state                     = sw::DeterministicRandom32::step( state );
+        const float32 subnormal   = sw::DeterministicRandom32::toUnit24( state ) * sw::half::kMinNormalValue;
         const float32 subnormalRt = sw::half::fromFloat( subnormal ).toFloat();
         worstSubnormalAbs         = sw::MathUtil::max( worstSubnormalAbs, sw::MathUtil::abs( subnormalRt - subnormal ) );
     }
@@ -250,3 +250,6 @@ SW_TEST_CASE( HalfTest, LargeValuesLoseSubUnitPrecision )
     SW_EXPECT_EQUAL( 1500.0f, sw::half::fromFloat( 1500.4f ).toFloat() ); // 0.4 m 이동이 사라진다
     SW_EXPECT_EQUAL( 1501.0f, sw::half::fromFloat( 1500.6f ).toFloat() ); // 다음 값은 1 m 뒤다
 }
+
+// 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
+static_assert( sw::half::fromFloat( 1.0f ).getBits() == 0x3C00u && sw::half::fromBits( 0x3C00u ).toFloat() == 1.0f, "half 1.0 은 0x3C00 이다" );

@@ -2,7 +2,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

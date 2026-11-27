@@ -35,7 +35,7 @@ namespace sw
         {
             uint32 digit = 0;
             // 키는 소문자 하나로 정한다 — 대문자를 받으면 같은 값이 두 키가 된다.
-            if ( ( 'A' <= ch && ch <= 'F' ) || HexDigitUtil::tryParseDigit( ch, digit ) == false )
+            if ( ( 'A' <= ch && ch <= 'F' ) || CharUtil::tryParseHexDigit( ch, digit ) == false )
                 return false;
             value = ( value << 4 ) | digit;
         }

@@ -8,7 +8,7 @@
 
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationSlot.h"

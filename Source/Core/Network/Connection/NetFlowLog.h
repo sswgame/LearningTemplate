@@ -5,14 +5,14 @@
  *            신뢰 순서 없음은 선의 신뢰 ID, 비신뢰 · 순서만은 (패킷 번호, 패킷 안 자리)다 — 셋 다 이미 선에 있거나 양쪽이 같은 순서로 세므로 프로토콜에 칸을 더하지 않는다.
  *          - 기록하는 쪽이 있을 때만 남긴다: 기록 중인 타임라인이 있는 동안(`ProfilerTimeline::isAnyTimelineRecording`)만이다. 없으면 원자 하나 읽고 돌아온다.
  *          - 링은 Network 층(Core 맨 위 층)에 있다 — 네트워크가 진단을 읽고, 진단은 네트워크를 모른다. 트레이스 내보내기(엔진)가 이 링을 읽는다.
- *          - 스레드: 어느 스레드에서 불러도 된다. 칸은 원자 덧셈으로 잡고 칸마다 스탬프(쓴 번호 + 1, 쓰는 중 0)으로 읽는 쪽이 덮이는 중인 칸을 버린다.
+ *          - 스레드: 어느 스레드에서 불러도 된다(`ConcurrentRingBuffer` 의 여러 쓰는 쪽 링 — 읽는 쪽이 덮이는 중인 칸을 버린다).
  * @note Shipping 에서는 빠집니다(`SW_SHIPPING` — 트레이스 내보내기가 없다).
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/NetChannelKind.h"
+#include "Core/Network/NetProtocol.h"
 
 #if !defined( SW_SHIPPING )
 

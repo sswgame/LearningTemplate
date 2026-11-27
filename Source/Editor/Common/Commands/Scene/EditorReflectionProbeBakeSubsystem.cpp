@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
 
-#include "Core/Math/Half.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 

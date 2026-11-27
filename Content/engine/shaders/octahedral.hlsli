@@ -2,7 +2,7 @@
  * octahedral.hlsli — 단위 벡터 ↔ 옥타헤드럴 좌표와 그 32 비트 묶음(snorm16 둘).
  *
  * G버퍼 노멀 첨부(R16G16_SNORM) · VAT 노멀 · 변형 결과(g_SwMorphVertices 의 법선 · 탄젠트 단어)가 쓴다. 프로브 가시성 모먼트(probe_update.hlsl 이 쓰고 lighting.hlsli 가 읽는다)는 텍스처 좌표 판을 쓴다.
- * C++ `OctahedralNormal`(Core/Math/OctahedralNormal.h)과 같은 식 · 같은 바이트다(_u 가 아래 16 비트).
+ * C++ `OctahedralNormal`(Core/Math/PackedValues.h)과 같은 식 · 같은 바이트다(_u 가 아래 16 비트).
  */
 
 #ifndef SW_ENGINE_OCTAHEDRAL_HLSLI

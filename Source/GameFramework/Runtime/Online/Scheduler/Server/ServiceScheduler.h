@@ -16,7 +16,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/ExponentialBackoff.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

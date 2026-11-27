@@ -4,7 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleBuildID.h"
 

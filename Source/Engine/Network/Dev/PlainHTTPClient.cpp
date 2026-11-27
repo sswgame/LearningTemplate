@@ -3,6 +3,7 @@
 #include "Engine/Network/Dev/PlainHTTPClient.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -48,15 +49,7 @@ namespace sw
                 return response;
             }
 
-            static bool isDigit( char character ) { return character >= '0' && character <= '9'; }
-            static bool isHexDigit( char character ) { return isDigit( character ) || ( character >= 'a' && character <= 'f' ) || ( character >= 'A' && character <= 'F' ); }
-
             /** @brief RFC 9110 tchar(헤더 이름 글자)인지입니다. */
-            static bool isTokenChar( char character )
-            {
-                return isDigit( character ) || ( character >= 'a' && character <= 'z' ) || ( character >= 'A' && character <= 'Z' ) ||
-                       string_view{ "!#$%&'*+-.^_`|~" }.find( character ) != string_view::npos;
-            }
 
             static string_view trimSpaces( string_view text )
             {
@@ -98,7 +91,7 @@ namespace sw
                         return reject( outResponse, "chunk header too large" );
                     const string_view line   = rest.substr( 0, lineEnd );
                     size_t            digits = 0;
-                    while ( digits < line.size() && isHexDigit( line[digits] ) )
+                    while ( digits < line.size() && CharUtil::isHexDigit( line[digits] ) )
                     {
                         ++digits;
                     }
@@ -204,7 +197,7 @@ namespace sw
         for ( size_t index = 0; index < Internal::kStatusDigits; ++index )
         {
             const char digit = statusLine[codeAt + index];
-            if ( Internal::isDigit( digit ) == false )
+            if ( CharUtil::isDigit( digit ) == false )
                 return Internal::reject( outResponse, "malformed status code" );
             status = status * Internal::kDecimalBase + ( digit - '0' );
         }
@@ -231,7 +224,7 @@ namespace sw
             const string_view name = line.substr( 0, colon );
             for ( const char character : name )
             {
-                if ( Internal::isTokenChar( character ) == false )
+                if ( CharUtil::isHTTPTokenChar( character ) == false )
                     return Internal::reject( outResponse, "malformed header name" );
             }
             const string_view value = Internal::trimSpaces( line.substr( colon + 1 ) );
@@ -241,7 +234,7 @@ namespace sw
                     return Internal::reject( outResponse, "malformed Content-Length" );
                 for ( const char character : value )
                 {
-                    if ( Internal::isDigit( character ) == false )
+                    if ( CharUtil::isDigit( character ) == false )
                         return Internal::reject( outResponse, "malformed Content-Length" );
                 }
                 uint64 length = 0;

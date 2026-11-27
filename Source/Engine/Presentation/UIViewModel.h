@@ -103,9 +103,9 @@ namespace sw
         /** @brief 바인딩 집합의 등록 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
         void removeObserver( IUIViewModelObserver* pObserver ) { VectorUtil::removeFirst( _listObserver, pObserver ); }
 
-        vector<FieldChange>                        _listFieldChange; ///< 필드마다 한 줄입니다(중복 없이 필드 수만큼만 늘어납니다).
-        vector<IUIViewModelObserver*>              _listObserver;    ///< 이 뷰모델을 보는 바인딩 집합입니다(지울 때 해제하게 합니다).
-        uint64                                     _changeSerial;
-        ItemSubscriptionList<IUIViewModelObserver> _observerSubscriptions; ///< `_listObserver` 의 등록 구독(풀리면 `removeObserver`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        vector<FieldChange>                     _listFieldChange; ///< 필드마다 한 줄입니다(중복 없이 필드 수만큼만 늘어납니다).
+        vector<IUIViewModelObserver*>           _listObserver;    ///< 이 뷰모델을 보는 바인딩 집합입니다(지울 때 해제하게 합니다).
+        uint64                                  _changeSerial;
+        SubscriptionList<IUIViewModelObserver*> _observerSubscriptions; ///< `_listObserver` 의 등록 구독(풀리면 `removeObserver`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

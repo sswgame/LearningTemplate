@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

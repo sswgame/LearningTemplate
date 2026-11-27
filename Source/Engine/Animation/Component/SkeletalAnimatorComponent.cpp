@@ -300,7 +300,7 @@ namespace sw
         , _listFiredNotify{}
         , _listActivePlayable{}
         , _listRootMotionModifier{}
-        , _rootMotionModifierSubscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<IRootMotionModifier>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
+        , _rootMotionModifierSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRootMotionModifier*>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
         , _curves{}
         , _scratchPose{}
         , _scratchTrackPose{}
@@ -313,7 +313,7 @@ namespace sw
         , _carryOverPose{}
         , _inertializer{}
         , _listSequencerOverride{}
-        , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
+        , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _nextSequencerOverrideID{ 1 }
         , _rootMotionDelta{}
         , _pSkeletalMesh{ nullptr }

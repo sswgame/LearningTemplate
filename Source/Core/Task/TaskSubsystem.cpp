@@ -7,10 +7,9 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Delegate/AtomicSlot.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
@@ -62,7 +61,7 @@ namespace sw
         thread_local TaskNode* t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
         /// @brief 태스크 · 스테이지 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
-        AtomicSlot<const TaskProfileHook*> s_profileHookSlot;
+        ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
         /// @brief 대기 함수(waitStage/waitAll/runParallel)가 잠들기 전에 도는 `cpuPause` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
@@ -906,11 +905,11 @@ namespace sw
             return ticketCount;
         uint32 queuedCount = 0;
         if ( priority == TaskPriority::High )
-            queuedCount = _globalHighQueue.getQueuedCount();
+            queuedCount = _globalHighQueue.size();
         else if ( priority == TaskPriority::Low )
-            queuedCount = _globalLowQueue.getQueuedCount();
+            queuedCount = _globalLowQueue.size();
         else
-            queuedCount = _globalWorkerQueue.getQueuedCount();
+            queuedCount = _globalWorkerQueue.size();
         return queuedCount > getWorkerCount() * kMaxQueuedItemPerWorker ? 0 : ticketCount;
     }
 
@@ -1044,9 +1043,9 @@ namespace sw
     // 5) 스테이지
     // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
-    Subscription TaskProfileHook::bind( const TaskProfileHook* pHook )
+    TaskProfileHook::Binding TaskProfileHook::bind( const TaskProfileHook* pHook )
     {
-        return s_profileHookSlot.bind( pHook );
+        return s_profileHookSlot.rebind( pHook );
     }
 
     TaskProfileZone TaskProfileHook::beginZone( const utf8* pName, TaskProfileZoneKind kind )
@@ -1454,7 +1453,7 @@ namespace sw
     void TaskSubsystem::pushToNormalQueue( uintptr_t item )
     {
         // 워커는 자기 데크(LIFO 라 방금 만든 것이 캐시에 남아 있다)에, 바깥 스레드(게임 · 렌더)는 전역 큐에 넣는다.
-        // 데크가 가득 차면 전역 큐로 넘긴다. 전역 큐는 링이 차면 넘침 목록이 받아 넣는 쪽이 기다리지 않는다(`OverflowConcurrentQueue`) —
+        // 데크가 가득 차면 전역 큐로 넘긴다. 전역 큐는 링이 차면 넘침 목록이 받아 넣는 쪽이 기다리지 않는다(`QueueFullPolicy::Overflow`) —
         // 예전에는 가득 찬 큐 앞에서 워커가 그 자리 실행(겹침 상한 16)을, 바깥 스레드는 깨우고 양보하는 바쁜 대기를 했다.
         const int32 workerID = t_currentWorkerIndex;
         if ( workerID >= 0 )
@@ -1494,7 +1493,7 @@ namespace sw
                 return true;
             // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
             // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
-            pLocalSlot->_stealRandomState = XorShift32::next( pLocalSlot->_stealRandomState );
+            pLocalSlot->_stealRandomState = DeterministicRandom32::step( pLocalSlot->_stealRandomState );
             uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
             for ( uint32 step = 0; step < numWorkers; ++step )
             {

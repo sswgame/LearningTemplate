@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/DynamicModules.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/SourceLocation.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -163,11 +163,11 @@ namespace sw
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
      *
-     *          구독으로 올리기(`addSubscribed`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `ItemSubscriptionList`). 구독이 풀리면 생성자로 받은 해제 함수가
+     *          구독으로 올리기(`addSubscribed`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `SubscriptionList<T*>`). 구독이 풀리면 생성자로 받은 해제 함수가
      *          그 항목으로 불린다 — 목록은 잠금이 없으므로 빼기(`remove`)와 뒷정리(카메라 일련번호 · 컷 카메라, 리로드 함수 표)는 주인이 자기 잠금 안에서 한다.
      *          주인마다 두던 "구독 id → 주소" 되돌리기 · 목록 여럿의 id 를 한 해제 함수로 가르기를 대신한다(언리얼 `FDelegateHandle` 짝 대신 소유 구독 하나).
      *          목록이 사라지거나 비워지면(`clear`) 남은 구독은 무효가 된다. 항목 수가 많고 슬롯 인덱스로 O(1) 빼기를 하는 레지스트리(프리미티브 ·
-     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `ItemSubscriptionList` 를 직접 든다.
+     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `SubscriptionList<T*>` 를 직접 든다.
      */
     template <typename T>
     class RegistrationList final : public RegistrationListBase
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 목록 저장소의 할당 태그입니다 — 올리는 쪽(모듈 · 기능)의 태그가 아니라 엔진 서비스의 몫이다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
         /** @brief `addSubscribed` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
-        using ReleaseFunction = typename ItemSubscriptionList<T>::ReleaseFunction;
+        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
 
         /**
          * @brief 등록 순서 · 이름 선택인 빈 목록입니다.
@@ -599,7 +599,7 @@ namespace sw
         atomic<uint32>    _removalGeneration; ///< `getRemovalGeneration`
         uint8             _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
         /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        ItemSubscriptionList<T> _subscriptions;
+        SubscriptionList<T*> _subscriptions;
     };
 } // namespace sw
 

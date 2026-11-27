@@ -266,7 +266,7 @@ namespace sw
         INetPeers*                                      _pPeers;
         const NetMessageRouter*                         _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
         ClockFunction                                   _pClock;
-        SubscriptionList                                _sessionSubscriptions; ///< 세션 대상의 구독
-        SubscriptionList                                _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        SubscriptionList<>                              _sessionSubscriptions; ///< 세션 대상의 구독
+        SubscriptionList<>                              _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

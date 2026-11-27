@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -91,7 +90,7 @@ namespace
     /** @brief 성공한 읽기로 채워 둔 출력입니다. 실패한 읽기가 이것을 비우는지 봅니다. */
     DDSImageData makeLoadedImage()
     {
-        const vector<uint8> bytes = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 8 );
+        const vector<uint8> bytes = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
         DDSImageData        image;
         SW_EXPECT_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
         return image;
@@ -141,9 +140,9 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
         size_t            _payloadSize; ///< 4 × 2 한 장의 바이트(BC 는 4×4 블록 하나)
     };
     const Case arrCase[] = {
-        { makeFourCC( FourCCUtil::make( "DXT1" ) ), 71, true, false, 8 },
-        { makeFourCC( FourCCUtil::make( "DXT5" ) ), 77, true, false, 16 },
-        { makeFourCC( FourCCUtil::make( "ATI2" ) ), 83, true, false, 16 },
+        { makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 71, true, false, 8 },
+        { makeFourCC( LittleEndianUtil::makeFourCC( "DXT5" ) ), 77, true, false, 16 },
+        { makeFourCC( LittleEndianUtil::makeFourCC( "ATI2" ) ), 83, true, false, 16 },
         { makeFourCC( 113 ), 10, false, false, 64 }, // D3DFMT_A16B16G16R16F
         { makeFourCC( 114 ), 41, false, false, 32 }, // D3DFMT_R32F
         { makeRGB( 0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u ), 28, false, false, 32 },
@@ -173,7 +172,7 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
  */
 SW_TEST_CASE( DDSLoaderTest, KeepsDepthAndMipCount )
 {
-    const vector<uint8> bytes = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 40, 3, 3 );
+    const vector<uint8> bytes = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 40, 3, 3 );
     DDSImageData        image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
     SW_EXPECT_EQUAL( 3u, image._depth );
@@ -222,7 +221,7 @@ SW_TEST_CASE( DDSLoaderTest, ArraysAndCubeMapsCountTheirLayers )
     const vector<uint8> cubeArray = makeDx10DDS( 28, size_t( 32 ) * 12, 2, DDSFormat::kDx10MiscTextureCubeFlag );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( cubeArray.data(), cubeArray.size(), image ) );
     SW_EXPECT_EQUAL( 12u, image._layerCount );
-    const vector<uint8> legacyCube = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), size_t( 8 ) * 6, 0, 0, DDSFormat::kCaps2CubemapFlag );
+    const vector<uint8> legacyCube = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), size_t( 8 ) * 6, 0, 0, DDSFormat::kCaps2CubemapFlag );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( legacyCube.data(), legacyCube.size(), image ) );
     SW_EXPECT_EQUAL( 6u, image._layerCount );
 }
@@ -235,7 +234,7 @@ SW_TEST_CASE( DDSLoaderTest, InconsistentHeadersFail )
     SW_EXPECT_LOG( "DDS.CorruptHeader" );
     SW_EXPECT_LOG( "DDS.UnsupportedFormat" );
     DDSImageData        image;
-    const vector<uint8> tooManyMips = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), size_t( 8 ) * 4, 0, 4 ); // 4×2 는 밉 셋까지
+    const vector<uint8> tooManyMips = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), size_t( 8 ) * 4, 0, 4 ); // 4×2 는 밉 셋까지
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( tooManyMips.data(), tooManyMips.size(), image ) );
     const vector<uint8> emptyArray = makeDx10DDS( 28, 32, 0 );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( emptyArray.data(), emptyArray.size(), image ) );
@@ -299,24 +298,24 @@ SW_TEST_CASE( DDSLoaderTest, MalformedBuffersFailAndClearTheOutput )
     SW_EXPECT_EQUAL( 0u, image._width );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( nullptr, 512, image ) );
 
-    vector<uint8> badMagic = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 8 );
+    vector<uint8> badMagic = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
     badMagic[0]            = 'X';
     image                  = makeLoadedImage();
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( badMagic.data(), badMagic.size(), image ) );
     SW_EXPECT_FALSE( image.isValid() );
 
-    vector<uint8> badHeaderSize = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 8 );
+    vector<uint8> badHeaderSize = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
     badHeaderSize[4]            = 100; // 머리 크기 124 → 100
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( badHeaderSize.data(), badHeaderSize.size(), image ) );
 
-    vector<uint8> zeroWidth = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 8 );
+    vector<uint8> zeroWidth = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
     zeroWidth[16]           = 0; // 너비(머리 다섯째 칸, 값 4)를 0 으로
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( zeroWidth.data(), zeroWidth.size(), image ) );
 
     const vector<uint8> truncatedDx10 = makeLegacyDDS( makeFourCC( DDSFormat::kDx10FourCC ), 0 );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( truncatedDx10.data(), truncatedDx10.size(), image ) );
 
-    const vector<uint8> headerOnly = makeLegacyDDS( makeFourCC( FourCCUtil::make( "DXT1" ) ), 0 );
+    const vector<uint8> headerOnly = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 0 );
     image                          = makeLoadedImage();
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( headerOnly.data(), headerOnly.size(), image ) );
     SW_EXPECT_FALSE( image.isValid() );
@@ -330,7 +329,7 @@ SW_TEST_CASE( DDSLoaderTest, UnknownFormatsFail )
     SW_EXPECT_LOG( "DDS.UnsupportedFormat" );
 
     const LegacyPixelFormat arrPixelFormat[] = {
-        makeFourCC( FourCCUtil::make( "ABCD" ) ),
+        makeFourCC( LittleEndianUtil::makeFourCC( "ABCD" ) ),
         makeRGB( 0x0000FFFFu, 0x00FF0000u, 0xFF000000u, 0x00000000u ),
         LegacyPixelFormat{ 0, 0, 0, 0, 0, 0, 0 },
     };

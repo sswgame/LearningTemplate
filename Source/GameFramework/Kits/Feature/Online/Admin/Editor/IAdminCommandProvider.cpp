@@ -119,7 +119,7 @@ namespace sw::editor
     void FakeAdminProvider::sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply )
     {
         const bool              bMutating = AdminMethod::isMutating( method );
-        const NetIdempotencyKey usedKey   = bMutating && key.isValid() == false ? NetIdempotencyKey::makeRandom() : key;
+        const NetIdempotencyKey usedKey   = bMutating && key.isValid() == false ? NetIdempotencyKey::create() : key;
         AdminReply              reply;
         if ( bMutating )
         {

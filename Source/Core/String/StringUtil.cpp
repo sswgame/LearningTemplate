@@ -2,7 +2,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Core/Foundation/HexDigitUtil.h"
+#include "Core/Foundation/CharUtil.h"
 
 namespace sw
 {
@@ -1106,50 +1106,72 @@ namespace sw
     vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitOptions options )
     {
         vector<string_view> listToken;
-        size_t              tokenStart = 0;
-        while ( true )
+        const auto          pushToken = [&]( size_t tokenStart, size_t tokenEnd )
         {
-            const size_t tokenEnd = text.find_first_of( separators, tokenStart );
-            string_view  token    = text.substr( tokenStart, tokenEnd == string_view::npos ? string_view::npos : tokenEnd - tokenStart );
+            string_view token = text.substr( tokenStart, tokenEnd - tokenStart );
             if ( options._bTrim )
                 token = trim( token );
             if ( options._bDropEmpty == false || token.empty() == false )
                 listToken.push_back( token );
-            if ( tokenEnd == string_view::npos )
-                break;
-            tokenStart = tokenEnd + 1;
+        };
+        size_t tokenStart = 0;
+        if ( options._quote == '\0' && options._bracketPairs.empty() )
+        {
+            // 따옴표 · 괄호가 없으면 구분자만 찾는다(가장 흔한 길).
+            for ( size_t tokenEnd = text.find_first_of( separators ); tokenEnd != string_view::npos; tokenEnd = text.find_first_of( separators, tokenStart ) )
+            {
+                pushToken( tokenStart, tokenEnd );
+                tokenStart = tokenEnd + 1;
+            }
+            pushToken( tokenStart, text.size() );
+            return listToken;
         }
+        bool  bInQuote = false;
+        int32 depth    = 0; // 짝이 안 맞는 닫는 괄호는 음수로 남아 그 뒤를 가르지 않는다
+        for ( size_t index = 0; index < text.size(); ++index )
+        {
+            const utf8 character = text[index];
+            if ( bInQuote )
+            {
+                if ( options._bQuoteEscape && character == '\\' )
+                    ++index;
+                else if ( character == options._quote )
+                    bInQuote = false;
+                continue;
+            }
+            if ( options._quote != '\0' && character == options._quote )
+            {
+                bInQuote = true;
+                continue;
+            }
+            const size_t bracketIndex = options._bracketPairs.find( character );
+            if ( bracketIndex != string_view::npos )
+            {
+                depth += bracketIndex % 2 == 0 ? 1 : -1;
+                continue;
+            }
+            if ( depth == 0 && separators.find( character ) != string_view::npos )
+            {
+                pushToken( tokenStart, index );
+                tokenStart = index + 1;
+            }
+        }
+        pushToken( tokenStart, text.size() );
         return listToken;
     }
 
     vector<string> StringUtil::splitQuotedTokens( string_view line )
     {
         vector<string> listToken;
-        string         current;
-        bool           bInQuotes = false;
-        bool           bHasToken = false; // `""` 도 빈 낱말 하나다
-        for ( const utf8 character : line )
+        for ( const string_view token : split( line, " \t\r\n", { ._bDropEmpty = true, ._quote = '"' } ) )
         {
-            if ( character == '"' )
+            string& word = listToken.emplace_back(); // `""` 는 따옴표를 빼면 빈 낱말 하나다
+            for ( const utf8 character : token )
             {
-                bInQuotes = bInQuotes == false;
-                bHasToken = true;
-                continue;
+                if ( character != '"' )
+                    word += character;
             }
-            const bool bSeparator = bInQuotes == false && ( character == ' ' || character == '\t' || character == '\r' || character == '\n' );
-            if ( bSeparator )
-            {
-                if ( bHasToken )
-                    listToken.push_back( std::move( current ) );
-                current.clear();
-                bHasToken = false;
-                continue;
-            }
-            current += character;
-            bHasToken = true;
         }
-        if ( bHasToken )
-            listToken.push_back( std::move( current ) );
         return listToken;
     }
 
@@ -1362,7 +1384,7 @@ namespace sw
             // 잘못된 바이트 하나를 `\xNN` 으로. 디코더가 몇 바이트를 묶었든 첫 바이트만 적고 한 바이트 간다 — 뒤 바이트가 올바른 글자의 시작일 수 있다.
             const uint8 byte = static_cast<uint8>( text[pos] );
             utf8        arrDigit[2]{};
-            HexDigitUtil::writeDigits( arrDigit, byte, 2, HexCase::Upper );
+            CharUtil::writeHexDigits( arrDigit, byte, 2, HexCase::Upper );
             result.append( "\\x" );
             result.append( arrDigit, 2 );
             ++pos;
@@ -1451,7 +1473,7 @@ namespace sw
             else
             {
                 utf8 arrEscape[6]{ '\\', 'u', '0', '0', 0, 0 };
-                HexDigitUtil::writeDigits( arrEscape + 4, byte, 2, HexCase::Lower );
+                CharUtil::writeHexDigits( arrEscape + 4, byte, 2, HexCase::Lower );
                 pAppend( pContext, string_view{ arrEscape, 6 } );
             }
             ++offset;

@@ -7,7 +7,7 @@
  *          - 성분 규칙: `toFloats` 는 저장된 값을 정확히 나타내는 실수를 성분 순서대로 돌려주고, `fromFloats` 는 그 실수를 다시 같은 비트로 담습니다
  *            (`fromFloats( toFloats( v ) )` 가 비트까지 같습니다. 예외 둘: `snorm` 의 정수 최솟값은 `-최대` 로, `half` NaN 은 페이로드 위쪽 10 비트만 남는 NaN 으로 갑니다).
  *            그래서 글 왕복이 자릿수를 잃지 않습니다. `OctahedralNormal` 의 성분은 방향 xyz 가 아니라 저장된 좌표 (u, v) 입니다 — 방향으로 풀고 다시 담으면
- *            양자화 한 칸 안에서 비트가 흔들릴 수 있어(`OctahedralNormal.h`) 글 왕복이 같은 비트를 지키지 못합니다.
+ *            양자화 한 칸 안에서 비트가 흔들릴 수 있어(`PackedValues.h` 의 `OctahedralNormal`) 글 왕복이 같은 비트를 지키지 못합니다.
  *            `Radians` 의 성분은 라디안이 아니라 도입니다(데이터 · 인스펙터의 단위). 도 `float32` 로 반올림하므로 왕복이 라디안 한 ulp 안에서 흔들릴 수 있고,
  *            `toFloats` 는 같은 라디안으로 돌아오는 도 중 가장 짧은 십진수를 고른다(손으로 쓴 `2.5` 가 다시 저장해도 `2.5` 다).
  *          - 범위: `kRangeMin` · `kRangeMax` 는 `fromFloats` 가 조용히 자르거나 무한대로 보내지 않는 성분 범위입니다. 읽는 쪽이 범위 밖 입력을 거절할 때 씁니다
@@ -17,10 +17,7 @@
 #pragma once
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/Half.h"
-#include "Core/Math/NormalizedInt.h"
-#include "Core/Math/OctahedralNormal.h"
-#include "Core/Math/RGB10A2.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 

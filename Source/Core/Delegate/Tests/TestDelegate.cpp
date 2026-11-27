@@ -4,7 +4,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/AtomicSlot.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
@@ -771,22 +770,6 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsFor
     SW_EXPECT_TRUE( bWaitedForOtherBroadcast );
     SW_EXPECT_EQUAL( 0u, calledAfterDestroy.load() );
     blockingSubscription.reset();
-}
-
-/**
- * @brief [DelegateTest] AtomicSlot 은 다시 걸면 갈아 끼우고, 옛 구독이 늦게 풀려도 새 값을 지우지 않는다
- */
-SW_TEST_CASE( DelegateTest, AtomicSlotLateReleaseKeepsTheNewerValue )
-{
-    static int32           s_first  = 1;
-    static int32           s_second = 2;
-    sw::AtomicSlot<int32*> slot;
-    sw::Subscription       oldBinding = slot.bind( &s_first );
-    sw::Subscription       newBinding = slot.bind( &s_second );
-    oldBinding.reset();
-    SW_EXPECT_TRUE( slot.get() == &s_second );
-    newBinding.reset();
-    SW_EXPECT_TRUE( slot.get() == nullptr );
 }
 
 // ------------------------------------------------------------------------------

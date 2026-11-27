@@ -9,7 +9,6 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -743,12 +742,12 @@ SW_TEST_CASE( MathTest, XorShift32SequenceMatchesTheRecordedValues )
     constexpr uint32 kArrExpected[] = { 0x00042021u, 0x04080601u, 0x9DCCA8C5u, 0x1255994Fu };
     for ( const uint32 expected : kArrExpected )
     {
-        state = sw::XorShift32::next( state );
+        state = sw::DeterministicRandom32::step( state );
         SW_EXPECT_EQUAL( expected, state );
     }
-    SW_EXPECT_EQUAL( 0u, sw::XorShift32::next( 0u ) ); // 0 은 고정점이다 — 부르는 쪽이 0 이 아닌 씨앗을 준다
-    SW_EXPECT_TRUE( sw::XorShift32::toUnit24( 0xFFFFFFFFu ) < 1.0f );
-    SW_EXPECT_EQUAL( 0.0f, sw::XorShift32::toUnit24( 0xFFu ) );
+    SW_EXPECT_EQUAL( 0u, sw::DeterministicRandom32::step( 0u ) ); // 0 은 고정점이다 — 부르는 쪽이 0 이 아닌 씨앗을 준다
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::toUnit24( 0xFFFFFFFFu ) < 1.0f );
+    SW_EXPECT_EQUAL( 0.0f, sw::DeterministicRandom32::toUnit24( 0xFFu ) );
 }
 
 /**
@@ -819,7 +818,7 @@ SW_TEST_CASE( MathTest, DeterministicRandomKeepsTheRecordedSequences )
     bool                      bBounded = true;
     for ( uint32 drawIndex = 0; drawIndex < 1000; ++drawIndex )
     {
-        state32                = sw::XorShift32::next( state32 );
+        state32                = sw::DeterministicRandom32::step( state32 );
         bSame                  = bSame && random32.nextUint() == state32;
         bSame                  = bSame && random64.nextUint64() == sw::HashUtil::splitMix64Next( state64 );
         const float32 unit32   = random32.nextFloat();

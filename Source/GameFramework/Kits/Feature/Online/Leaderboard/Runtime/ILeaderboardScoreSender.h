@@ -8,7 +8,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/GUID/ID128.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
@@ -16,8 +17,6 @@
 
 namespace sw
 {
-    struct NetIdempotencyKey;
-
     /**
      * @class ILeaderboardScoreSender
      * @brief 서버 권위 점수 제출 인터페이스입니다. 서비스 스레드(서버 루프)에서 부릅니다.
@@ -35,7 +34,7 @@ namespace sw
 
         /**
          * @brief 계정 @p accountID 의 점수를 보드에 맡깁니다. 저장은 나중에 끝나며 실패는 키트가 로그에 남깁니다.
-         * @param idempotencyKey 판 하나의 제출마다 하나(`NetIdempotencyKey::makeRandom`) — Sum · Latest 보드가 같은 제출을 두 번 세지 않게 한다. 비면 맡기지 않습니다.
+         * @param idempotencyKey 판 하나의 제출마다 하나(`NetIdempotencyKey::create`) — Sum · Latest 보드가 같은 제출을 두 번 세지 않게 한다. 비면 맡기지 않습니다.
          * @return 등록하지 않은 보드면 UnknownBoard, 계정 · 키가 비었으면 NotAllowed 이고 아무것도 맡기지 않습니다.
          */
         [[nodiscard]] virtual LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs ) = 0;

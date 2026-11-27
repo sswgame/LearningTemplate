@@ -848,7 +848,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
     sw::TaskStageHandle stage = manager.createStage( "ParkedMainStage" ); // 이름이 있어야 대기 구간 훅이 불린다
 
     s_startedZoneKindMask.store( 0, std::memory_order_relaxed );
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::TaskHandle worker = manager.emplaceTask( "LateMainSpawner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &stage, &bMainTaskRan, &bMainTaskRanOnMain]()
     {
@@ -944,9 +944,9 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 2 ) );
 
-    sw::atomic<uint32>     lowOnJoiningThreadCount{ 0 };
-    sw::atomic<bool>       bJoining{ false };
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    sw::atomic<uint32>                 lowOnJoiningThreadCount{ 0 };
+    sw::atomic<bool>                   bJoining{ false };
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
     for ( uint32 round = 0; round < kRoundCount; ++round )
     {
         sw::atomic<bool> bLowSubmitted{ false };
@@ -2150,7 +2150,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     (void)manager.takeWaitStats();
 
     s_startedZoneKindMask.store( 0, std::memory_order_relaxed );
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::atomic<int32>     workerChunkCount{ 0 };
     const std::thread::id callerID = std::this_thread::get_id();
@@ -2259,7 +2259,7 @@ namespace
 
 /**
  * @brief 워커가 하나뿐일 때 워커 안에서 큐 용량을 넘겨 넣어도 끝나고, 모두 한 번씩 · 우선순위 큐는 넣은 차례대로 돈다
- * @details 전역 큐는 링이 차면 넘침 목록이 받는다(`OverflowConcurrentQueue`) — 넣는 쪽이 유일한 워커여도 기다리지 않고, 링 → 넘침 차례로 꺼내 FIFO 가 남는다.
+ * @details 전역 큐는 링이 차면 넘침 목록이 받는다(`QueueFullPolicy::Overflow`) — 넣는 쪽이 유일한 워커여도 기다리지 않고, 링 → 넘침 차례로 꺼내 FIFO 가 남는다.
  *          예전에는 가득 찬 큐에서 넣는 워커가 그 자리에서 실행했고 겹침 상한(16)을 넘으면 다시 깨우고 양보만 했다. 메인은 태스크를 돕지 않는 Futex 로 기다린다 —
  *          `waitAll` 로 기다리면 메인이 큐를 비워 결함이 가려진다. 끝나지 않으면 케이스 시한이 이름과 함께 끊는다.
  */

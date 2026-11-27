@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 

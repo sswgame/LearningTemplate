@@ -7,7 +7,6 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
@@ -275,8 +274,7 @@ namespace sw
             listPath.clear();
             heldBytes = 0;
         };
-        const string_splitter parts( prefabList, { "," } );
-        for ( const string_view part : parts.getSplitList() )
+        for ( const string_view part : StringUtil::split( prefabList, ",", { ._bDropEmpty = true } ) )
         {
             const string_view path = StringUtil::trim( part );
             if ( path.empty() || bAllSucceeded == false )

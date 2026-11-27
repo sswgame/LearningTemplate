@@ -4,7 +4,7 @@
 
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValues.h"
+#include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/formatString.h"

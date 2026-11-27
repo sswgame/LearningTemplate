@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
@@ -46,12 +46,15 @@ namespace sw
         /** @brief 태스크 · 스테이지 이름의 최대 길이입니다. */
         static constexpr uint32 kNameCapacity = 31;
 
+        /** @brief `bind` 가 돌려주는 구독입니다(이동 전용, 풀리면 칸이 아직 그 훅일 때만 뗀다). */
+        using Binding = ObserverSlot<const TaskProfileHook>::Subscription;
+
         /**
          * @brief 태스크 실행 · 스테이지 대기 구간을 내보낼 곳을 꽂습니다. 돌려준 구독이 풀리면 뗍니다. 프로세스의 모든 태스크 매니저가 함께 씁니다.
-         * @details 뒤에 건 훅이 앞의 것을 갈아 끼우고, 앞 구독이 늦게 풀려도 새 훅을 지우지 않습니다(`AtomicSlot`). @p pHook 은 프로세스 끝까지 살아 있어야 합니다
+         * @details 뒤에 건 훅이 앞의 것을 갈아 끼우고, 앞 구독이 늦게 풀려도 새 훅을 지우지 않습니다(`ObserverSlot::rebind`). @p pHook 은 프로세스 끝까지 살아 있어야 합니다
          *          (실행 중인 태스크가 읽고 있을 수 있다). 꽂혀 있지 않으면 구간마다 원자 읽기 하나가 비용의 전부입니다.
          */
-        [[nodiscard]] SW_API static Subscription bind( const TaskProfileHook* pHook );
+        [[nodiscard]] SW_API static Binding bind( const TaskProfileHook* pHook );
         /** @brief 꽂힌 훅이 있고 @p pName 이 비어 있지 않으면 구간을 엽니다. 아니면 열지 않은 구간(`_pContext == nullptr`)입니다. */
         [[nodiscard]] SW_API static TaskProfileZone beginZone( const utf8* pName, TaskProfileZoneKind kind );
         /** @brief `beginZone` 이 연 구간을 연 훅으로 닫습니다. 열지 않은 구간이면 아무것도 하지 않습니다. */

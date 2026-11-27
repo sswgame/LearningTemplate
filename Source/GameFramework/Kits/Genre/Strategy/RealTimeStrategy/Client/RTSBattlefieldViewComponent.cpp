@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSBattlefieldViewComponent.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/XorShift32.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -219,7 +219,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _listCliffPrefab is empty - the scene must give at least one cliff prefab" );
                     return;
                 }
-                const uint32      hash   = XorShift32::next( XorShift32::next( static_cast<uint32>( y * width + x ) + 1u ) );
+                const uint32      hash   = DeterministicRandom32::step( DeterministicRandom32::step( static_cast<uint32>( y * width + x ) + 1u ) );
                 const string&     prefab = _listCliffPrefab[hash % static_cast<uint32>( _listCliffPrefab.size() )].path();
                 GameObject* const pCliff = pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
                 SceneComponent*   pRoot  = pCliff != nullptr ? pCliff->getComponent<SceneComponent>() : nullptr;
@@ -228,7 +228,7 @@ namespace sw
                 if ( pRoot == nullptr )
                     continue;
                 pRoot->setLocalPosition( manager.getWorldOrigin().toLocal( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ) ); // RTS 월드는 절대 자리다
-                pRoot->setLocalRotation( float3{ 0.0f, XorShift32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
+                pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
             }
         }
     }

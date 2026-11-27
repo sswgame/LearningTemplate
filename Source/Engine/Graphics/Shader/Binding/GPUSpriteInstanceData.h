@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

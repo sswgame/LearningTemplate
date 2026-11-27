@@ -8,7 +8,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -16,6 +15,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Asset/AssetManager.h"

@@ -3,7 +3,6 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 #include "DevTools/Diagnostics/UnitTestRun.h"
@@ -93,8 +92,7 @@ namespace sw
             {
                 string bakeRetarget;
                 (void)context._commandLine.getArgument( CommandLineArgument::BAKE_RETARGET, bakeRetarget );
-                const string_splitter      parts( bakeRetarget, { "," } );
-                const vector<string_view>& listArgument = parts.getSplitList();
+                const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", { ._bDropEmpty = true } );
                 if ( listArgument.size() != 3 )
                 {
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetExpectsProfile", "--bake-retarget expects <profile>,<source clip>,<output clip>" );

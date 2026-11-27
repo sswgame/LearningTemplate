@@ -1,10 +1,10 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OctahedralNormal.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -134,10 +134,10 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
     float32 worstLength = 0.0f;
     for ( uint32 sampleIndex = 0; sampleIndex < OctahedralNormalTestInternal::kSampleCount; ++sampleIndex )
     {
-        state                    = sw::XorShift32::next( state );
-        const float32 height     = sw::XorShift32::toUnit24( state ) * 2.0f - 1.0f;
-        state                    = sw::XorShift32::next( state );
-        const float32    azimuth = sw::XorShift32::toUnit24( state ) * sw::MathUtil::kTwoPi;
+        state                    = sw::DeterministicRandom32::step( state );
+        const float32 height     = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
+        state                    = sw::DeterministicRandom32::step( state );
+        const float32    azimuth = sw::DeterministicRandom32::toUnit24( state ) * sw::MathUtil::kTwoPi;
         const float32    radius  = std::sqrt( 1.0f - height * height );
         const sw::float3 direction{ radius * std::cos( azimuth ), radius * std::sin( azimuth ), height };
         worstError  = sw::MathUtil::max( worstError, OctahedralNormalTestInternal::measureError( direction ) );
@@ -184,12 +184,12 @@ SW_TEST_CASE( OctahedralNormalTest, EncodingIsDeterministic )
     uint32 mismatch = 0;
     for ( uint32 sampleIndex = 0; sampleIndex < 4096; ++sampleIndex )
     {
-        state                             = sw::XorShift32::next( state );
-        const float32 x                   = sw::XorShift32::toUnit24( state ) * 2.0f - 1.0f;
-        state                             = sw::XorShift32::next( state );
-        const float32 y                   = sw::XorShift32::toUnit24( state ) * 2.0f - 1.0f;
-        state                             = sw::XorShift32::next( state );
-        const float32              z      = sw::XorShift32::toUnit24( state ) * 2.0f - 1.0f;
+        state                             = sw::DeterministicRandom32::step( state );
+        const float32 x                   = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
+        state                             = sw::DeterministicRandom32::step( state );
+        const float32 y                   = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
+        state                             = sw::DeterministicRandom32::step( state );
+        const float32              z      = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
         const sw::OctahedralNormal first  = sw::OctahedralNormal::fromNormal( sw::float3{ x, y, z } );
         const sw::OctahedralNormal second = sw::OctahedralNormal::fromNormal( sw::float3{ x, y, z } );
         const sw::OctahedralNormal scaled = sw::OctahedralNormal::fromNormal( sw::float3{ x * 8.0f, y * 8.0f, z * 8.0f } );

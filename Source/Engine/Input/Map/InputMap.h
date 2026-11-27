@@ -866,6 +866,6 @@ namespace sw
         uint8                                _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */
         uint8                                _bReadsToolShortcut         : 1; /**< 도구 포커스 동안에도 Ctrl · Alt 단축키는 읽습니다(셸 디버그 키 맵). */
         [[maybe_unused]] uint8               _reservedFlags              : 4;
-        SubscriptionList                     _layerSubscriptions; ///< 칸 · 켜기 요청의 구독입니다
+        SubscriptionList<>                   _layerSubscriptions; ///< 칸 · 켜기 요청의 구독입니다
     };
 } // namespace sw

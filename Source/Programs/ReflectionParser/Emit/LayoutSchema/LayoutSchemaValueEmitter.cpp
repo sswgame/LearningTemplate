@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/String/string_splitter.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
 
@@ -116,8 +115,7 @@ namespace sw
             outListBound.emplace_back();
             return true;
         }
-        const string_splitter parts( text, { "," } );
-        for ( const string_view part : parts.getSplitList() )
+        for ( const string_view part : StringUtil::split( text, ",", { ._bDropEmpty = true } ) )
         {
             const string_view term = StringUtil::trim( part );
             LayoutSchemaBound bound;

@@ -6,7 +6,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineConfig.h"

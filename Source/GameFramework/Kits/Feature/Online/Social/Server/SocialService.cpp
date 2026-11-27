@@ -244,8 +244,8 @@ namespace sw
         inoutRequest._operation      = operation;
         inoutRequest._idempotencyKey = context._idempotencyKey; // 허용 부여 · 회수의 멱등 기록 키이다
         if ( context._idempotencyKey.isValid() )                // 창고 이동 · 허용 · 몫을 돌려주는 떠나기와 내보내기의 분개 키이다. 필요한데 없으면 길드 로직이 Invalid 로 끝낸다
-            inoutRequest._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( context._accountID ), context._idempotencyKey._high,
-                                                                              context._idempotencyKey._low );
+            inoutRequest._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( context._accountID ), context._idempotencyKey.getHigh(),
+                                                                              context._idempotencyKey.getLow() );
         _pGuildLogic->submit( inoutRequest, callID );
     }
 

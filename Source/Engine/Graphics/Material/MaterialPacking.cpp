@@ -119,8 +119,7 @@ namespace sw
                 int64           result{ 0 };
                 if ( bitFlagMode || prop._type == MaterialPropertyKind::BitFlag )
                 {
-                    string_splitter splitter( trimmed, { "|", "," } );
-                    for ( string_view part : splitter.getSplitList() )
+                    for ( const string_view part : StringUtil::split( trimmed, "|,", { ._bDropEmpty = true } ) )
                     {
                         const string_view token = StringUtil::trim( part );
                         if ( token.empty() )
@@ -237,9 +236,8 @@ namespace sw
                     return false;
 
                 // 칸을 모두 읽은 뒤 한 번에 쓴다 — 못 읽은 칸이 있으면 0 으로 채우지 않고 버퍼를 건드리지 않은 채 실패한다. 글이 모자란 칸은 기본값(색의 알파는 1)이다.
-                string_splitter splitter( value, { " ", "	", "," } );
-                const auto&     tokens = splitter.getSplitList();
-                uint32          arrWord[kMaxWords]{};
+                const vector<string_view> tokens = StringUtil::split( value, " \t,", { ._bDropEmpty = true } );
+                uint32                    arrWord[kMaxWords]{};
                 for ( uint32 wordIndex = 0; wordIndex < count; ++wordIndex )
                 {
                     if ( wordIndex >= tokens.size() )

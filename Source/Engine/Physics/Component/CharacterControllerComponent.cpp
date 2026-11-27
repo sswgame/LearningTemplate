@@ -63,7 +63,7 @@ namespace sw
         , _reserved{ 0 }
         , _suspendCount{ 0 }
         , _nextSuspensionID{ 1 }
-        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
+        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
         _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
     }

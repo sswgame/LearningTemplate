@@ -191,6 +191,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved   : 6;
         SW_TRANSIENT atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
         SW_TRANSIENT uint64         _nextSuspensionID;
-        SubscriptionList            _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        SubscriptionList<>          _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 } // namespace sw

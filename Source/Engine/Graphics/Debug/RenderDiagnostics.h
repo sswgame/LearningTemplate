@@ -10,6 +10,7 @@
  *          여기서는 변수는 개발 도구에 두고 런타임에는 정책 값 하나만 남긴다(Godot 의 RenderingServer 디버그 설정 묶음과 같은 모양).
  */
 #pragma once
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
@@ -86,12 +87,10 @@ namespace sw
         /** @brief 마지막으로 내보낸(`publish`) 진단 정책입니다. 어느 스레드에서든 부른다. 채우는 쪽이 없으면 기본값이고, Shipping 은 늘 기본값(상수)입니다. 실행 중에 바뀐 개발 변수는 다음 `publish`(다음 프레임)부터 든다. */
         [[nodiscard]] static RenderDiagnosticsPolicy get()
         {
-            // 전처리기로 접는다 — `BuildInfo.h` 는 CMake 정의를 요구해 리플렉션 파서가 이 헤더를 읽지 못한다(SW_SHIPPING 은 구성 정의 그대로다).
-#if defined( SW_SHIPPING )
-            return RenderDiagnosticsPolicy{};
-#else
-            return loadPublished();
-#endif
+            if constexpr ( build::kShipping )
+                return RenderDiagnosticsPolicy{};
+            else
+                return loadPublished();
         }
 
         /**

@@ -5,7 +5,7 @@
  *          읽기 · 쓰기 위치는 늘기만 하는 `uint32` 이고 용량(2의 거듭제곱)으로 감싼다 — 위치가 2^32 에서 넘쳐도 차(`write - read`)와 가림(`& mask`)이 그대로 맞는다.
  *          웹 백엔드는 소비자가 C++ 가 아니다(AudioWorklet 의 JS — `Audio/Web/WebAudioBackend.js`). 그쪽이 같은 규칙으로 읽도록 위치 · 샘플의 주소를 내준다
  *          (`getReadIndexAddress` …). 위치를 바꾸면 그 JS 도 함께 바꾼다.
- *          `SpscQueue`(원소 하나씩 · 컴파일 때 용량)와 다르다 — 샘플을 묶음으로 옮기고, 용량을 채널 수로 실행 중에 정하며, 바깥 소비자에게 배치를 연다.
+ *          단일 생산자 · 단일 소비자 `ConcurrentQueue`(원소 하나씩 · 컴파일 때 용량)와 다르다 — 샘플을 묶음으로 옮기고, 용량을 채널 수로 실행 중에 정하며, 바깥 소비자에게 배치를 연다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -59,7 +59,7 @@ namespace sw
         unique_ptr<float32[]> _arrSample; ///< 샘플 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
         uint32                _capacity;  ///< 용량(2의 거듭제곱)입니다.
         uint32                _mask;      ///< `_capacity - 1` 입니다.
-        // 생산자와 소비자가 서로의 캐시 라인을 무효화하지 않도록 떨어뜨린다(`SpscQueue` 와 같다).
+        // 생산자와 소비자가 서로의 캐시 라인을 무효화하지 않도록 떨어뜨린다(`ConcurrentQueue` 와 같다).
         alignas( kIndexAlignment ) atomic<uint32> _readIndex;  ///< 소비자가 다음에 읽을 위치입니다.
         alignas( kIndexAlignment ) atomic<uint32> _writeIndex; ///< 생산자가 다음에 쓸 위치입니다.
     };

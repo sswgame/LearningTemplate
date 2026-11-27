@@ -2,7 +2,7 @@
 // 핫 리로드의 교체 이미지는 같은 이름을 대체한다(nogpu). 지금 실행에 게임 모듈이 올라 있을 수 있으므로 "등록 전에 쓰던 것" 을 기준으로 본다.
 #include "pch.h"
 
-#include "Core/Foundation/DynamicModules.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/TestFramework/TestCaseRegistration.h"

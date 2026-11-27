@@ -15,7 +15,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/GUID/GUID.h"
+#include "Core/GUID/ID128.h"
 
 namespace sw
 {

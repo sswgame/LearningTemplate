@@ -9,7 +9,6 @@
 #include "Core/Math/Math.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/String/string_splitter.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/EngineMinimal.h"

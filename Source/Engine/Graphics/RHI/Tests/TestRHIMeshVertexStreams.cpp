@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Math/Half.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"

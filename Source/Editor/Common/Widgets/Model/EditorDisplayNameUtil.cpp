@@ -2,22 +2,21 @@
 
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 
+#include "Core/Foundation/CharUtil.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct EditorDisplayNameUtilInternal
         {
-            static bool isUpper( utf8 ch ) { return ch >= 'A' && ch <= 'Z'; }
-            static bool isLower( utf8 ch ) { return ch >= 'a' && ch <= 'z'; }
-            static bool isDigit( utf8 ch ) { return ch >= '0' && ch <= '9'; }
             static bool isSeparator( utf8 ch ) { return ch == '_' || ch == ' '; }
 
             /** @brief @p name 이 @p prefix 로 시작하고 그 뒤에 글자가 더 있는지 봅니다. @p bUpperAfter 면 바로 뒤 글자가 대문자여야 합니다. */
             static bool hasPrefix( string_view name, string_view prefix, bool bUpperAfter )
             {
                 const bool bLonger = name.size() > prefix.size() && name.substr( 0, prefix.size() ) == prefix;
-                return bLonger && ( bUpperAfter == false || isUpper( name[prefix.size()] ) );
+                return bLonger && ( bUpperAfter == false || CharUtil::isUpper( name[prefix.size()] ) );
             }
 
             /** @brief 앞 밑줄, 멤버 · 정적 접두어, 바로 뒤가 대문자인 `b` · `p` · `pp` 를 뗀 나머지입니다. */
@@ -42,11 +41,11 @@ namespace sw::editor
             {
                 const utf8 prev     = text[index - 1];
                 const utf8 ch       = text[index];
-                const bool bNextLow = index + 1 < text.size() && isLower( text[index + 1] );
-                if ( isUpper( ch ) )
-                    return isLower( prev ) || ( ( isUpper( prev ) || isDigit( prev ) ) && bNextLow );
-                if ( isDigit( ch ) )
-                    return isDigit( prev ) == false;
+                const bool bNextLow = index + 1 < text.size() && CharUtil::isLower( text[index + 1] );
+                if ( CharUtil::isUpper( ch ) )
+                    return CharUtil::isLower( prev ) || ( ( CharUtil::isUpper( prev ) || CharUtil::isDigit( prev ) ) && bNextLow );
+                if ( CharUtil::isDigit( ch ) )
+                    return CharUtil::isDigit( prev ) == false;
                 return false;
             }
 
@@ -66,13 +65,13 @@ namespace sw::editor
                     for ( size_t index = 0; bSame && index < word.size(); ++index )
                     {
                         const utf8 ch = word[index];
-                        bSame         = ( isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch ) == acronym[index];
+                        bSame         = ( CharUtil::isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch ) == acronym[index];
                     }
                     if ( bSame )
                     {
                         for ( size_t index = wordStart; index < inoutText.size(); ++index )
                         {
-                            inoutText[index] = isLower( inoutText[index] ) ? static_cast<utf8>( inoutText[index] - 'a' + 'A' ) : inoutText[index];
+                            inoutText[index] = CharUtil::isLower( inoutText[index] ) ? static_cast<utf8>( inoutText[index] - 'a' + 'A' ) : inoutText[index];
                         }
                         return;
                     }
@@ -112,7 +111,7 @@ namespace sw::editor
                     result.push_back( ' ' );
                 wordStart = result.size();
             }
-            result.push_back( bWordStart && Internal::isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch );
+            result.push_back( bWordStart && CharUtil::isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch );
             bWordStart = false;
         }
         Internal::upperIfAcronym( result, wordStart );

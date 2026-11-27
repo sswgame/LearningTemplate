@@ -905,7 +905,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
     NetRequestOptions options;
-    options._idempotencyKey = NetIdempotencyKey::makeRandom();
+    options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
     SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
@@ -921,7 +921,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
     NetRequestOptions options;
-    options._idempotencyKey = NetIdempotencyKey::makeRandom();
+    options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
@@ -1113,7 +1113,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
     NetRequestOptions keyed;
-    keyed._idempotencyKey = NetIdempotencyKey::makeRandom();
+    keyed._idempotencyKey = NetIdempotencyKey::create();
     before                = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, keyed )._errorCode );
     SW_EXPECT_EQUAL( before + 3, rig._serviceB._handledCount );

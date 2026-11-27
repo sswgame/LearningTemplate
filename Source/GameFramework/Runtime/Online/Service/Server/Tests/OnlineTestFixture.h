@@ -18,7 +18,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -391,7 +391,7 @@ namespace sw::test
         {
             SW_EXPECT_TRUE( retryable.isRetryable() );
             SW_EXPECT_FALSE( finished.isRetryable() );
-            const NetIdempotencyKey key = NetIdempotencyKey::makeRandom();
+            const NetIdempotencyKey key = NetIdempotencyKey::create();
             SW_EXPECT_EQUAL( 1, send( method, key, retryable ) );
             SW_EXPECT_EQUAL( 1, send( method, key, finished ) ); // 기억하지 않았으니 서비스가 다시 처리한다
             SW_EXPECT_EQUAL( 0, send( method, key, finished ) ); // 끝난 결과는 기억한 답이다
@@ -404,7 +404,7 @@ namespace sw::test
         void expectFailureReachesService( uint16 method, uint16 errorCode, const TReply& finished )
         {
             SW_EXPECT_TRUE( OnlineError::isRetryable( errorCode ) );
-            const NetIdempotencyKey key = NetIdempotencyKey::makeRandom();
+            const NetIdempotencyKey key = NetIdempotencyKey::create();
             SW_EXPECT_EQUAL( 1, send( method, key, finished, errorCode ) );
             SW_EXPECT_EQUAL( 1, send( method, key, finished ) ); // 기억하지 않았으니 서비스가 다시 처리한다
             SW_EXPECT_EQUAL( 0, send( method, key, finished ) ); // 끝난 결과는 기억한 답이다

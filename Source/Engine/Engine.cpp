@@ -10,7 +10,7 @@
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

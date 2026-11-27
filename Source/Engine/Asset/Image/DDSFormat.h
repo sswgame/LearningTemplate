@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Container/SortedTable.h"
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 
@@ -40,9 +40,9 @@ namespace sw
     struct DDSFormat
     {
         /** @brief 파일 앞 네 바이트 "DDS " 입니다. */
-        static constexpr uint32 kMagic = FourCCUtil::make( "DDS " );
+        static constexpr uint32 kMagic = LittleEndianUtil::makeFourCC( "DDS " );
         /** @brief DX10 확장 머리가 뒤따른다는 픽셀 형식 FourCC 입니다. */
-        static constexpr uint32 kDx10FourCC = FourCCUtil::make( "DX10" );
+        static constexpr uint32 kDx10FourCC = LittleEndianUtil::makeFourCC( "DX10" );
         /** @brief DDS_HEADER 의 크기(바이트)입니다. */
         static constexpr uint32 kHeaderSize = 124;
         /** @brief DDS_PIXELFORMAT 의 크기(바이트)입니다. */

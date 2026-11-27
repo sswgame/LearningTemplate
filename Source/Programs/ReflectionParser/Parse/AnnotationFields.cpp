@@ -4,7 +4,6 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
@@ -98,8 +97,7 @@ namespace sw
             /** @brief 쉼표 · 세미콜론으로 나눈 이름들을 @p outList 에 붙입니다. */
             static void appendNameList( vector<string>& outList, const string_view value )
             {
-                const string_splitter parts( value, { ",", ";" } );
-                for ( const string_view token : parts.getSplitList() )
+                for ( const string_view token : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
                 {
                     const string_view trimmed = StringUtil::trim( token );
                     if ( trimmed.empty() == false )
@@ -130,8 +128,7 @@ namespace sw
             template <typename TParsed>
             static void appendCustomMeta( TParsed& target, const string_view value )
             {
-                const string_splitter parts( value, { ",", ";" } );
-                for ( const string_view tokenView : parts.getSplitList() )
+                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
                 {
                     const string_view token = StringUtil::trim( tokenView );
                     if ( token.empty() )
@@ -155,8 +152,7 @@ namespace sw
              */
             static void appendEnumeratorRedirect( vector<pair<string, string>>& outListRedirect, const string_view value )
             {
-                const string_splitter parts( value, { ",", ";" } );
-                for ( const string_view tokenView : parts.getSplitList() )
+                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
                 {
                     const string_view token = StringUtil::trim( tokenView );
                     if ( token.empty() )

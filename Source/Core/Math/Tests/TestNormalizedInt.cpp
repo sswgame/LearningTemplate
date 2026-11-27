@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
-#include "Core/Math/XorShift32.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -22,8 +22,8 @@ namespace sw
             /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
             static float32 nextValue( uint32& inoutState, const float32 minValue, const float32 maxValue )
             {
-                inoutState = XorShift32::next( inoutState );
-                return minValue + ( maxValue - minValue ) * XorShift32::toUnit24( inoutState );
+                inoutState = DeterministicRandom32::step( inoutState );
+                return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
             }
         };
     } // namespace
@@ -191,3 +191,6 @@ SW_TEST_CASE( NormalizedIntTest, QuantizationIsDeterministicAndConstexpr )
     constexpr sw::unorm8 kUnorm = sw::unorm8::fromFloat( 0.3f );
     static_assert( kUnorm.getRaw() == 77, "0.3 * 255 = 76.5 → 77 (부동소수 76.5 는 정확히 가운데라 위로)" );
 }
+
+// 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
+static_assert( sw::unorm8::fromFloat( 1.0f ).getRaw() == 255 && sw::snorm16::fromFloat( -1.0f ).getRaw() == -32767, "끝값은 정수 끝값에 닿는다" );

@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/PropertyMetadata.h"

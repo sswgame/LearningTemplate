@@ -19,34 +19,8 @@ namespace sw
         static vector<string> splitCommaRespectingAngles( string_view inner )
         {
             vector<string> listResult;
-            int32          depth      = 0;
-            size_t         tokenStart = 0;
-
-            for ( size_t index = 0; index < inner.size(); ++index )
-            {
-                const utf8 character = inner[index];
-                if ( character == '<' || character == '(' )
-                    ++depth;
-                else if ( character == '>' || character == ')' )
-                    --depth;
-
-                if ( character == ',' && depth == 0 )
-                {
-                    if ( index > tokenStart )
-                    {
-                        string_view token = StringUtil::trim( inner.substr( tokenStart, index - tokenStart ) );
-                        if ( token.empty() == false )
-                            listResult.emplace_back( token );
-                    }
-                    tokenStart = index + 1;
-                }
-            }
-            if ( inner.size() > tokenStart )
-            {
-                string_view token = StringUtil::trim( inner.substr( tokenStart ) );
-                if ( token.empty() == false )
-                    listResult.emplace_back( token );
-            }
+            for ( const string_view token : StringUtil::split( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } ) )
+                listResult.emplace_back( token );
             return listResult;
         }
 

@@ -115,7 +115,7 @@ namespace
         }
 
         LeaderboardCompletion submit( string_view boardID, AccountID accountID, int64 score, int64 nowMs = kNowMs, string_view name = "name",
-                                      const NetIdempotencyKey& idempotencyKey = NetIdempotencyKey::makeRandom() )
+                                      const NetIdempotencyKey& idempotencyKey = NetIdempotencyKey::create() )
         {
             const uint64 tag = _nextTag++;
             _service.submitScore( boardID, accountID, name, score, idempotencyKey, UnixMilliseconds{ nowMs }, tag );
@@ -146,7 +146,7 @@ namespace
         LeaderboardCompletion stat( AccountID accountID, string_view statName, int64 value, LeaderboardUpdate update )
         {
             const uint64 tag = _nextTag++;
-            _service.changeStat( accountID, "name", statName, value, update, NetIdempotencyKey::makeRandom(), UnixMilliseconds{ kNowMs }, tag );
+            _service.changeStat( accountID, "name", statName, value, update, NetIdempotencyKey::create(), UnixMilliseconds{ kNowMs }, tag );
             return take( tag );
         }
 
@@ -378,13 +378,13 @@ SW_TEST_CASE( LeaderboardLogicTest, RetriedSumWithSameKeyCountsOnce )
     LeaderboardFixture& rig = world._rig;
     rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
     rig.addBoard( "latest", LeaderboardOrder::Descending, LeaderboardUpdate::Latest );
-    const NetIdempotencyKey key = NetIdempotencyKey::makeRandom();
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
 
     SW_EXPECT_EQUAL( int64( 10 ), rig.submit( "sum", 1, 10, kNowMs, "name", key )._score );
     SW_EXPECT_EQUAL( int64( 10 ), rig.submit( "sum", 1, 10, kNowMs, "name", key )._score ); // 재시도 — 20 이 아니다
     SW_EXPECT_EQUAL( int64( 15 ), rig.submit( "sum", 1, 5 )._score );                       // 다른 요청은 더한다
 
-    const NetIdempotencyKey latestKey = NetIdempotencyKey::makeRandom();
+    const NetIdempotencyKey latestKey = NetIdempotencyKey::create();
     SW_EXPECT_EQUAL( int64( 7 ), rig.submit( "latest", 1, 7, kNowMs, "name", latestKey )._score );
     SW_EXPECT_EQUAL( int64( 3 ), rig.submit( "latest", 1, 3 )._score );
     SW_EXPECT_EQUAL( int64( 7 ), rig.submit( "latest", 1, 7, kNowMs, "name", latestKey )._score ); // 늦게 온 재시도가 새 값을 덮지 않는다
@@ -400,7 +400,7 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     LeaderboardFixture    rig{ clock, database, &names };
     rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
     LeaderboardScoreSender  sender{ rig._service };
-    const NetIdempotencyKey key = NetIdempotencyKey::makeRandom();
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
 
     SW_EXPECT_TRUE( sender.submitScore( "nope", 7, 3, key, UnixMilliseconds{ kNowMs } ) == LeaderboardResult::UnknownBoard );
     SW_EXPECT_TRUE( sender.submitScore( "sum", kInvalidAccountID, 3, key, UnixMilliseconds{ kNowMs } ) == LeaderboardResult::NotAllowed );
@@ -463,7 +463,7 @@ SW_TEST_CASE( LeaderboardLogicTest, InvalidSubmitsAreRefused )
     SW_EXPECT_TRUE( rig.submit( "season", 1, 1, kSeasonEndMs )._result == LeaderboardResult::NotRanked ); // 끝 시각은 시즌 밖이다
     SW_EXPECT_EQUAL( commitsBefore, world._database.getCommitCount() );
 
-    rig._service.submitScore( "nope", 1, "", 1, NetIdempotencyKey::makeRandom(), UnixMilliseconds{ kNowMs }, 0 );
+    rig._service.submitScore( "nope", 1, "", 1, NetIdempotencyKey::create(), UnixMilliseconds{ kNowMs }, 0 );
     rig.poll();
     vector<LeaderboardCompletion> listCompletion;
     rig._service.takeCompletions( listCompletion );
@@ -584,7 +584,7 @@ SW_TEST_CASE( LeaderboardLogicTest, RebuildsRanksAfterCacheLoss )
 
     LeaderboardFixture restarted{ world._clock, world._database };
     restarted.addBoard( "fastest", LeaderboardOrder::Ascending );
-    restarted._service.submitScore( "fastest", 3, "late", 20, NetIdempotencyKey::makeRandom(), UnixMilliseconds{ kNowMs }, 0 ); // 완료는 다시 채우는 동안 온다
+    restarted._service.submitScore( "fastest", 3, "late", 20, NetIdempotencyKey::create(), UnixMilliseconds{ kNowMs }, 0 ); // 완료는 다시 채우는 동안 온다
     restarted._service.readTop( "fastest", 0, 10, UnixMilliseconds{ kNowMs }, 1 );
     restarted._router.poll();                                                     // 준비 표시가 없어 다시 채우기를 맡긴다
     restarted._service.readTop( "fastest", 0, 1, UnixMilliseconds{ kNowMs }, 2 ); // 그동안 온 읽기는 기다린다

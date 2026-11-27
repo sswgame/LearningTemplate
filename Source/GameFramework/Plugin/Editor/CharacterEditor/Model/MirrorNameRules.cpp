@@ -2,6 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Character/CharacterDataReader.h"
@@ -16,18 +17,14 @@ namespace sw::editor
         struct MirrorNameRulesInternal
         {
             static bool isSeparator( utf8 character ) { return character == '_' || character == '.' || character == '-' || character == ' '; }
-            static bool isUpper( utf8 character ) { return 'A' <= character && character <= 'Z'; }
-            static bool isLower( utf8 character ) { return 'a' <= character && character <= 'z'; }
-            static bool isDigit( utf8 character ) { return '0' <= character && character <= '9'; }
-
             /** @brief 토큰이 이름 안에서 단어 경계에 놓였는지 봅니다(분리 문자 또는 CamelCase 경계). */
             static bool isTokenBoundary( string_view name, size_t position, string_view token )
             {
                 const size_t end = position + token.size();
 
                 const bool bLeftOK = position == 0 || isSeparator( token.front() ) || isSeparator( name[position - 1] ) ||
-                                     ( isUpper( token.front() ) && ( isLower( name[position - 1] ) || isDigit( name[position - 1] ) ) );
-                const bool bRightOK = end == name.size() || isSeparator( token.back() ) || isSeparator( name[end] ) || isUpper( name[end] ) || isDigit( name[end] );
+                                     ( CharUtil::isUpper( token.front() ) && ( CharUtil::isLower( name[position - 1] ) || CharUtil::isDigit( name[position - 1] ) ) );
+                const bool bRightOK = end == name.size() || isSeparator( token.back() ) || isSeparator( name[end] ) || CharUtil::isUpper( name[end] ) || CharUtil::isDigit( name[end] );
                 return bLeftOK && bRightOK;
             }
 

@@ -3,7 +3,7 @@
  * @brief 크래시 시점에 할당 없이 읽을 수 있도록 미리 채워 두는 저장소(키-값 · 최근 사건)입니다. 크래시 처리기(`CrashHandler`)가 하나씩 들고 있습니다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/ConcurrentRingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -49,22 +49,22 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct CrashBreadcrumbStore
-     * @brief 크래시 직전의 최근 사건(빵부스러기 — 텔레메트리 사건 · 게임 표지)을 고정 버퍼 고리에 들고 있습니다. 크래시 때 할당 없이 파일로 씁니다.
-     * @details 쓰는 쪽은 위치를 원자 카운터로 받아 서로 다른 슬롯에 씁니다(한 바퀴인 32 개 안에서는 겹치지 않는다). 크래시 경로는 잠그지 않고 읽으므로
-     *          그 순간 쓰던 한 줄은 잘려 있을 수 있습니다(진단용이라 받아들인다). Sentry 의 breadcrumbs 에 해당합니다.
+     * @class CrashBreadcrumbStore
+     * @brief 크래시 직전의 최근 사건(빵부스러기 — 텔레메트리 사건 · 게임 표지)을 고정 버퍼 링에 들고 있습니다. 크래시 때 할당 없이 파일로 씁니다.
+     * @details 어느 스레드에서나 넣는다(`ConcurrentRingBuffer`). 크래시 경로는 잠그지 않고 읽고, 그 순간 쓰던 줄은 건너뛴다. Sentry 의 breadcrumbs 에 해당합니다.
      */
-    struct SW_API CrashBreadcrumbStore
+    class SW_API CrashBreadcrumbStore
     {
+    public:
         static constexpr uint32 kMaxBreadcrumb = 32;
         static constexpr uint32 kMaxLength     = 160;
-
-        fixed_string<kMaxLength> _arrEntry[kMaxBreadcrumb];
-        atomic<uint32>           _pushedCount{ 0 }; ///< 지금까지 넣은 수 — 다음 칸은 `% kMaxBreadcrumb`
 
         /** @brief 한 줄을 넣습니다(길면 잘린다). 가장 오래된 것을 덮습니다. */
         void add( string_view text );
         /** @brief 들어 있는 줄을 오래된 것부터 @p pOutText 에 줄바꿈으로 이어 씁니다. 할당하지 않습니다. 쓴 길이입니다. */
         uint32 writeText( utf8* pOutText, uint32 capacity ) const;
+
+    private:
+        ConcurrentRingBuffer<fixed_string<kMaxLength>, kMaxBreadcrumb, RingWriters::Multiple> _ring;
     };
 } // namespace sw

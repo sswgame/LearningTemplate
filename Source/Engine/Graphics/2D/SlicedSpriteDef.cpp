@@ -3,8 +3,8 @@
 #include "Engine/Graphics/2D/SlicedSpriteDef.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetManager.h"

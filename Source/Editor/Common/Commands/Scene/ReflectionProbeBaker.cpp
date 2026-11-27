@@ -3,8 +3,8 @@
 #include "Editor/Common/Commands/Scene/ReflectionProbeBaker.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 

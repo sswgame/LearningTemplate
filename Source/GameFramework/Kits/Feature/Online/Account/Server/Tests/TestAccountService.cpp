@@ -745,7 +745,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     const int32           client    = rig.addClient();
     const AccountID       accountID = rig.registerAccount( client, "alice_01" );
     NetRequestOptions     options;
-    options._idempotencyKey = NetIdempotencyKey::makeRandom();
+    options._idempotencyKey = NetIdempotencyKey::create();
     rig._pRig->_database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), options )._errorCode );
     SW_EXPECT_EQUAL( OnlineError::kOk, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), options )._errorCode ); // 기억했다면 같은 오류다

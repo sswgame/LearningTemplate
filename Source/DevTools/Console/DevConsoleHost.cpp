@@ -5,7 +5,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
-#include "Core/String/string_splitter.h"
+#include "Core/String/StringUtil.h"
 
 #include "DevTools/Console/DevConsoleController.h"
 #include "DevTools/IDevToolsClientPart.h"
@@ -75,10 +75,9 @@ namespace sw
         const SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( sceneManager.isTransitioning() || sceneManager.getActiveScene() == nullptr )
             return;
-        _bExecPending                     = SW_FALSE;
-        const string          commandText = gv_devConsoleExec.get();
-        const string_splitter commands( string_view{ commandText }, { ";" } );
-        for ( const string_view command : commands.getSplitList() )
+        _bExecPending            = SW_FALSE;
+        const string commandText = gv_devConsoleExec.get();
+        for ( const string_view command : StringUtil::split( string_view{ commandText }, ";", { ._bDropEmpty = true } ) )
         {
             (void)_devConsoleController->getConsole().submit( command ); // 응답과 실패는 로그에 남는다.
         }

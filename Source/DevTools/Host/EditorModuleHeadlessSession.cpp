@@ -3,8 +3,7 @@
 #include "DevTools/Host/EditorModuleHeadlessSession.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildInfo.h"
-#include "Core/Foundation/DynamicModules.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemScope.h"
 

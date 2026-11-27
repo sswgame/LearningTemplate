@@ -17,8 +17,7 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetChannelKind.h"
-#include "Core/Network/NetMessageRange.h"
+#include "Core/Network/NetProtocol.h"
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 

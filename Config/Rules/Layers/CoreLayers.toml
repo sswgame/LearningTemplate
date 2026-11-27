@@ -16,7 +16,7 @@ Time = 2            # 단조 · 벽시계 · 타이머 · 고정 스텝 — 로�
 Algorithm = 2       # 컨테이너 형식에 묶이지 않은 알고리즘(VectorUtil · CompareUtil · SampleStatistics) — 언리얼 Core/Algo
 Container = 3       # 컨테이너 · 핸들 표 · 슬롯 · 링 · 그래프 자료 구조와 std 래퍼(string.h 포함 — 언리얼 Containers)
 String = 4          # 글 값 형식과 글 도구 — 로그 없는 글자 도구(UTF 변환 · 분할 · 포맷 · 빌더 · 이스케이프 · 고정 문자열), intern 이름은 하위 String/Name(Godot core/string 이 StringName 을 함께 둔다)
-Encoding = 4        # 바이트 ↔ 글자 인코딩(Base64 · Hex · FourCC) — 언리얼 Misc/Base64 · String/BytesToHex
+Encoding = 4        # 바이트 ↔ 글자 인코딩(Base64 · Hex) — 언리얼 Misc/Base64 · String/BytesToHex
 Delegate = 4
 Path = 4            # 경로 값 형식(AbsolutePath) — 로그 · 파일을 쓰지 않는다. 프로세스(ProcessCommand) · 파일 · 모듈이 함께 쓴다
 GUID = 4            # 128 비트 고유 값(GUID — 언리얼 FGuid). 에셋 정체성 AssetGUID 가 든다
@@ -40,7 +40,7 @@ Network = 12        # 맨 위 — 다른 Core 폴더는 Network 를 include 하�
 
 # 하위 폴더 층 — 바깥 폴더와 다른 층에 서는 하위 폴더. 키는 `/` 가 들어 있어 따옴표로 감싼다(TOML).
 [sublayer]
-"Concurrency/Queue" = 3   # 스레드 사이에서 나눠 쓰는 자료 구조(ConcurrentQueue · WorkStealingDeque · SpscQueue · LockedSwapQueue · SharedVectorPool) — vector 를 써서 Container 위
+"Concurrency/Queue" = 3   # 스레드 사이에서 나눠 쓰는 자료 구조(ConcurrentQueue · WorkStealingDeque · LockedSwapQueue · SharedVectorPool) — vector 를 써서 Container 위
 "Log/Backend" = 11        # 기본 로그 백엔드 AsyncLogBackend(포맷 · 리스너 · 비동기 큐) — 파일 · 프로세스 · 진단을 써서 맨 위(포트는 아래, 구현은 위)
 "Log/Output" = 11         # 출력 장치(ILogOutput 과 콘솔 · 파일 · JSON lines 구현, 언리얼 FOutputDevice) — 파일 · 프로세스를 써서 맨 위
 "String/Name" = 6         # intern 이름(hashed_string · TagID · NameHashIndex) — 이름 풀 · 로그를 써서 Log 위(언리얼 FName, Godot StringName). 글 형식이라 String 아래에 둔다

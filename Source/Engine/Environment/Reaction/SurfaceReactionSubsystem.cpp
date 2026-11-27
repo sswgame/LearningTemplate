@@ -2,7 +2,7 @@
 
 #include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"

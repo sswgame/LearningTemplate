@@ -4,11 +4,11 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -33,7 +33,7 @@ namespace sw
     struct AIControllerSlot
     {
         using Type                      = AIControllerComponent;
-        static constexpr uint32 kSlotID = FourCCUtil::make( "AICT" );
+        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "AICT" );
     };
 
     /**

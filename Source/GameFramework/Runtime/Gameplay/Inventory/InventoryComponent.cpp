@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

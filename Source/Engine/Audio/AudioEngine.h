@@ -1,7 +1,7 @@
 /**
  * @file AudioEngine.h
  * @brief 플랫폼과 무관한 오디오 엔진입니다. 명령 큐, 보이스, 믹서 그래프, 이벤트, 파라미터, 스냅샷, 공간화를 보관하고, 출력 장치가 호출하는 `render` 하나로 소리를 만듭니다.
- * @details 스레드. 게임 스레드는 명령만 쌓는다(`postEvent`, `playClip`, `setParameter` 등). 명령 큐는 잠금 없는 SPSC(`SpscQueue`)이고 생산자는 게임 스레드 하나다
+ * @details 스레드. 게임 스레드는 명령만 쌓는다(`postEvent`, `playClip`, `setParameter` 등). 명령 큐는 잠금 없는 SPSC(`ConcurrentQueue` 의 `QueueMode::SingleProducerSingleConsumer`)이고 생산자는 게임 스레드 하나다
  *          (`_gameThread` 역할). 워커(병렬 틱)가 낸 요청은 잠금 있는 대기 목록에 쌓였다가 게임 스레드가 다음 요청 · 프레임(`flushCommands`)에 순서 그대로 큐에 넣는다 —
  *          재생 id 는 대기 목록에 넣는 잠금 안에서 매겨 큐 순서 = id 순서가 지켜진다(`isPlaying`). 오디오 스레드는 잠그지 않는다.
  *          명령이 든 `shared_ptr`(믹서 · 라이브러리 · 음악)와 그것이 갈아 낸 옛 객체는 오디오 스레드가 놓지 않고 반납 큐로 게임 스레드에 돌려보낸다(`flushCommands` 가 놓는다).
@@ -17,7 +17,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/Queue/SpscQueue.h"
+#include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -492,17 +492,17 @@ namespace sw
         vector<Command> _listStagedCommand  SW_GUARDED_BY( _stagingMutex ); /**< 큐에 들어가기 전의 요청입니다(쌓은 순서 = 재생 id 순서). */
         vector<Command> _listPendingCommand SW_GUARDED_BY( _gameThread );   /**< 큐가 차서 다음에 넣을 요청입니다(대기 목록에서 옮긴 것, 순서 그대로). */
         /** @brief 명령 큐입니다(게임 스레드 → 오디오 스레드, 잠금 없음). 칸이 커서 힙에 둔다 — 테스트가 엔진을 지역 변수로 만든다. */
-        unique_ptr<SpscQueue<Command, kCommandQueueCapacity>> _pCommandQueue;
+        unique_ptr<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pCommandQueue;
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
-        unique_ptr<SpscQueue<RetiredObjects, kRetireQueueCapacity>> _pRetireQueue;
-        ThreadRole                                                  _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
-        Command _applyingCommand                                    SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
-        DevCounter                                                  _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
-        LibraryMap _mapGameLibrary                                  SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
-        shared_ptr<const AudioMixerDef> _pGameMixerDesc             SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
-        mutable mutex                                               _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
-        atomic<uint32>                                              _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
-        atomic<uint64>                                              _nextPlayingID;                 /**< 다음 재생 id 입니다. */
+        unique_ptr<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pRetireQueue;
+        ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
+        DevCounter                                                                                                 _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
+        LibraryMap _mapGameLibrary                                                                                 SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
+        shared_ptr<const AudioMixerDef> _pGameMixerDesc                                                            SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
+        mutable mutex                                                                                              _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
+        atomic<uint32>                                                                                             _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
+        atomic<uint64>                                                                                             _nextPlayingID;                 /**< 다음 재생 id 입니다. */
         // 오디오 스레드
         shared_ptr<AudioMixer>                       _pMixer;                         /**< 지금 그래프입니다. */
         AudioVoicePool                               _voicePool;                      /**< 보이스 슬롯과 가상화 정책입니다. */

@@ -55,7 +55,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/OctahedralNormal.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 

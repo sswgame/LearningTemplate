@@ -36,7 +36,7 @@ namespace sw
             /** @brief 16 자리 hex 를 읽습니다. 형식이 아니면 false 입니다. */
             [[nodiscard]] static bool parseHex( string_view text, uint64& outValue )
             {
-                return text.size() == HexDigitUtil::kMaxDigitCount && HexDigitUtil::tryParseFixed( text, outValue );
+                return text.size() == CharUtil::kMaxHexDigitCount && CharUtil::tryParseHexFixed( text, outValue );
             }
 
             /** @brief 정리 규칙이 있는 층의 루트(버킷 폴더의 부모)에서 버킷이 아닌 폴더를 지웁니다 — 버킷이 없던 때의 항목 폴더(`<키 앞 두 글자>`)는 아무도 열지 않는다. */
@@ -65,7 +65,7 @@ namespace sw
             }
 
             /** @brief DDC 항목 머리 크기입니다: "SWDDC 1 <서술 길이 hex16> <본문 해시 hex16>\n" — 고정 폭이라 서술 앞까지 글자 수가 정해져 있다. */
-            static constexpr size_t kEntryHeaderSize = DerivedDataCache::kEntryHeader.size() + 1 + HexDigitUtil::kMaxDigitCount + 1 + HexDigitUtil::kMaxDigitCount + 1;
+            static constexpr size_t kEntryHeaderSize = DerivedDataCache::kEntryHeader.size() + 1 + CharUtil::kMaxHexDigitCount + 1 + CharUtil::kMaxHexDigitCount + 1;
 
             /** @brief 항목의 본문 앞부분(머리 + 키 서술)입니다. */
             static string makeEntryHead( string_view keyDescription, uint64 payloadHash )
@@ -96,8 +96,8 @@ namespace sw
                 const string_view header          = DerivedDataCache::kEntryHeader;
                 uint64            descriptionSize = 0;
                 const bool        bHeaderValid    = text.size() >= kEntryHeaderSize && text.substr( 0, header.size() ) == header && text[kEntryHeaderSize - 1] == '\n' &&
-                                          parseHex( text.substr( header.size() + 1, HexDigitUtil::kMaxDigitCount ), descriptionSize ) &&
-                                          parseHex( text.substr( kEntryHeaderSize - 1 - HexDigitUtil::kMaxDigitCount, HexDigitUtil::kMaxDigitCount ), outPayloadHash );
+                                          parseHex( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
+                                          parseHex( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
                 if ( bHeaderValid == false )
                     return DerivedDataEntryState::InvalidFormat;
                 if ( descriptionSize != keyDescription.size() )

@@ -5,7 +5,7 @@
 #include "Core/Container/SortedTable.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Input/GamepadButton.h"

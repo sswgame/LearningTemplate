@@ -9,6 +9,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -36,15 +37,6 @@ namespace sw
             static constexpr string_view kItemElement = "item";
 
             static bool isOneOf( utf8 character, string_view set ) { return set.find( character ) != string_view::npos; }
-
-            static bool isNameStart( utf8 character ) { return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_'; }
-
-            static bool isNameChar( utf8 character )
-            {
-                return isNameStart( character ) || ( '0' <= character && character <= '9' ) || character == '.' || character == ':' || character == '-';
-            }
-
-            static bool isSpace( utf8 character ) { return character == ' ' || character == '\t' || character == '\r' || character == '\n'; }
 
             static bool startsWithDomain( string_view path, const vector<string>& listDomain )
             {
@@ -317,17 +309,17 @@ namespace sw
             const size_t tagEnd   = AssetReferenceFieldsInternal::findTagEnd( text, tagStart );
             const bool   bClosing = tagStart + 1 < text.size() && text[tagStart + 1] == '/';
             size_t       position = tagStart + ( bClosing ? 2 : 1 );
-            while ( position < tagEnd && AssetReferenceFieldsInternal::isSpace( text[position] ) )
+            while ( position < tagEnd && CharUtil::isSpace( text[position] ) )
             {
                 ++position;
             }
             const size_t nameStart = position;
-            if ( position >= tagEnd || AssetReferenceFieldsInternal::isNameStart( text[position] ) == false )
+            if ( position >= tagEnd || CharUtil::isXMLNameStartByte( text[position] ) == false )
             {
                 cursor = tagStart + 1;
                 continue;
             }
-            while ( position < tagEnd && AssetReferenceFieldsInternal::isNameChar( text[position] ) )
+            while ( position < tagEnd && CharUtil::isXMLNameByte( text[position] ) )
             {
                 ++position;
             }
@@ -343,26 +335,26 @@ namespace sw
             // 속성: `이름 = "값"` · `이름 = '값'`. 모양이 아닌 글자는 하나씩 건너뛴다.
             while ( position < tagEnd )
             {
-                if ( AssetReferenceFieldsInternal::isNameStart( text[position] ) == false )
+                if ( CharUtil::isXMLNameStartByte( text[position] ) == false )
                 {
                     ++position;
                     continue;
                 }
                 const size_t attributeStart = position;
-                while ( position < tagEnd && AssetReferenceFieldsInternal::isNameChar( text[position] ) )
+                while ( position < tagEnd && CharUtil::isXMLNameByte( text[position] ) )
                 {
                     ++position;
                 }
                 const string_view attribute = text.substr( attributeStart, position - attributeStart );
                 size_t            equals    = position;
-                while ( equals < tagEnd && AssetReferenceFieldsInternal::isSpace( text[equals] ) )
+                while ( equals < tagEnd && CharUtil::isSpace( text[equals] ) )
                 {
                     ++equals;
                 }
                 if ( equals >= tagEnd || text[equals] != '=' )
                     continue;
                 size_t quote = equals + 1;
-                while ( quote < tagEnd && AssetReferenceFieldsInternal::isSpace( text[quote] ) )
+                while ( quote < tagEnd && CharUtil::isSpace( text[quote] ) )
                 {
                     ++quote;
                 }
@@ -380,7 +372,7 @@ namespace sw
             }
 
             size_t last = tagEnd - 1; // `>` 자리
-            while ( last > tagStart && ( text[last] == '>' || AssetReferenceFieldsInternal::isSpace( text[last] ) ) )
+            while ( last > tagStart && ( text[last] == '>' || CharUtil::isSpace( text[last] ) ) )
             {
                 --last;
             }
@@ -404,17 +396,17 @@ namespace sw
             // 키 `"이름"` 뒤에 `:` 가 오는지 본다. 아니면 다음 따옴표부터 다시(정규식 finditer 와 같은 뜻).
             const size_t keyStart = cursor + 1;
             size_t       keyEnd   = keyStart;
-            if ( keyEnd >= text.size() || AssetReferenceFieldsInternal::isNameStart( text[keyEnd] ) == false )
+            if ( keyEnd >= text.size() || CharUtil::isXMLNameStartByte( text[keyEnd] ) == false )
             {
                 ++cursor;
                 continue;
             }
-            while ( keyEnd < text.size() && ( AssetReferenceFieldsInternal::isNameChar( text[keyEnd] ) && text[keyEnd] != ':' ) )
+            while ( keyEnd < text.size() && ( CharUtil::isXMLNameByte( text[keyEnd] ) && text[keyEnd] != ':' ) )
             {
                 ++keyEnd;
             }
             size_t colon = keyEnd + 1;
-            while ( colon < text.size() && AssetReferenceFieldsInternal::isSpace( text[colon] ) )
+            while ( colon < text.size() && CharUtil::isSpace( text[colon] ) )
             {
                 ++colon;
             }
@@ -424,7 +416,7 @@ namespace sw
                 continue;
             }
             size_t valueStart = colon + 1;
-            while ( valueStart < text.size() && AssetReferenceFieldsInternal::isSpace( text[valueStart] ) )
+            while ( valueStart < text.size() && CharUtil::isSpace( text[valueStart] ) )
             {
                 ++valueStart;
             }

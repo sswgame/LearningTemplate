@@ -3,7 +3,7 @@
 #include "ModuleManager/Host/HostLaunch.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 

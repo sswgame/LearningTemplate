@@ -149,7 +149,7 @@ namespace sw::editor
         request._amount    = amount;
         request._bRefund   = bRefund ? SW_TRUE : SW_FALSE;
         request._memo      = string( memo );
-        send( AdminMethod::AdjustAsset::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::AdjustAsset::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -165,7 +165,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
         }
-        send( AdminMethod::SetSanction::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::SetSanction::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestAudit( string_view subjectPrefix )
@@ -187,7 +187,7 @@ namespace sw::editor
         request._reportKey    = string( reportKey );
         request._reportStatus = status;
         request._memo         = string( memo );
-        send( AdminMethod::ResolveReport::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::ResolveReport::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
@@ -204,7 +204,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetMaintenance::kID );
             return;
         }
-        send( AdminMethod::SetMaintenance::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::SetMaintenance::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestClearMaintenance( string_view scope, string_view memo )
@@ -212,7 +212,7 @@ namespace sw::editor
         AdminRequest request;
         request._scope = string( scope );
         request._memo  = string( memo );
-        send( AdminMethod::ClearMaintenance::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::ClearMaintenance::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestPostAnnouncement( uint64 announcementID, string_view text, int32 priority, int64 durationSeconds, string_view memo )
@@ -230,7 +230,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::PostAnnouncement::kID );
             return;
         }
-        send( AdminMethod::PostAnnouncement::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::PostAnnouncement::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestRemoveAnnouncement( uint64 announcementID, string_view memo )
@@ -238,7 +238,7 @@ namespace sw::editor
         AdminRequest request;
         request._announcementID = announcementID;
         request._memo           = string( memo );
-        send( AdminMethod::RemoveAnnouncement::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::RemoveAnnouncement::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestLiveEvents()
@@ -251,7 +251,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventJSON = string( definitionJSON );
         request._memo      = string( memo );
-        send( AdminMethod::PutLiveEvent::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::PutLiveEvent::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::requestRemoveLiveEvent( string_view eventID, string_view memo )
@@ -259,7 +259,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventID = string( eventID );
         request._memo    = string( memo );
-        send( AdminMethod::RemoveLiveEvent::kID, request, NetIdempotencyKey::makeRandom() );
+        send( AdminMethod::RemoveLiveEvent::kID, request, NetIdempotencyKey::create() );
     }
 
     void AdminToolSubsystem::send( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key )

@@ -2,8 +2,7 @@
 
 #include "Core/Log/LogContext.h"
 
-#include "Core/Foundation/HexDigitUtil.h"
-#include "Core/Math/MathUtil.h"
+#include "Core/Foundation/CharUtil.h"
 
 namespace sw
 {
@@ -24,8 +23,8 @@ namespace sw
 
             static int32 appendHex64( utf8* pOutBuffer, int32 length, uint64 value )
             {
-                HexDigitUtil::writeDigits( pOutBuffer + length, value, HexDigitUtil::kMaxDigitCount, HexCase::Lower );
-                return length + static_cast<int32>( HexDigitUtil::kMaxDigitCount );
+                CharUtil::writeHexDigits( pOutBuffer + length, value, CharUtil::kMaxHexDigitCount, HexCase::Lower );
+                return length + static_cast<int32>( CharUtil::kMaxHexDigitCount );
             }
         };
     } // namespace
@@ -33,17 +32,6 @@ namespace sw
 
 namespace sw
 {
-    LogTraceID LogTraceID::makeRandom()
-    {
-        LogTraceID traceID;
-        while ( traceID.isValid() == false )
-        {
-            traceID._high = MathUtil::getRandom<uint64>();
-            traceID._low  = MathUtil::getRandom<uint64>();
-        }
-        return traceID;
-    }
-
     int32 LogContext::formatTag( utf8* pOutBuffer, int32 capacity ) const
     {
         if ( pOutBuffer == nullptr || capacity <= 0 )
@@ -55,8 +43,8 @@ namespace sw
         if ( _traceID.isValid() )
         {
             length = LogContextInternal::appendText( pOutBuffer, length, "trace=" );
-            length = LogContextInternal::appendHex64( pOutBuffer, length, _traceID._high );
-            length = LogContextInternal::appendHex64( pOutBuffer, length, _traceID._low );
+            _traceID.writeText( pOutBuffer + length );
+            length += static_cast<int32>( LogTraceID::kTextLength );
         }
         if ( _principalID != 0 )
         {
