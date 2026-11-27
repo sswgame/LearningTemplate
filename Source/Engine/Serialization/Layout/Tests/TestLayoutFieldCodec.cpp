@@ -57,3 +57,30 @@ SW_TEST_CASE( LayoutFieldCodecTest, BoundsComeBeforeText )
     SW_EXPECT_TRUE( LayoutFieldCodec::readString( reader, 64, read ) == LayoutReadResult::Ok );
     SW_EXPECT_TRUE( reader.hasOverflowed() ); // 끊김은 코덱 끝의 넘침 검사가 Truncated 로 돌려준다
 }
+
+/**
+ * @brief [LayoutFieldCodecTest] 범위를 단 실수 칸은 NaN · 무한 · 범위 밖 비트를 OutOfRange 로 거절하고 값을 바꾸지 않는다
+ * @details 캐릭터 · 탈것 복제는 방향을 사원수가 아니라 요 하나(±3.2)로 싣는다. 양자화하지 않는 탈것 요(`MountMoveState::_facingYaw`)는 이 칸을 지나고,
+ *          간격을 단 캐릭터 요(`ShooterPawnNetState::_yaw`)는 칸 번호로 읽어 늘 범위 안이다.
+ */
+SW_TEST_CASE( LayoutFieldCodecTest, BoundedFloatRefusesNonFiniteAndOutOfRange )
+{
+    const float32 arrBad[] = { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity(), 4.0f, -4.0f };
+    for ( const float32 bad : arrBad )
+    {
+        BitWriter writer;
+        writer.writeFloat( bad );
+        const vector<uint8> bytes = writer.getBytes();
+        BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+        float32             yaw = 1.0f;
+        SW_EXPECT_TRUE( LayoutFieldCodec::readBoundedFloat32( reader, -3.2, 3.2, yaw ) == LayoutReadResult::OutOfRange );
+        SW_EXPECT_EQUAL( 1.0f, yaw );
+    }
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutFieldCodec::writeBoundedFloat32( writer, 3.0f, -3.2, 3.2 ) );
+    const vector<uint8> bytes = writer.getBytes();
+    BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+    float32             yaw = 0.0f;
+    SW_EXPECT_TRUE( LayoutFieldCodec::readBoundedFloat32( reader, -3.2, 3.2, yaw ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( 3.0f, yaw );
+}
