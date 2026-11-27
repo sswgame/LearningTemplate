@@ -2,9 +2,11 @@
 
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Registry/RegistrationSlot.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
@@ -12,6 +14,8 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -27,13 +31,11 @@ namespace sw
     {
         struct WaterBodyComponentInternal
         {
-            /** @brief 지형이 없을 때의 깊이(m)입니다. 깊은 물의 색을 냅니다. */
-            static constexpr float32 kOpenWaterDepth = 100.0f;
-            /** @brief 한 변의 격자 셀 수 상한입니다. 정점 수가 폭주하지 않게 합니다. */
-            static constexpr uint32 kMaxCellsPerSide = 512;
+            /** @brief 걸린 미리보기입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
+            static SW_DEFINE_REGISTRATION_SLOT( getPreviewSlot, IWaterSurfacePreview, "WaterSurfacePreview" )
 
-            /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
-            struct MaterialNames
+                /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
+                struct MaterialNames
             {
                 hashed_string _waterParams{ "_waterParams" };
                 hashed_string _shallowColor{ "_shallowColor" };
@@ -54,91 +56,27 @@ namespace sw
                                                                                          hashed_string( "_wave3" ) };
                 return s_arrName[waveIndex];
             }
-
-            /** @brief 지형 높이 아래로 측정한 물 깊이입니다. 지형이 없거나 덮지 않으면 열린 물 깊이입니다. */
-            static float32 computeDepth( const TerrainHeightfield* pTerrain, float32 worldX, float32 worldZ, float32 surfaceY )
-            {
-                float32 groundY{ 0.0f };
-                if ( pTerrain == nullptr || pTerrain->findHeightAt( worldX, worldZ, groundY ) == false )
-                    return kOpenWaterDepth;
-                return MathUtil::max( surfaceY - groundY, 0.0f );
-            }
-
-            static MeshVertex makeVertex( const float3& localPosition, const float2& flow, float32 depth )
-            {
-                MeshVertex vertex{};
-                vertex._arrPosition[0] = localPosition._x;
-                vertex._arrPosition[1] = localPosition._y;
-                vertex._arrPosition[2] = localPosition._z;
-                vertex._arrNormal[1]   = 1.0f;
-                vertex._arrUV[0]       = localPosition._x;
-                vertex._arrUV[1]       = localPosition._z;
-                // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 메시가 다시 구한다.
-                vertex._arrTangent[0] = 1.0f;
-                vertex._arrTangent[3] = 1.0f;
-                // 색: rg 는 흐름 방향(강), b 는 0, a 는 물 깊이(m)다. water.hlsl 이 읽는다.
-                vertex._arrColor[0] = flow._x;
-                vertex._arrColor[1] = flow._y;
-                vertex._arrColor[3] = depth;
-                return vertex;
-            }
-
-            /** @brief 격자 사각형 하나를 위에서 앞면으로 넣습니다(PrimitiveMeshBuilder::createPlane 과 같은 감김). */
-            static void pushQuad( vector<MeshVertex>& outListVertex, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
-            {
-                outListVertex.push_back( v00 );
-                outListVertex.push_back( v01 );
-                outListVertex.push_back( v11 );
-                outListVertex.push_back( v00 );
-                outListVertex.push_back( v11 );
-                outListVertex.push_back( v10 );
-            }
-
-            /** @brief 경로 위 샘플 하나입니다. 중심(로컬)과 진행 방향(xz)을 담습니다. */
-            struct RiverSample
-            {
-                float3 _center{};
-                float2 _tangent{ 1.0f, 0.0f };
-            };
-
-            /** @brief 경로를 @p spacing 간격으로 다시 뽑습니다. 점이 둘 미만이면 비어 있습니다. */
-            static void resampleRiver( const vector<float3>& listPoint, float32 spacing, vector<RiverSample>& outListSample )
-            {
-                outListSample.clear();
-                if ( listPoint.size() < 2 )
-                    return;
-                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
-                {
-                    const float3  start  = listPoint[segment];
-                    const float3  end    = listPoint[segment + 1];
-                    const float32 length = float2{ end._x - start._x, end._z - start._z }.getLength();
-                    const uint32  steps  = MathUtil::max( 1u, static_cast<uint32>( MathUtil::ceil( length / spacing ) ) );
-                    const bool    bLast  = segment + 2 == listPoint.size();
-                    for ( uint32 step = 0; step < steps + ( bLast ? 1u : 0u ); ++step )
-                    {
-                        const float32 ratio = static_cast<float32>( step ) / static_cast<float32>( steps );
-                        RiverSample   sample;
-                        sample._center = start + ( end - start ) * ratio;
-                        outListSample.push_back( sample );
-                    }
-                }
-                // 진행 방향은 앞뒤 샘플의 차로 구한다. 꺾이는 곳에서 띠가 갈라지지 않는다.
-                for ( size_t index = 0; index < outListSample.size(); ++index )
-                {
-                    const float3& previous = outListSample[index > 0 ? index - 1 : index]._center;
-                    const float3& next     = outListSample[index + 1 < outListSample.size() ? index + 1 : index]._center;
-                    const float2  delta{ next._x - previous._x, next._z - previous._z };
-                    const float32 length = delta.getLength();
-                    if ( length > MathUtil::kEpsilon )
-                        outListSample[index]._tangent = delta * ( 1.0f / length );
-                }
-            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    const IWaterSurfacePreview* IWaterSurfacePreview::find()
+    {
+        return WaterBodyComponentInternal::getPreviewSlot().get();
+    }
+
+    bool IWaterSurfacePreview::attach( IWaterSurfacePreview* pPreview )
+    {
+        return WaterBodyComponentInternal::getPreviewSlot().setLogged( pPreview, "Water surface preview", "WaterSurfacePreview" ) == RegistrationResult::Added;
+    }
+
+    void IWaterSurfacePreview::detach( IWaterSurfacePreview* pPreview )
+    {
+        (void)WaterBodyComponentInternal::getPreviewSlot().reset( pPreview );
+    }
+
     WaterBodyComponent::WaterBodyComponent()
         : _shape{ WaterBodyShape::Lake }
         , _materialPath{}
@@ -160,6 +98,8 @@ namespace sw
         , _bUnderwaterFog{ true }
         , _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f }
         , _fogDensity{ 0.15f }
+        , _bakedSurface{}
+        , _bakedSection{}
         , _material{}
         , _batch{}
         , _pPrimitiveRegistry{ nullptr }
@@ -171,6 +111,7 @@ namespace sw
         , _bOriginDirty{ false }
         , _bBuiltOnTerrain{ false }
         , _bRebuildQueued{ false }
+        , _bReportedBakeMissing{ false }
     {
         setCanEverTick( true );
     }
@@ -398,43 +339,20 @@ namespace sw
         if ( _pPrimitiveRegistry == nullptr )
             return;
 
-        GameObject*               pOwner   = getOwner();
-        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        const TerrainComponent*   pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
-        const TerrainHeightfield* pField   = pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
-        _bBuiltOnTerrain                   = pField != nullptr;
-
-        vector<MeshVertex> listVertex;
-        float32            boundsRadius{ 0.0f };
-        if ( _shape == WaterBodyShape::River )
-            makeRiverVertices( pField, listVertex, boundsRadius );
-        else
-            makeLakeVertices( pField, listVertex, boundsRadius );
-        if ( listVertex.empty() )
+        shared_ptr<Mesh> mesh = acquireSurfaceMesh();
+        if ( mesh == nullptr )
             return;
 
-        _surfaceBoundsRadius = boundsRadius;
+        _surfaceBoundsRadius = computeSurfaceRadius();
         _boundsWaveScale     = _waveAmplitudeScale;
 
         // 칸이 비면 엔진 기본 물 머티리얼이다(값의 기준은 엔진 기본 에셋 표).
         const string& materialPath = _materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._waterMaterial.get() : _materialPath.path();
         if ( _material.getInstance() == nullptr )
             (void)_material.acquire( materialPath ); // 못 잡으면 씬 기본 머티리얼로 그린다(경고는 안에서)
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        // 호수는 평평해 탄젠트를 정점이 이미 들었다 — 정점 9 만 개의 탄젠트 구하기(Debug 0.6~1 초)를 씬 열기 · 플레이 · 백엔드 교체마다 하지 않는다.
-        // 둘 다 격자라 이웃 삼각형이 나눠 쓰는 같은 정점을 합친다.
-        if ( _shape == WaterBodyShape::River )
-        {
-            mesh->setTriangleListWelded( std::move( listVertex ) );
-        }
-        else
-        {
-            vector<MeshVertex> listWelded;
-            vector<uint32>     listIndex;
-            Mesh::weldTriangleList( listVertex, listWelded, listIndex );
-            (void)mesh->setGeometryWithTangents( std::move( listWelded ), std::move( listIndex ) ); // 번호는 방금 합친 정점 안이다
-        }
         _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, MeshInstanceWriter::CPU );
+        if ( _bakedSurface.empty() == false )
+            _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
         _batch->setOwnerComponent( this );
         _batch->setWorld( 0, float4x4::makeTranslation( _surfaceOrigin ) );
         _batch->setBoundsRadius( 0, computeBoundsRadius() );
@@ -442,64 +360,49 @@ namespace sw
         writeMaterialValues();
     }
 
-    void WaterBodyComponent::makeLakeVertices( const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex, float32& outBoundsRadius ) const
+    shared_ptr<Mesh> WaterBodyComponent::acquireSurfaceMesh()
     {
-        using Internal         = WaterBodyComponentInternal;
-        const float32 cellSize = MathUtil::max( _cellSize, 0.1f );
-        const uint32  cellsX   = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( _size._x / cellSize ) ), 1u, Internal::kMaxCellsPerSide );
-        const uint32  cellsZ   = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( _size._y / cellSize ) ), 1u, Internal::kMaxCellsPerSide );
-        const float32 stepX    = _size._x / static_cast<float32>( cellsX );
-        const float32 stepZ    = _size._y / static_cast<float32>( cellsZ );
-        outListVertex.reserve( static_cast<size_t>( cellsX ) * cellsZ * 6 );
-        auto vertexAt = [&]( uint32 gridX, uint32 gridZ ) -> MeshVertex
+        // 구운 깊이는 쿠킹 때의 지형이다 — 지형이 뒤에 서도 다시 짓지 않는다(`onBeginPlay`).
+        if ( _bakedSurface.empty() == false )
         {
-            const float3  local{ -0.5f * _size._x + static_cast<float32>( gridX ) * stepX, 0.0f, -0.5f * _size._y + static_cast<float32>( gridZ ) * stepZ };
-            const float32 depth = Internal::computeDepth( pTerrain, _surfaceOrigin._x + local._x, _surfaceOrigin._z + local._z, _surfaceOrigin._y );
-            return Internal::makeVertex( local, float2{}, depth );
-        };
-        for ( uint32 gridZ = 0; gridZ < cellsZ; ++gridZ )
-        {
-            for ( uint32 gridX = 0; gridX < cellsX; ++gridX )
-            {
-                Internal::pushQuad( outListVertex, vertexAt( gridX, gridZ ), vertexAt( gridX + 1, gridZ ), vertexAt( gridX, gridZ + 1 ), vertexAt( gridX + 1, gridZ + 1 ) );
-            }
+            _bBuiltOnTerrain = true;
+            return MeshCache::acquire( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
         }
-        outBoundsRadius = 0.5f * MathUtil::sqrt( _size._x * _size._x + _size._y * _size._y );
+        const IWaterSurfacePreview* const pPreview = IWaterSurfacePreview::find();
+        if ( pPreview == nullptr )
+        {
+            if ( _bReportedBakeMissing == false )
+            {
+                _bReportedBakeMissing = true;
+                SW_LOG_ERROR_ID( "WaterBodyComponent.NotBaked", "The water on '%#' has no baked surface and this configuration cannot build one - cook the scene", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            }
+            return nullptr;
+        }
+        GameObject*               pOwner   = getOwner();
+        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const TerrainComponent*   pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
+        const TerrainHeightfield* pField   = pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
+        _bBuiltOnTerrain                   = pField != nullptr;
+        MeshAssetData data;
+        if ( pPreview->buildSurface( *this, _surfaceOrigin, pField, data ) == false )
+            return nullptr;
+        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        if ( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) == false )
+            return nullptr; // 까닭은 메시가 남겼다
+        return mesh;
     }
 
-    void WaterBodyComponent::makeRiverVertices( const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex, float32& outBoundsRadius ) const
+    float32 WaterBodyComponent::computeSurfaceRadius() const
     {
-        using Internal = WaterBodyComponentInternal;
-        vector<Internal::RiverSample> listSample;
-        Internal::resampleRiver( _listRiverPoint, MathUtil::max( _cellSize, 0.1f ), listSample );
-        if ( listSample.size() < 2 )
-            return;
-        const uint32  acrossCells = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( _riverWidth / MathUtil::max( _cellSize, 0.1f ) ) ), 1u, Internal::kMaxCellsPerSide );
-        const float32 halfWidth   = 0.5f * _riverWidth;
-        auto          vertexAt    = [&]( size_t sampleIndex, uint32 across ) -> MeshVertex
+        if ( _shape != WaterBodyShape::River )
+            return 0.5f * MathUtil::sqrt( _size._x * _size._x + _size._y * _size._y );
+        // 띠의 중심은 점 사이 선분 위라 원점에서 가장 먼 중심은 점 하나다.
+        float32 radius{ 0.0f };
+        for ( const float3& point : _listRiverPoint )
         {
-            const Internal::RiverSample& sample = listSample[sampleIndex];
-            const float2                 side{ -sample._tangent._y, sample._tangent._x };
-            const float32                offset = -halfWidth + _riverWidth * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
-            const float3                 local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
-            const float32                depth = Internal::computeDepth( pTerrain, _surfaceOrigin._x + local._x, _surfaceOrigin._z + local._z, _surfaceOrigin._y + local._y );
-            return Internal::makeVertex( local, sample._tangent, depth );
-        };
-        outListVertex.reserve( ( listSample.size() - 1 ) * acrossCells * 6 );
-        for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
-        {
-            for ( uint32 across = 0; across < acrossCells; ++across )
-            {
-                // 진행 방향이 +x 이고 옆(왼쪽)이 +z 일 때 위에서 본 면이 앞면이다. (x, z) 격자와 같은 감김이다.
-                Internal::pushQuad( outListVertex, vertexAt( sampleIndex, across ), vertexAt( sampleIndex + 1, across ), vertexAt( sampleIndex, across + 1 ),
-                                    vertexAt( sampleIndex + 1, across + 1 ) );
-            }
+            radius = MathUtil::max( radius, point.getLength() + 0.5f * _riverWidth );
         }
-        outBoundsRadius = 0.0f;
-        for ( const Internal::RiverSample& sample : listSample )
-        {
-            outBoundsRadius = MathUtil::max( outBoundsRadius, sample._center.getLength() + halfWidth );
-        }
+        return radius;
     }
 
     bool WaterBodyComponent::findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const
