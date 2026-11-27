@@ -3872,6 +3872,13 @@
     "sw_require_deterministic_mark": "sw_apply_deterministic_source_table — 롤백 계약 대조는 표 적용 끝에서 한다(2026-11-28)",
     "sw_filter_platform_sources": "sw_filter_configuration_sources — 플랫폼 · 대상 · 배포 거르기는 표(SW_EXCLUDED_SOURCE_PATTERNS) 하나다(2026-11-28)",
     "sw_remove_other_target_sources": "sw_filter_configuration_sources — 플랫폼 · 대상 · 배포 거르기는 표(SW_EXCLUDED_SOURCE_PATTERNS) 하나다(2026-11-28)",
-    "sw_is_platform_folder_built": "sw_get_excluded_platform_patterns — 플랫폼 폴더 규칙은 구성이 짓지 않는 소스의 표에 드는 정규식이다(2026-11-28)"
+    "sw_is_platform_folder_built": "sw_get_excluded_platform_patterns — 플랫폼 폴더 규칙은 구성이 짓지 않는 소스의 표에 드는 정규식이다(2026-11-28)",
+    "sw_skip_without_reflection_parser": "sw_require_reflection_parser — 리플렉션 없이 짓는 길은 없다, 파서가 없으면 구성이 멈춘다(2026-11-28)",
+    "sw_exclude_sources_including_prefix": "부르는 곳 없이 지웠다 — 소스 거르기는 구성의 표(sw_filter_configuration_sources)다(2026-11-28)",
+    "sw_third_party_system_includes": "target_include_directories(<타깃> SYSTEM …) — 한 곳만 쓰던 감싸개를 지웠다(2026-11-28)",
+    "SW_REQUIRE_REFLECTION": "옵션 없음 — 리플렉션은 늘 필요하다(sw_require_reflection_parser)(2026-11-28)",
+    "SW_BUILD_GAME": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
+    "SW_BUILD_GAMEFRAMEWORK": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
+    "SW_CPP_STANDARD": "옵션 없음 — C++17 하나(cmake/Toolchain/CppStandard.cmake)(2026-11-28)"
   }
 }

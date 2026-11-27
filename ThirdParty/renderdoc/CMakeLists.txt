@@ -6,4 +6,4 @@
 # ==============================================================================
 
 add_library(renderdoc INTERFACE)
-sw_third_party_system_includes(renderdoc INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(renderdoc SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")

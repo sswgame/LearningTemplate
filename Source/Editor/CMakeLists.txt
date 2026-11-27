@@ -234,22 +234,19 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	set(list_editor_core_target "")
 
 	# 리플렉션: 코어 헤더의 `.gen.cpp`. 입력은 폴더를 훑어 정한다(새 REFLECT 헤더를 손 목록에 빠뜨리는 일이 없다).
-	sw_skip_without_reflection_parser(EditorCoreReflect skip_core_reflect)
-	if(NOT skip_core_reflect)
-		if(NOT list_editor_reflect_core)
-			# HEADERS 가 비면 sw_add_reflection_step 이 조용히 Source/Editor 전체를 훑는다 - 코어가 EditorModule 과 같은 타입을 두 번 정의하게 되므로 여기서 멈춘다.
-			message(FATAL_ERROR "[Reflection] EditorCoreReflect: no REFLECT header found in the EditorCore folders (empty HEADERS would make sw_add_reflection_step scan every editor header)")
-		endif()
-		add_library(EditorCoreReflect OBJECT)
-		sw_configure_editor_core_target(EditorCoreReflect)
-		# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core`) — 타입도 그 모듈로 오르고 내린다.
-		sw_add_reflection_step(EditorCoreReflect
-			MODULE ${SW_TARGET_EDITOR_MODULE}
-			CONTENT_OWNER ${SW_TARGET_EDITOR_MODULE}
-			HEADERS ${list_editor_reflect_core}
-		)
-		list(APPEND list_editor_core_target EditorCoreReflect)
+	if(NOT list_editor_reflect_core)
+		# HEADERS 가 비면 sw_add_reflection_step 이 조용히 Source/Editor 전체를 훑는다 - 코어가 EditorModule 과 같은 타입을 두 번 정의하게 되므로 여기서 멈춘다.
+		message(FATAL_ERROR "[Reflection] EditorCoreReflect: no REFLECT header found in the EditorCore folders (empty HEADERS would make sw_add_reflection_step scan every editor header)")
 	endif()
+	add_library(EditorCoreReflect OBJECT)
+	sw_configure_editor_core_target(EditorCoreReflect)
+	# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core`) — 타입도 그 모듈로 오르고 내린다.
+	sw_add_reflection_step(EditorCoreReflect
+		MODULE ${SW_TARGET_EDITOR_MODULE}
+		CONTENT_OWNER ${SW_TARGET_EDITOR_MODULE}
+		HEADERS ${list_editor_reflect_core}
+	)
+	list(APPEND list_editor_core_target EditorCoreReflect)
 
 	foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 		if(NOT editor_part_model_source_${layer_number})
@@ -391,7 +388,6 @@ set_property(GLOBAL PROPERTY SW_EDITOR_PANEL_VIEW_GUARD_ROOT "${editor_panel_vie
 #      `Common/Input/EditorImGuiInputGuard.h` 를 붙이고 사용 중단 경고를 오류로 올린다(`sw_apply_editor_input_guard`). 모델 부분은 ImGui 를 아예 include 하지 못한다.
 #      받지 않는 곳은 어댑터 두 파일(SW_EDITOR_INPUT_ADAPTER=1)과 노드 캔버스 입구(SW_EDITOR_NODE_GRAPH_ADAPTER=1)뿐이고, 그 표시는 CMake 소스 속성만 준다.
 # ------------------------------------------------------------------------------
-option(SW_EDITOR_INPUT_GUARD "Editor code fails to compile when it calls ImGui input/popup/drag functions directly (EditorImGuiInputGuard.h)" ON)
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	foreach(view_part IN ITEMS EditorLayer${layer_number}View EditorLayer${layer_number}MVVMView)
 		if(TARGET ${view_part})

@@ -25,12 +25,13 @@ function(sw_get_rhi_backend_entry_source NAME OUT_VAR)
 	set(${OUT_VAR} "${CMAKE_SOURCE_DIR}/Source/Engine/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/Module/ModuleEntry.cpp" PARENT_SCOPE)
 endfunction()
 
-# 모든 백엔드의 장치 소스(Engine GLOB 에서 뺀다 — 백엔드 소스는 모듈 · Shipping 갈래가 가져간다).
+# 모든 백엔드의 장치 소스와 진입 파일(Engine GLOB 에서 뺀다 — 백엔드 소스는 모듈 · Shipping 갈래가 가져간다).
 function(sw_get_all_rhi_backend_sources OUT_VAR)
 	set(list_all "")
 	foreach(name IN LISTS SW_RHI_BACKEND_NAMES)
 		sw_get_rhi_backend_sources(${name} list_source)
-		list(APPEND list_all ${list_source})
+		sw_get_rhi_backend_entry_source(${name} entry_source)
+		list(APPEND list_all ${list_source} "${entry_source}")
 	endforeach()
 	set(${OUT_VAR} ${list_all} PARENT_SCOPE)
 endfunction()

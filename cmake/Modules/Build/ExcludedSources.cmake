@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ExcludedSources.cmake
-# @brief 이 구성이 일부러 짓지 않는 소스 목록 — 빼는 자리가 적고(sw_declare* · sw_exclude* · 플랫폼 폴더 규칙) 구성 끝에 파일로 쓴다
+# @brief 이 구성이 일부러 짓지 않는 소스 — 구성의 표(SW_EXCLUDED_SOURCE_PATTERNS)와 빼는 자리(sw_declare* · sw_remove_excluded_sources)가 적고 구성 끝에 파일로 쓴다
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -98,6 +98,17 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS "/Tests/" ${dev_folder_patterns})
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
+# 전용 서버 구성이 짓지 않는 소스 — 클라이언트 전용 폴더와 서버가 짓지 않는 엔진 폴더(`SW_SERVER_EXCLUDED_ENGINE_FOLDERS` — Scripts/common/project_constants.py, 서버 가드 생성기와 같은 값).
+# 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
+if(NOT SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
+	message(FATAL_ERROR "[ExcludedSources] SW_SERVER_EXCLUDED_ENGINE_FOLDERS is empty — the generated project constants (Scripts/common/project_constants.py) must define it")
+endif()
+set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
+foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
+	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/")
+endforeach()
+# 창 없는 서버의 창 · 입력(`Headless/`)은 전용 서버 구성(Server 대상)만 짓는다 — Game 대상도 짓지 않는다(플랫폼 폴더가 같은 함수를 정의한다).
+sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _dedicatedServerOnlyFolders Headless SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
 
 # ------------------------------------------------------------------------------
 # 이 구성이 짓지 않는 소스의 표 하나(SW_EXCLUDED_SOURCE_PATTERNS). 플랫폼 폴더, 배포 구성의 개발 전용 폴더, 전용 서버의 `Client/`, 클라이언트 구성의 `Server/` 가 든다.
@@ -110,9 +121,12 @@ if(SW_SHIPPING_BUILD)
 	list(APPEND list_excluded_pattern ${SW_DEV_ONLY_SOURCE_PATTERNS})
 endif()
 if(SW_TARGET_TYPE STREQUAL "Server")
-	list(APPEND list_excluded_pattern ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
+	list(APPEND list_excluded_pattern ${SW_SERVER_EXCLUDED_SOURCE_PATTERNS})
 elseif(SW_TARGET_TYPE STREQUAL "Client")
 	list(APPEND list_excluded_pattern ${SW_SERVER_ONLY_SOURCE_PATTERNS})
+endif()
+if(NOT SW_TARGET_TYPE STREQUAL "Server")
+	list(APPEND list_excluded_pattern ${SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS})
 endif()
 sw_escape_regex(source_root_regex "${CMAKE_SOURCE_DIR}")
 set(SW_EXCLUDED_SOURCE_PATTERNS "")
@@ -156,35 +170,6 @@ endfunction()
 function(sw_filter_configuration_sources LIST_VAR)
 	sw_remove_excluded_sources(${LIST_VAR} ${SW_EXCLUDED_SOURCE_PATTERNS})
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)
-endfunction()
-
-# 목록 LIST_VAR 에서 접두(ARGN, 예: `OnlineLoadBot/`)로 시작하는 헤더를 `#include "…"` 하는 소스를 빼고, 뺀 것을 "짓지 않는 소스" 로 적는다.
-# 파일 이름 정규식을 손으로 적는 대신 소스가 스스로 말하는 의존(include)을 읽는다 — 도구 타깃이 없는 구성에서 그 도구를 쓰는 테스트가 빠진다.
-# 한 단계만 본다(그 헤더를 간접으로 끄는 파일은 보지 않는다).
-function(sw_exclude_sources_including_prefix LIST_VAR)
-	set(list_kept "")
-	set(list_dropped "")
-	foreach(source IN LISTS ${LIST_VAR})
-		set(drop OFF)
-		if(source MATCHES "\\.(cpp|h)$")
-			file(STRINGS "${source}" include_lines ENCODING UTF-8 REGEX "^[ \t]*#[ \t]*include[ \t]+\"")
-			foreach(prefix IN LISTS ARGN)
-				string(FIND "${include_lines}" "\"${prefix}" hit)
-				if(NOT hit EQUAL -1)
-					set(drop ON)
-				endif()
-			endforeach()
-		endif()
-		if(drop)
-			list(APPEND list_dropped "${source}")
-		else()
-			list(APPEND list_kept "${source}")
-		endif()
-	endforeach()
-	if(list_dropped)
-		sw_declare_excluded_sources(${list_dropped})
-	endif()
-	set(${LIST_VAR} ${list_kept} PARENT_SCOPE)
 endfunction()
 
 # 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.

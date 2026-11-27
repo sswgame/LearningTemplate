@@ -1,30 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ThirdPartyLibs.cmake
-# @brief 서드파티를 어떻게 붙이나 — SYSTEM include, vcpkg CONFIG 패키지(못 찾으면 구성 실패), 설정 파일 없는 헤더 전용 포트
+# @brief 서드파티를 어떻게 붙이나 — vcpkg CONFIG 패키지(못 찾으면 구성 실패), 설정 파일 없는 헤더 전용 포트
 # ==============================================================================
-
-# ------------------------------------------------------------------------------
-# ThirdParty 래퍼 — SYSTEM include
-# ------------------------------------------------------------------------------
-function(sw_third_party_system_includes TARGET_NAME)
-	cmake_parse_arguments(ARG "" "" "INTERFACE;PUBLIC;PRIVATE" ${ARGN})
-
-	if(NOT TARGET ${TARGET_NAME})
-		message(FATAL_ERROR "[ThirdParty] Target not found: ${TARGET_NAME}")
-	endif()
-
-	if(ARG_INTERFACE)
-		target_include_directories(${TARGET_NAME} SYSTEM INTERFACE ${ARG_INTERFACE})
-	endif()
-
-	if(ARG_PUBLIC)
-		target_include_directories(${TARGET_NAME} SYSTEM PUBLIC ${ARG_PUBLIC})
-	endif()
-
-	if(ARG_PRIVATE)
-		target_include_directories(${TARGET_NAME} SYSTEM PRIVATE ${ARG_PRIVATE})
-	endif()
-endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_add_vcpkg_package — CMake 설정 파일이 있는 vcpkg 패키지를 NAME 이라는 INTERFACE 타깃으로 감싼다.

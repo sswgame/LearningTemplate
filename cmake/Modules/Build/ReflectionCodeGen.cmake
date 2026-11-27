@@ -6,20 +6,14 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
 
 # ------------------------------------------------------------------------------
-# 0) 파서 타깃이 없을 때 — SW_REQUIRE_REFLECTION 이면 구성을 세우고, 아니면 경고 후 이 단계를 건너뛴다(OUT_VAR = ON 이면 건너뛸 것).
+# 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
 # ------------------------------------------------------------------------------
-function(sw_skip_without_reflection_parser TARGET_NAME OUT_VAR)
-	if(TARGET ReflectionParser)
-		set(${OUT_VAR} OFF PARENT_SCOPE)
-		return()
-	endif()
-	if(SW_REQUIRE_REFLECTION)
+function(sw_require_reflection_parser TARGET_NAME)
+	if(NOT TARGET ReflectionParser)
 		message(FATAL_ERROR
-			"[Reflection] ReflectionParser target missing but SW_REQUIRE_REFLECTION=ON (${TARGET_NAME}).\n"
-			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path) or set -DSW_REQUIRE_REFLECTION=OFF.")
+			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
+			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path).")
 	endif()
-	message(WARNING "[Reflection] ReflectionParser target not found. Skipping reflection for: ${TARGET_NAME}")
-	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -363,10 +357,7 @@ endfunction()
 function(sw_add_reflection_step TARGET_NAME)
 	cmake_parse_arguments(ARG "MODULE_LOCAL" "OUTPUT_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS" ${ARGN})
 
-	sw_skip_without_reflection_parser(${TARGET_NAME} skip)
-	if(skip)
-		return()
-	endif()
+	sw_require_reflection_parser(${TARGET_NAME})
 	if(NOT ARG_MODULE)
 		message(FATAL_ERROR "[Reflection] sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
 	endif()
@@ -514,10 +505,7 @@ endfunction()
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
-	sw_skip_without_reflection_parser(${TARGET_NAME} skip)
-	if(skip)
-		return()
-	endif()
+	sw_require_reflection_parser(${TARGET_NAME})
 
 	set(reflect_builtins "${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}")
 	set(emit_templates_dir "${CMAKE_SOURCE_DIR}/${SW_DIR_TOOLS_REFLECTION_TEMPLATES}")

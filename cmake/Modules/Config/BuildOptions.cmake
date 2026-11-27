@@ -10,26 +10,20 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1) 워크스페이스 메타데이터 · C++ 표준
+# 1) 워크스페이스 메타데이터(C++ 표준은 17 하나 — cmake/Toolchain/CppStandard.cmake)
 # ------------------------------------------------------------------------------
 set(SW_WORKSPACE_NAME "Workspace")
 set(SW_PROJECT_VERSION "1.0.0")
 
-# 최소 C++17 표준 요구. 필요 시 -DSW_CPP_STANDARD=20 (또는 23).
-set(SW_CPP_STANDARD 17 CACHE STRING "C++ 표준(17 이상 — 20 · 23)")
-
 # ------------------------------------------------------------------------------
 # 2) 핵심 빌드 및 아키텍처 기능 옵션 (SW_* / option) — 논리 그룹별 알파벳 정렬
 # ------------------------------------------------------------------------------
-# 2-1) 빌드 모드 및 엔진 기능 옵션
-option(SW_BUILD_GAME "GameFramework 및 게임 모듈(SWGame DLL/정적 링크) 빌드" ON)
-
+# 2-1) 빌드 모드 및 엔진 기능 옵션(GameFramework · 게임 · 리플렉션은 늘 짓는다 — 끄는 옵션을 두지 않는다)
 # 아래 옵션들의 기본값이 이 값에 따라 갈리므로 가장 먼저 선언한다.
 option(SW_SHIPPING_BUILD "배포용 단일 실행 파일 정적 링크 빌드 (Editor 모듈 제외 및 최고 성능 최적화)" OFF)
 
 # 모듈(Engine · ModuleManager · RHI 백엔드 하나 · GameFramework · 키트 · 활성 게임 · DevTools)을 한 실행 파일에 정적으로 링크한다(언리얼 `IS_MONOLITHIC`).
 # 배포는 늘 켜고(아래), 개발 구성 중에는 모듈을 동적으로 올리지 못하는 플랫폼(웹 · Android — 프리셋 Web-Release · Android-Release)이 켠다.
-# Windows 의 Ninja-Release-Static 은 같은 구성을 데스크톱에서 먼저 짓고 시나리오로 확인하는 자리다.
 # 켜면 동적 로딩을 전제한 것(핫 리로드 `DevTools/ModuleReload` · 에디터 모듈 · RHI 백엔드 DLL · 모듈 매니페스트 해석)을 짓지 않고, 그 코드는 `SW_WITH_DYNAMIC_MODULES`
 # (Core/Foundation/DynamicModules.h)로 컴파일에서 빠진다. 배포인지(진단 · 개발 도구 · 테스트 · 자동화 실행기)는 `SW_SHIPPING_BUILD` 가 따로 정한다 — 정적 개발 구성은
 # DevTools(자동화 실행기 · 콘솔)와 테스트를 담는다(감사 P-9, 언리얼 Development + Gauntlet).
@@ -51,8 +45,6 @@ option(SW_ENABLE_ATSPI "리눅스 클라이언트에 AT-SPI 접근성 브리지�
 # 구성을 세우지 않고 기능만 끈 채 "XTest 주입기 없음"을 알린다(`XTestInputInjectorSubsystem::isCompiledIn()` false). 패키지: libxtst-dev.
 option(SW_ENABLE_XTEST "리눅스 클라이언트에 XTest 입력 주입기를 짓는다(libxtst 가 없으면 기능을 끈다)" OFF)
 
-option(SW_BUILD_GAMEFRAMEWORK "Source/GameFramework 및 게임 장르별 키트 라이브러리 빌드" ON)
-
 # 끄면 활성 게임(과 그 밖의 켜진 비키트 모듈)이 의존으로 닿지 않는 키트를 짓지 않는다. 기본은 끈다 — 언리얼이 프로젝트가 켠 플러그인만 짓는 것과 같다(일상 빌드 시간).
 # 모든 키트가 컴파일되는지는 켜 두는 Ninja-Release 프리셋이 본다.
 option(SW_BUILD_UNUSED_KITS "활성 게임이 쓰지 않는 장르 키트도 빌드(끄면 게임 의존으로 닿는 키트만)" OFF)
@@ -73,7 +65,6 @@ option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계�
 # Debug(묶음 끝 검증의 첫 단계)는 TU 하나씩 지어 그 결함을 잡는다. 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
 option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Release 프리셋이 켠다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
-option(SW_REQUIRE_REFLECTION "Engine/SWGame 등 리플렉션 타겟에 ReflectionParser 및 libclang 필수 요구" ON)
 
 # 2-2) 도구 및 vcpkg 부트스트랩 옵션
 option(SW_LLVM_AUTO_BOOTSTRAP "LLVM이 없을 때 Llvm.py를 통해 Tools/LLVM에 최소 clang-cl+libclang 키트 자동 다운로드 허용" ON)

@@ -50,6 +50,7 @@ include(cmake/Modules/Build/EngineABIDigest.cmake)
 include(cmake/Modules/Build/ModuleRegistry.cmake)
 include(cmake/Modules/Build/ModuleTargets.cmake)
 include(cmake/Modules/Build/ExecutableTargets.cmake)
+include(cmake/Modules/Build/TestRegistration.cmake)
 include(cmake/Modules/Build/FuzzTargets.cmake)
 include(cmake/Modules/Build/ModuleManifest.cmake)
 include(cmake/Modules/Build/ModuleActivation.cmake)
@@ -97,21 +98,11 @@ add_subdirectory(Source/ModuleManager)
 add_subdirectory(Source/App)
 add_subdirectory(Source/Server)
 
-# 끈 것은 소스 검사 게이트에 "이 구성이 짓지 않는다" 로 적는다.
-if(SW_BUILD_GAMEFRAMEWORK OR SW_BUILD_GAME)
-	add_subdirectory(Source/GameFramework)
-else()
-	sw_declare_excluded_directory("${CMAKE_SOURCE_DIR}/Source/GameFramework")
-endif()
-
-if(SW_BUILD_GAME)
-	add_subdirectory(Source/Games)
-else()
-	sw_declare_excluded_directory("${CMAKE_SOURCE_DIR}/Source/Games")
-endif()
+add_subdirectory(Source/GameFramework)
+add_subdirectory(Source/Games)
 
 # 온라인 부하 테스트 봇 — 개발 도구. 클라이언트 · 서버 키트가 함께 있는 개발 구성(Game 타깃)에서만 짓는다(배포물 · Client · Server 타깃에 없다).
-if(NOT SW_SHIPPING_BUILD AND SW_TARGET_TYPE STREQUAL "Game" AND (SW_BUILD_GAMEFRAMEWORK OR SW_BUILD_GAME))
+if(NOT SW_SHIPPING_BUILD AND SW_TARGET_TYPE STREQUAL "Game")
 	add_subdirectory(Source/Programs/OnlineLoadBot)
 endif()
 
