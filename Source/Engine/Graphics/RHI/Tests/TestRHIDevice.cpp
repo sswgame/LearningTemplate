@@ -101,6 +101,45 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
 }
 
 /**
+ * @brief [RHIRenderResourceTest] 준비(`prepareRHI`)는 레지스트리 잠금 밖에서 돈다. 준비 안에서 다른 리소스를 만들고 놓아도 멈추지 않는다
+ * @details 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 이 스레드에서 대신 돈다. 잠금을 쥔 채 준비를 돌리면 그 태스크가 같은 잠금을 잡아
+ *          교착한다. 여기서는 준비가 직접 리소스를 만들고 놓아 같은 경로를 흉내 낸다.
+ */
+SW_TEST_CASE( RHIRenderResourceTest, PrepareRunsOutsideTheRegistryLock )
+{
+    class NestedResource final : public RHIRenderResource
+    {
+    public:
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+    };
+    class OuterResource final : public RHIRenderResource
+    {
+    public:
+        explicit OuterResource( uint32* pPrepareCount )
+            : _pPrepareCount{ pPrepareCount }
+        {
+        }
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+        void prepareRHI() override
+        {
+            NestedResource nested; // 생성 · 소멸이 레지스트리 잠금을 잡는다
+            ++*_pPrepareCount;
+        }
+
+    private:
+        uint32* _pPrepareCount;
+    };
+
+    uint32              prepareCount = 0;
+    OuterResource       resource{ &prepareCount };
+    test::FakeRHIDevice device;
+    RHIRenderResource::initAllForDevice( &device );
+    SW_EXPECT_EQUAL( 1u, prepareCount );
+}
+
+/**
  * @brief [RHIDeviceTest] 백엔드 이름 · 셰이더 타깃 · 정적 능력 조회는 모두 기술자 표 한 줄을 읽고, 표에 없는 값은 "Unknown" 이고 만들 수 없다
  */
 SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
