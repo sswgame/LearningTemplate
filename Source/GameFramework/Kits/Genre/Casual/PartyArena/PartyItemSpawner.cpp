@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -195,15 +196,16 @@ namespace sw
     bool PartyItemSpawner::loadItem( const XMLNode& node, string_view sourceName )
     {
         // 아이템의 효과 수치는 속성 이름이 곧 스탯 이름이라 스키마가 없다 — id · effect · weight 만 형식이 있다.
-        const utf8*       pID    = XMLReadUtil::findRequiredID( node, sourceName );
-        const auto        effect = node.readRequiredAttribute<string>( "effect" );
+        ValidationContext context( sourceName );
+        const utf8*       pID    = XMLReadUtil::findRequiredID( node, context );
+        const auto        effect = node.readRequiredAttribute<string>( "effect", context );
         optional<float32> weight;
-        const bool        bWeight = node.readOptionalAttribute( "weight", weight ) && ( weight.has_value() == false || *weight >= 0.0f );
+        const bool        bWeight = node.readOptionalAttribute( "weight", weight, context ) && ( weight.has_value() == false || *weight >= 0.0f );
         const bool        bItem   = pID != nullptr && effect.has_value() && bWeight;
         if ( bItem == false )
         {
-            SW_LOG_ERROR_ID( "PartyItemSpawner.ItemNeedsIdEffect", "%#: <Item> needs id, effect and a weight of 0 or more - skipped", sourceName );
-            return false;
+            context.addError( "PartyItemSpawner.ItemNeedsIdEffect", "<Item> needs id, effect and a weight of 0 or more - skipped" );
+            return context.report();
         }
         PartyItemDef def;
         def._id     = hashed_string( pID );
