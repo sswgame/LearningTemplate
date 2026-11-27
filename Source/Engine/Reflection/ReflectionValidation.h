@@ -102,6 +102,8 @@ namespace sw
         const vector<ValidationIssue>& getIssues() const noexcept { return _listIssue; }
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const noexcept;
+        /** @brief 로그 id 가 @p pLogID 인 결과의 수입니다. 글자로 대조한다(같은 id 도 번역 단위마다 주소가 다를 수 있다). 테스트가 글 대신 id 로 센다. */
+        [[nodiscard]] uint32 countWithLogID( const utf8* pLogID ) const;
         /** @brief 결과를 비웁니다(출처 · 범위는 그대로). */
         void clear() { _listIssue.clear(); }
         /** @brief 결과를 모두 로그로 냅니다(오류는 Error, 경고는 Warning, 줄 앞에 출처 이름). id 가 없는 결과는 `Validation.Issue` 다. 오류가 없으면 true 입니다. */
