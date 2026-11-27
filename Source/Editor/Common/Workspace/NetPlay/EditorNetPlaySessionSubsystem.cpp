@@ -368,6 +368,29 @@ namespace sw::editor
         return _traceDirectory.join( fileStem ).appendSuffix( EditorNetPlaySessionSubsystemInternal::kTraceExtension );
     }
 
+    vector<string> EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument )
+    {
+        StringBuilder<constant::buffer::kMax64> listenArgument;
+        listenArgument.appendFormat( "-gv_netListenPort=%#", listenPort );
+        StringBuilder<constant::buffer::kMax64> channelArgument;
+        channelArgument.appendFormat( "-gv_debugChannelPort=%#", debugChannelPort );
+        StringBuilder<constant::buffer::kMax64> historyArgument;
+        historyArgument.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
+        vector<string> listArgument{ string( listenArgument.view() ), string( channelArgument.view() ), string( historyArgument.view() ) };
+        if ( bStartPaused )
+            listArgument.push_back( "-gv_serverStartPaused=1" );
+        if ( firstSceneArgument.empty() == false )
+            listArgument.push_back( string( firstSceneArgument ) );
+        return listArgument;
+    }
+
+    string EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( string_view token )
+    {
+        StringBuilder<constant::buffer::kMax256> command;
+        command.appendFormat( "set gv_debugChannelToken %#", token );
+        return string( command.view() );
+    }
+
     bool EditorNetPlaySessionSubsystem::launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath )
     {
         unique_ptr<ChildProcess> pChild = make_unique<ChildProcess>();
@@ -381,10 +404,8 @@ namespace sw::editor
         }
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.netassetdigest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
-        string               commandText = command.toCommandLine(); // 로그용 — 디버그 채널 토큰은 남기지 않는다(`GlobalSecret`)
-        if ( _debugChannelToken.empty() == false )
-            commandText = StringUtil::replace( commandText, _debugChannelToken, GlobalSecret::kMask );
-        ProcessOptions options;
+        const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
+        ProcessOptions       options;
         options._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
         options._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
         if ( FileUtil::exists( executablePath ) == false || pChild->_process.launch( command, options ) == false )
@@ -515,18 +536,14 @@ namespace sw::editor
         if ( bDedicated )
         {
             _debugChannelToken = EditorNetPlaySessionSubsystemInternal::makeDebugChannelToken();
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
-            StringBuilder<constant::buffer::kMax256> textBuilder2;
-            textBuilder2.appendFormat( "-gv_debugChannelPort=%#", _debugChannelPort );
-            StringBuilder<constant::buffer::kMax256> tokenArgument;
-            tokenArgument.appendFormat( "-gv_debugChannelToken=%#", _debugChannelToken );
-            vector<string> listServerArgument{ string( listenArgument.view() ), string( textBuilder2.view() ), string( tokenArgument.view() ), string( textBuilder.view() ) };
-            if ( _bReplayServer )
-                listServerArgument.push_back( "-gv_serverStartPaused=1" );
-            if ( firstSceneArgument.empty() == false )
-                listServerArgument.push_back( firstSceneArgument );
-            bLaunched = launchChild( "Server", serverPath, std::move( listServerArgument ), makeTracePath( "server" ) );
+            bLaunched          = launchChild( "Server", serverPath, makeDedicatedServerArguments( _port, _debugChannelPort, _bReplayServer == SW_TRUE, firstSceneArgument ), makeTracePath( "server" ) );
+            // 토큰은 명령줄에 두지 않고 이 프로세스만 쥔 표준 입력 파이프로 넘긴다 — 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록).
+            // 서버는 토큰이 올 때 채널을 연다(`ServerDebugControl::poll`).
+            if ( bLaunched && sendServerCommand( makeDebugChannelTokenCommand( _debugChannelToken ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "NetPlay.DebugChannelTokenNotSent", "Could not hand the debug channel token to the dedicated server - the session was not started" );
+                bLaunched = false;
+            }
         }
         else
         {

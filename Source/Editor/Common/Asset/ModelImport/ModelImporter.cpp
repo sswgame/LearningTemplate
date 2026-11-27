@@ -26,6 +26,7 @@
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
@@ -748,6 +749,66 @@ namespace sw::editor
                 return true;
             }
 
+            /**
+             * @brief 읽은 모델 @p result 의 산출물(`.mesh` · 임포스터 아틀라스 · 머티리얼 · 파쇄 · 스켈레톤 · 부착 메시 · 클립 · 프리팹)을 씁니다. 하나라도 지면 오류를 남기고 false 입니다(앞 판 되돌리기는 `importModel`).
+             * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorAtlas). 서술이 `.mesh` 에 든다.
+             */
+            [[nodiscard]] static bool writeImportedFiles( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, ModelImportResult& result,
+                                                          const MeshImpostorAtlas& impostorAtlas )
+            {
+                const AbsolutePath sideFolder = ModelImporter::makeImportedSideFolder( outputPath );
+                if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
+                    return false;
+                }
+                if ( writeImpostorAtlas( result._mesh._impostor, impostorAtlas, outputPath ) == false )
+                    return false;
+                if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
+                    return false;
+                if ( ModelImportMaterial::writePBRMaterial( assetPaths, result, sourcePath, sideFolder ) == false )
+                    return false;
+                if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
+                    return false;
+                const string stem = PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) );
+                if ( result._bSkinned == SW_FALSE )
+                {
+                    if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
+                        return false;
+                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._listIndex.size() / 3 );
+                    return true;
+                }
+
+                SkeletonVariant skeletonFileData{};
+                if ( writeAttachments( assetPaths, result, sideFolder, skeletonFileData._listAttachment ) == false )
+                    return false;
+                // 스켈레톤은 내용당 한 벌이고, 모델 옆 파일은 그것을 가리키는 차이 없는 변형이다 — 데이터가 적은 경로(프리팹 · 본 LOD · 리타깃 프로필)는 그대로다.
+                AbsolutePath sharedSkeletonPath;
+                if ( writeSharedSkeleton( result._skeleton, outputPath, sharedSkeletonPath ) == false )
+                    return false;
+                skeletonFileData._base = assetPaths.toAssetID( sharedSkeletonPath );
+                StringBuilder<constant::buffer::kMax256> skeletonNameBuilder;
+                skeletonNameBuilder.appendFormat( "%#%#", stem, Skeleton::kExtension );
+                const AbsolutePath skeletonPath = sideFolder.join( skeletonNameBuilder.view() );
+                if ( ImportedAssetStore::writeResultText( skeletonPath, skeletonFileData.toXML() ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
+                    return false;
+                }
+                if ( ModelImportVrm::writeVrmAvatar( result, sourcePath.str(), sideFolder, stem ) == false )
+                    return false;
+                if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
+                    return false;
+                [[maybe_unused]] uint64 rawByteTotal        = 0;
+                [[maybe_unused]] uint64 compressedByteTotal = 0;
+                if ( writeClips( assetPaths, result, rule, sourcePath, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
+                    return false;
+                SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(),
+                                outputPath.str(), result._mesh._listIndex.size() / 3, result._skeleton.getBoneCount(), result._listAttachment.size(), result._listClip.size(), rawByteTotal,
+                                compressedByteTotal );
+                return true;
+            }
+
             /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
             static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
 
@@ -1054,7 +1115,6 @@ namespace sw::editor
 
     bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
-        using Internal = ModelImporterInternal;
         ModelImportResult result{};
         if ( readModelAsset( sourcePath, rule, result, pTaskManager ) == false )
             return false;
@@ -1067,60 +1127,24 @@ namespace sw::editor
         if ( Internal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
             return false;
 
-        // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다.
-        const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
-        if ( clearSideFiles( outputPath ) == false )
+        // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다. 앞 판은 저널의 백업으로 옮겨 두고, 도중에 지면
+        // 새로 쓴 것을 지우고 앞 판을 되돌린다(언리얼 DDC · 유니티 Library 처럼 반쯤 쓴 판을 남기지 않는다). 프로세스가 죽으면 다음 기동이 앞 판을 되돌린다.
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import model" };
+        if ( transaction.begin() == false )
             return false;
-        if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
-            return false;
-        }
-        if ( Internal::writeImpostorAtlas( result._mesh._impostor, impostorAtlas, outputPath ) == false )
-            return false;
-        if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
-            return false;
-        if ( ModelImportMaterial::writePBRMaterial( assetPaths, result, sourcePath, sideFolder ) == false )
-            return false;
-        if ( Internal::writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
-            return false;
-        const string stem = PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) );
-        if ( result._bSkinned == SW_FALSE )
-        {
-            if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
-                return false;
-            SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._listIndex.size() / 3 );
-            return true;
-        }
-
-        SkeletonVariant skeletonFileData{};
-        if ( Internal::writeAttachments( assetPaths, result, sideFolder, skeletonFileData._listAttachment ) == false )
-            return false;
-        // 스켈레톤은 내용당 한 벌이고, 모델 옆 파일은 그것을 가리키는 차이 없는 변형이다 — 데이터가 적은 경로(프리팹 · 본 LOD · 리타깃 프로필)는 그대로다.
-        AbsolutePath sharedSkeletonPath;
-        if ( Internal::writeSharedSkeleton( result._skeleton, outputPath, sharedSkeletonPath ) == false )
-            return false;
-        skeletonFileData._base = assetPaths.toAssetID( sharedSkeletonPath );
-        StringBuilder<constant::buffer::kMax256> skeletonNameBuilder;
-        skeletonNameBuilder.appendFormat( "%#%#", stem, Skeleton::kExtension );
-        const AbsolutePath skeletonPath = sideFolder.join( skeletonNameBuilder.view() );
-        if ( ImportedAssetStore::writeResultText( skeletonPath, skeletonFileData.toXML() ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
-            return false;
-        }
-        if ( ModelImportVrm::writeVrmAvatar( result, sourcePath.str(), sideFolder, stem ) == false )
-            return false;
-        if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
-            return false;
-        [[maybe_unused]] uint64 rawByteTotal        = 0;
-        [[maybe_unused]] uint64 compressedByteTotal = 0;
-        if ( Internal::writeClips( assetPaths, result, rule, sourcePath, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
-            return false;
-        SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(), outputPath.str(),
-                        result._mesh._listIndex.size() / 3, result._skeleton.getBoneCount(), result._listAttachment.size(), result._listClip.size(), rawByteTotal,
-                        compressedByteTotal );
-        return true;
+        vector<AbsolutePath> listOldSideFile;
+        collectSideFiles( outputPath, listOldSideFile );
+        // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
+        bool bSetAside = transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
+        for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
+            bSetAside = transaction.setAside( listOldSideFile[index] );
+        // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
+        const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( outputPath );
+        bSetAside                                = bSetAside && transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
+        if ( bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas ) )
+            return transaction.commit();
+        (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
+        return false;
     }
 
     void ModelImporter::importChangedSources( AssetSourceBatch& batch )

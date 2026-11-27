@@ -1,0 +1,113 @@
+/**
+ * @file EditorFileTransaction.h
+ * @brief 여러 파일을 바꾸는 에디터 연산(에셋 옮기기 · 임포트 산출물 교체)을 디스크 저널로 묶어, 도중에 지거나 프로세스가 죽어도 시작 전 상태로 되돌립니다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Editor/Common/EditorExports.h"
+
+namespace sw::editor
+{
+    /**
+     * @class EditorFileTransaction
+     * @brief 되돌리기 기록(undo log)을 먼저 적고 파일을 바꾸는 트랜잭션입니다. 끝나지 않은 저널은 다음 기동이 되돌립니다(`recoverAbandoned`).
+     * @details 단계마다 저널 한 줄을 덧붙인 뒤 디스크를 바꾼다(시작 기록 → 단계 → 끝 기록). 되돌리기에 쓸 원본은 저널 폴더의 백업 파일이고, 단계의 되돌리기는
+     *          디스크 상태만 보고 판정해 몇 번 다시 해도 같다. 끝 기록은 저널 파일을 지우는 것이다(그 순간이 커밋). 그 뒤 백업을 지운다.
+     *          언리얼 · 유니티의 에셋 이동은 파일마다 이름 바꾸기이고 중단을 되돌리지 않는다(유니티는 다음 기동의 재임포트가 .meta 를 맞춘다). 이 엔진은 참조 글까지
+     *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널을 남긴 프로세스가 살아 있으면 되돌리지 않는다(다른 에디터 · 도구가 쓰는 중이다).
+     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::appendTextFileDurable`),
+     *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
+     */
+    class SW_EDITOR_API EditorFileTransaction final
+    {
+    public:
+        /** @brief 단계 하나입니다(저널 한 줄). */
+        enum class StepKind : uint8
+        {
+            Move,      ///< `_path` 를 `_target` 으로 옮겼다(`_target` 은 없던 자리)
+            Overwrite, ///< `_path` 를 덮어쓰거나 만들었다. 있던 파일이면 `_backup` 이 원본이다
+            Remove,    ///< `_path` 를 지웠다. `_backup` 이 원본이다
+            Fill       ///< 폴더 `_path` 아래에 이름을 미리 모르는 파일을 만든다. `_listKeep` 의 자취(남의 결과) 밖은 이 트랜잭션이 만든 것이다
+        };
+        struct Step
+        {
+            StepKind       _kind{ StepKind::Move };
+            AbsolutePath   _path;
+            AbsolutePath   _target;   ///< Move 의 대상
+            AbsolutePath   _backup;   ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
+            vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
+        };
+
+        /** @brief 기본 저널 폴더 `<프로젝트>/Saved/FileJournal` 입니다(빌드 구성이 함께 쓰는 `ProcessRoots::_derivedData` 아래 — 콘텐츠와 같은 볼륨이라 백업이 이름 바꾸기로 끝난다). */
+        [[nodiscard]] static AbsolutePath getDefaultJournalRoot();
+        /**
+         * @brief 죽은 프로세스가 남긴 저널을 모두 되돌립니다. 에디터 기동(`AssetHotReloadSubsystem::initialize`)이 색인을 세우기 전에 부른다.
+         * @return 되돌린 저널 수입니다. 되돌리지 못한 저널은 오류 로그를 남기고 그대로 둔다(다음 기동이 다시 한다).
+         */
+        static uint32 recoverAbandoned( const AbsolutePath& journalRoot );
+        /** @brief 저널 파일 하나를 되돌립니다(저널을 쓴 프로세스가 살았는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
+        [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
+
+        /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
+        EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );
+        /** @brief 커밋도 되돌리기도 하지 않고 사라지면 저널을 남긴다(중단과 같다 — 다음 기동이 되돌린다). 오류 로그를 남긴다. */
+        ~EditorFileTransaction();
+        EditorFileTransaction( const EditorFileTransaction& )            = delete;
+        EditorFileTransaction& operator=( const EditorFileTransaction& ) = delete;
+
+        /** @brief 저널 파일을 만들고 시작 기록을 적습니다. 실패하면 오류 로그를 남기고 false 이고 아무 단계도 하지 않는다. */
+        [[nodiscard]] bool begin();
+        /** @brief @p from 을 @p to(없는 자리)로 옮깁니다. 같은 볼륨이면 이름 바꾸기, 아니면 복사 뒤 원본 지우기다. 지면 false 이고 디스크는 그대로다. */
+        [[nodiscard]] bool move( const AbsolutePath& from, const AbsolutePath& to );
+        /** @brief 곧 @p path 를 덮어쓰거나 만든다고 적고, 있던 파일이면 백업합니다. 쓰기는 부르는 쪽이 한다(쓰기 문 `AssetWriter` · 임포터). */
+        [[nodiscard]] bool prepareOverwrite( const AbsolutePath& path );
+        /**
+         * @brief 부르는 쪽이 @p path 를 처음부터 새로 쓴다고 적습니다. 있던 파일은 복사하지 않고 백업 자리로 옮긴다(큰 산출물 · 임포트 결과). 없던 자리면 만든다고 적는다.
+         * @details 쓰기 문이 있던 파일을 보는 자리(`AssetWriter` 의 읽기 전용 · 바뀜 확인)에는 `prepareOverwrite` 를 쓴다 — 여기서는 쓰기 전까지 파일이 없다.
+         */
+        [[nodiscard]] bool setAside( const AbsolutePath& path );
+        /**
+         * @brief 곧 폴더 @p folder 아래에 이름을 미리 모르는 파일을 만든다고 적습니다(임포터의 옆 폴더). 되돌리기는 @p listKeep 자취 밖의 파일을 모두 지운다.
+         * @details 앞 판의 파일은 먼저 `setAside` 로 옮겨 둔다 — 그러면 되돌릴 때 폴더에 남은 것(자취 밖)은 이 트랜잭션이 만든 것이다. 자취는 확장자를 뗀 소문자 경로다
+         *          (`<자취>.<확장자>` 파일과 `<자취>/` 아래). 같은 폴더 아래에 결과를 두는 다른 원본의 것을 지키는 데 쓴다.
+         */
+        [[nodiscard]] bool recordFill( const AbsolutePath& folder, vector<string> listKeep );
+        /** @brief @p path 를 백업 자리로 옮겨 지웁니다. 없는 파일이면 할 일이 없고 true 입니다. */
+        [[nodiscard]] bool remove( const AbsolutePath& path );
+        /** @brief 저널을 지워 커밋하고 백업을 지웁니다. 저널을 지우지 못하면 되돌리고 false 입니다. */
+        [[nodiscard]] bool commit();
+        /**
+         * @brief 한 단계를 거꾸로 되돌리고 저널 · 백업을 지웁니다.
+         * @return 되돌리지 못한 경로입니다. 비면 다 되돌렸다. 남으면 저널을 남긴다(다음 기동이 다시 한다).
+         */
+        vector<string> rollback();
+
+        /** @brief 시작했고 아직 커밋 · 되돌리기를 하지 않았으면 true 입니다. */
+        bool isOpen() const { return _bOpen == SW_TRUE; }
+        /** @brief 저널 파일 경로입니다(`begin` 전에는 빈 경로). */
+        const AbsolutePath& getJournalPath() const { return _journalPath; }
+        /** @brief 적은 단계입니다. */
+        const vector<Step>& getSteps() const { return _listStep; }
+
+    private:
+        /** @brief 단계를 저널에 덧붙이고 목록에 넣습니다. */
+        [[nodiscard]] bool record( const Step& step );
+        /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */
+        AbsolutePath makeBackupPath() const;
+
+    private:
+        AbsolutePath           _journalRoot;
+        AbsolutePath           _journalPath;
+        AbsolutePath           _backupFolder;
+        string                 _label;
+        vector<Step>           _listStep;
+        vector<string>         _listTouched;  ///< 덮어쓸 자리(같은 자리를 두 번 백업하지 않는다)
+        uint8                  _bOpen    : 1; ///< 저널을 열었고 아직 끝내지 않았다
+        [[maybe_unused]] uint8 _reserved : 7;
+    };
+} // namespace sw::editor

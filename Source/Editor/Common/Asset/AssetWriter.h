@@ -34,6 +34,35 @@ namespace sw::editor
     };
 
     /**
+     * @class AssetFileExpectation
+     * @brief 파일을 쓰는 되돌리기 단계가 쓰기 전에 기대하는 디스크 상태입니다(`AssetWriter::replaceText`). "이 글의 파일이 있다" 와 "없던 자리" 를 형식으로 가른다.
+     * @details 기대 글만 받던 때는 파일이 없으면 확인을 통과시켜, 옮기거나 지운 에셋을 Ctrl+Z 가 옛 자리에 되살렸다(같은 GUID 가 두 벌). 없는 파일은 "있음" 기대에 맞지 않는다.
+     */
+    class AssetFileExpectation final
+    {
+    public:
+        /** @brief 파일이 있고 글이 @p text 그대로여야 합니다. */
+        static AssetFileExpectation existingText( string_view text ) { return AssetFileExpectation{ string{ text }, true }; }
+        /** @brief 파일이 없어야 합니다(만드는 단계). */
+        static AssetFileExpectation absent() { return AssetFileExpectation{ string{}, false }; }
+
+        /** @brief 파일이 있어야 하면 true 입니다. */
+        bool          isFileRequired() const { return _bFileRequired == SW_TRUE; }
+        const string& getText() const { return _text; }
+
+    private:
+        AssetFileExpectation( string text, bool bFileRequired )
+            : _text{ std::move( text ) }
+            , _bFileRequired{ static_cast<uint8>( bFileRequired ? SW_TRUE : SW_FALSE ) }
+        {
+        }
+
+    private:
+        string _text;
+        uint8  _bFileRequired : 1;
+    };
+
+    /**
      * @class AssetWriter
      * @brief 연(읽은) 파일의 디스크 내용을 기준으로 들고, 쓸 때 그 기준과 읽기 전용을 확인합니다. 문서 패널이 하나 쥐고(`EditorDocumentPanelBase`), 읽고 고쳐 쓰는 명령은 지역 값으로 쓴다.
      * @details 에셋 id 를 푼 경로(`DiskPath`)는 쓰는 함수(`FileUtil::write*` · `saveToFile`)에 들어가지 않고 이 문이 `AbsolutePath` 로 연다(`AssetWriteAccess`) — 확인을 빠뜨린 쓰기가 컴파일되지 않는다.
@@ -82,10 +111,10 @@ namespace sw::editor
             { return asset.saveToFile( writable ); } );
         }
         /**
-         * @brief 파일 글이 @p expected 그대로일 때만 @p text 로 바꿉니다 — 파일을 쓰는 되돌리기 · 다시 하기 단계가 부른다.
-         * @details 그 사이 다른 편집기 · 체크아웃이 고친 파일을 되돌리기가 말없이 옛 글로 덮던 자리다. 다르면 알리고 `Refused` 다(파일은 그대로).
+         * @brief 디스크가 @p expected 그대로일 때만 @p text 를 씁니다 — 파일을 쓰는 되돌리기 · 다시 하기 단계가 부른다.
+         * @details 그 사이 다른 편집기 · 체크아웃이 고친 파일, 옮기거나 지운 파일을 되돌리기가 말없이 덮거나 되살리던 자리다. 다르면 알리고 `Refused` 다(파일은 그대로).
          */
-        [[nodiscard]] static AssetWriteResult replaceText( const DiskPath& path, string_view expected, string_view text );
+        [[nodiscard]] static AssetWriteResult replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text );
         /** @brief `writeText` 와 같은 길로, 쓰기를 @p saveTo( AbsolutePath ) -> bool(에셋의 `saveToFile`)에 맡깁니다. 받은 경로를 들고 나가지 않는다. */
         template <typename Func>
         [[nodiscard]] AssetWriteResult save( const DiskPath& path, Func&& saveTo )

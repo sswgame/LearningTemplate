@@ -24,7 +24,6 @@ namespace sw
     class CameraComponent;
     class GameObject;
     class GameObjectManager;
-    class IModuleStateStore;
 } // namespace sw
 
 namespace sw::editor
@@ -70,8 +69,16 @@ namespace sw::editor
      */
     struct PlaySessionData
     {
+        /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::saveToBinaryBuffer` 와 같은 꼴). */
+        using SnapshotSaveFunc = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
+
         /** @brief 플레이 전 편집 씬의 롤백 스냅샷과 남길 변경입니다. 에디터 모듈 리로드 동안 씬 관리자가 맡는다(`EditorPlaySessionSubsystem::carryOut`). */
         ScenePlaySnapshot _snapshot;
+        /**
+         * @brief 테스트 주입점 — 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다. 맡기지 않는다.
+         * @details 저장 실패를 일으키는 실제 형식은 테스트에서 만들 수 없어, Play 거절 경로(`captureSnapshot`)를 보는 테스트가 `SW_DEV_ONLY_FUNCTION( &실패 함수 )` 를 넣는다.
+         */
+        SnapshotSaveFunc _pfnSnapshotSaveForTest;
         /** @brief "카메라 위치에서 시작" 의 위치입니다. `_bStartAtPosition` 일 때만 의미가 있습니다. */
         float3 _startPosition;
         /** @brief 아직 진행할 Step 프레임 수입니다. 0 이 되면 일시정지로 돌아갑니다(`consumePendingStep`). */
@@ -97,6 +104,7 @@ namespace sw::editor
 
         PlaySessionData()
             : _snapshot{}
+            , _pfnSnapshotSaveForTest{ nullptr }
             , _startPosition{}
             , _pendingStepCount{ 0 }
             , _state{ PlaySessionState::Stopped }
@@ -322,8 +330,10 @@ namespace sw::editor
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
          * @details `setState` 가 정지 상태를 벗어날 때 부른다. 상태(`PlaySessionData`)를 인자로 받으므로 에디터 컨텍스트 없이도 테스트할 수 있다.
+         *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_listStartObjectID`).
+         * @return 오브젝트 하나라도 저장하지 못하면 오류 로그를 남기고 스냅샷을 비운 채 false 입니다. `setState` 는 그때 Play 를 거절한다.
          */
-        static void captureSnapshot( PlaySessionData& data );
+        [[nodiscard]] static bool captureSnapshot( PlaySessionData& data );
         /**
          * @brief Stop 할 때 스냅샷을 활성 씬에 되돌립니다.
          * @details 플레이 중에 활성 씬이 바뀌었으면 그 씬에 되돌리지 않는다. 편집하던 씬을 빈 씬으로 다시 만들고(이름과 소스 경로 복원) 그 위에 되돌린다.
@@ -338,17 +348,16 @@ namespace sw::editor
         static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
 
         /**
-         * @brief 인스턴스가 내려갈 때 세션을 맡깁니다 — 상태 · 플래그 · Step · 시작 위치는 @p store 에 바이트로, 롤백 스냅샷은 돌려주는 객체로(부르는 쪽이 씬 관리자에 맡긴다).
-         * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 편집 막기 수 · 거절 기록은 맡기지 않는다 —
-         *          막기를 쥔 작업은 옛 인스턴스와 함께 사라진다. @p data 는 정지 상태의 빈 세션으로 남는다.
+         * @brief 인스턴스가 내려갈 때 세션을 하나의 값으로 맡깁니다. 롤백 스냅샷에 상태 · 플래그 · Step · 시작 위치를 바이트로 함께 담아 돌려준다(부르는 쪽이 씬 관리자에 맡긴다).
+         * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.
+         *          편집 막기 수 · 거절 기록은 맡기지 않는다(막기를 쥔 작업은 옛 인스턴스와 함께 사라진다). @p data 는 정지 상태의 빈 세션으로 남는다.
          */
-        [[nodiscard]] static unique_ptr<ScenePlaySnapshot> carryOut( PlaySessionData& data, IModuleStateStore& store );
+        [[nodiscard]] static unique_ptr<ScenePlaySnapshot> carryOut( PlaySessionData& data );
         /**
          * @brief `carryOut` 이 맡긴 세션을 @p data 에 되찾습니다. 맡긴 것이 없거나 형식 판이 다르면 @p data 를 건드리지 않고 false 입니다.
-         * @details 상태를 바로 적는다 — `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다). @p snapshot 이 없으면(맡긴 칸을 잃음)
-         *          플레이는 잇되 Stop 이 되돌릴 것이 없다고 경고한다.
+         * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
          */
-        [[nodiscard]] static bool carryIn( PlaySessionData& data, IModuleStateStore& store, unique_ptr<ScenePlaySnapshot> snapshot );
+        [[nodiscard]] static bool carryIn( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
 
     private:
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */

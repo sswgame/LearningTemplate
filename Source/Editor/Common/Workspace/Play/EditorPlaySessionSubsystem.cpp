@@ -25,7 +25,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include <algorithm>
 
 namespace sw::editor
 {
@@ -33,9 +33,8 @@ namespace sw::editor
     {
         struct EditorPlaySessionSubsystemInternal
         {
-            /** @brief 맡김 칸(`IModuleStateStore`)에 둘 세션의 키와 형식 판입니다. */
-            static constexpr string_view kCarryStoreKey = "editor.playSession";
-            static constexpr FormatDesc  kCarryFormat{ "EDPS" };
+            /** @brief 맡긴 세션 상태 바이트(`ScenePlaySnapshot::_carriedSessionState`)의 형식 판입니다. */
+            static constexpr FormatDesc kCarryFormat{ "EDPS" };
 
             /**
              * @brief 월드의 플레이 상태를 바꿉니다. 활성 씬의 시작과 끝은 `SceneSubsystem` 가 처리하며, 플레이 중에 씬을 바꾸면 새 씬도 시작합니다.
@@ -46,9 +45,10 @@ namespace sw::editor
                 editor::getSubsystem<SceneSubsystem>().setWorldPlaying( bPlaying ); // 플레이는 에디터가 떠 있을 때만 시작한다 - SceneSubsystem 는 필수
             }
 
-            static void capturePlaySnapshot( PlaySessionData& data )
+            [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data )
             {
                 data._snapshot._listSnapshot.clear();
+                data._snapshot._listStartObjectID.clear();
                 data._snapshot._bHasSnapshot         = SW_FALSE;
                 data._snapshot._bStartedWithoutScene = SW_FALSE;
 
@@ -57,7 +57,7 @@ namespace sw::editor
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     data._snapshot._bStartedWithoutScene = SW_TRUE;
-                    return;
+                    return true;
                 }
 
                 // Stop 할 때 활성 씬이 이 씬인지 알아보려고 세대를 기록하고, 아니면 다시 만들려고 이름과 소스 경로를 기록한다.
@@ -70,12 +70,14 @@ namespace sw::editor
                 vector<GameObject*> listAllObject;
                 pObjects->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAllObject );
                 data._snapshot._listSnapshot.reserve( listAllObject.size() );
+                data._snapshot._listStartObjectID.reserve( listAllObject.size() );
 
                 for ( GameObject* pObj : listAllObject )
                 {
                     if ( pObj == nullptr )
                         continue;
 
+                    data._snapshot._listStartObjectID.push_back( pObj->getObjectID() );
                     ScenePlaySnapshot::ObjectSnapshot entry;
                     entry._identity               = ObjectStateSerializer::captureIdentity( pObj );
                     entry._name                   = pObj->getName().c_str();
@@ -94,24 +96,29 @@ namespace sw::editor
                         entry._listTerrainEdit.assign( archive.getData(), archive.getData() + archive.getSize() );
                     }
 
-                    if ( ObjectStateSerializer::saveToBinaryBuffer( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) )
-                        data._snapshot._listSnapshot.push_back( std::move( entry ) );
+                    // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
+                    const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pObj, entry._bytes )
+                                                                                : ObjectStateSerializer::saveToBinaryBuffer( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                    if ( bSaved == false )
+                    {
+                        SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
+                        data._snapshot = ScenePlaySnapshot{};
+                        return false;
+                    }
+                    data._snapshot._listSnapshot.push_back( std::move( entry ) );
                 }
+                std::sort( data._snapshot._listStartObjectID.begin(), data._snapshot._listStartObjectID.end() );
 
                 data._snapshot._bHasSnapshot = SW_TRUE;
                 SW_LOG_TRACE_ID( "EditorPlaySessionSubsystem.PlaySnapshotCapturedObjects", "Play snapshot captured (%# objects).",
                                  static_cast<uint32>( data._snapshot._listSnapshot.size() ) );
+                return true;
             }
 
-            /** @brief 되돌리기 1 단계: 스냅샷에 없는 오브젝트(플레이 도중 생성된 것)를 파괴합니다. */
+            /** @brief 되돌리기 1 단계: 시작 때 없던 오브젝트(플레이 도중 생성된 것)를 파괴합니다. */
             static void destroySpawnedDuringPlay( const PlaySessionData& data, GameObjectManager& objects )
             {
-                unordered_set<uint64> uniqueSnapIDs;
-                uniqueSnapIDs.reserve( data._snapshot._listSnapshot.size() );
-                for ( const ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._listSnapshot )
-                {
-                    uniqueSnapIDs.insert( snap._identity._objectID );
-                }
+                const vector<uint64>& listStartID = data._snapshot._listStartObjectID;
 
                 vector<GameObject*> listAllObject;
                 objects.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAllObject );
@@ -119,7 +126,7 @@ namespace sw::editor
                 vector<GameObject*> listToDestroy;
                 for ( GameObject* pObj : listAllObject )
                 {
-                    if ( pObj != nullptr && uniqueSnapIDs.find( pObj->getObjectID() ) == uniqueSnapIDs.end() )
+                    if ( pObj != nullptr && std::binary_search( listStartID.begin(), listStartID.end(), pObj->getObjectID() ) == false )
                         listToDestroy.push_back( pObj );
                 }
                 for ( GameObject* pObj : listToDestroy )
@@ -651,9 +658,13 @@ namespace sw::editor
         if ( previous == PlaySessionState::Stopped )
         {
             pData->_snapshot._listKept.clear();
+            if ( captureSnapshot( *pData ) == false )
+            {
+                pData->_state = PlaySessionState::Stopped; // 거절했다(위 로그). 스냅샷 없이 시작하면 Stop 이 편집 씬을 되돌리지 못한다
+                return;
+            }
             if ( pCommandStack != nullptr )
                 pCommandStack->suspendHistory();
-            captureSnapshot( *pData );
             engine::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
             EditorPlaySessionSubsystemInternal::setWorldPlaying( true );
             // 카메라 위치에서 시작은 플레이어가 조종하는 세션만 해당한다. 월드가 시작한 뒤, 즉 onBeginPlay 가 스폰 위치를 정한 뒤에 옮긴다.
@@ -706,10 +717,9 @@ namespace sw::editor
 
     SubsystemInitResult EditorPlaySessionSubsystem::initializeSubsystem()
     {
-        // 선택 조회(②): 에디터 컨텍스트만 세우는 테스트 · 도구에는 맡김 칸 · 씬 관리자가 없다 — 그때는 정지 상태로 시작한다.
-        IModuleStateStore* const pStore        = editor::findSubsystem<IModuleStateStore>();
-        SceneSubsystem* const    pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        if ( pStore != nullptr && pSceneManager != nullptr && carryIn( _data, *pStore, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped )
+        // 선택 조회(②): 에디터 컨텍스트만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
+        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        if ( pSceneManager != nullptr && carryIn( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped )
             SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ResumedPlaySession", "Resumed the play session across the editor reload (%#).", _data._bSimulate == SW_TRUE ? "simulate" : "play" );
         return SubsystemInitResult::Succeeded;
     }
@@ -717,31 +727,31 @@ namespace sw::editor
     void EditorPlaySessionSubsystem::shutdownSubsystem()
     {
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 세션도 없다.
-        IModuleStateStore* const pStore        = editor::findSubsystem<IModuleStateStore>();
-        SceneSubsystem* const    pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        if ( pStore == nullptr || pSceneManager == nullptr )
+        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        if ( pSceneManager == nullptr )
             return;
-        pSceneManager->holdPlaySnapshot( carryOut( _data, *pStore ) );
+        pSceneManager->holdPlaySnapshot( carryOut( _data ) );
     }
 
-    unique_ptr<ScenePlaySnapshot> EditorPlaySessionSubsystem::carryOut( PlaySessionData& data, IModuleStateStore& store )
+    unique_ptr<ScenePlaySnapshot> EditorPlaySessionSubsystem::carryOut( PlaySessionData& data )
     {
         Archive archive;
         EditorPlaySessionSubsystemInternal::kCarryFormat.write( archive );
         archive << static_cast<uint8>( data._state ) << static_cast<uint8>( data._queuedState ) << data._pendingStepCount
                 << data._heldSceneEditCount << data._startPosition << ( data._bStartQueued == SW_TRUE ) << ( data._bSimulate == SW_TRUE ) << ( data._bStartAtPosition == SW_TRUE )
                 << ( data._bStartMovePending == SW_TRUE ) << ( data._bEjected == SW_TRUE );
-        store.store( EditorPlaySessionSubsystemInternal::kCarryStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
         unique_ptr<ScenePlaySnapshot> snapshot = make_unique<ScenePlaySnapshot>( std::move( data._snapshot ) );
-        data                                   = PlaySessionData{};
+        snapshot->_carriedSessionState.assign( archive.getData(), archive.getData() + archive.getSize() );
+        data = PlaySessionData{};
         return snapshot;
     }
 
-    bool EditorPlaySessionSubsystem::carryIn( PlaySessionData& data, IModuleStateStore& store, unique_ptr<ScenePlaySnapshot> snapshot )
+    bool EditorPlaySessionSubsystem::carryIn( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot )
     {
-        vector<uint8> bytes;
-        if ( store.take( EditorPlaySessionSubsystemInternal::kCarryStoreKey, bytes ) == false )
+        if ( snapshot == nullptr )
             return false;
+        vector<uint8> bytes = std::move( snapshot->_carriedSessionState );
+        snapshot->_carriedSessionState.clear();
         Archive    archive( bytes.data(), bytes.size() );
         uint8      state{ 0 };
         uint8      queuedState{ 0 };
@@ -771,16 +781,13 @@ namespace sw::editor
         data._bStartAtPosition   = bStartAtPosition ? SW_TRUE : SW_FALSE;
         data._bStartMovePending  = bStartMovePending ? SW_TRUE : SW_FALSE;
         data._bEjected           = bEjected ? SW_TRUE : SW_FALSE;
-        if ( snapshot != nullptr )
-            data._snapshot = std::move( *snapshot );
-        else if ( data._state != PlaySessionState::Stopped )
-            SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.CarriedPlaySnapshotMissing", "The play session resumed without its rollback snapshot - Stop will not restore the edited scene" );
+        data._snapshot           = std::move( *snapshot );
         return true;
     }
 
-    void EditorPlaySessionSubsystem::captureSnapshot( PlaySessionData& data )
+    bool EditorPlaySessionSubsystem::captureSnapshot( PlaySessionData& data )
     {
-        EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data );
+        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data );
     }
 
     void EditorPlaySessionSubsystem::restoreSnapshot( PlaySessionData& data )

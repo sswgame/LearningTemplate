@@ -18,10 +18,13 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
@@ -114,17 +117,6 @@ namespace sw::editor
             {
                 const utf8 lower = StringUtil::toLowerChar( ch );
                 return isNameChar( lower ) || lower == '/';
-            }
-
-            /** @brief 파일 하나를 옮깁니다(복사한 뒤 원본을 지운다). 실패하면 대상을 지워 원본만 남긴다. */
-            [[nodiscard]] static bool moveFile( const AbsolutePath& sourceAbs, const AbsolutePath& destinationAbs )
-            {
-                if ( FileUtil::copyFile( sourceAbs, destinationAbs ).has_value() == false )
-                    return false;
-                if ( FileUtil::removeFile( sourceAbs ).has_value() )
-                    return true;
-                (void)FileUtil::tryRemoveFile( destinationAbs ); // 원본이 남았으니 사본을 회수한다 — 실패해도 원본은 그대로다
-                return false;
             }
 
             /** @brief 참조 파일 하나에 쓸 글입니다. 적용 전에 모두 만들고, 쓰기가 하나라도 지면 `_originalText` 로 되돌린다. */
@@ -306,6 +298,26 @@ namespace sw::editor
                 return loadIdentityRules( rules ) && rules.assignNewIdentity( absPath, assetID );
             }
 
+            /**
+             * @brief 막 잡은 자리 @p reservedAbs(`makeUniquePath` · `reserveUniquePath` — 빈 파일로 잡는다)에 쓴 새 에셋에 정체성을 줍니다.
+             * @details 쓰기(@p bWritten)나 정체성 주기가 지면 잡은 자리와 새로 생긴 `.meta` 를 지우고 오류를 남긴다. 남기면 틀 · 원본의 GUID 를 든 사본(참조가 엉뚱한 쪽으로 풀린다)이나
+             *          0 바이트 에셋이 콘텐츠 트리에 남는다. 잡기 전부터 있던 `.meta` 는 남의 것이라 건드리지 않는다.
+             */
+            [[nodiscard]] static bool finishNewAsset( const AbsolutePath& reservedAbs, bool bWritten )
+            {
+                if ( reservedAbs.empty() )
+                    return false; // 이름을 잡지 못했다(잡기가 알렸다)
+                const AbsolutePath metaPath     = AssetMeta::makePath( reservedAbs );
+                const bool         bMetaExisted = FileUtil::isRegularFile( metaPath );
+                if ( bWritten && assignNewIdentity( reservedAbs ) )
+                    return true;
+                (void)FileUtil::removeFile( reservedAbs ); // 지우지 못하면 removeFile 이 알린다
+                if ( bMetaExisted == false )
+                    (void)FileUtil::removeFile( metaPath );
+                SW_LOG_ERROR_ID( "EditorAssetFileCommands.NewAssetDiscarded", "'%#' was not created - writing it or giving it a new asset identity failed (see above)", reservedAbs.str() );
+                return false;
+            }
+
             /** @brief 손으로 적는 글을 임포트 산출물 폴더에 만들려 하면(`AssetIdentityRules::isMisplacedInDerivedFolder`) 이유를 알리고 true 입니다. 규칙을 읽지 못해도 만들지 않는다. */
             [[nodiscard]] static bool refuseDerivedFolder( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
             {
@@ -334,9 +346,25 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 지우기 전 확인 둘이다 — 열린 문서(`refuseOpenDocumentDelete`)와 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
+            /**
+             * @brief 원본 임포트 잡이 돌거나 기다리면 true 입니다. 그동안 옮기기 · 지우기는 거절한다.
+             * @details 워커가 옛 자리에 산출물(`.mesh` · 옆 폴더 · `import.stamp`)을 다시 써서, 지운 원본의 산출물이 되살아나거나 옮긴 원본의 산출물이 옛 폴더에 남는다.
+             *          어느 산출물이 어느 원본 것인지는 임포터마다 달라 잡 하나라도 돌면 막는다(유니티도 임포트 중에는 에셋 작업을 받지 않는다). 셸 없는 테스트 호스트에는 임포트가 없다.
+             */
+            [[nodiscard]] static bool isImportBusy()
+            {
+                const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                return pHotReload != nullptr && pHotReload->isImportBusy();
+            }
+
+            /** @brief 지우기 전 확인이다 — 임포트 중(`isImportBusy`), 열린 문서(`refuseOpenDocumentDelete`), 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
             [[nodiscard]] static bool refuseDelete( const AbsolutePath& absolutePath )
             {
+                if ( isImportBusy() )
+                {
+                    SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
+                    return true;
+                }
                 return refuseOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
             }
 
@@ -482,19 +510,20 @@ namespace sw::editor
         }
         // 틀은 그 자신의 정체성(머리 GUID)을 든 에셋이다 — 새 에셋은 새 GUID 를 받는다.
         const AssetWriteResult written = AssetWriter{}.writeText( outAssetAbs, text );
-        if ( written == AssetWriteResult::Written && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs ) )
-        {
-            SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
-            return true;
-        }
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotWriteNew", "Could not write the new asset '%#'", outAssetAbs.str() );
-        return false;
+        if ( EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, written == AssetWriteResult::Written ) == false )
+            return false;
+        SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
+        return true;
     }
 
     bool EditorAssetFileCommands::duplicateAsset( const AbsolutePath& sourceAbs, AbsolutePath& outAssetAbs )
     {
+        // 없는 원본이면 이름 잡기가 그 자리(원본 이름)를 빈 파일로 잡는다 — 먼저 거절한다.
+        if ( FileUtil::isRegularFile( sourceAbs ) == false )
+        {
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.DuplicateSourceMissing", "Not duplicated - '%#' is not a file", sourceAbs.str() );
+            return false;
+        }
         string stem;
         string suffix;
         splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
@@ -502,7 +531,7 @@ namespace sw::editor
             return false;
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 베낀 머리 GUID 는 새 것으로 바꾸고, 원본이면 곁의 .meta 를 베끼지 않고 새로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
-        return FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs );
+        return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
     }
 
     bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
@@ -522,6 +551,11 @@ namespace sw::editor
         if ( index.isReady() == false )
         {
             outPlan._failure = "the reference index is still building - try again in a moment";
+            return false;
+        }
+        if ( EditorAssetFileCommandsInternal::isImportBusy() )
+        {
+            outPlan._failure = "an asset import is running - try again when it finishes";
             return false;
         }
         AssetIdentityRules identityRules;
@@ -693,57 +727,47 @@ namespace sw::editor
             return false;
         }
 
-        // ① 파일을 옮긴다. 하나라도 지면 옮긴 것을 거꾸로 되돌린다.
-        size_t movedCount = 0;
-        for ( ; movedCount < outPlan._listMove.size(); ++movedCount )
+        // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
+        // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
+        bool                  bFailed = transaction.begin() == false;
+        if ( bFailed )
+            outPlan._failure = "could not start the file journal";
+
+        // ① 파일을 옮긴다.
+        for ( size_t movedCount = 0; bFailed == false && movedCount < outPlan._listMove.size(); ++movedCount )
         {
             const EditorAssetMove& move = outPlan._listMove[movedCount];
-            if ( FileUtil::ensureParentDirectoryExists( move._destinationAbs ).has_value() == false || EditorAssetFileCommandsInternal::moveFile( move._sourceAbs, move._destinationAbs ) == false )
-                break;
-        }
-        bool bFailed = movedCount < outPlan._listMove.size();
-        if ( bFailed )
-        {
+            if ( transaction.move( move._sourceAbs, move._destinationAbs ) )
+                continue;
+            bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder2;
             failureBuilder2.appendFormat( "could not move '%#' (locked or read-only?)", outPlan._listOldID[movedCount] );
             outPlan._failure = string( failureBuilder2.view() );
         }
 
-        // ② 참조 파일을 쓴다. 하나라도 지면 쓴 것을 원래 글로 되돌린다.
+        // ② 참조 파일을 쓴다.
         AssetWriter writer;
-        size_t      writtenCount = 0;
-        if ( bFailed == false )
+        for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
-            for ( ; writtenCount < listRewrite.size(); ++writtenCount )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) != AssetWriteResult::Written )
-                {
-                    bFailed = true;
-                    StringBuilder<constant::buffer::kMax256> failureBuilder;
-                    failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
-                    outPlan._failure = string( failureBuilder.view() );
-                    break;
-                }
-            }
+            const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
+            if ( transaction.prepareOverwrite( AssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+                continue;
+            bFailed = true;
+            StringBuilder<constant::buffer::kMax256> failureBuilder;
+            failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
+            outPlan._failure = string( failureBuilder.view() );
+        }
+        if ( bFailed == false && transaction.commit() == false )
+        {
+            bFailed          = true;
+            outPlan._failure = "could not finish the file journal - the move was rolled back";
         }
 
         if ( bFailed )
         {
-            // 되돌리기: 글 먼저(옮긴 참조자는 새 자리에 있다), 그다음 파일을 거꾸로. 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다.
-            vector<string> listStuck;
-            for ( size_t index = 0; index < writtenCount; ++index )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[index];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._originalText ) != AssetWriteResult::Written ) // 방금 쓴 글이 그대로일 때만 되돌린다
-                    listStuck.push_back( rewrite._referrerID );
-            }
-            for ( size_t index = movedCount; index > 0; --index )
-            {
-                const EditorAssetMove& move = outPlan._listMove[index - 1];
-                if ( EditorAssetFileCommandsInternal::moveFile( move._destinationAbs, move._sourceAbs ) == false )
-                    listStuck.push_back( outPlan._listNewID[index - 1] );
-            }
+            // 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다(저널이 남아 다음 기동이 다시 되돌린다).
+            const vector<string> listStuck = transaction.isOpen() ? transaction.rollback() : vector<string>{};
             if ( listStuck.empty() )
             {
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
@@ -929,15 +953,15 @@ namespace sw::editor
 
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
+            // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
             const AbsolutePath destPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), false, 10000, "_" );
-            if ( destPath.empty() || FileUtil::copyFile( sourcePath, destPath ).has_value() == false )
+            if ( EditorAssetFileCommandsInternal::finishNewAsset( destPath, destPath.empty() == false && FileUtil::copyFile( sourcePath, destPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );
                 continue;
             }
 
             ++copied;
-            (void)EditorAssetFileCommandsInternal::assignNewIdentity( destPath ); // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 지면 오류가 남고 asset-ids 가 잡는다
             SW_LOG_TRACE_ID( "EditorAssetFileCommands.Imported", "Imported: %# -> %#", sourcePath.c_str(), destPath.c_str() );
         }
         return copied;

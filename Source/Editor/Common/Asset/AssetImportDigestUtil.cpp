@@ -19,6 +19,7 @@
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -366,12 +367,22 @@ namespace sw::editor
                 if ( listEntry.empty() )
                     return false;
 
+                // 앞 판을 저널의 백업으로 옮기고 새 판을 쓴다. 도중에 지거나 죽으면 앞 판으로 되돌린다(`EditorFileTransaction`) — 지운 뒤 하나씩 쓰다 멈추면 반쪽 판이 남았다.
+                // 공유 저장소 파일은 내용 주소라 바꾸지 않는다(없을 때만 쓴다).
+                EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "restore imported files" };
+                if ( transaction.begin() == false )
+                    return false;
+                const auto abandon = [&transaction]()
+                {
+                    (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
+                    return false;
+                };
                 vector<AbsolutePath> listOld;
                 importer.collectImportedFiles( file._importedPath, listOld );
                 for ( const AbsolutePath& oldPath : listOld )
                 {
-                    if ( isSharedStorePath( oldPath.str() ) == false && FileUtil::removeFile( oldPath ).has_value() == false )
-                        return false;
+                    if ( isSharedStorePath( oldPath.str() ) == false && transaction.remove( oldPath ) == false )
+                        return abandon();
                 }
                 const string base = makeCacheNameBase( importer, file );
                 const string stem = makeCacheStem( importer, file );
@@ -379,21 +390,21 @@ namespace sw::editor
                 {
                     const bool bHasStem = entry._name.front() == '*';
                     if ( bHasStem != ( stem.empty() == false ) )
-                        return false; // 줄기 자리가 없는 이름(옛 항목)이거나 경로가 박히는 종류인데 줄기 자리가 있다
+                        return abandon(); // 줄기 자리가 없는 이름(옛 항목)이거나 경로가 박히는 종류인데 줄기 자리가 있다
                     StringBuilder<constant::buffer::kMax256> pathBuilder;
                     if ( bHasStem )
                         pathBuilder.appendFormat( "%#%#%#", base, stem, string_view( entry._name ).substr( 1 ) );
                     else
                         pathBuilder.appendFormat( "%#%#", base, entry._name );
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
-                    const uint8*       pBytes = payload.data() + entry._offset;
+                    const uint8*       pBytes  = payload.data() + entry._offset;
+                    const bool         bShared = isSharedStorePath( path.str() );
                     const bool         bWritten =
-                        isSharedStorePath( path.str() ) ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
-                                                                : FileUtil::writeFile( path, pBytes, entry._size ).has_value();
+                        bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size ) : transaction.setAside( path ) && FileUtil::writeFile( path, pBytes, entry._size ).has_value();
                     if ( bWritten == false )
-                        return false;
+                        return abandon();
                 }
-                return true;
+                return transaction.commit();
             }
 
             /** @brief DDC 에서 원본 하나의 결과를 찾아 씁니다. 미스 · 못 쓴 것은 false 라 부르는 쪽이 임포트한다. */
@@ -792,10 +803,14 @@ namespace sw::editor
                     problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - 다시 임포트합니다", file._assetPath, meta._listOutput.size(), listOutput.size() );
                     return string( problemBuilder.view() );
                 }
-                meta._listOutput = std::move( listOutput );
-                if ( FileUtil::writeTextFile( metaPath, meta.toXML() ).has_value() )
+                meta._listOutput               = std::move( listOutput );
+                const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( metaPath, metaText, meta.toXML() );
+                if ( written == AssetWriteResult::Written )
                     return {};
-                problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
+                if ( written == AssetWriteResult::Refused )
+                    problemBuilder.appendFormat( "%#: 원본 .meta 가 임포트하는 동안 바뀌어 산출물 표를 쓰지 않았습니다 - 다음 임포트가 맞춥니다", file._assetPath );
+                else
+                    problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
                 return string( problemBuilder.view() );
             }
 
@@ -1271,5 +1286,16 @@ namespace sw::editor
         {
             (void)VectorUtil::addUnique( outListSource, source );
         }
+    }
+
+    AssetWriteResult AssetImportDigestUtil::replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text )
+    {
+        string                 currentText;
+        const OptionalFileRead read = FileUtil::readOptionalTextFile( metaPath, currentText );
+        if ( read == OptionalFileRead::Failed )
+            return AssetWriteResult::Failed; // 읽기가 이유를 남겼다
+        if ( read == OptionalFileRead::Missing || currentText != readText )
+            return AssetWriteResult::Refused;
+        return FileUtil::writeTextFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 } // namespace sw::editor

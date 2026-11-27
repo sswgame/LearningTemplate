@@ -284,6 +284,17 @@ namespace sw
         [[nodiscard]] static bool writeCrashFile( const utf8* pPath, const void* pData, size_t size );
         /** @brief UTF-8 텍스트를 파일 끝에 덧붙입니다(없으면 만듭니다). 쓰기 · 닫기 결과를 확인합니다. 원자적이지 않아(덧붙이다 끊기면 마지막 줄이 잘릴 수 있다) 스풀 · 기록 파일에만 씁니다. */
         [[nodiscard]] static expected<void> appendTextFile( const AbsolutePath& fileName, string_view text );
+        /**
+         * @brief `appendTextFile` 처럼 덧붙이고, 돌아오기 전에 내용을 저장 장치까지 내립니다. 파일을 새로 만들었으면 폴더 항목도 내립니다.
+         * @details 되돌리기 기록(쓰기 앞 기록)처럼 다음 디스크 변경보다 먼저 남아야 하는 줄에 쓴다. 순서는 POSIX `fsync(2)`(파일 뒤 폴더 — 파일의 fsync 는 폴더 항목을 내리지 않는다),
+         *          Windows `_commit`(`FlushFileBuffers`)이다. 끊긴 마지막 줄은 읽는 쪽이 버린다.
+         */
+        [[nodiscard]] static expected<void> appendTextFileDurable( const AbsolutePath& fileName, string_view text );
+        /**
+         * @brief 이미 쓴 파일 · 폴더 @p path 를 저장 장치까지 내립니다(파일은 내용, 폴더는 항목 — 이름 바꾸기 · 만들기 · 지우기). 없는 경로는 할 일이 없어 성공입니다.
+         * @details 빠른 쓰기(`writeFile`)로 쓴 결과를 되돌리기 기록을 지우기(커밋) 전에 남기는 데 쓴다. Windows 의 폴더 항목은 NTFS 가 기록하므로 할 일이 없다(`flushDirectoryToStorage`).
+         */
+        [[nodiscard]] static expected<void> flushToStorage( const AbsolutePath& path );
 
         /**
          * @brief 디렉터리를 훑으며 항목마다 @p visit 를 부릅니다. 들어갈 수 없는 하위 폴더는 건너뜁니다. 예외를 던지지 않습니다.

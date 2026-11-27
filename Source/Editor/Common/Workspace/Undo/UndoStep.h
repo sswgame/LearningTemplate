@@ -18,6 +18,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -100,6 +101,44 @@ namespace sw::editor
             }
             return true;
         }
+    }
+
+    /**
+     * @class UndoAssetRef
+     * @brief 되돌리기 단계 인자의 에셋 참조입니다. 만들 때 경로의 정체성(GUID)을 적고, 실행할 때 지금 경로로 풉니다.
+     * @details 단계 인자에 경로 글을 두면 에셋을 옮긴 뒤 Ctrl+Z 가 옛 자리를 가리켜 프리팹 연결이 끊기거나 파일을 옛 자리에 되살린다.
+     *          유니티 Undo 가 에셋을 GUID 로 적는 방식이다. 색인에 없는 경로(정체성 없는 파일)는 경로 글 그대로 든다(`AssetRegistry::makeIndexedReferenceText`).
+     */
+    class SW_EDITOR_API UndoAssetRef final
+    {
+    public:
+        UndoAssetRef() = default;
+        /** @brief 에셋 id @p assetID 를 지금 색인의 정체성으로 적습니다. 빈 글이면 "가리키지 않음" 입니다. */
+        [[nodiscard]] static UndoAssetRef capture( string_view assetID );
+        /**
+         * @brief 지금 에셋 id 입니다. "가리키지 않음" 이면 빈 글입니다.
+         * @return GUID 가 색인에 없으면(그 에셋을 지웠다) 경고 로그를 남기고 없음입니다. 옛 경로로 대신하지 않는다.
+         */
+        [[nodiscard]] optional<string> resolve() const;
+        /** @brief 적힌 참조 글(`guid:<32자>` 또는 경로 글)입니다. 로그 · 테스트용입니다. */
+        const string& getText() const { return _text; }
+
+    private:
+        friend void writeUndoArg( Archive& archive, const UndoAssetRef& value );
+        friend bool readUndoArg( Archive& archive, UndoAssetRef& outValue );
+
+    private:
+        string _text; ///< 참조 글
+    };
+    /** @brief 에셋 참조를 씁니다(참조 글). */
+    inline void writeUndoArg( Archive& archive, const UndoAssetRef& value )
+    {
+        archive.writeString( value._text );
+    }
+    /** @brief 에셋 참조를 읽습니다. */
+    [[nodiscard]] inline bool readUndoArg( Archive& archive, UndoAssetRef& outValue )
+    {
+        return readUndoArg( archive, outValue._text );
     }
 } // namespace sw::editor
 

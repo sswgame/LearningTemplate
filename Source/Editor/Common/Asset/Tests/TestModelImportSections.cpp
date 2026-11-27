@@ -123,6 +123,51 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
 }
 
 /**
+ * @brief [ModelImportSectionsTest] 산출물 쓰기가 도중에 지면 앞 판(`.mesh` · 옆 파일)이 그대로 돌아오고 반쯤 쓴 새 판이 남지 않는다
+ * @details 스킨드 모델에 파쇄 규칙을 걸면 `.mesh` 를 쓴 뒤 파쇄 단계에서 진다 — 예전에는 옆 폴더를 먼저 비우고 하나씩 써서 메시만 새 판으로 남았다.
+ */
+SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
+{
+    SW_EXPECT_LOG( "ModelImporter.FractureRuleMatchedSkinned" );
+    const test::EditorScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( domain.makeDiskPath( "models_raw" ) ).has_value() );
+    vector<uint8> listByte( 96, 0 );
+    const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
+    Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
+    Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "models_raw/rig.bin" ), listByte.data(), listByte.size() ).has_value() );
+    const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 1 ] } ],
+        "nodes": [ { "name": "Hips" }, { "name": "Body", "mesh": 0, "skin": 0 } ],
+        "skins": [ { "joints": [ 0 ] } ],
+        "buffers": [ { "uri": "rig.bin", "byteLength": 96 } ],
+        "bufferViews": [ { "buffer": 0, "byteOffset": 0, "byteLength": 36 }, { "buffer": 0, "byteOffset": 36, "byteLength": 12 }, { "buffer": 0, "byteOffset": 48, "byteLength": 48 } ],
+        "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
+                       { "bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4" }, { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4" } ],
+        "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2 } } ] } ] })";
+    const AbsolutePath sourcePath = domain.makeDiskPath( "models_raw/rig.gltf" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourcePath, json ).has_value() );
+    const AbsolutePath meshPath = domain.makeDiskPath( "models/rig.mesh" );
+    const AbsolutePath sidePath = domain.makeDiskPath( "models/rig/old.anim" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( meshPath, "previous mesh" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sidePath, "previous clip" ).has_value() );
+
+    ModelImportRule rule{};
+    rule._bFracture = SW_TRUE; // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
+    SW_EXPECT_FALSE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), sourcePath, rule, meshPath ) );
+
+    string meshText;
+    string sideText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( meshPath, meshText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( sidePath, sideText ).has_value() );
+    SW_EXPECT_TRUE( meshText == "previous mesh" );
+    SW_EXPECT_TRUE( sideText == "previous clip" );
+    vector<AbsolutePath> listSide;
+    ModelImporter::collectSideFiles( meshPath, listSide );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listSide.size() );
+}
+
+/**
  * @brief [ModelImportSectionsTest] 장비 메시의 원본 해시는 몸 메시의 내용을 따른다 — 몸을 다시 임포트하면 장비도 어긋남이다(스탬프 · DDC 열쇠)
  */
 SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )

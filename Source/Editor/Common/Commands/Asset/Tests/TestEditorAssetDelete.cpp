@@ -2,9 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Subsystem/SubsystemScope.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -23,4 +26,23 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteRefusesAReadOnlyFile )
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
     SW_EXPECT_TRUE( EditorAssetFileCommands::deleteAsset( path ) );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
+}
+
+/** @brief [EditorAssetDeleteTest] 원본 임포트가 기다리거나 도는 동안은 지우지 않는다 — 워커가 지운 원본의 산출물을 옛 자리에 다시 쓴다(옮기기도 같은 확인을 지난다) */
+SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
+{
+    SW_EXPECT_LOG( "EditorAssetFileCommands.DeleteRefusedImportBusy" );
+    SubsystemScope          scope;
+    AssetHotReloadSubsystem hotReload;
+    SW_REQUIRE_TRUE( scope.bind( &hotReload ) );
+    const ScopedEditorScope scopedEditor( scope );
+    const AbsolutePath      path = test::makeScratchPath( "crate.fbx" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "model" ).has_value() );
+    hotReload.requestSourceImport( "game/test/models/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
+    SW_REQUIRE_TRUE( hotReload.isImportBusy() );
+
+    SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path ) );
+    SW_EXPECT_TRUE( FileUtil::exists( path ) );
+    hotReload.shutdown(); // 기다리던 원본을 비운다
+    SW_EXPECT_FALSE( hotReload.isImportBusy() );
 }

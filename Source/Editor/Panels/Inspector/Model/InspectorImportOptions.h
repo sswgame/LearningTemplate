@@ -21,6 +21,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class UndoAssetRef;
+
     /** @brief 임포트 설정 한 줄입니다 — 칸 이름(규칙 파일 · 서술과 같은 키), 해석한 값 글, 서술 예외인지. */
     struct InspectorImportRow
     {
@@ -54,8 +56,8 @@ namespace sw::editor
         /** @brief 칸 @p key 의 예외를 지워 폴더 규칙 값으로 돌아갑니다. 예외가 없으면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool clearOverride( string_view key );
 
-        /** @brief 되돌리기 · 다시 하기의 데이터 단계입니다 — 원본 @p assetID 의 서술을 글 @p metaText 로 되돌리고 그 원본을 다시 임포트합니다. */
-        static void restoreMetaText( string assetID, string expectedText, string metaText );
+        /** @brief 되돌리기 · 다시 하기의 데이터 단계입니다 — 원본 @p source(정체성으로 든다)의 서술을 글 @p metaText 로 되돌리고 그 원본을 다시 임포트합니다. 원본을 지웠으면 쓰지 않는다. */
+        static void restoreMetaText( UndoAssetRef source, string expectedText, string metaText );
 
     private:
         /** @brief 원본 종류입니다(규칙 파일이 다르다). */

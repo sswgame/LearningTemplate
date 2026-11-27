@@ -27,10 +27,18 @@ namespace sw::editor
         struct RigFileRewriteInternal
         {
             /** @brief 디스크의 글을 쓰는 되돌리기 절차 하나입니다(되돌리기 · 다시 하기가 그 글을 다시 쓴다 — 파일 감시가 리그를 다시 읽는다). */
-            static void writeRigText( const string& writePath, const string& expectedText, const string& text )
+            static void writeRigText( const UndoAssetRef& rig, const string& expectedText, const string& text )
             {
-                if ( AssetWriter::replaceText( FileUtil::toDiskPath( writePath ), expectedText, text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                    SW_LOG_ERROR_ID( "RigDebugPanel.RigFileCouldNot", "Rig file '%#' could not be written", writePath.c_str() );
+                // 리그는 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리에 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
+                const optional<string>   rigPath   = rig.resolve();
+                const optional<DiskPath> writePath = rigPath.has_value() ? EditorPaths::getAssetPaths().findLooseFile( *rigPath ) : nullopt;
+                if ( writePath.has_value() == false )
+                {
+                    SW_LOG_WARNING_ID( "RigDebugPanel.RigFileGone", "Undo/redo did not write the rig '%#' - the file is gone", rig.getText().c_str() );
+                    return;
+                }
+                if ( AssetWriter::replaceText( *writePath, AssetFileExpectation::existingText( expectedText ), text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                    SW_LOG_ERROR_ID( "RigDebugPanel.RigFileCouldNot", "Rig file '%#' could not be written", writePath->c_str() );
             }
 
             /** @brief @p list 에 `name` 이 @p name 인 줄이 있으면 true 입니다. */
@@ -156,8 +164,9 @@ namespace sw::editor
             return string( "The rig file could not be written" );
         if ( pUndoLabel != nullptr )
         {
-            transaction.push( SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, writePath.str(), rewritten, text ),
-                              SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, writePath.str(), text, rewritten ), pUndoLabel );
+            const UndoAssetRef rig = UndoAssetRef::capture( rigPath );
+            transaction.push( SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, rig, rewritten, text ), SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, rig, text, rewritten ),
+                              pUndoLabel );
         }
         SW_LOG_INFO_ID( "RigDebugPanel.RigSettingsSaved", "Rig settings saved to %#", writePath.c_str() );
         return string( kSavedStatus );

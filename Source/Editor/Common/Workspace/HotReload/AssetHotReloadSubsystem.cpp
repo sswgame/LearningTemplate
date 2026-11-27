@@ -18,6 +18,7 @@
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
@@ -235,6 +236,8 @@ namespace sw::editor
     bool AssetHotReloadSubsystem::initialize()
     {
         shutdown();
+        // 죽은 에디터 · 도구가 끝내지 못한 여러 파일 연산(옮기기 · 산출물 교체)을 감시 · 색인보다 먼저 되돌린다 — 색인이 반쯤 옮긴 트리를 읽지 않게.
+        (void)EditorFileTransaction::recoverAbandoned( EditorFileTransaction::getDefaultJournalRoot() );
 
         const vector<string> listExtension = AssetHotReloadSubsystemInternal::resolveWatchExtensions();
         if ( listExtension.empty() )
