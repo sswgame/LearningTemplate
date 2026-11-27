@@ -6,6 +6,9 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgrade.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateIOReflectedTestTypes.h"
 
@@ -343,6 +346,46 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 0u, 4u ), target ) );                                      // 난수 상태 0 은 거절한다
     SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 5u, 3u ), target ) );                                      // 위층 형식의 규칙(짝수)도 그대로다
     SW_EXPECT_EQUAL( 1.0f, target._cooldown._remaining );                                                                    // 거절한 읽기는 상태를 바꾸지 않는다
+}
+
+/**
+ * @brief [StateIOReflectedTest] Snapshot 직렬화(바이너리 · JSON)도 값 형식 칸을 상태 바이트와 같은 코덱으로 싣는다 — 왕복하고, 코덱이 거절하는 값(NaN 남은 시간)은 읽기가 실패한다
+ */
+SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
+{
+    const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
+    const sw::TypeInfo*         pType   = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestValues>() );
+    SW_REQUIRE_TRUE( pType != nullptr );
+
+    sw::StateIOReflectedTestValues state;
+    state._cooldown = sw::Countdown{ 1.25f };
+    state._random.setSeed( 91u );
+    state._ticket._value = 6;
+    state._listCooldown  = { sw::Countdown{ 3.0f } };
+
+    sw::vector<uint8> bytes;
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &state, *pType, bytes, context ) );
+    sw::StateIOReflectedTestValues fromBinary;
+    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size(), context ) );
+    SW_EXPECT_EQUAL( 1.25f, fromBinary._cooldown._remaining );
+    SW_EXPECT_EQUAL( state._random.getState(), fromBinary._random.getState() );
+    SW_EXPECT_EQUAL( uint32{ 6 }, fromBinary._ticket._value );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fromBinary._listCooldown.size() );
+    SW_EXPECT_EQUAL( 3.0f, fromBinary._listCooldown[0]._remaining );
+
+    const sw::string               json = sw::NestedObjectCodec::writeJSON( &state, *pType, context );
+    sw::StateIOReflectedTestValues fromText;
+    SW_REQUIRE_TRUE_MSG( sw::NestedObjectCodec::readJSON( &fromText, *pType, json, context ), json.c_str() );
+    SW_EXPECT_EQUAL( 1.25f, fromText._cooldown._remaining );
+    SW_EXPECT_EQUAL( uint32{ 6 }, fromText._ticket._value );
+
+    // 상태 바이트 코덱의 거절이 Snapshot 에도 걸린다(따로 둔 규칙이 없다). 홀수 표는 위층 형식의 규칙이다.
+    sw::StateIOReflectedTestValues odd = state;
+    odd._ticket._value                 = 7;
+    sw::vector<uint8> oddBytes;
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *pType, oddBytes, context ) );
+    sw::StateIOReflectedTestValues target;
+    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &target, *pType, oddBytes.data(), oddBytes.size(), context ) );
 }
 
 // 생성 코드가 칸마다 묶는 코덱 판정(`StateIO::findStateValue`) — 값 형식과 그 시퀀스는 코덱이 있고, 반사 구조체 · 열거 · 수는 표와 칸 목록이 싣는다.

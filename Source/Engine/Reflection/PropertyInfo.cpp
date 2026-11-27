@@ -257,6 +257,8 @@ namespace sw
         _pRepNotify                        = binding._pRepNotify;
         _pValidate                         = binding._pValidate;
         _pStateValue                       = binding._pStateValue;
+        if ( _pStateValue != nullptr && _pValueBindings != nullptr ) // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
+            ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _listAlias.reserve( binding._aliasCount );

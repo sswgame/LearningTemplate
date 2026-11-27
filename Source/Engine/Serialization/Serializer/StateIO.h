@@ -210,6 +210,14 @@ namespace sw
                 return nullptr;
         }
 
+        /**
+         * @brief 값 형식 코덱 @p pStateValue 로 @p pValue 를 쓴 바이트를 @p outBytes 끝에 붙입니다. 상태 바이트 밖에서 값 형식을 싣는 곳(Snapshot 직렬화 · 상태 해시)이 이것만 쓴다.
+         * @details 쓰기는 값을 바꾸지 않는다(`writeObject` 와 같은 약속) — 그래서 const 를 벗겨 넘긴다.
+         */
+        static void writeStateValue( StateValueFunction pStateValue, const void* pValue, vector<uint8>& outBytes );
+        /** @brief `writeStateValue` 가 쓴 바이트(@p pData, @p size)를 끝까지 읽습니다. 코덱이 거절하거나 바이트가 남으면 false 이고, 그때 값은 코덱이 남긴 그대로입니다. */
+        [[nodiscard]] static bool readStateValue( StateValueFunction pStateValue, void* pValue, const uint8* pData, size_t size );
+
         /** @brief `reflected` 머리(타입 판 uint32 + 칸 배치 해시 uint64)의 바이트 수입니다. 바이트를 고쳐 읽는 테스트가 칸 자리를 셀 때 씁니다. */
         static constexpr size_t kReflectedHeaderBytes = sizeof( uint32 ) + sizeof( uint64 );
         /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */

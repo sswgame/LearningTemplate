@@ -227,7 +227,7 @@ namespace sw
 
     bool PropertySerializer::canCarryProperty( const PropertyInfo& prop, const SerializeContext& context )
     {
-        if ( prop._bIsBitField == SW_TRUE )
+        if ( prop._bIsBitField == SW_TRUE || prop._pStateValue != nullptr ) // 값 형식 코덱은 세 형식 모두 싣는다(`ValueSerializer` 의 코덱 갈래)
             return true;
         if ( prop._bIsContainer == SW_FALSE )
             return ValueSerializer::canCarryValueType( prop._typeName, context );

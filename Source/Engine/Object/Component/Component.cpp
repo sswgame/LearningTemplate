@@ -155,10 +155,9 @@ namespace sw
             {
                 if ( prop._pStateValue == nullptr )
                     return false;
-                Archive bytes;
-                StateIO io( bytes );
-                prop._pStateValue( io, const_cast<void*>( pValue ) ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
-                inoutBuilder.addBytes( bytes.getData(), bytes.getSize() );
+                vector<uint8> bytes;
+                StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
+                inoutBuilder.addBytes( bytes.data(), bytes.size() );
                 return true;
             }
 
