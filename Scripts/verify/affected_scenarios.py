@@ -7,7 +7,8 @@
          임포트 산출물(`models/` · `textures/` …)은 커밋하지 않으므로 같은 자리의 원본(`models_raw/` …)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
-  소스   바뀐 .cpp 가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다.
+  소스   바뀐 .cpp 가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
+         글자 리터럴만 받으므로(`"" pKind` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Config/Dev/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
 """
