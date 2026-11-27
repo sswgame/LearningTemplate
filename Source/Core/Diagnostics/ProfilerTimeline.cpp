@@ -19,12 +19,6 @@ namespace sw
 {
     namespace
     {
-        struct ProfilerTimelineInternal
-        {
-            /** @brief 사건 칸의 슬롯 · 깊이를 한 칸에 담을 때 깊이를 올리는 비트 수입니다. */
-            static constexpr uint32 kDepthShift = 32;
-        };
-
         /**
          * @brief 이 스레드가 마지막으로 쓴 타임라인의 버퍼입니다. 맞는지는 타임라인 쪽 표로 확인한다 — 타임라인 주소 · 슬롯 · 버퍼가 모두 같고 그 버퍼의 주인이 이 스레드여야 쓴다.
          * @details 프로세스 고유 세대 번호(전역 발급기)로 가리지 않는다: 지워진 타임라인 자리에 새 타임라인이 서도 새 표의 그 슬롯에는 낡은 버퍼 주소가 없거나 다른 스레드의 버퍼다.
@@ -45,13 +39,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 스레드 하나의 사건 링입니다. 칸은 relaxed 원자라 덮이는 중에 읽어도 레이스가 아닙니다. */
+    /** @brief 스레드 하나의 사건 링입니다(쓰는 쪽은 그 스레드 하나). */
     struct ProfilerTimeline::ThreadBuffer
     {
-        atomic<uint64> _writeCount{ 0 };                 ///< 지금까지 쓴 사건 수(쓰는 스레드만 올린다, release)
-        atomic<uint64> _arrBeginNanos[kEventCapacity]{}; ///< 사건 시작
-        atomic<uint64> _arrEndNanos[kEventCapacity]{};   ///< 사건 끝
-        atomic<uint64> _arrSlotDepth[kEventCapacity]{};  ///< 슬롯(아래 32 비트) · 깊이(위 32 비트)
+        ConcurrentRingBuffer<ProfilerTimelineEvent, kEventCapacity, RingWriters::Single> _ring;
 #if !defined( SW_SHIPPING )
         vector<ProfilerTimelineEvent> _listLong;           ///< 긴 캡처의 사건(쓰는 스레드만 덧붙인다 — 읽기는 캡처를 멈춘 뒤)
         uint32                        _longEpoch{ 0 };     ///< `_listLong` 이 속한 캡처 번호
@@ -63,8 +54,7 @@ namespace sw
 
     ProfilerTimeline::ProfilerTimeline()
         : _arrThreadBuffer{}
-        , _arrFrameBeginNanos{}
-        , _frameWriteCount{ 0 }
+        , _frameBeginRing{}
         , _threadCount{ 0 }
         , _bRecording{ SW_FALSE }
 #if !defined( SW_SHIPPING )
@@ -175,13 +165,12 @@ namespace sw
         ThreadBuffer* pBuffer = ensureThreadBuffer();
         if ( pBuffer == nullptr )
             return;
-        const uint64 writeIndex = pBuffer->_writeCount.load( std::memory_order_relaxed );
-        const uint32 cell       = static_cast<uint32>( writeIndex % kEventCapacity );
-        pBuffer->_arrBeginNanos[cell].store( beginNanos, std::memory_order_relaxed );
-        pBuffer->_arrEndNanos[cell].store( endNanos, std::memory_order_relaxed );
-        pBuffer->_arrSlotDepth[cell].store( static_cast<uint64>( slot ) | ( static_cast<uint64>( depth ) << ProfilerTimelineInternal::kDepthShift ),
-                                            std::memory_order_relaxed );
-        pBuffer->_writeCount.store( writeIndex + 1, std::memory_order_release );
+        ProfilerTimelineEvent event;
+        event._beginNanos = beginNanos;
+        event._endNanos   = endNanos;
+        event._slot       = slot;
+        event._depth      = depth;
+        pBuffer->_ring.push( event );
 
 #if !defined( SW_SHIPPING )
         if ( _longLimit.load( std::memory_order_relaxed ) != 0 )
@@ -199,14 +188,7 @@ namespace sw
                     pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, 65536 ) );
                 }
                 if ( pBuffer->_listLong.size() < limit )
-                {
-                    ProfilerTimelineEvent event;
-                    event._beginNanos = beginNanos;
-                    event._endNanos   = endNanos;
-                    event._slot       = slot;
-                    event._depth      = depth;
                     pBuffer->_listLong.push_back( event );
-                }
                 else
                 {
                     _bLongTruncated.store( true, std::memory_order_relaxed );
@@ -221,9 +203,7 @@ namespace sw
     {
         if ( isRecording() == false )
             return;
-        const uint64 writeIndex = _frameWriteCount.load( std::memory_order_relaxed );
-        _arrFrameBeginNanos[writeIndex % kFrameCapacity].store( nanos, std::memory_order_relaxed );
-        _frameWriteCount.store( writeIndex + 1, std::memory_order_release );
+        _frameBeginRing.push( nanos );
 
 #if !defined( SW_SHIPPING )
         if ( _longLimit.load( std::memory_order_relaxed ) != 0 )
@@ -307,14 +287,16 @@ namespace sw
         outEndNanos   = 0;
 
         // 구간 = 끝난 프레임 N 개. 마지막 프레임 시작(지금 도는 프레임)이 끝이고, 그 N 개 앞의 시작이 처음이다.
-        const uint64 frameWritten = _frameWriteCount.load( std::memory_order_acquire );
-        if ( frameWritten < 2 )
+        uint64 arrFrameBegin[kFrameCapacity]{};
+        uint32 frameBeginCount = 0;
+        _frameBeginRing.forEach( [&]( const uint64 nanos )
+        { arrFrameBegin[frameBeginCount++] = nanos; } );
+        if ( frameBeginCount < 2 )
             return false;
-        const uint64 available = MathUtil::min<uint64>( frameWritten, kFrameCapacity ) - 1;
-        const uint64 span      = MathUtil::clamp<uint64>( frameCount, 1, available );
-        const uint64 lastIndex = frameWritten - 1;
-        outEndNanos            = _arrFrameBeginNanos[lastIndex % kFrameCapacity].load( std::memory_order_relaxed );
-        outBeginNanos          = _arrFrameBeginNanos[( lastIndex - span ) % kFrameCapacity].load( std::memory_order_relaxed );
+        const uint32 span      = MathUtil::clamp<uint32>( frameCount, 1, frameBeginCount - 1 );
+        const uint32 lastIndex = frameBeginCount - 1;
+        outEndNanos            = arrFrameBegin[lastIndex];
+        outBeginNanos          = arrFrameBegin[lastIndex - span];
         collectSpan( outBeginNanos, outEndNanos, outListThread );
         return true;
     }
@@ -328,40 +310,13 @@ namespace sw
             const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
             if ( pBuffer == nullptr )
                 continue;
-            const uint64 written = pBuffer->_writeCount.load( std::memory_order_acquire );
-            const uint64 first   = written > kEventCapacity ? written - kEventCapacity : 0;
-
             ProfilerTimelineThread thread;
             thread._name = pBuffer->_name;
-            vector<uint64> listIndex; // 담은 사건의 쓰기 번호 — 복사하는 동안 덮인 것을 아래에서 버린다
-            for ( uint64 eventIndex = first; eventIndex < written; ++eventIndex )
+            pBuffer->_ring.forEach( [&]( const ProfilerTimelineEvent& event )
             {
-                const uint32          cell = static_cast<uint32>( eventIndex % kEventCapacity );
-                ProfilerTimelineEvent event;
-                event._beginNanos      = pBuffer->_arrBeginNanos[cell].load( std::memory_order_relaxed );
-                event._endNanos        = pBuffer->_arrEndNanos[cell].load( std::memory_order_relaxed );
-                const uint64 slotDepth = pBuffer->_arrSlotDepth[cell].load( std::memory_order_relaxed );
-                event._slot            = static_cast<uint32>( slotDepth & 0xFFFFFFFFull );
-                event._depth           = static_cast<uint16>( slotDepth >> ProfilerTimelineInternal::kDepthShift );
-                const bool bOverlaps   = event._beginNanos < endNanos && event._endNanos > beginNanos;
-                if ( bOverlaps == false )
-                    continue;
-                thread._listEvent.push_back( event );
-                listIndex.push_back( eventIndex );
-            }
-            // 복사하는 동안 쓰는 스레드가 앞지른 항목은 다른 사건으로 바뀌었을 수 있다. 지금 쓰는 중일 수 있는 항목(다음 번호)까지 버린다.
-            const uint64 writtenAfter = pBuffer->_writeCount.load( std::memory_order_acquire );
-            const uint64 validFirst   = ( writtenAfter + 1 > kEventCapacity ) ? writtenAfter + 1 - kEventCapacity : 0;
-            if ( validFirst > first )
-            {
-                size_t keep = 0;
-                for ( size_t eventPos = 0; eventPos < thread._listEvent.size(); ++eventPos )
-                {
-                    if ( listIndex[eventPos] >= validFirst )
-                        thread._listEvent[keep++] = thread._listEvent[eventPos];
-                }
-                thread._listEvent.resize( keep );
-            }
+                if ( event._beginNanos < endNanos && event._endNanos > beginNanos )
+                    thread._listEvent.push_back( event );
+            } );
             if ( thread._listEvent.empty() )
                 continue;
             VectorUtil::stableSort( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
@@ -372,14 +327,11 @@ namespace sw
     void ProfilerTimeline::collectFrameBegins( uint64 beginNanos, uint64 endNanos, vector<uint64>& outListFrameBegin ) const
     {
         outListFrameBegin.clear();
-        const uint64 frameWritten = _frameWriteCount.load( std::memory_order_acquire );
-        const uint64 first        = frameWritten > kFrameCapacity ? frameWritten - kFrameCapacity : 0;
-        for ( uint64 frameIndex = first; frameIndex < frameWritten; ++frameIndex )
+        _frameBeginRing.forEach( [&]( const uint64 nanos )
         {
-            const uint64 nanos = _arrFrameBeginNanos[frameIndex % kFrameCapacity].load( std::memory_order_relaxed );
             if ( beginNanos <= nanos && nanos <= endNanos )
                 outListFrameBegin.push_back( nanos );
-        }
+        } );
     }
 
     uint32 ProfilerTimeline::countActiveThreads( uint32 frameCount ) const
@@ -399,8 +351,8 @@ namespace sw
         {
             ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
             if ( pBuffer != nullptr )
-                pBuffer->_writeCount.store( 0, std::memory_order_release );
+                pBuffer->_ring.clear();
         }
-        _frameWriteCount.store( 0, std::memory_order_release );
+        _frameBeginRing.clear();
     }
 } // namespace sw

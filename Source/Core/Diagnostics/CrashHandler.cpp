@@ -62,23 +62,17 @@ namespace sw
 
     void CrashBreadcrumbStore::add( string_view text )
     {
-        const uint32 slot = _pushedCount.fetch_add( 1 ) % kMaxBreadcrumb;
-        _arrEntry[slot]   = text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 );
+        _ring.push( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
     }
 
     uint32 CrashBreadcrumbStore::writeText( utf8* pOutText, uint32 capacity ) const
     {
         if ( pOutText == nullptr || capacity == 0 )
             return 0;
-        pOutText[0]         = '\0';
-        const uint32 pushed = _pushedCount.load();
-        const uint32 count  = pushed < kMaxBreadcrumb ? pushed : kMaxBreadcrumb;
-        const uint32 first  = pushed - count;
-        uint32       length = 0;
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            appendCrashLine( pOutText, capacity, length, "%#\n", _arrEntry[( first + index ) % kMaxBreadcrumb].c_str() );
-        }
+        pOutText[0]   = '\0';
+        uint32 length = 0;
+        _ring.forEach( [&]( const fixed_string<kMaxLength>& line )
+        { appendCrashLine( pOutText, capacity, length, "%#\n", line.c_str() ); } );
         return length;
     }
 

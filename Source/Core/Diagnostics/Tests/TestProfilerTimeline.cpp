@@ -106,9 +106,9 @@ SW_TEST_CASE( ProfilerTimelineTest, RingOverflowDropsOldestEvents )
     uint64                                 endNanos{ 0 };
     SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, listThread, beginNanos, endNanos ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread.size() );
-    // 마지막으로 쓴 칸(덮이는 중일 수 있는 다음 칸 자리)까지 빼므로 링 크기 - 1 개가 남고, 가장 오래된 것은 kExtra + 1 번이다.
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::ProfilerTimeline::kEventCapacity - 1 ), listThread[0]._listEvent.size() );
-    SW_EXPECT_EQUAL( static_cast<uint32>( kExtra + 1 ), listThread[0]._listEvent.front()._slot );
+    // 쓰는 중인 칸이 없으므로 링 크기만큼 남고, 가장 오래된 것은 kExtra 번이다.
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::ProfilerTimeline::kEventCapacity ), listThread[0]._listEvent.size() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kExtra ), listThread[0]._listEvent.front()._slot );
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::ProfilerTimeline::kEventCapacity + kExtra - 1 ), listThread[0]._listEvent.back()._slot );
 }
 

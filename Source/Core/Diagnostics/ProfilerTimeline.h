@@ -5,6 +5,7 @@
  *          유니티 Profiler 의 Timeline 보기가 에디터 안에 있는 것에 해당합니다.
  */
 #pragma once
+#include "Core/Concurrency/ConcurrentRingBuffer.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -39,8 +40,7 @@ namespace sw
      * @class ProfilerTimeline
      * @brief 계측 구간을 스레드마다 링 버퍼(스레드당 `kEventCapacity` 사건)에 남깁니다. 꺼져 있으면 스코프의 비용은 bool 하나 읽기입니다.
      * @details 쓰는 쪽은 자기 스레드 버퍼 하나뿐이라 잠금이 없습니다. 버퍼는 그 스레드가 처음 기록할 때 만들고 타임라인이 종료될 때까지 둡니다
-     *          (스레드가 끝나도 남은 사건을 읽을 수 있게). 읽는 쪽(에디터 패널)은 버퍼마다 쓰기 수를 읽고 그 앞을 복사한 뒤, 복사하는 동안 덮였을 수
-     *          있는 사건을 쓰기 수로 다시 골라 버립니다. 사건 칸은 relaxed 원자라 덮이는 중에 읽어도 데이터 레이스가 아닙니다.
+     *          (스레드가 끝나도 남은 사건을 읽을 수 있게). 읽는 쪽(에디터 패널)은 복사하는 동안 덮인 사건을 버립니다(`ConcurrentRingBuffer`).
      *          프레임 경계는 게임 스레드의 `FrameProfilerSubsystem::beginFrame` 이 시작 시각 링에 남깁니다.
      * @note `FrameProfilerSubsystem` 가 소유합니다(`FrameProfilerSubsystem::getTimeline`). 기록은 `FrameProfilerSubsystem` 계측이 켜져 있어야 합니다(스코프가 시계를 읽어야 한다).
      */
@@ -118,11 +118,10 @@ namespace sw
         ThreadBuffer* ensureThreadBuffer();
 
     private:
-        atomic<ThreadBuffer*> _arrThreadBuffer[kMaxThread];
-        atomic<uint64>        _arrFrameBeginNanos[kFrameCapacity];
-        atomic<uint64>        _frameWriteCount;
-        atomic<uint32>        _threadCount;
-        atomic<bool>          _bRecording;
+        atomic<ThreadBuffer*>                                             _arrThreadBuffer[kMaxThread];
+        ConcurrentRingBuffer<uint64, kFrameCapacity, RingWriters::Single> _frameBeginRing; ///< 프레임 시작 시각(단조 시계 나노초)
+        atomic<uint32>                                                    _threadCount;
+        atomic<bool>                                                      _bRecording;
 #if !defined( SW_SHIPPING )
         atomic<uint32> _longLimit; ///< 긴 캡처의 스레드당 사건 수 상한(0 = 꺼짐)
         atomic<uint32> _longEpoch; ///< 긴 캡처를 시작할 때마다 올린다 — 스레드 버퍼가 옛 캡처의 사건을 비운다
