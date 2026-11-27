@@ -257,7 +257,7 @@ namespace sw
             int64 revocationMs = 0;
             if ( transaction->findInteger( "revocationDate", revocationMs ) )
                 refundedMs = revocationMs;
-            addRefund( transactionID, refundedMs );
+            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refundedMs ) ); // 애플 환불은 거래 전체다
         }
         bool       bHasMore = false;
         string     paginationToken;

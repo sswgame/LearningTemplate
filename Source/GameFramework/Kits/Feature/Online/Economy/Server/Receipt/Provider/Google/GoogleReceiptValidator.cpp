@@ -103,7 +103,7 @@ namespace sw
     string GoogleReceiptValidator::makeVoidedURL( int64 sinceUnixMs, string_view pageToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0", _settings._baseURL,
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL,
                           HTTPUtil::encodePercent( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
         if ( pageToken.empty() == false )
             url.appendFormat( "&token=%#", HTTPUtil::encodePercent( pageToken ) );
@@ -206,7 +206,22 @@ namespace sw
             int64           parsedVoided = 0;
             if ( StringUtil::parseInt64( readText( entry, "voidedTimeMillis" ), parsedVoided ) )
                 voidedMs = parsedVoided;
-            addRefund( readText( entry, "orderId" ), voidedMs );
+            const string orderID        = readText( entry, "orderId" );
+            int64        voidedQuantity = 0; // 구글 문서: 수량 부분 환불에만 있다
+            if ( entry.readOptionalInto( "voidedQuantity", voidedQuantity ) == false )
+            {
+                outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄을 지나치면 그 환불을 영영 놓친다
+                continue;
+            }
+            if ( voidedQuantity <= 0 )
+            {
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, voidedMs ) );
+                continue;
+            }
+            // 같은 주문의 부분 환불은 따로 한 줄씩 온다. 취소 시각과 수로 서로 가른다.
+            StringBuilder<constant::buffer::kMax64> refundID;
+            refundID.appendFormat( "%#.%#", voidedMs, voidedQuantity );
+            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, voidedMs ) );
         }
         outPage._nextPageToken = readText( root, "tokenPagination.nextPageToken" );
         // 다음 쪽 토큰 없이 상한까지 찼으면 뒤쪽을 이을 길이 없다 — 틀이 구간을 옮기지 않는다.

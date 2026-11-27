@@ -176,6 +176,17 @@ namespace
             return result;
         }
 
+        /** @brief 상품 @p productID 를 @p quantity 개 돌려준 부분 환불(id @p refundID)을 Debt 정책으로 처리합니다. 상품이 비면 주문의 유일한 상품이다. */
+        EconomyServiceResult refundUnits( string_view refundID, string_view productID, int64 quantity )
+        {
+            const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, kNowMs );
+            vector<EconomyBalanceChange>    listChange;
+            EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
+            ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNowMs, listChange ); } );
+            return result;
+        }
+
         EconomyWithdrawReply withdraw( AccountID accountID, int64 nowMs = kNowMs, string_view transactionID = "tx1" )
         {
             EconomyWithdrawInput input;
@@ -644,15 +655,22 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 
-    // 영수증은 남지만(다시 내면 AlreadyRedeemed) 값은 상태 하나뿐이다 — 상태만 든 레코드를 인코딩한 바이트와 같다
+    // 영수증은 남지만(다시 내면 AlreadyRedeemed) 계정과 이어지는 값은 없다. 상태와 줄(상품 · 수 · 한 개마다 준 것)만 든 레코드를 인코딩한 바이트와 같다
     vector<ServiceRecord> listMark;
     SW_REQUIRE_TRUE( rig._database.listRecords( EconomyStoreLogic::getReceiptTable(), "", "", 10, false, listMark ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     EconomyReceiptRecord mark;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().decode( listMark[0], mark ) );
     SW_EXPECT_TRUE( mark._state == EconomyReceiptState::Redeemed );
+    EconomyReceiptRecord expectedRecord;
+    expectedRecord._state    = EconomyReceiptState::Redeemed;
+    EconomyReceiptLine& line = expectedRecord._listLine.emplace_back();
+    line._productID          = "com.x.gem100";
+    line._quantity           = 1;
+    line._listGrant.push_back( EconomyReceiptGrant{ "cur.gem_paid", 100 } );
+    line._listGrant.push_back( EconomyReceiptGrant{ "cur.gold", 10 } );
     vector<uint8> expected;
-    SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( EconomyReceiptRecord{ EconomyReceiptState::Redeemed, {} }, expected ) );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected );
     SW_EXPECT_TRUE( rig.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
 
@@ -915,6 +933,127 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesBackOnlyUnused )
     SW_EXPECT_TRUE( rig.withdraw( kBuyer )._result == EconomyResult::AlreadyRefunded );
     SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+}
+
+/**
+ * @brief [EconomyReceiptsTest] 부분 환불은 그 상품의 그 수만 거둔다. 같은 환불이 다시 와도 한 번이고, 남은 수보다 많다는 알림도 남은 수까지만 거두며, 뒤의 주문 전체 환불은 나머지만 거둔다
+ * @details 변이: 부분 환불을 주문 전체로 처리하면 첫 환불 뒤 금 잔액이 0 이라 진다. 환불 id 를 남기지 않으면 다시 온 알림이 보석을 100 더 거둬 진다.
+ */
+SW_TEST_CASE( EconomyReceiptsTest, PartialRefundRevokesOnlyItsUnits )
+{
+    SW_EXPECT_LOG( "EconomyStoreLogic.RefundExceedsRemaining" );
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+                                                  ReceiptLineItem{"com.x.gem100", 3},
+                                                  ReceiptLineItem{ "com.x.gold5", 4}
+    } )
+                         ._result == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
+    SW_REQUIRE_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded ); // 겹친 조회의 같은 환불
+    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+
+    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.gem100", 5 ) == EconomyResult::Ok ); // 남은 둘만 거둔다
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 20 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok ); // 주문 전체: 금 상품 넷만 남았다
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( rig.refundUnits( "r3", "com.x.gold5", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) ); // 빚이 생기지 않는다(이중 회수 없음)
+    LedgerAuditReport audit;
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 상품을 말하지 않는 부분 환불(구글)은 상품 하나짜리 주문에만 맞는다. 줄이 여럿이면 거두지 않고 오류 로그를 남긴다 */
+SW_TEST_CASE( EconomyReceiptsTest, PartialRefundWithoutProductNeedsASingleLine )
+{
+    SW_EXPECT_LOG( "EconomyStoreLogic.RefundUnknownLine" );
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+                                                  ReceiptLineItem{ "com.x.gem100", 3 }
+    } )
+                         ._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.refundUnits( "1700000000000.1", "", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+
+    ReceiptFixture multi;
+    SW_REQUIRE_TRUE( multi.redeemItems( kBuyer, {
+                                                    ReceiptLineItem{"com.x.gem100", 1},
+                                                    ReceiptLineItem{ "com.x.gold5", 1}
+    } )
+                         ._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( multi.refundUnits( "1700000000000.1", "", 1 ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( int64( 100 ), multi.getBalanceOf( kBuyer ) );
+}
+
+/** @brief [EconomyReceiptsTest] 지급 전에 온 부분 환불은 그 수를 빼고 지급하게 한다. 다시 온 같은 환불은 더 거두지 않고, 모두 돌려준 주문은 지급하지 않는다 */
+SW_TEST_CASE( EconomyReceiptsTest, PartialRefundBeforeRedeemGrantsTheRest )
+{
+    ReceiptFixture rig;
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+                                                 ReceiptLineItem{ "com.x.gem100", 3 }
+    } )
+                        ._result == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+
+    ReceiptFixture all;
+    SW_EXPECT_TRUE( all.refundUnits( "r1", "com.x.gem100", 2 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( all.redeemItems( kBuyer, {
+                                                 ReceiptLineItem{ "com.x.gem100", 2 }
+    } )
+                        ._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), all.getBalanceOf( kBuyer ) );
+}
+
+/** @brief [EconomyReceiptsTest] 부분 환불 뒤 청약철회는 남은 수의 몫만 돌려받고, 그 뒤 온 부분 환불은 거두지 않는다. 변이: 철회가 분개의 다리를 그대로 쓰면 금이 0 이라 진다 */
+SW_TEST_CASE( EconomyReceiptsTest, WithdrawAfterPartialRefundTakesOnlyTheRest )
+{
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+                                                  ReceiptLineItem{ "com.x.gem100", 3 }
+    } )
+                         ._result == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    // 남은 몫은 보석 200 · 금 20 이다. 다른 주문으로 금 5 를 더 받아 두면 잔액이 남은 몫보다 많다(철회는 남은 몫까지만 거둔다)
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer, "tx2", ReceiptStatus::Valid, "com.x.gold5" )._result == EconomyResult::Ok );
+    const EconomyWithdrawReply withdrawn = rig.withdraw( kBuyer );
+    SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
+}
+
+/** @brief [EconomyReceiptsTest] 줄 없는 지급 레코드(줄을 적기 전의 형식)는 깨진 레코드로 거절한다 — 판 번호 0 이라 옮기지 않고 형식 검사로 멈춘다 */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptWithoutLinesIsRejected )
+{
+    SW_EXPECT_LOG( "EconomyStoreLogic.ReceiptRecordShape" );
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    vector<ServiceRecord> listMark;
+    SW_REQUIRE_TRUE( rig._database.listRecords( EconomyStoreLogic::getReceiptTable(), "", "", 10, false, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
+    EconomyReceiptRecord legacy;
+    legacy._state = EconomyReceiptState::Redeemed;
+    ServiceTransaction overwrite;
+    overwrite.put( EconomyStoreLogic::getReceiptTable(), listMark[0]._key, legacy );
+    SW_REQUIRE_TRUE( rig._database.commit( overwrite ) == ServiceStoreResult::Ok );
+
+    SW_EXPECT_TRUE( rig.refund().hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 청약철회 거절: 다른 계정 · 없는 거래는 NotPurchaser, 기한이 지나면 WithdrawalExpired, 다 썼으면 NothingToWithdraw 다 */

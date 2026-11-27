@@ -166,7 +166,7 @@ namespace sw
         void               update( UnixMilliseconds now ) final;
         void               pollCompletions( vector<ReceiptValidationResult>& outListResult ) final;
         void               pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) final;
-        void               removeRefund( string_view transactionID ) final;
+        void               removeRefund( const ReceiptRefundNotification& notification ) final;
         bool               usesRefundCursor() const final { return true; }
         void               restoreRefundCursor( int64 lastReadMs ) final;
         [[nodiscard]] bool takeRefundCursor( int64& outLastReadMs ) final;
@@ -216,8 +216,8 @@ namespace sw
         }
         /** @brief 기다리던 호출을 보냅니다. @p bGranted 가 false 면 검증은 Retry 로, 환불 조회는 다음 주기로 넘깁니다. */
         void flushWaiting( bool bGranted, UnixMilliseconds now );
-        /** @brief 환불 하나를 알립니다. 겹친 조회의 같은 거래는 한 번만 알립니다(비어 있으면 알리지 않습니다). */
-        void                     addRefund( string_view transactionID, int64 refundedMs );
+        /** @brief 환불 하나를 알립니다(스토어 이름은 이 제공자의 것으로 채운다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
+        void                     addRefund( ReceiptRefundNotification notification );
         const ReceiptPollWindow& getRefundWindow() const { return _refundWindow; }
 
     private:

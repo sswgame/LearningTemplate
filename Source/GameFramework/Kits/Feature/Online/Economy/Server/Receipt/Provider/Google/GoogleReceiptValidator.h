@@ -8,7 +8,8 @@
  *          - 구매 확인(acknowledge): 구글 문서의 순서는 "검증 → 지급 → 확인" 이고, 3 일 안에 확인하지 않으면 자동 환불되며, 지급하지 못한 구매는 확인하면 안 된다. 그래서 여기서 보내지 않는다 — 확인 상태가 0 인 Valid 결과에 키(`_deliveryKey`)와
  *            기한(구매 시각 + 3 일)만 싣고, 서비스가 지급 분개와 한 트랜잭션으로 저장소에 남긴 뒤 `confirmDelivery` 로 맡긴다. 닿지 못하면 레코드가 남아 다시 보내고(재시작을 넘어), 기한이 지나면 구글이 환불하고 환불 조회가 지급을 회수한다.
  *            소비 가능 상품의 소비(consume)도 확인을 겸한다 — 지급 응답을 받은 클라이언트가 한다(`IStoreBillingBridge::finishPurchase`).
- *          - 환불은 `purchases.voidedpurchases.list` 를 주기적으로 조회해(`_voidedPollIntervalMs`) 무효가 된 주문(`orderID`)을 알린다. 실시간 알림(RTDN)은 Pub/Sub 구독 기반 시설이 있어야
+ *          - 환불은 `purchases.voidedpurchases.list` 를 주기적으로 조회해(`_voidedPollIntervalMs`) 무효가 된 주문(`orderID`)을 알린다. `includeQuantityBasedPartialRefund=true` 를 실어 수량 부분 환불도 받는다. 부분 환불은 한 건씩 따로 오고
+ *            `voidedQuantity` 가 그 건의 수다(https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list). 실시간 알림(RTDN)은 Pub/Sub 구독 기반 시설이 있어야
  *            하므로 쓰지 않고, 같은 정보를 조회로 받는다. 지난 조회 시각에서 `_voidedLookbackMs` 만큼 겹쳐 읽고, 1000 건을 넘으면 `tokenPagination.nextPageToken` 을 따라 끝까지 읽는다. 시작점은 구글이 받는 30 일 안으로 자른다.
  *          시계를 읽지 않는다 — HTTP 시한 · 토큰(JWT `iat`) · 조회 주기 · 취소 목록 구간을 모두 서버 루프가 넘긴 `now`(유닉스 밀리초)로 잰다. 서비스 스레드 하나에서 쓴다.
  */
