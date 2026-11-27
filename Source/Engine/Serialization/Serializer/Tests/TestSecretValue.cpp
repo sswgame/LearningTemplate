@@ -32,6 +32,7 @@ namespace
             sample._digest.reveal()[index] = static_cast<uint8>( 200 + index % 50 );
         }
         sample._password = "hunter2-plain";
+        sample._ticket   = SecretBytes( "test-ticket", 11 );
         return sample;
     }
 } // namespace
@@ -68,6 +69,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *SecretValueSample::StaticType(), bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( fromBinary._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromBinary._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( fromBinary._ticket.reveal() == sample._ticket.reveal() );
 
     BitWriter writer;
     SW_REQUIRE_TRUE( LayoutSerializer::write( sample, writer ) );
@@ -77,6 +79,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_REQUIRE_TRUE( LayoutSerializer::read( reader, fromFixed ) == LayoutReadResult::Ok );
     SW_EXPECT_TRUE( fromFixed._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromFixed._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( fromFixed._ticket.reveal() == sample._ticket.reveal() );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */

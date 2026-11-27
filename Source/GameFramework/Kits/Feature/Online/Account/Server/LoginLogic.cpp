@@ -624,7 +624,7 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
-    void LoginLogic::platformLogin( string_view provider, const vector<uint8>& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
+    void LoginLogic::platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
                                     uint64 requestTag )
     {
         LoginGrant               buildGrant;
@@ -712,7 +712,7 @@ namespace sw
         { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
-    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const vector<uint8>& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag )
     {
         beginVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, nowMs, requestTag );
     }
@@ -1150,7 +1150,7 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+    void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                         const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
@@ -1166,7 +1166,7 @@ namespace sw
             return;
         }
         string nonce;
-        if ( pProvider->findServerNonce( ticketBytes, nonce ) == false )
+        if ( pProvider->findServerNonce( ticketBytes.reveal(), nonce ) == false )
         {
             startVerification( operation, provider, ticketBytes, token, buildGrant, nowMs, requestTag );
             return;
@@ -1190,7 +1190,7 @@ namespace sw
         } );
     }
 
-    void LoginLogic::startVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+    void LoginLogic::startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                         const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
@@ -1207,7 +1207,7 @@ namespace sw
         pending._nowMs              = nowMs;
         pending._operation          = operation;
         pending._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes, nowMs ) };
+        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes.reveal(), nowMs ) };
         if ( _verifications.track( key, 0, [this, pending = std::move( pending )]( const PlatformLoginVerification& verification )
         { finishVerification( pending, verification ); } ) == false )
             pushImmediate( operation, requestTag, LoginResult::ProviderUnavailable, LoginGrant{} ); // 제공자가 같은 확인 번호를 두 번 냈다

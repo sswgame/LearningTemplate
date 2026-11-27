@@ -688,6 +688,7 @@ namespace sw
         CatalogKeyBase::registerSerializeHandler( context );
         Secret32::registerSerializeHandler( context );
         SecretText::registerSerializeHandler( context );
+        SecretBytes::registerSerializeHandler( context );
         SerializeContextInternal::registerHandleTextHandlers( context );
 
         SerializeContextInternal::registerFloatVectorTextHandlers( context );

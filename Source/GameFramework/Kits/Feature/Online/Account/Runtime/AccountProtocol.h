@@ -98,15 +98,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 외부 로그인(`PlatformLogin`)과 외부 연동(`LinkPlatform`)의 요청입니다. 연동은 클라이언트 정보를 비웁니다. 티켓 상한은 `LoginConstant::kMaxPlatformTicketSize` 와 같습니다. */
+    // 티켓 칸의 바이트 상한은 비밀 형식의 상한이다 — 로그인의 티켓 상한이 그보다 크면 받기 전에 잘린다
+    static_assert( LoginConstant::kMaxPlatformTicketSize == SecretBytes::kMaxWireSize, "the platform ticket limit must match the SecretBytes wire limit" );
+
+    /** @brief 외부 로그인(`PlatformLogin`)과 외부 연동(`LinkPlatform`)의 요청입니다. 연동은 클라이언트 정보를 비웁니다. 티켓(ID · 액세스 토큰)은 사라질 때 지우는 비밀 형식이다. */
     REFLECT()
     struct AccountPlatformRequest
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LoginConstant::kMaxProviderNameSize )
         string _provider{};
-        PROPERTY( MaxCount = LoginConstant::kMaxPlatformTicketSize, Min = 0, Max = 255 )
-        vector<uint8> _ticketBytes{};
+        PROPERTY()
+        SecretBytes _ticketBytes{};
         PROPERTY()
         AccountClientInfo _clientInfo{};
     };

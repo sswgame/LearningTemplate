@@ -150,7 +150,7 @@ namespace sw
         void guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
                          uint64 requestTag );
         /** @brief 외부 제공자 티켓(ID 토큰, 액세스 토큰)으로 들어옵니다. 없는 제공자는 `ProviderUnavailable` 입니다. */
-        void platformLogin( string_view provider, const vector<uint8>& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 토큰으로 돌아옵니다. 같은 세션을 쓰고 비밀은 새로 받으며, 이전 토큰은 무효가 됩니다. */
         void resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 토큰을 확인합니다. 상태는 바꾸지 않습니다. */
@@ -162,7 +162,7 @@ namespace sw
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
         void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
-        void linkPlatform( const LoginSessionToken& token, string_view provider, const vector<uint8>& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
+        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. */
@@ -240,14 +240,14 @@ namespace sw
         template <typename TContinue>
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
         /** @brief 제공자를 찾아 확인을 맡깁니다. 서버 nonce 를 쓰는 제공자면 그 앞에서 nonce 를 소비합니다(`beginVerification`). */
-        void startVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
+        void startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
                                 UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 철회할 제공자가 있으면 주기마다 철회 대기열을 읽고, 끝난 철회의 항목을 지웁니다. `update` 가 부릅니다. */
         void updateRevocations( UnixMilliseconds nowMs );
         void pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant );
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
-        void               beginVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+        void               beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                               const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag );
         void               finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
         void               removeOfflineIdentities();

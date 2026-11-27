@@ -1,6 +1,6 @@
 /**
  * @file SecretValue.h
- * @brief 글로 나가지 않는 비밀 값 형식입니다(`Secret32` 는 해시 · 토큰 · 키 32 바이트, `SecretText` 는 비밀번호).
+ * @brief 글로 나가지 않는 비밀 값 형식입니다(`Secret32` 는 해시 · 토큰 · 키 32 바이트, `SecretText` 는 비밀번호, `SecretBytes` 는 외부 로그인 티켓).
  * @details 비밀을 `uint8[32]` · `string` 칸으로 두면 JSON · XML 덤프, 인스펙터, 로그 서식이 그 값을 그대로 적는다 — 쓰는 곳마다 가리는 것을 기억해야 한다.
  *          이 형식은 로그 서식 · 글 변환이 없어 `%#` 에 넘기면 컴파일되지 않고, 글 직렬화는 값 대신 `kSecretRedactedText` 를 쓰며 그 글을 다시 읽는 것은 실패다
  *          (가린 글이 값으로 돌아오지 않는다). 값은 `reveal` 로만 꺼낸다 — 검색 한 번으로 비밀을 만지는 곳이 모두 나온다. 사라질 때 바이트를 지운다.
@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
@@ -87,5 +88,37 @@ namespace sw
     private:
         PROPERTY( MaxCount = SecretText::kMaxWireSize )
         string _text{};
+    };
+
+    /**
+     * @brief 바이트 비밀(외부 로그인 티켓 — ID · 액세스 토큰)입니다. 프로토콜 구조체의 칸으로 바이너리에 실리고 글에는 가린 글만 나갑니다.
+     * @details `SecretText` 의 상한(128)에 들지 않는 토큰을 담는다. 상한은 `kMaxWireSize` 이고 받는 쪽 규칙(로그인의 티켓 상한)이 더 좁힐 수 있다. 사라지거나 덮일 때 지운다.
+     */
+    REFLECT()
+    class SW_API SecretBytes
+    {
+    public:
+        REFLECT_BODY();
+        static constexpr int32 kMaxWireSize = 8192;
+
+        /** @brief 글 처리기(쓰기는 `kSecretRedactedText`, 읽기는 실패)를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
+        static void registerSerializeHandler( SerializeContext& context );
+
+        SecretBytes() = default;
+        SecretBytes( const void* pData, size_t size );
+        ~SecretBytes();
+
+        SecretBytes( const SecretBytes& ) = default; // 옮기기는 두지 않는다 — 복사하고 원본이 사라질 때 지운다(SecretText 와 같다)
+        SecretBytes& operator=( const SecretBytes& other );
+
+        /** @brief 값을 꺼냅니다(제공자 확인에 넘길 때만). */
+        const vector<uint8>& reveal() const { return _bytes; }
+        bool                 empty() const { return _bytes.empty(); }
+        size_t               size() const { return _bytes.size(); }
+        void                 wipe();
+
+    private:
+        PROPERTY( MaxCount = SecretBytes::kMaxWireSize, Min = 0, Max = 255 )
+        vector<uint8> _bytes{};
     };
 } // namespace sw

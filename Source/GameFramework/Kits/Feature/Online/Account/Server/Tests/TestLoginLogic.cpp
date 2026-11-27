@@ -204,7 +204,7 @@ namespace
         LoginCompletion platformLogin( string_view ticket )
         {
             const uint64 tag = _nextTag++;
-            _service.platformLogin( "fake", vector<uint8>( ticket.begin(), ticket.end() ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, tag );
+            _service.platformLogin( "fake", SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, tag );
             return take( tag );
         }
 
@@ -475,7 +475,8 @@ SW_TEST_CASE( LoginLogicTest, PlatformLoginGoesThroughProvider )
     SW_EXPECT_TRUE( rig.platformLogin( "garbage" )._result == LoginResult::ProviderRejected );
     SW_EXPECT_TRUE( rig.platformLogin( "down" )._result == LoginResult::ProviderUnavailable );
     SW_EXPECT_TRUE( rig.platformLogin( "" )._result == LoginResult::ProviderRejected );
-    rig._service.platformLogin( "nope", vector<uint8>{ 1 }, AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 90 );
+    const uint8 arrTicket[1] = { 1 };
+    rig._service.platformLogin( "nope", SecretBytes( arrTicket, sizeof( arrTicket ) ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == LoginResult::ProviderUnavailable );
 }
 

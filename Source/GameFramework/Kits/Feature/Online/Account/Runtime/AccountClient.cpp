@@ -71,9 +71,9 @@ namespace sw
         return call<AccountMethod::GuestLogin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::GuestLogin>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::platformLogin( string_view provider, const vector<uint8>& ticketBytes )
+    uint64 AccountClient::platformLogin( string_view provider, const SecretBuffer& ticket )
     {
-        return call<AccountMethod::PlatformLogin>( AccountPlatformRequest{ string( provider ), ticketBytes, _clientInfo },
+        return call<AccountMethod::PlatformLogin>( AccountPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), _clientInfo },
                                                    SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::PlatformLogin>, &AccountClient::onGrantReply, this ) );
     }
 
@@ -102,9 +102,9 @@ namespace sw
                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkCredential>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::linkPlatform( string_view provider, const vector<uint8>& ticketBytes )
+    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket )
     {
-        return call<AccountMethod::LinkPlatform>( AccountPlatformRequest{ string( provider ), ticketBytes, AccountClientInfo{} },
+        return call<AccountMethod::LinkPlatform>( AccountPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{} },
                                                   SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkPlatform>, &AccountClient::onGrantReply, this ) );
     }
 

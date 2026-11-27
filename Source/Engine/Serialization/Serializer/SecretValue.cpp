@@ -34,6 +34,38 @@ namespace sw
         registerSecretRedactedTextHandler( context, "SecretText" );
     }
 
+    void SecretBytes::registerSerializeHandler( SerializeContext& context )
+    {
+        registerSecretRedactedTextHandler( context, "SecretBytes" );
+    }
+
+    SecretBytes::SecretBytes( const void* pData, size_t size )
+        : _bytes( static_cast<const uint8*>( pData ), static_cast<const uint8*>( pData ) + size )
+    {
+    }
+
+    SecretBytes::~SecretBytes()
+    {
+        wipe();
+    }
+
+    SecretBytes& SecretBytes::operator=( const SecretBytes& other )
+    {
+        if ( this != &other )
+        {
+            wipe(); // 짧은 값으로 덮으면 앞 값의 꼬리가 버퍼에 남는다
+            _bytes = other._bytes;
+        }
+        return *this;
+    }
+
+    void SecretBytes::wipe()
+    {
+        if ( _bytes.empty() == false )
+            Memory::wipe( _bytes.data(), _bytes.size() );
+        _bytes.clear();
+    }
+
     Secret32::~Secret32()
     {
         wipe();
