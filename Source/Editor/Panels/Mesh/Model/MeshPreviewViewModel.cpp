@@ -124,7 +124,7 @@ namespace sw::editor
             MeshPreviewLODRow& row = outState._listLOD.emplace_back();
             row._vertexCount       = static_cast<uint32>( level._vertexCount );
             row._triangleCount     = static_cast<uint32>( level._indexCount / 3u );
-            row._screenSize        = static_cast<float32>( level._screenSize );
+            row._error             = level._error;
         }
     }
 } // namespace sw::editor

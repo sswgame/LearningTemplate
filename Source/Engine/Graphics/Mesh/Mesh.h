@@ -159,15 +159,15 @@ namespace sw
 
     /**
      * @struct MeshLODLevel
-     * @brief 메시의 낮은 상세 단계(LOD 1 이상) 하나의 저작 형태입니다 — 그 단계의 고유 정점 · 인덱스(번호는 이 단계 정점 안)와, 이 단계로 넘어가는 화면 크기 임계값입니다.
-     * @details 화면 크기는 경계 구의 화면 높이 비율이다(`LODView::computeScreenSize` 와 같은 값). 화면 크기가 임계값보다 작아지면 이 단계 이상을 그린다.
-     *          모델 임포트가 단순화로 만들고(`ModelImporter`, 비율 · 임계값은 임포트 규칙 데이터) `.mesh` 의 `LODS` 덩어리에 싣는다.
+     * @brief 메시의 낮은 상세 단계(LOD 1 이상) 하나의 저작 형태입니다. 그 단계의 고유 정점 · 인덱스(번호는 이 단계 정점 안)와 단순화 오차를 담습니다.
+     * @details 오차는 원본 표면에서 가장 멀리 벗어난 거리(메시 공간 단위)로, meshopt 의 상대 오차에 `meshopt_simplifyScale` 을 곱한 값이다. 런타임은 이 오차가 화면에서
+     *          허용 픽셀 이하인 가장 거친 단계를 그린다(`MeshLODSystem` · `gpu_cull.hlsl`). 모델 임포트가 단순화로 만들고(`ModelImporter`) `.mesh` 의 `LODS` 덩어리에 싣는다.
      */
     struct MeshLODLevel
     {
         vector<MeshVertex> _listVertex;
         vector<uint32>     _listIndex;
-        float32            _screenSize{ 0.0f };
+        float32            _error{ 0.0f };
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_listVertex` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _listSkinVertex{};
         /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_listIndex`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
@@ -188,7 +188,7 @@ namespace sw
         uint32                      _indexCount{ 0 };
         uint32                      _firstVertex{ 0 }; ///< 이 단계 정점의 정점 흐름 안 시작(스키닝 · 미리보기가 센다)
         uint32                      _vertexCount{ 0 };
-        float32                     _screenSize{ 0.0f }; ///< 이 단계로 넘어가는 화면 크기 임계값(`MeshLODLevel::_screenSize`)
+        float32                     _error{ 0.0f };      ///< 이 단계의 단순화 오차(메시 공간 단위, `MeshLODLevel::_error`)
         vector<MeshLODSectionRange> _listSectionRange{}; ///< 구간마다 그릴 인덱스 흐름 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다
     };
 } // namespace sw
@@ -449,7 +449,7 @@ namespace sw
         const vector<MeshSection>& getSections() const { return _listSection; }
         /**
          * @brief 낮은 상세 단계(LOD 1 이상)를 설정합니다. 정점은 탄젠트가 든 값이어야 합니다(`.mesh` 를 읽은 값 — 쓰기가 단계마다 `computeTangents` 로 구했다).
-         * @details 단계마다 정점이 있고 인덱스 수가 0 이 아닌 3 의 배수이며 번호가 그 단계 정점 안이고, 임계값은 (0, 1) 안에서 단계가 낮아질수록 작아야 한다. 정점 애니메이션이 있는 메시는
+         * @details 단계마다 정점이 있고 인덱스 수가 0 이 아닌 3 의 배수이며 번호가 그 단계 정점 안이고, 오차는 0 이상 유한하며 단계가 낮아질수록 작아지지 않아야 한다. 정점 애니메이션이 있는 메시는
          *          LOD 를 받지 않는다. 구간 있는 메시는 단계마다 구간 범위(`MeshLODLevel::_listSectionRange`, 구간 순서 · 수가 LOD 0 과 같다)를 받는다 — 구간을 먼저 설정한다.
          *          모프 타깃이 있는 메시도 받지만 낮은 단계 정점은 모프 차이가 없다(먼 캐릭터의 표정은 보이지 않는다. 언리얼도 낮은 LOD 의 모프 타깃을 덜어 낸다). 스킨드 메시는 받는다. 단계마다 스킨 정점(`MeshLODLevel::_listSkinVertex`)이 정점과 같은 길이로 오고 뼈 번호가 `getSkinBoneCount` 안이어야 하며,
          *          스킨 없는 메시의 단계는 스킨이 없어야 한다(그래서 스킨을 먼저 설정한다 — `setSkin` 은 LOD 를 뗀다). GPU 스키닝은 LOD 0 뒤의 낮은 단계 정점도 변형한다.
@@ -469,8 +469,8 @@ namespace sw
         uint32 getDrawVertexCount() const { return _vertexCount + _lodVertexCount; }
         /** @brief 그릴 인덱스 흐름의 길이입니다(LOD 0 + 낮은 단계). */
         uint32 getDrawIndexCount() const { return static_cast<uint32>( _listIndex.size() + _listLODIndex.size() ); }
-        /** @brief 화면 크기 @p screenSize 에 맞는 LOD 단계입니다 — 임계값이 화면 크기보다 큰 단계의 수(0 이면 LOD 0)입니다. */
-        uint32 selectLOD( float32 screenSize ) const;
+        /** @brief 허용 오차 @p allowedError(메시 공간 단위) 안의 가장 거친 LOD 단계입니다. 오차가 허용 이하인 단계의 수(0 이면 LOD 0)입니다. */
+        uint32 selectLOD( float32 allowedError ) const;
         /** @brief 이름의 구간 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findSectionIndex( const hashed_string& name ) const;
         /** @brief 모프 타깃들입니다. */

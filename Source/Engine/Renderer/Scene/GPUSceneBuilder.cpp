@@ -2363,7 +2363,7 @@ namespace sw
             level._visibleBase       = _snapshot.getNextVisibleBase();
             level._visibleCapacity   = head._visibleCapacity;
             level._lodLevelCount     = 0;
-            level._lodScreenSize     = lod._screenSize;
+            level._lodError          = lod._error;
             level._sectionFirstIndex = lod._firstIndex;
             level._indexCount        = lod._indexCount;
             _batchElementTable.beginBatch(); // 원소는 머리 배치에 있다. 배치 번호와 나란한 빈 구간이다

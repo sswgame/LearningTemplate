@@ -21,6 +21,24 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct MeshLODSystemInternal
+        {
+            /** @brief 화면 크기 · 허용 오차가 쓰는 경계 구(월드)와 월드 최대 축 스케일입니다. */
+            static void computeMeshBounds( const MeshComponent& component, float3& outCenter, float32& outRadius, float32& outWorldScale )
+            {
+                outRadius = 0.0f;
+                (void)component.getWorldBounds( outCenter, outRadius ); // 메시 컴포넌트는 늘 경계를 낸다
+                // 크기는 메시 경계로 잰다. 컴포넌트 경계는 컬링 여유(스킨드 1.5 배 · VAT)를 품어 그대로 쓰면 단계가 늘 한 칸 곱다(언리얼 LOD 화면 크기도 메시 경계다).
+                outWorldScale     = component.getWorldMatrix().getMaximumAxisScale();
+                const Mesh* pMesh = component.getRawMesh();
+                if ( pMesh != nullptr && pMesh->getVertexCount() > 0 )
+                    outRadius = pMesh->getBoundingRadius() * outWorldScale;
+            }
+        };
+    } // namespace
+
     SW_SCENE_SUBSYSTEM( MeshLODSystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     MeshLODSystem::MeshLODSystem( GameObjectManager& manager )
@@ -29,7 +47,7 @@ namespace sw
         , _listPrimitive{}
         , _listPickedLOD{}
         , _pendingView{}
-        , _forcedLOD{ kPickByScreenSize }
+        , _forcedLOD{ kPickByScreenError }
         , _bViewsSet{ SW_FALSE }
         , _bHasPendingView{ SW_FALSE }
         , _bGPUSelectionActive{ SW_FALSE }
@@ -53,13 +71,13 @@ namespace sw
         _bHasPendingView = SW_FALSE;
     }
 
-    uint32 MeshLODSystem::selectNextLOD( const Mesh& mesh, float32 screenSize, uint32 currentLOD )
+    uint32 MeshLODSystem::selectNextLOD( const Mesh& mesh, float32 allowedError, uint32 currentLOD )
     {
-        const uint32 strictLOD = mesh.selectLOD( screenSize );
+        const uint32 strictLOD = mesh.selectLOD( allowedError );
         if ( strictLOD >= currentLOD )
             return strictLOD;
-        // 고운 쪽으로는 임계값을 여유만큼 넘어야 간다 — 화면 크기를 그만큼 깎아 다시 고른다.
-        const uint32 relaxedLOD = mesh.selectLOD( screenSize / ( 1.0f + MeshLODSettings::getDefault()._refineHysteresis ) );
+        // 고운 쪽으로는 허용 오차가 여유만큼 더 줄어야 간다. 허용을 그만큼 늘려 다시 고른다.
+        const uint32 relaxedLOD = mesh.selectLOD( allowedError * ( 1.0f + MeshLODSettings::getDefault()._refineHysteresis ) );
         return MathUtil::min( relaxedLOD, currentLOD );
     }
 
@@ -73,15 +91,32 @@ namespace sw
         return _forcedLOD >= 0 || _bHasPendingView == SW_TRUE || _bViewsSet == SW_FALSE;
     }
 
+    float32 MeshLODSystem::computeAllowedError( const MeshComponent& component ) const
+    {
+        float3  center{};
+        float32 radius     = 0.0f;
+        float32 worldScale = 1.0f;
+        MeshLODSystemInternal::computeMeshBounds( component, center, radius, worldScale );
+        // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
+        const float32 errorNDC = MeshLODSettings::getDefault().computeErrorNDC();
+        float32       allowed  = MathUtil::kMaxFloat;
+        for ( const LODView& view : _listView )
+        {
+            allowed = MathUtil::min( allowed, LODView::computeAllowedError( view, center, radius, errorNDC ) );
+        }
+        if ( _bHasPendingView == SW_TRUE )
+            allowed = MathUtil::min( allowed, LODView::computeAllowedError( _pendingView, center, radius, errorNDC ) );
+        if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
+            return allowed;
+        return allowed / worldScale;
+    }
+
     float32 MeshLODSystem::computeScreenSize( const MeshComponent& component ) const
     {
         float3  center{};
-        float32 radius = 0.0f;
-        (void)component.getWorldBounds( center, radius ); // 메시 컴포넌트는 늘 경계를 낸다
-        // 크기는 메시 경계로 잰다 — 컴포넌트 경계는 컬링 여유(스킨드 1.5 배 · VAT)를 품어 그대로 쓰면 단계가 늘 한 칸 곱다(언리얼 LOD 화면 크기도 메시 경계다).
-        const Mesh* pMesh = component.getRawMesh();
-        if ( pMesh != nullptr && pMesh->getVertexCount() > 0 )
-            radius = pMesh->getBoundingRadius() * component.getWorldMatrix().getMaximumAxisScale();
+        float32 radius     = 0.0f;
+        float32 worldScale = 1.0f;
+        MeshLODSystemInternal::computeMeshBounds( component, center, radius, worldScale );
         float32 screenSize = 0.0f;
         for ( const LODView& view : _listView )
         {
@@ -97,14 +132,14 @@ namespace sw
         const Mesh* pMesh = component.getRawMesh();
         if ( pMesh == nullptr )
             return "no mesh";
-        const float32                            screenSize = computeScreenSize( component );
+        const float32                            allowedError = computeAllowedError( component );
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "LOD %#/%# screen %# thresholds [", component.getLODIndex(), pMesh->getLODCount(), screenSize );
+        text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), computeScreenSize( component ), allowedError );
         for ( size_t lodIndex = 0; lodIndex < pMesh->getLODs().size(); ++lodIndex )
         {
             if ( lodIndex != 0 )
                 text.append( ' ' );
-            text.appendFormat( "%#", pMesh->getLODs()[lodIndex]._screenSize );
+            text.appendFormat( "%#", pMesh->getLODs()[lodIndex]._error );
         }
         text.append( "] by " );
         // `update` 와 같은 순서로 누가 단계를 정하는지 가른다.
@@ -113,13 +148,13 @@ namespace sw
         else if ( castTo<MeshSectionComponent>( &component ) != nullptr )
             text.append( "section" );
         else if ( _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() ) )
-            text.appendFormat( "gpu (strict pick %#)", pMesh->selectLOD( screenSize ) );
+            text.appendFormat( "gpu (strict pick %#)", pMesh->selectLOD( allowedError ) );
         else if ( _forcedLOD >= 0 )
             text.appendFormat( "forced %#", _forcedLOD );
         else if ( _bViewsSet == SW_FALSE )
             text.append( "views-not-set" );
         else
-            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", pMesh->selectLOD( screenSize ), MeshLODSettings::getDefault()._refineHysteresis );
+            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", pMesh->selectLOD( allowedError ), MeshLODSettings::getDefault()._refineHysteresis );
         return string( text.view() );
     }
 
@@ -164,6 +199,6 @@ namespace sw
         // 뷰를 받기 전(렌더 없는 실행)에는 원본을 그린다.
         if ( _bViewsSet == SW_FALSE )
             return kKeepLOD;
-        return selectNextLOD( *pMesh, computeScreenSize( component ), component.getLODIndex() );
+        return selectNextLOD( *pMesh, computeAllowedError( component ), component.getLODIndex() );
     }
 } // namespace sw

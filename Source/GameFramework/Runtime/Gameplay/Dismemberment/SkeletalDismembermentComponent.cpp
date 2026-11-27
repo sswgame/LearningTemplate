@@ -166,7 +166,7 @@ namespace sw
                     level._listVertex     = kept->getCPUView().getVertices();
                     level._listIndex      = kept->getIndices();
                     level._listSkinVertex = std::move( listKeptSkin );
-                    level._screenSize     = mesh.getLODs()[lodIndex]._screenSize;
+                    level._error          = mesh.getLODs()[lodIndex]._error;
                     listLevel.push_back( std::move( level ) );
                 }
                 return listLevel;

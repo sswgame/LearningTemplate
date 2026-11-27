@@ -12,6 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Visual/MeshLODSettings.h"
 #include "Engine/Visual/MeshLODSystem.h"
 
 using namespace sw;
@@ -44,27 +45,27 @@ namespace
             return listVertex;
         }
 
-        /** @brief 단계 셋(원본 + 화면 크기 0.2 · 0.02 의 거친 단계 둘)을 가진 메시입니다. */
-        static shared_ptr<Mesh> makeLODMesh()
+        /** @brief 단계 셋(원본 + 오차 @p firstError · @p secondError 의 거친 단계 둘)을 가진 메시입니다. */
+        static shared_ptr<Mesh> makeLODMesh( float32 firstError, float32 secondError )
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             if ( mesh->setGeometry( makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
                 return nullptr;
             vector<MeshLODLevel> listLevel;
-            for ( const float32 screenSize : { 0.2f, 0.02f } )
+            for ( const float32 error : { firstError, secondError } )
             {
                 MeshLODLevel level{};
                 level._listVertex = makeQuadVertices();
                 level._listVertex.resize( 3 );
                 Mesh::computeTangents( level._listVertex );
-                level._listIndex  = vector<uint32>{ 0, 1, 2 };
-                level._screenSize = screenSize;
+                level._listIndex = vector<uint32>{ 0, 1, 2 };
+                level._error     = error;
                 listLevel.push_back( std::move( level ) );
             }
             return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
 
-        /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰입니다 — 화면 크기 = 반지름 / 거리. */
+        /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰입니다. 투영 y 배율이 1 이라 클립 w 가 곧 +Z 거리다. */
         static LODView makeView()
         {
             const float3   eye  = float3{ 0.0f, 0.0f, -10.0f };
@@ -76,13 +77,44 @@ namespace
 } // namespace
 
 /**
- * @brief [MeshLODSystemTest] 거리가 다른 메시 수백 개를 한 번에 고른 단계가 컴포넌트마다 `selectNextLOD`( 화면 크기, 지금 단계 ) 로 직렬로 고른 단계와 같다
+ * @brief [MeshLODSystemTest] 허용 오차를 다시 투영하면 기준 높이 화면에서 정확히 허용 픽셀이고, 오차가 그 경계 바로 안인 단계는 고르고 바로 밖인 단계는 고르지 않는다
+ * @details 단계 오차 × 투영 / 깊이 <= 허용 픽셀 판정(`LODView::computeAllowedError` · `Mesh::selectLOD`)의 경계다. 고운 쪽으로 돌아가는 여유도 이 경계에서 본다.
+ *          눈이 구 안이면 허용 0(가장 고운 단계), 절두체 밖이면 허용 무한(가장 거친 단계)이다. GPU 컬링(`gpu_cull.hlsl`)도 같은 식이다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
+{
+    using Internal                  = TestMeshLODSystemInternal;
+    const MeshLODSettings& settings = MeshLODSettings::getDefault();
+    const LODView          view     = Internal::makeView();
+    constexpr float32      kDepth   = 30.0f;
+    const float3           center{ 0.0f, 0.0f, kDepth - 10.0f };
+    const float32          allowed = LODView::computeAllowedError( view, center, 0.5f, settings.computeErrorNDC() );
+    // 길이 L 은 깊이 w 에서 L × 배율 / w × (높이 / 2) 픽셀이다(배율 1).
+    const float32 pixels = allowed / kDepth * settings._referenceViewHeight * 0.5f;
+    SW_EXPECT_NEAR( settings._maxErrorPixels, pixels, settings._maxErrorPixels * 1.0e-4f );
+
+    const shared_ptr<Mesh> mesh = Internal::makeLODMesh( allowed * 0.999f, allowed * 1.001f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    SW_EXPECT_EQUAL( 1u, MeshLODSystem::selectNextLOD( *mesh, allowed, 0u ) );
+    // 단계 2 에서는 허용이 여유만큼 더 줄어야 고운 쪽으로 간다 — 경계 바로 안이라 그대로다.
+    SW_EXPECT_EQUAL( 2u, MeshLODSystem::selectNextLOD( *mesh, allowed, 2u ) );
+    // 허용이 여유를 넘게 줄면(두 단계 오차 모두 여유를 둔 허용 밖) 원본까지 돌아간다.
+    const float32 shrunk = allowed * 0.99f / ( 1.0f + settings._refineHysteresis );
+    SW_EXPECT_EQUAL( 0u, MeshLODSystem::selectNextLOD( *mesh, shrunk, 2u ) );
+
+    SW_EXPECT_EQUAL( 0.0f, LODView::computeAllowedError( view, float3{ 0.0f, 0.0f, -10.0f }, 0.5f, settings.computeErrorNDC() ) );
+    SW_EXPECT_EQUAL( MathUtil::kMaxFloat, LODView::computeAllowedError( view, float3{ 0.0f, 0.0f, -50.0f }, 0.5f, settings.computeErrorNDC() ) );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 거리가 다른 메시 수백 개를 한 번에 고른 단계가 컴포넌트마다 `selectNextLOD`( 허용 오차, 지금 단계 ) 로 직렬로 고른 단계와 같다
  * @details 병렬 본문은 고르기만 하고 적용(`setLODIndex`)은 게임 스레드가 목록 순서로 하므로, 나누는 방법과 상관없이 결과가 같아야 한다. 단계가 둘 이상 나와야 판정이 뜻을 가진다.
+ *          오차 0.05 · 0.3 은 1080 기준 1 px 에서 거리 약 27 m · 162 m 의 경계다.
  */
 SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
 {
     constexpr uint32       kMeshCount = 512;
-    const shared_ptr<Mesh> mesh       = TestMeshLODSystemInternal::makeLODMesh();
+    const shared_ptr<Mesh> mesh       = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( mesh->getLODCount() > 1 );
 
@@ -104,10 +136,10 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
 
     MeshLODSystem& lodSystem = manager.getSubsystem<MeshLODSystem>();
     lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
-    // 기대값은 고르기 전에 같은 입력(화면 크기 · 지금 단계)으로 하나씩 구한다.
+    // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     vector<uint32> listExpected;
     for ( const MeshComponent* pMesh : listComponent )
-        listExpected.push_back( MeshLODSystem::selectNextLOD( *mesh, lodSystem.computeScreenSize( *pMesh ), pMesh->getLODIndex() ) );
+        listExpected.push_back( MeshLODSystem::selectNextLOD( *mesh, lodSystem.computeAllowedError( *pMesh ), pMesh->getLODIndex() ) );
 
     lodSystem.update( 0.0f );
 

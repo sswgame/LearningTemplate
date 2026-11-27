@@ -129,8 +129,8 @@ namespace sw
         uint32 _visibleBase{ 0 };
         /// @brief LOD 그룹의 머리 배치(단계 0)에서 그룹의 단계 수입니다(`GPUMeshBatch::_lodLevelCount`, 0 이면 그룹이 아니다). 컬링이 인스턴스의 머리 배치 행에서 읽는다.
         uint32 _lodLevelCount{ 0 };
-        /// @brief LOD 그룹의 낮은 단계 배치 행에서 이 단계로 넘어가는 화면 크기 임계값입니다(`GPUMeshBatch::_lodScreenSize`). 컬링이 머리 + 단계 번호 행에서 읽는다.
-        float32 _lodScreenSize{ 0.0f };
+        /// @brief LOD 그룹의 낮은 단계 배치 행에서 그 단계의 단순화 오차(메시 공간 단위)입니다(`GPUMeshBatch::_lodError`). 컬링이 머리 + 단계 번호 행에서 읽는다.
+        float32 _lodError{ 0.0f };
         /// @brief 배치 메시의 UV 밀도(`Mesh::getUVDensity`)와 평균 변 길이(`Mesh::getMeanEdgeLength`)입니다. 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고른다(material_displacement.hlsli).
         float32 _uvDensity{ 0.0f };
         float32 _meanEdgeLength{ 0.0f };

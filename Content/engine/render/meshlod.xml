@@ -1,4 +1,5 @@
 <?asset guid="badab68c54c9cd751467a80f3b11fc09"?>
-<!-- 메시 LOD · 경계 정책(MeshLODSettings). _refineHysteresis: 고운 단계로 돌아갈 때 임계값보다 이만큼(비율) 커야 한다(문턱에서 깜박이지 않게),
+<!-- 메시 LOD · 경계 정책(MeshLODSettings). _maxErrorPixels: 단계의 단순화 오차가 화면에 보여도 되는 최대 픽셀(기준 높이 _referenceViewHeight 화면의 픽셀,
+     그 안의 가장 거친 단계를 그린다. Nanite 의 1 px 와 같은 자리), _refineHysteresis: 고운 단계로 돌아갈 때 투영 오차가 허용보다 이만큼(비율) 더 커야 한다(문턱에서 깜박이지 않게),
      _skinnedBoundsScale: 스킨드 메시 경계 = 바인드 포즈 경계 × 이 값(애니메이션이 정점을 바인드 포즈 밖으로 옮겨도 컬링이 자르지 않게). -->
-<MeshLODSettings _refineHysteresis="0.1" _skinnedBoundsScale="1.5"/>
+<MeshLODSettings _refineHysteresis="0.1" _skinnedBoundsScale="1.5" _maxErrorPixels="1" _referenceViewHeight="1080"/>

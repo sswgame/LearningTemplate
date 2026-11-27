@@ -148,7 +148,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
     const XEntranceScope      scope;
 
     StringBuilder<constant::buffer::kMax256> meshLODText;
-    meshLODText.appendFormat( R"(<MeshLODSettings _refineHysteresis="0.1" _skinnedBoundsScale="1.2">%#</MeshLODSettings>)", Util::kWhen );
+    meshLODText.appendFormat( R"(<MeshLODSettings _refineHysteresis="0.1" _skinnedBoundsScale="1.2" _maxErrorPixels="1" _referenceViewHeight="1080">%#</MeshLODSettings>)", Util::kWhen );
     Util::write( domain, "a.meshlod.xml", meshLODText.view() );
     const AssetID   meshLODID = ScopedScratchDomain::makeID( "a.meshlod.xml" );
     MeshLODSettings meshLOD;

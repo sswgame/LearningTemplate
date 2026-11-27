@@ -35,8 +35,8 @@
       "name": "PolyHaven_ScanProps",
       "filter": { "includePatterns": ["common/models_raw/polyhaven/**"] },
       "lods": [
-        { "triangleRatio": 0.25, "screenSize": 0.3, "maxError": 0.01 },
-        { "triangleRatio": 0.06, "screenSize": 0.1, "maxError": 0.03 }
+        { "triangleRatio": 0.25, "maxError": 0.01 },
+        { "triangleRatio": 0.06, "maxError": 0.03 }
       ]
     }
   ]

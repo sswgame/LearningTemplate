@@ -206,25 +206,21 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.MustArrayObjects", "%#: must be an array of objects.", context.c_str() );
             return false;
         }
-        float32 previousRatio      = 1.0f;
-        float32 previousScreenSize = 1.0f;
+        float32 previousRatio = 1.0f;
         for ( size_t lodIndex = 0; lodIndex < lodsValue.size(); ++lodIndex )
         {
             ModelImportLODRule                       lod{};
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# %#", context, lodIndex );
-            const bool bRead       = JSONFields::readProperties( lodsValue.at( lodIndex ), lod, textBuilder.view() );
-            const bool bRatio      = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
-            const bool bScreenSize = 0.0f < lod._screenSize && lod._screenSize < previousScreenSize;
-            const bool bValidLOD   = bRead && bRatio && bScreenSize && lod._maxError >= 0.0f;
+            const bool bRead     = JSONFields::readProperties( lodsValue.at( lodIndex ), lod, textBuilder.view() );
+            const bool bRatio    = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
+            const bool bValidLOD = bRead && bRatio && lod._maxError >= 0.0f;
             if ( bValidLOD == false )
             {
-                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "%#: entry %# needs numbers with 0 < triangleRatio < %#, 0 < screenSize < %# and maxError >= 0.", context.c_str(), lodIndex, previousRatio,
-                                 previousScreenSize );
+                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "%#: entry %# needs numbers with 0 < triangleRatio < %# and maxError >= 0.", context.c_str(), lodIndex, previousRatio );
                 return false;
             }
-            previousRatio      = lod._triangleRatio;
-            previousScreenSize = lod._screenSize;
+            previousRatio = lod._triangleRatio;
             inoutRule._listLOD.push_back( lod );
         }
         return true;
@@ -238,7 +234,7 @@ namespace sw::editor
         for ( const ModelImportLODRule& lod : _listLOD )
         {
             // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
-            const float32 arrValue[3] = { lod._triangleRatio, lod._screenSize, lod._maxError };
+            const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
             for ( const float32 value : arrValue )
             {
                 StringBuilder<constant::buffer::kMax256> textPart;

@@ -511,7 +511,7 @@ static BatchData BatchData::load( uint batchIndex )
     batch._vertexAnimationBase = kInvalidIndex;
     batch._visibleBase         = 0u;
     batch._lodLevelCount       = 0u;
-    batch._lodScreenSize       = 0.0f;
+    batch._lodError            = 0.0f;
     batch._uvDensity           = 0.0f;
     batch._meanEdgeLength      = 0.0f;
     batch._compactHead         = kInvalidIndex;

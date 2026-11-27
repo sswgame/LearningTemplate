@@ -186,7 +186,7 @@ namespace sw
                 } );
             }
 
-            /** @brief 낮은 상세 단계 덩어리(`LODS`)를 씁니다 — 단계 수, 단계마다 임계값 · 정점 수 · 인덱스 수 · 정점 · 인덱스. 단계가 없으면 쓰지 않습니다. */
+            /** @brief 낮은 상세 단계 덩어리(`LODS`)를 씁니다. 단계 수, 단계마다 단순화 오차 · 정점 수 · 인덱스 수 · 정점 · 인덱스. 단계가 없으면 쓰지 않습니다. */
             static void appendLODChunk( vector<uint8>& outBytes, const vector<MeshLODLevel>& listLevel, const UVBounds& uvBounds )
             {
                 if ( listLevel.empty() )
@@ -195,7 +195,7 @@ namespace sw
                 LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( listLevel.size() ) );
                 for ( const MeshLODLevel& level : listLevel )
                 {
-                    LittleEndianUtil::appendFloat32( outBytes, level._screenSize );
+                    LittleEndianUtil::appendFloat32( outBytes, level._error );
                     LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( level._listVertex.size() ) );
                     LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( level._listIndex.size() ) );
                     appendVertices( outBytes, level._listVertex, level._listIndex, uvBounds );
@@ -206,13 +206,13 @@ namespace sw
 
             /**
              * @brief 낮은 상세 단계 덩어리 내용을 읽습니다. 길이 · 탄젠트가 맞지 않으면 false 입니다.
-             * @details 정점 수와 임계값의 뜻(삼각형 · 내려가는 임계값 · 스킨 없는 메시)은 메시가 다시 본다(`Mesh::setLODs`) — 규칙은 한 곳에 둔다.
+             * @details 정점 수와 오차의 뜻(삼각형 · 줄지 않는 오차 · 스킨 없는 메시)은 메시가 다시 본다(`Mesh::setLODs`). 규칙은 한 곳에 둔다.
              */
             [[nodiscard]] static bool readLODChunk( ByteReader& chunk, const UVBounds& uvBounds, vector<MeshLODLevel>& outListLevel )
             {
                 const bool bRead = chunk.readCountedList( outListLevel, sizeof( uint32 ) * 3, [&]( MeshLODLevel& level ) -> bool
                 {
-                    level._screenSize        = chunk.readFloat32();
+                    level._error             = chunk.readFloat32();
                     const uint32 vertexCount = chunk.readUint32();
                     const uint32 indexCount  = chunk.readUint32();
                     return readVertices( chunk, vertexCount, uvBounds, level._listVertex ) && readIndices( chunk, indexCount, vertexCount, level._listIndex );

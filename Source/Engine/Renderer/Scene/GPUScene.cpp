@@ -519,7 +519,7 @@ namespace sw
             _listScratchBatchInfo[argIndex]._instanceCount       = infoBatch._instanceCount;
             _listScratchBatchInfo[argIndex]._visibleBase         = infoBatch._visibleBase;
             _listScratchBatchInfo[argIndex]._lodLevelCount       = infoBatch._lodLevelCount;
-            _listScratchBatchInfo[argIndex]._lodScreenSize       = infoBatch._lodScreenSize;
+            _listScratchBatchInfo[argIndex]._lodError            = infoBatch._lodError;
             _listScratchBatchInfo[argIndex]._morphVertexBase     = infoBinding._morphVertexBase;
             _listScratchBatchInfo[argIndex]._baseVertex          = infoBinding._baseVertex;
             _listScratchBatchInfo[argIndex]._vertexAnimationBase = infoBinding._vertexAnimationBase;

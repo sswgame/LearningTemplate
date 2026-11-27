@@ -43,6 +43,7 @@ namespace sw::editor
     /**
      * @struct ModelImportLODRule
      * @brief 규칙의 `lods` 한 칸 — 메시 LOD 단계 하나를 만드는 단순화 설정입니다(`meshopt_simplify`). 단계는 원본에서 따로 단순화합니다.
+     * @details 단계를 언제 그릴지는 적지 않는다. 단순화가 낸 오차가 `MeshLODLevel::_error` 로 실려 런타임이 화면 오차로 고른다(언리얼 Nanite 처럼 임계값을 손으로 맞추지 않는다).
      */
     REFLECT()
     struct ModelImportLODRule
@@ -51,8 +52,6 @@ namespace sw::editor
 
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _triangleRatio{ 0.5f }; ///< 원본 삼각형 수에 대한 목표 비율(0..1)
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _screenSize{ 0.3f }; ///< 이 단계로 넘어가는 화면 크기 임계값(`MeshLODLevel::_screenSize`, 0..1, 단계마다 작아진다)
         PROPERTY( Min = 0.0 )
         float32 _maxError{ 0.01f }; ///< 허용 오차(메시 크기에 대한 비율). 목표 비율보다 먼저 닿으면 거기서 멈춘다
     };
@@ -190,7 +189,7 @@ namespace sw::editor
         [[nodiscard]] static bool readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source );
 
         /**
-         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율 · 임계값, 음수 오차, 앞 단계보다 크거나 같은 비율 · 임계값이 있으면 false 입니다.
+         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율, 음수 오차, 앞 단계보다 크거나 같은 비율이 있으면 false 입니다.
          */
         [[nodiscard]] static bool parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule );
 

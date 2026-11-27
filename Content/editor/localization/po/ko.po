@@ -2058,8 +2058,8 @@ msgstr "LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개"
 
 #: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
 msgctxt "EdFormat.LODVerticesTrianglesFrom"
-msgid "LOD {lod}  {vertexCount} vertices  {indexCount} triangles  from screen size {screenSize}"
-msgstr "LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  화면 크기 {screenSize}부터"
+msgid "LOD {lod}  {vertexCount} vertices  {indexCount} triangles  error {error}"
+msgstr "LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  오차 {error}"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EdFormat.LastColumnShowsThe"

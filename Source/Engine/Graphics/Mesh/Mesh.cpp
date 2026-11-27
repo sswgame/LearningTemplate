@@ -303,7 +303,7 @@ namespace sw
         for ( const MeshLOD& lod : source._listLOD )
         {
             MeshLODLevel level{};
-            level._screenSize = lod._screenSize;
+            level._error      = lod._error;
             const auto vertex = source._listLODVertex.begin() + ( lod._firstVertex - source.getVertexCount() );
             level._listVertex.assign( vertex, vertex + lod._vertexCount );
             level._listSkinVertex.resize( lod._vertexCount );
@@ -487,10 +487,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Mesh.MeshLODsNeedMesh", "Mesh LODs need a mesh without vertex animation - the mesh keeps LOD 0 only" );
             return false;
         }
-        const bool bSkinned           = hasSkin();
-        float32    previousScreenSize = 1.0f;
-        uint32     firstVertex        = getVertexCount();
-        uint32     firstIndex         = getIndexCount();
+        const bool bSkinned      = hasSkin();
+        float32    previousError = 0.0f;
+        uint32     firstVertex   = getVertexCount();
+        uint32     firstIndex    = getIndexCount();
         for ( size_t levelIndex = 0; levelIndex < listLevel.size(); ++levelIndex )
         {
             const MeshLODLevel& level       = listLevel[levelIndex];
@@ -501,7 +501,8 @@ namespace sw
             {
                 bTriangles = level._listIndex[index] < vertexCount;
             }
-            const bool bThreshold = MathUtil::isFinite( level._screenSize ) && 0.0f < level._screenSize && level._screenSize < previousScreenSize;
+            // 거친 단계일수록 오차가 작아지지 않아야 `selectLOD` 가 첫 초과에서 멈출 수 있다(임포트가 앞 단계 오차와의 최대를 적는다).
+            const bool bThreshold = MathUtil::isFinite( level._error ) && previousError <= level._error;
             // 스킨드 메시의 단계는 정점마다 스킨이 있고 뼈 번호가 스켈레톤 안이어야 하며, 스킨 없는 메시의 단계는 스킨이 없어야 한다.
             bool bSkinMatches = bSkinned ? level._listSkinVertex.size() == level._listVertex.size() : level._listSkinVertex.empty();
             for ( size_t skinIndex = 0; bSkinMatches && skinIndex < level._listSkinVertex.size(); ++skinIndex )
@@ -528,13 +529,13 @@ namespace sw
             const bool bShapeOk = bTriangles && bThreshold;
             if ( bShapeOk == false || bSkinMatches == false )
             {
-                SW_LOG_ERROR_ID( "Mesh.MeshLODVerticesScreen",
-                                 "Mesh LOD %# has %# vertices, %# indices and screen size %# - it needs whole in-range triangles, a threshold below %# and (skinned meshes) one in-range skin per vertex - the mesh keeps LOD 0 only",
-                                 levelIndex + 1, vertexCount, indexCount, level._screenSize, previousScreenSize );
+                SW_LOG_ERROR_ID( "Mesh.MeshLODVerticesError",
+                                 "Mesh LOD %# has %# vertices, %# indices and error %# - it needs whole in-range triangles, a finite error of at least %# and (skinned meshes) one in-range skin per vertex - the mesh keeps LOD 0 only",
+                                 levelIndex + 1, vertexCount, indexCount, level._error, previousError );
                 clearLODs();
                 return false;
             }
-            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._screenSize, {} };
+            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {} };
             for ( const MeshLODSectionRange& range : level._listSectionRange )
             {
                 lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
@@ -549,19 +550,19 @@ namespace sw
             _listLODSkinVertex.insert( _listLODSkinVertex.end(), level._listSkinVertex.begin(), level._listSkinVertex.end() );
             firstVertex += vertexCount;
             firstIndex += indexCount;
-            previousScreenSize = level._screenSize;
+            previousError = level._error;
         }
         _lodVertexCount = static_cast<uint32>( _listLODVertex.size() );
         return true;
     }
 
-    uint32 Mesh::selectLOD( float32 screenSize ) const
+    uint32 Mesh::selectLOD( float32 allowedError ) const
     {
-        // 임계값은 단계가 낮아질수록 작다(`setLODs`) — 화면 크기보다 큰 임계값의 수가 곧 단계다.
+        // 오차는 단계가 낮아질수록 작아지지 않는다(`setLODs`). 허용 이하인 단계의 수가 곧 단계다.
         uint32 lodIndex = 0;
         for ( const MeshLOD& lod : _listLOD )
         {
-            if ( screenSize >= lod._screenSize )
+            if ( lod._error > allowedError )
                 break;
             ++lodIndex;
         }

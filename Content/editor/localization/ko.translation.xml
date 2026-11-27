@@ -684,8 +684,8 @@
 		       text="LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개"
 		       sourceHash="73a712e8e6fd37a4" />
 		<entry key="EdFormat.LODVerticesTrianglesFrom"
-		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  화면 크기 {screenSize}부터"
-		       sourceHash="5800966457165d4d" />
+		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  오차 {error}"
+		       sourceHash="6fb413733efa493f" />
 		<entry key="EdFormat.LastColumnShowsThe"
 		       text="마지막 열은 {selectedFrameOffset}프레임 전의 프레임입니다"
 		       sourceHash="f7e2c705c947d9a3" />
