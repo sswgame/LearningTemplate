@@ -11,13 +11,14 @@ Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import sys
-import tarfile
 from pathlib import Path
+from typing import Callable, Iterator
 
-from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
+from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
 from common.clang_format import ensure_clang_format
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
 from common.project_constants import (
@@ -304,18 +305,18 @@ def _extract_tar_minimal(archive: Path, dest_root_dir: Path) -> None:
     try:
         top_directory: str | None = None
 
-        def _is_kit_member(member: tarfile.TarInfo) -> bool:
+        def _is_kit_member(name: str) -> bool:
             nonlocal top_directory
-            parts = Path(member.name).parts
+            parts = Path(name).parts
             if not parts:
                 return False
             if top_directory is None:
                 top_directory = parts[0]
-            relative_member_path = "/".join(parts[1:]) if parts[0] == top_directory else member.name
+            relative_member_path = "/".join(parts[1:]) if parts[0] == top_directory else name
             return any(relative_member_path == p.rstrip("/") or relative_member_path.startswith(p) for p in _TAR_KEEP_PREFIXES)
 
         print("[Llvm] Extracting archive members (minimal)...")
-        count = extract_tar_safe(archive, staging_parent, _is_kit_member)
+        count = extract_archive_safe(archive, staging_parent, _is_kit_member)
         print(f"[Llvm] Extracted {count} archive members")
 
         extracted_dir = staging_parent / (top_directory or "")
@@ -389,16 +390,27 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str) -> None:
     target = root / "bin" / file_name
     if target.is_file():
         return
+    print(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
+    with _extract_from_kit_archive(root, search, lambda name: name.endswith(f"/bin/{file_name}")) as staging:
+        source = next((path for path in staging.glob(f"*/bin/{file_name}") if path.is_file() and not path.is_symlink()), None)
+        if source is None:
+            raise RuntimeError(f"[Llvm] the LLVM archive has no regular file bin/{file_name}")
+        shutil.move(str(source), str(target))
+    target.chmod(target.stat().st_mode | 0o111)
+
+
+@contextlib.contextmanager
+def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool]) -> Iterator[Path]:
+    """키트를 만든 같은 압축본(캐시)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
     url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLVM_SHA256][platform_key()], label="Llvm")
-    print(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
-    with tarfile.open(archive, "r:*") as tar_handle:
-        member = next((m for m in tar_handle if m.isfile() and m.name.endswith(f"/bin/{file_name}")), None)
-        if member is None:
-            raise RuntimeError(f"[Llvm] {archive.name} has no bin/{file_name}")
-        source = tar_handle.extractfile(member)
-        target.write_bytes(source.read())
-    target.chmod(member.mode | 0o111)
+    staging = root.parent / f".{root.name}_add_{os.getpid()}"
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        extract_archive_safe(archive, staging, select)
+        yield staging
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 def clang_tidy_file_name() -> str:
@@ -417,26 +429,12 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     # lldb 의 파이썬 바인딩(`lib/site-packages/lldb` — `import lldb` 와 `command script import` 가 쓴다). liblldb.dll 이 bin 옆 `../lib/site-packages` 에서 찾는다.
     site_packages = root / "lib" / "site-packages"
     if not (site_packages / "lldb" / "__init__.py").is_file():
-        url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-        archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLVM_SHA256][platform_key()], label="Llvm")
         print("[Llvm] Adding the lldb Python package from the cached LLVM archive...")
-        site_packages.mkdir(parents=True, exist_ok=True)
-        site_packages_root = site_packages.resolve()
-        with tarfile.open(archive, "r:*") as tar_handle:
-            count = 0
-            for member in tar_handle:
-                marker = "/lib/site-packages/"
-                if marker not in member.name or not (member.isfile() or member.islnk() or member.issym()):
-                    continue
-                target = archive_member_target(member.name.split(marker, 1)[1], site_packages_root)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                source = tar_handle.extractfile(member)
-                if source is None:
-                    raise RuntimeError(f"[Llvm] {archive.name}: cannot read {member.name}")
-                target.write_bytes(source.read())
-                count += 1
+        with _extract_from_kit_archive(root, search, lambda name: "/lib/site-packages/" in name) as staging:
+            for extracted in staging.glob("*/lib/site-packages"):
+                shutil.copytree(extracted, site_packages, dirs_exist_ok=True)   # 링크는 따라가 보통 파일로 옮긴다
         if not (site_packages / "lldb" / "__init__.py").is_file():
-            raise RuntimeError(f"[Llvm] {archive.name} has no lib/site-packages/lldb ({count} files extracted)")
+            raise RuntimeError("[Llvm] the LLVM archive has no lib/site-packages/lldb")
 
     python_version = search[KEY_LLDB_PYTHON_VERSION]
     python_dll = "python" + "".join(python_version.split(".")[:2]) + ".dll"
@@ -445,7 +443,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
         archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLDB_PYTHON_EMBED_SHA256], label="Llvm")
         staging = root / f".python_embed_{os.getpid()}"
         shutil.rmtree(staging, ignore_errors=True)
-        extract_zip_safe(archive, staging)
+        extract_archive_safe(archive, staging)
         for path in staging.iterdir():
             if path.is_file() and path.name.lower() not in ("python.exe", "pythonw.exe"):
                 shutil.copy2(path, bin_dir / path.name)
