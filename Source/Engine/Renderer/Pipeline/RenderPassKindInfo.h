@@ -4,7 +4,7 @@
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderCookDriver`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 이 테이블에 case 를 하나 추가합니다(전용 실행 코드가 필요한 패스만 executePass 에 case 를 추가합니다).
+ *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(전용 실행 코드가 필요한 패스만 executePass 에 case 를 추가합니다).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -158,7 +158,7 @@ namespace sw
         /**
          * @brief 파이프라인이 선언한 컬러 출력에 그린다 — 선언이 없으면 로드가 실패한다(`RenderPipelineAsset::validate` 3-1).
          * @details 실행은 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하지 않는다. 짐작하던 길은 없는 첨부의 핸들 0(그때는 백버퍼)을 열었다.
-         *          `kGenericFullscreen` 패스도 같은 규칙이다(표의 `makeInfo` 가 함께 붙인다).
+         *          `kGenericFullscreen` 패스도 같은 규칙이다(표의 줄이 두 깃발을 함께 적는다).
          */
         static constexpr uint32 kDrawsDeclaredColor = BitUtil::bit( 15 );
         /**

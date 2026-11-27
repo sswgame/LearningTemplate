@@ -12,6 +12,7 @@
 
 namespace sw
 {
+    static_assert( RenderPassKindTable::hasEveryKindOnce( RenderPassKindTable::makeRows() ), "RenderPassKindInfo 표에 종류마다 정확히 한 줄이 있어야 한다(빠짐 · 겹침)" );
     static_assert( RenderPassKindTable::isTableConsistent( kRenderPassKindTable ), "RenderPassKindInfo 표의 줄이 규칙을 어긴다" );
 
     void reportRenderPassKindOutOfRange( uint32 value )
