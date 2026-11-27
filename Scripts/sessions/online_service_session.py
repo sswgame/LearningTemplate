@@ -20,6 +20,7 @@ import json
 import socket
 from pathlib import Path
 
+from common.config_file import require_config
 from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
@@ -47,7 +48,7 @@ CTEST_ITEMS = (
 
 def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
     """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾼다. (사본 경로, 서비스 포트)."""
-    config = json.loads(server_config.read_text(encoding="utf-8"))
+    config = require_config(server_config)
     config["_gamePort"] = free_port(socket.SOCK_DGRAM)
     config["_servicePort"] = free_port(socket.SOCK_STREAM)
     copied = out_dir / server_config.name

@@ -34,6 +34,7 @@ import tokenize
 from pathlib import Path
 from typing import Sequence
 
+from common.config_file import require_config
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
@@ -276,7 +277,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
             continue
         naming_path = root / BANNED_NAMES_PATH
-        table = json.loads(naming_path.read_text(encoding="utf-8"))
+        table = require_config(naming_path)
         table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}({stamp})"
         naming_path.write_text(dump_naming_table(table), encoding="utf-8", newline="\n")
         map_text[naming_path] = naming_path.read_text(encoding="utf-8")

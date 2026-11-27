@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Scripts
+from common.config_file import require_config
 from common.command import Command, ScriptContext  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
@@ -195,7 +196,7 @@ class Snapshot:
 
 
 def load_snapshot(path: Path) -> Snapshot:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = require_config(path)
     schemas = {schema_id: SchemaInfo(entry["version"], dict(entry["parameters"])) for schema_id, entry in data["customization"].items()}
     return Snapshot(data["released"], schemas, data["states"], data.get("records", {}))   # 레코드 절은 뒤에 더했다 — 없으면 빈 절이다
 

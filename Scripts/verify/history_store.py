@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
+from common.config_file import require_config
+
 
 
 DEFAULT_DATABASE = Path("Saved") / "TestHistory" / "history.sqlite"
@@ -218,10 +220,7 @@ class QuarantineEntry:
 def read_quarantine(project_root: Path, today: datetime.date) -> tuple[list[QuarantineEntry], list[str]]:
     """격리 표를 읽고 (유효한 항목, 문제)를 돌려준다. 칸이 빠졌거나 날짜가 틀렸거나 만료가 지났으면 문제다(지난 격리는 풀든 사유를 새로 적든 사람이 정한다)."""
     path = project_root / QUARANTINE_PATH
-    try:
-        table = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exception:
-        return [], [f"{QUARANTINE_PATH}: 읽지 못했다 ({exception})"]
+    table = require_config(path)
     list_entry: list[QuarantineEntry] = []
     list_problem: list[str] = []
     for index, item in enumerate(table.get("_quarantined", [])):

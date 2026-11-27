@@ -23,13 +23,13 @@ Scripts/verify/content_modules.py
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
+from common.config_file import require_config, require_value  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
@@ -134,10 +134,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     list_game_folder = sorted(path.parent for path in (source_root / "Games").glob("*/SWGame.module.json"))
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
-        try:
-            pack_root = json.loads(preset_path.read_text(encoding="utf-8"))["_packRoot"]
-        except (OSError, ValueError, KeyError) as exception:
-            raise GeneratorError(f"{preset_path}: 게임 {game_folder.name} 의 _packRoot 를 읽지 못했다 ({exception!r})") from exception
+        pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
         pack_folder = content_root / pack_root
         if not pack_folder.is_dir():
             raise GeneratorError(f"{preset_path}: _packRoot '{pack_root}' 폴더가 없다")

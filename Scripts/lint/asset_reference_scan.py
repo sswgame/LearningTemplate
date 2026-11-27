@@ -16,12 +16,12 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
+from common.config_file import require_config, require_value
 from common.git import list_tracked_files, run_git_bytes
 from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
 
@@ -59,23 +59,18 @@ class Reference:
     path: str
 
 
-def _require(document: dict, key: str, kind: type):
-    if key not in document or not isinstance(document[key], kind):
-        raise ValueError(f"{CONFIG_PATH}: '{key}' 가 없거나 {kind.__name__} 가 아닙니다")
-    return document[key]
-
-
 def load_config(project_root: Path) -> FieldConfig:
     """규칙(도메인 · 확장자 · 임포트 폴더 · CMake)과 칸 목록(파서가 낸 표 하나)을 읽습니다. 파일이 없거나 칸이 빠지면 예외다(기본값으로 검사하지 않는다)."""
-    document = json.loads((project_root / CONFIG_PATH).read_text(encoding="utf-8"))
-    generated = json.loads((project_root / GENERATED_PATH).read_text(encoding="utf-8"))
+    config_path, generated_path = project_root / CONFIG_PATH, project_root / GENERATED_PATH
+    document = require_config(config_path)
+    generated = require_config(generated_path)
     set_field: set[str] = set()
-    for owner in _require(generated, "listOwner", list):
-        set_field.update(_require(owner, "listField", list))
+    for owner in require_value(generated, "listOwner", list, generated_path):
+        set_field.update(require_value(owner, "listField", list, generated_path))
     rules = load_rules(project_root)
-    return FieldConfig(tuple(_require(document, "listDomain", list)), tuple(_require(document, "listUncheckedDomain", list)),
-                       tuple(_require(document, "listTextExtension", list)), frozenset(set_field), rules.list_imported,
-                       tuple(_require(document, "listCMakeFile", list)), tuple(_require(document, "listCMakeArgument", list)), rules.list_pack_domain)
+    return FieldConfig(tuple(require_value(document, "listDomain", list, config_path)), tuple(require_value(document, "listUncheckedDomain", list, config_path)),
+                       tuple(require_value(document, "listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
+                       tuple(require_value(document, "listCMakeFile", list, config_path)), tuple(require_value(document, "listCMakeArgument", list, config_path)), rules.list_pack_domain)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------

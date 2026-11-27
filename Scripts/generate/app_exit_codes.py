@@ -9,10 +9,10 @@ Usage:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
+from common.config_file import require_config
 from common.paths import get_project_root
 
 TAG = "ProcessExitCodes"
@@ -34,8 +34,8 @@ def _read_code(row: dict[str, object]) -> int:
 
 def load_rows(path: Path) -> list[tuple[str, int, str]]:
     """(name, code, label) 줄 목록입니다. 겹침 · 범위 밖 · 예약된 코드 · 0 이 Passed 가 아닌 표는 오류로 멈춘다."""
+    data = require_config(path)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
         list_row = [(str(row["name"]), _read_code(row), str(row["label"])) for row in data["exit_codes"]]
         reserved = {_read_code(row): str(row["reason"]) for row in data["reserved_codes"]}
     except (OSError, KeyError, TypeError, ValueError) as exception:

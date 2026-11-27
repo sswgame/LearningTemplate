@@ -9,11 +9,11 @@ C++(쿠커 `PackCooker` · `ShaderCooker` 포함)은 같은 파일에서 생성�
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .config_file import require_config
 from .paths import get_project_root
 
 #: 계약 파일 (저장소 기준 경로).
@@ -90,10 +90,7 @@ class CookContractConfig:
     def load(cls, project_root: Path | None = None) -> CookContractConfig:
         root = (project_root or get_project_root()).resolve()
         if root not in cls._map_cached:
-            config_path = root / COOK_CONTRACT_CONFIG_RELATIVE
-            if not config_path.is_file():
-                raise FileNotFoundError(f"Cook contract not found: {config_path}")
-            cls._map_cached[root] = cls(json.loads(config_path.read_text(encoding="utf-8")))
+            cls._map_cached[root] = cls(require_config(root / COOK_CONTRACT_CONFIG_RELATIVE))
         return cls._map_cached[root]
 
 

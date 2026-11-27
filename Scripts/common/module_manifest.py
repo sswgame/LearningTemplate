@@ -12,13 +12,13 @@ Scripts/common/module_manifest.py
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
 from .command import CommandError
+from .config_file import require_config
 from .paths import list_files_under
 
 MANIFEST_SUFFIX = ".module.json"
@@ -87,12 +87,7 @@ def _read_bool(value: object, path: Path, key: str) -> bool:
 
 def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str]]) -> ModuleManifest:
     """매니페스트 하나를 읽고 검사한다. 형식이 틀리면 구성을 세운다(`CommandError`)."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exception:
-        raise CommandError(f"[Module] {path}: unreadable ({exception})") from exception
-    if not isinstance(data, dict):
-        raise CommandError(f"[Module] {path}: a manifest is a JSON object")
+    data = require_config(path)
     name = data.get("_name")
     if not isinstance(name, str) or not name:
         raise CommandError(f"[Module] {path}: _name is empty")

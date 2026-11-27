@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from common.config_file import require_config
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.paths import get_project_root
@@ -48,28 +49,18 @@ def collect_platform_overrides(project_root: Path) -> dict[str, str]:
         override_path = folder / file_name
         if not override_path.is_file():
             raise GeneratorError(f"{folder} has no {file_name} - remove the empty platform folder")
-        try:
-            text = override_path.read_text(encoding="utf-8").strip()
-            data = json.loads(text)
-        except (OSError, ValueError) as exception:
-            raise GeneratorError(f"Failed to parse platform override {override_path}: {exception}") from exception
-        if not isinstance(data, dict):
-            raise GeneratorError(f"Platform override {override_path} must be a JSON object")
-        overrides[folder.name] = text
+        require_config(override_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
+        overrides[folder.name] = override_path.read_text(encoding="utf-8").strip()
     return overrides
 
 
 def load_render_quality(project_root: Path) -> str:
     """렌더 품질 단계 표 글. 없거나, 단계 이름 → 객체의 JSON 객체가 아니면 오류입니다(필수 — 기동이 고른 단계를 이 표에서 찾는다)."""
     path = project_root / FILE_RUNTIME_RENDER_QUALITY
-    try:
-        text = path.read_text(encoding="utf-8").strip()
-        data = json.loads(text)
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"Failed to read render quality tiers {path}: {exception}") from exception
-    if not isinstance(data, dict) or not data or not all(isinstance(tier, dict) for tier in data.values()):
+    data = require_config(path)
+    if not data or not all(isinstance(tier, dict) for tier in data.values()):
         raise GeneratorError(f"Render quality tiers {path} must be a JSON object of tier name -> `_render` override object")
-    return text
+    return path.read_text(encoding="utf-8").strip()
 
 
 def _platform_override_lines(overrides: dict[str, str]) -> str:
@@ -108,16 +99,9 @@ def generate_shipping_host_defaults(output_path: Path, game_output_path: Path, g
     if not game_path.is_file():
         raise GeneratorError(f"Game config file not found: {game_path}")
 
-    try:
-        engine_json = engine_path.read_text(encoding="utf-8").strip()
-        json.loads(engine_json)  # 유효성 검증
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"Failed to parse engine config {engine_path}: {exception}") from exception
-
-    try:
-        game_data = json.loads(game_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"Failed to parse game config {game_path}: {exception}") from exception
+    require_config(engine_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
+    engine_json = engine_path.read_text(encoding="utf-8").strip()
+    game_data = require_config(game_path)
     # 프리셋은 팩 루트와 쿠킹만 읽는 규칙(`GameConfig::_cookRules`)뿐이다 — 나머지 설정은 팩의 gamesettings.xml 이 가진다.
     if not isinstance(game_data, dict) or "_packRoot" not in game_data or set(game_data) - {"_packRoot", "_cookRules"}:
         raise GeneratorError(f"Game preset {game_path} must contain `_packRoot` and optionally `_cookRules` (other settings belong in the pack's data/gamesettings.xml)")

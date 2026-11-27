@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
+from common.config_file import require_config
 from common.app_arguments import flag, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
@@ -235,7 +236,7 @@ def make_scenario_command(item: CtestItem, scenario: str, output: Path) -> list[
 
 def read_manual_scenarios(project_root: Path) -> dict[str, str]:
     """ctest 가 띄울 수 없는 시나리오 → 까닭과 명령(`Config/Rules/TestSelection/ManualScenarios.json`)."""
-    table = json.loads((project_root / "Config" / "Rules" / "TestSelection" / "ManualScenarios.json").read_text(encoding="utf-8"))
+    table = require_config(project_root / "Config" / "Rules" / "TestSelection" / "ManualScenarios.json")
     return {entry["path"]: f"손으로 돈다: {entry['reason']} — `{entry['command']}`" for entry in table["_scenarios"]}
 
 
