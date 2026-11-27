@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.git import list_tracked_files
+from common.project_constants import CPP_TEXT_SUFFIXES
 from lint.rule_tables import get_table_path
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
@@ -20,7 +21,7 @@ RENAME_PAIRS_FOLDER = "Config/Rules/Renames/"   # 병합 뒤 다시 돌릴 쌍 �
 
 TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
                ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold)
-CPP_SUFFIX = {".h", ".hpp", ".inl", ".cpp"}
+CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
 SCAN_ROOT = ["Source", "Content", "Source/Programs/ReflectionParser", "Source/Programs/OnlineLoadBot", "cmake", "Scripts", "Tools", "docs", "Config", "IntegrationTests", "ThirdParty",
              "CMakeLists.txt", "CMakePresets.json", "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
 SKIP_SCAN_PART = "/vcpkg-port/"   # ThirdParty 는 우리 감싸기 CMake 만 — vcpkg 포트는 남의 코드다

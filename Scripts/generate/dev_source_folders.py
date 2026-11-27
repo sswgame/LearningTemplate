@@ -27,13 +27,13 @@ def load_tables(root: Path) -> dict[str, list[str]]:
     for section in SECTIONS:
         rows = data.get(section)
         if not isinstance(rows, dict) or not rows:
-            raise GeneratorError(f"{CONFIG_RELATIVE}: {section} must be a non-empty object")
+            raise GeneratorError(CONFIG_RELATIVE, f"{section} 는 비지 않은 객체여야 한다")
         prefixes = []
         for prefix in rows:
             if not prefix.startswith(SOURCE_PREFIX) or not prefix.endswith("/") or "\\" in prefix or '"' in prefix:
-                raise GeneratorError(f"{CONFIG_RELATIVE}: {section} '{prefix}' must be a Source/ folder ending with /")
+                raise GeneratorError(CONFIG_RELATIVE, f"{section} 의 '{prefix}' 는 '/' 로 끝나는 Source/ 폴더여야 한다")
             if not (root / prefix).is_dir():
-                raise GeneratorError(f"{CONFIG_RELATIVE}: {section} '{prefix}' does not exist - remove the line if the folder moved")
+                raise GeneratorError(CONFIG_RELATIVE, f"{section} 의 '{prefix}' 폴더가 없다 — 옮겼으면 줄을 지운다")
             prefixes.append(prefix[len(SOURCE_PREFIX):])
         tables[section] = sorted(prefixes)
     return tables

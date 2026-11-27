@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.layer_table import find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
 from common.paths import list_files_under
 from common.paths import get_project_root
@@ -28,7 +29,6 @@ from generate.generator_output import CodeGenerator, GeneratorError, write_gener
 
 TAG = "ModuleLayers"
 SOURCE_SUFFIX = {".cpp", ".c"}
-HEADER_SUFFIX = {".h", ".hpp", ".inl", ".xxx"}
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ def find_layer_table(module: str) -> LayerTable:
     for table in LIST_LAYER_TABLE:
         if table._module == module:
             return table
-    raise GeneratorError(f"층 표가 없는 모듈 '{module}' — {', '.join(table._module for table in LIST_LAYER_TABLE)} 중 하나다")
+    raise GeneratorError(get_layer_table_path(module), f"층 표가 없는 모듈이다 — {', '.join(table._module for table in LIST_LAYER_TABLE)} 중 하나다")
 
 
 def assign_layers(map_layer: dict[str, int], list_relative: Sequence[str], rule_name: str, module: str) -> dict[str, int]:
@@ -66,7 +66,7 @@ def assign_layers(map_layer: dict[str, int], list_relative: Sequence[str], rule_
         else:
             map_result[relative] = layer
     if list_unknown:
-        raise GeneratorError(f"층 표에 없는 {module} 파일: {', '.join(list_unknown[:20])} — {rule_name} 의 [layer] 에 층을 정해 넣으세요")
+        raise GeneratorError(rule_name, f"층 표에 없는 {module} 파일: {', '.join(list_unknown[:20])} — [layer] 에 층을 정해 넣으세요")
     return map_result
 
 
@@ -74,7 +74,7 @@ def require_no_stale_keys(map_layer: dict[str, int], root_dir: Path, rule_name: 
     """[layer] 키가 가리키는 폴더 · 파일이 없으면 멈춘다. 파일을 옮기고 표 줄을 남기면 configure 가 여기서 선다."""
     list_stale = [key for key in map_layer if not (root_dir / key).exists()]
     if list_stale:
-        raise GeneratorError(f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — {rule_name} 의 [layer] 에서 지우세요")
+        raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
 
 
 def generate_module_layer_guards(module: str, output_path: Path) -> None:
@@ -84,7 +84,7 @@ def generate_module_layer_guards(module: str, output_path: Path) -> None:
     source_dir = get_project_root() / "Source"
     root_dir = source_dir / table._root_folder
     list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(source_dir)   # 같은 프로세스의 다른 층 표 · TargetLayers 와 한 번 훑은 목록을 나눠 쓴다
-                     if path.suffix in SOURCE_SUFFIX | HEADER_SUFFIX and path.is_relative_to(root_dir)]
+                     if path.suffix in CPP_LAYERED_SUFFIXES and path.is_relative_to(root_dir)]
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
@@ -140,7 +140,7 @@ def generate_core_layer_guards(output_path: Path) -> None:
             continue   # 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다
         (map_source if is_source else map_header).setdefault(layer, []).append(relative if is_source else f"Core/{relative}")
     if list_unknown:
-        raise GeneratorError(f"층 표에 없는 Core 파일: {', '.join(sorted(list_unknown)[:20])} — {rule_file.name} 의 [layer] 에 층을 정해 넣으세요")
+        raise GeneratorError(rule_file, f"층 표에 없는 Core 파일: {', '.join(sorted(list_unknown)[:20])} — [layer] 에 층을 정해 넣으세요")
     require_no_stale_keys(map_layer, root_dir, rule_file.name)
 
     list_layer = sorted(set(map_source) | set(map_header))

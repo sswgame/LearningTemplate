@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
+from common.project_constants import CPP_PAIR_SUFFIXES
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
@@ -54,8 +55,9 @@ class ThreadOwnersRule(LintRule):
     why_not_type = "엔진 스레드는 열쇠(ThreadCreationKey)가 막지만 표준 · OS 이름은 우리가 정의하지 않아 형식으로 막지 못한다"
     tables = ("",)
 
-    def selects(self, path: str) -> bool:
-        return path.startswith("Source/") and path.endswith((".h", ".cpp")) and "Tests" not in path.split("/")
+    roots = ("Source/",)
+    suffixes = CPP_PAIR_SUFFIXES
+    skip_parts = frozenset({"Tests"})
 
     def inspect(self, file: SourceFile) -> list[int]:
         return find_thread_lines(file)

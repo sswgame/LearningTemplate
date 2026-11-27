@@ -61,12 +61,12 @@ def read_panel_view_default_guard(data: dict, root: Path) -> tuple[list[str], li
     map_folder: dict[str, str] = data.get("panelViewAllowedFolders", {})
     for pattern in list_default:
         if not re.match(r"^\^[A-Za-z0-9_]+/$", pattern):
-            raise GeneratorError(f"[panelViewGuard] defaultGuard 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 꼴이어야 한다")
+            raise GeneratorError(RULE_FILE, f"[panelViewGuard] defaultGuard 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 꼴이어야 한다")
     for folder, reason in map_folder.items():
         if not folder.endswith("/") or not (root / "Source" / folder).is_dir():
-            raise GeneratorError(f"[panelViewAllowedFolders] 의 '{folder}' 가 Source 아래 폴더가 아니거나 '/' 로 끝나지 않는다 — 표를 고치세요")
+            raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 '{folder}' 가 Source 아래 폴더가 아니거나 '/' 로 끝나지 않는다 — 표를 고치세요")
         if not reason or not any(re.search(pattern, folder) for pattern in list_default):
-            raise GeneratorError(f"[panelViewAllowedFolders] 의 {folder}: 까닭이 비었거나 기본 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
+            raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 {folder}: 까닭이 비었거나 기본 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
     return list_default, list(map_folder)
 
 
@@ -77,24 +77,24 @@ def read_panel_view_guard(data: dict, root: Path, list_actual: list[str]) -> tup
         list_pattern: list[str] = data["panelViewGuard"]["patterns"]
         map_allowed: dict[str, str] = data["panelViewAllowed"]
     except KeyError as exception:
-        raise GeneratorError(f"{RULE_FILE.name}: [panelViewGuard] views · patterns 와 [panelViewAllowed] 가 있어야 한다 ({exception!r})") from exception
+        raise GeneratorError(RULE_FILE, f"[panelViewGuard] views · patterns 와 [panelViewAllowed] 가 있어야 한다 ({exception!r})") from exception
     editor_dir = root / DIR_SOURCE_EDITOR
     for view in list_view:
         path = editor_dir / view
         if not path.exists() or any(character in view for character in '\\";$'):
-            raise GeneratorError(f"[panelViewGuard] views 의 '{view}' 가 Source/Editor 아래에 없다(층 · 폴더 · 파일 경로) — 표를 고치세요")
+            raise GeneratorError(RULE_FILE, f"[panelViewGuard] views 의 '{view}' 가 Source/Editor 아래에 없다(층 · 폴더 · 파일 경로) — 표를 고치세요")
         if not any(view == layer or view.startswith(layer + "/") for layer in list_actual if layer != EDITOR_ROOT_LAYER):
-            raise GeneratorError(f"[panelViewGuard] views 의 '{view}' 가 어느 에디터 층에도 들지 않는다")
+            raise GeneratorError(RULE_FILE, f"[panelViewGuard] views 의 '{view}' 가 어느 에디터 층에도 들지 않는다")
     for pattern in list_pattern:
         if any(character in pattern for character in '\\";$'):
-            raise GeneratorError(f"[panelViewGuard] 의 정규식에 CMake 글자로 옮기지 못하는 문자가 있다: {pattern}")
+            raise GeneratorError(RULE_FILE, f"[panelViewGuard] 의 정규식에 CMake 글자로 옮기지 못하는 문자가 있다: {pattern}")
         re.compile(pattern)
     for header, reason in map_allowed.items():
         if not (root / "Source" / header).is_file():
-            raise GeneratorError(f"[panelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
+            raise GeneratorError(RULE_FILE, f"[panelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
         list_any_guard = list_pattern + data["panelViewGuard"].get("defaultGuard", [])
         if not reason or not any(re.search(pattern, header) for pattern in list_any_guard):
-            raise GeneratorError(f"[panelViewAllowed] 의 {header}: 까닭이 비었거나 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
+            raise GeneratorError(RULE_FILE, f"[panelViewAllowed] 의 {header}: 까닭이 비었거나 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
     return list_view, list_pattern, list(map_allowed)
 
 
@@ -107,12 +107,12 @@ def generate_editor_layer_guards(output_path: Path) -> None:
     list_missing = [layer for layer in list_actual if layer not in map_layer]
     list_stale = [layer for layer in map_layer if layer not in list_actual]
     if list_missing:
-        raise GeneratorError(f"층 표에 없는 에디터 층: {', '.join(list_missing)} — {RULE_FILE.name} 의 [layer] 에 층을 정해 넣으세요")
+        raise GeneratorError(RULE_FILE, f"층 표에 없는 에디터 층: {', '.join(list_missing)} — [layer] 에 층을 정해 넣으세요")
     if list_stale:
-        raise GeneratorError(f"폴더가 없는 층 표 줄: {', '.join(list_stale)} — {RULE_FILE.name} 의 [layer] 에서 지우세요")
-    for include in data.get("prelude", {}):
+        raise GeneratorError(RULE_FILE, f"폴더가 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
+    for include in data["prelude"]:
         if not include.startswith("Editor/") or not (root / "Source" / include).is_file():
-            raise GeneratorError(f"[prelude] 의 파일이 없습니다: {include}")
+            raise GeneratorError(RULE_FILE, f"[prelude] 의 파일이 없습니다: {include}")
     list_view, list_guard_pattern, list_allowed = read_panel_view_guard(data, root, list_actual)
     list_default_guard, list_allowed_folder = read_panel_view_default_guard(data, root)
 
@@ -121,7 +121,7 @@ def generate_editor_layer_guards(output_path: Path) -> None:
     for number in list_layer_number:
         list_folder = [layer for layer in list_actual if map_layer[layer] == number]
         list_line.append(f'set(SW_EDITOR_LAYER_{number}_FOLDERS "{";".join(list_folder)}")')
-    list_line.append(f'set(SW_EDITOR_PRELUDE_HEADERS "{";".join(data.get("prelude", {}))}")')
+    list_line.append(f'set(SW_EDITOR_PRELUDE_HEADERS "{";".join(data["prelude"])}")')
     list_line.append(f'set(SW_EDITOR_MVVM_VIEW_PATHS "{";".join(list_view)}")')
     list_line.append(f'set(SW_EDITOR_PANEL_VIEW_GUARD_REGEX "{";".join(list_guard_pattern)}")')
     list_line.append(f'set(SW_EDITOR_PANEL_VIEW_ALLOWED_HEADERS "{";".join(list_allowed)}")')

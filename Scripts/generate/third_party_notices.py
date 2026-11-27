@@ -207,7 +207,7 @@ class ThirdPartyNoticesCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         status_path = Path(args.installed) / "vcpkg" / "status"
         if status_path.is_file() is False:
-            raise GeneratorError(f"no vcpkg status file: {status_path}")
+            raise GeneratorError(status_path, "vcpkg 상태 파일이 없다")
         map_depends = _read_status_depends(status_path, args.triplet)
         list_feature = [feature for feature in args.features.split(",") if feature]
         list_port = _collect_ports(_read_manifest_ports(args.manifest, args.triplet, list_feature), map_depends)

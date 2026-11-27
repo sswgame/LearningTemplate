@@ -198,7 +198,7 @@ class Snapshot:
 def load_snapshot(path: Path) -> Snapshot:
     data = require_config(path)
     schemas = {schema_id: SchemaInfo(entry["version"], dict(entry["parameters"])) for schema_id, entry in data["customization"].items()}
-    return Snapshot(data["released"], schemas, data["states"], data.get("records", {}))   # 레코드 절은 뒤에 더했다 — 없으면 빈 절이다
+    return Snapshot(data["released"], schemas, data["states"], data["records"])
 
 
 def write_snapshot(path: Path, snapshot: Snapshot) -> None:

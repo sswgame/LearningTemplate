@@ -1,7 +1,7 @@
 """
 Scripts/common/config_file.py
 
-설정 JSON(`Config/` 의 정책 값 · 규칙 표, 게임 프리셋, 모듈 매니페스트) 읽기 한 곳. 필수 설정이 없거나 깨졌거나 객체가 아니면 `ConfigError` 로 멈춘다(폴백 없음).
+설정 파일(`Config/` 의 정책 값 · 규칙 표 JSON · 층 표 TOML, 게임 프리셋, 모듈 매니페스트) 읽기 한 곳. 필수 설정이 없거나 깨졌거나 객체가 아니면 `ConfigError` 로 멈춘다(폴백 없음).
 오류 글은 `[Config] <경로>: <까닭>` 한 꼴이다.
 
 필수인지 선택인지는 함수 이름이 말한다(`require_config` · `read_optional_config`). "없으면 빈 사전" 을 돌려주는 읽기가 있으면 필수 설정이 빠져도
@@ -11,6 +11,7 @@ Scripts/common/config_file.py
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -34,16 +35,17 @@ def describe_path(path: Path) -> str:
 
 def _parse_object(path: Path) -> dict[str, Any]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
+        text = path.read_text(encoding="utf-8")
+        data = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text)
+    except (OSError, ValueError) as error:   # TOMLDecodeError 도 ValueError 다
         raise ConfigError(path, f"읽지 못했다({error})") from error
     if not isinstance(data, dict):
-        raise ConfigError(path, "JSON 객체여야 한다")
+        raise ConfigError(path, "객체(JSON 객체 · TOML 표)여야 한다")
     return data
 
 
 def require_config(path: Path) -> dict[str, Any]:
-    """필수 설정. 없거나 깨졌거나 객체가 아니면 멈춘다."""
+    """필수 설정(`.json` · `.toml`). 없거나 깨졌거나 객체가 아니면 멈춘다."""
     if not path.is_file():
         raise ConfigError(path, "필수 설정이 없다")
     return _parse_object(path)

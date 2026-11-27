@@ -123,11 +123,6 @@ def is_our_cpp(relative: str) -> bool:
     return relative.startswith("Source/") and relative.endswith((".h", ".cpp")) and not any(skip in relative for skip in SKIP_FOLDERS)
 
 
-SOURCE_EXTENSIONS = (".h", ".cpp", ".inl")
-
-
-def is_source_file(relative: str) -> bool:
-    return relative.startswith("Source/") and relative.endswith(SOURCE_EXTENSIONS) and "/ThirdParty/" not in relative
 
 
 REFLECTION_MACRO_LINE = re.compile(REFLECTION_MACRO_LINE_PATTERN, re.M)

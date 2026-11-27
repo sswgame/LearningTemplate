@@ -19,17 +19,17 @@ from __future__ import annotations
 
 import functools
 import re
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
+from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
-from lint.lint_rule import LintRule, SourceFile, inspect_files
-from lint.lint_scope import LintScope, make_file_scope, make_whole_scope, read_staged_renames
+from lint.lint_rule import LintRule, SourceFile
+from lint.lint_scope import LintScope, read_staged_renames
 from lint.name_collection import split_words
 from lint.rule_tables import Baseline, ExceptionTable
 
 RATCHET_COMMAND = "py -3 -m Scripts lint folder-layout --ratchet"
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
-CODE_SUFFIXES = (".h", ".cpp")
 MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
 ONLINE_KIT_ROOT = "Source/GameFramework/Kits/Feature/Online/"
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
@@ -60,7 +60,7 @@ def is_main_type_target(path: str) -> bool:
     """파일 이름 = 주 형식 판정을 받는 파일인가 — Source 의 .h · .cpp(생성 · pch · Fwd · Macros · 온라인 키트 Types 제외)."""
     name = path.rsplit("/", 1)[-1]
     stem = get_stem(path)
-    return (path.startswith("Source/") and path.endswith(CODE_SUFFIXES) and name.count(".") == 1 and stem != "pch"
+    return (path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES) and name.count(".") == 1 and stem != "pch"
             and not stem.endswith(MAIN_TYPE_SKIP_SUFFIXES) and not is_online_kit_types(path))
 
 
@@ -147,8 +147,8 @@ class FolderLayoutRule(LintRule):
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
 
-    def selects(self, path: str) -> bool:
-        return path.startswith("Source/") and path.endswith((*CODE_SUFFIXES, ".inl"))
+    roots = ("Source/",)
+    suffixes = ENGINE_CPP_SUFFIXES
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str]]:
         """(기준선 종류, 안내) — 잡동사니 줄기와 주 형식."""
@@ -182,10 +182,10 @@ class FolderLayoutRule(LintRule):
             list_problem += baseline.list_missing(set(scope.list_file))
         return list_problem + exceptions.list_problems(scope.whole_repo)
 
-    def update_baseline(self, list_accept: Sequence[str] | None) -> None:
-        scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
-        found, _ = inspect_files(self.root, {self: scope})
-        Baseline.load(self.root, self.id, BASELINE_COMMENT).update(self.root, count_rows(found[self.id]), list_accept)
+    baseline_comment = BASELINE_COMMENT
+
+    def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
+        return count_rows(found)
 
     def self_check(self) -> None:
         table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/GameFramework/Runtime/"], "_componentSuffixes": ["Component"]}

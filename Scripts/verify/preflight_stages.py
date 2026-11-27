@@ -137,7 +137,8 @@ class ServerToolsJob(Job):
         shell.announce("server unit")
         code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", "--test", "-unattended"], log)
         shell.write_line(f"server unit exit={code}")
-        shell.show_matches(log, "case run|TEST_RESULT=")
+        shell.show_matches(log, "case run")
+        shell.show_result_line(log)
         if code != 0:
             return False
 

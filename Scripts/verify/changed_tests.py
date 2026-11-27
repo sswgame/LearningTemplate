@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
+from common.project_constants import CPP_TEXT_SUFFIXES
 from common.config_file import require_config
 from common.app_arguments import flag, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
@@ -44,7 +45,6 @@ CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
-SOURCE_SUFFIXES = (".cpp", ".h", ".hpp", ".inl")
 SCENARIO_SUFFIX = ".scenario.xml"
 PAIR_SUFFIX = re.compile(r"\.[12]\.scenario\.xml$")   # 두 번 기동 쌍(`sequence/` · `statedir/`)은 ctest 가 cmake -P 로 돈다(`-DPAIR=<앞머리>`)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
@@ -128,7 +128,7 @@ def select_unit_folders(list_changed: Sequence[ChangedFile], list_test_file: Seq
     for changed in list_changed:
         if not changed.path.startswith("Source/") or "/Editor/" in changed.path:
             continue
-        if not (changed.path.endswith(SOURCE_SUFFIXES) or "/Snapshots/" in changed.path):
+        if not (changed.path.endswith(CPP_TEXT_SUFFIXES) or "/Snapshots/" in changed.path):
             continue
         folder = find_feature_folder(changed.path, list_test_file)
         if folder is not None:

@@ -12,6 +12,7 @@ Buildkite 의 step 과 같은 자리).
 from __future__ import annotations
 
 import abc
+import functools
 import os
 import re
 import sys
@@ -22,9 +23,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
+from common.command import find_commands
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
-from common.log_lines import find_result_lines, is_passed_result
+from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.run_process import run_process
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
@@ -32,6 +34,12 @@ NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
+
+
+@functools.cache
+def _find_commands() -> dict:
+    """명령 표(`common.command.find_commands`) — 한 번만 훑는다(파일 이백여 개를 읽는다)."""
+    return find_commands()
 
 
 class StageFailedError(Exception):
@@ -104,11 +112,29 @@ class StageContext:
 
     def run_record_command(self, *arguments: str) -> bool:
         """기록 · 판정 명령(`py -3 -m Scripts …`) — --dry-run 도 돈다(적는 것은 부르는 쪽이 뺀다)."""
-        return self.spawn([*SCRIPTS, *arguments], None, self.root, None) == 0
+        return self.run_script(arguments) == 0
+
+    def run_script(self, arguments: Sequence[str]) -> int:
+        """
+        `py -3 -m Scripts <명령 …>` 을 이 프로세스에서 돈다. 기록 · 판정 명령은 짧아 자식 파이썬을 띄우는 값(호출마다 0.3 초 남짓, 묶음마다 수십 번)이 일보다 크다.
+        명령이 멈추면(`SystemExit` · `ConfigError`) 그 종료 코드를 돌려준다 — 갈래 스레드에서 불러도 프로세스를 끝내지 않는다. 테스트는 이것만 갈아 끼운다.
+        """
+        try:
+            return _find_commands()[arguments[0]].run(list(arguments[1:]))
+        except SystemExit as stopped:
+            if isinstance(stopped.code, int) or stopped.code is None:
+                return stopped.code or 0
+            self.write_line(str(stopped.code))
+            return ExitCode.FAILURE
 
     def show_tail(self, log: str, count: int) -> None:
         for line in ([] if self.options.dry_run else read_lines(self.root / log)[-count:]):
             self.write_line(line)
+
+    def show_result_line(self, log: str) -> None:
+        """로그의 마지막 끝 줄(`common.log_lines`). 없으면 그렇다고 찍는다(끝 줄 없이 끝난 실행은 통과가 아니다)."""
+        if not self.options.dry_run:
+            self.write_line(read_last_result_line("\n".join(read_lines(self.root / log))) or f"끝 줄 없음 — {log}")
 
     def show_matches(self, log: str, pattern: str, limit: int | None = None) -> None:
         if not self.options.dry_run:
@@ -156,7 +182,10 @@ class StageContext:
             list_log = [path for path in (self.root / folder / "Testing/Logs").glob("Scenario.*.log") if path.stat().st_mtime > started]
             for line in collect_results([self.root / folder / log, *list_log]):
                 self.write_line(line)
-        if self.run([*SCRIPTS, "verify-history", "ingest", f"{folder}/Bin/Saved/Automation", "--commit", self.sha, "--kind", "verify", "--since", marker]) != 0:
+        ingest = ["verify-history", "ingest", f"{folder}/Bin/Saved/Automation", "--commit", self.sha, "--kind", "verify", "--since", marker]
+        if self.options.dry_run:
+            self.write_line(f"[dry] {' '.join([*SCRIPTS, *ingest])}")
+        elif self.run_script(ingest) != 0:
             self.write_line(f"{preset} test history ingest 실패")
             return False
         return code == 0

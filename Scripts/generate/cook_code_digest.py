@@ -110,7 +110,7 @@ class CookCodeDigestCommand(Command):
             cache.save()
             compiler_version = _make_tool_version_text(Path(args.vcpkg_status))
         except (OSError, ValueError, TypeError, AttributeError) as error:
-            raise GeneratorError(str(error)) from error
+            raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.
         write_generated_file(Path(args.out), _make_header_text(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
         return ExitCode.PASSED

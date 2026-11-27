@@ -57,6 +57,20 @@ class LintRuleTest(unittest.TestCase):
         self.assertGreater(len(map_rule), 0)
         self.assertEqual(find_orphan_tables(PROJECT_ROOT), [])
 
+    def test_declared_file_selection(self) -> None:
+        class DeclaredRule(WordRule):
+            id = "declared"
+            selects = LintRule.selects   # 선언 칸만 쓰는 기본 고르기
+            roots = ("Source/",)
+            suffixes = (".h", ".cpp")
+            skip_parts = frozenset({"ThirdParty"})
+            skip_roots = ("Source/Core/TestFramework/",)
+
+        rule = DeclaredRule(PROJECT_ROOT)
+        self.assertEqual([path for path in ("Source/A/x.h", "Source/A/x.inl", "Content/x.h", "Source/ThirdParty/x.h", "Source/Core/TestFramework/T.h")
+                          if rule.selects(path)], ["Source/A/x.h"])
+        self.assertFalse(LintRule.selects(WordRule(PROJECT_ROOT), "Source/a.h"))   # 선언 칸이 비면 고르지 않는다
+
     def test_every_rule_passes_its_self_check(self) -> None:
         for rule in find_rules(PROJECT_ROOT).values():
             with self.subTest(rule=rule.id):

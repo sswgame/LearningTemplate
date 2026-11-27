@@ -56,25 +56,25 @@ def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     try:
         list_input_line = inputs_path.read_text(encoding="utf-8").splitlines()
     except OSError as exception:
-        raise GeneratorError(f"{inputs_path}: 입력 목록을 읽지 못했다 ({exception!r})") from exception
+        raise GeneratorError(inputs_path, f"입력 목록을 읽지 못했다 ({exception!r})") from exception
     for input_line in list_input_line:
         if not input_line.strip():
             continue
         owner_text, separator, list_path_text = input_line.partition("\t")
         if not separator or not list_path_text:
-            raise GeneratorError(f"{inputs_path}: '<주인>\\t<목록>' 꼴이 아닌 줄: {input_line!r}")
+            raise GeneratorError(inputs_path, f"'<주인>\\t<목록>' 꼴이 아닌 줄: {input_line!r}")
         owner = owner_text or None
         list_path = Path(list_path_text)
         try:
             list_type_line = list_path.read_text(encoding="utf-8").splitlines()
         except OSError as exception:
-            raise GeneratorError(f"{list_path}: 타입 목록을 읽지 못했다 ({exception!r}) — 리플렉션 단계가 먼저 돌아야 한다") from exception
+            raise GeneratorError(list_path, f"타입 목록을 읽지 못했다 ({exception!r}) — 리플렉션 단계가 먼저 돌아야 한다") from exception
         for type_line in list_type_line:
             if not type_line.strip():
                 continue
             fqn, separator, module = type_line.partition("\t")
             if not separator or not fqn or not module:
-                raise GeneratorError(f"{list_path}: '<FQN>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
+                raise GeneratorError(list_path, f"'<FQN>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
             map_owner.setdefault(fqn.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
     return map_owner
 
@@ -82,7 +82,7 @@ def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
 def collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
     """게임이 가진 모듈 키 — 자기 폴더, 의존을 따라 닿는 것(키트의 서버 · 클라이언트 짝 포함), 오버라이드로 켠 것."""
     def on_missing(name: str) -> None:
-        raise GeneratorError(f"{game_folder.name}: 의존 '{name}' 의 매니페스트가 없다")
+        raise GeneratorError(game_folder / "SWGame.module.json", f"의존 '{name}' 의 매니페스트가 없다")
 
     set_reached = collect_dependency_closure(manifest.list_dependency + manifest.list_enabled_override, map_manifest_by_name, include_kit_pairs=True, on_missing=on_missing)
     return set_reached | {f"game:{game_folder.name}"}
@@ -97,7 +97,7 @@ def collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
         try:
             root = ElementTree.parse(path).getroot()
         except ElementTree.ParseError as exception:
-            raise GeneratorError(f"{path}: XML 을 읽지 못했다 ({exception})") from exception
+            raise GeneratorError(path, f"XML 을 읽지 못했다 ({exception})") from exception
         relative = path.relative_to(pack_folder).as_posix()
         for tag in {element.tag for element in root.iter()}:
             map_use.setdefault(tag, []).append(relative)
@@ -137,7 +137,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
         pack_folder = content_root / pack_root
         if not pack_folder.is_dir():
-            raise GeneratorError(f"{preset_path}: _packRoot '{pack_root}' 폴더가 없다")
+            raise GeneratorError(preset_path, f"_packRoot '{pack_root}' 폴더가 없다")
         set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
@@ -148,7 +148,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     list_problem += find_problems("editor", content_root / "editor", {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
     list_problem += find_problems("engine", content_root / "engine", set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
     if list_problem:
-        raise GeneratorError("콘텐츠가 그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
+        raise GeneratorError(content_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
     return len(list_game_folder)
 
 

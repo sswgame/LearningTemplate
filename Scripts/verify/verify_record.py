@@ -138,7 +138,7 @@ class VerifyRecordCommand(Command):
         sub.add_parser("pre-push")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        project_root = Path.cwd()
+        project_root = context.root
         if args.command == "skip":
             return run_skip(project_root, args.stage, args.sha)
         if args.command == "pass":

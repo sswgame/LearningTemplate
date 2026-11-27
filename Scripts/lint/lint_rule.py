@@ -26,10 +26,10 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from lint.cpp_code import blank_preprocessor, strip_comments_and_strings
-from lint.lint_scope import LintScope, read_text
+from lint.lint_scope import LintScope, make_file_scope, make_whole_scope, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from lint.parallel import flat_map_in_processes
-from lint.rule_tables import TABLE_FOLDER, ExceptionTable, get_table_path, read_rule_table
+from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙(`LintRule` 하위 클래스)만 둔다. 도우미 · 명령은 lint/ 에 남는다
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
@@ -65,6 +65,12 @@ class LintRule(abc.ABC):
     tables: Sequence[str] = ()   # 규칙의 표 종류 — `""` 사람이 까닭을 적는 표(`Config/Rules/Lint/<id 의 PascalCase>.json`), `Baseline` 기계가 다시 쓰는 기준선, `BannedNames` 이름 이력
     exceptions: str = ""         # `tables` 밖의 예외 파일(층 표의 칸 등)
     inputs: Sequence[str] = ()   # 그 밖에 읽는 표(파일 · 폴더) — 바뀌면 바뀌지 않은 파일의 판정도 바뀐다
+    # 파일 고르기 선언 — 기본 `selects` 가 읽는다. 경로 글만으로 못 정하는 규칙만 `selects` 를 덮어쓴다(확장자 튜플은 `common.project_constants`).
+    roots: tuple[str, ...] = ()               # 고를 앞머리(저장소 기준, `Source/` 처럼 `/` 로 끝난다)
+    suffixes: tuple[str, ...] = ()            # 고를 확장자 — 비면 아무 파일도 고르지 않는다(`evaluate` 만 쓰는 규칙)
+    skip_parts: frozenset[str] = frozenset()  # 경로 마디가 이것이면 뺀다(`ThirdParty` · `Tests`)
+    skip_roots: tuple[str, ...] = ()          # 이 앞머리 아래는 뺀다
+    baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)을 처음 만들 때의 머리 글
 
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -72,8 +78,9 @@ class LintRule(abc.ABC):
     # --- 규칙이 채우는 것 ---------------------------------------------------------------------------------------------------
 
     def selects(self, path: str) -> bool:
-        """이 파일을 `inspect` 할까 — 저장소 기준 posix 경로만 보고 정한다."""
-        return False
+        """이 파일을 `inspect` 할까 — 저장소 기준 posix 경로만 보고 정한다(위 선언 칸)."""
+        return (path.startswith(self.roots) and path.endswith(self.suffixes) and self.skip_parts.isdisjoint(path.split("/"))
+                and not path.startswith(self.skip_roots))
 
     def inspect(self, file: SourceFile) -> Any:
         """파일 하나에서 찾은 것(없으면 거짓 값)."""
@@ -86,9 +93,17 @@ class LintRule(abc.ABC):
     def self_check(self) -> None:
         """판정 규칙의 자체 검사(assert) — 저장소를 읽지 않는다."""
 
+    def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
+        """기준선에 적을 값(파일 → 수) — 기준선 표(`tables` 의 `Baseline`)가 있는 규칙만 채운다. 기본은 `inspect` 결과 그대로다."""
+        return found
+
     def update_baseline(self, list_accept: Sequence[str] | None) -> None:
-        """`--ratchet`(None) · `--accept <파일…>` — 기준선 표가 있는 규칙만 채운다."""
-        raise SystemExit(f"[lint] {self.id} 는 기준선이 없다")
+        """`--ratchet`(None, 저장소 전체) · `--accept <파일…>`(그 파일만) — 고른 파일을 다시 세어 기준선을 다시 쓴다."""
+        if "Baseline" not in self.tables:
+            raise SystemExit(f"[lint] {self.id} 는 기준선이 없다")
+        scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
+        found, _ = inspect_files(self.root, {self: scope})
+        Baseline.load(self.root, self.id, self.baseline_comment).update(self.root, self.count_baseline(scope, found[self.id]), list_accept)
 
     # --- 기반이 맡는 것 -----------------------------------------------------------------------------------------------------
 

@@ -7,7 +7,7 @@ Scripts/common/module_manifest.py
 
 낱말(종류 · 플랫폼 · 구성 · 대상)은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModulePlatform` · `ModuleConfiguration` · `ModuleTarget`)의
 열거자 이름이 정본이다 — 매니페스트를 리플렉션으로 읽는 C++ 이 받는 낱말이 곧 그 이름이다. 기본값(`_bEnabledByDefault` 켜짐 · `_minVersion` 0.0.0)은 런타임
-`ModuleCatalog::parseManifest` 도 들고, `ModuleCatalogTest.BuildAndRuntimeAgree` 가 두 해석을 견준다. 형식이 틀리면 `CommandError` 로 멈춘다.
+`ModuleCatalog::parseManifest` 도 들고, `ModuleCatalogTest.BuildAndRuntimeAgree` 가 두 해석을 견준다. 형식이 틀리면 `ConfigError` 로 멈춘다.
 """
 
 from __future__ import annotations
@@ -17,8 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
-from .command import CommandError
-from .config_file import require_config
+from .config_file import ConfigError, describe_path, require_config
 from .paths import list_files_under
 
 MANIFEST_SUFFIX = ".module.json"
@@ -58,7 +57,7 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
     match = re.search(r"enum class " + re.escape(enum_name) + r"[^{]*{([^}]*)}", header_text)
     names = [found.group(1) for line in (match.group(1).splitlines() if match else []) if (found := ENUMERATOR.match(line))]
     if not names:
-        raise CommandError(f"{CATALOG_HEADER}: enum class {enum_name} not found or empty — the manifest words are read from it")
+        raise ConfigError(Path("Source") / CATALOG_HEADER, f"enum class {enum_name} 가 없거나 비었다 — 매니페스트 낱말을 여기서 읽는다")
     return names
 
 
@@ -72,36 +71,36 @@ def _read_words(data: dict, path: Path, key: str, label: str, allowed: list[str]
     """비면 안 되는 낱말 배열 — 낱말은 모두 런타임 열거자 이름이어야 한다."""
     words = data.get(key)
     if not isinstance(words, list) or not words:
-        raise CommandError(f"[Module] {path}: {key} must be a non-empty array")
+        raise ConfigError(path, f"{key} 는 비지 않은 배열이어야 한다")
     for word in words:
         if word not in allowed:
-            raise CommandError(f"[Module] {path}: unknown {label} '{word}' (one of {';'.join(allowed)})")
+            raise ConfigError(path, f"모르는 {label} '{word}'({';'.join(allowed)} 중 하나)")
     return tuple(words)
 
 
 def _read_bool(value: object, path: Path, key: str) -> bool:
     if not isinstance(value, bool):
-        raise CommandError(f"[Module] {path}: {key} must be true or false")
+        raise ConfigError(path, f"{key} 는 true 나 false 다")
     return value
 
 
 def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str]]) -> ModuleManifest:
-    """매니페스트 하나를 읽고 검사한다. 형식이 틀리면 구성을 세운다(`CommandError`)."""
+    """매니페스트 하나를 읽고 검사한다. 형식이 틀리면 구성을 세운다(`ConfigError`)."""
     data = require_config(path)
     name = data.get("_name")
     if not isinstance(name, str) or not name:
-        raise CommandError(f"[Module] {path}: _name is empty")
+        raise ConfigError(path, "_name 이 비었다")
     if path.name != f"{name}{MANIFEST_SUFFIX}":
-        raise CommandError(f"[Module] {path}: the file must be named '{name}{MANIFEST_SUFFIX}'")
+        raise ConfigError(path, f"파일 이름이 '{name}{MANIFEST_SUFFIX}' 여야 한다")
     for key in data:
         if key not in MANIFEST_KEYS:
-            raise CommandError(f"[Module] {path}: unknown key '{key}'")
+            raise ConfigError(path, f"모르는 키 '{key}'")
     version = data.get("_version")
     if not isinstance(version, str) or VERSION.fullmatch(version) is None:
-        raise CommandError(f"[Module] {path}: _version must be 'major.minor.patch'")
+        raise ConfigError(path, "_version 은 'major.minor.patch' 다")
     kind = data.get("_kind")
     if kind not in words["KINDS"]:
-        raise CommandError(f"[Module] {path}: unknown _kind '{kind}' (one of {';'.join(words['KINDS'])})")
+        raise ConfigError(path, f"모르는 _kind '{kind}'({';'.join(words['KINDS'])} 중 하나)")
     # 기본은 모든 플랫폼이고 `_listExcludedPlatform` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다 — 런타임 `ModuleCatalog::computePlatformMask` 와 같은 규칙.
     list_platform = list(words["PLATFORMS"])
     if "_listExcludedPlatform" in data:
@@ -110,28 +109,28 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     if kind in DESKTOP_ONLY_KINDS:
         list_platform = [platform for platform in list_platform if platform not in ("Android", "Web")]
     if not list_platform:
-        raise CommandError(f"[Module] {path}: _listExcludedPlatform leaves no platform")
+        raise ConfigError(path, "_listExcludedPlatform 이 플랫폼을 모두 뺐다")
     list_configuration = _read_words(data, path, "_listConfiguration", "configuration", words["CONFIGURATIONS"])
     list_target = _read_words(data, path, "_listTarget", "target", words["TARGETS"])
     list_dependency, list_min_version = [], []
     for entry in data.get("_listDependency", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str):
-            raise CommandError(f"[Module] {path}: every _listDependency entry needs _name")
+            raise ConfigError(path, "_listDependency 의 줄마다 _name 이 있어야 한다")
         list_dependency.append(entry["_name"])
         list_min_version.append(entry.get("_minVersion", "0.0.0"))
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈) — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
     if kind == "EditorExtension":
         if list_configuration != ("Dev",):
-            raise CommandError(f'[Module] {path}: an EditorExtension module is built for Dev only (_listConfiguration ["Dev"])')
+            raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
         if "EditorModule" not in list_dependency:
-            raise CommandError(f"[Module] {path}: an EditorExtension module must list EditorModule in _listDependency")
+            raise ConfigError(path, "EditorExtension 모듈은 _listDependency 에 EditorModule 을 적는다")
     list_override: list[tuple[str, bool]] = []
     if "_listModuleOverride" in data:
         if kind != "Game":
-            raise CommandError(f"[Module] {path}: only a Game module (the project) has _listModuleOverride")
+            raise ConfigError(path, "_listModuleOverride 는 Game 모듈(프로젝트)만 가진다")
         for entry in data["_listModuleOverride"]:
             if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str) or "_bEnabled" not in entry:
-                raise CommandError(f"[Module] {path}: every _listModuleOverride entry needs _name and _bEnabled")
+                raise ConfigError(path, "_listModuleOverride 의 줄마다 _name 과 _bEnabled 가 있어야 한다")
             list_override.append((entry["_name"], _read_bool(entry["_bEnabled"], path, "_bEnabled")))
     return ModuleManifest(path, name, kind, path.parent.relative_to(source_dir).as_posix(), version, tuple(list_platform), list_configuration, list_target,
                           _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override))
@@ -146,7 +145,7 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
         if manifest.kind == "Game":
             continue
         if manifest.name in map_path:
-            raise CommandError(f"[Module] '{manifest.name}' is declared twice ({map_path[manifest.name]}, {manifest.path})")
+            raise ConfigError(manifest.path, f"모듈 '{manifest.name}' 을 {describe_path(map_path[manifest.name])} 에서도 선언했다")
         map_path[manifest.name] = manifest.path
     return list_manifest
 

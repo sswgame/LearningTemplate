@@ -13,11 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
+from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
 
 PCH = "Engine/pch.h"   # GameFramework 모듈이 쓰는 pch
-CODE_SUFFIXES = (".h", ".cpp")
-INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|^\s*#\s*include[^\n]*', re.S | re.M)
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
@@ -39,11 +39,11 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
     """
     list_problem: list[str] = []
     for relative, text in map_file.items():
-        if not relative.endswith(CODE_SUFFIXES):
+        if not relative.endswith(CPP_PAIR_SUFFIXES):
             continue
         set_known: set[str] = set()
         set_seen: set[str] = set()
-        list_pending = INCLUDE.findall(text)
+        list_pending = QUOTED_INCLUDE.findall(text)
         for include in list_pending:
             if find_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
                 list_problem.append(f"{relative}: include '{include}' 가 없다")
@@ -57,7 +57,7 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
             if included is None:
                 continue   # 생성 헤더 · 외부 헤더 — 뼈대가 직접 적은 것은 위에서 봤다
             set_known.update(IDENTIFIER.findall(included))
-            list_pending.extend(INCLUDE.findall(included))
+            list_pending.extend(QUOTED_INCLUDE.findall(included))
         for match in USED_NAME.finditer(NOISE.sub(" ", text)):
             name = match.group(1) or match.group(2)
             if name not in KEYWORDS | set_own and tag not in name and tag[0].lower() + tag[1:] not in name and name not in set_known:

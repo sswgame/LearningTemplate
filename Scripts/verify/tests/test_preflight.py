@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import preflight_stages  # noqa: E402
-from verify.preflight_run import NINJA_DENIED_TEXT, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, list_start_names  # noqa: E402
+from verify.preflight_run import NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, list_start_names  # noqa: E402
 from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_stages,
@@ -49,6 +49,9 @@ class FakeShell(StageContext):
             log.parent.mkdir(parents=True, exist_ok=True)
             log.write_text("", encoding="utf-8")
         return 1 if self.fails(line) else 0
+
+    def run_script(self, arguments: Sequence[str]) -> int:
+        return self.spawn([*SCRIPTS, *arguments], None, self.root, None)
 
     def write_line(self, text: str) -> None:
         self.list_line.append(text)

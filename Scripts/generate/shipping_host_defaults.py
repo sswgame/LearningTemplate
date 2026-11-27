@@ -43,12 +43,12 @@ def collect_platform_overrides(project_root: Path) -> dict[str, str]:
     overrides: dict[str, str] = {}
     for folder in sorted(override_root.iterdir()):
         if not folder.is_dir():
-            raise GeneratorError(f"{folder} is not a platform folder - {DIR_RUNTIME_PLATFORM_CONFIG}/ holds only <platform>/{file_name}")
+            raise GeneratorError(folder, f"플랫폼 폴더가 아니다 — {DIR_RUNTIME_PLATFORM_CONFIG}/ 에는 <플랫폼>/{file_name} 만 둔다")
         if folder.name not in SET_PLATFORM_NAME:
-            raise GeneratorError(f"{folder} is not a platform name (one of {sorted(SET_PLATFORM_NAME)}) - no build would read it")
+            raise GeneratorError(folder, f"플랫폼 이름({sorted(SET_PLATFORM_NAME)} 중 하나)이 아니다 — 어느 빌드도 읽지 않는다")
         override_path = folder / file_name
         if not override_path.is_file():
-            raise GeneratorError(f"{folder} has no {file_name} - remove the empty platform folder")
+            raise GeneratorError(folder, f"{file_name} 가 없다 — 빈 플랫폼 폴더를 지운다")
         require_config(override_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
         overrides[folder.name] = override_path.read_text(encoding="utf-8").strip()
     return overrides
@@ -59,7 +59,7 @@ def load_render_quality(project_root: Path) -> str:
     path = project_root / FILE_RUNTIME_RENDER_QUALITY
     data = require_config(path)
     if not data or not all(isinstance(tier, dict) for tier in data.values()):
-        raise GeneratorError(f"Render quality tiers {path} must be a JSON object of tier name -> `_render` override object")
+        raise GeneratorError(path, "단계 이름 → `_render` 덮어쓰기 객체의 JSON 객체여야 한다")
     return path.read_text(encoding="utf-8").strip()
 
 
@@ -95,16 +95,16 @@ def generate_shipping_host_defaults(output_path: Path, game_output_path: Path, g
     game_path = project_root / game_preset_path
 
     if not engine_path.is_file():
-        raise GeneratorError(f"Engine config file not found: {engine_path}")
+        raise GeneratorError(engine_path, "엔진 설정 파일이 없다")
     if not game_path.is_file():
-        raise GeneratorError(f"Game config file not found: {game_path}")
+        raise GeneratorError(game_path, "게임 프리셋이 없다")
 
     require_config(engine_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
     engine_json = engine_path.read_text(encoding="utf-8").strip()
     game_data = require_config(game_path)
     # 프리셋은 팩 루트와 쿠킹만 읽는 규칙(`GameConfig::_cookRules`)뿐이다 — 나머지 설정은 팩의 gamesettings.xml 이 가진다.
     if not isinstance(game_data, dict) or "_packRoot" not in game_data or set(game_data) - {"_packRoot", "_cookRules"}:
-        raise GeneratorError(f"Game preset {game_path} must contain `_packRoot` and optionally `_cookRules` (other settings belong in the pack's data/gamesettings.xml)")
+        raise GeneratorError(game_path, "게임 프리셋은 `_packRoot` 와 (선택) `_cookRules` 만 가진다 — 나머지 설정은 팩의 data/gamesettings.xml 에 둔다")
 
     platform_lines = _platform_override_lines(collect_platform_overrides(project_root))
     render_quality_json = load_render_quality(project_root)

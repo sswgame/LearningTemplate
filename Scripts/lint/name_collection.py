@@ -9,11 +9,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Iterator, Sequence
+from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.cpp_code import strip_comments_and_strings
 from lint.lint_scope import LintScope, read_texts
 
-EXTENSIONS = (".h", ".cpp", ".inl")
 ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 
 
@@ -142,7 +142,7 @@ def is_external_name(name: str, patterns: Sequence[re.Pattern]) -> bool:
 
 def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
     """파일 하나가 선언한 (종류, 이름) — C++ 은 @p text 가 주석 · 문자열을 지운 글(전처리 줄은 둔 것)이다."""
-    if path.startswith("Source/") and path.endswith(EXTENSIONS):
+    if path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES):
         return collect_declarations(text)
     if is_script(path):
         return collect_script_declarations(path, text)
@@ -151,7 +151,7 @@ def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
 
 def declares_names(path: str) -> bool:
     """`list_file_names` 로 볼 파일 — Source C++, 스크립트, cmake 밖의 CMake(받아 온 포트 제외)."""
-    return ((path.startswith("Source/") and path.endswith(EXTENSIONS)) or is_script(path) or path == "CMakeLists.txt"
+    return ((path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_script(path) or path == "CMakeLists.txt"
             or (is_cmake_path(path) and path.startswith(tuple(root + "/" for root in CMAKE_OUTSIDE_ROOTS)) and FOREIGN_CMAKE_PART not in path.split("/")))
 
 
@@ -171,7 +171,7 @@ def list_path_names(path: str) -> list[tuple[str, str]]:
 def iterate_names(project_root: Path, scope: LintScope) -> Iterator[tuple[str, str, str]]:
     """범위 안의 (종류, 이름, 파일) — 선언과 경로 이름."""
     for path, text in read_texts(project_root, [path for path in scope.list_file if declares_names(path)]):
-        code = strip_comments_and_strings(text) if path.endswith(EXTENSIONS) else text
+        code = strip_comments_and_strings(text) if path.endswith(ENGINE_CPP_SUFFIXES) else text
         for kind, name in list_file_names(path, code):
             yield kind, name, path
     for path in scope.list_file:

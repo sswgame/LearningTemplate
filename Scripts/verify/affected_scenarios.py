@@ -20,6 +20,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
+from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
@@ -32,7 +33,6 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 PATH_TOKEN = re.compile(r"[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
 OWN_GUID = re.compile(r'<\?asset guid="([0-9a-f]{32})"\?>')
-INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
 STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
@@ -83,7 +83,7 @@ def collect_references(path: str, text: str, set_content: frozenset[str] | set[s
     set_reference |= {map_guid[guid] for guid in GUID_TOKEN.findall(plain) if guid in map_guid}
     if path.endswith((".hlsl", ".hlsli")):
         folder = PurePosixPath(path).parent
-        for name in INCLUDE.findall(plain):
+        for name in QUOTED_INCLUDE.findall(plain):
             candidate = (folder / name).as_posix()
             if candidate in set_content:
                 set_reference.add(candidate)

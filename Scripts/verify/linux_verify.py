@@ -486,12 +486,18 @@ def goldens():
 
 
 def run_job(steps):
-    """(제목, 셸 명령) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다). 출력은 단계마다 한 덩어리로 찍는다."""
-    for title, command in steps:
+    """
+    (제목, 셸 명령, 끝 줄을 읽을 로그 — 없으면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
+    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다.
+    """
+    for title, command, result_log in steps:
         result = run_in_shell(command, capture_output=True, text=True)
         print(f'{title} {result.returncode}', flush=True)
         if result.stdout.strip():
             print(result.stdout.rstrip(), flush=True)
+        if result_log:
+            text = pathlib.Path(result_log).read_text(errors='replace') if os.path.exists(result_log) else ''
+            print(read_last_result_line(text) or f'끝 줄 없음 - {result_log}', flush=True)
         if result.returncode != 0:
             return result.returncode
     return 0
@@ -517,11 +523,13 @@ def verify_all(arguments):
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
     # 체인(시간 · 그림 판정)은 이것들이 끝난 뒤 혼자 돈다.
-    jobs = [[('Release 단위', f'cd {RELEASE} && ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|TEST_RESULT=" {VERIFY_LOGS}/lt.unit.log | tail -n 6 | cut -c1-160; exit $rc')],
-             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1'),
-              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc'),
-              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1'),
-              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS|TEST_RESULT=" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc')]]
+    jobs = [[('Release 단위', f'cd {RELEASE} && ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.unit.log 2>&1; rc=$?; grep -E "case run|FAILED" {VERIFY_LOGS}/lt.unit.log | tail -n 6 | cut -c1-160; exit $rc',
+              f'{VERIFY_LOGS}/lt.unit.log')],
+             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1', ''),
+              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc', ''),
+              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', ''),
+              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc',
+               f'{VERIFY_LOGS}/srv.unit.log')]]
     with concurrent.futures.ThreadPoolExecutor(len(jobs)) as pool:
         list_code = list(pool.map(run_job, jobs))
     code = next((rc for rc in list_code if rc != 0), 0)

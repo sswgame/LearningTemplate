@@ -230,7 +230,7 @@ PEP 8. Python names do not mirror C++ names; a JSON key or C++ name read as data
 | JSON keys of Python-owned contracts (`CookContract.json`, hand-read import configs) | `snake_case`; keys read through reflection keep the C++ member name (`_width`) |
 | Shell scripts and functions | `snake_case` |
 
-Shape (Python 3.10):
+Shape (Python 3.11):
 
 - A module docstring, then `from __future__ import annotations`.
 - Every function annotated (`__init__` → `-> None`). `X | None` and built-in generics, never `typing.Optional` / `List` / `Dict`.

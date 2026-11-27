@@ -12,25 +12,23 @@ pch(`Engine/pch.h` · `Core/pch.h`)가 끄는 헤더는 TU 마다 이미 읽히�
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 from typing import Iterable, Mapping
+from common.project_constants import CPP_HEADER_SUFFIXES, CPP_TEXT_SUFFIXES
+from common.compile_database import QUOTED_INCLUDE
 
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import ExceptionTable
 
-_HEADER_SUFFIXES = (".h", ".hpp", ".inl", ".xxx")
-_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
-SUFFIXES = (".h", ".hpp", ".inl", ".cpp")
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
 
 
 def find_includes(text: str) -> list[str]:
     """`#include "..."` 의 글(경로를 풀기 전)."""
-    return _INCLUDE.findall(text)
+    return QUOTED_INCLUDE.findall(text)
 
 
 def resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
@@ -107,7 +105,7 @@ def find_problems(map_count: Mapping[str, int | None], table: ExceptionTable) ->
 def read_edges(project_root: Path) -> dict[str, list[str]]:
     """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
     head = "Source/"
-    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(SUFFIXES) and "ThirdParty" not in path.split("/")]
+    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_TEXT_SUFFIXES) and "ThirdParty" not in path.split("/")]
     facts = open_facts(project_root, "header-include-limits", [__file__], list_path,
                        lambda _, text: find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(head):]}	{include}" for include in list_include])
     map_include: dict[str, list[str]] = {path[len(head):]: [] for path in list_path}
@@ -128,7 +126,7 @@ class HeaderIncludeLimitsRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         # 상한은 헤더의 포함 사슬만 본다 — .cpp 만 바뀐 커밋은 수가 바뀌지 않는다
         table = self.load_exceptions("_limits")
-        if not scope.whole_repo and not scope.touches(roots=("Source",), suffixes=_HEADER_SUFFIXES, files=(table.path,)):
+        if not scope.whole_repo and not scope.touches(roots=("Source",), suffixes=CPP_HEADER_SUFFIXES, files=(table.path,)):
             return []
         return find_problems(measure_non_pch(read_edges(self.root), list_limits(table)), table)
 

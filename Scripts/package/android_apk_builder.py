@@ -139,9 +139,7 @@ def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> 
 
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
     """설정 @p config 에 게임 @p game 의 덮기(`games.<게임>`)를 얹은 값입니다. 틀린 방향 · 판 순서는 ApkError."""
-    games = config.get("games", {})
-    if not isinstance(games, dict):
-        raise ApkError(f"{PACKAGE_CONFIG_PATH}: 'games' must be an object")
+    games = require_value(config, "games", dict, project_root / PACKAGE_CONFIG_PATH)
     merged = dict(config)
     merged.update(games.get(game, {}))
     source = f"{PACKAGE_CONFIG_PATH} (game {game})"
