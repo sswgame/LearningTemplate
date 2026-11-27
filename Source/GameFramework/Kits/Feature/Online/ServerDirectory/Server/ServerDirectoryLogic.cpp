@@ -207,6 +207,12 @@ namespace sw
         }
         return true;
     }
+
+    bool MaintenanceConnectAdmission::isLoaded() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _bLoaded == SW_TRUE;
+    }
 } // namespace sw
 
 namespace sw
@@ -272,6 +278,16 @@ namespace sw
         if ( _reloadJob.tryStart( nowMs ) )
             startReload( nowMs );
         markStatusIfChanged( nowMs ); // 기간 경계(공지 시작과 끝, 점검 시작과 끝)는 다시 읽지 않아도 보이는 내용이 바뀐다
+    }
+
+    bool ServerDirectoryLogic::loadNow( UnixMilliseconds nowMs, const Deadline& deadline )
+    {
+        _connectAdmission.setNowMs( nowMs );
+        if ( _store.hasStore() == false || _reloadJob.tryStart( nowMs ) == false )
+            return false;
+        startReload( nowMs );
+        // 앞서 선 키트가 맡긴 일도 함께 거둔다. 완료는 틱과 같은 서비스 스레드(여기)에서 돈다
+        return _dependencies._pStore->drain( deadline ) && _connectAdmission.isLoaded();
     }
 
     void ServerDirectoryLogic::startReload( UnixMilliseconds nowMs )

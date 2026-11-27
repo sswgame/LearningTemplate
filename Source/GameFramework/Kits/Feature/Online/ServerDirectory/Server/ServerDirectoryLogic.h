@@ -21,6 +21,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -58,7 +59,7 @@ namespace sw
      * @class MaintenanceConnectAdmission
      * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
      * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceWindows`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
-     *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 모르는 채로 열면 점검 중에 다시 띄운 서버로 일반 계정이 들어온다.
+     *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 키트는 `start` 에서 표를 읽어야 서므로(`ServerDirectoryLogic::loadNow`) 운영에서 이 상태로 묻는 일은 없다.
      */
     class SW_KIT_SERVER_API MaintenanceConnectAdmission final : public IConnectAdmission
     {
@@ -75,6 +76,8 @@ namespace sw
         void setNowMs( UnixMilliseconds nowMs ) { _nowMs.store( nowMs.count(), std::memory_order_relaxed ); }
 
         bool isAccepted( AccountID accountID ) const override;
+        /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
+        bool isLoaded() const;
 
     private:
         mutable mutex                         _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
@@ -142,6 +145,11 @@ namespace sw
         ServerDirectoryLogic& operator=( const ServerDirectoryLogic& ) = delete;
 
         void initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicConfig& settings );
+        /**
+         * @brief 점검 · 공지 표를 지금 읽고 끝날 때까지 저장소를 비웁니다(키트 `start`). 읽지 못했거나 @p deadline 이 지나면 false 이고, 키트는 기동을 멈춥니다.
+         * @details 게임 포트의 인증기는 이 뒤에 묶인다(`gameConnect` 는 구현 목록의 제공 키트인 이 키트 다음에 선다). 점검을 모르는 채로 받거나 모두 거절하는 창이 없다.
+         */
+        [[nodiscard]] bool loadNow( UnixMilliseconds nowMs, const Deadline& deadline );
         /** @brief 끝난 공지(`sd_notice`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 공지는 남긴다). */
         static ServiceTTLRule makeAnnouncementTTLRule( int64 expireAfterMs );
         /** @brief 끝난 점검 창(`sd_maintenance`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 점검은 남긴다). */
