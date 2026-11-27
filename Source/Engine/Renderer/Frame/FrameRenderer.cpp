@@ -719,8 +719,10 @@ namespace sw
         if ( clouds._mode != SkyCloudMode::Volumetric )
             return;
         // 볼륨 구름의 빛 — 프레임에 한 번 구한다(레이마치 셰이더가 대기를 다시 걷지 않는다). 해 색은 셰이더가 키 라이트 상수로 곱한다(sky.hlsl 의 두 갈래와 같다).
+        // 해 전달률은 층 가운데 높이에서 잰다 — 전달률 LUT 텍셀과 같은 적분이라 하늘 · 안개와 같은 값이다.
         const bool             bAtmosphere = sky._mode == SkyMode::Atmosphere;
-        const float3           sunScale    = bAtmosphere ? atmosphere.computeSunTransmittance( sky._toSunDirection ) * ( atmosphere._sunIntensity * sky._intensity ) : float3{ 1.0f, 1.0f, 1.0f };
+        const float32          cloudMiddle = clouds._altitudeKm + clouds._thicknessKm * 0.5f;
+        const float3           sunScale    = bAtmosphere ? atmosphere.computeSunTransmittance( sky._toSunDirection, cloudMiddle ) * ( atmosphere._sunIntensity * sky._intensity ) : float3{ 1.0f, 1.0f, 1.0f };
         const SkyCloudLighting light       = sky.computeCloudLighting();
         _state._frameSky._cloudVolume      = float4{ clouds._thicknessKm, clouds._extinctionPerKm, clouds._historyWeight, static_cast<float32>( clouds._viewStepCount ) };
         _state._frameSky._cloudSun         = float4{ sunScale._x, sunScale._y, sunScale._z, static_cast<float32>( clouds._scatterOctaveCount ) };
