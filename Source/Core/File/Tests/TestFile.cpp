@@ -839,7 +839,7 @@ SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( root.join( "data/Trash/files/my file.txt" ), text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "first" ), text );
 
-    SW_EXPECT_FALSE( sw::PlatformFileUtil::moveToRecycleBin( { root.join( "nothing.txt" ).str() } ) );
+    SW_EXPECT_FALSE( sw::PlatformFileUtil::moveToRecycleBin( { root.join( "nothing.txt" ) } ) );
     SW_EXPECT_FALSE( sw::FileUtil::exists( root.join( "data/Trash/info/nothing.txt.trashinfo" ) ) );
 
     if ( bHadDataHome )
@@ -928,7 +928,7 @@ SW_TEST_CASE( FileTest, OpenFileSizeRewindsToTheStart )
     const sw::AbsolutePath path = sw::test::makeScratchPath( "SwOpenFileSizeTest" ).join( "five.bin" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "12345" ).has_value() );
 
-    FILE* pFile = sw::PlatformFileUtil::openFile( path.c_str(), "rb" );
+    FILE* pFile = sw::PlatformFileUtil::openFile( path, "rb" );
     SW_REQUIRE_NOT_NULL( pFile );
     SW_EXPECT_TRUE( sw::PlatformFileUtil::seekTo( pFile, 3, SEEK_SET ) ); // 읽던 자리를 흉내 낸다
     SW_EXPECT_EQUAL( int64{ 5 }, sw::PlatformFileUtil::getOpenFileSizeAndRewind( pFile ) );

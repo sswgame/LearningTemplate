@@ -54,7 +54,7 @@ namespace
             for ( const Entry& entry : _listEntry )
             {
                 if ( entry._name == bundledName )
-                    return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( _bundlePath.c_str() ), entry._offset, entry._size, entry._name );
+                    return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( _bundlePath ) ), entry._offset, entry._size, entry._name );
             }
             return AsyncFileHandle{};
         }

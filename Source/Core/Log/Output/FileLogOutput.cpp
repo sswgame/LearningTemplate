@@ -125,7 +125,7 @@ namespace sw
             // 고정 경로는 시간으로 나누지 않는다. 앞선 실행의 글은 처음 열 때 한 번만 지운다(닫고 다시 열면 이어 쓴다).
             if ( _pFile == nullptr )
             {
-                _pFile             = PlatformFileUtil::openFile( _currentLogFileName.c_str(), _bFixedFileStarted ? "a" : "w" );
+                _pFile             = PlatformFileUtil::openFile( FileUtil::toDiskPath( _currentLogFileName ), _bFixedFileStarted ? "a" : "w" );
                 _bFixedFileStarted = true;
             }
         }
@@ -143,7 +143,7 @@ namespace sw
                           record._year, record._month, record._day, record._hour, Process::getSessionID() );
             _currentLogFileName = expectedFileName.c_str();
 
-            _pFile = PlatformFileUtil::openFile( _logFolderPath.join( _currentLogFileName ).c_str(), "a" );
+            _pFile = PlatformFileUtil::openFile( _logFolderPath.join( _currentLogFileName ), "a" );
         }
 
         if ( _pFile == nullptr )

@@ -17,6 +17,7 @@
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
@@ -89,22 +90,22 @@ namespace sw
 
         /**
          * @brief 파일을 엽니다. 실패하면 nullptr 입니다.
-         * @param pFilePath 널 종료 UTF-8 경로. 구분자 정규화는 호출하는 쪽이 먼저 합니다.
+         * @param filePath 검증된 절대 경로(읽기 모드도 받으므로 읽기 형식 — 쓰기는 `FileUtil` 이 `AbsolutePath` 로 거른 뒤 여기 온다)
          * @param pMode fopen 모드 문자열("rb", "wb", "a" 등)
          * @details 다른 프로세스의 읽기 · 쓰기를 막지 않습니다(POSIX `fopen` 과 같다) — 실행 중인 로그 파일을 다른 프로그램이 열 수 있다.
          *          Windows 에서는 UTF-16 으로 바꿔 엽니다(`_wfsopen`, `_SH_DENYNO`). 좁은 문자 `fopen_s` 는 경로를 ANSI 코드 페이지(한국어
          *          Windows 는 CP949)로 해석해, 한글이 들어간 UTF-8 경로를 다른 이름으로 읽습니다. 읽기(`readRange`)도 UTF-16 으로
          *          열므로 쓰기와 읽기가 같은 파일을 봅니다.
          */
-        static FILE* openFile( const utf8* pFilePath, const utf8* pMode );
+        static FILE* openFile( const DiskPath& filePath, const utf8* pMode );
 
         /**
-         * @brief @p pSourcePath 를 @p pTargetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).
+         * @brief @p sourcePath 를 @p targetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).
          * @details 저장은 임시 파일에 다 쓴 뒤 이것으로 바꿔 끼웁니다. 도중에 죽어도 원본은 온전하거나 새 파일이 온전하며, 반쯤 쓴 파일이
          *          남지 않습니다. Windows 는 `MoveFileExW( REPLACE_EXISTING | WRITE_THROUGH )`, POSIX 는 `rename` 입니다.
          * @return 성공하면 true 입니다. 다른 프로세스가 대상 파일을 삭제 공유 없이 열고 있으면 Windows 에서 실패할 수 있습니다.
          */
-        static bool replaceFile( const utf8* pSourcePath, const utf8* pTargetPath );
+        static bool replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath );
 
         /**
          * @brief 열린 파일의 내용을 저장 장치까지 내립니다(OS 쓰기 캐시를 지나). `fflush` 뒤 · `fclose` 전에 부릅니다.
@@ -115,7 +116,7 @@ namespace sw
         /**
          * @brief 폴더 항목(이름 바꾸기 결과)을 저장 장치까지 내립니다. POSIX 는 폴더를 열어 `fsync`, Windows 는 할 일이 없어 true 입니다(NTFS 는 메타데이터를 저널에 쓴다).
          */
-        [[nodiscard]] static bool flushDirectoryToStorage( const utf8* pDirectoryPath );
+        [[nodiscard]] static bool flushDirectoryToStorage( const DiskPath& directoryPath );
 
         /** @brief 이 플랫폼에 OS 휴지통(`moveToRecycleBin`)이 있는지입니다. 없으면 호출하는 쪽이 지울지 남길지 정합니다. */
         static bool hasRecycleBin();
@@ -124,10 +125,10 @@ namespace sw
          * @brief 파일 · 폴더들을 OS 휴지통으로 한 번에 옮깁니다(사용자가 복원할 수 있는 삭제).
          * @details Windows 는 셸 파일 작업 하나(`SHFileOperationW` + `FOF_ALLOWUNDO`)로 목록 전체를 보내며 확인 창 · 오류 창을 띄우지 않습니다.
          *          휴지통 규약(freedesktop Trash)이 데스크톱마다 다른 Linux 는 지원하지 않아 아무것도 건드리지 않고 false 입니다(`hasRecycleBin`).
-         * @param listPath UTF-8 경로들. 구분자는 `/` · `\` 모두 받습니다.
+         * @param listPath 옮길 경로들(쓰기 형식 — `FileUtil::moveToRecycleBin` 이 쓰기 정책을 지난 뒤 넘긴다).
          * @return 모두 옮겼으면 true 입니다. 실패하거나 중단되면 false 이며, 일부만 옮겨졌을 수 있습니다.
          */
-        [[nodiscard]] static bool moveToRecycleBin( const vector<string>& listPath );
+        [[nodiscard]] static bool moveToRecycleBin( const vector<AbsolutePath>& listPath );
 
         /**
          * @brief 64비트 오프셋으로 이동합니다.
@@ -156,9 +157,10 @@ namespace sw
          * @details Windows 는 `FILE_FLAG_OVERLAPPED` 로 엽니다 — 같은 핸들로 IOCP 비동기 읽기와 `readNativeFileAt` 동기 읽기를 함께 합니다.
          * @return 열지 못했으면(없음 · 권한 · 디렉터리) `kInvalidNativeFileHandle` 입니다.
          */
-        static NativeFileHandle openNativeFileForRead( const utf8* pFilePath );
+        static NativeFileHandle openNativeFileForRead( const DiskPath& filePath );
         /**
          * @brief 쓰기 전용으로 만들거나 비우고 OS 핸들을 엽니다(다른 프로세스와 공유하지 않는다). 할당하지 않고 로그를 쓰지 않습니다 - 크래시 경로(시그널 처리기 포함)가 씁니다.
+         *        경로가 형식이 아니라 널 종료 글인 것은 이 때문이다 — 형식 경로는 글을 힙에 든다.
          * @details 경로 변환은 스택에서 한다(`kMaxBuffer1024` 글자까지). 보통 쓰기는 `FileUtil::writeFile`(원자적 · 쓰기 문 · 로그)이다.
          * @return 열지 못했으면 `kInvalidNativeFileHandle` 입니다.
          */

@@ -6,6 +6,7 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/AsyncFileIOBackend.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
@@ -110,7 +111,7 @@ namespace sw
 
         SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath );
         const string           pathText( filePath );
-        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( pathText.c_str() );
+        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( pathText ) );
         if ( nativeHandle == kInvalidNativeFileHandle )
             return handle;
         PlatformFileUtil::recordFileOpenedForRead( pathText, 0 ); // 핸들만 연다 - 바이트는 뒤의 위치 지정 읽기가 읽는다

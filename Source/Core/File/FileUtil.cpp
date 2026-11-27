@@ -121,7 +121,7 @@ namespace sw
                 if ( prepareAtomicWrite( fileName, tempPath ) == false )
                     return FileWriteResult::Refused;
 
-                FILE* pFile = PlatformFileUtil::openFile( tempPath.c_str(), "wb" );
+                FILE* pFile = PlatformFileUtil::openFile( tempPath, "wb" );
                 if ( pFile == nullptr )
                     return FileWriteResult::WriteFailed;
 
@@ -182,9 +182,9 @@ namespace sw
                 constexpr uint32 kReplaceAttemptCount = 10;
                 for ( uint32 attemptIndex = 0; attemptIndex < kReplaceAttemptCount; ++attemptIndex )
                 {
-                    if ( PlatformFileUtil::replaceFile( tempPath.c_str(), filePath.c_str() ) )
+                    if ( PlatformFileUtil::replaceFile( tempPath, filePath ) )
                     {
-                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent().c_str() ) == false )
+                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
                         bumpCreationEpoch();
                         PlatformFileUtil::recordFileWritten( filePath.str() );
@@ -223,7 +223,7 @@ namespace sw
             [[nodiscard]] static OptionalFileRead readRange( const DiskPath& fileName, uint64 offset, uint64 maxReadCount, BufferType& outBuffer, bool bMissingIsError )
             {
                 requireDiskIOAllowed( fileName.str() );
-                const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName.c_str() );
+                const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
                 if ( handle == kInvalidNativeFileHandle )
                 {
                     // 열지 못한 뒤 없으면 "없음" 이다(그 사이 지워진 것도 없음이다). 있는데 못 열었으면(권한 · 잠금) 늘 오류다.
@@ -517,7 +517,7 @@ namespace sw
     {
         outText.clear();
         FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        FILE* pFile = PlatformFileUtil::openFile( fileName.c_str(), "rb" );
+        FILE* pFile = PlatformFileUtil::openFile( fileName, "rb" );
         if ( pFile == nullptr )
         {
             SW_LOG_ERROR_ID( "File.NotFound", "File not found: %#", fileName.str() );
@@ -584,7 +584,7 @@ namespace sw
         FileUtilInternal::requireDiskIOAllowed( fileName.str() );
         if ( ensureParentDirectoryExists( fileName ).has_value() == false )
             return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
-        FILE* pFile = PlatformFileUtil::openFile( fileName.c_str(), "ab" );
+        FILE* pFile = PlatformFileUtil::openFile( fileName, "ab" );
         if ( pFile == nullptr )
             return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
         const size_t written = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
@@ -598,19 +598,16 @@ namespace sw
 
     expected<void> FileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
     {
-        vector<string> listText; // 플랫폼 층(셸 · freedesktop 휴지통)은 글 목록을 받는다 — 드문 사용자 지우기라 한 번 옮겨 적는다
-        listText.reserve( listPath.size() );
         for ( const AbsolutePath& path : listPath )
         {
             if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
                 return allowed;
-            listText.push_back( path.str() );
         }
-        const bool bMoved = PlatformFileUtil::moveToRecycleBin( listText );
+        const bool bMoved = PlatformFileUtil::moveToRecycleBin( listPath );
         FileUtilInternal::bumpRemovalEpoch(); // 일부만 옮겼어도 옮긴 항목의 옛 경로는 낡았다
-        for ( const string& path : listText )
+        for ( const AbsolutePath& path : listPath )
         {
-            PlatformFileUtil::recordFileWritten( path );
+            PlatformFileUtil::recordFileWritten( path.str() );
         }
         return FileUtilInternal::toIOResult( bMoved, "moveToRecycleBin", string_view{} );
     }
@@ -871,7 +868,7 @@ namespace sw
                 continue;
             }
             // "x"(C11): 이미 있으면 열지 않는다 - 만들기와 있는지 보기가 한 시스템 호출이다.
-            FILE* pFile = PlatformFileUtil::openFile( path.c_str(), "wbx" );
+            FILE* pFile = PlatformFileUtil::openFile( path, "wbx" );
             if ( pFile != nullptr )
             {
                 std::fclose( pFile );
@@ -1091,7 +1088,7 @@ namespace sw
             return allowed;
         if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( to ); allowed.has_value() == false )
             return allowed;
-        if ( PlatformFileUtil::replaceFile( from.c_str(), to.c_str() ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
+        if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
             return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
         PlatformFileUtil::recordFileWritten( from.str() );
@@ -1169,7 +1166,7 @@ namespace sw
         if ( FileUtilInternal::beginAtomicWrite( filePath, _tempPath ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "target cannot be written", filePath.str() } );
         _filePath = filePath;
-        _pFile    = PlatformFileUtil::openFile( _tempPath.c_str(), "wb" );
+        _pFile    = PlatformFileUtil::openFile( _tempPath, "wb" );
         if ( _pFile == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "temporary file cannot be opened", _tempPath.str() } );
         _size = 0;
