@@ -11,7 +11,8 @@ namespace sw
 {
     OffscreenSceneRenderers::OffscreenSceneRenderers()
         : _listEntry{}
-        , _count{ 0 }
+        , _liveCount{ 0 }
+        , _failedCount{ 0 }
         , _nextCaptureKey{ 1 }
     {
     }
@@ -65,7 +66,7 @@ namespace sw
                              created._renderer->getPipelinePath().c_str(), created._renderer->getStatusMessage() );
         FrameRenderer* const pRenderer = created._renderer.get();
         _listEntry.push_back( std::move( created ) );
-        _count.store( static_cast<uint32>( _listEntry.size() ) );
+        publishCounts();
         return bStarted ? pRenderer : nullptr;
     }
 
@@ -79,7 +80,18 @@ namespace sw
             entry._renderer->shutdown();
             _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
-        _count.store( static_cast<uint32>( _listEntry.size() ) );
+        publishCounts();
+    }
+
+    void OffscreenSceneRenderers::publishCounts()
+    {
+        uint32 liveCount = 0;
+        for ( const Entry& entry : _listEntry )
+        {
+            liveCount += entry._renderer->isReady() ? 1u : 0u;
+        }
+        _liveCount.store( liveCount );
+        _failedCount.store( static_cast<uint32>( _listEntry.size() ) - liveCount );
     }
 
     void OffscreenSceneRenderers::onShaderRecompiled( const vector<string>& listShaderPath )
@@ -105,6 +117,6 @@ namespace sw
             entry._renderer->shutdown();
         }
         _listEntry.clear();
-        _count.store( 0 );
+        publishCounts();
     }
 } // namespace sw

@@ -355,7 +355,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchScenePreviewRenderersFrameRendererMissing", "[Scenario] watch ScenePreviewRenderers: OffscreenSceneRenderers is missing" );
                 return false;
             }
-            outValue = static_cast<float64>( pRenderers->getCount() );
+            outValue = static_cast<float64>( pRenderers->getLiveCount() ); // 서지 못한 항목은 창 하나에 하나라는 이 값의 뜻에 들지 않는다(실패는 오류 로그가 알린다)
             return true;
         }
     } // namespace

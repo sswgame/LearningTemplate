@@ -58,8 +58,10 @@ namespace sw
         void discardViewTargets();
         /** @brief 렌더러를 모두 내립니다(디바이스가 살아 있을 때, 주 렌더러보다 먼저 — 주 렌더러의 PSO 캐시를 빌려 쓴다). */
         void shutdown();
-        /** @brief 렌더러 항목 수입니다(서지 못해 멈춘 것 포함 — 진단 · 자동화 감시 값 `Editor.ScenePreviewRenderers`). 어느 스레드에서 읽어도 된다. */
-        uint32 getCount() const { return _count.load(); }
+        /** @brief 서서 그리는 렌더러 수입니다(자동화 감시 값 `Editor.ScenePreviewRenderers` — 미리보기 창 하나에 하나). 어느 스레드에서 읽어도 된다. */
+        uint32 getLiveCount() const { return _liveCount.load(); }
+        /** @brief 서지 못해 오류 상태로 멈춘 항목 수입니다(그 씬이 사라지거나 파이프라인이 바뀔 때까지 남는다). 어느 스레드에서 읽어도 된다. */
+        uint32 getFailedCount() const { return _failedCount.load(); }
 
     private:
         /** @brief 화면 밖 씬 하나를 그리는 렌더러입니다. */
@@ -70,10 +72,13 @@ namespace sw
         };
         /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못했으면(이번이든 앞서든) nullptr 이고, 그 (씬, 판)은 지워질 때까지 다시 짓지 않는다. */
         FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline );
+        /** @brief 항목을 바꾼 뒤 산 수 · 실패 수를 다른 스레드에 공개합니다. */
+        void publishCounts();
 
     private:
         vector<Entry>  _listEntry;
-        atomic<uint32> _count;          ///< `_listEntry` 의 크기를 렌더 스레드가 공개한 값
+        atomic<uint32> _liveCount;      ///< 서서 그리는 항목 수(렌더 스레드가 공개한 값)
+        atomic<uint32> _failedCount;    ///< 서지 못해 멈춘 항목 수(렌더 스레드가 공개한 값)
         atomic<uint32> _nextCaptureKey; ///< `allocateCaptureSceneKey` 의 다음 번호(표시 비트 밖)
 
         SW_SUBSYSTEM_SLOT( OffscreenSceneRenderers, Optional );
