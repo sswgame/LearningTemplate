@@ -1,9 +1,8 @@
-// 자료 구조 — DynamicBitset(연산 · 시프트 · 크기 다른 연산 거절 · parse · 블록 경계 모델 비교), SpscQueue · ConcurrentQueue(동시성), sw::array · map · set ·
+// 자료 구조 — DynamicBitset(연산 · 시프트 · 크기 다른 연산 거절 · parse · 블록 경계 모델 비교), ConcurrentQueue(단일 생산자 · 다중 생산자 동시성), sw::array · map · set ·
 // unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · shrink_to_fit · try_emplace) · deque · list, SpinLock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/Queue/SpscQueue.h"
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
@@ -311,24 +310,24 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetFullCoverage )
 }
 
 /**
- * @brief [DataStructureTest] SpscQueue 기본과 동시성
+ * @brief [DataStructureTest] 단일 생산자 · 단일 소비자 ConcurrentQueue 기본과 동시성
  */
-SW_TEST_CASE( DataStructureTest, SpscQueueBasicAndConcurrent )
+SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent )
 {
-    sw::SpscQueue<int32, 64> queue;
+    sw::ConcurrentQueue<int32, 64, sw::QueueMode::SingleProducerSingleConsumer> queue;
     SW_EXPECT_TRUE( queue.empty() );
     SW_EXPECT_EQUAL( 0u, queue.size() );
 
-    bool push1 = queue.push( 100 );
-    bool push2 = queue.push( 200 );
+    bool push1 = queue.enqueue( 100 );
+    bool push2 = queue.enqueue( 200 );
     SW_EXPECT_TRUE( push1 );
     SW_EXPECT_TRUE( push2 );
     SW_EXPECT_EQUAL( 2u, queue.size() );
 
     int32 val1{ 0 };
     int32 val2{ 0 };
-    bool  pop1 = queue.pop( val1 );
-    bool  pop2 = queue.pop( val2 );
+    bool  pop1 = queue.dequeue( val1 );
+    bool  pop2 = queue.dequeue( val2 );
     SW_EXPECT_TRUE( pop1 );
     SW_EXPECT_TRUE( pop2 );
     SW_EXPECT_EQUAL( 100, val1 );
@@ -339,7 +338,7 @@ SW_TEST_CASE( DataStructureTest, SpscQueueBasicAndConcurrent )
     {
         for ( int32 itemIndex = 0; itemIndex < 1000; ++itemIndex )
         {
-            while ( queue.push( itemIndex ) == false )
+            while ( queue.enqueue( itemIndex ) == false )
             {
                 std::this_thread::yield();
             }
@@ -352,7 +351,7 @@ SW_TEST_CASE( DataStructureTest, SpscQueueBasicAndConcurrent )
         while ( receivedCount < 1000 )
         {
             int32 val{ 0 };
-            if ( queue.pop( val ) )
+            if ( queue.dequeue( val ) )
                 receivedCount++;
             else
                 std::this_thread::yield();
@@ -822,12 +821,12 @@ SW_TEST_CASE( DataStructureTest, PairAlwaysHasMembersAndCompressedPairPacksEmpty
 }
 
 /**
- * @brief [DataStructureTest] SpscQueue SPSC 고속 대량 처리 및 순서 보장 스트레스 테스트 (10만 건)
+ * @brief [DataStructureTest] 단일 생산자 · 단일 소비자 ConcurrentQueue 고속 대량 처리 및 순서 보장 스트레스 테스트 (10만 건)
  */
-SW_TEST_CASE( DataStructureTest, SpscQueueStress )
+SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerStress )
 {
-    constexpr int32            kTotalItems = 100000;
-    sw::SpscQueue<int32, 2048> queue;
+    constexpr int32                                                               kTotalItems = 100000;
+    sw::ConcurrentQueue<int32, 2048, sw::QueueMode::SingleProducerSingleConsumer> queue;
 
     sw::atomic<bool>  bProducerDone{ false };
     sw::atomic<int64> sumConsumed{ 0 };
@@ -841,7 +840,7 @@ SW_TEST_CASE( DataStructureTest, SpscQueueStress )
         int32 item         = 0;
         while ( bProducerDone.load( std::memory_order_acquire ) == false || queue.empty() == false )
         {
-            if ( queue.pop( item ) )
+            if ( queue.dequeue( item ) )
             {
                 if ( item != expectedNext )
                     bOrderPreserved = false;
@@ -861,7 +860,7 @@ SW_TEST_CASE( DataStructureTest, SpscQueueStress )
     for ( int32 index = 1; index <= kTotalItems; ++index )
     {
         expectedSum += index;
-        while ( queue.push( index ) == false )
+        while ( queue.enqueue( index ) == false )
         {
             std::this_thread::yield();
         }

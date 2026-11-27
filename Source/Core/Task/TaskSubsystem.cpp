@@ -905,11 +905,11 @@ namespace sw
             return ticketCount;
         uint32 queuedCount = 0;
         if ( priority == TaskPriority::High )
-            queuedCount = _globalHighQueue.getQueuedCount();
+            queuedCount = _globalHighQueue.size();
         else if ( priority == TaskPriority::Low )
-            queuedCount = _globalLowQueue.getQueuedCount();
+            queuedCount = _globalLowQueue.size();
         else
-            queuedCount = _globalWorkerQueue.getQueuedCount();
+            queuedCount = _globalWorkerQueue.size();
         return queuedCount > getWorkerCount() * kMaxQueuedItemPerWorker ? 0 : ticketCount;
     }
 
@@ -1453,7 +1453,7 @@ namespace sw
     void TaskSubsystem::pushToNormalQueue( uintptr_t item )
     {
         // 워커는 자기 데크(LIFO 라 방금 만든 것이 캐시에 남아 있다)에, 바깥 스레드(게임 · 렌더)는 전역 큐에 넣는다.
-        // 데크가 가득 차면 전역 큐로 넘긴다. 전역 큐는 링이 차면 넘침 목록이 받아 넣는 쪽이 기다리지 않는다(`OverflowConcurrentQueue`) —
+        // 데크가 가득 차면 전역 큐로 넘긴다. 전역 큐는 링이 차면 넘침 목록이 받아 넣는 쪽이 기다리지 않는다(`QueueFullPolicy::Overflow`) —
         // 예전에는 가득 찬 큐 앞에서 워커가 그 자리 실행(겹침 상한 16)을, 바깥 스레드는 깨우고 양보하는 바쁜 대기를 했다.
         const int32 workerID = t_currentWorkerIndex;
         if ( workerID >= 0 )

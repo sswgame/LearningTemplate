@@ -7,7 +7,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/Queue/OverflowConcurrentQueue.h"
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/span.h"
@@ -731,12 +730,12 @@ namespace sw
          *          기다리므로 그 줄이 그대로 프레임 지연이 됩니다(큐브 8000개 벤치에서 렌더 스레드의 그래프 기록이 약 1.5 배로 늘어납니다).
          *          상용 엔진이 렌더 · 오디오 잡을 별도 큐에 두는 이유입니다.
          */
-        OverflowConcurrentQueue<uintptr_t, 1024> _globalHighQueue;
-        OverflowConcurrentQueue<uintptr_t, 4096> _globalWorkerQueue; ///< `Normal` 전역 큐. 워커가 아닌 스레드(게임 · 렌더 스레드)가 넣는 곳
+        ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalHighQueue;
+        ConcurrentQueue<uintptr_t, 4096, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalWorkerQueue; ///< `Normal` 전역 큐. 워커가 아닌 스레드(게임 · 렌더 스레드)가 넣는 곳
         /** @brief `TaskPriority::Low` 전용 전역 큐입니다. 훔쳐 올 것도 없을 때만 봅니다. 백그라운드 I/O · 통계용입니다. */
-        OverflowConcurrentQueue<uintptr_t, 1024> _globalLowQueue;
+        ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalLowQueue;
         /** @brief 메인 스레드 전용 태스크 큐입니다. 평소에는 잠금 없는 링이고, 차면 넘침 목록이 받아 넣는 쪽이 메인을 기다리지 않는다. */
-        OverflowConcurrentQueue<TaskNode*, 1024> _queueMainThread;
+        ConcurrentQueue<TaskNode*, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
         /** @brief 워커가 아닌 스레드(메인 · 렌더 · 로더 …)의 대기자 슬롯입니다. 번호는 `getCurrentThreadScratchSlot` 의 도우미 칸과 같습니다. */
         WaiterSlot _arrHelperWaiter[kMaxHelperThreadCount];
 

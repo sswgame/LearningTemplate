@@ -39,8 +39,8 @@ namespace sw
         , _stagingMutex{}
         , _listStagedCommand{}
         , _listPendingCommand{}
-        , _pCommandQueue{ make_unique<SpscQueue<Command, kCommandQueueCapacity>>() }
-        , _pRetireQueue{ make_unique<SpscQueue<RetiredObjects, kRetireQueueCapacity>>() }
+        , _pCommandQueue{ make_unique<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
+        , _pRetireQueue{ make_unique<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _applyingCommand{}
         , _retireOverflowCount{}
         , _mapGameLibrary{}
@@ -120,12 +120,12 @@ namespace sw
         }
         _gameThread.assumeHeldByJoinedTask(); // 종료 — 생산자(게임 스레드)가 멈춘 엔진을 내린다
         _listPendingCommand.clear();
-        while ( _pCommandQueue->pop( _applyingCommand ) )
+        while ( _pCommandQueue->dequeue( _applyingCommand ) )
         {
         }
         _applyingCommand = Command{};
         RetiredObjects retired;
-        while ( _pRetireQueue->pop( retired ) )
+        while ( _pRetireQueue->dequeue( retired ) )
         {
         }
         _voicePool.clear();
@@ -767,7 +767,7 @@ namespace sw
             }
         }
         size_t pushedCount = 0;
-        while ( pushedCount < _listPendingCommand.size() && _pCommandQueue->push( std::move( _listPendingCommand[pushedCount] ) ) )
+        while ( pushedCount < _listPendingCommand.size() && _pCommandQueue->enqueue( std::move( _listPendingCommand[pushedCount] ) ) )
         {
             ++pushedCount;
         }
@@ -780,7 +780,7 @@ namespace sw
         submitStagedCommands();
         // 오디오 스레드가 돌려보낸 객체를 여기서 놓는다 — 마지막 참조면 소멸자 · 해제가 게임 스레드에서 돈다.
         RetiredObjects retired;
-        while ( _pRetireQueue->pop( retired ) )
+        while ( _pRetireQueue->dequeue( retired ) )
         {
             retired = RetiredObjects{};
         }
@@ -791,7 +791,7 @@ namespace sw
         if ( command._pMixer == nullptr && command._pLibrary == nullptr && command._pMusic == nullptr )
             return;
         RetiredObjects retired{ std::move( command._pMixer ), std::move( command._pLibrary ), std::move( command._pMusic ) };
-        if ( _pRetireQueue->push( std::move( retired ) ) == false )
+        if ( _pRetireQueue->enqueue( std::move( retired ) ) == false )
             _retireOverflowCount.add(); // 큐가 찼다 — 이 스레드가 놓는다(감시 값)
     }
 
@@ -835,7 +835,7 @@ namespace sw
     {
         _audioThread.assumeHeld(); // 믹스를 도는 오디오 스레드에서, 또는 그 스레드를 멈춘 뒤(종료) 불린다
         // 칸 하나로 꺼내 적용한다 — 목록으로 통째로 가져가면 그 목록이 이 스레드에서 자란다(할당).
-        while ( _pCommandQueue->pop( _applyingCommand ) )
+        while ( _pCommandQueue->dequeue( _applyingCommand ) )
         {
             applyCommand( _applyingCommand );
             retireCommandObjects( _applyingCommand );

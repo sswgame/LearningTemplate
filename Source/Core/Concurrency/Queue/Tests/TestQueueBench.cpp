@@ -8,8 +8,6 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/Queue/OverflowConcurrentQueue.h"
-#include "Core/Concurrency/Queue/SpscQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -101,10 +99,10 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
 {
     using Internal = QueueBenchInternal;
     {
-        auto                   pQueue = make_unique<SpscQueue<uint64, Internal::kCapacity>>();
+        auto                   pQueue = make_unique<ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::SingleProducerSingleConsumer>>();
         const QueueBenchResult result = Internal::measure( 1, [&]( uint64 item )
-        { return pQueue->push( item ); }, [&]( uint64& outItem )
-        { return pQueue->pop( outItem ); } );
+        { return pQueue->enqueue( item ); }, [&]( uint64& outItem )
+        { return pQueue->dequeue( outItem ); } );
         SW_LOG_INFO_ID( "QueueBenchTest.TransferCost", "spsc 1 producer: %# ns per item", result._nanosPerItem );
         SW_EXPECT_TRUE( result._bEveryItemArrived );
     }
@@ -121,7 +119,7 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
     }
     for ( const uint32 producerCount : kArrProducerCount )
     {
-        auto                   pQueue = make_unique<OverflowConcurrentQueue<uint64, Internal::kCapacity>>();
+        auto                   pQueue = make_unique<ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>>();
         const QueueBenchResult result = Internal::measure( producerCount, [&]( uint64 item )
         {
             pQueue->enqueue( item );
