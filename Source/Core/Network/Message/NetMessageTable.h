@@ -211,23 +211,14 @@ namespace sw
         static uint32 computeWireVersion()
         {
             static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
-            uint32 hash = foldWord( HashUtil::kFNVOffset32, RangeBase );
-            ( ( hash = foldWord( foldWord( foldWord( foldWord( hash, TMessage::kOffset ), static_cast<uint32>( TMessage::kDirection ) ), static_cast<uint32>( TMessage::kChannel ) ),
-                                 TMessage::getBodyRevision() ) ),
+            uint32 hash = HashUtil::fnvStepUint32( HashUtil::kFNVOffset32, RangeBase );
+            ( ( hash = HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( hash, TMessage::kOffset ), static_cast<uint32>( TMessage::kDirection ) ), static_cast<uint32>( TMessage::kChannel ) ),
+                                                TMessage::getBodyRevision() ) ),
               ... );
             return hash;
         }
 
     private:
-        static constexpr uint32 foldWord( uint32 hash, uint32 value )
-        {
-            for ( int32 shift = 0; shift < 32; shift += 8 )
-            {
-                hash = HashUtil::fnvStep32( hash, ( value >> shift ) & 0xFFu );
-            }
-            return hash;
-        }
-
         static constexpr bool hasUniqueOffsets()
         {
             constexpr uint8 arrOffset[] = { TMessage::kOffset... };

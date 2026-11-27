@@ -73,6 +73,8 @@ namespace sw
         uint8                _roles;
 
         constexpr bool hasRole( const uint8 role ) const { return ( _roles & role ) != 0; }
+        /** @brief 상태 칸이 될 수 있는 산술 스칼라 하나인지입니다 — 상태 직렬화와 상태 해시가 같은 판정으로 수를 고른다. */
+        constexpr bool isStateNumber() const { return hasRole( ReflectBuiltinRole::State ) && _layout == ReflectBuiltinLayout::Number; }
     };
 
 // Layout 칸 철자 → 열거자. `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_KIND_f32(_x,_y)` 가 되어 멤버를 버린다.
