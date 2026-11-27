@@ -309,22 +309,27 @@ namespace sw
 
     void NetRequestServer::initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerConfig& settings )
     {
-        // 끝점 · 설정은 연결을 받기 전에 한 번 정하고 그 뒤로는 잠금 없이 읽는다(OnceInit — 다시 정하려면 shutdown).
-        _pEndpoint.set( pEndpoint );
+        // 설정은 연결을 받기 전에 한 번 정한다(OnceInit — 다시 정하려면 shutdown). 끝점은 보내기와 같은 잠금 아래에서만 만진다.
         _settings.set( settings );
+        ScopedLock<mutex> writerLock{ _writerMutex };
+        _pEndpoint.set( pEndpoint );
     }
 
     void NetRequestServer::shutdown()
     {
-        ScopedLock<mutex> lock{ _mutex };
-        _mapInFlight.clear();
-        _mapSerialByRequest.clear();
-        _mapInFlightCount.clear();
-        _mapIdempotency.clear();
-        _idempotencyBodyBytes = 0;
-        _listExpiry.clear();
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _mapInFlight.clear();
+            _mapSerialByRequest.clear();
+            _mapInFlightCount.clear();
+            _mapIdempotency.clear();
+            _idempotencyBodyBytes = 0;
+            _listExpiry.clear();
+            _settings.reset();
+        }
+        // 다른 스레드의 `respond` 가 잠금 밖에서 보내는 중일 수 있다. 보내기가 쥔 잠금을 잡아 그 보내기가 끝난 뒤에 끝점을 놓는다.
+        ScopedLock<mutex> writerLock{ _writerMutex };
         _pEndpoint.reset();
-        _settings.reset();
     }
 
     bool NetRequestServer::registerMethod( uint16 method, const NetRequestFunction& function )
@@ -353,6 +358,8 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _writerMutex };
+        if ( _pEndpoint.isSet() == false )
+            return; // 꺼졌다 — 늦게 끝난 처리기의 응답은 연결이 닫힌 것과 같이 버린다
         _writer.clear();
         _writer.writeVarUint( requestID );
         _writer.writeBits( static_cast<uint32>( status ), 8 );
