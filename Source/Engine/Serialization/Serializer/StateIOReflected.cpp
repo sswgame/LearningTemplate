@@ -22,8 +22,8 @@ namespace sw
     {
         struct StateIOReflectedInternal
         {
-            /** @brief 칸 배치 해시의 규칙 판입니다. 잎 인코딩(열거를 int64 로, 시퀀스 개수를 uint32 로 …)을 바꾸면 올려 모든 배치 해시를 바꾼다. */
-            static constexpr uint32 kLayoutRuleVersion = 0;
+            /** @brief 칸 배치 해시의 규칙 판입니다. 잎 인코딩(열거를 int64 로, 시퀀스 개수를 uint32 로, 잇닿은 비트필드를 한 바이트로 …)을 바꾸면 올려 모든 배치 해시를 바꾼다. */
+            static constexpr uint32 kLayoutRuleVersion = 1;
 
             /**
              * @brief 잎 칸의 종류입니다. 칸마다 한 번 가른다.
@@ -363,18 +363,43 @@ namespace sw
             Internal::stopForUnsupportedField( type, prop );
         };
 
+        // 잇닿은 비트필드 깃발은 8 개까지 한 바이트에 선언 순서대로(낮은 비트부터) 싣는다 — 언리얼 bitfield bool UPROPERTY 와 같은 자리이고 손 본문이 깃발을 한 바이트로 묶던 모양이다.
+        constexpr uint8     kBitsPerByte = 8;
+        const PropertyInfo* arrBitRun[kBitsPerByte]{};
+        uint8               bitRunCount = 0;
+        auto                flushBitRun = [&]()
+        {
+            if ( bitRunCount == 0 )
+                return;
+            uint8 packed = 0;
+            for ( uint8 bitIndex = 0; isWriting() && bitIndex < bitRunCount; ++bitIndex )
+                packed = static_cast<uint8>( packed | ( arrBitRun[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
+            value( packed );
+            if ( isReading() && check( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
+            {
+                for ( uint8 bitIndex = 0; bitIndex < bitRunCount; ++bitIndex )
+                    arrBitRun[bitIndex]->setValue<bool>( pObject, ( ( packed >> bitIndex ) & 1u ) != 0 );
+            }
+            bitRunCount = 0;
+        };
+
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
             if ( Internal::isCarried( prop, bStateRoleOnly ) == false )
                 continue;
             if ( prop._bIsBitField == SW_TRUE )
             {
-                uint8 stored = prop.getValue<bool>( pObject ) ? SW_TRUE : SW_FALSE;
-                flag( stored );
-                if ( isReading() )
-                    prop.setValue<bool>( pObject, stored == SW_TRUE );
+                arrBitRun[bitRunCount++] = &prop;
+                if ( bitRunCount == kBitsPerByte )
+                    flushBitRun();
+                if ( isOk() == false )
+                    return;
+                continue;
             }
-            else if ( const ISequenceContainerWrapper* pSequence = Internal::findSequence( type, prop ) )
+            flushBitRun();
+            if ( isOk() == false )
+                return;
+            if ( const ISequenceContainerWrapper* pSequence = Internal::findSequence( type, prop ) )
             {
                 void*  pContainer   = prop.getRawPtr( pObject );
                 uint32 elementCount = static_cast<uint32>( pSequence->getSize( pContainer ) );
@@ -407,6 +432,7 @@ namespace sw
             if ( isOk() == false )
                 return;
         }
+        flushBitRun();
     }
 
 } // namespace sw

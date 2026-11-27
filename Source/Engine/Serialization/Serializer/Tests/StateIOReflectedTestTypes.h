@@ -128,6 +128,57 @@ namespace sw
         int2 _cell{ 0, 0 };
     };
 
+    /** @brief 비트필드 깃발 아홉과 그 사이의 정수 칸 하나입니다 — 잇닿은 깃발은 한 바이트에 8 개까지 묶이고, 다른 칸이 끼면 묶음이 끊긴다. */
+    REFLECT()
+    struct StateIOReflectedTestFlags
+    {
+        REFLECT_BODY();
+        SW_DECLARE_REFLECTED_STATE_IO();
+
+        PROPERTY( RuntimeState )
+        uint8 _bA : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bB : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bC : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bD : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bE : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bF : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bG : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bH : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bI        : 1;
+        [[maybe_unused]] uint8 _reservedA : 7;
+
+        PROPERTY( RuntimeState )
+        int32 _between = 0;
+
+        PROPERTY( RuntimeState )
+        uint8                  _bJ        : 1;
+        [[maybe_unused]] uint8 _reservedB : 7;
+
+        StateIOReflectedTestFlags()
+            : _bA{ SW_FALSE }
+            , _bB{ SW_FALSE }
+            , _bC{ SW_FALSE }
+            , _bD{ SW_FALSE }
+            , _bE{ SW_FALSE }
+            , _bF{ SW_FALSE }
+            , _bG{ SW_FALSE }
+            , _bH{ SW_FALSE }
+            , _bI{ SW_FALSE }
+            , _reservedA{ 0 }
+            , _bJ{ SW_FALSE }
+            , _reservedB{ 0 }
+        {
+        }
+    };
+
     /** @brief 판 1 인 상태입니다. 판 0 은 체력 하나(int16)였고 `SW_TYPE_VERSION_PATCH` 가 올린다(테스트 .cpp). */
     REFLECT( Version = 1 )
     struct StateIOReflectedTestVersioned

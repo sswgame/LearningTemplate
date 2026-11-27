@@ -254,3 +254,41 @@ SW_TEST_CASE( StateIOReflectedTest, Int2BytesMatchTheHandWriter )
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + written.getSize() - expected.getSize();
     SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );
 }
+
+/**
+ * @brief [StateIOReflectedTest] 잇닿은 비트필드 깃발은 8 개까지 한 바이트에 낮은 비트부터 묶이고, 다른 칸이 끼면 묶음이 끊긴다. 칸 없는 높은 비트가 선 바이트는 거절한다
+ */
+SW_TEST_CASE( StateIOReflectedTest, BitFieldFlagsArePackedIntoBytes )
+{
+    sw::StateIOReflectedTestFlags state;
+    state._bA      = SW_TRUE;
+    state._bH      = SW_TRUE;
+    state._bI      = SW_TRUE;
+    state._between = 42;
+    state._bJ      = SW_TRUE;
+    sw::Archive written;
+    state.writeState( written );
+    // 머리 + 깃발 8 개 한 바이트 + 깃발 하나 한 바이트 + int32 + 깃발 하나 한 바이트
+    SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + 1 + 1 + sizeof( int32 ) + 1 }, size_t{ written.getSize() } );
+    const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
+    SW_EXPECT_EQUAL( uint32{ 0x81 }, uint32{ pBody[0] } );
+    SW_EXPECT_EQUAL( uint32{ 0x01 }, uint32{ pBody[1] } );
+
+    sw::Archive                   reading( written.getData(), written.getSize() );
+    sw::StateIOReflectedTestFlags restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bA } );
+    SW_EXPECT_EQUAL( uint32{ SW_FALSE }, uint32{ restored._bB } );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bH } );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bI } );
+    SW_EXPECT_EQUAL( 42, restored._between );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bJ } );
+
+    // 깃발 하나짜리 묶음(_bI)의 둘째 비트를 세운 바이트는 다른 배치다 — 읽지 않고 상태는 그대로다
+    sw::vector<uint8> bytes( static_cast<const uint8*>( written.getData() ), static_cast<const uint8*>( written.getData() ) + written.getSize() );
+    bytes[sw::StateIO::kReflectedHeaderBytes + 1] = 0x03;
+    sw::Archive                   tampered( bytes.data(), bytes.size() );
+    sw::StateIOReflectedTestFlags untouched;
+    SW_EXPECT_FALSE( untouched.readState( tampered ) );
+    SW_EXPECT_EQUAL( uint32{ SW_FALSE }, uint32{ untouched._bI } );
+}
