@@ -236,8 +236,10 @@ namespace sw
         settings._bTLS               = SW_TRUE;
         settings._tlsCertificateFile = serverConfig._tlsCertificateFile;
         settings._tlsPrivateKeyFile  = serverConfig._tlsPrivateKeyFile;
-        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, settings._tlsPrivateKeyPassphrase ) == false )
+        SecretText passphrase;
+        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
+        settings._tlsPrivateKeyPassphrase = string( passphrase.reveal() );
         if ( expected<void> started = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() ); started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
             return started;
         _pKitDirectory = context._pKitDirectory;

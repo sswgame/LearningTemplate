@@ -43,11 +43,13 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createSteam( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                SteamReceiptSettings settings;
-                if ( ServerSecret::read( config._keySecretEnvironment, settings._key ) == false || settings._key.empty() )
+                SecretText key;
+                if ( ServerSecret::read( config._keySecretEnvironment, key ) == false || key.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "the steam publisher key environment variable is not set", config._keySecretEnvironment } );
-                if ( settings._key.find_first_of( "&=?# %+/" ) != string::npos )
+                if ( key.reveal().find_first_of( "&=?# %+/" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the steam publisher key has characters that cannot go into a query" } );
+                SteamReceiptSettings settings;
+                settings._key       = string( key.reveal() ); // 검증기가 요청마다 쓰는 사본 하나만 남긴다
                 settings._appID     = config._appID;
                 settings._buyerRule = config._buyerRule;
                 if ( config._baseURL.empty() == false )
@@ -61,11 +63,13 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createApple( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                AppleReceiptSettings settings;
-                const bool           bNamed      = config._signingKeySecretEnvironment.empty() == false;
-                const bool           bSecretRead = bNamed && ServerSecret::read( config._signingKeySecretEnvironment, settings._privateKeyPem ) && settings._privateKeyPem.empty() == false;
+                SecretText privateKeyPem;
+                const bool bNamed      = config._signingKeySecretEnvironment.empty() == false;
+                const bool bSecretRead = bNamed && ServerSecret::read( config._signingKeySecretEnvironment, privateKeyPem ) && privateKeyPem.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the apple signing key environment variable is not set", config._signingKeySecretEnvironment } );
+                AppleReceiptSettings settings;
+                settings._privateKeyPem               = string( privateKeyPem.reveal() );
                 const expected<AbsolutePath> rootPath = NetSecurity::resolveProjectPath( config._rootCertificateFile );
                 if ( rootPath.has_value() == false )
                     return unexpected( rootPath.error() );
@@ -87,12 +91,11 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                string serviceAccountJSON;
+                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
                 if ( ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) == false || serviceAccountJSON.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "the google service account environment variable is not set", config._serviceAccountEnvironment } );
                 GoogleReceiptSettings settings;
-                const expected<void>  read = ServiceAccountCredentials::read( serviceAccountJSON, settings._credentials );
-                Memory::wipe( serviceAccountJSON.data(), serviceAccountJSON.size() ); // 키가 든 글을 남기지 않는다
+                const expected<void>  read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 settings._packageName = config._packageName;

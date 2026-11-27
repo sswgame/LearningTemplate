@@ -25,7 +25,7 @@ namespace sw
         if ( _pAdmission->isAccepted( claim._accountID ) == false )
             return false; // 티켓은 맞지만 이 서버가 받지 않는 계정이다(매칭 배정 밖)
         static_assert( sizeof( outSecret._arrByte ) == NetGameTicket::kSecretSize );
-        Memory::copy( outSecret._arrByte, claim._arrSecret, NetGameTicket::kSecretSize );
+        Memory::copy( outSecret._arrByte, claim._secret.reveal(), NetGameTicket::kSecretSize ); // claim 의 사본은 claim 이 사라질 때 지워진다
         outPrincipalID = claim._accountID;
         return true;
     }

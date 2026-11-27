@@ -14,18 +14,18 @@ namespace sw
     {
         if ( settings._kind != PlatformLoginProviderKind::TicketQuery )
             return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient );
-        string key;
+        SecretText key;
         if ( ServerSecret::read( settings._keySecretEnvironment, key ) == false || key.empty() )
         {
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyEnvironment", "Login provider '%#': the key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
         }
-        if ( isQuerySafe( key ) == false )
+        if ( isQuerySafe( key.reveal() ) == false )
         {
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyCharacters", "Login provider '%#': the key has characters that cannot go into a query", settings._name );
             return nullptr;
         }
-        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, std::move( key ) );
+        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, string( key.reveal() ) ); // 제공자의 사본은 소멸자가 지운다
     }
 
     ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, string key )

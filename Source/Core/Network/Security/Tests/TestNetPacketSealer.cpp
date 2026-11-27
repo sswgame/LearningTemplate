@@ -569,3 +569,16 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
     SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Disconnect ).size() <= payload.size() );
 }
+
+/** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */
+SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
+{
+    alignas( NetSessionSecret ) uint8 arrStorage[sizeof( NetSessionSecret )]{};
+    NetSessionSecret* const           pSecret = new ( arrStorage ) NetSessionSecret{};
+    std::memset( pSecret->_arrByte, 0xAB, sizeof( pSecret->_arrByte ) );
+    pSecret->~NetSessionSecret();
+    for ( const uint8 value : arrStorage )
+    {
+        SW_EXPECT_EQUAL( uint8( 0 ), value );
+    }
+}

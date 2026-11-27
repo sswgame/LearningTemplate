@@ -64,6 +64,16 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     string notHex = text;
     notHex[10]    = 'g';
     SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( notHex, arrBad ) );
+
+    // 뒤쪽 글자가 틀리면 앞에서 채운 바이트도 지운다 — 반쪽 키가 남지 않는다.
+    string lateBad = text;
+    lateBad[40]    = 'z';
+    uint8 arrPartial[LoginTicketAuthority::kMasterKeySize]{};
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( lateBad, arrPartial ) );
+    for ( const uint8 value : arrPartial )
+    {
+        SW_EXPECT_EQUAL( uint8( 0 ), value );
+    }
 }
 
 /** @brief [PlatformLoginProviderConfigTest] 방식마다 필수 키를 읽고, 주체 경로의 기본값은 OIDC 가 `sub` · 프로필이 `id` 다 */

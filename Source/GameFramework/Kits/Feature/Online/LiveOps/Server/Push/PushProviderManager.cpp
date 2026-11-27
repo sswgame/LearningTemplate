@@ -36,14 +36,13 @@ namespace sw
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                string     serviceAccountJSON;
+                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
                 const bool bNamed      = config._serviceAccountEnvironment.empty() == false;
                 const bool bSecretRead = bNamed && ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) && serviceAccountJSON.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the FCM service account environment variable is not set", config._serviceAccountEnvironment } );
                 FCMPushSettings      settings;
-                const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON, settings._credentials );
-                Memory::wipe( serviceAccountJSON.data(), serviceAccountJSON.size() ); // 키가 든 글을 남기지 않는다
+                const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 if ( config._tokenURL.empty() == false )
@@ -62,11 +61,13 @@ namespace sw
             /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const PushProviderConfig& config, string_view trustFile, OwnedHTTP2Client& httpClient )
             {
-                APNSPushSettings settings;
-                const bool       bNamed      = config._keyEnvironment.empty() == false;
-                const bool       bSecretRead = bNamed && ServerSecret::read( config._keyEnvironment, settings._privateKeyPem ) && settings._privateKeyPem.empty() == false;
+                SecretText privateKeyPem;
+                const bool bNamed      = config._keyEnvironment.empty() == false;
+                const bool bSecretRead = bNamed && ServerSecret::read( config._keyEnvironment, privateKeyPem ) && privateKeyPem.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", config._keyEnvironment } );
+                APNSPushSettings settings;
+                settings._privateKeyPem     = string( privateKeyPem.reveal() );
                 settings._keyID             = config._keyID;
                 settings._teamID            = config._teamID;
                 settings._topic             = config._topic;

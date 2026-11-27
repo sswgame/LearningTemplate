@@ -91,10 +91,15 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 로그인 키트가 발급한 세션 비밀입니다. UDP 키 유도의 솔트가 되어 세션 키를 토큰에 묶습니다. */
+    /** @brief 로그인 키트가 발급한 세션 비밀입니다. UDP 키 유도의 솔트가 되어 세션 키를 토큰에 묶습니다. 사라질 때 바이트를 지운다(핸드셰이크 스택 · 사본에 남지 않게). */
     struct NetSessionSecret
     {
         uint8 _arrByte[NetSecurityConstant::kSHA256Size]{};
+
+        NetSessionSecret()                                     = default;
+        NetSessionSecret( const NetSessionSecret& )            = default;
+        NetSessionSecret& operator=( const NetSessionSecret& ) = default;
+        SW_API ~NetSessionSecret();
     };
 } // namespace sw
 

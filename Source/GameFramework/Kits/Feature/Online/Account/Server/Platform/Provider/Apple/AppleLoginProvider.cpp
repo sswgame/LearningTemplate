@@ -28,13 +28,13 @@ namespace sw
     unique_ptr<IPlatformLoginProvider> AppleLoginProvider::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
                                                                    HTTPClient* pAppleHTTPClient )
     {
-        string signingKeyPem;
+        SecretText signingKeyPem;
         if ( ServerSecret::read( settings._keySecretEnvironment, signingKeyPem ) == false || signingKeyPem.empty() )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderSigningKey", "Login provider '%#': the signing key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
         }
-        return make_unique<AppleLoginProvider>( settings, std::move( signingKeyPem ), pSecurity, pOidcHTTPClient, pAppleHTTPClient );
+        return make_unique<AppleLoginProvider>( settings, string( signingKeyPem.reveal() ), pSecurity, pOidcHTTPClient, pAppleHTTPClient );
     }
 
     AppleLoginProvider::AppleLoginProvider( const PlatformLoginProviderConfig& settings, string signingKeyPem, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
