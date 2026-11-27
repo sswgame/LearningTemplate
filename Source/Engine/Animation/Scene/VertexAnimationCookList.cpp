@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -46,29 +47,33 @@ namespace sw
     bool VertexAnimationCookList::parseRoot( const XMLNode& root, string_view sourceLabel )
     {
         static constexpr const utf8* kArrRootChild[] = { "clips" };
-        if ( XMLFields::readProperties( root, *this, sourceLabel ) == false || root.reportUnknownChildren( kArrRootChild, sourceLabel ) == false )
+        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceLabel );
+        if ( XMLFields::readProperties( root, *this, sourceLabel ) == false )
             return false;
+        if ( root.reportUnknownChildren( kArrRootChild, context ) == false )
+            return context.report();
         const XMLNode clips                 = root.findChild( "clips" );
         const bool    bInvalidAnimationList = clips.isValid() == false || clips.findChild().isValid() == false;
         if ( bInvalidAnimationList )
         {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListNeeds", "Vertex animation list '%#' needs a non-empty <clips> list", sourceLabel );
-            return false;
+            context.addError( "VertexAnimationCooker.VertexAnimationListNeeds", "the list needs a non-empty <clips> list" );
+            return context.report();
         }
         for ( XMLNode clip = clips.findChild(); clip.isValid(); clip = clip.findNextSibling() )
         {
             if ( string_view{ clip.getName() } != "item" )
             {
-                SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListClips", "Vertex animation list '%#': <clips> must hold <item> names", sourceLabel );
-                return false;
+                context.addError( "VertexAnimationCooker.VertexAnimationListClips", "<clips> must hold <item> names" );
+                return context.report();
             }
             _listClip.push_back( hashed_string( string_view{ clip.getText() } ) );
         }
         // 가리키는 파일이 모두 있어야 한다 — 이름이 틀린 목록이 쿠킹 때 조용히 빠지지 않게.
         if ( AssetIO::hasAsset( _meshPath.id() ) == false || AssetIO::hasAsset( _skeletonPath.id() ) == false )
         {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListMesh", "Vertex animation list '%#': mesh '%#' or skeleton '%#' does not exist", sourceLabel, _meshPath.c_str(), _skeletonPath.c_str() );
-            return false;
+            context.addError( "VertexAnimationCooker.VertexAnimationListMesh", "mesh '%#' or skeleton '%#' does not exist", _meshPath.c_str(), _skeletonPath.c_str() );
+            return context.report();
         }
         // 쿠킹 작업의 입력으로 기록되어야 하므로 공유 캐시가 아니라 이 자리에서 읽는다(`CookJob` — 캐시가 쥔 한 벌을 쓰면 입력이 빠진다).
         if ( _animationSet.loadCopyFromAsset( _animationSetPath.id() ) == false )
@@ -78,8 +83,8 @@ namespace sw
             const string clipPath = makeClipPath( clipName );
             if ( clipPath.empty() || AssetIO::hasAsset( AssetID{ clipPath } ) == false )
             {
-                SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListClip", "Vertex animation list '%#': clip '%#' does not exist in '%#'", sourceLabel, clipName.c_str(), _animationSetPath.c_str() );
-                return false;
+                context.addError( "VertexAnimationCooker.VertexAnimationListClip", "clip '%#' does not exist in '%#'", clipName.c_str(), _animationSetPath.c_str() );
+                return context.report();
             }
         }
         return true;
