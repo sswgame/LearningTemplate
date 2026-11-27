@@ -7,7 +7,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Commands/EditorDragPayload.h"
+#include "Editor/Common/Input/EditorDragPayload.h"
 
 using namespace sw;
 using namespace sw::editor;

@@ -131,7 +131,6 @@
     "Source/Editor/Common/Commands/Diagnostics/EditorAssertControl.cpp": {"main-type": 1},
     "Source/Editor/Common/Commands/Diagnostics/EditorBugReportCommands.cpp": {"main-type": 1},
     "Source/Editor/Common/Commands/Diagnostics/EditorModuleOverrides.h": {"main-type": 1},
-    "Source/Editor/Common/Commands/EditorBackgroundIO.h": {"main-type": 1},
     "Source/Editor/Common/Commands/EditorCommandIDs.h": {"main-type": 1},
     "Source/Editor/Common/Commands/Play/EditorScenarioRecordCommands.cpp": {"main-type": 1},
     "Source/Editor/Common/Commands/Scene/EditorMultiEdit.h": {"main-type": 1},

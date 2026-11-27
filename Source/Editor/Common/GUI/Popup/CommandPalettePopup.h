@@ -8,7 +8,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Commands/EditorBackgroundIO.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Input/EditorSearchItem.h"
 

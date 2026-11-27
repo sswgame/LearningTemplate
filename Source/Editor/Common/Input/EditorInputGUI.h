@@ -13,8 +13,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/Commands/EditorDragPayload.h"
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Input/EditorDragPayload.h"
 
 namespace sw::editor
 {
