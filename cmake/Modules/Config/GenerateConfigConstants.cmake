@@ -17,7 +17,7 @@ include_guard(GLOBAL)
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 sw_run_scripts_command(run-generators
-	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config" --game "${SW_ACTIVE_GAME}"
+	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config"
 	REQUIRED
 )
 set(SW_CONFIGURE_FILES_GENERATED ON)
@@ -38,19 +38,33 @@ include("${CMAKE_BINARY_DIR}/generated/sw/config/CookContract.cmake")
 include("${CMAKE_BINARY_DIR}/generated/sw/config/ProcessExitCodes.cmake")
 
 # ------------------------------------------------------------------------------
-# 3) 활성 게임의 프리셋(Config/Game/<SW_ACTIVE_GAME>.json — 팩 루트)과 전용 서버 운영 설정(Config/Server/<SW_ACTIVE_GAME>.json, ServerConfig)
-#    게임을 바꾸는 것은 프리셋을 바꾸는 것이다. 서버 설정은 굽지 않고 Server 가 디스크에서 읽으며, 서버가 없는 게임은 파일이 없어도 된다.
+# 3) 게임(`SW_GAME_NAME`, project_constants.py 의 GAME_NAME)의 프리셋(Config/Game/<게임>.json, 팩 루트)과 전용 서버 운영 설정(Config/Server/<게임>.json, ServerConfig)
+#    서버 설정은 굽지 않고 Server 가 디스크에서 읽으며, 서버가 없는 게임은 파일이 없어도 된다.
+#    게임은 Playground 하나다. 새 기능은 Playground 의 장소 · 미니게임으로 더하고 시나리오로 본다(docs/agents/Gameplay.md "게임 기능 · 미니게임").
+#    다른 게임 폴더 · 게임 프리셋은 폴백 없이 구성을 세운다(언리얼 .uproject 하나에 게임 모드 · 맵을 더하는 자리). 게임을 고르는 캐시 옵션은 없다.
 # ------------------------------------------------------------------------------
-set(SW_FILE_RUNTIME_GAME_CONFIG "${SW_DIR_RUNTIME_GAME_PRESET}/${SW_ACTIVE_GAME}.json")
+file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Games" "${CMAKE_SOURCE_DIR}/Source/Games/*")
+foreach(game_folder IN LISTS list_game_folder)
+	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Games/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
+		message(FATAL_ERROR "[Games] Source/Games/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Playground place or minigame (Source/Games/${SW_GAME_NAME}/<Name>, Content/game/playground/minigames)")
+	endif()
+endforeach()
+file(GLOB list_game_preset RELATIVE "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}" "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/*.json")
+foreach(game_preset IN LISTS list_game_preset)
+	if(NOT game_preset STREQUAL "${SW_GAME_NAME}.json")
+		message(FATAL_ERROR "[Games] ${SW_DIR_RUNTIME_GAME_PRESET}/${game_preset} is a second game preset - the only game is ${SW_GAME_NAME}; move its values into ${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json or the minigame's rules")
+	endif()
+endforeach()
+set(SW_FILE_RUNTIME_GAME_CONFIG "${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json")
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_GAME_CONFIG}")
 	message(FATAL_ERROR
-		"SW_ACTIVE_GAME='${SW_ACTIVE_GAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
+		"SW_GAME_NAME='${SW_GAME_NAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
 		"  Add it next to the other presets in ${SW_DIR_RUNTIME_GAME_PRESET}/ (_packRoot)")
 endif()
 # 게임 이름은 정적 모듈 구성(Shipping · 웹 · Android 개발 — 게임 하나를 링크한다)만 굽는다. 동적 Dev 는 `Bin/Modules/ActiveGame.txt` 를 읽어(`GameSelection`)
 # ConfigConstants.h 가 활성 게임과 무관하다.
 if(SW_STATIC_MODULES)
-	set(SW_SHIPPING_GAME_NAME "${SW_ACTIVE_GAME}")
+	set(SW_SHIPPING_GAME_NAME "${SW_GAME_NAME}")
 else()
 	set(SW_SHIPPING_GAME_NAME "")
 endif()

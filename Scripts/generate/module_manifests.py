@@ -48,5 +48,5 @@ def generate_module_manifests(output_path: Path) -> None:
 
 
 class ModuleManifestsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         generate_module_manifests(output_dir / "ModuleManifests.cmake")

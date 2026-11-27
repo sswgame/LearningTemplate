@@ -214,5 +214,5 @@ def generate_target_guards(output_path: Path) -> None:
 
 
 class TargetGuardsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         generate_target_guards(output_dir / "TargetLayers.cmake")

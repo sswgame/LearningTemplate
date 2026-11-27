@@ -98,5 +98,5 @@ def generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
 
 
 class ProcessExitCodesGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         generate_process_exit_codes(output_dir / "ProcessExitCodes.gen.h", output_dir / "ProcessExitCodes.cmake")

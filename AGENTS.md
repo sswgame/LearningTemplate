@@ -25,7 +25,7 @@ Preserve existing project conventions unless the user explicitly requests otherw
 - Engine and GameFramework `Runtime/` folders are layered (`Config/Rules/Layers/*.toml`); an upper-layer include fails to compile. A feature folder owns its components (`Physics/Component`).
 - `Source/ModuleAPI` is a header-only C-ABI contract — no implementations.
 - **Every editor feature lives in `Source/Editor` or a kit's `Editor/`.** Engine and Core hold no function only the editor calls (no `WITH_EDITOR`). The editor edits a data copy, writes it with the engine serializer, and the runtime reloads. State that must survive a module reload goes through `IModuleStateStore` as bytes; undo steps are data (`SW_UNDO_STEP`).
-- `SW_ACTIVE_GAME` selects the game to build.
+- The only game is Playground: `GAME_NAME` in `Scripts/common/project_constants.py` (CMake reads it as `SW_GAME_NAME`). No command or cache option picks a game.
 
 ### DLL export macros
 

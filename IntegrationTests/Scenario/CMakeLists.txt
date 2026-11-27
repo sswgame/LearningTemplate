@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file IntegrationTests/Scenario/CMakeLists.txt
-# @brief 시나리오를 CTest 항목으로 — 게임(활성 게임 `SW_ACTIVE_GAME`, Playground 하나)의 `Content/game/<팩>/automation/` 바로 아래
+# @brief 시나리오를 CTest 항목으로 — 게임(`SW_GAME_NAME`, Playground 하나)의 `Content/game/<팩>/automation/` 바로 아래
 #        `*.scenario.xml` 모두를 체인 하나(`Scenario.<팩>` — `App -scenario=a,b,c -scenario-keep-going -scenario-backends=all -unattended`, 라벨 hostgpu — 창과 GPU 가 있는 PC 에서)로 돌린다.
 #        엔진 시나리오(`Content/engine/automation/`)도 그 체인에 든다.
 #        목록이 없다 — 폴더를 훑는다. 팩 이름은 게임 프리셋(`Config/Game/<게임>.json` 의 `_packRoot`)이 정한다.
@@ -125,11 +125,11 @@ if(TARGET EditorModule)
 	endforeach()
 endif()
 
-# 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Playground 하나다(`cmake/Modules/Config/BuildOptions.cmake`).
+# 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Playground 하나다(`cmake/Modules/Config/GenerateConfigConstants.cmake`).
 get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
 set(sequential_scenario_prefixes shooter3d) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래)
 if(active_game_target)
-	sw_require_json_value(game_pack_root "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/${SW_ACTIVE_GAME}.json" _packRoot) # `game/<팩>`
+	sw_require_json_value(game_pack_root "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json" _packRoot) # `game/<팩>`
 	get_filename_component(pack "${game_pack_root}" NAME)
 	set(automation_dir "${scenario_root}/${game_pack_root}/automation")
 	sw_add_source_tree_root("${automation_dir}")
