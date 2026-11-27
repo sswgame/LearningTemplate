@@ -5,8 +5,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/Shader/Reflection/SPIRVConstants.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
+#include "Engine/Graphics/Shader/Reflection/spirv.h"
 
 namespace sw
 {
