@@ -126,7 +126,7 @@ namespace sw
         const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
         _chosenPipelinePath                       = firstPipeline._path;
         if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
-                                         engine::getSubsystem<EngineConfig>()._render._occlusionCulling ) // 엔진 설정을 읽을 때 검사했다 == false )
+                                         engine::getSubsystem<EngineConfig>()._render._occlusionCulling ) == false ) // 엔진 설정을 읽을 때 검사했다
         {
             SW_LOG_ERROR_ID( "FrameRenderer.FailedInitializeFrameRenderer", "Failed to initialize FrameRenderer!" );
             return SubsystemInitResult::Failed;
