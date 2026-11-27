@@ -292,6 +292,11 @@ namespace sw
         void computeShaderDefines( const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine ) const;
         /** @brief 정렬한 define 목록의 퍼뮤테이션 해시입니다(렌더 칸 해시를 섞는다 — `getPermutationHash` 와 같은 규칙). */
         uint64 computePermutationHash( const vector<string>& listDefine ) const;
+        /**
+         * @brief 런타임 스위치(`bShaderFeature="0"`)를 모두 끈 기본 변형의 define 목록(정렬)입니다. 런타임 스위치가 상한을 넘으면 에셋 상태 그대로입니다(그 조합만 쿠킹된다).
+         * @details 변형 PSO 를 만드는 동안 배치를 이 변형으로 대신 그린다(`GPUShaderPermutation::_basePermutation`). 쿠커 · 미리 만들기의 0 번 조합(`collectRuntimeSwitchVariants`)이라 배포에도 있다.
+         */
+        void computeBaseShaderDefines( vector<string>& outListDefine ) const;
         /** @brief 퍼뮤테이션 해시를 반환합니다. define 에 렌더 상태 · 그리기 순서를 섞은 값이라 PSO 변형과 배치가 그것으로 갈린다. */
         uint64 getPermutationHash() const;
         /**

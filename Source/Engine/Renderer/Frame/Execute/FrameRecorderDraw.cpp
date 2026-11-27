@@ -884,7 +884,7 @@ namespace sw
         const GPUMeshBatchPSO& headPSO  = state.getBatchPSO( headIndex );
         const GPUMeshBatchPSO& otherPSO = state.getBatchPSO( otherIndex );
         // 상태도 같아야 한다 — 직전 변형으로 그리는 묶음이 다 된 묶음에 섞이면 기다리는 수에서 빠진다.
-        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || otherPSO._pso != headPSO._pso || otherPSO._state != headPSO._state )
+        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || otherPSO._pso != headPSO._pso || otherPSO._state != headPSO._state || otherPSO._bBaseFallback != headPSO._bBaseFallback )
             return false;
         // 머티리얼을 읽지 않는 셰이더(깊이 · 그림자의 불투명 변형)는 머티리얼이 병합 키가 아니다.
         if ( headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialData() == false )
@@ -911,7 +911,11 @@ namespace sw
             _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
         else if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building )
+        {
             _fallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( headPSO._bBaseFallback != SW_FALSE )
+                _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+        }
         // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
         if ( batchPSO == 0 )
             return false;

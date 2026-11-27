@@ -115,6 +115,24 @@ namespace sw
         shared_ptr<vector<GPUShaderPermutation>> pList = ( inoutSnapshot._pListShaderPermutation != nullptr )
                                                            ? make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation )
                                                            : make_shared<vector<GPUShaderPermutation>>();
+        // 기본 변형(런타임 스위치 끔 · 디더 없음)을 같은 목록에 둔다 — 이 변형의 PSO 가 준비되기 전에 대신 그린다. 배치가 가리키지 않아도 PSO 를 만들 define 이 필요하다.
+        GPUShaderPermutation basePermutation{};
+        pMaterial->computeBaseShaderDefines( basePermutation._listDefine );
+        basePermutation._hash = combinePermutationHash( pMaterial->getShaderPathHash(), pMaterial->computePermutationHash( basePermutation._listDefine ), false );
+        if ( basePermutation._hash != hash )
+        {
+            const auto itBase = _mapPermutationToIndex.find( basePermutation._hash );
+            if ( itBase != _mapPermutationToIndex.end() )
+                permutation._basePermutation = itBase->second;
+            else
+            {
+                basePermutation._shaderPath          = permutation._shaderPath;
+                basePermutation._renderStateOverride = permutation._renderStateOverride;
+                permutation._basePermutation         = static_cast<uint32>( pList->size() );
+                _mapPermutationToIndex.emplace( basePermutation._hash, permutation._basePermutation );
+                pList->push_back( std::move( basePermutation ) );
+            }
+        }
         pList->push_back( std::move( permutation ) );
         inoutSnapshot._pListShaderPermutation = pList;
 

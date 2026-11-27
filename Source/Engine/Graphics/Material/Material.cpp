@@ -1051,6 +1051,24 @@ namespace sw
         }
     }
 
+    void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
+    {
+        MaterialPermutationDef baseDesc     = _desc._permutations;
+        uint32                 runtimeCount = 0;
+        for ( const MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            runtimeCount += entry._bShaderFeature == SW_FALSE ? 1u : 0u;
+        // 상한을 넘은 머티리얼은 끈 조합이 쿠킹되지 않는다(`collectRuntimeSwitchVariants`) — 에셋 상태를 기본으로 둔다.
+        if ( runtimeCount <= kMaxRuntimeStaticSwitchCount )
+        {
+            for ( MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            {
+                if ( entry._bShaderFeature == SW_FALSE )
+                    entry._bEnabled = 0;
+            }
+        }
+        computeShaderDefines( baseDesc, outListDefine );
+    }
+
     uint64 Material::getRenderPropertiesHash() const
     {
         const bool bNoProperties = _desc._renderQueue == 0 && _desc._renderStateOverride.hasAny() == false;

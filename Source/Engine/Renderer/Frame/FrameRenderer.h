@@ -331,6 +331,12 @@ namespace sw
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
+        /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
+        uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
+        const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
+        /** @brief 마지막 프레임 주 시점의 패스 고르기가 뺀 패스 수입니다 — 화면에 없는 배치 종류 때문(`Render.VisibilitySkippedPasses`)과 출력을 읽는 쪽이 없어서(`Render.UnreadCulledPasses`). */
+        uint32 getPublishedVisibilitySkippedPasses() const { return _publishedVisibilitySkippedPasses.load(); }
+        uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
@@ -580,7 +586,11 @@ namespace sw
         atomic<uint32> _publishedViewRectWidth;
         atomic<uint32> _publishedViewRectHeight;
         atomic<uint32> _publishedViewPoolWidth;
+        atomic<uint32> _publishedPSOBaseFallbackBatches;  ///< 마지막 프레임에 기본 변형으로 대신 그린 배치 묶음 수(감시 값 `Render.PSOBaseFallbackBatches`)
+        atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
+        atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
         DevCounter     _publishedViewTransientRebuildCount;
+        DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;

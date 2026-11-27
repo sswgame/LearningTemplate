@@ -155,8 +155,13 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다(`FrameRenderer::getOcclusionSnapshot`). 어느 스레드에서 불러도 됩니다. */
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _framePassRecorder.getOcclusionSnapshot(); }
-        /** @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛴 배치 묶음 수입니다. 0 이 아니면 그 프레임은 덜 그린 그림이다. */
-        uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛰었거나 기본 변형으로 대신 그린 배치 묶음 수입니다. 0 이 아니면 그 프레임은 다 그린 그림이 아니다.
+         * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(materialswitch 시나리오).
+         */
+        uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
+        uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 실제로 그린 추가 뷰 수입니다. */
         uint32 getLastRenderedExtraViewCount() const { return _lastRenderedExtraViewCount; }
 
@@ -646,6 +651,8 @@ namespace sw
         atomic<uint32> _pendingPSOBatchCount;
         /// @brief 이번 프레임에 PSO 를 만드는 중이라 직전 변형으로 그린 묶음 수입니다. 화면에는 늦은 전환일 뿐이지만 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`prepareShadowCacheLayer`).
         atomic<uint32> _fallbackPSOBatchCount;
+        /// @brief `_fallbackPSOBatchCount` 가운데 기본 변형으로 그린 묶음 수입니다(`getBaseFallbackPSOBatchCount`).
+        atomic<uint32> _baseFallbackPSOBatchCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint32 _disabledInputRoleMask;
         /// @brief 지난 프레임에 그린 추가 뷰 수입니다.

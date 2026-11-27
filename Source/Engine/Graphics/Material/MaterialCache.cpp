@@ -319,10 +319,13 @@ namespace sw
         material.collectRuntimeSwitchVariants( listDefine, listPermutationHash );
         if ( listDefine.size() <= 1 )
             return;
+        vector<string> listBaseDefine;
+        material.computeBaseShaderDefines( listBaseDefine );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
         {
             MaterialPSOWarmEntry entry{};
+            entry._bBaseVariant        = listDefine[variantIndex] == listBaseDefine;
             entry._shaderPath          = material.getShaderPath();
             entry._listDefine          = std::move( listDefine[variantIndex] );
             entry._shaderPathHash      = material.getShaderPathHash();
@@ -354,8 +357,11 @@ namespace sw
             {
                 const Material&      material = *it->second._material;
                 MaterialPSOWarmEntry entry{};
-                entry._shaderPath          = material.getShaderPath();
-                entry._listDefine          = material.getCachedShaderDefines();
+                entry._shaderPath = material.getShaderPath();
+                entry._listDefine = material.getCachedShaderDefines();
+                vector<string> listBaseDefine;
+                material.computeBaseShaderDefines( listBaseDefine );
+                entry._bBaseVariant        = entry._listDefine == listBaseDefine;
                 entry._shaderPathHash      = material.getShaderPathHash();
                 entry._permutationHash     = material.getPermutationHash();
                 entry._renderStateOverride = material.getRenderStateOverride();
