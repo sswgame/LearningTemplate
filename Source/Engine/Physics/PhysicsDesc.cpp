@@ -106,3 +106,104 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+namespace sw
+{
+    template <typename TDimension>
+    bool PhysicsBodyDesc<TDimension>::validate() const
+    {
+        if ( _sharedShape.isValid() )
+            return true;
+        if ( validateShapes( span<const ShapeDesc>{ _listShape.data(), _listShape.size() } ) == false )
+            return false;
+        if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
+        {
+            for ( const PhysicsShapeDesc3D& shape : _listShape )
+            {
+                if ( _type == PhysicsBodyType::Dynamic && shape._type == PhysicsShapeType3D::TriangleMesh )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    template <typename TDimension>
+    bool PhysicsBodyDesc<TDimension>::validateShapes( span<const ShapeDesc> listShape )
+    {
+        if ( listShape.empty() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
+            return false;
+        }
+        return true;
+    }
+
+    template <typename TDimension>
+    bool PhysicsBodyDesc<TDimension>::validateCompoundChildren( span<const PhysicsShapeHandle> listChild )
+    {
+        if ( listChild.empty() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeNoChildShapes", "createCompoundShape: no child shapes" );
+            return false;
+        }
+        return true;
+    }
+
+    template <typename TDimension>
+    bool PhysicsJointDesc<TDimension>::validate() const
+    {
+        if ( TDimension::supportsJoint( _type ) == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint - use Hinge)", static_cast<uint32>( _type ) );
+            return false;
+        }
+        return true;
+    }
+
+    template <typename TDimension>
+    bool PhysicsCharacterDesc<TDimension>::validate() const
+    {
+        return validateCapsule( _radius, _halfHeight );
+    }
+
+    template <typename TDimension>
+    bool PhysicsCharacterDesc<TDimension>::validateCapsule( float32 radius, float32 halfHeight )
+    {
+        if ( radius <= 0.0f || halfHeight < 0.0f )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.CharacterCapsuleInvalid", "Character radius %# and half height %# do not make a capsule", radius, halfHeight );
+            return false;
+        }
+        return true;
+    }
+
+    template struct SW_API PhysicsBodyDesc<PhysicsDimension3D>;
+    template struct SW_API PhysicsBodyDesc<PhysicsDimension2D>;
+    template struct SW_API PhysicsJointDesc<PhysicsDimension3D>;
+    template struct SW_API PhysicsJointDesc<PhysicsDimension2D>;
+    template struct SW_API PhysicsCharacterDesc<PhysicsDimension3D>;
+    template struct SW_API PhysicsCharacterDesc<PhysicsDimension2D>;
+
+    bool PhysicsWheeledVehicleDesc::validate() const
+    {
+        const bool bHasDrivenAxle = _listDrivenAxle.size() >= 2 && ( _listDrivenAxle.size() % 2 ) == 0;
+        if ( _listWheel.empty() || bHasDrivenAxle == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsWheels", "Wheeled vehicle needs wheels and driven axle pairs (%# wheels, %# driven axle entries)", _listWheel.size(), _listDrivenAxle.size() );
+            return false;
+        }
+        const int32 wheelCount = static_cast<int32>( _listWheel.size() );
+        for ( const int32 wheelIndex : _listDrivenAxle )
+        {
+            if ( wheelIndex < 0 || wheelCount <= wheelIndex )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleDrivenAxle", "Wheeled vehicle driven axle names wheel %# of %#", wheelIndex, wheelCount );
+                return false;
+            }
+        }
+        return true;
+    }
+} // namespace sw

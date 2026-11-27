@@ -55,19 +55,14 @@ namespace sw
         const CollisionLayers&               getLayerCollision() const override { return _layers; }
         void                                 drawDebug( IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsShapeHandle createShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        void               destroyShape( PhysicsShapeHandle shape ) override;
+        void destroyShape( PhysicsShapeHandle shape ) override;
 
-        PhysicsBodyHandle createBody( const PhysicsBodyDesc2D& desc ) override;
-        void              createBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        void              destroyBody( PhysicsBodyHandle body ) override;
-        void              destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
-        bool              setBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
-        bool              isBodyValid( PhysicsBodyHandle body ) const override;
-        uint32            getBodyCount() const override;
-        void              setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
-        bool              isBodyEnabled( PhysicsBodyHandle body ) const override;
+        void   destroyBody( PhysicsBodyHandle body ) override;
+        void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
+        bool   isBodyValid( PhysicsBodyHandle body ) const override;
+        uint32 getBodyCount() const override;
+        void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
+        bool   isBodyEnabled( PhysicsBodyHandle body ) const override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
         bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
@@ -98,22 +93,19 @@ namespace sw
         void            setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
         bool            drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsJointHandle createJoint( const PhysicsJointDesc2D& desc ) override;
-        void               destroyJoint( PhysicsJointHandle joint ) override;
-        bool               isJointValid( PhysicsJointHandle joint ) const override;
-        void               setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
-        float32            getJointPosition( PhysicsJointHandle joint ) const override;
+        void    destroyJoint( PhysicsJointHandle joint ) override;
+        bool    isJointValid( PhysicsJointHandle joint ) const override;
+        void    setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
+        float32 getJointPosition( PhysicsJointHandle joint ) const override;
         /** @brief 평면에는 Cone 관절이 없다 — 늘 오류다(회전 관절은 `setJointMotor` 의 각 목표로 끈다). */
         void driveJointToRotation( PhysicsJointHandle joint, const float32& targetRotationA, const float32& targetRotationB, float32 maxTorque ) override;
 
-        PhysicsCharacterHandle  createCharacter( const PhysicsCharacterDesc2D& desc ) override;
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
         PhysicsCharacterState2D moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    moveCharacters( span<const PhysicsCharacterMove2D> listMove, float32 deltaTime ) override;
         PhysicsCharacterState2D replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float2& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        bool                    setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
         bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const override;
 
         bool   raycast( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const override;
@@ -127,6 +119,16 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
     private:
+        // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
+        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc2D& desc ) override;
+        void                   createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc2D& desc ) override;
+        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc2D& desc ) override;
+        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+
         using ShapeDescList = vector<PhysicsShapeDesc2D>;
 
         /** @brief 센서가 아닌 셰이프의 마스크에만 있는 비트입니다(`makeFilter`). 레이어 비트(0..31) 밖입니다. */

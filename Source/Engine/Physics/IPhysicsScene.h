@@ -114,10 +114,10 @@ namespace sw
          * @details `createJoint` 의 계약이다. 구현은 이 질의가 참인 종류를 모두 만들어야 하고, 거짓인 종류만 거절할 수 있다.
          */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return TDimension::supportsJoint( type ); }
-        /** @brief 관절을 만듭니다. 바디가 무효이거나 `supportsJoint` 가 거짓인 종류면 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsJointHandle createJoint( const JointDesc& desc )           = 0;
-        virtual void               destroyJoint( PhysicsJointHandle joint )       = 0;
-        virtual bool               isJointValid( PhysicsJointHandle joint ) const = 0;
+        /** @brief 관절을 만듭니다. `supportsJoint` 가 거짓인 종류(`PhysicsJointDesc::validate`)거나 바디가 무효면 오류를 남기고 무효 핸들입니다. */
+        PhysicsJointHandle createJoint( const JointDesc& desc ) { return desc.validate() ? createValidJoint( desc ) : PhysicsJointHandle{}; }
+        virtual void       destroyJoint( PhysicsJointHandle joint )       = 0;
+        virtual bool       isJointValid( PhysicsJointHandle joint ) const = 0;
         /** @brief 모터를 바꿉니다(Hinge, Slider, Distance). */
         virtual void setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) = 0;
         /** @brief Hinge 면 현재 각(라디안), Slider 면 현재 거리, Distance 면 현재 길이를 반환합니다. 나머지는 0 입니다. */
@@ -128,6 +128,10 @@ namespace sw
          *          @p maxTorque(뉴턴미터)가 0 이하면 모터를 끈다(축 늘어진 래그돌). Cone 이 아닌 관절이면 오류를 남기고 아무것도 하지 않는다(2D 에는 Cone 이 없다).
          */
         virtual void driveJointToRotation( PhysicsJointHandle joint, const Rotation& targetRotationA, const Rotation& targetRotationB, float32 maxTorque ) = 0;
+
+    private:
+        /** @brief `validate` 를 통과한 서술로 관절을 만듭니다. 바디 핸들이 무효이거나 백엔드가 만들지 못하면 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsJointHandle createValidJoint( const JointDesc& desc ) = 0;
     };
 } // namespace sw
 

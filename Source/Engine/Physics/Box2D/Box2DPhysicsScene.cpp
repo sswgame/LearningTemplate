@@ -645,23 +645,16 @@ namespace sw
         return true;
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material )
+    PhysicsShapeHandle Box2DPhysicsScene::createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material )
     {
-        if ( listShape.empty() )
-            return PhysicsShapeHandle{};
         ShapeRecord record;
         record._pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
         record._material   = material;
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createCompoundShape( span<const PhysicsShapeHandle> listChild )
+    PhysicsShapeHandle Box2DPhysicsScene::createValidCompoundShape( span<const PhysicsShapeHandle> listChild )
     {
-        if ( listChild.empty() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeNoChildShapes", "createCompoundShape: no child shapes" );
-            return PhysicsShapeHandle{};
-        }
         // Box2D 바디는 셰이프를 여럿 붙일 수 있으므로 자식 서술자를 이어 붙인다. 재질을 지정하지 않은 자식 셰이프에는 그 자식의 재질을 적어 둔다.
         ShapeDescList listDesc;
         for ( const PhysicsShapeHandle& child : listChild )
@@ -708,7 +701,7 @@ namespace sw
         return iter != _mapShapeToBody.end() ? iter->second : PhysicsBodyHandle{};
     }
 
-    PhysicsBodyHandle Box2DPhysicsScene::createBody( const PhysicsBodyDesc2D& desc )
+    PhysicsBodyHandle Box2DPhysicsScene::createValidBody( const PhysicsBodyDesc2D& desc )
     {
         PhysicsBodyHandle               handle{};
         shared_ptr<const ShapeDescList> pListShape;
@@ -728,11 +721,6 @@ namespace sw
         else
         {
             pListShape = make_shared<const ShapeDescList>( desc._listShape );
-        }
-        if ( pListShape->empty() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
-            return handle;
         }
 
         b2BodyDef bodyDef       = b2DefaultBodyDef();
@@ -775,27 +763,22 @@ namespace sw
         return handle;
     }
 
-    void Box2DPhysicsScene::createBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
+    void Box2DPhysicsScene::createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // Box2D 는 바디를 넣을 때 넓은 단계 트리를 항상 고치므로 배치 경로가 따로 없다. 하나씩 만든다.
         outListBody.reserve( outListBody.size() + listDesc.size() );
         for ( const PhysicsBodyDesc2D& desc : listDesc )
         {
-            outListBody.push_back( createBody( desc ) );
+            outListBody.push_back( createValidBody( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
         }
     }
 
-    bool Box2DPhysicsScene::setBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass )
+    bool Box2DPhysicsScene::setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass )
     {
         BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
-            return false;
-        }
-        if ( listShape.empty() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
             return false;
         }
         // 옛 셰이프를 떼며 셰이프 → 바디 표에서 먼저 뺀다 — 뗄 때 Box2D 가 내는 옛 셰이프의 끝 알림은 바디를 찾지 못해 버려지고, 추적기는 이 바디가 낀 쌍의
@@ -1228,13 +1211,8 @@ namespace sw
 
     // --- 관절 -------------------------------------------------------------------------------------------------------------
 
-    PhysicsJointHandle Box2DPhysicsScene::createJoint( const PhysicsJointDesc2D& desc )
+    PhysicsJointHandle Box2DPhysicsScene::createValidJoint( const PhysicsJointDesc2D& desc )
     {
-        if ( supportsJoint( desc._type ) == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointNoCone2D", "createJoint: 2D physics has no Cone joint - use Hinge" );
-            return PhysicsJointHandle{};
-        }
         const BodyRecord* pRecordA = findBody( desc._bodyA );
         const BodyRecord* pRecordB = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
         if ( pRecordA == nullptr || ( desc._bodyB.isValid() && pRecordB == nullptr ) )
@@ -1370,7 +1348,7 @@ namespace sw
         };
     }
 
-    PhysicsCharacterHandle Box2DPhysicsScene::createCharacter( const PhysicsCharacterDesc2D& desc )
+    PhysicsCharacterHandle Box2DPhysicsScene::createValidCharacter( const PhysicsCharacterDesc2D& desc )
     {
         CharacterRecord record;
         record._desc            = desc;
@@ -1392,17 +1370,12 @@ namespace sw
         return PhysicsCharacterHandle::fromSlot( _characters.insert( std::move( record ) ) );
     }
 
-    bool Box2DPhysicsScene::setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+    bool Box2DPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
         CharacterRecord* pRecord = _characters.get( character.getSlot() );
         if ( pRecord == nullptr )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SetCharacterSizeStaleCharacter", "setCharacterSize: the character handle is stale" );
-            return false;
-        }
-        if ( radius <= 0.0f || halfHeight < 0.0f )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.SetCharacterSizeInvalid", "setCharacterSize: radius %# and half height %# do not make a capsule", radius, halfHeight );
             return false;
         }
         // 무버는 이동마다 캡슐을 서술자로 새로 만들므로(`makeMoverCapsule`) 서술자만 고치면 다음 이동부터 새 크기다. 속 바디는 셰이프만 갈아 핸들 · 접촉을 잇는다.
