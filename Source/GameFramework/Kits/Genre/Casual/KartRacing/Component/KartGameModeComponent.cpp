@@ -141,26 +141,11 @@ namespace sw
 
     bool KartGameModeComponent::openTrack( const KartTrackDef& def )
     {
-        const GameObject* const          pOwner = getOwner();
-        const SplineRoadComponent* const pRoad  = _bSceneSpline && pOwner != nullptr ? pOwner->getComponent<SplineRoadComponent>() : nullptr;
-        // 씬 길이 있으면 폭과 표면 구간의 거리 범위는 길의 값이다(그린 길과 달리는 길을 한 곳에서 정한다).
-        KartTrackDef resolvedDef = def;
-        if ( pRoad != nullptr )
-            resolvedDef._width = pRoad->getShape()._profile._width;
-        for ( KartSurfaceZoneDef& zone : resolvedDef._listSurfaceZone )
-        {
-            if ( zone._section.empty() )
-                continue;
-            const SplineRoadSection* const pSection = pRoad != nullptr ? pRoad->getShape().findSection( zone._section ) : nullptr;
-            if ( pSection == nullptr )
-            {
-                SW_LOG_ERROR_ID( "KartRacing.RoadSectionMissing", "Kart race game mode: surface zone reads road section '%#' but Scene Spline is off or the SplineRoadComponent on this object has no such section",
-                                 zone._section.c_str() );
-                return false;
-            }
-            zone._from = pSection->_from;
-            zone._to   = pSection->_to;
-        }
+        const GameObject* const          pOwner      = getOwner();
+        const SplineRoadComponent* const pRoad       = _bSceneSpline && pOwner != nullptr ? pOwner->getComponent<SplineRoadComponent>() : nullptr;
+        KartTrackDef                     resolvedDef = def;
+        if ( resolvedDef.applyRoad( pRoad != nullptr ? &pRoad->getShape() : nullptr ) == false )
+            return false; // 까닭은 정의가 남겼다
         if ( _bSceneSpline == false )
             return _track.initialize( resolvedDef );
         const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;

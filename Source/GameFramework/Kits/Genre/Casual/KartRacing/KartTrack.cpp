@@ -12,6 +12,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 namespace sw
 {
@@ -285,6 +286,26 @@ namespace sw
             return true;
         const float32 span = wrapDistance( toDistance - fromDistance );
         return wrapDistance( distance - fromDistance ) <= span;
+    }
+
+    bool KartTrackDef::applyRoad( const SplineRoadShape* pRoad )
+    {
+        if ( pRoad != nullptr )
+            _width = pRoad->_profile._width;
+        for ( KartSurfaceZoneDef& zone : _listSurfaceZone )
+        {
+            if ( zone._section.empty() )
+                continue;
+            const SplineRoadSection* const pSection = pRoad != nullptr ? pRoad->findSection( zone._section ) : nullptr;
+            if ( pSection == nullptr )
+            {
+                SW_LOG_ERROR_ID( "KartRacing.RoadSectionMissing", "track '%#': surface zone reads road section '%#' but there is no scene road or it has no such section", _id.c_str(), zone._section.c_str() );
+                return false;
+            }
+            zone._from = pSection->_from;
+            zone._to   = pSection->_to;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------------------

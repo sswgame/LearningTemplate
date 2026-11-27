@@ -14,6 +14,7 @@
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include <cstring>
 #include <limits>
@@ -526,6 +527,52 @@ SW_TEST_CASE( KartTrackTest, TrackReadsTheSharedSpline )
     SW_REQUIRE_TRUE( openPath.initialize( listPoint, sw::SplineKind::CatmullRom, false, kSampleCount ) );
     SW_EXPECT_FALSE( sceneTrack.initialize( sceneDef, openPath ) );
     SW_EXPECT_FALSE( sceneTrack.isValid() );
+}
+
+/**
+ * @brief [KartTrackTest] 씬 길 싣기: 폭은 길 단면 폭이고, 구간을 적은 표면 구간은 거리 범위를 길 구간에서 읽으며 적지 않은 구간은 그대로다. 없는 구간 · 길 없이 구간을 적으면 거절한다
+ */
+SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
+{
+    SW_EXPECT_LOG( "KartRacing.RoadSectionMissing" );
+    sw::SplineRoadShape road;
+    road._profile._width = 9.0f;
+    sw::SplineRoadSection sand;
+    sand._id   = "sand";
+    sand._from = 0.7f;
+    sand._to   = 0.74f;
+    road._listSection.push_back( sand );
+
+    sw::KartTrackDef       def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartSurfaceZoneDef fromRoad;
+    fromRoad._section    = "sand";
+    fromRoad._speedScale = 0.6f;
+    sw::KartSurfaceZoneDef ownSpan;
+    ownSpan._from        = 0.1f;
+    ownSpan._to          = 0.2f;
+    def._listSurfaceZone = { fromRoad, ownSpan };
+
+    sw::KartTrackDef applied = def;
+    SW_REQUIRE_TRUE( applied.applyRoad( &road ) );
+    SW_EXPECT_NEAR( 9.0f, applied._width, kKartTolerance );
+    SW_EXPECT_NEAR( 0.7f, applied._listSurfaceZone[0]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.74f, applied._listSurfaceZone[0]._to, kKartTolerance );
+    SW_EXPECT_NEAR( 0.1f, applied._listSurfaceZone[1]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.2f, applied._listSurfaceZone[1]._to, kKartTolerance );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( applied ) );
+    SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
+    const sw::KartTrackFrame frame = track.sample( track.getLength() * 0.72f );
+    SW_EXPECT_NEAR( 0.6f, track.sampleSurface( frame._position._x, frame._position._z )._speedScale, kKartTolerance );
+
+    sw::KartTrackDef noRoad = def;
+    SW_EXPECT_FALSE( noRoad.applyRoad( nullptr ) );
+    road._listSection.clear();
+    sw::KartTrackDef missing = def;
+    SW_EXPECT_FALSE( missing.applyRoad( &road ) );
+    sw::KartTrackDef plain = KartTestUtil::makeRingDef( 3, {} );
+    SW_EXPECT_TRUE( plain.applyRoad( nullptr ) ); // 구간을 적지 않은 트랙은 길 없이도 된다
+    SW_EXPECT_NEAR( 12.0f, plain._width, kKartTolerance );
 }
 
 /**

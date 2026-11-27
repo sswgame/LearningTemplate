@@ -29,6 +29,7 @@
 namespace sw
 {
     class XMLNode;
+    struct SplineRoadShape;
 
     /** @brief `<Point x="0" y="0" z="100"/>` — 길 중심선의 조절점 하나입니다(y 는 적지 않으면 0). */
     REFLECT()
@@ -154,6 +155,13 @@ namespace sw
         int32 _lapCount{ 3 };
         PROPERTY( Name = "samples", Min = 1 )
         int32 _samplesPerSegment{ 16 }; ///< 조절점 사이의 샘플 수
+
+        /**
+         * @brief 씬 길 @p pRoad 의 값을 싣습니다. 길이 있으면 폭은 길 단면 폭이고, 길 구간을 적은 표면 구간(`KartSurfaceZoneDef::_section`)은 거리 범위를 그 구간에서 읽습니다.
+         * @details 그린 길과 달리는 길을 한 곳(길)에서 정한다. 길이 없으면(nullptr) 폭은 그대로다.
+         * @return 구간을 적은 표면 구간이 있는데 길이 없거나 길에 그 구간이 없으면 오류를 남기고 false 입니다(폴백 없음).
+         */
+        [[nodiscard]] bool applyRoad( const SplineRoadShape* pRoad );
     };
 } // namespace sw
 
