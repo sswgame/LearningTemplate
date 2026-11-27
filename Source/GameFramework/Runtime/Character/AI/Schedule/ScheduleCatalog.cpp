@@ -8,6 +8,7 @@
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -380,12 +381,14 @@ namespace sw
             bPropertiesValid = GameActionCall::compileText( pOnStart, sourceName, outBlock._onStart ) && bPropertiesValid;
         if ( const utf8* const pOnEnd = node.findAttribute( "onEnd" ); pOnEnd != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnEnd, sourceName, outBlock._onEnd ) && bPropertiesValid;
-        bool bOvernight  = false;
-        bPropertiesValid = XMLReadUtil::readOptionalBool( node, "overnight", bOvernight ) && bPropertiesValid;
+        // 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다. 조건 · 행동 · 시각 읽기는 아직 출처 이름을 받아 바로 로그한다.
+        ValidationContext context( sourceName );
+        bool              bOvernight = false;
+        bPropertiesValid             = XMLReadUtil::readOptionalBool( node, "overnight", context, bOvernight ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
-            SW_LOG_ERROR_ID( "ScheduleCatalog.BlockInvalidFieldsSkipped", "%#: '%#' has a block with invalid fields - skipped", sourceName, ownerName );
-            return false;
+            context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );
+            return context.report();
         }
 
         // 모르는 활동 · 장소는 로드 실패다(활동은 `validateActivityNames`, 장소는 참조 표가 남긴다) — 여기서는 그 칸만 빼고 다시 알리지 않는다.
@@ -401,7 +404,8 @@ namespace sw
             {
                 if ( outBlock._place.empty() )
                 {
-                    SW_LOG_WARNING_ID( "Schedule.BlockWithoutPlace", "%#: '%#' has a %# block without a place - skipped", sourceName, ownerName, outBlock._activity.c_str() );
+                    context.addWarning( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place - skipped", ownerName, outBlock._activity.c_str() );
+                    (void)context.report();
                     return false;
                 }
                 break;
@@ -410,7 +414,8 @@ namespace sw
             {
                 if ( outBlock._objectKind.empty() )
                 {
-                    SW_LOG_WARNING_ID( "Schedule.BlockWithoutObjectKind", "%#: '%#' has a %# block without an objectKind - skipped", sourceName, ownerName, outBlock._activity.c_str() );
+                    context.addWarning( "Schedule.BlockWithoutObjectKind", "'%#' has a %# block without an objectKind - skipped", ownerName, outBlock._activity.c_str() );
+                    (void)context.report();
                     return false;
                 }
                 break;
@@ -419,14 +424,16 @@ namespace sw
             {
                 if ( bInRoutine == false )
                 {
-                    SW_LOG_WARNING_ID( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "%#: '%#' has a %# block outside a routine - skipped", sourceName, ownerName, outBlock._activity.c_str() );
+                    context.addWarning( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "'%#' has a %# block outside a routine - skipped", ownerName, outBlock._activity.c_str() );
+                    (void)context.report();
                     return false;
                 }
                 const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
                 if ( pAppointment == nullptr )
                     return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
                 if ( node.findAttribute( "start" ) != nullptr || node.findAttribute( "end" ) != nullptr )
-                    SW_LOG_WARNING_ID( "ScheduleCatalog.BlockOwnStartEnd", "%#: '%#' has a %# block with its own start/end - the appointment's time is used", sourceName, ownerName, outBlock._activity.c_str() );
+                    context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
+                (void)context.report();
                 outBlock._startMinute = pAppointment->_startMinute;
                 outBlock._endMinute   = pAppointment->_endMinute;
                 outBlock._place       = pAppointment->_place;
@@ -452,9 +459,10 @@ namespace sw
         }
         if ( bValid && ( outBlock._startMinute < 0 || outBlock._endMinute <= outBlock._startMinute ) )
         {
-            SW_LOG_WARNING_ID( "Schedule.BlockTimeOrder", "%#: '%#' has a %# block that needs start < end - skipped", sourceName, ownerName, outBlock._activity.c_str() );
+            context.addWarning( "Schedule.BlockTimeOrder", "'%#' has a %# block that needs start < end - skipped", ownerName, outBlock._activity.c_str() );
             bValid = false;
         }
+        (void)context.report();
         return bValid;
     }
 
