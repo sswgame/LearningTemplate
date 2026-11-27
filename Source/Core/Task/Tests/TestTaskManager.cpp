@@ -2244,3 +2244,58 @@ SW_TEST_CASE( TaskManagerTest, MainThreadQueuePastCapacityDoesNotWaitForTheMainT
     SW_EXPECT_EQUAL( 0, wrongThreadCount.load() );
     manager.shutdown();
 }
+
+/**
+ * @brief 연속 실행 상한(16)보다 긴 사슬이 차례대로 돌고, 사슬 중간의 메인 전용 고리는 메인에서만, 곁가지 High 후속도 빠짐없이 돈다
+ * @details 워커는 끝낸 태스크의 후속 하나를 큐 없이 이어 실행한다(`executeTask`). 메인 전용 · High 후속까지 이어 받으면 메인 큐 · 전역 큐의 계약이 깨지고,
+ *          상한이 없으면 사슬이 끝날 때까지 High 큐를 보지 않는다. 워커 하나로 돌려 이어 실행 경로만 지나게 한다.
+ */
+SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffinity )
+{
+    sw::TaskManager manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    constexpr int32   kChainLength   = 100;
+    constexpr int32   kMainLinkIndex = kChainLength / 2;
+    sw::atomic<int32> nextLink{ 0 };
+    sw::atomic<int32> outOfOrderCount{ 0 };
+    sw::atomic<int32> highRanCount{ 0 };
+    sw::atomic<int32> mainLinkOnMainCount{ 0 };
+
+    sw::vector<sw::TaskHandle> listLink;
+    listLink.reserve( kChainLength );
+    for ( int32 index = 0; index < kChainLength; ++index )
+    {
+        const sw::TaskThreadAffinity affinity = index == kMainLinkIndex ? sw::TaskThreadAffinity::MainThread : sw::TaskThreadAffinity::Any;
+        listLink.push_back( manager.emplaceTask( "ChainLink", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &nextLink, &outOfOrderCount, &mainLinkOnMainCount, index]()
+        {
+            if ( nextLink.fetch_add( 1, std::memory_order_acq_rel ) != index )
+                outOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( index == kMainLinkIndex && manager.isMainThread() )
+                mainLinkOnMainCount.fetch_add( 1, std::memory_order_relaxed );
+        } ),
+                                                 affinity ) );
+        if ( index > 0 )
+            SW_REQUIRE_TRUE( listLink[static_cast<size_t>( index - 1 )].runBefore( listLink.back() ) );
+
+        sw::TaskHandle high = manager.emplaceTask( "ChainSideHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&highRanCount]()
+        {
+            highRanCount.fetch_add( 1, std::memory_order_relaxed );
+        } ) );
+        high.setPriority( sw::TaskPriority::High );
+        SW_REQUIRE_TRUE( listLink.back().runBefore( high ) );
+        high.submit();
+    }
+    for ( sw::TaskHandle& link : listLink )
+    {
+        link.submit();
+    }
+
+    manager.waitAll( "TaskManagerTest" ); // 메인 전용 고리는 이 대기가 돌린다
+    SW_EXPECT_EQUAL( kChainLength, nextLink.load() );
+    SW_EXPECT_EQUAL( 0, outOfOrderCount.load() );
+    SW_EXPECT_EQUAL( 1, mainLinkOnMainCount.load() );
+    SW_EXPECT_EQUAL( kChainLength, highRanCount.load() );
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    manager.shutdown();
+}
