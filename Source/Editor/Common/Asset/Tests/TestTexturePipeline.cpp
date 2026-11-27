@@ -9,6 +9,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -285,10 +286,15 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
         SW_EXPECT_EQUAL( base[index * 4 + 2], pixels[index * 4 + 2] );
         SW_EXPECT_EQUAL( arrGray[2][index], pixels[index * 4 + 3] );
     }
-    // 팩 입력은 원본 해시에 든다 — 입력만 바뀌어도 다시 임포트한다
-    const uint64 packedHash = TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule );
+    // 팩 입력은 원본 해시에 들고 입력 기록에 오른다 — 입력만 바뀌어도 다시 임포트한다
+    vector<AbsolutePath> listInput;
+    const uint64         packedHash = TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, listInput );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listInput.size() );
+    SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "rough.tga" ) );
+    SW_EXPECT_TRUE( listInput[1] == rawFolder.join( "metal.tga" ) );
+    SW_EXPECT_TRUE( listInput[2] == rawFolder.join( "ao.tga" ) );
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "ao.tga" ), kSize, kSize, arrGray[0], 1 ) );
-    SW_EXPECT_NOT_EQUAL( packedHash, TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule ) );
+    SW_EXPECT_NOT_EQUAL( packedHash, TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, listInput ) );
 
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "small.tga" ), 2, 2, vector<uint8>( 4, 0 ), 1 ) );
     rule._listChannelSource = { "small.tga" };
@@ -299,29 +305,21 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 }
 
 /**
- * @brief [EditorTexturePipelineTest] 채널 팩 입력 파일만 바뀌면 감시 임포트의 의존 목록에 그 입력을 쓰는 원본이 오른다
- * @details 입력을 적지 않은 같은 폴더의 원본은 오르지 않는다. 원본 해시가 입력 바이트를 섞으므로(위 케이스) 목록에 오른 원본은 대조에서 어긋남이 되어 다시 임포트된다.
+ * @brief [EditorTexturePipelineTest] 높이장의 곁 파일(구멍 마스크 · 레이어 4..7 스플랫)은 없어도 입력 기록에 자리가 오른다 — 나중에 만들어도 감시 임포트가 그 원본을 다시 대조한다
  */
-SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackInputChangeQueuesItsUser )
+SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs )
 {
-    const AbsolutePath  root      = test::makeScratchPath( "TextureChannelPackWatch" );
-    const AbsolutePath  rawFolder = root.join( "pack/textures_raw" );
-    const vector<uint8> gray( 4, 7 );
-    for ( const utf8* pName : { "packed.tga", "rough.tga", "other.tga" } )
-    {
-        SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( pName ), 2, 2, gray, 1 ) );
-    }
-    TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Pack", "filter": { "includePatterns": ["**/textures_raw/packed*"] }, "channelSources": ["rough.tga"] } ] })" ) );
+    const AbsolutePath   root      = test::makeScratchPath( "HeightfieldInputs" );
+    const AbsolutePath   rawFolder = root.join( "terrain/heightfields_raw" );
+    const vector<uint8>  gray( 4, 7 );
+    vector<AbsolutePath> listInput;
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill.png" ), 2, 2, gray, 1 ) ); // 해시는 바이트만 본다 — 확장자만 맞으면 된다
+    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill.png" ), listInput );
+    SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_holes.png" ) } ) );
 
-    const vector<string> listAffected = TextureImporter::findAffectedSources( config, rawFolder.join( "rough.tga" ), "pack/textures_raw/rough.tga" );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listAffected.size() );
-    SW_EXPECT_TRUE( listAffected[0] == "pack/textures_raw/rough.tga" );
-    SW_EXPECT_TRUE( listAffected[1] == "pack/textures_raw/packed.tga" );
-
-    // 아무도 입력으로 적지 않은 파일은 자기 자신만이다
-    const vector<string> listOther = TextureImporter::findAffectedSources( config, rawFolder.join( "other.tga" ), "pack/textures_raw/other.tga" );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listOther.size() );
-
+    listInput.clear();
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill_splat.png" ), 2, 2, gray, 1 ) );
+    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill_splat.png" ), listInput );
+    SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_splat1.png" ) } ) );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
 }

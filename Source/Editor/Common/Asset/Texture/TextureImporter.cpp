@@ -2,7 +2,6 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -17,7 +16,6 @@
 
 #include "Editor/Common/Asset/AssetImportDigest.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
-#include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
@@ -466,12 +464,12 @@ namespace sw::editor
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( sourcePath ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
             {
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 어긋남으로 잡히고 임포트도 같은 오류로 멈춘다
-                return TextureImporter::computeSourceHash( sourcePath, rule );
+                return TextureImporter::computeSourceHash( sourcePath, rule, outListInput );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -536,9 +534,9 @@ namespace sw::editor
             string_view  getStampFileName() const override { return _stampFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
             {
-                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath );
+                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outListInput );
                 if ( sourceHash == 0 )
                     return 0;
                 // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
@@ -789,41 +787,8 @@ namespace sw::editor
         TextureImportConfig config{};
         if ( listEntry.empty() || config.loadFromFile( makeDefaultImportConfigPath() ) == false )
             return;
-        // 채널 팩 입력이 바뀌었으면 그 입력을 쓰는 원본도 다시 대조한다(원본 해시에 입력 바이트가 든다).
-        for ( AssetSourceBatchEntry& entry : listEntry )
-        {
-            const string& relativePath = batch._listItem[entry._itemIndex]._relativePath;
-            entry._listSourcePath      = findAffectedSources( config, batch._pAssetPaths->getRootFolderPathFor( relativePath ).join( relativePath ), relativePath );
-        }
         const TextureRawImporter importer{ config, batch._pTaskManager };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
-    }
-
-    vector<string> TextureImporter::findAffectedSources( const TextureImportConfig& config, const AbsolutePath& changedPath, string_view relativePath )
-    {
-        vector<string> listSource{ string( relativePath ) };
-        string_view    relativeFolder;
-        string_view    changedName;
-        FileUtil::splitPath( relativePath, relativeFolder, changedName );
-        vector<AbsolutePath> listSibling;
-        if ( EditorContentScan::collectFiles( changedPath.getParent(), string_view{}, listSibling, false ) == false )
-            return listSource; // 폴더가 없다 — 지운 파일이면 그 파일 자신만 대조한다
-        for ( const AbsolutePath& siblingPath : listSibling )
-        {
-            const string                             siblingName = FileUtil::getFileNamePart( siblingPath.str() );
-            StringBuilder<constant::buffer::kMax512> siblingBuilder;
-            siblingBuilder.appendFormat( "%#/%#", relativeFolder, siblingName );
-            const string_view siblingRelative = siblingBuilder.view();
-            if ( siblingName == changedName || TextureImporterInternal::isSourceImage( siblingRelative ) == false )
-                continue;
-            vector<AssetImportOverride> listOverride;
-            if ( AssetImportRuleUtil::readMetaOverrides( siblingPath, listOverride ) == false )
-                continue; // 그 원본 자신의 임포트가 같은 오류를 알린다
-            const TextureImportRuleMatch match = config.resolveRule( siblingRelative, listOverride );
-            if ( match.hasError() == false && VectorUtil::contains( match._rule._listChannelSource, string( changedName ) ) )
-                listSource.push_back( string( siblingRelative ) );
-        }
-        return listSource;
     }
 
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& resourceRoot, const TextureImportConfig& config, AssetImportMode mode )
@@ -881,7 +846,7 @@ namespace sw::editor
                                                         TextureImporter::kImportedExtension );
     }
 
-    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule )
+    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )
     {
         const uint64 contentHash = AssetSourceLocator::computeHash( sourcePath );
         if ( contentHash == 0 )
@@ -912,9 +877,10 @@ namespace sw::editor
             ruleText.appendFormat( ";channel%#=%#", channel, name );
             if ( name.empty() )
                 continue;
-            // 입력 파일만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`findAffectedSources`).
             const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
-            const uint64       channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
+            if ( channelPath.empty() == false )
+                outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
+            const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
             if ( channelHash == 0 )
                 return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
             inputHash = HashUtil::combine( inputHash, channelHash );

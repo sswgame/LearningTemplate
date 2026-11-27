@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Task/TaskManager.h"
 
 #include "Editor/Common/Asset/AssetImportDigest.h"
@@ -16,6 +17,7 @@ namespace sw::editor
     EditorAssetImportJob::EditorAssetImportJob()
         : EditorBackgroundJob{}
         , _cancel{}
+        , _pInputIndex{ make_shared<AssetImportInputIndex>() }
     {
     }
 
@@ -45,6 +47,7 @@ namespace sw::editor
         input._listItem     = std::move( listItem );
         input._pAssetPaths  = &assetPaths;
         input._pTaskManager = pTaskManager;
+        input._pInputIndex  = _pInputIndex;
         _cancel             = StopSource{};
 
         const uint32 generation = beginRequest( std::move( input ) );
@@ -76,6 +79,13 @@ namespace sw::editor
         for ( size_t index = 0; index < input._listItem.size(); ++index )
             result._listItem[index]._relativePath = input._listItem[index]._relativePath;
 
+        // 바뀐 파일을 입력으로 적은 원본(곁 파일 · 팩 입력 · 외부 버퍼를 읽는 원본)은 가져간 쪽이 그 원본의 임포터로 올린다. 역참조는 첫 잡에서 한 번 짓는다(트리의 스탬프를 읽는다).
+        AssetImportInputIndex& inputIndex = *input._pInputIndex;
+        if ( inputIndex.isBuilt() == false && inputIndex.build( *input._pAssetPaths, stopToken ) == false )
+            SW_LOG_INFO_ID( "EditorAssetImportJob.InputIndexPartial", "Import input index stopped before reading every import stamp - sources that read a changed input may wait for a full import" );
+        for ( const EditorAssetImportItem& item : input._listItem )
+            inputIndex.findDependents( item._relativePath, result._listDependent );
+
         for ( const vector<uint32>& listBatchItem : planBatches( input._listItem ) )
         {
             AssetSourceBatch batch;
@@ -87,6 +97,8 @@ namespace sw::editor
                 batch._listItem.push_back( AssetSourceBatchItem{ input._listItem[itemIndex]._relativePath } );
             if ( batch._control.isCanceled() == false )
                 input._listItem[listBatchItem[0]]._pfnImport( batch );
+            for ( const AbsolutePath& digestPath : batch._listDigestPath )
+                inputIndex.refreshRecord( *input._pAssetPaths, digestPath ); // 이 묶음이 고쳐 쓴 기록만 다시 읽는다
             for ( size_t index = 0; index < listBatchItem.size(); ++index )
             {
                 result._listItem[listBatchItem[index]]._bRan     = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)

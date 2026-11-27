@@ -258,8 +258,9 @@ namespace sw::editor
         /**
          * @brief 원본 바이트, 부가 데이터, 적용한 규칙, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. `.gltf` 이면 그것이 가리키는 외부 버퍼 파일도 포함합니다. 읽지 못하면 0 입니다.
          * @param input 원본마다 같은 재료입니다(`ModelImportHashInput::collect` — 한 실행에 한 번 읽는다).
+         * @param outListInput 해시에 섞은 곁 파일(부가 데이터 · 외부 버퍼 · 텍스처 원본 폴더 밖 이미지)의 자리를 더합니다(입력 기록).
          */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input );
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, vector<AbsolutePath>& outListInput );
         /** @brief 임포트 결과 전체(`.mesh` 와 옆 폴더의 파일들)의 해시를 계산합니다. `.mesh` 가 없으면 0 입니다. */
         static uint64 computeImportedHash( const AbsolutePath& importedMeshPath );
         /** @brief `computeImportedHash` 가 섞는 결과 파일(`.mesh` · `.fracture` · 옆 폴더 파일 · 그것이 가리키는 공유 파일)을 모읍니다(DDC 덩어리). `.mesh` 가 없으면 아무것도 더하지 않습니다. */

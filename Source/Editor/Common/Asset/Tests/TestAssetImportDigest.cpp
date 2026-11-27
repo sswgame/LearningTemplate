@@ -38,9 +38,13 @@ namespace
         string_view  getImportedLabel() const override { return "thing"; }
         bool         isSourceFile( string_view path ) const override { return FileUtil::hasAnyExtension( path, { ".src", ".alt" } ); }
         AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "things_raw", "things", ".out" ); }
-        uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override
+        /** @brief 곁 파일 `<y>.extra`(선택)도 해시에 섞고 입력으로 적는다 — 높이장 구멍 마스크 · 채널 팩 입력의 자리다. */
+        uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, vector<AbsolutePath>& outListInput ) const override
         {
-            return HashUtil::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _settings.c_str(), _settings.size(), false ) );
+            const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
+            outListInput.push_back( extraPath );
+            const uint64 hash = HashUtil::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _settings.c_str(), _settings.size(), false ) );
+            return HashUtil::combine( hash, AssetImportDigestUtil::computeFileHash( extraPath ) );
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -366,4 +370,46 @@ SW_TEST_CASE( AssetImportDigestTest, CanceledImportSkipsAndKeepsStampLines )
     SW_EXPECT_TRUE( summary._listSkippedPath == listPath );
     SW_EXPECT_EQUAL( 0u, summary._importedCount );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache ).isClean() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] 원본이 해시에 섞은 입력은 스탬프에 기록되고, 그 기록으로 지은 역참조가 입력 하나만 바뀌었을 때 그 원본만 가리킨다
+ * @details 관계없는 파일(다른 원본 · 원본 자신)은 가리키는 원본이 없다. 원본을 지우고 다시 임포트하면 그 기록도 역참조에서 빠진다. 입력만 바꾸면 대조가 어긋남으로 잡는다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
+{
+    const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath     root  = makeCheckout( "ImportInputIndex" );
+    SW_REQUIRE_TRUE( writeText( root.join( "pack/things_raw/b.src" ), "b" ) );
+    SW_REQUIRE_TRUE( writeText( root.join( "pack/things_raw/a.extra" ), "extra one" ) );
+    const FakeThingImporter importer;
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+
+    const AbsolutePath    digestPath = root.join( "pack/things_raw/import.stamp" );
+    AssetImportInputIndex index;
+    index.refreshRecord( digestPath, "pack/things_raw" );
+    vector<string> listSource;
+    index.findDependents( "pack/things_raw/a.extra", listSource );
+    SW_EXPECT_TRUE( ( listSource == vector<string>{ "pack/things_raw/a.src" } ) );
+    listSource.clear();
+    index.findDependents( "pack/things_raw/b.src", listSource ); // 원본 자신 · 관계없는 파일은 가리키는 원본이 없다
+    index.findDependents( "pack/things_raw/other.txt", listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
+
+    // 입력만 바꾸면 그 원본만 어긋난다
+    SW_REQUIRE_TRUE( writeText( root.join( "pack/things_raw/a.extra" ), "extra two" ) );
+    const AssetImportSummary drift = AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), drift._listProblem.size() );
+    SW_EXPECT_TRUE( drift._listProblem[0].find( "pack/things_raw/a.src" ) != string::npos );
+
+    // 원본을 지우면 다시 읽은 기록에서 빠진다
+    SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( "pack/things_raw/a.src" ) ) );
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+    index.refreshRecord( digestPath, "pack/things_raw" );
+    index.findDependents( "pack/things_raw/a.extra", listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
+
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
 }

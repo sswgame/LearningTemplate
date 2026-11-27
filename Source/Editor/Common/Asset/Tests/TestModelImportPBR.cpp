@@ -130,6 +130,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 
 /**
  * @brief [ModelImportPBRTest] 원본 해시는 옆에 둔 이미지의 내용을 따르고, 텍스처 원본 폴더의 이미지는 섞지 않는다(그 내용은 텍스처 임포트가 따라간다)
+ * @details 섞은 이미지만 입력 기록에 오른다 — 감시 임포트의 역참조(`AssetImportInputIndex`)가 그 이미지만 바뀌어도 이 모델을 다시 대조한다.
  */
 SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
 {
@@ -137,15 +138,18 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ) && FileUtil::ensureDirectoryExists( root.join( "textures_raw" ) ) );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models_raw/side tex.png" ), "one" ) );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "textures_raw/shared.png" ), "one" ) );
-    const string_view   json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures_raw/shared.png" } ] })";
-    const vector<uint8> bytes( json.begin(), json.end() );
-    const AbsolutePath  sourcePath = root.join( "models_raw/side.gltf" );
-    const uint64        before     = ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1 );
+    const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures_raw/shared.png" } ] })";
+    const vector<uint8>  bytes( json.begin(), json.end() );
+    const AbsolutePath   sourcePath = root.join( "models_raw/side.gltf" );
+    vector<AbsolutePath> listInput;
+    const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
+    SW_EXPECT_TRUE( FileUtil::getFileNamePart( listInput[0].str() ) == "side tex.png" );
 
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "textures_raw/shared.png" ), "two" ) );
-    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1 ) );
+    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models_raw/side tex.png" ), "two" ) );
-    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1 ) );
+    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
 }
 
 /**
@@ -155,7 +159,10 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsImageRules )
 {
     const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportPbrRules" ).join( "models_raw/a.gltf" );
     const auto         mix        = [&sourcePath]( string_view json, string_view ruleText )
-    { return ModelImportUtil::mixExternalFiles( sourcePath, vector<uint8>( json.begin(), json.end() ), ruleText, 1 ); };
+    {
+        vector<AbsolutePath> listInput;
+        return ModelImportUtil::mixExternalFiles( sourcePath, vector<uint8>( json.begin(), json.end() ), ruleText, 1, listInput );
+    };
     constexpr string_view kEmbedded = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "data:image/png;base64,AA==" } ] })";
     constexpr string_view kRawOnly  = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "../textures_raw/shared.png" } ] })";
     constexpr string_view kNoImage  = R"({ "asset": { "version": "2.0" } })";

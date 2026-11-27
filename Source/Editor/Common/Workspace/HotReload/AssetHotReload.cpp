@@ -706,6 +706,13 @@ namespace sw::editor
         SW_LOG_INFO_ID( "AssetHotReload.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._listItem.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
         _listRunningImport.clear();
         _uniqueSetRunningImportKey.clear();
+        // 바뀐 파일을 입력으로 적은 원본 — 그 원본의 임포터로 다음 잡에 올린다(대조가 입력 바이트로 어긋남을 잡는다).
+        for ( const string& dependent : result._listDependent )
+        {
+            const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( dependent );
+            if ( route._pfnImportBatch != nullptr )
+                requestSourceImport( dependent, route._pfnImportBatch );
+        }
     }
 
     void AssetHotReload::flushDeferredFiles()

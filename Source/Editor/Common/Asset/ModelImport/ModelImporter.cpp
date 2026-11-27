@@ -843,12 +843,12 @@ namespace sw::editor
             void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }
             bool         isSourceFile( string_view path ) const override { return ModelImportUtil::isSourceModel( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return ModelImporter::makeImportedModelPath( sourcePath ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
             {
                 ModelImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 어긋남으로 잡히고 임포트도 같은 오류로 멈춘다
-                return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput );
+                return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput, outListInput );
             }
             uint64      computeImportedHash( const AbsolutePath& importedPath ) const override { return ModelImporter::computeImportedHash( importedPath ); }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
@@ -1210,7 +1210,7 @@ namespace sw::editor
         return input;
     }
 
-    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input )
+    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, vector<AbsolutePath>& outListInput )
     {
         vector<uint8> bytes;
         if ( AssetSourceLocator::readBytes( sourcePath, bytes ) == false )
@@ -1268,12 +1268,13 @@ namespace sw::editor
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
-        const bool         bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ) && clipDataBytes.empty() == false;
+        outListInput.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
+        const bool bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ) && clipDataBytes.empty() == false;
         if ( bHasClipData )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( clipDataBytes.data() ), clipDataBytes.size(), false, hash );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 결과의 공유 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash, outListInput );
     }
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )

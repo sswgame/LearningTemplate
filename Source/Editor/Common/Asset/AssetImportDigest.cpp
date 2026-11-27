@@ -38,12 +38,33 @@ namespace sw::editor
          */
         struct AssetImportDigestInternal
         {
-            /** @brief 스탬프 한 줄입니다. */
+            /** @brief 스탬프 한 줄과 그 아래 입력 줄들입니다. */
             struct StampEntry
             {
-                uint64 _sourceHash{ 0 };
-                uint64 _importedHash{ 0 };
+                uint64         _sourceHash{ 0 };
+                uint64         _importedHash{ 0 };
+                vector<string> _listInput; ///< 해시에 섞은 입력 파일(원본과 같은 뿌리 기준 · 소문자 · 정렬). 스탬프에는 `@ <경로>` 줄이다
             };
+
+            /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
+            static constexpr string_view kInputLinePrefix = "@ ";
+
+            /** @brief @p file 의 입력 @p listInput 을 원본과 같은 뿌리 기준 경로로 바꿉니다. 그 뿌리 밖의 입력은 적을 수 없어 뺀다(대조는 해시가 한다). */
+            static vector<string> makeInputPaths( const AbsolutePath& sourcePath, string_view assetPath, const vector<AbsolutePath>& listInput )
+            {
+                vector<string> listPath;
+                if ( listInput.empty() || sourcePath.str().size() < assetPath.size() )
+                    return listPath;
+                const string rootPrefix = StringUtil::toLower( FileUtil::normalizeSeparators( string_view( sourcePath.str() ).substr( 0, sourcePath.str().size() - assetPath.size() ) ).c_str() );
+                for ( const AbsolutePath& input : listInput )
+                {
+                    const string normalized = StringUtil::toLower( FileUtil::normalizeSeparators( input.str() ).c_str() );
+                    if ( StringUtil::startsWith( normalized, rootPrefix ) && normalized.size() > rootPrefix.size() )
+                        listPath.push_back( normalized.substr( rootPrefix.size() ) );
+                }
+                VectorUtil::sortUnique( listPath );
+                return listPath;
+            }
 
             /** @brief 경로를 `.../<rawFolderName>` 과 그 아래 상대 경로로 나눕니다. 폴더 이름은 경로 구간 경계에서만 찾습니다. */
             static bool splitRawPath( string_view path, string_view rawFolderName, string& outRawFolder, string& outRelativePath )
@@ -72,7 +93,7 @@ namespace sw::editor
                 return string( text.c_str(), text.size() );
             }
 
-            /** @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). 형식이 아닌 줄은 건너뜁니다. */
+            /** @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). @p header 가 비면 머리 줄을 견주지 않는다(입력 역참조). 형식이 아닌 줄은 건너뜁니다. */
             static void readStamp( const AbsolutePath& stampPath, string_view header, map<string, StampEntry>& outMapEntry )
             {
                 outMapEntry.clear();
@@ -80,15 +101,23 @@ namespace sw::editor
                 if ( FileUtil::readOptionalTextFile( stampPath, text ) != OptionalFileRead::Read )
                     return;
 
-                bool bHeaderSeen = false;
+                bool        bHeaderSeen = false;
+                StampEntry* pLastEntry  = nullptr; // 입력 줄은 바로 앞 해시 줄의 것이다
                 StringUtil::forEachLine( text, [&]( string_view rawLine )
                 {
                     const string_view line = StringUtil::trim( rawLine );
                     if ( bHeaderSeen == false )
                     {
                         bHeaderSeen = true;
-                        return line == header; // 머리 줄이 다르면 빈 표
+                        return header.empty() || line == header; // 머리 줄이 다르면 빈 표
                     }
+                    if ( StringUtil::startsWith( line, kInputLinePrefix ) )
+                    {
+                        if ( pLastEntry != nullptr && line.size() > kInputLinePrefix.size() )
+                            pLastEntry->_listInput.push_back( string( line.substr( kInputLinePrefix.size() ) ) );
+                        return true;
+                    }
+                    pLastEntry = nullptr;
 
                     const size_t firstSpace  = line.find( ' ' );
                     const size_t secondSpace = firstSpace == string_view::npos ? string_view::npos : line.find( ' ', firstSpace + 1 );
@@ -99,7 +128,11 @@ namespace sw::editor
                     const bool bSourceParsed   = StringUtil::parseUint64( line.substr( 0, firstSpace ), entry._sourceHash, 16 );
                     const bool bImportedParsed = StringUtil::parseUint64( line.substr( firstSpace + 1, secondSpace - firstSpace - 1 ), entry._importedHash, 16 );
                     if ( bSourceParsed && bImportedParsed )
-                        outMapEntry[string( line.substr( secondSpace + 1 ) )] = entry;
+                    {
+                        StampEntry& stored = outMapEntry[string( line.substr( secondSpace + 1 ) )];
+                        stored             = std::move( entry );
+                        pLastEntry         = &stored; // map 의 원소 주소는 뒤 삽입에도 그대로다
+                    }
                     return true;
                 } );
             }
@@ -112,6 +145,10 @@ namespace sw::editor
                 for ( const auto& [relativePath, entry] : mapEntry )
                 {
                     text.appendFormat( "%# %# %#\n", formatHash( entry._sourceHash ), formatHash( entry._importedHash ), relativePath );
+                    for ( const string& input : entry._listInput )
+                    {
+                        text.appendFormat( "%#%#\n", kInputLinePrefix, input );
+                    }
                 }
                 return string( text.view() );
             }
@@ -412,9 +449,11 @@ namespace sw::editor
                         return;
                     }
 
-                    StampEntry current;
-                    current._sourceHash   = _pImporter->computeSourceHash( file._sourcePath, file._assetPath );
+                    StampEntry           current;
+                    vector<AbsolutePath> listInput;
+                    current._sourceHash   = _pImporter->computeSourceHash( file._sourcePath, file._assetPath, listInput );
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
+                    current._listInput    = makeInputPaths( file._sourcePath, file._assetPath, listInput );
 
                     const map<string, StampEntry>& mapStamped = ( *_pListFolder )[file._folderIndex]._mapStamped;
                     const auto                     itStamped  = mapStamped.find( file._relativePath );
@@ -460,7 +499,8 @@ namespace sw::editor
                         }
                         // 임포트하는 동안 원본이 바뀌었으면 이 결과는 앞 원본 해시의 것이 아니다 — 적으면 스탬프 · DDC 가 앞 내용의 자리에 새 내용의 결과를 남겨,
                         // 원본을 되돌렸을 때 다른 결과를 "맞다" 로 답한다(유니티도 임포트 뒤 원본 해시를 다시 견준다).
-                        if ( _pImporter->computeSourceHash( file._sourcePath, file._assetPath ) != current._sourceHash )
+                        vector<AbsolutePath> listInputAfter;
+                        if ( _pImporter->computeSourceHash( file._sourcePath, file._assetPath, listInputAfter ) != current._sourceHash )
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
                             problemBuilder.appendFormat( "%#: 임포트하는 동안 원본이 바뀌었습니다 - 다음 임포트가 다시 만듭니다", file._assetPath );
@@ -1030,6 +1070,14 @@ namespace sw::editor
                 if ( batch._pAssetPaths->getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
                     listSourcePath.insert( listSourcePath.end(), entry._listSourcePath.begin(), entry._listSourcePath.end() );
             }
+            // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.
+            for ( const string& sourcePath : listSourcePath )
+            {
+                string rawFolder;
+                string relativePath;
+                if ( Internal::splitRawPath( root.join( sourcePath ).str(), importer.getRawFolderName(), rawFolder, relativePath ) )
+                    (void)VectorUtil::addUnique( batch._listDigestPath, FileUtil::toDiskPath( rawFolder ).join( importer.getStampFileName() ) );
+            }
             const AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
             for ( const string& problem : summary._listProblem )
             {
@@ -1086,5 +1134,102 @@ namespace sw::editor
         FileStat   fileStat{};
         const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
         return bMissingOrEmpty ? 0 : ContentHash::computeFile( path );
+    }
+
+    void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord )
+    {
+        map<string, AssetImportDigestInternal::StampEntry> mapEntry;
+        AssetImportDigestInternal::readStamp( digestPath, {}, mapEntry );
+        for ( const auto& [relativePath, entry] : mapEntry )
+        {
+            if ( entry._listInput.empty() )
+                continue;
+            StringBuilder<constant::buffer::kMax512> sourceBuilder;
+            sourceBuilder.appendFormat( "%#/%#", rawFolderID, relativePath );
+            const string sourceID = StringUtil::toLower( FileUtil::normalizeSeparators( sourceBuilder.view() ).c_str() );
+            for ( const string& input : entry._listInput )
+            {
+                outListRecord.emplace_back( sourceID, input );
+            }
+        }
+    }
+
+    // ======================================================================
+    // AssetImportInputIndex
+    // ======================================================================
+
+    AssetImportInputIndex::AssetImportInputIndex()
+        : _mapFileRecord{}
+        , _mapDependent{}
+        , _bBuilt{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    bool AssetImportInputIndex::build( const AssetPaths& assetPaths, const StopToken& stopToken )
+    {
+        _mapFileRecord.clear();
+        _mapDependent.clear();
+        vector<EditorContentFile> listFile;
+        const bool                bComplete = EditorContentScan::collectTreeFiles( assetPaths.getRootFolderPath(), AssetPaths::getScratchFolderPath(), listFile, stopToken );
+        for ( const EditorContentFile& file : listFile )
+        {
+            if ( FileUtil::hasExtension( file._path, ".stamp" ) )
+                refreshRecord( assetPaths, FileUtil::toDiskPath( file._path ) );
+        }
+        _bBuilt = SW_TRUE; // 덜 훑었어도 다시 짓지 않는다 — 다음 임포트가 그 묶음의 기록을 고친다
+        return bComplete;
+    }
+
+    void AssetImportInputIndex::refreshRecord( const AssetPaths& assetPaths, const AbsolutePath& digestPath )
+    {
+        const string rawFolderID = assetPaths.toAssetID( digestPath.getParent() );
+        if ( rawFolderID.empty() == false )
+            refreshRecord( digestPath, rawFolderID );
+    }
+
+    void AssetImportInputIndex::refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID )
+    {
+        const string recordKey = StringUtil::toLower( FileUtil::normalizeSeparators( digestPath.str() ).c_str() );
+        removeRecord( recordKey );
+        vector<pair<string, string>> listRecord;
+        AssetImportDigestUtil::readRecordedInputs( digestPath, rawFolderID, listRecord );
+        if ( listRecord.empty() )
+            return;
+        for ( const pair<string, string>& record : listRecord )
+        {
+            _mapDependent[record.second].push_back( record.first ); // 형식 변형의 기록(`import.astc.stamp`)이 같은 짝을 또 적는다 — 파일마다 한 번씩 세고 뺀다
+        }
+        _mapFileRecord.emplace( recordKey, std::move( listRecord ) );
+    }
+
+    void AssetImportInputIndex::removeRecord( const string& recordKey )
+    {
+        const auto itRecord = _mapFileRecord.find( recordKey );
+        if ( itRecord == _mapFileRecord.end() )
+            return;
+        for ( const pair<string, string>& record : itRecord->second )
+        {
+            const auto itDependent = _mapDependent.find( record.second );
+            if ( itDependent == _mapDependent.end() )
+                continue;
+            const optional<size_t> found = VectorUtil::findIndex( itDependent->second, record.first );
+            if ( found.has_value() )
+                itDependent->second.erase( itDependent->second.begin() + static_cast<ptrdiff_t>( *found ) );
+            if ( itDependent->second.empty() )
+                _mapDependent.erase( itDependent );
+        }
+        _mapFileRecord.erase( itRecord );
+    }
+
+    void AssetImportInputIndex::findDependents( string_view assetPath, vector<string>& outListSource ) const
+    {
+        const auto itDependent = _mapDependent.find( StringUtil::toLower( FileUtil::normalizeSeparators( assetPath ).c_str() ) );
+        if ( itDependent == _mapDependent.end() )
+            return;
+        for ( const string& source : itDependent->second )
+        {
+            (void)VectorUtil::addUnique( outListSource, source );
+        }
     }
 } // namespace sw::editor

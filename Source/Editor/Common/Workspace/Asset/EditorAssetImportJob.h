@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -18,6 +19,11 @@ namespace sw
     class TaskArgs;
     class TaskManager;
 } // namespace sw
+
+namespace sw::editor
+{
+    class AssetImportInputIndex;
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -34,9 +40,10 @@ namespace sw::editor
     /** @brief 임포트 잡 한 번의 입력입니다. 같은 임포터의 원본은 한 번에 넘깁니다(`AssetSourceBatch`). */
     struct EditorAssetImportInput
     {
-        vector<EditorAssetImportItem> _listItem;
-        const AssetPaths*             _pAssetPaths{ nullptr };  ///< 임포터에 넘길 경로 상태(엔진 수명 — 잡보다 오래 산다). 워커는 찾지 않고 요청한 스레드가 넣는다
-        TaskManager*                  _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        vector<EditorAssetImportItem>     _listItem;
+        const AssetPaths*                 _pAssetPaths{ nullptr };  ///< 임포터에 넘길 경로 상태(엔진 수명 — 잡보다 오래 산다). 워커는 찾지 않고 요청한 스레드가 넣는다
+        TaskManager*                      _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        shared_ptr<AssetImportInputIndex> _pInputIndex;             ///< 입력 → 원본 역참조. 잡이 하나씩만 돌아 워커만 읽고 쓴다(잡이 먼저 사라져도 워커가 쥔다)
     };
 } // namespace sw::editor
 
@@ -57,6 +64,7 @@ namespace sw::editor
     struct EditorAssetImportResult
     {
         vector<EditorAssetImportItemResult> _listItem;
+        vector<string>                      _listDependent;      ///< 바뀐 파일을 입력으로 적은 원본(`AssetImportInputIndex`) — 가져간 쪽이 그 원본의 임포터로 다음 잡에 올린다
         bool                                _bCanceled{ false }; ///< 취소를 만나 남은 원본을 건너뛰었다
     };
 } // namespace sw::editor
@@ -94,6 +102,7 @@ namespace sw::editor
     private:
         static void runJob( const TaskArgs& args );
 
-        StopSource _cancel; ///< 지금 요청의 취소. 워커는 자기 요청의 토큰을 쥔다
+        StopSource                        _cancel;      ///< 지금 요청의 취소. 워커는 자기 요청의 토큰을 쥔다
+        shared_ptr<AssetImportInputIndex> _pInputIndex; ///< 입력 역참조 — 첫 잡이 트리의 스탬프로 짓고, 잡마다 그 묶음의 스탬프로 고친다
     };
 } // namespace sw::editor

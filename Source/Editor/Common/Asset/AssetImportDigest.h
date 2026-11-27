@@ -7,7 +7,9 @@
 #pragma once
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
@@ -111,9 +113,10 @@ namespace sw::editor
         const AssetPaths*            _pAssetPaths{ nullptr };  ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskManager*                 _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control{};
+        vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportDigestUtil::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
     };
 
-    /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다 — 곁 파일(구멍 마스크)은 그것을 쓰는 원본으로 옮긴다. */
+    /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */
     struct AssetSourceBatchEntry
     {
         size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_listItem` 의 번호
@@ -156,8 +159,12 @@ namespace sw::editor
         virtual bool isSourceFile( string_view path ) const = 0;
         /** @brief 원본 경로에 해당하는 결과 경로를 반환합니다. 원본 폴더 구간이 없으면 빈 문자열입니다. */
         virtual AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const = 0;
-        /** @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 입니다. */
-        virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const = 0;
+        /**
+         * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 입니다.
+         * @param outListInput 원본 말고 해시에 바이트를 섞는(섞을 수 있는) 입력 파일을 더합니다(곁 파일 · 팩 입력 · 외부 버퍼). 아직 없는 선택 파일도 그 자리를 적는다 — 새로 만들어도 다시 임포트한다.
+         * @details 일괄 임포트가 이 목록을 스탬프의 그 원본 줄 아래에 적고(`@ <경로>`), 감시 임포트가 입력 → 원본 역참조(`AssetImportInputIndex`)를 그 기록에서 짓는다. 해시에 섞는 것과 적는 것이 한 함수라 어긋나지 않는다.
+         */
+        virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const = 0;
         /**
          * @brief 임포트 결과의 해시입니다. 결과가 없으면 0 입니다. 기본은 결과 파일 하나의 바이트입니다.
          * @details 결과가 여러 파일인 종류는 그것을 모두 섞어 반환한다. 스킨드 모델은 메시와 옆 폴더의 스켈레톤, 클립이 해당한다. 그래야 옆 파일을 손대거나
@@ -204,7 +211,7 @@ namespace sw::editor
         /**
          * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 ImportStale 이면
          *        어긋난 것을 임포트합니다.
-         * @details 스탬프 한 줄은 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 형식이다. 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
+         * @details 스탬프 한 줄은 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 형식이고, 그 아래 `@ <입력 경로>` 줄이 원본 해시에 섞은 입력 파일이다(`computeSourceHash`). 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
          *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. ImportStale 은 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
          *          결과는 생성물이라 깨끗한 클론에 없으므로, 남기면 지운 원본을 아직 가리키는 것이 이 PC 에서만 숨는다. 스탬프는 내용이 바뀔 때만 쓴다.
@@ -254,5 +261,48 @@ namespace sw::editor
 
         /** @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다. */
         static uint64 computeFileHash( const DiskPath& path );
+
+        /**
+         * @brief 임포트 기록 파일(원본 폴더의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 @p rawFolderID(그 원본 폴더의 에셋 id) 아래 경로이고, 입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
+         * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없으면 더할 것이 없다.
+         */
+        static void readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord );
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @class AssetImportInputIndex
+     * @brief 임포트 기록(스탬프의 입력 줄)에서 지은 "입력 파일 → 그 입력을 읽는 원본들" 역참조입니다. 감시 임포트가 바뀐 파일로 다시 대조할 원본을 찾는다.
+     * @details 임포터마다 곁 파일 규칙을 따로 짜지 않는다 — 원본을 임포트할 때 해시에 섞은 입력(`IRawAssetImporter::computeSourceHash`)이 기록이고 이 표는 그 기록의 거꾸로다.
+     *          언리얼 Asset Registry 의 의존(Dependencies) · Godot 의 `.import` 의존 기록과 같은 자리다. 처음 한 번 트리의 기록 파일을 모두 읽어 짓고(`build`), 임포트가 끝날 때 그 묶음의 기록 파일만 다시 읽는다(`refreshRecord`).
+     *          키는 에셋 id(소문자 · `/`)다. 한 스레드(임포트 잡)만 쓴다.
+     */
+    class AssetImportInputIndex
+    {
+    public:
+        AssetImportInputIndex();
+
+        /** @brief 콘텐츠 트리(@p assetPaths 의 루트와 작업 도메인)의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
+        [[nodiscard]] bool build( const AssetPaths& assetPaths, const StopToken& stopToken );
+        /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 없어진 파일이면 그 짝을 지웁니다. */
+        void refreshRecord( const AssetPaths& assetPaths, const AbsolutePath& digestPath );
+        /** @brief @p rawFolderID 폴더의 기록 파일 @p digestPath 를 다시 읽습니다(경로 풀기 뒤 — 테스트가 임시 뿌리로 부른다). */
+        void refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID );
+        /** @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다). */
+        void findDependents( string_view assetPath, vector<string>& outListSource ) const;
+        /** @brief `build` 를 한 번 마쳤으면 true 입니다. */
+        bool isBuilt() const { return _bBuilt != SW_FALSE; }
+
+    private:
+        /** @brief 기록 파일 @p recordKey 의 짝을 역참조에서 빼고 지웁니다. */
+        void removeRecord( const string& recordKey );
+
+    private:
+        unordered_map<string, vector<pair<string, string>>> _mapFileRecord; ///< 기록 파일(소문자 디스크 경로) → (원본, 입력) 짝
+        unordered_map<string, vector<string>>               _mapDependent;  ///< 입력(에셋 id) → 원본들(에셋 id)
+        uint8                                               _bBuilt   : 1;
+        [[maybe_unused]] uint8                              _reserved : 7;
     };
 } // namespace sw::editor
