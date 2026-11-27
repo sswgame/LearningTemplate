@@ -159,6 +159,9 @@ namespace sw
     string DiskPath::makeTextWithoutExtension() const
     {
         const size_t dot = PathRules::findExtensionDot( _path );
-        return dot == string_view::npos ? _path : _path.substr( 0, dot );
+        if ( dot == string_view::npos )
+            return _path;
+        // 점으로 시작하는 이름은 이름 전체가 확장자라(PathRules) 떼면 폴더가 남는다. 끝 구분자는 형식 경로의 꼴대로 뗀다.
+        return string( PathRules::trimTrailingSlashes( string_view( _path ).substr( 0, dot ) ) );
     }
 } // namespace sw

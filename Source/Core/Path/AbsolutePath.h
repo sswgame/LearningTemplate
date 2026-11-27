@@ -53,7 +53,7 @@ namespace sw
          */
         [[nodiscard]] AbsolutePath appendSuffix( string_view suffix ) const { return AbsolutePath{ makeTextWithSuffix( suffix ) }; }
         /**
-         * @brief 마지막 성분의 확장자(점 포함)를 뗀 경로입니다(`a/b.png` → `a/b`). 확장자가 없거나 점으로 시작하는 이름이면 이 경로 그대로다.
+         * @brief 마지막 성분의 확장자(점 포함)를 뗀 경로입니다(`a/b.png` → `a/b`). 확장자가 없으면 이 경로 그대로, 점으로 시작하는 이름(`a/.gitignore`)은 이름 전체가 확장자라 부모(`a`)다.
          * @details `PathText::removeExtension` 의 형식 판이다. 확장자 바꾸기는 `removeExtension().appendSuffix( … )` 로 잇는다.
          */
         [[nodiscard]] AbsolutePath removeExtension() const { return AbsolutePath{ makeTextWithoutExtension() }; }
