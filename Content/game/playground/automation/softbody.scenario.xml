@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="d27ba1dd3e267114a7ec26ce426fa95d"?>
 <!--
-  소프트 바디(Jolt SoftBody — ClothComponent) — 무대 maps/softbody. 정점의 월드 높이로 판정한다(골든 없음).
+  소프트 바디(ClothComponent) — 무대 maps/softbody. 정점의 월드 높이로 판정한다(골든 없음).
   ① 윗변을 건 천은 늘어나지 않고 매달린다(윗변 y 3, 아랫변 약 y 2) ② 거는 자리를 옮기면 윗변이 따라온다 ③ 고정 없는 천은 떨어져 판(윗면 y 1)에 걸치고 양 끝이 판 아래로 늘어지되 바닥(y 0)을 뚫지 않는다
   실행: App -scenario=game/playground/automation/softbody.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->

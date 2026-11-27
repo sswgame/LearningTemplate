@@ -8,13 +8,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Physics/PhysicsDesc.h"
 #include "Engine/Physics/PhysicsTypes.h"
-
-namespace sw
-{
-    struct PhysicsVehicleState;
-    struct PhysicsWheeledVehicleDesc;
-} // namespace sw
 
 namespace sw
 {
@@ -26,14 +21,21 @@ namespace sw
 
         /**
          * @brief 바퀴 차를 만듭니다. 이미 만든 동적 차체 바디 @p chassis 에 바퀴, 엔진, 변속을 붙입니다. 차체 바디를 지우면 함께 지워집니다.
-         * @details 차는 스텝마다 바퀴 충돌, 서스펜션, 마찰을 푸는 구속이다(Jolt 는 스텝 리스너). 만들지 못하면 무효 핸들을 반환한다.
+         * @details 차는 스텝마다 바퀴 충돌, 서스펜션, 마찰을 푸는 구속이다. 서술이 틀리거나(`PhysicsWheeledVehicleDesc::validate`) 차체가 동적 바디가 아니면 오류를 남기고 무효 핸들이다.
          */
-        virtual PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
-        virtual void                 destroyVehicle( PhysicsVehicleHandle vehicle )                                           = 0;
-        virtual bool                 isVehicleValid( PhysicsVehicleHandle vehicle ) const                                     = 0;
+        PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
+        {
+            return desc.validate() ? createValidWheeledVehicle( chassis, desc ) : PhysicsVehicleHandle{};
+        }
+        virtual void destroyVehicle( PhysicsVehicleHandle vehicle )       = 0;
+        virtual bool isVehicleValid( PhysicsVehicleHandle vehicle ) const = 0;
         /** @brief 운전 입력입니다(앞 -1..1, 오른쪽 -1..1, 브레이크 0..1, 핸드브레이크 0..1). 다음 스텝에 적용하고, 자고 있는 차체를 깨웁니다. */
         virtual void setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) = 0;
         virtual bool getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const                              = 0;
+
+    private:
+        /** @brief `validate` 를 통과한 서술로 차를 만듭니다. 차체가 없거나 동적 바디가 아니면 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
     };
 } // namespace sw
 

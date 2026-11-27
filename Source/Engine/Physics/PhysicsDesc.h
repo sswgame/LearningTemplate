@@ -3,9 +3,11 @@
  * @brief 바디, 관절, 캐릭터를 만드는 서술자입니다. 2D 와 3D 가 같은 템플릿 하나를 쓰고, 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)가
  *        벡터, 회전, 각속도, 셰이프 타입만 바꿉니다.
  * @details 서술자는 런타임 값이다(데이터 파일에 쓰지 않는다). 재질과 레이어는 이름이 아니라 씬이 아는 값으로 넘긴다.
- *          재질은 이름으로 씬의 재질 테이블에서 찾고(`PhysicsSettings`, 없으면 오류를 남기고 기본 재질을 쓴다), 레이어는 번호다(`PhysicsSettings::findLayerIndex`).
+ *          백엔드와 관계없는 검증은 서술자의 `validate` 가 하고, 씬 인터페이스의 공통 입구(`createBody` 등)가 백엔드에 넘기기 전에 부른다.
+ *          재질은 이름으로 씬의 재질 테이블에서 찾고(`PhysicsSettings`, 없으면 오류를 남기고 만들지 않는다), 레이어는 번호다(`PhysicsSettings::findLayerIndex`).
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
@@ -101,10 +103,22 @@ namespace sw
         bool _bAllowSleep{ true };       ///< 멈추면 잠들어 시뮬레이션 비용을 내지 않는다.
         bool _bAllowTypeChange{ false }; ///< Static 으로 만든 바디를 나중에 Kinematic 이나 Dynamic 으로 바꿀 수 있게 한다(Jolt 는 만들 때 정한다).
         bool _bLockRotation{ false };    ///< 회전하지 않는다(2D 캐릭터, 3D 는 관성을 무한으로 둔다).
+
+        /**
+         * @brief 서술이 맞는지 봅니다 — 미리 만든 셰이프가 없으면 셰이프가 하나 이상이어야 하고, 3D 동적 바디는 삼각 메시를 쓰지 못한다(부피가 없다).
+         *        틀리면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 미리 만든 셰이프의 핸들 · 모양은 씬이 본다.
+         */
+        [[nodiscard]] bool validate() const;
+        /** @brief 셰이프 목록이 비지 않았는지 봅니다(`createShape` · `setBodyShape`). 비면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateShapes( span<const ShapeDesc> listShape );
+        /** @brief 컴파운드 자식 목록이 비지 않았는지 봅니다(`createCompoundShape`). 비면 오류를 남기고 false 입니다. 자식 핸들은 씬이 본다. */
+        [[nodiscard]] static bool validateCompoundChildren( span<const PhysicsShapeHandle> listChild );
     };
 
     using PhysicsBodyDesc3D = PhysicsBodyDesc<PhysicsDimension3D>;
     using PhysicsBodyDesc2D = PhysicsBodyDesc<PhysicsDimension2D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension3D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension2D>;
 } // namespace sw
 
 namespace sw
@@ -134,17 +148,22 @@ namespace sw
         PhysicsJointType  _type{ PhysicsJointType::Fixed };
         bool              _bLimitsEnabled{ false };          ///< Hinge, Slider, Distance 에서 한계를 적용한다(Cone 은 항상 적용한다).
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
+
+        /** @brief 이 차원이 만들 수 있는 종류인지 봅니다(`TDimension::supportsJoint`). 아니면 오류를 남기고 false 입니다. 바디 핸들은 씬이 본다. */
+        [[nodiscard]] bool validate() const;
     };
 
     using PhysicsJointDesc3D = PhysicsJointDesc<PhysicsDimension3D>;
     using PhysicsJointDesc2D = PhysicsJointDesc<PhysicsDimension2D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension3D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension2D>;
 } // namespace sw
 
 namespace sw
 {
     /**
      * @brief 캐릭터 컨트롤러 하나를 만드는 값입니다. 캡슐은 위(+Y)로 섭니다. `_position` 은 캡슐 바닥(발)입니다.
-     * @details 3D 는 Jolt `CharacterVirtual`(계단 오르기, 바닥 붙기)을, 2D 는 Box2D 무버(`b2World_CastMover`, `b2SolvePlanes`)를 쓴다.
+     * @details 3D 는 계단을 오르고 바닥에 붙는 가상 캐릭터를, 2D 는 캡슐을 쓸어 닿은 평면을 푸는 무버를 쓴다.
      *          둘 다 시뮬레이션 바디가 아니라 질의로 움직이는 키네마틱 컨트롤러이며, 유니티의 CharacterController 에 해당한다.
      */
     template <typename TDimension>
@@ -167,10 +186,17 @@ namespace sw
          *          속 바디는 다른 움직이는 바디를 더 세게 밀 수 있어 끌 수 있다. 언리얼 캡슐(실제 바디) · Jolt 샘플(속 바디)과 같은 기본이다.
          */
         bool _bInnerBody{ true };
+
+        /** @brief 캡슐을 지을 수 있는지 봅니다(`validateCapsule`). 틀리면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validate() const;
+        /** @brief 반지름이 0 보다 크고 반 높이가 0 이상인지 봅니다(`createCharacter` · `setCharacterSize`). 아니면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateCapsule( float32 radius, float32 halfHeight );
     };
 
     using PhysicsCharacterDesc3D = PhysicsCharacterDesc<PhysicsDimension3D>;
     using PhysicsCharacterDesc2D = PhysicsCharacterDesc<PhysicsDimension2D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension3D>;
+    extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension2D>;
 } // namespace sw
 
 namespace sw
@@ -222,10 +248,10 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(Jolt `VehicleConstraint`, `WheeledVehicleController`).
+     * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
      * @details 디퍼렌셜은 바퀴 둘씩(`_listDriven` 의 짝, 0 과 1 이 한 차축) 묶는다. 2D 물리에는 없다(무효 핸들).
      */
-    struct PhysicsWheeledVehicleDesc
+    struct SW_API PhysicsWheeledVehicleDesc
     {
         vector<PhysicsWheelDesc> _listWheel;
         vector<int32>            _listDrivenAxle;            ///< 구동 차축의 바퀴 쌍이다. `[왼쪽, 오른쪽, 왼쪽, 오른쪽 ...]` 의 인덱스를 담는다.
@@ -233,6 +259,9 @@ namespace sw
         float32                  _engineMinRpm{ 1000.0f };
         float32                  _engineMaxRpm{ 6000.0f };
         float32                  _maxPitchRollAngle{ MathUtil::kPi }; ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
+
+        /** @brief 바퀴가 있고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다. */
+        [[nodiscard]] bool validate() const;
     };
 } // namespace sw
 
@@ -273,12 +302,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷 — Jolt `SoftBodySharedSettings::Skinned`).
+     * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷).
      * @details 매 스텝 그 정점의 스킨 위치(뼈 가중 합)에서 `_maxDistance` 안으로 끌어당긴다. 0 이면 스킨 위치에 붙는다(고정 정점과 같지만 여러 뼈를 따른다).
      */
     struct PhysicsSoftBodySkinnedVertex
     {
-        static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(Jolt `Skinned::cMaxSkinWeights`)
+        static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(백엔드가 static_assert 로 맞춘다)
 
         uint32                    _vertex{ 0 };
         PhysicsSoftBodySkinWeight _arrWeight[kMaxWeightCount]{};
@@ -290,11 +319,11 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(Jolt `SoftBodySharedSettings`). 3D 만 지원합니다.
+     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
      * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
      *          max distance 0 정점 · 언리얼 Chaos Cloth 의 고정 가중치에 해당한다). 컴플라이언스는 강성의 역수(m/N)이고 0 이면 늘어나지 않는다.
      */
-    struct PhysicsSoftBodyDesc
+    struct SW_API PhysicsSoftBodyDesc
     {
         vector<float3> _listVertex;        ///< 정점(바디 기준 자세의 로컬)
         vector<uint32> _listTriangleIndex; ///< 삼각형마다 정점 인덱스 셋
@@ -315,5 +344,11 @@ namespace sw
         float32          _vertexRadius{ 0.01f }; ///< 정점의 충돌 반지름(m). 다른 바디 표면에서 이만큼 떨어진다
         uint32           _iterationCount{ 5 };   ///< 스텝마다 구속을 푸는 횟수
         uint8            _layer{ 0 };
+
+        /**
+         * @brief 백엔드와 관계없이 서술이 맞는지 봅니다 — 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 질량, 인덱스 범위, 스킨 구속, 정점을 되풀이하는 삼각형.
+         *        틀리면 오류(`PhysicsScene.SoftBody*`)를 남기고 false 입니다. `IPhysicsSoftBodyScene::createSoftBody` 가 백엔드에 넘기기 전에 부른다.
+         */
+        [[nodiscard]] bool validate() const;
     };
 } // namespace sw

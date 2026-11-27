@@ -1,5 +1,5 @@
 // CollisionProfileTest — 충돌 채널 · 응답 · 프로필. 응답 규칙(약한 쪽 · 대칭), 데이터 검사, 배포 설정이 옛 레이어 표와 같은지,
-// Jolt · Box2D 에서 막음은 막고 겹침은 밀지 않으며 무시는 아무것도 없는지, 트레이스 채널 질의 거르기. 디바이스 없음(nogpu) — 서버 단위(`Server --test`)에도 돈다.
+// 3D · 2D 씬에서 막음은 막고 겹침은 밀지 않으며 무시는 아무것도 없는지, 트레이스 채널 질의 거르기. 디바이스 없음(nogpu) — 서버 단위(`Server --test`)에도 돈다.
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
@@ -218,8 +218,8 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), *cameraMask ); // 카메라는 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
 }
 
-/** @brief [CollisionProfileTest] Jolt: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */
-SW_TEST_CASE( CollisionProfileTest, JoltBlockOverlapIgnore )
+/** @brief [CollisionProfileTest] 3D: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */
+SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
@@ -255,10 +255,10 @@ SW_TEST_CASE( CollisionProfileTest, JoltBlockOverlapIgnore )
 }
 
 /**
- * @brief [CollisionProfileTest] Box2D: 막음 프로필은 바닥에 서고, 겹침 · 무시 프로필은 밀리지 않고 지나간다. 막는 셰이프끼리의 겹침은 Box2D 가 이벤트를 내지 못한다(센서만 — 유니티 2D 와 같다)
+ * @brief [CollisionProfileTest] 2D: 막음 프로필은 바닥에 서고, 겹침 · 무시 프로필은 밀리지 않고 지나간다. 막는 셰이프끼리의 겹침은 2D 백엔드가 이벤트를 내지 못한다(센서만 — 유니티 2D 와 같다)
  * @details 겹침 쌍을 마스크에서 빼지 않는다 — 트리거(센서)는 겹침 응답 상대를 본다(사용자 거름이 막는 셰이프끼리만 접촉을 뺀다).
  */
-SW_TEST_CASE( CollisionProfileTest, Box2DBlockOverlapIgnore )
+SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore2D )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;

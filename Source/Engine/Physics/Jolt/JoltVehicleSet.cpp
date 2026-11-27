@@ -3,7 +3,6 @@
 #include "Engine/Physics/Jolt/JoltVehicleSet.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Physics/Jolt/JoltUtil.h"
@@ -24,22 +23,6 @@ namespace sw
 
     PhysicsVehicleHandle JoltVehicleSet::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
     {
-        const bool bHasDrivenAxle = desc._listDrivenAxle.size() >= 2 && ( desc._listDrivenAxle.size() % 2 ) == 0;
-        if ( desc._listWheel.empty() || bHasDrivenAxle == false )
-        {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.WheeledVehicleNeedsDynamic", "Wheeled vehicle needs a dynamic chassis body, wheels and driven axle pairs" );
-            return PhysicsVehicleHandle{};
-        }
-        const int32 wheelCount = static_cast<int32>( desc._listWheel.size() );
-        for ( const int32 wheelIndex : desc._listDrivenAxle )
-        {
-            if ( wheelIndex < 0 || wheelCount <= wheelIndex )
-            {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.WheeledVehicleDrivenAxle", "Wheeled vehicle driven axle names wheel %# of %#", wheelIndex, wheelCount );
-                return PhysicsVehicleHandle{};
-            }
-        }
-
         JPH::VehicleConstraintSettings settings;
         settings.mUp                = JPH::Vec3::sAxisY();
         settings.mForward           = JPH::Vec3::sAxisZ();
