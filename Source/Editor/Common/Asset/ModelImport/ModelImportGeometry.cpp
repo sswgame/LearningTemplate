@@ -666,6 +666,9 @@ namespace sw::editor
             return true;
         const size_t sourceIndexCount = mesh._listIndex.size();
         const size_t vertexCount      = mesh._listVertex.size();
+        // meshopt 의 오차는 메시 크기에 대한 비율이다. 이 배율을 곱해 메시 공간 거리로 싣는다(meshoptimizer.h `meshopt_simplifyScale`).
+        const float32 errorScale    = meshopt_simplifyScale( &mesh._listVertex[0]._position._x, vertexCount, sizeof( ModelImportUtil::ImportVertex ) );
+        float32       previousError = 0.0f;
         for ( size_t lodIndex = 0; lodIndex < rule._listLOD.size(); ++lodIndex )
         {
             const ModelImportLODRule& lodRule          = rule._listLOD[lodIndex];
@@ -693,8 +696,10 @@ namespace sw::editor
             level._listVertex     = std::move( expanded._listVertex );
             level._listIndex      = std::move( expanded._listIndex );
             level._listSkinVertex = std::move( expanded._listSkinVertex );
-            level._screenSize     = lodRule._screenSize;
-            SW_LOG_INFO_ID( "ModelImporter.GlTFLODTrianglesError", "glTF '%#': LOD %# has %# of %# triangles (error %#)", sourcePath, lodIndex + 1, indexCount / 3, sourceIndexCount / 3, resultError );
+            // 단계는 원본에서 따로 줄여 거친 단계의 오차가 앞 단계보다 작게 나올 수 있다. 앞 단계와의 최대를 적어 단계 순서와 오차 순서를 맞춘다(`Mesh::setLODs`).
+            level._error  = MathUtil::max( resultError * errorScale, previousError );
+            previousError = level._error;
+            SW_LOG_INFO_ID( "ModelImporter.GlTFLODTrianglesError", "glTF '%#': LOD %# has %# of %# triangles (error %#)", sourcePath, lodIndex + 1, indexCount / 3, sourceIndexCount / 3, level._error );
             outListLevel.push_back( std::move( level ) );
         }
         return true;

@@ -199,8 +199,8 @@ namespace sw
             static_cast<DevConsoleScreen*>( pScreen )->present( listLine, listErrorFlag );
     }
 
-    /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 크기와 상관없이 단계 N 으로 그립니다(-1 이면 화면 크기로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenSize, "Draw every LOD mesh of the active scene at this LOD level regardless of screen size (-1 = pick by screen size)" );
+    /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
     /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 game/playground/automation/renderscalestep 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
@@ -317,7 +317,7 @@ namespace sw
                 if ( pManager == nullptr )
                     return;
                 MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
-                const int32       wantedLOD = forcedLOD < 0 ? MeshLODSubsystem::kPickByScreenSize : forcedLOD;
+                const int32       wantedLOD = forcedLOD < 0 ? MeshLODSubsystem::kPickByScreenError : forcedLOD;
                 if ( lodSystem.getForcedLOD() != wantedLOD )
                     lodSystem.setForcedLOD( wantedLOD );
             }

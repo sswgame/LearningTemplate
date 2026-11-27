@@ -141,11 +141,11 @@ namespace sw
         /**
          * @brief LOD 그룹의 머리 배치(단계 0)에만 있는 값으로 그룹의 단계 수입니다. 0 이면 그룹이 아닙니다(CPU 가 단계를 고르거나 단계가 하나뿐인 메시).
          * @details 그룹의 단계 배치는 머리 바로 뒤에 `_lodLevelCount - 1` 개 이어지고(같은 머티리얼 · 같은 메시, 정점 구간만 단계의 것) 인스턴스는 머리 배치 번호를
-         *          `_meshBatchIndex` 로 가진다. 컬링(`gpu_cull.hlsl`)이 인스턴스마다 화면 크기로 단계를 골라 그 배치의 가시 구간에 쓴다.
+         *          `_meshBatchIndex` 로 가진다. 컬링(`gpu_cull.hlsl`)이 인스턴스마다 화면 오차로 단계를 골라 그 배치의 가시 구간에 쓴다.
          */
         uint32 _lodLevelCount{ 0 };
-        /// @brief 그룹의 낮은 단계(1 이상) 배치에만 있는 값으로, 이 단계로 넘어가는 화면 크기 임계값입니다(`MeshLOD::_screenSize`).
-        float32 _lodScreenSize{ 0.0f };
+        /// @brief 그룹의 낮은 단계(1 이상) 배치에만 있는 값으로, 그 단계의 단순화 오차(메시 공간 단위)입니다(`MeshLOD::_error`).
+        float32 _lodError{ 0.0f };
         /** @brief 배치 머리 인스턴스의 머티리얼 원소(`_materialGroup` 그룹의 `_listEntry` 인덱스)입니다. RT 가 이 원소의 (프록시, 사본)으로 `GPUMeshBatchBinding` 의 CB 와 텍스처 슬롯을 채운다. */
         uint32    _materialIndex{ 0 };
         BlendMode _blendMode = BlendMode::Opaque;

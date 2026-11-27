@@ -35,6 +35,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -668,6 +669,85 @@ namespace sw::editor
                 return true;
             }
 
+            /**
+             * @brief PBR 머티리얼 하나를 임포스터 굽기의 표면으로 옮깁니다(알베도 이미지를 풀고 기본 색 · 마스크 컷오프를 싣는다). 텍스처가 없으면 기본 색 × 정점 색이다.
+             * @return 알베도 이미지를 풀지 못하면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool makeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
+            {
+                outSurface              = MeshImpostorSurface{};
+                outSurface._baseColor   = pbr._baseColor;
+                outSurface._alphaCutoff = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
+                if ( pbr._albedo._bytes.empty() )
+                    return true;
+                RawImageData image;
+                if ( RawImageData::loadImageFromMemory( pbr._albedo._bytes.data(), pbr._albedo._bytes.size(), image ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorAlbedoUnreadable", "glTF '%#': albedo image '%#' of material '%#' cannot be decoded for the impostor bake", sourcePath,
+                                     pbr._albedo._fileStem.c_str(), pbr._name.c_str() );
+                    return false;
+                }
+                outSurface._listTexel = std::move( image._bytes );
+                outSurface._width     = static_cast<uint32>( image._width );
+                outSurface._height    = static_cast<uint32>( image._height );
+                return true;
+            }
+
+            /**
+             * @brief 규칙에 `impostor` 가 있으면 메시의 팔면체 임포스터를 굽고 서술을 메시 데이터에 싣습니다(`.mesh` 의 `IMPO`). 아틀라스는 `writeImpostorAtlas` 가 옆 폴더에 쓴다.
+             * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_listPBRMaterial`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
+             *          모델은 기본 색 흰색 × 정점 색이다. 툰(VRM) 구간 · 스킨드 모델은 임포스터를 받지 않는다(식생의 정적 메시만).
+             */
+            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorAtlas& outAtlas )
+            {
+                outAtlas = MeshImpostorAtlas{};
+                if ( rule._bImpostor != SW_TRUE )
+                    return true;
+                if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorRuleMatchedSkinned", "Impostor rule '%#' matched %# - only static non-VRM meshes bake an impostor", rule._name.c_str(), sourcePath );
+                    return false;
+                }
+                vector<MeshImpostorSurface> listSurface;
+                if ( inoutResult._listSection.empty() )
+                {
+                    listSurface.emplace_back();
+                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && makeImpostorSurface( inoutResult._pbrMaterial, sourcePath, listSurface.back() ) == false )
+                        return false;
+                }
+                for ( const ModelImportSection& section : inoutResult._listSection )
+                {
+                    listSurface.emplace_back();
+                    const bool bHasMaterial = section._materialIndex < inoutResult._listPBRMaterial.size();
+                    if ( bHasMaterial && makeImpostorSurface( inoutResult._listPBRMaterial[section._materialIndex], sourcePath, listSurface.back() ) == false )
+                        return false;
+                }
+                const ModelImportImpostorRule& animationCodecSettings = rule._impostor;
+                if ( MeshImpostor::bake( inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 구운 임포스터 아틀라스를 메시 옆 폴더에 DDS 두 장으로 씁니다(`MeshImpostor::makeAlbedoPath`). 임포스터가 없으면 아무것도 하지 않는다(옆 폴더는 임포트마다 비운다). */
+            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorAtlas& atlas, const AbsolutePath& outputPath )
+            {
+                if ( impostor._framesPerAxis == 0u )
+                    return true;
+                const AbsolutePath albedoPath = FileUtil::toDiskPath( MeshImpostor::makeAlbedoPath( outputPath.str() ) );
+                const AbsolutePath normalPath = FileUtil::toDiskPath( MeshImpostor::makeNormalDepthPath( outputPath.str() ) );
+                if ( FileUtil::ensureParentDirectoryExists( albedoPath ).has_value() == false || impostor.writeAtlasTextures( atlas, albedoPath, normalPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", albedoPath.c_str() );
+                    return false;
+                }
+                SW_LOG_INFO_ID( "ModelImporter.ImpostorBaked", "Baked impostor %# (%# x %# frames of %# px, radius %#)", albedoPath.c_str(), impostor._framesPerAxis, impostor._framesPerAxis,
+                                impostor._frameResolution, impostor._radius );
+                return true;
+            }
+
             /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
             static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
 
@@ -982,6 +1062,11 @@ namespace sw::editor
         if ( rule._bodySurface.empty() == false && transferBodySurface( sourcePath.str(), rule, result._mesh ) == false )
             return false;
 
+        // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
+        MeshImpostorAtlas impostorAtlas{};
+        if ( Internal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
+            return false;
+
         // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다.
         const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
         if ( clearSideFiles( outputPath ) == false )
@@ -991,6 +1076,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
             return false;
         }
+        if ( Internal::writeImpostorAtlas( result._mesh._impostor, impostorAtlas, outputPath ) == false )
+            return false;
         if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
             return false;
         if ( ModelImportMaterial::writePBRMaterial( assetPaths, result, sourcePath, sideFolder ) == false )
@@ -1254,6 +1341,10 @@ namespace sw::editor
         const string lodText = rule.makeLODHashText();
         if ( lodText.empty() == false )
             hash = HashUtil::computeStringHash64( lodText.c_str(), lodText.size(), false, hash );
+        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식(`MeshImpostor`)을 바꾸면 임포터 판을 올린다.
+        const string impostorText = rule.makeImpostorHashText();
+        if ( impostorText.empty() == false )
+            hash = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

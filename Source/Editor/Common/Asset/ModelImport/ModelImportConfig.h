@@ -43,6 +43,7 @@ namespace sw::editor
     /**
      * @struct ModelImportLODRule
      * @brief 규칙의 `lods` 한 칸 — 메시 LOD 단계 하나를 만드는 단순화 설정입니다(`meshopt_simplify`). 단계는 원본에서 따로 단순화합니다.
+     * @details 단계를 언제 그릴지는 적지 않는다. 단순화가 낸 오차가 `MeshLODLevel::_error` 로 실려 런타임이 화면 오차로 고른다(언리얼 Nanite 처럼 임계값을 손으로 맞추지 않는다).
      */
     REFLECT()
     struct ModelImportLODRule
@@ -51,10 +52,24 @@ namespace sw::editor
 
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _triangleRatio{ 0.5f }; ///< 원본 삼각형 수에 대한 목표 비율(0..1)
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _screenSize{ 0.3f }; ///< 이 단계로 넘어가는 화면 크기 임계값(`MeshLODLevel::_screenSize`, 0..1, 단계마다 작아진다)
         PROPERTY( Min = 0.0 )
         float32 _maxError{ 0.01f }; ///< 허용 오차(메시 크기에 대한 비율). 목표 비율보다 먼저 닿으면 거기서 멈춘다
+    };
+
+    /**
+     * @struct ModelImportImpostorRule
+     * @brief 규칙의 `impostor` — 메시의 팔면체 임포스터를 굽는 설정입니다(`MeshImpostor::bake`). 결과는 `.mesh` 의 `IMPO` 덩어리와 옆 폴더의 아틀라스 DDS 두 장이다.
+     * @details 값은 늘 규칙 데이터가 정한다. 적지 않은 칸은 0 이라 굽기가 범위 밖으로 거절한다(`MeshImpostor::isValid` — 짝수 · 2 의 거듭제곱 · 아틀라스 상한도 거기서 본다).
+     */
+    REFLECT()
+    struct ModelImportImpostorRule
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 4, Max = 32 )
+        uint32 _framesPerAxis{ 0 }; ///< 한 축 프레임 수(짝수)
+        PROPERTY( Min = 16, Max = 512 )
+        uint32 _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
     };
 } // namespace sw::editor
 
@@ -78,6 +93,8 @@ namespace sw::editor
         AssetImportPathFilter _filter;
         PROPERTY()
         FractureSettings _fracture; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
+        PROPERTY()
+        ModelImportImpostorRule _impostor; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
         /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 손으로 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
         vector<ModelImportLODRule> _listLOD;
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
@@ -110,12 +127,14 @@ namespace sw::editor
         PROPERTY()
         uint8                  _bPartialSkeleton : 1; ///< 다른 스켈레톤의 일부인 복장 · 소품 모델이다 — 스켈레톤을 부품으로 선언한다(`Skeleton::isPartial`)
         uint8                  _bFracture        : 1; ///< 규칙에 `fracture` 가 있으면 참이다. `.mesh` 옆에 `.fracture` 를 쓴다
-        [[maybe_unused]] uint8 _reserved         : 3;
+        uint8                  _bImpostor        : 1; ///< 규칙에 `impostor` 가 있으면 참이다. 임포스터를 굽는다
+        [[maybe_unused]] uint8 _reserved         : 2;
 
         ModelImportRule()
             : _name{}
             , _filter{}
             , _fracture{}
+            , _impostor{}
             , _listLOD{}
             , _arrTranslation{ 0.0f, 0.0f, 0.0f }
             , _listClipName{}
@@ -132,6 +151,7 @@ namespace sw::editor
             , _bImportMaterials{ SW_TRUE }
             , _bPartialSkeleton{ SW_FALSE }
             , _bFracture{ SW_FALSE }
+            , _bImpostor{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
@@ -144,6 +164,8 @@ namespace sw::editor
         string makeFractureHashText() const;
         /** @brief 원본 해시에 섞을 LOD 규칙의 문자열입니다. LOD 가 없으면 빈 문자열입니다. */
         string makeLODHashText() const;
+        /** @brief 원본 해시에 섞을 임포스터 규칙의 문자열입니다. 임포스터가 없으면 빈 문자열입니다. */
+        string makeImpostorHashText() const;
     };
 } // namespace sw::editor
 
@@ -190,7 +212,7 @@ namespace sw::editor
         [[nodiscard]] static bool readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source );
 
         /**
-         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율 · 임계값, 음수 오차, 앞 단계보다 크거나 같은 비율 · 임계값이 있으면 false 입니다.
+         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율, 음수 오차, 앞 단계보다 크거나 같은 비율이 있으면 false 입니다.
          */
         [[nodiscard]] static bool parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule );
 

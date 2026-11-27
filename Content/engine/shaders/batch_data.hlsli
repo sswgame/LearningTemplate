@@ -23,7 +23,7 @@ struct BatchData
     uint   _visibleBase;         // 가시 목록(g_VisibleInstanceIDs) 안에서 이 배치 구간의 시작. 인스턴스 구간(_instanceBase)과 다른 축이다 — LOD 그룹이 없으면 둘이 같다
 
     uint  _lodLevelCount; // LOD 그룹의 머리 배치(단계 0)의 단계 수. 0 = 그룹이 아니다 — 컬링이 인스턴스의 머리 배치 행에서 읽는다
-    float _lodScreenSize; // LOD 그룹의 낮은 단계 배치 행: 이 단계로 넘어가는 화면 크기 임계값 — 컬링이 머리 + 단계 번호 행에서 읽는다
+    float _lodError;      // LOD 그룹의 낮은 단계 배치 행: 그 단계의 단순화 오차(메시 공간 단위). 컬링이 머리 + 단계 번호 행에서 읽는다
 
     float _uvDensity;      // UV 한 단위가 덮는 메시 공간 길이(0 이면 UV 가 없다) — 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고른다(material_displacement.hlsli)
     float _meanEdgeLength; // 메시 공간 평균 변 길이(같은 쓰임)

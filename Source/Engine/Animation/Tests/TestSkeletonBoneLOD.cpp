@@ -90,7 +90,7 @@ namespace
             MeshLODLevel level{};
             level._listVertex.resize( 3u );
             level._listIndex      = { 0, 1, 2 };
-            level._screenSize     = 0.3f;
+            level._error          = 0.01f;
             level._listSkinVertex = { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ) };
             SW_EXPECT_TRUE( mesh->setLODs( { level } ) );
             return mesh;

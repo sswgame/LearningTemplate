@@ -72,8 +72,8 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
     level._listVertex = makeQuadVertices();
     level._listVertex.resize( 3 );
     sw::Mesh::computeTangents( level._listVertex );
-    level._listIndex  = sw::vector<uint32>{ 0, 1, 2 };
-    level._screenSize = 0.5f;
+    level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
+    level._error     = 0.5f;
     sw::vector<sw::MeshLODLevel> listLevel;
     listLevel.push_back( level );
     SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );

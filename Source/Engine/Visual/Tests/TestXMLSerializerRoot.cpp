@@ -15,7 +15,7 @@ namespace
     struct XTestUtil
     {
         static constexpr string_view kWrongRoot = "<OtherKind _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" />";
-        static constexpr string_view kRightRoot = "<MeshLODSettings _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" />";
+        static constexpr string_view kRightRoot = "<MeshLODSettings _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" _maxErrorPixels=\"1\" _referenceViewHeight=\"1080\" />";
     };
 } // namespace
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
 SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
 {
     XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( "<Pack><Render _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" /><Typo _refineHysteresi=\"1\" _skinnedBoundsScale=\"2\" /></Pack>" ) );
+    SW_REQUIRE_TRUE( document.parse( "<Pack><Render _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" _maxErrorPixels=\"1\" _referenceViewHeight=\"1080\" /><Typo _refineHysteresi=\"1\" _skinnedBoundsScale=\"2\" /></Pack>" ) );
     const XMLNode root = document.getRoot( "Pack" );
 
     MeshLODSettings settings;

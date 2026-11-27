@@ -1,0 +1,242 @@
+/**
+ * impostor.hlsl — 팔면체 임포스터(octahedral impostor). 식생의 먼 셀이 메시 대신 인스턴스마다 카메라를 보는 쿼드 하나를 그리고, 구운 아틀라스(알베도 · 노멀)에서
+ * 시선에 가까운 세 프레임을 무게 중심 좌표로 섞는다(FoliageComponent · C++ MeshImpostor). 메시 셰이더는 쓰지 않는다 — 인스턴스 쿼드 + 기존 간접 그리기라 DX11 · GL · 웹도 같다.
+ *
+ * 머티리얼 셰이더 뼈대(material_shader.hlsli)의 사용자다. 위치 오프셋 훅이 쿼드 꼭짓점을 카메라를 보는 판 위로 옮긴다(카드 메시의 꼭짓점은 구 상자의 모서리라 부호만 읽는다 —
+ * 컬링 상자가 구를 덮게). 보간 칸 훅이 프레임 셋과 프레임마다의 UV(카메라 → 꼭짓점 광선이 프레임 그림 면과 만나는 자리)를 낸다.
+ * 방향 사상 · 프레임 축 · 고르기는 C++ MeshImpostor(encodeHemisphereOctahedral · makeFrameBasis · selectFrames)와 같은 식이다 — 둘을 같이 바꾼다.
+ * 머티리얼은 정점에서만 읽는다(GL 은 두 단계가 구조버퍼를 읽으면 링크를 거절한다) — 텍스처 번호 · 컷오프는 보간 칸으로 넘긴다.
+ * 그림자는 드리우지 않는다(MATERIAL_SHADOW_CAST_OFF — 판이 카메라를 봐서 빛에서 본 모양이 아니다. 먼 거리는 그림자 거리 밖이다).
+ */
+#include "lighting.hlsli"
+
+static const float kSurfaceRoughness = 1.0f;
+static const float kSurfaceMetallic  = 0.0f;
+/// 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(C++ MeshImpostorInternal::kVerticalAxisEpsilon).
+static const float kVerticalAxisEpsilon = 1.0e-4f;
+
+// impostor.material 의 프로퍼티와 같은 이름 · 타입 · 순서다.
+SW_MATERIAL_BEGIN
+{
+    float4 _tint;
+    float4 _fadeParams;     // x = 줄어들기 시작하는 거리, y = 다 사라지는 거리(foliage.hlsl 과 같은 값)
+    float4 _impostorSphere; // xyz = 메시 공간 경계 구 중심, w = 반지름
+    float4 _impostorGrid;   // x = 한 축 프레임 수, y = log2( 프레임 한 변 텍셀 수 ), zw = 0
+    float  _alphaCutoff;
+    uint   _albedoMap;
+    uint   _normalMap;
+    // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
+    uint _swPad0;
+}
+SW_MATERIAL_END
+
+#define SW_MATERIAL_READ_IN_VERTEX
+#define SW_MATERIAL_DEFAULT_LIGHTING
+#define SW_MATERIAL_CUSTOM_VARYINGS
+struct MaterialVaryings
+{
+    float4                 _uv01 : TEXCOORD8;        // 프레임 0 · 1 의 프레임 안 UV
+    float4                 _uv2Weights : TEXCOORD9;  // xy 프레임 2 의 UV, zw 프레임 0 · 1 의 무게(프레임 2 는 1 - 둘)
+    nointerpolation uint4  _frames : TEXCOORD10;     // x 알베도 텍스처, y 노멀 · 깊이 텍스처, z 프레임 0 · 1 (x | y << 8 | x << 16 | y << 24), w 프레임 2 (x | y << 8) | 프레임 수 << 16 | log2 해상도 << 24
+    nointerpolation float4 _tintCutoff : TEXCOORD11; // rgb 머티리얼 색 × 인스턴스 밝기, a 알파 컷오프
+    nointerpolation float3 _axisX : TEXCOORD12;      // 메시 공간 축의 월드 방향(정규화) — 아틀라스 노멀(메시 공간)을 월드로 옮긴다
+    nointerpolation float3 _axisY : TEXCOORD13;
+    nointerpolation float3 _axisZ : TEXCOORD14;
+};
+#include "material_shader.hlsli"
+
+struct Impostor
+{
+    static float2 encodeHemisphereOctahedral( float3 direction );
+    static float3 decodeHemisphereOctahedral( float2 uv );
+    static void makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp );
+    static void selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight );
+    static float2 projectToFrame( float3 eye, float3 worldPoint, float3 center, float3 direction, float3 right, float3 up, float radius );
+};
+
+/** @brief 위쪽 반구 팔면체 사상 — C++ MeshImpostor::encodeHemisphereOctahedral. 아래 반구는 수평으로 누른다. */
+static float2 Impostor::encodeHemisphereOctahedral( float3 direction )
+{
+    const float  y      = max( direction.y, 0.0f );
+    const float  length = abs( direction.x ) + y + abs( direction.z );
+    const float2 xz     = length > 0.0f ? direction.xz / length : float2( 0.0f, 0.0f );
+    return float2( xz.x + xz.y, xz.y - xz.x ) * 0.5f + 0.5f;
+}
+
+/** @brief `encodeHemisphereOctahedral` 의 역 — C++ MeshImpostor::decodeHemisphereOctahedral. */
+static float3 Impostor::decodeHemisphereOctahedral( float2 uv )
+{
+    const float2 square = uv * 2.0f - 1.0f;
+    const float  x      = ( square.x - square.y ) * 0.5f;
+    const float  z      = ( square.x + square.y ) * 0.5f;
+    return normalize( float3( x, 1.0f - abs( x ) - abs( z ), z ) );
+}
+
+/** @brief 프레임 그림 축 — C++ MeshImpostor::makeFrameBasis. 오른쪽 = normalize( (0, 1, 0) × 방향 ) = (z, 0, -x) / 길이, 위 = 방향 × 오른쪽. */
+static void Impostor::makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp )
+{
+    const float length = sqrt( direction.z * direction.z + direction.x * direction.x );
+    outRight           = length > kVerticalAxisEpsilon ? float3( direction.z, 0.0f, -direction.x ) / length : float3( 1.0f, 0.0f, 0.0f );
+    outUp              = cross( direction, outRight );
+}
+
+/** @brief 시선이 든 격자 칸을 (1, 0)-(0, 1) 대각선으로 나눈 삼각형의 꼭짓점 셋과 무게 — C++ MeshImpostor::selectFrames. */
+static void Impostor::selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight )
+{
+    const float  last = framesPerAxis - 1.0f;
+    const float2 grid = Impostor::encodeHemisphereOctahedral( localViewDirection ) * last;
+    const float2 cell = clamp( floor( grid ), 0.0f, last - 1.0f );
+    const float2 f    = saturate( grid - cell );
+    const uint2  base = uint2( cell );
+    const bool   bLow = f.x + f.y <= 1.0f;
+    outFrame0         = bLow ? base : base + uint2( 1u, 1u );
+    outFrame1         = base + uint2( 1u, 0u );
+    outFrame2         = base + uint2( 0u, 1u );
+    outWeight         = bLow ? float3( 1.0f - f.x - f.y, f.x, f.y ) : float3( f.x + f.y - 1.0f, 1.0f - f.y, 1.0f - f.x );
+}
+
+/**
+ * @brief 카메라 @p eye 에서 판 위 점 @p worldPoint 로 가는 광선이 프레임 그림 면(구 중심을 지나고 프레임 방향에 수직)과 만나는 자리의 프레임 안 UV 입니다.
+ * @details UV 규약은 굽기와 같다 — u = 오른쪽 성분 / 반지름 × 0.5 + 0.5, v = 0.5 - 위 성분 / 반지름 × 0.5(위 행이 +위). 광선이 면과 거의 나란하면 판 위 점을 그대로 투영한다.
+ */
+static float2 Impostor::projectToFrame( float3 eye, float3 worldPoint, float3 center, float3 direction, float3 right, float3 up, float radius )
+{
+    const float3 ray      = worldPoint - eye;
+    const float  denom    = dot( ray, direction );
+    const float  t        = abs( denom ) > 1.0e-6f ? dot( center - eye, direction ) / denom : 1.0f;
+    const float3 offset   = eye + ray * t - center;
+    const float  inverseR = 1.0f / max( radius, 1.0e-6f );
+    return float2( dot( offset, right ) * inverseR * 0.5f + 0.5f, 0.5f - dot( offset, up ) * inverseR * 0.5f );
+}
+
+/** @brief 인스턴스 하나의 판 — 월드 구 중심 · 반지름(거리 페이드로 줄인 것)과 이 꼭짓점의 월드 자리입니다. 두 정점 훅이 같은 값을 쓴다. */
+struct ImpostorCard
+{
+    float3 _center;
+    float  _radius;
+    float3 _vertex;
+    float3 _axisX; // 메시 공간 축의 월드 방향(정규화)
+    float3 _axisY;
+    float3 _axisZ;
+
+    static ImpostorCard make( VertexContext context );
+};
+
+static ImpostorCard ImpostorCard::make( VertexContext context )
+{
+    const MaterialData material = context._material;
+    const float4x4     world    = context._instance._world;
+    const float3       rowX     = world[0].xyz;
+    const float3       rowY     = world[1].xyz;
+    const float3       rowZ     = world[2].xyz;
+    const float        scale    = sqrt( max( dot( rowX, rowX ), max( dot( rowY, rowY ), dot( rowZ, rowZ ) ) ) );
+    const float3       origin   = world[3].xyz;
+    const float3       center   = Transform::computeWorldPosition( material._impostorSphere.xyz, world ).xyz;
+
+    // 거리 페이드 — foliage.hlsl 과 같이 페이드 구간에서 인스턴스 원점(뿌리) 쪽으로 줄인다.
+    const float  viewDistance = length( g_MaterialGlobalEnvironment.xyz - origin );
+    const float  fadeRange    = max( material._fadeParams.y - material._fadeParams.x, 1e-3f );
+    const float  fade         = saturate( ( material._fadeParams.y - viewDistance ) / fadeRange );
+    ImpostorCard card;
+    card._center = lerp( origin, center, fade );
+    card._radius = material._impostorSphere.w * scale * fade;
+    card._axisX  = normalize( rowX );
+    card._axisY  = normalize( rowY );
+    card._axisZ  = normalize( rowZ );
+
+    // 판은 카메라를 본다 — 카드 꼭짓점(구 상자 모서리)의 x · y 부호가 판의 모서리다.
+    const float3 toEye = normalize( g_MaterialGlobalEnvironment.xyz - card._center );
+    float3       right = float3( 1.0f, 0.0f, 0.0f );
+    float3       up    = float3( 0.0f, 1.0f, 0.0f );
+    Impostor::makeFrameBasis( toEye, right, up );
+    const float2 corner = sign( context._localPosition.xy - material._impostorSphere.xy );
+    card._vertex        = card._center + ( right * corner.x + up * corner.y ) * card._radius;
+    return card;
+}
+
+float3 computeWorldPositionOffset( VertexContext context )
+{
+    return ImpostorCard::make( context )._vertex - context._worldPosition;
+}
+
+MaterialVaryings computeMaterialVaryings( VertexContext context )
+{
+    const MaterialData material = context._material;
+    const ImpostorCard card     = ImpostorCard::make( context );
+    const float3       eye      = g_MaterialGlobalEnvironment.xyz;
+    const float3       toEye    = normalize( eye - card._center );
+    // 시선을 메시 공간으로 — 회전 + 고른 스케일이라 축 방향과의 내적이 곧 메시 공간 성분이다.
+    const float3 localView = normalize( float3( dot( toEye, card._axisX ), dot( toEye, card._axisY ), dot( toEye, card._axisZ ) ) );
+    uint2        frame0;
+    uint2        frame1;
+    uint2        frame2;
+    float3       weight;
+    Impostor::selectFrames( localView, material._impostorGrid.x, frame0, frame1, frame2, weight );
+
+    const uint2 arrFrame[3] = { frame0, frame1, frame2 };
+    float2      arrUV[3];
+    SW_UNROLL for ( uint slot = 0u; slot < 3u; ++slot )
+    {
+        const float  last     = material._impostorGrid.x - 1.0f;
+        const float3 localDir = Impostor::decodeHemisphereOctahedral( float2( arrFrame[slot] ) / last );
+        float3       localRight;
+        float3       localUp;
+        Impostor::makeFrameBasis( localDir, localRight, localUp );
+        // 프레임 축을 월드로 옮긴다(메시 공간 → 월드는 축 방향의 합).
+        const float3 direction = localDir.x * card._axisX + localDir.y * card._axisY + localDir.z * card._axisZ;
+        const float3 right     = localRight.x * card._axisX + localRight.y * card._axisY + localRight.z * card._axisZ;
+        const float3 up        = localUp.x * card._axisX + localUp.y * card._axisY + localUp.z * card._axisZ;
+        arrUV[slot]            = Impostor::projectToFrame( eye, card._vertex, card._center, direction, right, up, card._radius );
+    }
+
+    MaterialVaryings varyings;
+    varyings._uv01       = float4( arrUV[0], arrUV[1] );
+    varyings._uv2Weights = float4( arrUV[2], weight.x, weight.y );
+    varyings._frames     = uint4( material._albedoMap, material._normalMap, frame0.x | ( frame0.y << 8u ) | ( frame1.x << 16u ) | ( frame1.y << 24u ),
+                                  frame2.x | ( frame2.y << 8u ) | ( uint( material._impostorGrid.x ) << 16u ) | ( uint( material._impostorGrid.y ) << 24u ) );
+    varyings._tintCutoff = float4( material._tint.rgb * context._instance.computeTint().rgb, material._alphaCutoff );
+    varyings._axisX      = card._axisX;
+    varyings._axisY      = card._axisY;
+    varyings._axisZ      = card._axisZ;
+    return varyings;
+}
+
+/** @brief 프레임 하나(@p frame)의 프레임 안 UV @p uv 를 아틀라스 UV 로 — 프레임 밖은 반 텍셀 안쪽으로 눌러 이웃 프레임을 끌어오지 않는다. */
+float2 toAtlasUV( uint2 frame, float2 uv, float framesPerAxis, float halfTexel )
+{
+    return ( float2( frame ) + clamp( uv, halfTexel, 1.0f - halfTexel ) ) / framesPerAxis;
+}
+
+MaterialSurface computeMaterialSurface( PixelContext context )
+{
+    const MaterialVaryings user          = context._user;
+    const float            framesPerAxis = float( ( user._frames.w >> 16u ) & 0xFFu );
+    // 프레임 테두리 여유는 밉 0 텍셀 하나(밉 1 의 반 텍셀)다 — 먼 밉은 테두리가 비어 있어(덮임 0) 이웃 프레임이 섞여도 컷오프가 오린다.
+    const float  halfTexel = 1.0f / float( 1u << ( user._frames.w >> 24u ) );
+    const uint2  frame0    = uint2( user._frames.z & 0xFFu, ( user._frames.z >> 8u ) & 0xFFu );
+    const uint2  frame1    = uint2( ( user._frames.z >> 16u ) & 0xFFu, user._frames.z >> 24u );
+    const uint2  frame2    = uint2( user._frames.w & 0xFFu, ( user._frames.w >> 8u ) & 0xFFu );
+    const float3 weight    = float3( user._uv2Weights.z, user._uv2Weights.w, saturate( 1.0f - user._uv2Weights.z - user._uv2Weights.w ) );
+    const float2 atlas0    = toAtlasUV( frame0, user._uv01.xy, framesPerAxis, halfTexel );
+    const float2 atlas1    = toAtlasUV( frame1, user._uv01.zw, framesPerAxis, halfTexel );
+    const float2 atlas2    = toAtlasUV( frame2, user._uv2Weights.xy, framesPerAxis, halfTexel );
+
+    const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
+                          MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
+    const float4 normalDepth = MaterialTexture::sampleIndex( user._frames.y, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.y, atlas1 ) * weight.y +
+                               MaterialTexture::sampleIndex( user._frames.y, atlas2 ) * weight.z;
+    // 아틀라스 노멀은 메시 공간이다 — 축 방향의 합으로 월드로 옮긴다. 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
+    const float3 localNormal = normalDepth.rgb * 2.0f - 1.0f;
+    const float3 worldNormal = normalize( localNormal.x * user._axisX + localNormal.y * user._axisY + localNormal.z * user._axisZ );
+
+    MaterialSurface surface;
+    // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
+    surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb, albedo.a );
+    surface._normal    = worldNormal;
+    surface._roughness = kSurfaceRoughness;
+    surface._metallic  = kSurfaceMetallic;
+    surface.setAlphaCutoff( user._tintCutoff.a );
+    return surface;
+}
+
+#include "material_shader_main.hlsli"

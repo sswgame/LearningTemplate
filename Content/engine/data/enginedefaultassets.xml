@@ -56,6 +56,7 @@
                      _defaultDestructionProfile="guid:18ad3c5f5033530660b4e862a19ff868"
                      _tileMapMaterial="guid:fc92c1367e380a5e52809d5824e9bdbf"
                      _foliageMaterial="guid:64c6d0e9764de443927f7f27cd2b5964"
+                     _impostorMaterial="guid:8cc467137919c6fb3664d93d7e2fbcd3"
                      _terrainMaterial="guid:f8349c02da55a1d5c28265c9247af3a9"
                      _terrainGeomorphMaterial="guid:45edba066a7f305d6292d6d7e243694a"
                      _waterMaterial="guid:1546675df109d0a941207e13ed3a21b6"

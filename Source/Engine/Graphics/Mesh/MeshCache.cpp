@@ -103,6 +103,7 @@ namespace sw
         // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다 — 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
         if ( bGeometry == false || loaded->setSections( std::move( data._listSection ) ) == false || loaded->setLODs( std::move( data._listLOD ) ) == false )
             return false;
+        loaded->setImpostor( data._impostor );
         loadScope.setSucceeded();
         _pMesh = MeshCacheInternal::getState()._sharedTable.insertOrGetLive( key, std::move( loaded ) );
         return true;
@@ -299,6 +300,7 @@ namespace sw
         const bool bGeometry = live->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
         live->setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
         live->setMorphTargets( std::move( data._listMorphTarget ) );
+        live->setImpostor( data._impostor );
         return bGeometry && live->setSections( std::move( data._listSection ) ) && live->setLODs( std::move( data._listLOD ) );
     }
 

@@ -1,12 +1,14 @@
 /**
  * @file MeshLODSubsystem.h
- * @brief 메시 LOD 고르기입니다 — LOD 단계가 여럿인 메시(`Mesh::getLODs`)를 그리는 컴포넌트마다 화면 크기로 단계를 정합니다. 씬 서브시스템(`ISceneSubsystem`)라 매니저마다 하나 있고,
+ * @brief 메시 LOD 고르기입니다. LOD 단계가 여럿인 메시(`Mesh::getLODs`)를 그리는 컴포넌트마다 화면 오차로 단계를 정합니다. 씬 서브시스템(`ISceneSubsystem`)라 매니저마다 하나 있고,
  *        `SceneFrameStep::FlushEnd` 단계(그리기 전, 트랜스폼을 펼친 뒤)에서 돕니다. 얻기는 `manager.getSubsystem<MeshLODSubsystem>()` 입니다.
- * @details 뷰는 렌더 패킷 빌더가 프레임마다 넣는다(주 시점과 이번 프레임에 그리는 추가 뷰 — 애니메이션 LOD 와 같은 목록, `RenderPacketSceneCollector::updateLODViews`).
- *          대기 뷰(컷 프리롤의 카메라, `CameraManagerComponent`)가 있으면 그 시점의 화면 크기도 본다 — 컷 첫 프레임에 그 시점의 단계로 바로 그린다.
+ * @details 단계마다 임포트가 적은 단순화 오차(`MeshLOD::_error`, 메시 공간 단위)가 있고, 오차 × 투영 / 깊이가 허용 픽셀(`MeshLODSettings::_maxErrorPixels`) 이하인 가장 거친 단계를 그린다.
+ *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리이고, GPU 인스턴스 LOD(`gpu_cull.hlsl`)가 같은 식(`LODView::computeAllowedError`)을 쓴다.
+ *          뷰는 렌더 패킷 빌더가 프레임마다 넣는다(주 시점과 이번 프레임에 그리는 추가 뷰. 애니메이션 LOD 와 같은 목록, `RenderPacketSceneCollector::updateLODViews`).
+ *          대기 뷰(컷 프리롤의 카메라, `CameraManagerComponent`)가 있으면 그 시점의 오차도 본다. 컷 첫 프레임에 그 시점의 단계로 바로 그린다.
  *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::findDrawSection`).
- *          지금은 컴포넌트마다 CPU 에서 고른다 — 인스턴스마다 GPU 컬링이 고르는 경로(`gpu_cull.hlsl` 의 간접 인자)와 단계 사이 디더 크로스페이드는 계획
- *          PreloadAndLOD P9 의 남은 일이다(셰이더).
+ *          GPU 가 고를 수 있는 메시(`isGPUSelectable`)는 컬링이 인스턴스마다 고르고 단계 사이를 디더 크로스페이드한다(`gpu_cull.hlsl` `advanceLODFade`). CPU 가 고르는 컴포넌트의
+ *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -33,8 +35,8 @@ namespace sw
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "MeshLODSubsystem";
-        /** @brief 고정 단계가 없음(화면 크기로 고른다)을 뜻하는 `setForcedLOD` 값입니다. */
-        static constexpr int32 kPickByScreenSize = -1;
+        /** @brief 고정 단계가 없음(화면 오차로 고른다)을 뜻하는 `setForcedLOD` 값입니다. */
+        static constexpr int32 kPickByScreenError = -1;
         const utf8*            getSubsystemName() const override { return kSubsystemName; }
 
         explicit MeshLODSubsystem( GameObjectManager& manager );
@@ -55,7 +57,7 @@ namespace sw
         bool hasPendingView() const { return _bHasPendingView == SW_TRUE; }
         /**
          * @brief 이번 프레임의 단계를 GPU 컬링이 아니라 CPU(`update`)가 골라야 하면 true 입니다 — 단계를 고정했거나(`setForcedLOD`), 대기 뷰(컷 준비)가 있거나, 뷰를 아직 받지 못했다.
-         * @details GPU 인스턴스 LOD(`GPUSceneBuilder` 의 LOD 그룹)는 렌더가 그린 뷰의 화면 크기로만 고른다. 고정 단계 · 대기 뷰 · 뷰 없음은 그 뷰들이 모르는 입력이라 CPU 선택이 맡는다.
+         * @details GPU 인스턴스 LOD(`GPUSceneBuilder` 의 LOD 그룹)는 렌더가 그린 뷰의 화면 오차로만 고른다. 고정 단계 · 대기 뷰 · 뷰 없음은 그 뷰들이 모르는 입력이라 CPU 선택이 맡는다.
          */
         bool needsCPUSelection() const;
         /**
@@ -69,26 +71,32 @@ namespace sw
          *        컴포넌트마다 프레임마다 `setLODIndex` 가 렌더 상태를 더럽혀 부분 수집이 헛돈다.
          */
         void setGPUSelectionActive( bool bActive ) { _bGPUSelectionActive = bActive ? SW_TRUE : SW_FALSE; }
-        /** @brief 렌더가 뷰를 한 번이라도 넣었으면 true 입니다(넣기 전에는 화면 크기를 모른다). */
+        /** @brief 렌더가 뷰를 한 번이라도 넣었으면 true 입니다(넣기 전에는 화면 오차를 모른다). */
         bool areViewsSet() const { return _bViewsSet == SW_TRUE; }
-        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위도 이것을 쓴다). */
+        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위가 쓴다). */
         float32 computeScreenSize( const MeshComponent& component ) const;
         /**
-         * @brief 이 씬의 모든 메시를 화면 크기와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenSize` 면 화면 크기로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
+         * @brief 컴포넌트 메시가 모든 뷰(대기 뷰 포함)에서 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 가장 엄한 뷰가 정한다.
+         * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 어느 뷰에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
+         */
+        float32 computeAllowedError( const MeshComponent& component ) const;
+        /**
+         * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
          * @details 메시의 단계 수를 넘는 값은 가장 낮은 단계로 그려진다(`MeshComponent::setLODIndex`).
          */
         void  setForcedLOD( int32 lodIndex ) { _forcedLOD = lodIndex; }
         int32 getForcedLOD() const { return _forcedLOD; }
 
         /**
-         * @brief 화면 크기 @p screenSize 에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유(`MeshLODSettings::_refineHysteresis` — 문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
+         * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유(`MeshLODSettings::_refineHysteresis`.
+         *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
-        static uint32 selectNextLOD( const Mesh& mesh, float32 screenSize, uint32 currentLOD );
+        static uint32 selectNextLOD( const Mesh& mesh, float32 allowedError, uint32 currentLOD );
         /**
          * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain` · 감시 값 `Mesh.LOD`).
-         * @details `LOD <지금>/<단계 수> screen <화면 크기> thresholds [<단계별 임계값>] by <고른 쪽>` — 고른 쪽은 forced(고정 단계) · views-not-set(뷰 없음, 원본) ·
-         *          gpu(GPU 컬링이 인스턴스마다 고른다 — 컴포넌트 단계는 쓰지 않는다) · cpu(화면 크기 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
+         * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · views-not-set(뷰 없음, 원본) ·
+         *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
          *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.
          */
         string explainLOD( const MeshComponent& component ) const;
@@ -106,7 +114,7 @@ namespace sw
         vector<PrimitiveComponent*> _listPrimitive; ///< 이번 프레임 LOD 목록의 사본(재사용). 레지스트리의 집합은 번호로 집을 수 없어 워커가 칸 번호로 나눠 읽게 옮겨 둔다
         vector<uint32>              _listPickedLOD; ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         LODView                     _pendingView;
-        int32                       _forcedLOD;           ///< 씬 단위로 고정한 단계(`kPickByScreenSize` = 화면 크기로 고른다)
+        int32                       _forcedLOD;           ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
         uint8                       _bViewsSet;           ///< 뷰를 한 번이라도 받았다(받지 않으면 고르지 않는다)
         uint8                       _bHasPendingView;     ///< 대기 뷰가 있다
         uint8                       _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)

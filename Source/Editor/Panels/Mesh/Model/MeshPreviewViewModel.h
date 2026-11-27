@@ -24,7 +24,7 @@ namespace sw::editor
     {
         uint32  _vertexCount{ 0 };
         uint32  _triangleCount{ 0 };
-        float32 _screenSize{ 0.0f };
+        float32 _error{ 0.0f }; ///< 단계의 단순화 오차(메시 공간 단위, `MeshLOD::_error`)
     };
 
     /** @brief 미리보기 메시의 LOD 표 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */

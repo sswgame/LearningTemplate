@@ -996,8 +996,8 @@
 		       text="LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개" />
 		<entry source="LOD Fade Code" text="LOD 페이드 코드" />
 		<entry source="LOD Level" text="LOD 단계" />
-		<entry source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  from screen size {screenSize}"
-		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  화면 크기 {screenSize}부터" />
+		<entry source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  error {error}"
+		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  오차 {error}" />
 		<entry source="Label" text="이름표" />
 		<entry source="Language the preview text is resolved in. The game UI keeps its own language; qps-ploc and qps-plocm are pseudo-languages (expanded text, right-to-left layout)."
 		       text="미리보기 글을 풀이하는 언어입니다. 게임 UI 는 자기 언어를 그대로 씁니다. qps-ploc 와 qps-plocm 은 가짜 언어입니다(늘린 글, 오른쪽에서 왼쪽 배치)." />

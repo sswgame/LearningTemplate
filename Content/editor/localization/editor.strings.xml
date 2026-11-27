@@ -2048,7 +2048,7 @@
 			</origins>
 		</entry>
 		<entry key="EdFormat.LODVerticesTrianglesFrom"
-		       source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  from screen size {screenSize}">
+		       source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  error {error}">
 			<origins>
 				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
 			</origins>

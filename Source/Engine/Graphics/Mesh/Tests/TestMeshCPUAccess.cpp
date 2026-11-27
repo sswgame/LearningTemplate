@@ -31,7 +31,7 @@ namespace
         MeshLODLevel level{};
         level._listVertex = data._listVertex;
         level._listIndex  = data._listIndex;
-        level._screenSize = 0.25f;
+        level._error      = 0.25f;
         data._listLOD.push_back( std::move( level ) );
         return data;
     }

@@ -644,7 +644,36 @@ namespace sw
 // Engine/Environment/Foliage/FoliageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
+    namespace
+    {
+        struct FoliageDrawWatchesInternal
+        {
+            /** @brief 씬의 켜진 폴리지 모두의 값 합입니다(임포스터 켬 · 끔 두 숲을 오브젝트 켜기로 바꿔 견주는 시나리오가 읽는다). */
+            template <typename TValue>
+            [[nodiscard]] static bool sumActive( const GameObjectManager* pManager, TValue ( FoliageComponent::*pGetter )() const, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                float64 sum = 0.0;
+                for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
+                {
+                    if ( pFoliage->isActive() )
+                        sum += static_cast<float64>( ( pFoliage->*pGetter )() );
+                }
+                outValue = sum;
+                return true;
+            }
+            /** @brief 감시 값 `Foliage.VisibleTriangles` 입니다(보이는 배치의 삼각형 합 — 임포스터가 그리기 양을 줄였는지). */
+            [[nodiscard]] static bool readVisibleTriangles( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleTriangleCount, outValue ); }
+            /** @brief 감시 값 `Foliage.ImpostorBatches` 입니다(임포스터로 그리는 셀 수). */
+            [[nodiscard]] static bool readImpostorBatches( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleImpostorBatchCount, outValue ); }
+        };
+    } // namespace
+
     SW_AUTOMATION_GETTER_WATCH( foliageCutCount, "Foliage.CutCount", "Instances of the first foliage component hidden by cuts now", FoliageComponent, &FoliageComponent::getCutInstanceCount );
+    SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
+                         &FoliageDrawWatchesInternal::readVisibleTriangles );
+    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &FoliageDrawWatchesInternal::readImpostorBatches );
 } // namespace sw
 
 namespace sw

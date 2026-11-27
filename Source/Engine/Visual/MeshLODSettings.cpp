@@ -25,11 +25,10 @@ namespace sw
 
     void MeshLODSettings::validate( ValidationContext& context ) const
     {
-        // 두 값 모두 필수다(0 은 읽지 못한 값).
-        if ( _refineHysteresis > 0.0f && _skinnedBoundsScale >= 1.0f )
+        // 모든 값이 필수다(0 은 읽지 못한 값).
+        if ( _refineHysteresis > 0.0f && _skinnedBoundsScale >= 1.0f && _maxErrorPixels > 0.0f && _referenceViewHeight >= 1.0f )
             return;
-        context.addError( "MeshLODSettings.Invalid", "Mesh LOD settings need _refineHysteresis > 0 and _skinnedBoundsScale >= 1" );
-        return;
+        context.addError( "MeshLODSettings.Invalid", "Mesh LOD settings need _refineHysteresis > 0, _skinnedBoundsScale >= 1, _maxErrorPixels > 0 and _referenceViewHeight >= 1" );
     }
 
     const MeshLODSettings& MeshLODSettings::getDefault()

@@ -79,15 +79,19 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
     const uint32           sectionIndexCount = mesh->getSections()[0]._indexCount;
 
     CharacterLODSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" screen_size="0.3" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.2" max_error="0.05" screen_size="0.1" lock_border="false" permissive="true" prune="false"/></CharacterLODSettings>)",
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.2" max_error="0.05" lock_border="false" permissive="true" prune="false"/></CharacterLODSettings>)",
                                                     "test" ) );
     SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mesh, settings, {} ) );
     SW_REQUIRE_EQUAL( 3u, mesh->getLODCount() );
     SW_EXPECT_EQUAL( mesh->getCPUView().getLODVertices().size(), mesh->getLODSkinVertices().size() );
 
-    uint32 previousIndexCount = lod0IndexCount;
+    uint32  previousIndexCount = lod0IndexCount;
+    float32 previousError      = 0.0f;
     for ( const MeshLOD& lod : mesh->getLODs() )
     {
+        // 단계 오차는 단순화가 낸 메시 공간 거리이고 단계가 낮아질수록 줄지 않는다(`Mesh::selectLOD` 가 첫 초과에서 멈춘다).
+        SW_EXPECT_TRUE( lod._error >= previousError );
+        previousError = lod._error;
         // 구간 범위는 단계 안에서 LOD 0 구간 순서로 빈틈없이 이어진다.
         SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lod._listSectionRange.size() ) );
         SW_EXPECT_EQUAL( lod._firstIndex, lod._listSectionRange[0]._firstIndex );
@@ -120,8 +124,8 @@ SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
 {
     using Internal = CharacterMeshLODTestInternal;
     CharacterLODSettings settings;
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, 0.3f, true, false, false } );
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.05f, 0.1f, true, false, false } );
+    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
+    settings._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.05f, true, false, false } );
 
     const shared_ptr<Mesh> plain = Internal::makeTwoSectionGrid();
     SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *plain, settings, {} ) );
@@ -141,13 +145,13 @@ SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
 }
 
 /**
- * @brief [CharacterMeshLODTest] 단계가 낮아질수록 비율 · 화면 크기가 작아지지 않는 표는 거절하고 비는지 검증
+ * @brief [CharacterMeshLODTest] 단계가 낮아질수록 비율이 작아지지 않는 표는 거절하고 비는지 검증
  */
 SW_TEST_CASE( CharacterMeshLODTest, SettingsRejectNonDecreasingLevels )
 {
     SW_EXPECT_LOG( "CharacterMeshLOD.SettingsLevelInvalid" );
     CharacterLODSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" screen_size="0.3" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.6" max_error="0.01" screen_size="0.1" lock_border="true" permissive="false" prune="false"/></CharacterLODSettings>)",
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.6" max_error="0.01" lock_border="true" permissive="false" prune="false"/></CharacterLODSettings>)",
                                                     "test" ) );
     SW_EXPECT_TRUE( settings._listLevel.empty() );
 }
@@ -164,7 +168,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     target._listDelta.push_back( MeshMorphDelta{} );
     mesh->setMorphTargets( { target } );
     CharacterLODSettings settings;
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, 0.3f, true, false, false } );
+    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
     SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mesh, settings, {} ) );
 
     const shared_ptr<Mesh> rigid = Mesh::acquireRigidSkinSource( *mesh );

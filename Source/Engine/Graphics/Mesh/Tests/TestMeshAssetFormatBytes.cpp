@@ -1,6 +1,7 @@
 // `.mesh` 바이트는 신뢰 경계다 — 어느 길이로 잘려도 · 어느 개수를 꾸며도 · NaN 을 넣어도 할당 전에 거절하고 반쯤 읽은 데이터를 남기지 않는다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -66,7 +67,7 @@ namespace
         static void addLOD( MeshAssetData& inoutData )
         {
             MeshLODLevel level{};
-            level._screenSize = 0.25f;
+            level._error      = 0.0375f;
             level._listVertex = inoutData._listVertex;
             level._listIndex  = inoutData._listIndex;
             inoutData._listLOD.push_back( level );
@@ -163,8 +164,42 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
     SW_REQUIRE_EQUAL( size_t{ 1 }, read._listMorphTarget[0]._listDelta.size() );
     SW_EXPECT_NEAR( 0.5f, read._listMorphTarget[0]._listDelta[0]._position._x, 0.0f );
     SW_REQUIRE_EQUAL( size_t{ 1 }, read._listLOD.size() );
-    SW_EXPECT_NEAR( 0.25f, read._listLOD[0]._screenSize, 0.0f );
+    SW_EXPECT_NEAR( 0.0375f, read._listLOD[0]._error, 0.0f );
     SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listLOD[0]._listSkinVertex.size() );
+}
+
+/**
+ * @brief [MeshAssetFormatBytesTest] 쿡이 적은 단계 오차가 `.mesh` 를 지나 메시까지 비트 그대로 오고, 메시가 그 오차로 단계를 고른다
+ * @details 오차는 임포트의 단순화 결과(`ModelImportGeometry::makeLODLevels`)라 다시 계산하지 않는다. 읽은 값이 어긋나면 런타임 단계가 쿡 때 잰 화면 오차와 다르다.
+ */
+SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoSelection )
+{
+    MeshAssetData     data         = XTestUtil::makeQuad();
+    constexpr float32 kArrError[2] = { 0.0125f, 0.05f };
+    for ( const float32 error : kArrError )
+    {
+        MeshLODLevel level{};
+        level._error      = error;
+        level._listVertex = data._listVertex;
+        level._listIndex  = data._listIndex;
+        data._listLOD.push_back( level );
+    }
+    const vector<uint8> bytes = XTestUtil::makeBytes( data );
+
+    MeshAssetData read{};
+    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listLOD.size() );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[0] ), BitUtil::floatToBits( read._listLOD[0]._error ) );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[1] ), BitUtil::floatToBits( read._listLOD[1]._error ) );
+
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( read._listVertex ), std::move( read._listIndex ) ) );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( read._listLOD ) ) );
+    // 허용이 첫 오차보다 작으면 원본, 두 오차 사이면 LOD 1, 둘 다 넘으면 LOD 2 다. 경계(허용 = 오차)는 그 단계를 그린다.
+    SW_EXPECT_EQUAL( 0u, mesh->selectLOD( 0.01f ) );
+    SW_EXPECT_EQUAL( 1u, mesh->selectLOD( kArrError[0] ) );
+    SW_EXPECT_EQUAL( 1u, mesh->selectLOD( 0.04f ) );
+    SW_EXPECT_EQUAL( 2u, mesh->selectLOD( kArrError[1] ) );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 어느 길이로 잘려도 멈추지 않고 거절한다. 덩어리는 선택이라 덩어리 경계에서 끊긴 것만 읽힌다 */
