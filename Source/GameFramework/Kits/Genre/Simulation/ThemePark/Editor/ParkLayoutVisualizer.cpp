@@ -7,7 +7,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometry.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Localization/LocText.h"
 

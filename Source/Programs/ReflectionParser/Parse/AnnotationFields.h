@@ -9,8 +9,8 @@
 #pragma once
 #include "Engine/EngineMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 namespace sw
 {

@@ -12,7 +12,7 @@
 
 #include "Programs/ReflectionParser/Parse/AnnotationApply.h"
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 #include <clang-c/Index.h>
 

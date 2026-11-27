@@ -20,7 +20,7 @@
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/ParserContext.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParsedHeaderDump.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"

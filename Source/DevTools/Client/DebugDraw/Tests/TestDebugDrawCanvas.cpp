@@ -3,7 +3,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvas.h"
+#include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"

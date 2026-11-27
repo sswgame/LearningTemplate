@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
-#include "Editor/Common/Commands/Scene/EditorMultiEdit.h"
+#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 

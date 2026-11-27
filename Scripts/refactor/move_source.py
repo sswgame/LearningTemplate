@@ -125,6 +125,11 @@ def make_path_rule(map_file: dict[str, str], list_folder_prefix: list[tuple[str,
     return pattern, lambda match: map_new[match.group(0)]
 
 
+def rewrite_own_file_tag(text: str, old_name: str, new_name: str) -> str:
+    """옮긴 파일 자신의 머리 `@file <이름>`(폴더 없이 적은 것)을 새 이름으로 — 다른 파일의 같은 이름은 보지 않는다."""
+    return re.sub(r"(@file\s+)" + re.escape(old_name) + r"(?![\w.])", lambda match: match.group(1) + new_name, text)
+
+
 def make_file_tag_rules(map_file: dict[str, str]) -> list[tuple[re.Pattern[str], object]]:
     """`@file` 은 최상위 폴더 없이 적은 곳도 있다(`@file Utility/X.h`). 폴더가 하나 남는 것만 받는다 — 최상위 폴더를 옮기면(`IntegrationTests/CMakeLists.txt`)
     남는 것이 파일 이름뿐이라 다른 폴더의 같은 이름(뿌리의 `@file CMakeLists.txt`)까지 바꿨다."""
@@ -163,7 +168,8 @@ class MoveSourceCommand(Command):
         for old, new in map_file.items():
             path = source / old
             if path.suffix.lower() in CPP_SUFFIX:
-                map_moved_text[new] = rewrite_bare_includes(read_text(path), old.rpartition("/")[0], new.rpartition("/")[0], source, map_file)
+                text = rewrite_bare_includes(read_text(path), old.rpartition("/")[0], new.rpartition("/")[0], source, map_file)
+                map_moved_text[new] = rewrite_own_file_tag(text, Path(old).name, Path(new).name)
         list_neighbour_text: dict[Path, str] = {}
         moved_set = set(map_file)
         for path in list_tracked_text(root):

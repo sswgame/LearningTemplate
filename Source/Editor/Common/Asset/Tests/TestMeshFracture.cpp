@@ -3,7 +3,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Asset/ModelImport/MeshFracture.h"
+#include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 

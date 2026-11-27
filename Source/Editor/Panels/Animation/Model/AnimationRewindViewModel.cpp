@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Animation/Model/AnimationRewindViewModel.h"
 
-#include "DevTools/Client/Animation/AnimationRewind.h"
+#include "DevTools/Client/Animation/AnimationRewindRecorder.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"

@@ -16,10 +16,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorWindowTitle.h"
+#include "Editor/Common/Workspace/Layout/EditorWindowTitleUtil.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"

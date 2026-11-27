@@ -18,7 +18,7 @@
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/GameTimeScale.h"

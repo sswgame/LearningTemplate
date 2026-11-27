@@ -19,11 +19,11 @@
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
-#include "DevTools/Client/Automation/Runner/AutomationStepArgs.h"
+#include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowSteps.h"
+#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
 #include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"

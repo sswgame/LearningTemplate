@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"

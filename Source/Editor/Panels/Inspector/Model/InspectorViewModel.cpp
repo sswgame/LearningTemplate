@@ -10,7 +10,7 @@
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
-#include "Editor/Common/Commands/Scene/EditorMultiEdit.h"
+#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"

@@ -6,7 +6,7 @@
 #pragma once
 #include "Engine/EngineMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <clang-c/Index.h>
 

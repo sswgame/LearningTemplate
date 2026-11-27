@@ -1,5 +1,5 @@
 /**
- * @file TestEditorUICommandQueue.cpp
+ * @file TestEditorUICommandQueueSubsystem.cpp
  * @brief UI 출력 계약(`EditorUICommandQueueSubsystem`)을 봅니다 — UI 프레임 N 에 넣은 명령은 게임 틱 N+1 시작(`takeDue`)에 넣은 순서대로 나오고(예전 직접 변경과 같은 지연), 뒤 프레임 번호 칸은 그 프레임까지 남는다.
  * @details 큐는 지역 객체로 만든다. 에디터 범위의 큐(`EditorUICommands::post`)에 넣으면 실제 다음 프레임이 플레이 세션을 바꾼다.
  */

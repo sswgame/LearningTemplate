@@ -7,7 +7,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrides.h"
+#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrideUtil.h"
 #include "Editor/Panels/Modules/Model/ModulesViewModel.h"
 
 #include "Engine/Localization/LocText.h"

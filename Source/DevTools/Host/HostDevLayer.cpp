@@ -8,10 +8,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/DevToolsClientPart.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 #include "DevTools/Host/DevToolsHostBinding.h"
-#include "DevTools/Host/EditorModuleCommandlets.h"
+#include "DevTools/Host/EditorModuleHeadlessSession.h"
+#include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Automation/AutomationRuntime.h"
 #include "Engine/Engine.h"

@@ -1,5 +1,5 @@
 /**
- * @file TestEditorSelectionSync.cpp
+ * @file TestEditorSelectionSyncSubsystem.cpp
  * @brief 선택 동기화 채널(`EditorSelectionSyncSubsystem`)이 문맥마다 칸을 따로 두고, 같은 값은 번호를 올리지 않으며, 받는 쪽이 고른 문맥만 보는지 봅니다.
  */
 #include "pch.h"

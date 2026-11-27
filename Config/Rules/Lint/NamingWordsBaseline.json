@@ -2,8 +2,6 @@
   "_comment": "naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. 줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).",
   "_files": {
     ".claude/hooks/agent_prompt_check.py": {"verb:check": 1},
-    "Source/App/Resources/App.rc": {"word:resources": 1},
-    "Source/App/Resources/app.ico": {"word:resources": 1},
     "Source/Core/Compression/CompressionCodecRegistry.h": {"suffix:Subsystem": 1},
     "Source/Core/Concurrency/Queue/LockedSwapQueue.h": {"word:stamp": 1, "word:stamped": 1},
     "Source/Core/Concurrency/ShardedCounter.h": {"suffix:Util": 1},
@@ -23,9 +21,6 @@
     "Source/Core/Subsystem/Tests/TestSubsystemCollection.cpp": {"suffix:Subsystem": 1},
     "Source/Core/Task/TaskManager.h": {"suffix:Subsystem": 1},
     "Source/DevTools/Automation/Watches/EnvironmentWatches.cpp": {"word:stamps": 1},
-    "Source/DevTools/Client/Automation/Runner/AutomationSessionSubsystem.cpp": {"word:spec": 1},
-    "Source/DevTools/Client/Automation/Scenario/ScenarioRecorder.cpp": {"word:spec": 1},
-    "Source/DevTools/Client/Automation/Scenario/ScenarioRecorder.h": {"word:spec": 1},
     "Source/DevTools/Client/Cook/ShaderCookDriver.cpp": {"word:resource": 1},
     "Source/DevTools/Client/Cook/ShaderCookDriver.h": {"word:resource": 1},
     "Source/DevTools/Client/Cook/ShaderCookRequestCollector.cpp": {"word:resource": 2},
@@ -49,12 +44,11 @@
     "Source/Editor/Common/Asset/EditorAssetIndex.cpp": {"word:resource": 2},
     "Source/Editor/Common/Asset/EditorAssetIndex.h": {"word:resource": 1},
     "Source/Editor/Common/Asset/ImportedAssetStore.cpp": {"word:resource": 1},
-    "Source/Editor/Common/Asset/ModelImport/MeshFracture.cpp": {"word:settings": 1},
-    "Source/Editor/Common/Asset/ModelImport/MeshFracture.h": {"word:settings": 1},
+    "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp": {"word:settings": 1},
+    "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.h": {"word:settings": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImportVrm.cpp": {"word:resource": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp": {"word:resource": 1, "word:settings": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImporter.h": {"word:resource": 1},
-    "Source/Editor/Common/Asset/ModelImport/VrmAvatarDef.cpp": {"word:spec": 1},
     "Source/Editor/Common/Asset/Tests/TestMeshFracture.cpp": {"word:settings": 1},
     "Source/Editor/Common/Asset/Texture/HeightfieldImporter.cpp": {"word:resource": 1},
     "Source/Editor/Common/Asset/Texture/HeightfieldImporter.h": {"word:resource": 1},
@@ -65,7 +59,7 @@
     "Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp": {"word:resource": 1},
     "Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.h": {"word:resource": 1},
     "Source/Editor/Common/Commands/Asset/EditorAssetIndexEntry.h": {"word:resource": 2},
-    "Source/Editor/Common/Commands/Asset/EditorAutomationAssetCommands.cpp": {"word:resource": 1},
+    "Source/Editor/Common/Commands/Asset/EditorAutomationAssetDevCommands.cpp": {"word:resource": 1},
     "Source/Editor/Common/Commands/EditorBackgroundIO.h": {"word:resource": 1},
     "Source/Editor/Common/Commands/Scene/EditorInspectorCommands.cpp": {"word:resources": 1},
     "Source/Editor/Common/Commands/Scene/EditorSceneSettingsCommands.cpp": {"word:settings": 6},
@@ -286,7 +280,6 @@
     "Source/GameFramework/Runtime/World/Environment/WeatherSystem.h": {"suffix:System": 1},
     "Source/Programs/ReflectionParser/Config/ParserConfig.h": {"word:resource": 1},
     "Source/Programs/ReflectionParser/Config/ParserConfigKeys.h": {"word:resource": 1},
-    "Source/Programs/ReflectionParser/Config/ParserConfigToolchain.cpp": {"word:resource": 1},
-    "Source/Programs/ReflectionParser/Emit/CodeGenerator.cpp": {"word:spec": 1}
+    "Source/Programs/ReflectionParser/Config/ParserConfigToolchain.cpp": {"word:resource": 1}
   }
 }

@@ -18,7 +18,7 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -26,7 +26,7 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
-#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDrop.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"

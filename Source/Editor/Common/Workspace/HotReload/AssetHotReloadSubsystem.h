@@ -14,7 +14,7 @@
 #include "DevTools/FileWatch/FileWatchService.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"

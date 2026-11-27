@@ -23,8 +23,8 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeActions.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 

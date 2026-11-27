@@ -13,7 +13,7 @@
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -121,14 +121,14 @@ namespace sw
             }
 
             /** @brief 이름 또는 FQN으로 enumerator 를 찾습니다. */
-            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view spec )
+            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view enumeratorText )
             {
-                if ( spec.empty() )
+                if ( enumeratorText.empty() )
                     return nullptr;
-                const string_view leaf = TypeSpelling::scopeLeaf( spec );
+                const string_view leaf = TypeSpelling::scopeLeaf( enumeratorText );
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
-                    if ( en._name == spec || en._name == leaf )
+                    if ( en._name == enumeratorText || en._name == leaf )
                         return &en;
                 }
                 return nullptr;

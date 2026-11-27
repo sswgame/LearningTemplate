@@ -15,10 +15,10 @@
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
-#include "DevTools/Client/Automation/Runner/AutomationStepArgs.h"
+#include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowSteps.h"
+#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationRunnerParams.h"

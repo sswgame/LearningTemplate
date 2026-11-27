@@ -11,9 +11,9 @@
 #include "Editor/Common/GUI/Status/EditorStatusBar.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
-#include "Editor/Panels/Multiplayer/MultiplayerTab.h"
+#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 #include "Engine/Reflection/EnumName.h"

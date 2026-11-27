@@ -9,7 +9,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 namespace sw::editor
 {

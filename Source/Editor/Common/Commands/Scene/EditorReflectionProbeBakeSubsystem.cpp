@@ -18,7 +18,7 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"

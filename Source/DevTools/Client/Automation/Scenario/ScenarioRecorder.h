@@ -113,7 +113,7 @@ namespace sw
          * @brief 검사점 하나(`감시 값`, `감시 값@대상`, `감시 값@대상@키`)를 지금 값으로 읽습니다. 모르는 감시 값이거나 값이 없으면 그 이유입니다.
          * @details 녹화를 멈출 때 부른다. 그 프레임의 씬 틱 뒤 값이라 재생에서도 같은 프레임 끝에 같은 값이 나와야 한다.
          */
-        [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view spec, const GameObjectManager* pManager );
+        [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
 
     private:
         InputReplay     _replay;

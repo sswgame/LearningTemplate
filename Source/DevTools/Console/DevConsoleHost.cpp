@@ -8,7 +8,7 @@
 #include "Core/String/string_splitter.h"
 
 #include "DevTools/Console/DevConsoleController.h"
-#include "DevTools/DevToolsClientPart.h"
+#include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"

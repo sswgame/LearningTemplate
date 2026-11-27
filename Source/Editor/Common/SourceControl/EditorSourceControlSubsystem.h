@@ -11,7 +11,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/SourceControl/SourceControlProvider.h"
+#include "Editor/Common/SourceControl/ISourceControlProvider.h"
 
 namespace sw::editor
 {

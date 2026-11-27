@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Content/AssetID.h"
 

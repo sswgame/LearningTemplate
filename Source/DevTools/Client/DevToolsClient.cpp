@@ -22,9 +22,9 @@
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "DevTools/Client/Shader/ShaderRecompiler.h"
 #include "DevTools/Console/DevConsoleController.h"
-#include "DevTools/DevToolsClientPart.h"
 #include "DevTools/Diagnostics/CrashInjector.h"
 #include "DevTools/Host/Client/EditorGameModuleManager.h"
+#include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Engine.h"

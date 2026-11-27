@@ -10515,32 +10515,32 @@
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Added" source="Added">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Conflicted" source="Conflict">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Deleted" source="Deleted">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Modified" source="Modified">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Renamed" source="Renamed">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Untracked" source="New (untracked)">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.StreamingCellPreviewState.Keep" source="Keep">

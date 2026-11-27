@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import make_file_tag_rules, make_path_rule  # noqa: E402
+from refactor.move_source import make_file_tag_rules, make_path_rule, rewrite_own_file_tag  # noqa: E402
 
 
 class PathRuleTest(unittest.TestCase):
@@ -39,6 +39,10 @@ class PathRuleTest(unittest.TestCase):
         for pattern, replacement in make_file_tag_rules({"IntegrationTests/CMakeLists.txt": "IntegrationTests/CMakeLists.txt", "Engine/Util/X.h": "Engine/Misc/X.h"}):
             text = pattern.sub(replacement, text)
         assert text == "@file CMakeLists.txt @file Engine/Misc/X.h", text   # 파일 이름만 남는 것은 다른 폴더의 같은 이름이다
+
+    def test_own_file_tag_follows_the_new_name(self) -> None:
+        text = "/**\n * @file Old.h\n * @brief `@file Old.hpp` 는 남는다\n */\n"
+        assert rewrite_own_file_tag(text, "Old.h", "New.h") == "/**\n * @file New.h\n * @brief `@file Old.hpp` 는 남는다\n */\n"
 
 
 if __name__ == "__main__":

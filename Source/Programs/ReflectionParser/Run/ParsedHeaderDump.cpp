@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cstdio>
 

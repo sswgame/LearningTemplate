@@ -16,7 +16,7 @@
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 

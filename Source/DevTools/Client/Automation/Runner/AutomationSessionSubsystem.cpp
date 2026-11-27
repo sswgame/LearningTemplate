@@ -188,16 +188,16 @@ namespace sw
         settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
         Scene*                   pScene   = engine::getSubsystem<SceneManager>().getActiveScene();
         const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        for ( const string& spec : _listRecordWatch )
+        for ( const string& checkpointText : _listRecordWatch )
         {
-            expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( spec, pManager );
+            expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
             if ( checkpoint.has_value() )
             {
                 settings._listCheckpoint.push_back( std::move( *checkpoint ) );
             }
             else
             {
-                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#: %#", spec.c_str(), checkpoint.error().message(), checkpoint.error().detail() );
+                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#: %#", checkpointText.c_str(), checkpoint.error().message(), checkpoint.error().detail() );
             }
         }
         const ScenarioRecordOutput output   = _recorder.stop( settings );

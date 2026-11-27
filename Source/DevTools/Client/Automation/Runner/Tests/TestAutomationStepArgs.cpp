@@ -3,7 +3,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "DevTools/Client/Automation/Runner/AutomationStepArgs.h"
+#include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 
 using namespace sw;
 
