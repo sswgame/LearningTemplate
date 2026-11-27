@@ -252,6 +252,12 @@ namespace sw
         assumeRenderThreadRole(); // 프레임 진행 상태는 렌더 스레드의 것이다 — 다른 스레드의 그리기는 `RenderThread::executeAndWait` 로 넘긴다
         _handleReuseCount.fetch_add( 1, std::memory_order_acq_rel );
         ++_frameNumber;
+        // 넘친 몫만 남긴다 — 큰 업로드 하나가 든 프레임 뒤에는 그만큼 미룰 수 있는 업로드가 쉰다(평균이 예산을 넘지 않는다).
+        uint64 uploadBytes = _uploadBytesThisFrame.load( std::memory_order_relaxed );
+        while ( _uploadBytesThisFrame.compare_exchange_weak( uploadBytes, uploadBytes > _uploadBudgetBytesPerFrame ? uploadBytes - _uploadBudgetBytesPerFrame : 0, std::memory_order_relaxed,
+                                                             std::memory_order_relaxed ) == false )
+        {
+        }
         activateReservedBindlessTextures(); // 예약한 번호를 그려지기 전에 살린다(R-6)
         reportResourceCounts();
         beginFrameInternal();
@@ -761,6 +767,14 @@ namespace sw
         }
         // 채택값을 디바이스에 되돌려 적는다. 프레젠트 경로(`RenderThread`)가 이것을 읽는다.
         _bPreferredVSync = swapChainDesc._bVSync;
+
+        if ( rhiConfig._uploadMegabytesPerFrame == 0 )
+        {
+            SW_LOG_ERROR_ID( "RHI.UploadBudgetMissing", "EngineConfig _rhi._uploadMegabytesPerFrame must be > 0 - the device does not start" );
+            return false;
+        }
+        _uploadBudgetBytesPerFrame = static_cast<uint64>( rhiConfig._uploadMegabytesPerFrame ) * constant::memory::kBytesPerMegabyte;
+        _uploadBytesThisFrame.store( 0, std::memory_order_relaxed );
 
         _initPhaseTimings.begin();
         if ( initializeInternal( deviceDesc ) == false )

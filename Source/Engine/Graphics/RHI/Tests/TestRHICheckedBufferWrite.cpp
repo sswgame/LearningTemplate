@@ -99,6 +99,28 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     SW_EXPECT_EQUAL( 0u, factory._geometryUpdateCount );
 }
 
+/**
+ * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 받은 버퍼 갱신의 바이트를 장치의 프레임 업로드 예산에 세고, 거절한 갱신은 세지 않는다
+ * @details 변이: 입구가 `chargeUploadBytes` 를 빼먹거나 검사 앞에서 세면 합이 64 가 아니다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    factory._bufferAccessBytes = 128;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    const uint8 arrData[128]{};
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+
+    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 );
+    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ); // 버퍼를 넘어 거절된다
+    SW_EXPECT_EQUAL( uint64{ 64 }, device.getUploadBytesThisFrame() );
+    SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
+}
+
 /** @brief [RHICheckedBufferWriteTest] 되읽기 버퍼보다 큰 읽기는 입구가 거절하고 백엔드에 닿지 않는다(Vulkan 만 알리지 않던 것). 변이: 입구 검사를 빼면 읽기 수가 올라 진다. */
 SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
 {
