@@ -124,8 +124,10 @@ namespace sw
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
-        /** @brief 이 씬의 반응 데칼 수입니다(감시 값 · 테스트). */
-        uint32 getDecalCount() const { return static_cast<uint32>( _listDecal.size() ); }
+        /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
+        uint32 getDecalSpawnedCount() const { return _decalSpawnedCount; }
+        /** @brief 지금 살아 있는 반응 데칼 수입니다 — 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다(감시 값 `Decal.HitActive`). */
+        uint32 countActiveDecals() const;
 
     private:
         /** @brief 잡은 반복 소리 하나입니다. */
@@ -140,11 +142,12 @@ namespace sw
 
     private:
         GameObjectManager&                               _manager;
-        unique_ptr<RigidBodyReactionResolver>            _pResolver;   ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
-        shared_ptr<const SurfaceKindTable>               _pTable;      ///< 잡은 반복 소리의 줄이 사는 표(바뀌면 소리를 모두 놓는다)
-        unordered_map<SurfaceReactionPairKey, LoopVoice> _mapVoice;    ///< 짝 → 잡은 반복 소리
-        vector<SurfaceReactionRequest>                   _listRequest; ///< 프레임마다 다시 쓰는 일 목록
-        vector<GameObjectHandle>                         _listDecal;   ///< 세운 반응 데칼(오래된 것부터)
-        float64                                          _now;         ///< 이 씬의 반응 시계(초)
+        unique_ptr<RigidBodyReactionResolver>            _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
+        shared_ptr<const SurfaceKindTable>               _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(바뀌면 소리를 모두 놓는다)
+        unordered_map<SurfaceReactionPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
+        vector<SurfaceReactionRequest>                   _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
+        vector<GameObjectHandle>                         _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
+        float64                                          _now;               ///< 이 씬의 반응 시계(초)
+        uint32                                           _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
     };
 } // namespace sw

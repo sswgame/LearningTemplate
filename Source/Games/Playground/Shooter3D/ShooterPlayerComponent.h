@@ -221,6 +221,7 @@ namespace sw
             float4          _tracerColor{};         ///< 탄의 궤적 색
             float32         _tracerWidth{ 0.0f };   ///< 탄의 궤적 두께
             float32         _coverDistance{ 0.0f }; ///< 막는 상자 · 바닥 · 사거리 중 가까운 것(m)
+            float3          _coverNormal{};         ///< 막은 상자 면 · 바닥의 밖 법선(사거리 끝이면 0 — 닿은 면이 없다)
             float32         _range{ 0.0f };         ///< 탄 사거리(m) — 이보다 짧으면 무언가에 닿았다
             float32         _damage{ 0.0f };
             int32           _pierceCount{ 0 }; ///< 탄이 더 꿰뚫는 적 수(`ResolvedShot::_pierceCount`)
@@ -269,8 +270,8 @@ namespace sw
         ShooterBodyMovementComponent* findMovement() const;
         /** @brief 방아쇠를 당깁니다. 눈에서 @p aimDirection 으로 쏘고, 반동은 @p camera 에 준다. */
         void fireWeapon( const ShooterGameModeComponent& gameMode, FirstPersonCameraComponent& camera, const float3& aimDirection, ControlViewTick viewTick, bool bJustPressed );
-        /** @brief 광선 하나가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 사거리). 틱 안에서 부르며 물리를 묻지 않습니다. */
-        float32 traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray ) const;
+        /** @brief 광선 하나가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 사거리). 닿은 면의 밖 법선을 @p outNormal 에 쓴다(닿지 않으면 0). 틱 안에서 부르며 물리를 묻지 않습니다. */
+        float32 traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray, float3& outNormal ) const;
         /**
          * @brief 쌓인 광선을 적의 히트박스(래그돌 바디, 레이어 `_hitboxLayer`)에 물리 질의로 쏘고, 맞은 적에 맞음을 보내며 탄도선 · 탄착 · 소리를 쌓습니다(게임 스레드).
          * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterRayHit::makeHitInfo`).

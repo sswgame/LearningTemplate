@@ -1,0 +1,24 @@
+<?asset guid="0f642f8d32c64ec6988477a9c750ed9d"?>
+<!-- 긁힘 · 탄흔 데칼(표면 반응 줄의 _decal — 강체 충돌 · 탄 맞음이 SurfaceReactionSubsystem 으로 세운다) — 어두운 회색, 거친 면. 20 초 뒤 4 초 동안 흐려진다. 텍스처는 피 데칼과 같은 Kenney 파티클 팩(CC0). -->
+<Prefab formatVersion="0" name="ScuffDecal">
+	<GameObject _schemaVersion="0" _name="ScuffDecal" _bActive="true">
+		<_listComponent>
+			<DecalComponent _localID="3356312974860536788" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None"
+			                _albedoTexture="guid:9d6790535755c5cc665b36378db9c994"
+			                _color="0.08,0.07,0.06,0.85"
+			                _roughness="0.9"
+			                _metallic="0"
+			                _normalStrength="1"
+			                _fadeStartCosine="0.3"
+			                _sortOrder="5"
+			                _channels="Albedo|Material"
+			                _lifetimeSeconds="20"
+			                _fadeOutSeconds="4"
+			                _rainWashPerSecond="0" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

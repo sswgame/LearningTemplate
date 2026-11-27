@@ -196,6 +196,7 @@ namespace sw
         , _listRequest{}
         , _listDecal{}
         , _now{ 0.0 }
+        , _decalSpawnedCount{ 0 }
     {
         const EngineConfig* const pConfig = findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pConfig != nullptr )
@@ -219,6 +220,17 @@ namespace sw
         _listRequest.clear();
         _listDecal.clear();
         _pTable.reset();
+        _decalSpawnedCount = 0;
+    }
+
+    uint32 SurfaceReactionSubsystem::countActiveDecals() const
+    {
+        uint32 count = 0;
+        for ( const GameObjectHandle& handle : _listDecal )
+        {
+            count += _manager.resolveGameObject( handle ) != nullptr ? 1u : 0u;
+        }
+        return count;
     }
 
     void SurfaceReactionSubsystem::update( float32 deltaTime )
@@ -318,5 +330,6 @@ namespace sw
             _listDecal.erase( _listDecal.begin() );
         }
         _listDecal.push_back( pDecal->getHandle() );
+        ++_decalSpawnedCount;
     }
 } // namespace sw

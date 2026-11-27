@@ -17,13 +17,15 @@
 	 무기 · 주문 · 기술 · 표식의 소리(JRPGBlade · JRPGSpark · MonsterCollectorMove · MonsterHuntGust …)는 그 카탈로그(data/jrpg.xml · monstercollector.xml · monsterhunt.xml)와 사냥 씬이 고른다.
 	AsymmetricHorror* · Scavenger* · GhostHunt* · SurvivalHorror* 는 공포 미니게임 넷(asymmetrichorror · coopscavenger · ghosthunt · survivalhorror)의 디렉터가 규칙의 알림마다 낸다 — 위에서 내려다보는 판이라 모두 2D 다.
 	Mechanism* 는 장치의 연출 신호(data/abilities.xml 의 AbilityPresentation — 폭발 · 파괴 단계 · 소리 내기)가 그 자리에서 3D 로 낸다.
-	Footstep.* 는 발걸음이다(표면 종류 표의 반응 — 덮어쓰기 층 shooter3d/layers/footsteps 가 종류마다 적는다).
+	Footstep.* 는 발걸음이다(표면 종류 표의 반응 — 덮어쓰기 층 shooter3d/layers/surfacereactions 가 종류마다 적는다).
 -->
 <AudioEventLibrary>
 	<_listParameter>
 		<AudioParameterDef _name="WeatherRain" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherWind" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherOpenness" _minValue="0" _maxValue="1" _defaultValue="1" _seekSpeed="2" />
+		<!-- 강체 접촉 속도(m/s) — 표면 반응(SurfaceReactionSubsystem)이 끌림 · 구름 반복 소리의 자리마다 건다(EngineConfig _rigidBodyReaction._speedParameter). -->
+		<AudioParameterDef _name="Speed" _minValue="0" _maxValue="10" _defaultValue="0" _seekSpeed="20" />
 	</_listParameter>
 	<_listAttenuation>
 		<AudioAttenuationDef _name="RTSBattlefield" _curve="Linear" _minDistance="8" _maxDistance="60" _bOcclusion="false" />
@@ -803,7 +805,7 @@
 				<AudioClipEntry _path="guid:11ff76e4f737b28fe8cd8397c93b0d28" />
 			</_listClip>
 		</AudioEventDef>
-		<!-- 발걸음(표면 종류 표의 반응 _sound — 덮어쓰기 층 shooter3d/layers/footsteps 가 종류마다 적는다). 밟은 자리에서 3D(Default 감쇠). 마른 · 젖은 반응이 다른 소리다.
+		<!-- 발걸음(표면 종류 표의 반응 _sound — 덮어쓰기 층 shooter3d/layers/surfacereactions 가 종류마다 적는다). 밟은 자리에서 3D(Default 감쇠). 마른 · 젖은 반응이 다른 소리다.
 		     클립은 Kenney Impact Sounds(CC0) — 흙은 카펫 · 진흙 · 젖은 바닥은 부드러운 충격 · 물은 무거운 부드러운 충격을 높은 음으로. -->
 		<AudioEventDef _name="Footstep.Stone"
 		                _bus="sfx"
@@ -1018,6 +1020,66 @@
 			<_listClip>
 				<AudioClipEntry _path="guid:19cb72af72b42184213684d5c394d2ad" />
 			</_listClip>
+		</AudioEventDef>
+		<!-- 강체 반응(표면 종류 표의 Impact · Slide · Roll 줄 — 덮어쓰기 층 shooter3d/layers/surfacereactions). 충돌은 Kenney Impact Sounds(CC0) 원샷이고 자리에서 3D 다.
+		     끌림 · 구름은 반복이고 Speed(접촉 속도 m/s)가 음량 · 음높이를 움직인다. 전용 클립이 없어 바람 소음(끌림) · 발전기 웅웅거림(구름)을 대신 쓴다 — CC0 긁힘 · 구름 루프를 고르면 바꾼다. -->
+		<AudioEventDef _name="Impact.Wood" _bus="sfx" _attenuation="Default" _container="Random" _priority="35" _cooldownSeconds="0.03" _maxInstances="6" _steal="Oldest" _volumeDbMin="-6" _volumeDbMax="-2" _pitchMin="-1" _pitchMax="1">
+			<_listClip>
+				<AudioClipEntry _path="guid:65ec1214f018413955e2e592fb685ddb" />
+				<AudioClipEntry _path="guid:bc0007ca488d045d7ca1d11ed2833a8b" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Impact.Metal" _bus="sfx" _attenuation="Default" _container="Random" _priority="35" _cooldownSeconds="0.03" _maxInstances="6" _steal="Oldest" _volumeDbMin="-6" _volumeDbMax="-2" _pitchMin="-1" _pitchMax="1">
+			<_listClip>
+				<AudioClipEntry _path="guid:fb86704f31d11ef99904fbc7768e25c6" />
+				<AudioClipEntry _path="guid:4bc384a0d4bf88cd8b099228d677b4ae" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Impact.Stone" _bus="sfx" _attenuation="Default" _container="Random" _priority="35" _cooldownSeconds="0.03" _maxInstances="6" _steal="Oldest" _volumeDbMin="-6" _volumeDbMax="-2" _pitchMin="-2" _pitchMax="0">
+			<_listClip>
+				<AudioClipEntry _path="guid:6643b600d68f1532aebfece984ab1be1" />
+				<AudioClipEntry _path="guid:d0214dcfd7ffd52b3962cf2f7de16cf4" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Slide.Scrape" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _bLoop="true">
+			<_listClip>
+				<AudioClipEntry _path="guid:e41d6b92c07f4f31a85be9d3720c16ab" />
+			</_listClip>
+			<_listParameterMap>
+				<AudioParameterMapping _parameter="Speed" _target="Volume">
+					<_listPoint>
+						<AudioCurvePoint _x="0" _y="-40" />
+						<AudioCurvePoint _x="0.5" _y="-18" />
+						<AudioCurvePoint _x="4" _y="-6" />
+					</_listPoint>
+				</AudioParameterMapping>
+				<AudioParameterMapping _parameter="Speed" _target="Pitch">
+					<_listPoint>
+						<AudioCurvePoint _x="0" _y="-6" />
+						<AudioCurvePoint _x="4" _y="4" />
+					</_listPoint>
+				</AudioParameterMapping>
+			</_listParameterMap>
+		</AudioEventDef>
+		<AudioEventDef _name="Roll.Rumble" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _bLoop="true">
+			<_listClip>
+				<AudioClipEntry _path="guid:19cb72af72b42184213684d5c394d2ad" />
+			</_listClip>
+			<_listParameterMap>
+				<AudioParameterMapping _parameter="Speed" _target="Volume">
+					<_listPoint>
+						<AudioCurvePoint _x="0" _y="-40" />
+						<AudioCurvePoint _x="0.5" _y="-16" />
+						<AudioCurvePoint _x="4" _y="-4" />
+					</_listPoint>
+				</AudioParameterMapping>
+				<AudioParameterMapping _parameter="Speed" _target="Pitch">
+					<_listPoint>
+						<AudioCurvePoint _x="0" _y="-8" />
+						<AudioCurvePoint _x="4" _y="6" />
+					</_listPoint>
+				</AudioParameterMapping>
+			</_listParameterMap>
 		</AudioEventDef>
 		<AudioEventDef _name="JRPGEncounter" _bus="sfx" _priority="70" _maxInstances="1" _steal="Oldest">
 			<_listClip>

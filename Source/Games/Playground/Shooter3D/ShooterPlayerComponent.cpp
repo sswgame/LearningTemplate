@@ -3,6 +3,7 @@
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
@@ -686,7 +687,7 @@ namespace sw
             pending._projectileID  = loaded._projectileID;
             pending._tracerColor   = loaded._tracerColor;
             pending._tracerWidth   = loaded._tracerWidth;
-            pending._coverDistance = traceCover( gameMode, ray );
+            pending._coverDistance = traceCover( gameMode, ray, pending._coverNormal );
             pending._range         = loaded._range;
             pending._damage        = loaded._damage;
             pending._pierceCount   = loaded._pierceCount;
@@ -700,20 +701,44 @@ namespace sw
         camera.addRecoil( kick, kick * 0.25f * ( ( _shotCount % 2u ) == 0u ? 1.0f : -1.0f ) );
     }
 
-    float32 ShooterPlayerComponent::traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray ) const
+    float32 ShooterPlayerComponent::traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray, float3& outNormal ) const
     {
         float32 nearest     = _arrWeapon[_weaponIndex].getShot()._range;
         Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
         absoluteRay._origin = gameMode.getOwner()->getManager()->getWorldOrigin().toAbsolute( ray._origin );
+        outNormal           = float3{};
         for ( const ShooterArenaBox& box : gameMode.getBoxes() )
         {
             float32 distance = 0.0f;
             if ( Ray::intersectAABB( absoluteRay, box._min, box._max, nearest, distance ) && distance < nearest )
+            {
                 nearest = distance;
+                // 닿은 면은 가운데에서 반 크기로 나눈 자리가 가장 큰 축이다(축 정렬 상자라 비스듬히 맞아도 면의 법선이다).
+                const float3  center = ( box._min + box._max ) * 0.5f;
+                const float3  half   = ( box._max - box._min ) * 0.5f;
+                const float3  local  = absoluteRay.getPoint( distance ) - center;
+                const float3  ratio{ half._x > 0.0f ? local._x / half._x : 0.0f, half._y > 0.0f ? local._y / half._y : 0.0f, half._z > 0.0f ? local._z / half._z : 0.0f };
+                const float32 sizeX = MathUtil::abs( ratio._x );
+                const float32 sizeY = MathUtil::abs( ratio._y );
+                const float32 sizeZ = MathUtil::abs( ratio._z );
+                if ( sizeX >= sizeY && sizeX >= sizeZ )
+                    outNormal = float3{ ratio._x >= 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f };
+                else if ( sizeY >= sizeZ )
+                    outNormal = float3{ 0.0f, ratio._y >= 0.0f ? 1.0f : -1.0f, 0.0f };
+                else
+                    outNormal = float3{ 0.0f, 0.0f, ratio._z >= 0.0f ? 1.0f : -1.0f };
+            }
         }
         // 바닥
         if ( ray._direction._y < -MathUtil::kLooseEpsilon )
-            nearest = MathUtil::min( nearest, -absoluteRay._origin._y / ray._direction._y );
+        {
+            const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
+            if ( floorDistance < nearest )
+            {
+                nearest   = floorDistance;
+                outNormal = float3{ 0.0f, 1.0f, 0.0f };
+            }
+        }
         return nearest;
     }
 
@@ -748,6 +773,7 @@ namespace sw
                 const ProjectileDef* pProjectile = pProjectiles != nullptr ? pProjectiles->find( shot._projectileID ) : nullptr;
                 float32              distance    = shot._coverDistance;
                 bool                 bHitBody    = false;
+                float3               hitNormal   = shot._coverNormal; ///< 탄이 멈춘 면의 밖 법선(몸이면 히트박스 면, 아니면 상자 · 바닥 면)
                 // 관통: 맞은 적 바로 뒤에서 남은 선분을 다시 묻는다(언리얼 SweepMulti 처럼 한 발의 명중을 차례로 모은다). 관통 수가 다하면 그 몸에서 멈추고,
                 // 더 맞을 적이 없으면 상자 · 바닥 · 사거리까지 간다. 명중은 킬캠 기록(판정 결과)으로도 남는다 — 연출은 다시 판정하지 않는다.
                 KillcamShot record;
@@ -771,14 +797,16 @@ namespace sw
                         if ( bPierced )
                         {
                             // 꿰뚫은 뒤 더 맞을 적이 없다 — 탄은 막는 것까지 간다.
-                            distance = shot._coverDistance;
-                            bHitBody = false;
+                            distance  = shot._coverDistance;
+                            bHitBody  = false;
+                            hitNormal = shot._coverNormal;
                         }
                         break;
                     }
                     const float32 hitDistance = travelled + rayHit._distance;
                     distance                  = hitDistance;
                     bHitBody                  = true;
+                    hitNormal                 = rayHit._normal;
                     KillcamHit killcamHit;
                     killcamHit._position = rayHit._point;
                     killcamHit._target   = rayHit._pObject->getHandle();
@@ -842,8 +870,11 @@ namespace sw
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
-                    // 탄흔 데칼은 반응 줄의 칸이다(표면 반응 시스템이 세고 상한을 지킨다). 맞은 면의 법선이 이 자리에 없어 탄이 온 쪽을 면의 밖으로 본다.
-                    manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( *pImpact, end, -shot._ray._direction );
+                    // 탄흔 데칼은 반응 줄의 칸이다(표면 반응 서브시스템이 세고 상한을 지킨다). 맞은 면의 법선에 붙인다 — 법선이 없으면 데칼을 세우지 않는다(폴백 없음).
+                    if ( pImpact->_decal.empty() == false && hitNormal.getLengthSquared() <= MathUtil::kEpsilon )
+                        SW_LOG_ERROR_ONCE_ID( "ShooterPlayer.HitNormalMissing", "[Shooter] shot hit at distance %# has no surface normal - the hit decal is not placed", distance );
+                    else
+                        manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( *pImpact, end, hitNormal );
                 }
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );

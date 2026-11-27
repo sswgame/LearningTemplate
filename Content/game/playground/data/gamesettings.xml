@@ -11,7 +11,7 @@
     <_listAssetLayer>
       <item>game/playground/layers/zones</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
-      <item>game/playground/shooter3d/layers/footsteps</item>
+      <item>game/playground/shooter3d/layers/surfacereactions</item>
     </_listAssetLayer>
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>

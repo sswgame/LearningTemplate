@@ -6,7 +6,7 @@
      탄은 디렉터의 발사체 시뮬레이션이 아레나 바닥 평면에서 돌린다 — 중력은 쓰지 않고, 벽이 없어 날아야(speed) 하고 사거리(range)가 있어야 한다. radius 는 맞음 반지름이다(유닛 몸 반지름은 디렉터의 _unitRadius).
      사격장(minigames/shooter3d): speed 0 은 광선(히트스캔)이다. 무기(weapons.xml)는 tags 에 대한 accepts 조건으로 받는 탄을 고른다 — 무기 N 종과 탄 M 종이 N + M 줄로 조합된다.
      tracerColor · tracerWidth 는 탄도선(1 을 넘는 색은 빛난다)이다. 탄과 표면의 맞음 효과는 표면 종류 표의 반응 표(ProjectileHit 줄, 탄 태그 조건)에 있다 —
-     사격장 층 shooter3d/layers/footsteps 의 Flesh(적의 몸) · Default(상자 · 바닥). 소이탄(incendiary_round)은 치트 cheat.shooter.projectile 로 소총에 넣는다(시나리오 game.playground.shooter3d_projectilecombo). -->
+     사격장 층 shooter3d/layers/surfacereactions 의 Flesh(적의 몸) · Default(상자 · 바닥). 소이탄(incendiary_round)은 치트 cheat.shooter.projectile 로 소총에 넣는다(시나리오 game.playground.shooter3d_projectilecombo). -->
 <ProjectileCatalog>
   <Projectile id="arena_fireball" tags="Ammo.Fireball" damage="18" speed="14" range="16" radius="0.25" gravityScale="0"/>
   <Projectile id="arena_bolt" _base="arena_fireball" tags="Ammo.Bolt" damage="8" speed="8" range="14"/>
