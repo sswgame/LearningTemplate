@@ -121,11 +121,6 @@ namespace sw
         return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), static_cast<float32>( _localVolumeCount ), 0.0f };
     }
 
-    bool FrameFog::isVolumeExtent( uint32 width, uint32 height )
-    {
-        return width == SW_FOG_VOLUME_DIM_X && height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z;
-    }
-
     float4 FrameFog::makeDebugParams( bool bVolume, const RenderDiagnosticsPolicy& policy )
     {
         const FogDebugView view  = bVolume ? policy._fogDebugView : FogDebugView::None;

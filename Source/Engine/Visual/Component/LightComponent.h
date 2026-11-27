@@ -87,6 +87,11 @@ namespace sw
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }
         /**
+         * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.
+         * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
+         */
+        virtual bool castsShadow() const { return false; }
+        /**
          * @brief 렌즈 플레어 파일(`LensFlareAsset`, `*.lensflare.xml`)의 경로입니다. 비면 플레어가 없습니다. 3D 빛(방향광 · 점광 · 스폿)만 그린다.
          * @details 렌더 수집기가 빛마다 읽어 패킷에 싣고(`RenderPacketSceneCollector::collectLensFlares`) 렌즈 플레어 패스가 그린다. 못 읽으면 오류를 한 번 남기고 그 빛은 플레어가 없다.
          */

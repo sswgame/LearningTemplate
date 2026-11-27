@@ -35,8 +35,8 @@ namespace
 } // namespace
 
 /**
- * @brief [RHITextureSlotTest] 같은 모양이면 그대로 두고 크기 · 뷰가 다르면 다시 만든다. 뷰를 먼저 놓고 텍스처를 놓는다
- * @details 변이: 크기 비교를 빼면 다시 만든 핸들 단언이, 텍스처를 먼저 놓으면 차례 단언이 진다.
+ * @brief [RHITextureSlotTest] 같은 모양이면 그대로 두고(Kept) 크기 · 뷰가 다르면 다시 만든다(Created). 뷰를 먼저 놓고 텍스처를 놓는다
+ * @details 변이: 크기 비교를 빼면 다시 만든 핸들 단언이, 텍스처를 먼저 놓으면 차례 단언이, Kept 와 Created 를 섞으면 결과 단언이 진다.
  */
 SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 {
@@ -45,20 +45,20 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
     test::FakeRHIDevice device;
     device._pResourceFactory = &factory;
     RHITextureSlot slot;
-    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) );
+    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Created );
     const RHITextureHandle first = slot._texture;
     SW_EXPECT_TRUE( slot._srv != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( slot._uav != kInvalidDescriptorIndex );
-    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) );
+    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Kept ); // 같은 모양은 내용을 남긴다
     SW_EXPECT_TRUE( slot._texture == first );
     SW_EXPECT_TRUE( factory._listReleaseStep.empty() );
 
-    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 64 ), "Slot" ) );
+    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 64 ), "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_FALSE( slot._texture == first );
     SW_EXPECT_EQUAL( 64u, slot._width );
     RHITextureDesc withoutUAV      = makeDesc( 64 );
     withoutUAV._bIsUnorderedAccess = SW_FALSE;
-    SW_REQUIRE_TRUE( slot.ensure( device, withoutUAV, "Slot" ) );
+    SW_REQUIRE_TRUE( slot.ensure( device, withoutUAV, "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_TRUE( slot._uav == kInvalidDescriptorIndex );
 
     factory._listReleaseStep.clear();
@@ -69,7 +69,7 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 }
 
 /**
- * @brief [RHITextureSlotTest] 요청한 뷰 하나라도 등록하지 못하면 텍스처까지 놓고 false 다 — 반쪽 칸이 남지 않는다
+ * @brief [RHITextureSlotTest] 요청한 뷰 하나라도 등록하지 못하면 텍스처까지 놓고 Failed 다 — 반쪽 칸이 남지 않는다
  * @details 변이: 실패 때 놓지 않으면 `isValid` 단언이 진다.
  */
 SW_TEST_CASE( RHITextureSlotTest, PartialViewFailureLeavesNothing )
@@ -81,13 +81,13 @@ SW_TEST_CASE( RHITextureSlotTest, PartialViewFailureLeavesNothing )
     test::FakeRHIDevice device;
     device._pResourceFactory = &factory;
     RHITextureSlot slot;
-    SW_EXPECT_FALSE( slot.ensure( device, makeDesc( 32 ), "Slot" ) );
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_FALSE( slot.isValid() );
     SW_EXPECT_TRUE( slot._srv == kInvalidDescriptorIndex );
 
     test::FakeRHIBufferFactory failing; // 텍스처를 만들지 못한다
     device._pResourceFactory = &failing;
-    SW_EXPECT_FALSE( slot.ensure( device, makeDesc( 32 ), "Slot" ) );
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_FALSE( slot.isValid() );
 }
 

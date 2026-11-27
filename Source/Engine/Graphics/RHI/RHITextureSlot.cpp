@@ -8,18 +8,18 @@
 
 namespace sw
 {
-    bool RHITextureSlot::ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName )
+    RHITextureEnsureResult RHITextureSlot::ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName )
     {
         const bool bWantsSRV  = desc._bIsShaderResource != 0;
         const bool bWantsUAV  = desc._bIsUnorderedAccess != 0;
         const bool bSameViews = ( _srv != kInvalidDescriptorIndex ) == bWantsSRV && ( _uav != kInvalidDescriptorIndex ) == bWantsUAV;
         if ( isValid() && bSameViews && _format == desc._format && _width == desc._width && _height == desc._height )
-            return true;
+            return RHITextureEnsureResult::Kept;
         release( &device );
         IRHIResourceFactory& factory = *device.getResourceFactory();
         _texture                     = factory.createTexture2D( RHIResourceCreateKey{}, desc );
         if ( _texture == 0 )
-            return false;
+            return RHITextureEnsureResult::Failed;
         factory.setTextureDebugName( _texture, pDebugName );
         if ( bWantsSRV )
             _srv = factory.registerBindlessTexture( _texture );
@@ -28,12 +28,12 @@ namespace sw
         if ( ( bWantsSRV && _srv == kInvalidDescriptorIndex ) || ( bWantsUAV && _uav == kInvalidDescriptorIndex ) )
         {
             release( &device );
-            return false;
+            return RHITextureEnsureResult::Failed;
         }
         _format = desc._format;
         _width  = desc._width;
         _height = desc._height;
-        return true;
+        return RHITextureEnsureResult::Created;
     }
 
     void RHITextureSlot::swap( RHITextureSlot& other ) noexcept

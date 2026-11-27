@@ -1363,6 +1363,41 @@ namespace sw
             }
 
             /**
+             * @brief 3-4b) froxel 패스 둘(VolumetricFog · VolumetricFogIntegrate)의 출력과 안개 패스의 FogVolume 입력은 셰이더의 격자 크기(binding_slots.hlsli 11 절 — X × (Y × 깊이 조각))로 고정한 첨부다.
+             * @details 크기가 다르면 셰이더가 다른 칸을 읽는다. 첨부 크기는 XML 만 정하므로 여기서 한 번 거절하고, 패스 실행은 크기를 다시 보지 않는다.
+             */
+            static uint32 validateFogVolumeExtents( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                auto   validateExtent = [&]( const RenderGraphPassDesc& pass, string_view attachmentName )
+                {
+                    const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
+                    if ( pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z ) )
+                        return;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFogVolumeExtent", "[%#] pass '%#' (%#): '%#' is %# x %# - the froxel grid needs _width=\"%#\" _height=\"%#\" (binding_slots.hlsli SW_FOG_VOLUME_DIM_*)",
+                                     sourcePath, pass._name, getEnumName( pass._type ), pAttachment->_name, pAttachment->_width, pAttachment->_height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
+                    ++issueCount;
+                };
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    if ( pass._type == RenderPassKind::VolumetricFog || pass._type == RenderPassKind::VolumetricFogIntegrate )
+                    {
+                        for ( const string& outputName : pass._listOutput )
+                        {
+                            validateExtent( pass, outputName );
+                        }
+                        continue;
+                    }
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    {
+                        if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::FogVolume )
+                            validateExtent( pass, input._attachment.view() );
+                    }
+                }
+                return issueCount;
+            }
+
+            /**
              * @brief 3-5) 후처리 품질로 건너뛰는 패스(`_minPostQuality`)는 후처리를 끈 뷰처럼 건너뛸 수 있는 타입(kSkipsWithoutPostProcess — 원본을 넘기거나 기본 클리어)만이다.
              * @details 다른 타입을 건너뛰면 출력 첨부에 지난 프레임 값이 남는다.
              */
@@ -1670,6 +1705,7 @@ namespace sw
         issueCount += Internal::validateVelocityOutputs( _desc, sourcePath );
         issueCount += Internal::validateInputContracts( _desc, sourcePath );
         issueCount += Internal::validateCanvasAndSky( _desc, sourcePath );
+        issueCount += Internal::validateFogVolumeExtents( _desc, sourcePath );
         issueCount += Internal::validateMinPostQuality( _desc, sourcePath );
         issueCount += Internal::validateBypassPasses( _desc, sourcePath );
         issueCount += Internal::validateOmittedPasses( _desc, sourcePath );

@@ -250,6 +250,7 @@ namespace sw
          * @brief 레이어 하나의 머티리얼들입니다. 바람 · 페이드 값이 레이어 값이라 레이어마다 자기 인스턴스를 가진다.
          * @details `_layer` 는 구간 없는 메시가, `_listMeshSection[메시][구간]` 은 그 메시의 `_listSection` 순서대로 구간이 쓴다.
          *          `_listMeshImpostor[메시]` 는 그 메시의 임포스터 머티리얼(아틀라스 · 경계 구 · 프레임 수를 싣는다)과 카드 메시다 — 임포스터가 없으면 비어 있다.
+         *          `_listBuiltImpostor[메시]` 는 지을 때 메시가 가진 임포스터 서술이다. 메시를 다시 읽으면 같은 메시 객체의 서술만 바뀌므로 카드 · 머티리얼은 이 값과 견줘 다시 짓는다(`hasStaleImpostor`).
          */
         struct LayerMaterials
         {
@@ -257,6 +258,7 @@ namespace sw
             vector<vector<unique_ptr<EnvironmentMaterial>>> _listMeshSection;
             vector<unique_ptr<EnvironmentMaterial>>         _listMeshImpostor;
             vector<shared_ptr<Mesh>>                        _listImpostorCard;
+            vector<MeshImpostor>                            _listBuiltImpostor;
         };
 
         /** @brief 벤 자리 하나입니다. */
@@ -286,6 +288,11 @@ namespace sw
          *          예전에는 틱이 불러 편집 모드에서는 붓질 뒤 폴리지가 낡은 채 남았다.
          */
         [[nodiscard]] bool followTerrainEdits( const GameObjectManager& manager );
+        /**
+         * @brief 임포스터를 켠 레이어의 메시 중 지을 때와 임포스터 서술이 다른 것(메시를 다시 읽었다)이 있으면 true 입니다. 부르는 쪽이 이어서 `rebuildFoliage` 를 부른다.
+         * @details 다시 읽기는 같은 메시 객체를 제자리에서 고쳐 메시 배치는 새 정점을 그리지만, 서술에서 만든 카드 · 머티리얼(경계 구 · 프레임 격자)은 옛 값이다. 메시를 기다리는 중이면 false 다.
+         */
+        [[nodiscard]] bool hasStaleImpostor() const;
         /** @brief 지형 편집 뒤의 다시 계산입니다. 들고 있는 후보 판정을 쓸 수 있으면 편집 사각형 안만 다시 판정하고, 아니면 `rebuildFoliage` 로 통째로 계산합니다. 틱 밖에서만 부른다. */
         void refreshFromTerrainEdits();
         /**

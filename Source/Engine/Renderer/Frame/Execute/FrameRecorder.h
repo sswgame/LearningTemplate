@@ -66,7 +66,7 @@ namespace sw
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                        FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
-                       const FrameScreenRotation& screenRotation, const FrameDisplayEncode& displayEncode );
+                       FrameScreenRotation& screenRotation, FrameDisplayEncode& displayEncode );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
         FrameRecorder& operator=( const FrameRecorder& ) = delete;
@@ -593,8 +593,8 @@ namespace sw
         FrameFog&                  _fog;
         FrameExtensionHost&        _extensionHost;
         FrameCapture&              _capture;
-        const FrameScreenRotation& _screenRotation; ///< 화면에 쓰는 대상(`kRHIBackBufferTexture` = 스왑체인, 회전한 화면이면 논리 크기 대기 텍스처)
-        const FrameDisplayEncode&  _displayEncode;  ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
+        FrameScreenRotation&       _screenRotation; ///< 화면에 쓰는 대상(`kRHIBackBufferTexture` = 스왑체인, 회전한 화면이면 논리 크기 대기 텍스처)
+        FrameDisplayEncode&        _displayEncode;  ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
         FramePassRecorder _framePassRecorder;
         /// @brief 프레임 그래프 실행 상태입니다(뷰 그래프와 따로 — 자원 이름이 다르고 프레임에 한 번 돈다).
