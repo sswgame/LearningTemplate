@@ -24,6 +24,7 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 
 using namespace sw;
 
@@ -716,13 +717,12 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 /** @brief [SceneStreamingTest] 앵커에서 뗀 하위 레벨 멤버는 자리가 있는 루트여도 셀에 들지 않는다 — 셀과 함께 지워지지 않고 하위 레벨 몫으로 남는다 */
 SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
 {
-    constexpr const utf8* kShopScene =
-        "<Scene formatVersion=\"0\" name=\"Shop\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" "
-        "_loadingRadius=\"0\" /></SceneSettings><entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
-        "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities></Scene>";
+    const string shopScene = test::makeMinimalSceneXML(
+        "Shop", "<entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
+                "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
     const ScopedFreeRunningPolicy   policy;
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "streamshop.scene.xml" ), kShopScene ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "streamshop.scene.xml" ), shopScene ).has_value() );
     Scene scene{ "Hosted" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();

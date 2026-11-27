@@ -13,6 +13,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
 using namespace sw;
@@ -34,15 +35,15 @@ namespace
         static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listEntity )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
-            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\" %#><_cellGrid "
-                                  "_cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>",
-                                  pName, pPacking );
+            builder.append( "<entities>" );
             for ( const string_view entity : listEntity )
             {
                 builder.append( entity );
             }
-            builder.append( "</entities></Scene>" );
-            return string( builder.view() );
+            builder.append( "</entities>" );
+            test::SceneSettingsFixture settings{};
+            settings._extraAttributes = pPacking;
+            return test::makeMinimalSceneXML( pName, builder.view(), settings );
         }
 
         /** @brief 묶는 내부 씬 — 정적 Rock1 · Rock2(묶인다), 움직이는 Lamp, 정적이지만 Lid 가 붙은 Base(가리켜진다)와 Lid(부모가 앵커가 아니다). */

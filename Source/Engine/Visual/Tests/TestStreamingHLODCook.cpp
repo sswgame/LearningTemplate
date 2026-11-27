@@ -15,6 +15,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 #include "Engine/Visual/Component/HLODMeshComponent.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
@@ -41,8 +42,7 @@ namespace
         static void writeScene( const test::ScopedScratchDomain& domain, uint32 mergeMaxInstanceCount = 0 )
         {
             StringBuilder<constant::buffer::kMax4096> scene;
-            scene.appendFormat( "<Scene formatVersion=\"0\" name=\"HLODCook\"><SceneSettings _bStreaming=\"true\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"8\" _hlodMergeMaxInstanceCount=\"%#\" ", mergeMaxInstanceCount );
-            scene.append( "_addToWorldBudgetMicroseconds=\"2000\"><_cellGrid _cellSize=\"10\" _loadingRadius=\"10\" /></SceneSettings><entities>" );
+            scene.append( "<entities>" );
             for ( const string& entity : { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
                                            makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
                                            makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
@@ -50,8 +50,17 @@ namespace
             {
                 scene.append( entity );
             }
-            scene.append( "</entities></Scene>" );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlod.scene.xml" ), scene.view() ).has_value() );
+            scene.append( "</entities>" );
+            StringBuilder<constant::buffer::kMax64> mergeAttribute;
+            mergeAttribute.appendFormat( "_hlodMergeMaxInstanceCount=\"%#\"", mergeMaxInstanceCount );
+            test::SceneSettingsFixture settings{};
+            settings._bStreaming                   = true;
+            settings._maxCellLoadsPerFrame         = 8;
+            settings._addToWorldBudgetMicroseconds = 2000;
+            settings._cellSize                     = 10;
+            settings._loadingRadius                = 10;
+            settings._extraAttributes              = mergeAttribute.view();
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlod.scene.xml" ), test::makeMinimalSceneXML( "HLODCook", scene.view(), settings ) ).has_value() );
         }
 
         static const SceneDocument::StreamingCell* findCell( const SceneDocument& doc, int32 x )
@@ -219,13 +228,18 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
 {
     const test::ScopedScratchDomain           domain;
     StringBuilder<constant::buffer::kMax4096> text;
-    text.append( "<Scene formatVersion=\"0\" name=\"HLODInstanced\"><SceneSettings _bStreaming=\"true\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"8\" _addToWorldBudgetMicroseconds=\"2000\">"
-                 "<_cellGrid _cellSize=\"10\" _loadingRadius=\"10\" /></SceneSettings><entities>" );
+    text.append( "<entities>" );
     text.append( Util::makeMesh( "1", "Rock", "Cube", "2,0,2", "1,1,1", "true" ) );
     text.append( "<entity id=\"2\" name=\"Props\"><GameObject _schemaVersion=\"0\" _name=\"Props\" _bActive=\"true\"><_listComponent><InstancedMeshComponent _localPosition=\"4,0,4\" "
                  "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\"><_listInstance><InstancedMeshTransform _position=\"0,0,0\" /><InstancedMeshTransform _position=\"1,0,0\" _scale=\"2,2,2\" />"
-                 "</_listInstance></InstancedMeshComponent></_listComponent></GameObject></entity></entities></Scene>" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), text.view() ).has_value() );
+                 "</_listInstance></InstancedMeshComponent></_listComponent></GameObject></entity></entities>" );
+    test::SceneSettingsFixture settings{};
+    settings._bStreaming                   = true;
+    settings._maxCellLoadsPerFrame         = 8;
+    settings._addToWorldBudgetMicroseconds = 2000;
+    settings._cellSize                     = 10;
+    settings._loadingRadius                = 10;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodinstanced.scene.xml" ) );

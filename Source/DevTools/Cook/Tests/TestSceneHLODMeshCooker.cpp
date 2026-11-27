@@ -18,6 +18,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 #include "Engine/Visual/Component/HLODMeshComponent.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
@@ -48,15 +49,22 @@ namespace
         /** @brief 10 m 셀 스트리밍 씬 — 셀 (0,0) 에 상자 · 공, 셀 (2,0) 에 상자 둘을 놓고 합치는 상한이 2 다. 나눈 문서를 돌려줍니다. */
         static bool loadSplitScene( const test::ScopedScratchDomain& domain, SceneDocument& outDoc )
         {
-            StringBuilder<constant::buffer::kMax4096> scene;
-            scene.append( "<Scene formatVersion=\"0\" name=\"HLODMesh\"><SceneSettings _bStreaming=\"true\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"8\" _hlodMergeMaxInstanceCount=\"2\" "
-                          "_addToWorldBudgetMicroseconds=\"2000\"><_cellGrid _cellSize=\"10\" _loadingRadius=\"10\" /></SceneSettings><entities>" );
+            StringBuilder<constant::buffer::kMax4096> entities;
+            entities.append( "<entities>" );
             for ( const string& entity : { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) } )
             {
-                scene.append( entity );
+                entities.append( entity );
             }
-            scene.append( "</entities></Scene>" );
-            return FileUtil::writeTextFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene.view() ).has_value() && outDoc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
+            entities.append( "</entities>" );
+            test::SceneSettingsFixture settings{};
+            settings._bStreaming                   = true;
+            settings._maxCellLoadsPerFrame         = 8;
+            settings._addToWorldBudgetMicroseconds = 2000;
+            settings._cellSize                     = 10;
+            settings._loadingRadius                = 10;
+            settings._extraAttributes              = "_hlodMergeMaxInstanceCount=\"2\"";
+            const string scene                     = test::makeMinimalSceneXML( "HLODMesh", entities.view(), settings );
+            return FileUtil::writeTextFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }
     };

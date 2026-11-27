@@ -16,6 +16,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -25,8 +26,6 @@ namespace
 {
     struct SceneAssemblyTestUtil
     {
-        static constexpr const utf8* kSettings = "<SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" />";
-
         /** @brief 씬 컴포넌트 하나를 가진 엔티티입니다. */
         static string makeEntity( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pExtraAttributes = "", const utf8* pExtraChildren = "", const utf8* pAttach = "" )
         {
@@ -41,13 +40,15 @@ namespace
         static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity, const utf8* pLayers = "", const utf8* pRootExtra = "" )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
-            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\" %#>%#%#</SceneSettings><entities>", pName, pRootExtra, kSettings, pLayers );
+            builder.append( "<entities>" );
             for ( const string_view entity : listEntity )
             {
                 builder.append( entity );
             }
-            builder.append( "</entities></Scene>" );
-            return string( builder.view() );
+            builder.append( "</entities>" );
+            test::SceneSettingsFixture settings{};
+            settings._extraChildren = pLayers;
+            return test::makeMinimalSceneXML( pName, builder.view(), settings, pRootExtra );
         }
 
         /** @brief 부모(1) 와 부모에 붙은 자식(2) 을 가진 내부 씬입니다. */
