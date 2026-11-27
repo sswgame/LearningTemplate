@@ -213,7 +213,7 @@ namespace sw
         return 1.0f - ::expf( -deltaTime / timeConstant );
     }
 
-    CameraPose dampPose( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
+    CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
     {
         CameraPose pose = target;
         pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTime, deltaTime ) );

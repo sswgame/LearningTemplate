@@ -245,6 +245,21 @@ namespace sw
         bool isValid() const { return _pState != nullptr; }
         bool isReady() const { return _pState != nullptr && _pState->_bReady.load( std::memory_order_acquire ); }
 
+        /**
+         * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
+         * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
+         *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
+         *          이미 완료된 future 를 반환합니다.
+         */
+        [[nodiscard]] static TaskFuture<vector<T>> whenAll( const vector<TaskFuture<T>>& listFuture );
+
+        /**
+         * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
+         * @details 유효하지 않은 future 는 후보에서 뺍니다. 후보가 하나도 없으면 유효하지 않은 future(`isValid() == false`)를
+         *          반환합니다. 값을 만들 방법이 없으므로 기다리게 두면 안 되기 때문입니다.
+         */
+        [[nodiscard]] static TaskFuture<T> whenAny( const vector<TaskFuture<T>>& listFuture );
+
         const T& get() const
         {
             if ( _pState == nullptr )
@@ -446,14 +461,9 @@ namespace sw
         sw::shared_ptr<internal::SharedFutureState<void>> _pState;
     };
 
-    /**
-     * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
-     * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
-     *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
-     *          이미 완료된 future 를 반환합니다.
-     */
+    // 정적 함수 몸통은 TaskPromise 가 완전해진 뒤에 둔다.
     template <typename T>
-    inline TaskFuture<vector<T>> whenAllFutures( const vector<TaskFuture<T>>& listFuture )
+    TaskFuture<vector<T>> TaskFuture<T>::whenAll( const vector<TaskFuture<T>>& listFuture )
     {
         // 유효하지 않은 future 는 세지 않는다. `then` 은 상태가 없으면 콜백을 걸지 않고 그냥 돌아간다. 그런 것을
         // 카운트다운에 넣으면 0 에 닿지 못해 결과 future 가 영원히 끝나지 않는다. 기본 생성된 future 하나가 섞이는 것만으로
@@ -508,13 +518,8 @@ namespace sw
         return pContext->_promise.getFuture();
     }
 
-    /**
-     * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
-     * @details 유효하지 않은 future 는 후보에서 뺍니다. 후보가 하나도 없으면 유효하지 않은 future(`isValid() == false`)를
-     *          반환합니다. 값을 만들 방법이 없으므로 기다리게 두면 안 되기 때문입니다.
-     */
     template <typename T>
-    inline TaskFuture<T> whenAnyFuture( const vector<TaskFuture<T>>& listFuture )
+    TaskFuture<T> TaskFuture<T>::whenAny( const vector<TaskFuture<T>>& listFuture )
     {
         // 이길 후보가 하나도 없으면 값을 만들 방법이 없다. 유효한 future 를 반환하면 아무도 값을 넣어 주지 않아 `wait()` 가
         // 영원히 멈춘다. `isValid()` 가 false 인 future 를 반환하면 `wait()` 는 바로 돌아오고, 호출하는 쪽이 "결과가 없다" 를

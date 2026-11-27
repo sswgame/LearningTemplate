@@ -121,28 +121,28 @@ SW_TEST_CASE( PackedValueTraitsTest, RangeCheckAcceptsBoundsAndRejectsEverything
     constexpr float32 kNaN      = std::numeric_limits<float32>::quiet_NaN();
 
     sw::PackedFloats floats{};
-    SW_EXPECT_TRUE( sw::isPackedFloatsInRange<sw::unorm8>( floats ) );
+    SW_EXPECT_TRUE( floats.isInRange<sw::unorm8>() );
     floats._arrValue[0] = 1.0f;
-    SW_EXPECT_TRUE( sw::isPackedFloatsInRange<sw::unorm8>( floats ) );
+    SW_EXPECT_TRUE( floats.isInRange<sw::unorm8>() );
     floats._arrValue[0] = 1.0001f;
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::unorm8>( floats ) );
+    SW_EXPECT_FALSE( floats.isInRange<sw::unorm8>() );
     floats._arrValue[0] = -0.0001f;
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::unorm8>( floats ) );
+    SW_EXPECT_FALSE( floats.isInRange<sw::unorm8>() );
     floats._arrValue[0] = -1.0f;
-    SW_EXPECT_TRUE( sw::isPackedFloatsInRange<sw::snorm16>( floats ) );
+    SW_EXPECT_TRUE( floats.isInRange<sw::snorm16>() );
     floats._arrValue[0] = -65504.0f;
-    SW_EXPECT_TRUE( sw::isPackedFloatsInRange<sw::half>( floats ) );
+    SW_EXPECT_TRUE( floats.isInRange<sw::half>() );
     floats._arrValue[0] = 65505.0f;
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::half>( floats ) );
+    SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
     floats._arrValue[0] = kInfinity;
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::half>( floats ) );
+    SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
     floats._arrValue[0] = kNaN;
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::half>( floats ) );
+    SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
 
     // 앞쪽 `kComponentCount` 개만 본다 - 쓰지 않는 칸의 값은 상관없다.
     floats              = sw::PackedFloats{};
     floats._arrValue[0] = 0.5f;
     floats._arrValue[3] = 9.0f;
-    SW_EXPECT_TRUE( sw::isPackedFloatsInRange<sw::unorm16x2>( floats ) );
-    SW_EXPECT_FALSE( sw::isPackedFloatsInRange<sw::unorm8x4>( floats ) );
+    SW_EXPECT_TRUE( floats.isInRange<sw::unorm16x2>() );
+    SW_EXPECT_FALSE( floats.isInRange<sw::unorm8x4>() );
 }

@@ -100,7 +100,7 @@ namespace sw
         def._lens._farPlane     = MathUtil::max( pCamera->getFarPlane(), _minFarPlane );
         CameraTarget target;
         target._focus = focus;
-        CameraPose::applyToCamera( *pCamera, evaluatePreset( def, target ) );
+        CameraPose::applyToCamera( *pCamera, CameraModeState::evaluatePreset( def, target ) );
     }
 } // namespace sw
 

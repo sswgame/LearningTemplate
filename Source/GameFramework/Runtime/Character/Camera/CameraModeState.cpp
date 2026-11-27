@@ -17,7 +17,7 @@ namespace sw
             static constexpr float32 kMinAspectRatio = 0.01f;
 
             /**
-             * @brief 모드가 정하는 시점(위치, 회전, 투영)입니다. 렌즈의 나머지 값(초점, 조리개, 시프트, 더치)과 후처리는 `evaluateCameraMode` 가 적용한다.
+             * @brief 모드가 정하는 시점(위치, 회전, 투영)입니다. 렌즈의 나머지 값(초점, 조리개, 시프트, 더치)과 후처리는 `CameraModeState::evaluate` 가 적용한다.
              * @details 모드마다 일찍 끝나는 분기가 있어서, 모든 모드에 같이 적용하는 값은 이 함수 밖에서 한 번에 적용한다.
              *          단계는 줌, look-ahead 초점, 모드별 배치, 암, 프레이밍, 경계 가두기 순이다.
              */
@@ -140,7 +140,7 @@ namespace sw
         return float2{ MathUtil::atan2( direction._x, direction._z ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
     }
 
-    CameraTarget makeGroupCameraTarget( const float3* pPoint, uint32 pointCount )
+    CameraTarget CameraTarget::makeGroup( const float3* pPoint, uint32 pointCount )
     {
         CameraTarget target;
         if ( pPoint == nullptr || pointCount == 0 )
@@ -160,7 +160,7 @@ namespace sw
         return target;
     }
 
-    void applyCameraInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState )
+    void CameraModeState::applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState )
     {
         const CameraInputDef&    inputDef = def._input;
         const CameraConfinerDef& confiner = def._confiner;
@@ -433,8 +433,8 @@ namespace sw
         return pose;
     }
 
-    CameraPose evaluateCameraMode( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
-                                   const ICameraCollisionProbe* pProbe )
+    CameraPose CameraModeState::evaluate( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
+                                          const ICameraCollisionProbe* pProbe )
     {
         CameraPose           pose         = CameraModeInternal::evaluateView( def, target, deltaTime, inoutState, pProbe );
         const CameraLensDef& lens         = def._lens;
@@ -449,7 +449,7 @@ namespace sw
         return pose;
     }
 
-    CameraShakeOffset computeCameraHeadBob( const CameraHeadBobDef& headBob, const float3& focus, float32 deltaTime, CameraModeState& inoutState )
+    CameraShakeOffset CameraModeState::computeHeadBob( const CameraHeadBobDef& headBob, const float3& focus, float32 deltaTime, CameraModeState& inoutState )
     {
         CameraShakeOffset offset{};
         const bool        bEnabled = headBob._verticalAmplitude > 0.0f || headBob._lateralAmplitude > 0.0f;
@@ -482,13 +482,13 @@ namespace sw
         return offset;
     }
 
-    CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target )
+    CameraPose CameraModeState::evaluatePreset( const CameraPresetDef& def, const CameraTarget& target )
     {
         CameraModeState state;
-        return evaluateCameraMode( def, target, 0.0f, state, nullptr );
+        return CameraModeState::evaluate( def, target, 0.0f, state, nullptr );
     }
 
-    Ray computeCameraScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized )
+    Ray CameraPose::computeScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized )
     {
         const float3  right   = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, pose._rotation );
         const float3  up      = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, pose._rotation );

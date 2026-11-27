@@ -177,7 +177,7 @@ namespace sw
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
                     {
                         const float32 asFloat = PackedValueTraits<T>::toFloats( value )._arrValue[0];
-                        if ( isPackedFloatsInRange<T>( PackedFloats{ { asFloat } } ) )
+                        if ( PackedFloats{ { asFloat } }.isInRange<T>() )
                             out.setFloatNumber( static_cast<float64>( asFloat ) );
                     }
                 }
@@ -272,7 +272,7 @@ namespace sw
                     }
                     else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._arrValue, Traits::kComponentCount ) == false )
                         return false;
-                    if ( isPackedFloatsInRange<T>( floats ) == false )
+                    if ( floats.isInRange<T>() == false )
                         return false;
                     outValue = TaskValue{ Traits::fromFloats( floats ) };
                     return true;
@@ -465,7 +465,7 @@ namespace sw
                     if ( bInRange == false )
                         return false;
                     const PackedFloats floats{ { static_cast<float32>( value ) } };
-                    if ( isPackedFloatsInRange<T>( floats ) == false )
+                    if ( floats.isInRange<T>() == false )
                         return false;
                     *static_cast<T*>( pValue ) = Traits::fromFloats( floats );
                     return true;
