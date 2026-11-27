@@ -35,6 +35,9 @@ namespace
             GameObjectManager* const pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
             return pObjects != nullptr ? pObjects->createGameObject( hashed_string( "Crate" ) ) : nullptr;
         }
+
+        /** @brief 저장에 지는 스냅샷 저장 함수입니다(처리기 없는 칸 형식의 자리). */
+        static bool failSnapshotSave( const GameObject* /*pObject*/, vector<uint8>& /*outBytes*/ ) { return false; }
     };
 } // namespace
 
@@ -106,6 +109,27 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
     EditorPlaySession::restoreSnapshot( data );
     SW_REQUIRE_NOT_NULL( sceneManager.getActiveScene() );
     SW_EXPECT_TRUE( sceneManager.getActiveScene()->getName() == "Edit" );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] 오브젝트 하나라도 스냅샷에 저장하지 못하면 Play 를 거절한다 — 시작하면 Stop 이 그 오브젝트를 되돌리지 못한다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
+{
+    SubsystemScope scope;
+    SceneManager   sceneManager;
+    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+
+    PlaySessionData data;
+    data._pfnSnapshotSaveForTest = SW_DEV_ONLY_FUNCTION( &EditorPlaySessionRestoreTestInternal::failSnapshotSave );
+    SW_EXPECT_LOG( "EditorPlaySession.PlaySnapshotObjectFailed" );
+    SW_EXPECT_FALSE( EditorPlaySession::captureSnapshot( data ) );
+    SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
+    SW_EXPECT_TRUE( data._snapshot._listStartObjectID.empty() );
+
+    EditorPlaySession::setState( data, PlaySessionState::Playing );
+    SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] Stop 은 시작 때 있던 id 집합 밖의 오브젝트만 지운다 — 스냅샷 바이트가 빠진 오브젝트를 "플레이 중 생긴 것" 으로 지우면 편집 씬에서 사라진다 */
