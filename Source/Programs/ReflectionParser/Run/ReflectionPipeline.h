@@ -53,9 +53,9 @@ namespace sw
         {
             const AbsolutePath*    _pInputFile;
             GeneratedPaths         _paths;
-            GeneratedStamp         _stamp;         ///< `_bHasStamp` 일 때만 뜻이 있다
-            uint8                  _bHasStamp : 1; ///< 디스크에 읽을 수 있는 스탬프가 있다(없으면 자리 표시자이거나 이번 실행에 실패했다)
-            [[maybe_unused]] uint8 _reserved  : 7;
+            GeneratedManifest      _manifest;         ///< `_bHasManifest` 일 때만 뜻이 있다
+            uint8                  _bHasManifest : 1; ///< 디스크에 읽을 수 있는 스탬프가 있다(없으면 자리 표시자이거나 이번 실행에 실패했다)
+            [[maybe_unused]] uint8 _reserved     : 7;
         };
 
         /** @brief 파싱해야 하는 입력 하나입니다. 키워드를 거를 때 읽은 내용을 파서에 그대로 넘깁니다(이중 I/O 방지). */
@@ -63,7 +63,7 @@ namespace sw
         {
             InputRecord* _pRecord; ///< 이 입력의 기록. 산출물을 쓰면 스탬프를 바꾼다(입력마다 한 워커만 쓴다)
             string       _content;
-            uint64       _inputWriteTime; /**< 내용을 읽기 전에 측정한 입력의 쓰기 시각 — 스탬프에 적는다(`GeneratedStamp::write`) */
+            uint64       _inputWriteTime; /**< 내용을 읽기 전에 측정한 입력의 쓰기 시각 — 스탬프에 적는다(`GeneratedManifest::write`) */
         };
 
         /**
@@ -72,8 +72,8 @@ namespace sw
          */
         struct ModulePch
         {
-            AbsolutePath            _pchPath;
-            vector<StampDependency> _listDependency; ///< PCH 를 구울 때 include 한 프로젝트 헤더. PCH 를 읽은 번역 단위의 의존에 더한다
+            AbsolutePath               _pchPath;
+            vector<ManifestDependency> _listDependency; ///< PCH 를 구울 때 include 한 프로젝트 헤더. PCH 를 읽은 번역 단위의 의존에 더한다
         };
 
         /**
@@ -99,7 +99,7 @@ namespace sw
          * @param inputWriteTime 읽기 전에 측정한 입력 시각.
          * @param listDependency 이 입력을 파싱한 번역 단위가 include 한 프로젝트 헤더(스탬프에 적는다).
          */
-        [[nodiscard]] bool writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<StampDependency>& listDependency ) const;
+        [[nodiscard]] bool writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<ManifestDependency>& listDependency ) const;
         /**
          * @brief `--depfile` 이 있으면 모든 입력의 산출물을 목표로, 스탬프들의 의존을 합친 것을 Makefile 꼴로 씁니다. 실행마다 씁니다.
          * @details ninja 는 이 파일로 "반사되지 않은 헤더가 바뀌면 이 단계를 다시 돌린다" 를 안다. 빠지면 단계가 늘 더럽다고 보거나(파일 없음)

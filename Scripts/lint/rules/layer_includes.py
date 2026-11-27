@@ -134,7 +134,7 @@ class LayerIncludesRule(LintRule):
         return list_problem
 
     def self_check(self) -> None:
-        def check(module: LayerModule, map_text: Mapping[str, str]) -> list[str]:
+        def find_case_problems(module: LayerModule, map_text: Mapping[str, str]) -> list[str]:
             map_include = {path: INCLUDE.findall(text) for path, text in sorted(map_text.items())}
             return find_problems(module, map_include, map_include.get)
 
@@ -145,21 +145,21 @@ class LayerIncludesRule(LintRule):
             "High/c.h": '#include "Engine/Low/b.h"\n',
             "Low/Up.h": "",
         }
-        assert check(engine, map_source) == [], "아래 · 같은 층 · 다른 모듈은 통과한다"
+        assert find_case_problems(engine, map_source) == [], "아래 · 같은 층 · 다른 모듈은 통과한다"
         upward = dict(map_source, **{"Low/a.cpp": '#include "Engine/High/c.h"\n'})
-        assert len(check(engine, upward)) == 1, "위 층 include"
+        assert len(find_case_problems(engine, upward)) == 1, "위 층 include"
         file_key = dict(map_source, **{"Low/b.h": '#include "Engine/Low/Up.h"\n'})
-        assert len(check(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
+        assert len(find_case_problems(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
 
         core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}}), frozenset())
         core_source = {"Math/Tests/TestX.cpp": '#include "Core/TestFramework/T.h"\n', "TestFramework/T.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
-        assert check(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
+        assert find_case_problems(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
 
         editor = LayerModule("Editor", "Editor", make_editor_layer({"layer": {"Common": 0, "Common/Workspace": 2, "Panels": 6}}),
                              frozenset({"Editor/Common/Workspace/Leaf.h"}))
         editor_source = {"Common/u.cpp": '#include "Editor/Common/Workspace/Leaf.h"\n', "Common/Workspace/Leaf.h": "", "Common/Workspace/W.h": "", "Panels/P.h": ""}
-        assert check(editor, editor_source) == [], "prelude 헤더는 어느 층에서나"
+        assert find_case_problems(editor, editor_source) == [], "prelude 헤더는 어느 층에서나"
         via_prelude = dict(editor_source, **{"Common/Workspace/Leaf.h": '#include "Editor/Common/Workspace/W.h"\n'})
-        list_via_prelude = check(editor, via_prelude)
+        list_via_prelude = find_case_problems(editor, via_prelude)
         assert len(list_via_prelude) == 1 and "Leaf.h" in list_via_prelude[0], "prelude 를 거친 위 층 include"
-        assert len(check(editor, dict(editor_source, **{"Common/u.cpp": '#include "Editor/Panels/P.h"\n'}))) == 1, "에디터 위 층"
+        assert len(find_case_problems(editor, dict(editor_source, **{"Common/u.cpp": '#include "Editor/Panels/P.h"\n'}))) == 1, "에디터 위 층"

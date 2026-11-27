@@ -31,7 +31,7 @@ namespace sw
          *          파서 · 템플릿 · 설정을 고친 뒤로 모든 파서 실행이 내용이 안 바뀐 헤더를 매번 다시 파싱합니다(실측: 아무것도
          *          안 바뀐 Engine 재실행이 Debug 에서 2.2 초). 스탬프 이름은 CMake 의 `ReflectBuiltins.gen.cpp.stamp` 와 같은 규칙입니다.
          */
-        AbsolutePath _stampPath;
+        AbsolutePath _manifestPath;
 
         /** @brief 출력 디렉터리 + 입력의 파일 이름으로 산출물 경로를 만듭니다. `.cpp` 입력은 inl 하나(`isInline`)입니다. */
         static GeneratedPaths make( const AbsolutePath& outputDir, const AbsolutePath& inputFile );
@@ -49,7 +49,7 @@ namespace sw
      *          `using ScoreList = …` 가 정한다. 이것을 적지 않으면 그 헤더가 바뀌어도 ninja 도 파서도 다시 돌지 않아 생성 코드가 옛 컨테이너
      *          래퍼로 직렬화한다.
      */
-    struct StampDependency
+    struct ManifestDependency
     {
         AbsolutePath _path;      /**< 절대 경로(슬래시) */
         uint64       _writeTime; /**< 본 쓰기 시각. 이번 실행이 시작된 뒤에 바뀐 것은 0 — 다음 실행이 다시 본다 */
@@ -61,16 +61,16 @@ namespace sw
      *          FlagOps 우산 · `ReflectedTypes.list` · `LayoutSchemas.gen.txt` 는 이 사실만 읽는다 - 생성 글에서 표식 글자를 찾지 않는다.
      *          스탬프가 없으면 산출물은 자리 표시자다(CMake 가 자리 표시자를 심을 때 스탬프를 지운다).
      */
-    struct GeneratedStamp
+    struct GeneratedManifest
     {
-        AbsolutePath            _sourcePath;
-        vector<string>          _listTypeFqn;
-        vector<string>          _listLayoutSchema; ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
-        vector<string>          _listAssetField;   ///< 경로 칸 줄 `<이름>\t<대상>`(`AssetReferenceFields.list`). 대상을 모르면 `-` 다
-        vector<StampDependency> _listDependency;
-        uint64                  _inputWriteTime{ 0 };
-        uint64                  _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)
-        bool                    _bHasBitFlagEnum{ false };
+        AbsolutePath               _sourcePath;
+        vector<string>             _listTypeFqn;
+        vector<string>             _listLayoutSchema; ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
+        vector<string>             _listAssetField;   ///< 경로 칸 줄 `<이름>\t<대상>`(`AssetReferenceFields.list`). 대상을 모르면 `-` 다
+        vector<ManifestDependency> _listDependency;
+        uint64                     _inputWriteTime{ 0 };
+        uint64                     _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)
+        bool                       _bHasBitFlagEnum{ false };
 
         /**
          * @brief 스탬프를 씁니다(위 줄 꼴).
@@ -78,10 +78,10 @@ namespace sw
          *          봅니다(`IncrementalCheck::isUpToDate`). 스탬프 파일의 시각(= 다 쓴 때)이 입력보다 새로운지만 보면 파싱하는 동안 저장한
          *          편집이 "스탬프보다 오래됐다" 며 다음 실행에서도 무시된다 — 그 헤더를 다시 저장할 때까지.
          */
-        [[nodiscard]] bool write( const AbsolutePath& stampPath ) const;
+        [[nodiscard]] bool write( const AbsolutePath& manifestPath ) const;
 
         /** @brief 스탬프를 읽습니다. 없거나 시각 · 명령줄 해시가 없는 꼴(옛 판)이면 false 입니다(그 입력은 아직 생성되지 않았다 — 다시 만든다). */
-        [[nodiscard]] static bool read( const AbsolutePath& stampPath, GeneratedStamp& outStamp );
+        [[nodiscard]] static bool read( const AbsolutePath& manifestPath, GeneratedManifest& outManifest );
     };
 } // namespace sw
 
@@ -123,11 +123,11 @@ namespace sw
 
         /**
          * @brief 스탬프가 있고(없으면 자리 표시자) 입력 · 도구보다 새로우며, 스탬프의 원본 경로 · 명령줄 해시가 이번 실행과 같으면 true
-         * @param pStamp 부르는 쪽이 읽은 그 입력의 스탬프(`GeneratedStamp::read`). 읽지 못했으면 nullptr — 스탬프는 입력마다 한 번만 읽는다.
+         * @param pManifest 부르는 쪽이 읽은 그 입력의 스탬프(`GeneratedManifest::read`). 읽지 못했으면 nullptr — 스탬프는 입력마다 한 번만 읽는다.
          */
-        bool isUpToDate( const AbsolutePath& inputFile, const GeneratedPaths& paths, const GeneratedStamp* pStamp ) const;
+        bool isUpToDate( const AbsolutePath& inputFile, const GeneratedPaths& paths, const GeneratedManifest* pManifest ) const;
 
-        /** @brief 이번 실행의 명령줄 해시입니다. 스탬프를 쓰는 쪽이 `GeneratedStamp::_argsHash` 에 적는다. */
+        /** @brief 이번 실행의 명령줄 해시입니다. 스탬프를 쓰는 쪽이 `GeneratedManifest::_argsHash` 에 적는다. */
         uint64 getArgsHash() const { return _argsHash; }
 
         /** @brief 산출물을 정하는 명령줄(입력 목록 · 출력 폴더 · `--dump` · `--depfile` 을 뺀 모두)과 libclang 판(`clang_getClangVersion`)의 해시입니다. 순서도 본다(`--include` 순서는 찾는 순서다). */

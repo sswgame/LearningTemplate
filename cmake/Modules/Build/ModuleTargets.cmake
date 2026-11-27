@@ -121,7 +121,7 @@ function(sw_add_module_library TARGET_NAME)
 		sw_remove_excluded_sources(ARG_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
 	endif()
 	add_library(${TARGET_NAME} ${lib_type} ${ARG_SOURCES})
-	sw_require_deterministic_mark_for_rollback(${TARGET_NAME} ${ARG_SOURCES})
+	sw_defer_deterministic_mark_for_rollback(${TARGET_NAME} ${ARG_SOURCES})
 	sw_keep_import_library_if_unchanged(${TARGET_NAME})
 	if(stage_runtime_dlls)
 		sw_deploy_module_runtime_dlls(${TARGET_NAME})
@@ -133,7 +133,7 @@ function(sw_add_module_library TARGET_NAME)
 	# 모듈 폴더는 include 경로로 내보내지 않는다 — 키트 · 게임 헤더도 `Source/` 기준 전체 경로로 쓴다(`sw_require_source_include_roots`).
 	sw_apply_module_layer_guard(${TARGET_NAME} ${ARG_KIND} ${ARG_MODULE_NAME} "${ARG_CONTENT_OWNER}")
 	if(ARG_KIND MATCHES "^(gameframework|kit|game)$")
-		sw_require_template_definitions(${TARGET_NAME}) # 부분(GameFramework 층)보다 먼저 — 부분이 옵션을 복사한다
+		sw_enable_undefined_template_error(${TARGET_NAME}) # 부분(GameFramework 층)보다 먼저 — 부분이 옵션을 복사한다
 	endif()
 	if(ARG_LINK_PUBLIC)
 		target_link_libraries(${TARGET_NAME} PUBLIC ${ARG_LINK_PUBLIC})

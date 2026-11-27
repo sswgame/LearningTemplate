@@ -56,7 +56,7 @@ class RenderQualityTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def test_tier_table_is_required_object_of_objects(self) -> None:
+    def test_quality_level_table_is_required_object_of_objects(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             with self.assertRaises(GeneratorError):

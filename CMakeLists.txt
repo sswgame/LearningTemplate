@@ -143,4 +143,4 @@ sw_require_built_sources()
 sw_require_source_include_roots()
 
 # 뿌리(`Source/` · `IntegrationTests/` · 시나리오 폴더) 아래를 sw_glob_source_tree 밖에서 빌드마다 훑는 글롭이 있으면 빌드가 멈춘다(생성된 VerifyGlobs.cmake 를 본다).
-sw_require_configure_globs()
+sw_add_configure_glob_check()

@@ -39,7 +39,7 @@ class FakeApp:
 
 
 class ScenarioDeterminismTest(unittest.TestCase):
-    def check(self, contents: list[bytes | None]) -> list[str]:
+    def list_problems(self, contents: list[bytes | None]) -> list[str]:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             return find_determinism_problems(["before", "target"], 1, "name", root, FakeApp(root, contents).run)
@@ -50,16 +50,16 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertEqual([stages for _, stages in make_stage_runs(["a"], 0)], [["a"], ["a", "a"]])
 
     def test_same_bytes_pass(self) -> None:
-        self.assertEqual(self.check([b"x", b"x", b"x", b"x"]), [])
+        self.assertEqual(self.list_problems([b"x", b"x", b"x", b"x"]), [])
 
     def test_one_different_photo_is_named(self) -> None:
-        list_problem = self.check([b"x", b"x", b"x", b"y"])
+        list_problem = self.list_problems([b"x", b"x", b"x", b"y"])
         self.assertEqual(len(list_problem), 1)
         self.assertIn("view.ppm", list_problem[0])
         self.assertIn("두 번 이어 2", list_problem[0])
 
     def test_scenario_without_images_is_not_a_pass(self) -> None:
-        self.assertEqual(len(self.check([None, None, None, None])), 1)
+        self.assertEqual(len(self.list_problems([None, None, None, None])), 1)
 
     def test_command_runs_one_backend(self) -> None:
         chain = ["App.exe", "-scenario=first.scenario.xml,second.scenario.xml", "-scenario-backends=all", "-scenario-backend-split=independent", "-scenario-keep-going"]

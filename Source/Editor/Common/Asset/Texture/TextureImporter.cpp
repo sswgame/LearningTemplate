@@ -408,7 +408,7 @@ namespace sw::editor
             /** @brief 원본 폴더 옆에 임포트된 DDS 를 두는 폴더 이름입니다. 런타임은 여기의 DDS 만 읽습니다. */
             static constexpr string_view kImportedTextureFolder = "textures";
             /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
-            static constexpr string_view kImportStampHeader = "SWTEXIMPORT 1";
+            static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 1";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
 
@@ -431,7 +431,7 @@ namespace sw::editor
             }
 
             string_view  getRawFolderName() const override { return TextureImporter::kRawFolder; }
-            string_view  getStampHeader() const override { return TextureImporterInternal::kImportStampHeader; }
+            string_view  getDigestHeader() const override { return TextureImporterInternal::kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "DDS"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
@@ -491,19 +491,19 @@ namespace sw::editor
             TextureVariantRawImporter( const TextureImportConfig& config, TaskManager* pTaskManager, const TextureFormatFamily& family )
                 : TextureRawImporter{ config, pTaskManager }
                 , _family{ family }
-                , _stampFileName{ makeStampFileName( family ) }
+                , _digestFileName{ makeDigestFileName( family ) }
             {
             }
 
-            static string makeStampFileName( const TextureFormatFamily& family )
+            static string makeDigestFileName( const TextureFormatFamily& family )
             {
                 StringBuilder<constant::buffer::kMax64> nameBuilder;
                 nameBuilder.appendFormat( "import%#.stamp", family._suffix );
                 return string( nameBuilder.view() );
             }
 
-            string_view  getStampHeader() const override { return "SWTEXVARIANT 1"; }
-            string_view  getStampFileName() const override { return _stampFileName; }
+            string_view  getDigestHeader() const override { return "SWTEXVARIANT 1"; }
+            string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
@@ -532,7 +532,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
 
             const TextureFormatFamily& _family;
-            const string               _stampFileName;
+            const string               _digestFileName;
         };
 
         /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */

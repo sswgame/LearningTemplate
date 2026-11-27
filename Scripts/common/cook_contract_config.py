@@ -26,7 +26,7 @@ _LOWER_NAME_PATTERN = re.compile(r"^[a-z0-9_]+$")
 
 
 @dataclass(frozen=True)
-class RHIBackendSpec:
+class RHIBackendRow:
     """RHI 백엔드 한 줄. 줄 순서가 `RHIBackend` 열거값이다."""
 
     name: str
@@ -46,7 +46,7 @@ class RHIBackendSpec:
 LIST_BUILD_TARGET = ("Game", "Client", "Server")
 
 
-class CookContractSpec:
+class CookContractConfig:
     """
     계약 파일 전체. `load()` 는 같은 프로젝트 루트에 대해 한 번만 읽는다.
 
@@ -54,10 +54,10 @@ class CookContractSpec:
     configure 단계의 헤더 생성이 그 자리에서 멈춘다.
     """
 
-    _map_cached: dict[Path, CookContractSpec] = {}
+    _map_cached: dict[Path, CookContractConfig] = {}
 
     def __init__(self, spec: dict) -> None:
-        self.list_backend: list[RHIBackendSpec] = [_make_backend(row) for row in spec["rhi_backends"]]
+        self.list_backend: list[RHIBackendRow] = [_make_backend(row) for row in spec["rhi_backends"]]
         #: 빌드 타깃 → 그 타깃이 빼는 제외 묶음 이름(표 순서, 엔진 `AssetTypeDef::_excludeGroup`).
         self.map_excluded_kind_by_target: dict[str, tuple[str, ...]] = {
             str(row["target"]): tuple(str(kind) for kind in row["kinds"]) for row in spec["target_excluded_asset_kinds"]
@@ -79,7 +79,7 @@ class CookContractSpec:
             if not list_scenario or any(name not in list_name for name in list_scenario):
                 raise ValueError(f"platform_rhi_backends '{platform}': scenario_backends 는 그 플랫폼 backends 의 비지 않은 부분집합이어야 합니다 {list_scenario}")
         default_name = str(spec["default_rhi_backend"])
-        self.default_backend: RHIBackendSpec = next(
+        self.default_backend: RHIBackendRow = next(
             (backend for backend in self.list_backend if backend.name == default_name), None
         )
         if self.default_backend is None:
@@ -87,7 +87,7 @@ class CookContractSpec:
         _validate(self)
 
     @classmethod
-    def load(cls, project_root: Path | None = None) -> CookContractSpec:
+    def load(cls, project_root: Path | None = None) -> CookContractConfig:
         root = (project_root or get_project_root()).resolve()
         if root not in cls._map_cached:
             config_path = root / COOK_CONTRACT_CONFIG_RELATIVE
@@ -97,8 +97,8 @@ class CookContractSpec:
         return cls._map_cached[root]
 
 
-def _make_backend(row: dict) -> RHIBackendSpec:
-    backend = RHIBackendSpec(
+def _make_backend(row: dict) -> RHIBackendRow:
+    backend = RHIBackendRow(
         name=str(row["name"]),
         shader_folder=str(row["shader_folder"]),
         shader_target=str(row["shader_target"]),
@@ -126,7 +126,7 @@ def _make_backend(row: dict) -> RHIBackendSpec:
     return backend
 
 
-def _validate(spec: CookContractSpec) -> None:
+def _validate(spec: CookContractConfig) -> None:
     """표 전체 규칙 — 이름 · 폴더 · 명령줄 이름이 백엔드끼리 겹치지 않고, 타깃 제외가 아는 종류만 가리킨다. 쿡 접미사는 엔진의 에셋 종류 표(`AssetTypeRegistry`)가 가진다."""
     map_owner_by_name: dict[str, str] = {}
     for backend in spec.list_backend:

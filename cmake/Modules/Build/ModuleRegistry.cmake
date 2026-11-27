@@ -104,7 +104,7 @@ function(sw_add_dynamic_module_dependencies TARGET_NAME)
 	endif()
 endfunction()
 
-# 모듈 빌드 성공 스탬프 — 레지스트리의 동적 모듈이 **모두** 지어진 뒤에만 `Bin/Modules/${SW_FILE_MODULE_BUILD_STAMP}` 를 다시 쓴다.
+# 모듈 빌드 성공 스탬프 — 레지스트리의 동적 모듈이 **모두** 지어진 뒤에만 `Bin/Modules/${SW_FILE_MODULE_BUILD_MARKER}` 를 다시 쓴다.
 #
 # 핫 리로드(`ModuleHotReloadManager`)가 바깥 빌드(터미널 · IDE 의 `cmake --build`)의 모듈 변경을 올리는 신호다. DLL 의 mtime 만 보면 연쇄 빌드가
 # 모듈을 하나씩 다시 쓰는 도중의 반쯤 링크된 집합을 올린다. 이 타깃은 모든 모듈에 의존하므로 ninja 가 그것들을 다 링크한 뒤에만 돌고,
@@ -117,7 +117,7 @@ function(sw_add_module_build_stamp)
 	if(NOT list_module)
 		return()
 	endif()
-	set(stamp_path "${CMAKE_BINARY_DIR}/Bin/Modules/${SW_FILE_MODULE_BUILD_STAMP}")
+	set(stamp_path "${CMAKE_BINARY_DIR}/Bin/Modules/${SW_FILE_MODULE_BUILD_MARKER}")
 	add_custom_command(OUTPUT "${stamp_path}"
 		COMMAND "${CMAKE_COMMAND}" "-DSTAMP_PATH=${stamp_path}" -P "${CMAKE_SOURCE_DIR}/cmake/ScriptMode/WriteModuleBuildStamp.cmake"
 		DEPENDS ${list_module}

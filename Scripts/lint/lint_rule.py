@@ -101,7 +101,7 @@ class LintRule(abc.ABC):
     def get_table(self, kind: str = "") -> str:
         return get_table_path(self.id, kind)
 
-    def check(self, scope: LintScope) -> list[str]:
+    def list_problems(self, scope: LintScope) -> list[str]:
         """이 규칙 하나만 — 단독 실행의 길."""
         found, _ = inspect_files(self.root, {self: scope})
         return self.evaluate(scope, found[self.id])

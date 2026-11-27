@@ -39,7 +39,7 @@ namespace sw::editor
         struct AssetImportDigestInternal
         {
             /** @brief 스탬프 한 줄입니다. */
-            struct StampEntry
+            struct DigestEntry
             {
                 uint64 _sourceHash{ 0 };
                 uint64 _importedHash{ 0 };
@@ -73,11 +73,11 @@ namespace sw::editor
             }
 
             /** @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). 형식이 아닌 줄은 건너뜁니다. */
-            static void readStamp( const AbsolutePath& stampPath, string_view header, map<string, StampEntry>& outMapEntry )
+            static void readDigest( const AbsolutePath& digestPath, string_view header, map<string, DigestEntry>& outMapEntry )
             {
                 outMapEntry.clear();
                 string text;
-                if ( FileUtil::readOptionalTextFile( stampPath, text ) != OptionalFileRead::Read )
+                if ( FileUtil::readOptionalTextFile( digestPath, text ) != OptionalFileRead::Read )
                     return;
 
                 bool bHeaderSeen = false;
@@ -95,9 +95,9 @@ namespace sw::editor
                     if ( secondSpace == string_view::npos || secondSpace + 1 >= line.size() )
                         return true;
 
-                    StampEntry entry;
-                    const bool bSourceParsed   = StringUtil::parseUint64( line.substr( 0, firstSpace ), entry._sourceHash, 16 );
-                    const bool bImportedParsed = StringUtil::parseUint64( line.substr( firstSpace + 1, secondSpace - firstSpace - 1 ), entry._importedHash, 16 );
+                    DigestEntry entry;
+                    const bool  bSourceParsed   = StringUtil::parseUint64( line.substr( 0, firstSpace ), entry._sourceHash, 16 );
+                    const bool  bImportedParsed = StringUtil::parseUint64( line.substr( firstSpace + 1, secondSpace - firstSpace - 1 ), entry._importedHash, 16 );
                     if ( bSourceParsed && bImportedParsed )
                         outMapEntry[string( line.substr( secondSpace + 1 ) )] = entry;
                     return true;
@@ -105,7 +105,7 @@ namespace sw::editor
             }
 
             /** @brief 스탬프 본문입니다. 줄은 경로 순이라 같은 테이블은 같은 바이트입니다. */
-            static string makeStampText( string_view header, const map<string, StampEntry>& mapEntry )
+            static string makeDigestText( string_view header, const map<string, DigestEntry>& mapEntry )
             {
                 StringBuilder<constant::buffer::kMax4096> text;
                 text.appendFormat( "%#\n", header );
@@ -117,7 +117,7 @@ namespace sw::editor
             }
 
             /** @brief 원본 하나가 스탬프와 어긋난 이유입니다. 맞으면 빈 문자열입니다. */
-            static string findDriftReason( const StampEntry* pStamped, const StampEntry& current, string_view importedLabel )
+            static string findDriftReason( const DigestEntry* pRecorded, const DigestEntry& current, string_view importedLabel )
             {
                 if ( current._sourceHash == 0 )
                     return "원본을 읽지 못했습니다";
@@ -127,11 +127,11 @@ namespace sw::editor
                     reasonBuilder.appendFormat( "%# 가 없습니다", importedLabel );
                     return string( reasonBuilder.view() );
                 }
-                if ( pStamped == nullptr )
+                if ( pRecorded == nullptr )
                     return "스탬프에 없습니다 (임포트된 적이 없습니다)";
-                if ( pStamped->_sourceHash != current._sourceHash )
+                if ( pRecorded->_sourceHash != current._sourceHash )
                     return "원본이나 규칙이 바뀌었는데 다시 임포트하지 않았습니다";
-                if ( pStamped->_importedHash != current._importedHash )
+                if ( pRecorded->_importedHash != current._importedHash )
                 {
                     reasonBuilder.appendFormat( "%# 가 임포트된 결과와 다릅니다 (손으로 바꿨습니다)", importedLabel );
                     return string( reasonBuilder.view() );
@@ -140,24 +140,24 @@ namespace sw::editor
             }
 
             /** @brief 스탬프를 씁니다. 내용이 같으면 쓰지 않습니다 — 맞는 트리에서 임포트를 돌려도 작업 트리가 더러워지지 않습니다. */
-            static void writeStampIfChanged( const AbsolutePath& stampPath, string_view header, const map<string, StampEntry>& mapCurrent, AssetImportSummary& inoutSummary )
+            static void writeDigestIfChanged( const AbsolutePath& digestPath, string_view header, const map<string, DigestEntry>& mapCurrent, AssetImportSummary& inoutSummary )
             {
-                const bool bStampExists = FileUtil::exists( stampPath );
-                if ( mapCurrent.empty() && bStampExists == false )
+                const bool bDigestExists = FileUtil::exists( digestPath );
+                if ( mapCurrent.empty() && bDigestExists == false )
                     return;
-                const string stampText = makeStampText( header, mapCurrent );
+                const string digestText = makeDigestText( header, mapCurrent );
                 string       existingText;
-                if ( bStampExists && FileUtil::readTextFile( stampPath, existingText ) )
+                if ( bDigestExists && FileUtil::readTextFile( digestPath, existingText ) )
                 {
                     // 체크아웃이 줄 끝을 CRLF 로 바꿔 둘 수 있으므로 CR 은 빼고 비교한다.
                     VectorUtil::removeValue( existingText, '\r' );
-                    if ( existingText == stampText )
+                    if ( existingText == digestText )
                         return;
                 }
-                if ( FileUtil::writeTextFile( stampPath, stampText ) == false )
+                if ( FileUtil::writeTextFile( digestPath, digestText ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "스탬프를 쓰지 못했습니다: %#", stampPath.str() );
+                    problemBuilder.appendFormat( "스탬프를 쓰지 못했습니다: %#", digestPath.str() );
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                 }
             }
@@ -177,7 +177,7 @@ namespace sw::editor
             struct RawFolder
             {
                 AbsolutePath                  _path;
-                map<string, StampEntry>       _mapStamped;
+                map<string, DigestEntry>      _mapRecorded;
                 unordered_map<string, string> _mapImportedOwner; ///< 결과 경로(소문자) → 먼저 나온 원본
                 vector<string>                _listProblem;      ///< 준비에서 나온 문제(두 원본이 한 결과에 쓴다)
                 unordered_set<string>         _uniqueRejected;   ///< 준비에서 거절한 원본(폴더 기준 상대 경로) — 스탬프 줄을 남기지 않는다
@@ -188,19 +188,19 @@ namespace sw::editor
             /** @brief 원본 파일 하나의 결과입니다. 파일마다 자기 칸에만 쓰고, 요약과 스탬프 표에 합치는 일은 파일 순서대로 직렬로 합니다. */
             struct FileResult
             {
-                string     _problem;            ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
-                StampEntry _current;            ///< `_bStamped` 일 때 스탬프에 쓸 줄
-                bool       _bStamped{ false };  ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
-                bool       _bImported{ false }; ///< 이번에 임포트했다
-                bool       _bDeferred{ false }; ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
-                bool       _bSkipped{ false };  ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
+                string      _problem;            ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
+                DigestEntry _current;            ///< `_bRecorded` 일 때 스탬프에 쓸 줄
+                bool        _bRecorded{ false }; ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
+                bool        _bImported{ false }; ///< 이번에 임포트했다
+                bool        _bDeferred{ false }; ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
+                bool        _bSkipped{ false };  ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
             };
 
             /** @brief DDC 키 서술입니다(`DerivedDataCache` 가 항목 머리에 적어 키 충돌을 미스로 만든다). 원본 해시가 원본 바이트 · 규칙 · 임포터 판 · 대상 형식을 이미 섞는다. */
             static string makeCacheKeyDescription( const IRawAssetImporter& importer, const SourceFile& file, uint64 sourceHash, uint64 codeDigest )
             {
                 string text( "import=" );
-                text.append( importer.getStampHeader() ).append( "\ncode=" ).append( formatHash( codeDigest ) ).append( "\nsource=" ).append( formatHash( sourceHash ) );
+                text.append( importer.getDigestHeader() ).append( "\ncode=" ).append( formatHash( codeDigest ) ).append( "\nsource=" ).append( formatHash( sourceHash ) );
                 if ( importer.isImportedPathEmbedded() )
                     text.append( "\npath=" ).append( file._assetPath );
                 else
@@ -412,17 +412,17 @@ namespace sw::editor
                         return;
                     }
 
-                    StampEntry current;
+                    DigestEntry current;
                     current._sourceHash   = _pImporter->computeSourceHash( file._sourcePath, file._assetPath );
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
 
-                    const map<string, StampEntry>& mapStamped = ( *_pListFolder )[file._folderIndex]._mapStamped;
-                    const auto                     itStamped  = mapStamped.find( file._relativePath );
-                    const string                   reason     = findDriftReason( itStamped != mapStamped.end() ? &itStamped->second : nullptr, current, _pImporter->getImportedLabel() );
+                    const map<string, DigestEntry>& mapRecorded = ( *_pListFolder )[file._folderIndex]._mapRecorded;
+                    const auto                      itRecorded  = mapRecorded.find( file._relativePath );
+                    const string                    reason      = findDriftReason( itRecorded != mapRecorded.end() ? &itRecorded->second : nullptr, current, _pImporter->getImportedLabel() );
                     if ( reason.empty() )
                     {
-                        outResult._current  = current;
-                        outResult._bStamped = true;
+                        outResult._current   = current;
+                        outResult._bRecorded = true;
                         return;
                     }
 
@@ -473,7 +473,7 @@ namespace sw::editor
 
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
                     outResult._current    = current;
-                    outResult._bStamped   = true;
+                    outResult._bRecorded  = true;
                     outResult._bImported  = true;
                 }
 
@@ -634,7 +634,7 @@ namespace sw::editor
                 RawFolder folder;
                 folder._path      = rawFolder;
                 folder._firstFile = inoutListFile.size();
-                readStamp( rawFolder.join( importer.getStampFileName() ), importer.getStampHeader(), folder._mapStamped );
+                readDigest( rawFolder.join( importer.getDigestFileName() ), importer.getDigestHeader(), folder._mapRecorded );
 
                 unordered_map<string, uint64> mapByteCount;
                 vector<AbsolutePath>          listPath;
@@ -754,8 +754,8 @@ namespace sw::editor
                 inoutSummary._sourceCount += static_cast<uint32>( folder._listProblem.size() );
                 inoutSummary._listProblem.insert( inoutSummary._listProblem.end(), folder._listProblem.begin(), folder._listProblem.end() );
 
-                map<string, StampEntry> mapCurrent;
-                unordered_set<string>   uniqueChecked = folder._uniqueRejected; // 이번에 판정한 원본 — 이 줄들은 판정대로 바꾼다
+                map<string, DigestEntry> mapCurrent;
+                unordered_set<string>    uniqueChecked = folder._uniqueRejected; // 이번에 판정한 원본 — 이 줄들은 판정대로 바꾼다
                 for ( size_t fileIndex = folder._firstFile; fileIndex < folder._firstFile + folder._fileCount; ++fileIndex )
                 {
                     const FileResult& fileResult = listFileResult[fileIndex];
@@ -768,7 +768,7 @@ namespace sw::editor
                     uniqueChecked.insert( listFile[fileIndex]._relativePath );
                     if ( fileResult._problem.empty() == false )
                         inoutSummary._listProblem.push_back( fileResult._problem );
-                    if ( fileResult._bStamped )
+                    if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
                         const string tableProblem                     = syncOutputTable( rootDir, listFile[fileIndex], importer, mode ); // 결과가 맞는 원본 — 방금 임포트했거나 그대로다
@@ -780,10 +780,10 @@ namespace sw::editor
                 }
 
                 // 이번에 보지 않은 줄 — 범위 밖 · 취소한 원본, 훑은 뒤 다른 실행이 더한 원본. 지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다.
-                const AbsolutePath      stampPath = rawFolder.join( importer.getStampFileName() );
-                map<string, StampEntry> mapOnDisk;
+                const AbsolutePath       digestPath = rawFolder.join( importer.getDigestFileName() );
+                map<string, DigestEntry> mapOnDisk;
                 if ( mode == AssetImportMode::ImportStale )
-                    readStamp( stampPath, importer.getStampHeader(), mapOnDisk );
+                    readDigest( digestPath, importer.getDigestHeader(), mapOnDisk );
                 for ( const auto& [relativePath, entry] : mapOnDisk )
                 {
                     const bool bKeep = uniqueChecked.contains( relativePath ) == false && ( pScope != nullptr || FileUtil::exists( rawFolder.join( relativePath ) ) );
@@ -797,7 +797,7 @@ namespace sw::editor
                 // 남은 원본의 자리마다 조상 자리를 한 번 색인한다 — 지울 결과마다 남은 원본 전체를 훑으면 지운 수 × 남은 수다. 지울 것이 있을 때만 만든다.
                 unordered_set<string> uniqueLiveAncestor;
                 bool                  bLiveAncestorBuilt = false;
-                for ( const auto& [relativePath, entry] : folder._mapStamped )
+                for ( const auto& [relativePath, entry] : folder._mapRecorded )
                 {
                     if ( pScope != nullptr || mapCurrent.find( relativePath ) != mapCurrent.end() || uniqueChecked.contains( relativePath ) )
                         continue;
@@ -825,7 +825,7 @@ namespace sw::editor
 
                 if ( mode == AssetImportMode::CheckOnly )
                     return;
-                writeStampIfChanged( stampPath, importer.getStampHeader(), mapCurrent, inoutSummary );
+                writeDigestIfChanged( digestPath, importer.getDigestHeader(), mapCurrent, inoutSummary );
             }
 
             /** @brief 결과 경로의 비교 열쇠입니다(구분자를 `/` 로 맞춘 소문자 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */

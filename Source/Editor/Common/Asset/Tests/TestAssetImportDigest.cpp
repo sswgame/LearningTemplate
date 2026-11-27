@@ -34,7 +34,7 @@ namespace
         }
 
         string_view  getRawFolderName() const override { return "things_raw"; }
-        string_view  getStampHeader() const override { return "fake-things 1"; }
+        string_view  getDigestHeader() const override { return "fake-things 1"; }
         string_view  getImportedLabel() const override { return "thing"; }
         bool         isSourceFile( string_view path ) const override { return FileUtil::hasAnyExtension( path, { ".src", ".alt" } ); }
         AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "things_raw", "things", ".out" ); }
