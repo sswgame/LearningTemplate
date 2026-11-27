@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
+#include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -22,6 +23,9 @@ namespace sw
     {
         struct SurfaceReactionSubsystemInternal
         {
+            /** @brief 셰이프가 재질 이름을 적지 않았으면(빈 표면) @p unnamedSurface 입니다(`SurfaceSample::resolveMaterialName` 과 같은 규칙). */
+            static const hashed_string& nameSurface( const hashed_string& surface, const hashed_string& unnamedSurface ) { return surface.empty() ? unnamedSurface : surface; }
+
             static float3 toFloat3( const float3& value ) { return value; }
             static float3 toFloat3( const float2& value ) { return float3{ value._x, value._y, 0.0f }; }
 
@@ -50,25 +54,28 @@ namespace sw
     {
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
         for ( const PhysicsContactEvent3D& event : listEvent )
         {
             if ( event.isOverlap() == false )
-                resolveOne( Internal::makePair( event ), event._phase, event._surfaceA, event._surfaceB, event._point, event._normal, event._relativeVelocity, event._relativeLinearVelocity,
-                            event._impulse, table, now, outListRequest );
+                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
+                            event._point, event._normal, event._relativeVelocity, event._relativeLinearVelocity, event._impulse, table, now, outListRequest );
         }
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
         for ( const PhysicsContactEvent2D& event : listEvent )
         {
             if ( event.isOverlap() == false )
-                resolveOne( Internal::makePair( event ), event._phase, event._surfaceA, event._surfaceB, Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ),
-                            Internal::toFloat3( event._relativeVelocity ), Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
+                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
+                            Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ), Internal::toFloat3( event._relativeVelocity ),
+                            Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
         }
     }
 
@@ -253,9 +260,10 @@ namespace sw
         // 표가 바뀌었으면(다시 읽힘) 잡은 소리의 줄이 옛 표를 가리킨다 — 모두 놓고 새 표로 다시 잡는다.
         if ( _pTable != nullptr && _pTable != pTable )
             _pResolver->releaseAll( _listRequest );
-        _pTable = pTable;
-        _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, *pTable, _now, _listRequest );
-        _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, *pTable, _now, _listRequest );
+        _pTable                            = pTable;
+        const hashed_string unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
+        _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, *pTable, unnamedSurface, _now, _listRequest );
+        _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, *pTable, unnamedSurface, _now, _listRequest );
         for ( const SurfaceReactionRequest& request : _listRequest )
         {
             apply( request );

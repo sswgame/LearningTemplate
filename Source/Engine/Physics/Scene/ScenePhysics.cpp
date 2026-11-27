@@ -939,9 +939,9 @@ namespace sw
                 recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, false, 1.0f, event._phase, firstStep + stepIndex );
                 continue;
             }
-            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, event._point, event._normal, event._impulse, event._phase,
+            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, event._point, event._normal, event._surfaceB, event._impulse, event._phase,
                           bTriggerA, bTriggerB, false, false, 1.0f, false );
-            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, event._point, -event._normal, event._impulse, event._phase,
+            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, event._point, -event._normal, event._surfaceA, event._impulse, event._phase,
                           bTriggerB, bTriggerA, false, false, 1.0f, false );
         }
         // 쓸고 지나간 겹침이 먼저다 — 이번 프레임 길 위에서 닿았으므로 지금 자리의 겹침(센서 시작)보다 이르다. 지나쳤으므로 시작과 끝을 함께 센다
@@ -972,10 +972,10 @@ namespace sw
                 recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, true, 1.0f, event._phase, firstStep + stepIndex );
                 continue;
             }
-            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, point, normal, event._impulse, event._phase, bTriggerA, bTriggerB, false,
-                          true, 1.0f, false );
-            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, point, -normal, event._impulse, event._phase, bTriggerB, bTriggerA, false,
-                          true, 1.0f, false );
+            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, point, normal, event._surfaceB, event._impulse, event._phase, bTriggerA,
+                          bTriggerB, false, true, 1.0f, false );
+            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, point, -normal, event._surfaceA, event._impulse, event._phase, bTriggerB,
+                          bTriggerA, false, true, 1.0f, false );
         }
 
         // 겹침 진입 · 이탈(이탈 먼저) → 유지. 처리가 오브젝트를 지우거나 만들어도 결과 목록은 멤버 사본이라 흔들리지 않는다(새 겹침은 다음 프레임 알림이 된다).
@@ -985,11 +985,11 @@ namespace sw
             const float3 zero{};
             // 진입이 상대 첫 바디의 첫 스텝에서 왔으면 "안에서 생김" 이다(`markObjectSpawned`) — 받는 쪽이 프레임 수 창 없이 나타남을 가린다.
             const bool bBegin = event._phase == PhysicsContactPhase::Begin;
-            deliverEvent( manager, event._objectA, event._objectB, event._bodyA, event._bodyB, zero, zero, 0.0f, event._phase, event._bTriggerA, event._bTriggerB, true,
-                          event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectB, event._step ) );
+            deliverEvent( manager, event._objectA, event._objectB, event._bodyA, event._bodyB, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerA,
+                          event._bTriggerB, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectB, event._step ) );
             if ( event._objectA != event._objectB ) // 자기 몸과 자기 트리거의 겹침은 한 번만 받는다
-                deliverEvent( manager, event._objectB, event._objectA, event._bodyB, event._bodyA, zero, zero, 0.0f, event._phase, event._bTriggerB, event._bTriggerA,
-                              true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectA, event._step ) );
+                deliverEvent( manager, event._objectB, event._objectA, event._bodyB, event._bodyA, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerB,
+                              event._bTriggerA, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectA, event._step ) );
         };
         for ( const PhysicsOverlapEvent& event : _listOverlapTransition )
         {
@@ -1027,8 +1027,8 @@ namespace sw
     }
 
     void ScenePhysics::deliverEvent( GameObjectManager& manager, uint64 selfUserData, uint64 otherUserData, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody,
-                                     const float3& point, const float3& normal, float32 impulse, PhysicsContactPhase phase, bool bSelfTrigger, bool bOtherTrigger,
-                                     bool bOverlap, bool bIs2D, float32 hitFraction, bool bOtherSpawnedInside )
+                                     const float3& point, const float3& normal, const hashed_string& otherSurface, float32 impulse, PhysicsContactPhase phase, bool bSelfTrigger,
+                                     bool bOtherTrigger, bool bOverlap, bool bIs2D, float32 hitFraction, bool bOtherSpawnedInside )
     {
         GameObject* pSelf = selfUserData != 0 ? manager.findGameObjectByID( selfUserData ) : nullptr;
         if ( pSelf == nullptr || pSelf->isActiveInHierarchy() == false )
@@ -1036,7 +1036,7 @@ namespace sw
         GameObject* pOther = otherUserData != 0 ? manager.findGameObjectByID( otherUserData ) : nullptr;
         if ( phase == PhysicsContactPhase::Stay )
         {
-            deliverStay( selfUserData, pOther, selfBody, otherBody, point, normal, impulse, bSelfTrigger, bOtherTrigger, bOverlap, bIs2D );
+            deliverStay( selfUserData, pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bSelfTrigger, bOtherTrigger, bOverlap, bIs2D );
             return;
         }
         // 듣는 컴포넌트만 받는다(`GameObjectEvents` — 구독 · 해지 · 스폰 · 파괴를 처리 안에서 해도 된다). 유지는 위에서 `deliverStay` 로 갔다.
@@ -1055,18 +1055,19 @@ namespace sw
             return;
         }
         CollisionInfo collision;
-        collision._pOther    = pOther;
-        collision._selfBody  = selfBody;
-        collision._otherBody = otherBody;
-        collision._point     = point;
-        collision._normal    = normal;
-        collision._impulse   = impulse;
-        collision._bIs2D     = bIs2D;
+        collision._pOther       = pOther;
+        collision._selfBody     = selfBody;
+        collision._otherBody    = otherBody;
+        collision._point        = point;
+        collision._normal       = normal;
+        collision._otherSurface = otherSurface;
+        collision._impulse      = impulse;
+        collision._bIs2D        = bIs2D;
         GameObjectEvents::broadcast( *pSelf, bBegin ? &GameObjectEvents::_collisionBegin : &GameObjectEvents::_collisionEnd, collision );
     }
 
     void ScenePhysics::deliverStay( uint64 selfUserData, GameObject* pOther, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody, const float3& point,
-                                    const float3& normal, float32 impulse, bool bSelfTrigger, bool bOtherTrigger, bool bOverlap, bool bIs2D )
+                                    const float3& normal, const hashed_string& otherSurface, float32 impulse, bool bSelfTrigger, bool bOtherTrigger, bool bOverlap, bool bIs2D )
     {
         // 유지는 올린 듣는 쪽만 받는다 — 쌍의 다른 쪽이 들어서 나온 유지면 이 쪽은 없다(감사 S-1).
         auto iter = _mapStayListener.find( selfUserData );
@@ -1080,13 +1081,14 @@ namespace sw
         overlap._bSelfTrigger  = bSelfTrigger ? SW_TRUE : SW_FALSE;
         overlap._bOtherTrigger = bOtherTrigger ? SW_TRUE : SW_FALSE;
         CollisionInfo collision;
-        collision._pOther    = pOther;
-        collision._selfBody  = selfBody;
-        collision._otherBody = otherBody;
-        collision._point     = point;
-        collision._normal    = normal;
-        collision._impulse   = impulse;
-        collision._bIs2D     = bIs2D;
+        collision._pOther       = pOther;
+        collision._selfBody     = selfBody;
+        collision._otherBody    = otherBody;
+        collision._point        = point;
+        collision._normal       = normal;
+        collision._otherSurface = otherSurface;
+        collision._impulse      = impulse;
+        collision._bIs2D        = bIs2D;
         for ( const ContactStayListenerEntry& entry : _listStayTarget )
         {
             const bool bInactive = entry._pComponent->isPendingDestroy() || entry._pComponent->isSelfActive() == false;

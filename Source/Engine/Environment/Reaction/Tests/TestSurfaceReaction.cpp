@@ -51,10 +51,11 @@ namespace
             return event;
         }
 
-        static vector<SurfaceReactionRequest> resolve( RigidBodyReactionResolver& resolver, const SurfaceKindTable& table, const PhysicsContactEvent3D& event, float64 now )
+        static vector<SurfaceReactionRequest> resolve( RigidBodyReactionResolver& resolver, const SurfaceKindTable& table, const PhysicsContactEvent3D& event, float64 now,
+                                                       const hashed_string& unnamedSurface = hashed_string{} )
         {
             vector<SurfaceReactionRequest> listRequest;
-            resolver.resolve( span<const PhysicsContactEvent3D>{ &event, 1 }, table, now, listRequest );
+            resolver.resolve( span<const PhysicsContactEvent3D>{ &event, 1 }, table, unnamedSurface, now, listRequest );
             return listRequest;
         }
 
@@ -149,6 +150,24 @@ SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
     const vector<SurfaceReactionRequest> listLate = Util::resolve( resolver, table, Util::makeEvent( 5, 6, PhysicsContactPhase::Stay, 0.0f, slide, slide ), 0.1 );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listLate.size() );
     SW_EXPECT_TRUE( listLate[0]._action == SurfaceReactionAction::LoopStart );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 재질 이름을 적지 않은 셰이프(빈 표면)는 물리 설정의 첫 재질이다 — 광선 표면(`SurfaceSample::resolveMaterialName`)과 같은 규칙이라
+ *        같은 바닥을 광선으로 묻든 접촉으로 받든 같은 종류다. 빈 이름을 그대로 두면 반응이 나지 않아 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheFirstMaterial )
+{
+    using Util = SurfaceReactionTestUtil;
+    SurfaceKindTable table;
+    SW_REQUIRE_TRUE( Util::loadTable( table ) );
+    RigidBodyReactionResolver resolver{ Util::makeConfig( 2 ) };
+    PhysicsContactEvent3D     event                  = Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 10.0f, {}, {} );
+    event._surfaceA                                  = hashed_string{};
+    event._surfaceB                                  = hashed_string{};
+    const vector<SurfaceReactionRequest> listRequest = Util::resolve( resolver, table, event, 0.0, hashed_string( "Wood" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
+    SW_EXPECT_TRUE( listRequest[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
 }
 
 /**

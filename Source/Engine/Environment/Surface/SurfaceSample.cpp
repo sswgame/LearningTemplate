@@ -25,13 +25,6 @@ namespace sw
         {
             static constexpr uint32 kAllLayers = 0xFFFFFFFFu;
 
-            /** @brief 셰이프가 이름을 적지 않았을 때의 재질 이름 — 물리 씬이 만드는 규칙(첫 재질)과 같다. 설정이 없으면 비어 있다. */
-            static hashed_string findUnnamedMaterial( const GameObjectManager& manager )
-            {
-                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
-                return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
-            }
-
             /**
              * @brief 맞은 바디가 지형이면 그 점의 가장 무거운 레이어가 적은 재질과 그 레이어의 늘 젖음을 @p inoutSample 에 씁니다. 지형이 아니거나 레이어가 재질을 적지 않았으면 그대로 둡니다.
              * @details 가장 무거운 레이어 하나다(언리얼 Landscape Physical Material Output · 유니티 Terrain 의 가장 큰 알파맵 레이어와 같다) — 섞인 경계는 무게가 큰 쪽이 이긴다.
@@ -93,6 +86,14 @@ namespace sw
         return bHit && resolveHit( manager, pTable, hit, outSample );
     }
 
+    hashed_string SurfaceSample::resolveMaterialName( const GameObjectManager& manager, const hashed_string& material )
+    {
+        if ( material.empty() == false )
+            return material;
+        const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
+        return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
+    }
+
     bool SurfaceSample::resolveHit( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const CharacterRayHit& hit, SurfaceSample& outSample )
     {
         SW_ASSERT( pTable != nullptr );
@@ -102,7 +103,7 @@ namespace sw
         sample._normal          = hit._normal;
         sample._objectID        = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
         sample._surfaceVelocity = SurfaceQueryInternal::findBodyVelocity( manager, hit );
-        sample._material        = hit._material.empty() ? SurfaceQueryInternal::findUnnamedMaterial( manager ) : hit._material;
+        sample._material        = resolveMaterialName( manager, hit._material );
         sample._wetness         = table.readGroundWetness();
         if ( hit._bIs2D == false )
         {

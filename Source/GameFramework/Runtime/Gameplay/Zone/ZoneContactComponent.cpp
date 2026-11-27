@@ -37,15 +37,6 @@ namespace sw
             static constexpr uint32  kAllLayers  = 0xFFFFFFFFu;
             static constexpr float32 kProbeLift  = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
             static constexpr float32 kWaistRatio = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
-
-            /** @brief 재질 이름 — 비면 물리 설정의 첫 재질(물리 씬이 만드는 규칙과 같다). */
-            static hashed_string resolveMaterial( const GameObjectManager& manager, const hashed_string& material )
-            {
-                if ( material.empty() == false )
-                    return material;
-                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
-                return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
-            }
         };
     } // namespace
 
@@ -109,12 +100,11 @@ namespace sw
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr || collision._pOther == nullptr || collision._bIs2D )
             return;
-        // 상대의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위). 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
-        const RigidBodyComponent* pOtherBody = collision._pOther->getComponent<RigidBodyComponent>();
-        const RigidBodyComponent* pSelfBody  = pOwner->getComponent<RigidBodyComponent>();
-        const float32             mass       = pSelfBody != nullptr ? pSelfBody->getBodyMass() : 0.0f;
+        // 닿은 상대 셰이프의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위) — 광선 표면(`SurfaceSample::resolveHit`)과 같은 규칙. 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
+        const RigidBodyComponent* pSelfBody = pOwner->getComponent<RigidBodyComponent>();
+        const float32             mass      = pSelfBody != nullptr ? pSelfBody->getBodyMass() : 0.0f;
         ContactRecord             contact;
-        contact._kind        = ZoneContactComponentInternal::resolveMaterial( *pManager, pOtherBody != nullptr ? pOtherBody->getMaterial() : hashed_string{} );
+        contact._kind        = SurfaceSample::resolveMaterialName( *pManager, collision._otherSurface );
         contact._object      = collision._pOther->getHandle();
         contact._impactSpeed = mass > 0.0f ? collision._impulse / mass : 0.0f;
         contact._normalUp    = -collision._normal._y; // 법선은 이쪽에서 상대를 향한다 — 디딘 바닥이면 아래(-y), 위쪽 성분은 그 반대

@@ -61,6 +61,11 @@ namespace sw
                                                SurfaceSample& outSample );
         /** @brief 이미 맞은 것(@p hit)의 표면을 고릅니다. 실패 규칙은 `sampleBelow` 와 같습니다. */
         [[nodiscard]] static bool resolveHit( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const CharacterRayHit& hit, SurfaceSample& outSample );
+        /**
+         * @brief 셰이프의 물리 재질 이름 @p material 을 표면 종류 이름으로 바꿉니다. 셰이프가 이름을 적지 않았으면(비면) 물리 설정의 첫 재질이다(물리 씬이 셰이프를 만드는 규칙).
+         * @details 광선(`resolveHit`)과 접촉 사건(지역 접촉 · 강체 반응)이 이 한 규칙으로 표면을 고른다. 설정이 없으면 빈 이름이다.
+         */
+        [[nodiscard]] static hashed_string resolveMaterialName( const GameObjectManager& manager, const hashed_string& material );
     };
 
 } // namespace sw

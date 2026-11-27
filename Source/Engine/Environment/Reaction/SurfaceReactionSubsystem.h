@@ -75,10 +75,15 @@ namespace sw
     public:
         explicit RigidBodyReactionResolver( const RigidBodyReactionConfig& config );
 
-        /** @brief 시각 @p now(초) 의 사건 @p listEvent 를 표 @p table 로 판정해 일을 @p outListRequest 끝에 붙입니다. */
-        void resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest );
+        /**
+         * @brief 시각 @p now(초) 의 사건 @p listEvent 를 표 @p table 로 판정해 일을 @p outListRequest 끝에 붙입니다.
+         * @details 셰이프가 재질 이름을 적지 않은 쪽(빈 표면)은 @p unnamedSurface 다 — 부르는 쪽이 `SurfaceSample::resolveMaterialName` 으로 구해 광선 표면과 같은 규칙을 쓴다.
+         */
+        void resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                      vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 2D 사건입니다(점 · 벡터의 z 는 0). 규칙은 3D 와 같습니다. */
-        void resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest );
+        void resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                      vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 잡은 반복 소리를 모두 놓는 일을 붙이고 기억을 비웁니다(표가 바뀌었다 · 씬을 비운다). */
         void releaseAll( vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 지금 잡은 반복 소리 수입니다. */
