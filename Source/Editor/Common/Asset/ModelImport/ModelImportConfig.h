@@ -55,6 +55,22 @@ namespace sw::editor
         PROPERTY( Min = 0.0 )
         float32 _maxError{ 0.01f }; ///< 허용 오차(메시 크기에 대한 비율). 목표 비율보다 먼저 닿으면 거기서 멈춘다
     };
+
+    /**
+     * @struct ModelImportImpostorRule
+     * @brief 규칙의 `impostor` — 메시의 팔면체 임포스터를 굽는 설정입니다(`MeshImpostor::bake`). 결과는 `.mesh` 의 `IMPO` 덩어리와 옆 폴더의 아틀라스 DDS 두 장이다.
+     * @details 값은 늘 규칙 데이터가 정한다. 적지 않은 칸은 0 이라 굽기가 범위 밖으로 거절한다(`MeshImpostor::isValid` — 짝수 · 2 의 거듭제곱 · 아틀라스 상한도 거기서 본다).
+     */
+    REFLECT()
+    struct ModelImportImpostorRule
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 4, Max = 32 )
+        uint32 _framesPerAxis{ 0 }; ///< 한 축 프레임 수(짝수)
+        PROPERTY( Min = 16, Max = 512 )
+        uint32 _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -77,6 +93,8 @@ namespace sw::editor
         AssetImportPathFilter _filter;
         PROPERTY()
         FractureSettings _fracture; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
+        PROPERTY()
+        ModelImportImpostorRule _impostor; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
         /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 손으로 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
         vector<ModelImportLODRule> _listLOD;
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
@@ -109,12 +127,14 @@ namespace sw::editor
         PROPERTY()
         uint8                  _bPartialSkeleton : 1; ///< 다른 스켈레톤의 일부인 복장 · 소품 모델이다 — 스켈레톤을 부품으로 선언한다(`Skeleton::isPartial`)
         uint8                  _bFracture        : 1; ///< 규칙에 `fracture` 가 있으면 참이다. `.mesh` 옆에 `.fracture` 를 쓴다
-        [[maybe_unused]] uint8 _reserved         : 3;
+        uint8                  _bImpostor        : 1; ///< 규칙에 `impostor` 가 있으면 참이다. 임포스터를 굽는다
+        [[maybe_unused]] uint8 _reserved         : 2;
 
         ModelImportRule()
             : _name{}
             , _filter{}
             , _fracture{}
+            , _impostor{}
             , _listLOD{}
             , _arrTranslation{ 0.0f, 0.0f, 0.0f }
             , _listClipName{}
@@ -131,6 +151,7 @@ namespace sw::editor
             , _bImportMaterials{ SW_TRUE }
             , _bPartialSkeleton{ SW_FALSE }
             , _bFracture{ SW_FALSE }
+            , _bImpostor{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
@@ -143,6 +164,8 @@ namespace sw::editor
         string makeFractureHashText() const;
         /** @brief 원본 해시에 섞을 LOD 규칙의 문자열입니다. LOD 가 없으면 빈 문자열입니다. */
         string makeLODHashText() const;
+        /** @brief 원본 해시에 섞을 임포스터 규칙의 문자열입니다. 임포스터가 없으면 빈 문자열입니다. */
+        string makeImpostorHashText() const;
     };
 } // namespace sw::editor
 

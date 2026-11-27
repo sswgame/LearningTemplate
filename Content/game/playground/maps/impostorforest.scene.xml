@@ -1,0 +1,164 @@
+<?asset guid="eecff4a389757df1f99601fe6a4a7833"?>
+<Scene formatVersion="0" name="ImpostorForest">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="5307711964126315547" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="0,24,-240"
+					                 _localRotation="0.1,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="57.29578"
+					                 _nearZ="0.2"
+					                 _farZ="600"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="9122340118390546071" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.926635,-1.883255,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.93,0.82"
+					                           _intensity="1.5"
+					                           _ambient="0.32"
+					                           _shadowExtent="150"
+					                           _shadowDistance="220"
+					                           _shadowViewDistance="150"
+					                           _shadowReceiverMinHeight="-1"
+					                           _shadowReceiverMaxHeight="45"
+					                           _shadowCascadeCount="4"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="2211843077342518934" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="640,1,640" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="460" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="ForestMesh">
+			<GameObject _schemaVersion="0" _name="ForestMesh" _bActive="true">
+				<_listComponent>
+					<FoliageComponent _localID="7458102236654981137" _componentName="FoliageComponent"
+					                  _bActive="true"
+					                  _localPosition="0,0,0"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachOwnerID="0"
+					                  _attachComponent="None"
+					                  _regionSize="320,320"
+					                  _cellSize="32">
+						<_listLayer>
+							<FoliageLayer _name="Trees"
+							              _materialPath="guid:64c6d0e9764de443927f7f27cd2b5964"
+							              _tint="1,1,1,1"
+							              _tintVariation="0.2"
+							              _fadeStart="320"
+							              _fadeEnd="380"
+							              _impostorStart="0"
+							              _windResponse="0"
+							              _swayHeight="6"
+							              _bendStrength="0">
+								<_rule _density="0.004"
+								       _minDistance="7"
+								       _scaleMin="1"
+								       _scaleMax="1.5"
+								       _yawMin="0"
+								       _yawMax="360"
+								       _alignToNormal="0"
+								       _seed="14" />
+								<_listMesh>
+									<FoliageMesh _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="1">
+										<_listSection>
+											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+										</_listSection>
+									</FoliageMesh>
+									<FoliageMesh _meshID="guid:db37905794be27aea29a047e1bf1324d" _weight="1">
+										<_listSection>
+											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<FoliageSection _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
+										</_listSection>
+									</FoliageMesh>
+								</_listMesh>
+							</FoliageLayer>
+						</_listLayer>
+					</FoliageComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="ForestImpostor">
+			<GameObject _schemaVersion="0" _name="ForestImpostor" _bActive="false">
+				<_listComponent>
+					<FoliageComponent _localID="12780436519941752063" _componentName="FoliageComponent"
+					                  _bActive="true"
+					                  _localPosition="0,0,0"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachOwnerID="0"
+					                  _attachComponent="None"
+					                  _regionSize="320,320"
+					                  _cellSize="32">
+						<_listLayer>
+							<FoliageLayer _name="Trees"
+							              _materialPath="guid:64c6d0e9764de443927f7f27cd2b5964"
+							              _tint="1,1,1,1"
+							              _tintVariation="0.2"
+							              _fadeStart="320"
+							              _fadeEnd="380"
+							              _impostorStart="60"
+							              _windResponse="0"
+							              _swayHeight="6"
+							              _bendStrength="0">
+								<_rule _density="0.004"
+								       _minDistance="7"
+								       _scaleMin="1"
+								       _scaleMax="1.5"
+								       _yawMin="0"
+								       _yawMax="360"
+								       _alignToNormal="0"
+								       _seed="14" />
+								<_listMesh>
+									<FoliageMesh _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="1">
+										<_listSection>
+											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+										</_listSection>
+									</FoliageMesh>
+									<FoliageMesh _meshID="guid:db37905794be27aea29a047e1bf1324d" _weight="1">
+										<_listSection>
+											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<FoliageSection _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
+										</_listSection>
+									</FoliageMesh>
+								</_listMesh>
+							</FoliageLayer>
+						</_listLayer>
+					</FoliageComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

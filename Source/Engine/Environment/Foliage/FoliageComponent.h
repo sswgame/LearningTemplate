@@ -1,7 +1,7 @@
 /**
  * @file FoliageComponent.h
  * @brief 규칙 기반 식생입니다. 배치 규칙(`PlacementRule`)으로 지형 위에 풀과 나무를 시드 고정으로 놓고, GPU 인스턴스로 그리며(셀마다 배치,
- *        거리 컬링과 페이드), 바람과 상호작용 휘어짐은 정점 셰이더가 줍니다.
+ *        거리 컬링과 페이드, 먼 셀은 팔면체 임포스터), 바람과 상호작용 휘어짐은 정점 셰이더가 줍니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -87,6 +87,9 @@ namespace sw
         float32 _fadeStart{ 60.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Instances are gone (and their cells culled) beyond this" )
         float32 _fadeEnd{ 80.0f };
+        PROPERTY( Min = 0.0, Units = m,
+                  Tooltip = "Cells farther than this draw the mesh's baked octahedral impostor (its last LOD) instead of the mesh, until the fade; 0 or a mesh without an impostor keeps the mesh" )
+        float32 _impostorStart{ 0.0f }; ///< 셀이 이보다 멀면 메시 대신 임포스터 쿼드를 그린다(`MeshImpostor`). 0 이면 끔 — 메시가 페이드 끝까지 간다
         PROPERTY( Min = 0.0, Tooltip = "Multiplies the wind sway" )
         float32 _windResponse{ 1.0f };
         PROPERTY( Min = 0.01, Units = m, Tooltip = "Height at which the sway reaches full strength" )
@@ -111,6 +114,8 @@ namespace sw
      *          않아도 같은 숲이 나온다(언리얼 PCG 의 런타임 생성에 해당한다). 표면은 오너 아래 지형(`TerrainComponent`)이고, 없으면 오너 높이의 평면이다.
      *          셀(`_cellSize`)은 컬링 단위다. 카메라에서 레이어의 페이드 끝보다 먼 셀은 배치를 숨기고(GPUScene 에 올리지 않는다), 가까운 셀은
      *          GPU 컬링이 인스턴스마다 절두체로 거른다. 페이드 구간에서는 정점 셰이더가 인스턴스를 뿌리 쪽으로 줄여 사라지게 한다.
+     *          레이어의 `_impostorStart` 보다 먼 셀은 메시 대신 그 메시의 팔면체 임포스터(쿠킹이 구운 LOD 사슬의 마지막 단계, `MeshImpostor`)를 인스턴스 쿼드로 그린다
+     *          (언리얼 HLOD 임포스터 · SpeedTree 빌보드 단계 자리). 바꾸는 거리는 데이터 값이고, 돌아오는 쪽에 메시 LOD 와 같은 여유를 둔다.
      *          바람(`WindComponent`), 카메라 위치, 휘게 하는 구(`FoliageInfluencerComponent`), 시간은 틱마다 레이어 머티리얼 인스턴스에 싣는다.
      *          인스턴스마다 위상은 셰이더가 위치 해시로 정하고, 밝기 흔들기는 인스턴스 색 필드(`GPUSpriteInstanceData` 의 tint)로 받는다.
      *          지형을 고치면(`writeHeights` · `writeLayerWeights` · `reloadTerrain`) 높이장 · 스플랫 세대가 오른다. 씬 서브시스템(`FoliageTerrainFollower`)이 프레임마다
@@ -196,6 +201,13 @@ namespace sw
         uint32 getBatchCount() const;
         /** @brief 지금 보이는 셀 배치 수입니다. */
         uint32 getVisibleBatchCount() const;
+        /** @brief 지금 보이는 임포스터 배치 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
+        uint32 getVisibleImpostorBatchCount() const;
+        /**
+         * @brief 지금 보이는 배치가 그리는 삼각형 수의 합입니다(배치의 구간 삼각형 수 × 보이는 항목 수, LOD 0 · GPU 컬링 전). 임포스터는 항목마다 둘이다.
+         * @details 감시 값 `Foliage.VisibleTriangles` 가 임포스터 켬 · 끔의 그리기 양을 견준다.
+         */
+        uint64 getVisibleTriangleCount() const;
 
         /**
          * @brief @p foliageMesh 의 구간 목록이 @p mesh 를 그릴 수 있는 모양인지 봅니다. 문제가 있으면 첫 문제를 @p outError 에 담고 false 입니다.
@@ -216,7 +228,10 @@ namespace sw
     private:
         friend class FoliageTerrainFollower;
 
-        /** @brief (레이어, 메시, 셀) 하나의 배치들입니다 — 메시 구간마다 하나(구간 없는 메시는 하나). 항목(인스턴스)은 배치마다 같다. */
+        /**
+         * @brief (레이어, 메시, 셀) 하나의 배치들입니다 — 메시 구간마다 하나(구간 없는 메시는 하나). 항목(인스턴스)은 배치마다 같다.
+         * @details 메시에 임포스터가 있고 레이어가 켰으면 마지막 배치가 임포스터 쿼드 배치다(`_bHasImpostor`) — 벤 자리 · 원점 옮기기 · 더티는 다른 배치와 같이 받는다.
+         */
         struct Cell
         {
             vector<unique_ptr<MeshInstanceBatch>> _listBatch;
@@ -226,17 +241,22 @@ namespace sw
             uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
             uint32                                _layerIndex{ 0 };
             uint32                                _instanceCount{ 0 };
+            uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_listBatch` 의 마지막이 임포스터 배치다
+            uint8                                 _bShowImpostor{ SW_FALSE }; ///< 지금 임포스터를 그린다(바꾸는 거리에 여유를 두는 상태)
         };
         static constexpr FormatDesc kStateFormat{ "FOLC" };
 
         /**
          * @brief 레이어 하나의 머티리얼들입니다. 바람 · 페이드 값이 레이어 값이라 레이어마다 자기 인스턴스를 가진다.
          * @details `_layer` 는 구간 없는 메시가, `_listMeshSection[메시][구간]` 은 그 메시의 `_listSection` 순서대로 구간이 쓴다.
+         *          `_listMeshImpostor[메시]` 는 그 메시의 임포스터 머티리얼(아틀라스 · 경계 구 · 프레임 수를 싣는다)과 카드 메시다 — 임포스터가 없으면 비어 있다.
          */
         struct LayerMaterials
         {
             unique_ptr<EnvironmentMaterial>                 _layer;
             vector<vector<unique_ptr<EnvironmentMaterial>>> _listMeshSection;
+            vector<unique_ptr<EnvironmentMaterial>>         _listMeshImpostor;
+            vector<shared_ptr<Mesh>>                        _listImpostorCard;
         };
 
         /** @brief 벤 자리 하나입니다. */

@@ -24,8 +24,16 @@
       "animationShellDistance": 0.1
     },
     {
+      "name": "Quaternius_NatureTrees",
+      "filter": { "includePatterns": ["common/models_raw/quaternius/nature/commontree_*", "common/models_raw/quaternius/nature/pine_*"] },
+      "impostor": { "framesPerAxis": 8, "frameResolution": 128 }
+    },
+    {
       "name": "Quaternius_Characters",
-      "filter": { "includePatterns": ["common/models_raw/quaternius/**"] },
+      "filter": {
+        "includePatterns": ["common/models_raw/quaternius/**"],
+        "excludePatterns": ["common/models_raw/quaternius/nature/commontree_*", "common/models_raw/quaternius/nature/pine_*"]
+      },
       "animationCodec": "acl",
       "animationSampleRate": 30,
       "animationPrecision": 0.0001,

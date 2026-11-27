@@ -183,6 +183,8 @@ namespace sw::editor
         bool bRead = JSONFields::readProperties( ruleValue, inoutRule, source, { "lods" } );
         if ( ruleValue.has( "fracture" ) )
             inoutRule._bFracture = SW_TRUE;
+        if ( ruleValue.has( "impostor" ) )
+            inoutRule._bImpostor = SW_TRUE;
         if ( bRead && ruleValue.has( "lods" ) )
         {
             inoutRule._listLOD.clear(); // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(단계 사이 순서 검사가 한 목록 안에서만 뜻이 있다)
@@ -224,6 +226,15 @@ namespace sw::editor
             inoutRule._listLOD.push_back( lod );
         }
         return true;
+    }
+
+    string ModelImportRule::makeImpostorHashText() const
+    {
+        if ( _bImpostor == SW_FALSE )
+            return {};
+        StringBuilder<constant::buffer::kMax64> text;
+        text.appendFormat( "impostor=%#,%#", _impostor._framesPerAxis, _impostor._frameResolution );
+        return string( text.view() );
     }
 
     string ModelImportRule::makeLODHashText() const
