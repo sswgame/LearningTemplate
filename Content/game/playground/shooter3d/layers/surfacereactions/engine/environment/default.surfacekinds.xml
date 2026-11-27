@@ -4,7 +4,8 @@
 	이벤트 라이브러리(audio/shooter3d.audioevents.xml)가 이 게임 것이라 엔진 표가 아니라 게임 층에 둔다. 효과 · 발자국 · 발 적시기는 엔진 표 그대로다 —
 	줄(step · wetStep)을 통째로 다시 적지 않고 _sound 한 칸만 적는다. 엔진 표에 없는 줄은 끝에 더해진다(젖은 줄이 먼저인 차례가 그대로다).
 	탄 맞음(ProjectileHit): 적의 몸은 Flesh, 상자 · 바닥은 Default 로 묻는다(ShooterPlayerComponent). 색 · 크기는 맞은 자리의 섬광이다. 소이탄 줄은 태그 줄이라 위에 적는다.
-	  상자 · 바닥의 탄흔은 긁힘 데칼(prefabs/scuff_decal)을 맞은 면 법선에 붙인다.
+	  상자 · 바닥의 탄흔은 긁힘 데칼(prefabs/scuff_decal)을 맞은 면 법선에 붙인다. 몸의 피(prefabs/blood_decal)는 움직이는 몸이 아니라
+	  탄 방향 뒤, 없으면 아래의 움직이지 않는 면에 튄다(ShooterPlayerComponent _bodyDecalReach 안).
 	강체 반응(Impact · Slide · Roll): 엔진 표의 돌 · 나무 · 금속 기본 줄에 소리만 얹는다(audio/playground.audioevents.xml 의 Impact.* · Slide.Scrape · Roll.Rumble).
 	  끌림 · 구름은 RigidBodyReactionComponent 를 단 몸만 낸다. 충돌 데칼은 움직이는 몸에 미끄러지므로 두지 않는다.
 -->
@@ -18,10 +19,10 @@
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Flesh">
 			<_listReaction>
-				<SurfaceReactionDef _name="hitIncendiary" _event="ProjectileHit" _effectColor="4,0.8,0.1,1" _effectSize="0.32">
+				<SurfaceReactionDef _name="hitIncendiary" _event="ProjectileHit" _effectColor="4,0.8,0.1,1" _effectSize="0.32" _decal="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _decalSize="0.6">
 					<_listRequiredTag><item>Ammo.Incendiary</item></_listRequiredTag>
 				</SurfaceReactionDef>
-				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effectColor="1,0.45,0.2,1" _effectSize="0.18" />
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effectColor="1,0.45,0.2,1" _effectSize="0.18" _decal="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _decalSize="0.6" />
 			</_listReaction>
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Stone">

@@ -346,6 +346,8 @@ namespace sw
         float32 _meleeDuration;
         PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
         float32 _hitEffectLifetime;
+        PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface kind is splashed onto a static surface", Min = 0.0, Units = m )
+        float32 _bodyDecalReach;
         PROPERTY( Category = "Effects", DisplayName = "Tracer Lifetime", Tooltip = "Seconds a tracer stays", Min = 0.0, Units = s )
         float32 _tracerLifetime;
         PROPERTY( Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "HDR colour of the muzzle flash (above 1 glows)" )

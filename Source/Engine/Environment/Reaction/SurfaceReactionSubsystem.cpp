@@ -195,6 +195,7 @@ namespace sw
         , _mapVoice{}
         , _listRequest{}
         , _listDecal{}
+        , _lastReactionSound{}
         , _now{ 0.0 }
         , _decalSpawnedCount{ 0 }
     {
@@ -220,6 +221,7 @@ namespace sw
         _listRequest.clear();
         _listDecal.clear();
         _pTable.reset();
+        _lastReactionSound = hashed_string{};
         _decalSpawnedCount = 0;
     }
 
@@ -269,6 +271,7 @@ namespace sw
             case SurfaceReactionAction::LoopStart:
             {
                 const SurfaceReactionDef& reaction = *request._pReaction;
+                _lastReactionSound                 = reaction._sound;
                 if ( reaction._effect.isSet() && _pTable != nullptr )
                     (void)_manager.getSubsystem<VFXEffectPool>().play( hashed_string( reaction._effect.get() ), request._point, _pTable->_stepEffectPoolSize );
                 if ( request._action == SurfaceReactionAction::Play )

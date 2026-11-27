@@ -128,6 +128,10 @@ namespace sw
         uint32 getDecalSpawnedCount() const { return _decalSpawnedCount; }
         /** @brief 지금 살아 있는 반응 데칼 수입니다 — 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다(감시 값 `Decal.HitActive`). */
         uint32 countActiveDecals() const;
+        /** @brief 마지막에 세운 반응 데칼입니다(없으면 빈 핸들 — 감시 값 `Decal.HitAngleError`). 사라졌으면 핸들이 풀리지 않는다. */
+        GameObjectHandle getLastDecal() const { return _listDecal.empty() ? GameObjectHandle{} : _listDecal.back(); }
+        /** @brief 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름입니다(감시 값 `Surface.LastReaction`). 낸 적이 없으면 빈 이름입니다. */
+        const hashed_string& getLastReactionSound() const { return _lastReactionSound; }
 
     private:
         /** @brief 잡은 반복 소리 하나입니다. */
@@ -147,6 +151,7 @@ namespace sw
         unordered_map<SurfaceReactionPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
         vector<SurfaceReactionRequest>                   _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
         vector<GameObjectHandle>                         _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
+        hashed_string                                    _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
         float64                                          _now;               ///< 이 씬의 반응 시계(초)
         uint32                                           _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
     };

@@ -335,13 +335,13 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 45 도로 돌린 벽(플레이어 시작 자리 뒤) — 탄흔 데칼이 돌린 면의 법선에 붙는지 보는 자리(시나리오 automation/shooter3d_hitdecals). -->
+		<!-- 45 도로 돌린 벽(플레이어 시작 자리 (0, -16) 왼쪽 4.5 m, 3인칭 카메라가 서는 뒤쪽을 비운다). 탄흔 데칼이 돌린 면의 법선에 붙는지 보는 자리(시나리오 automation/shooter3d_hitdecals). -->
 		<entity id="122" name="AngledWall">
 			<GameObject _schemaVersion="0" _name="AngledWall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="5,1,-18.5"
+					               _localPosition="-4.5,1,-15"
 					               _localRotation="0,0.7853982,0"
 					               _localScale="3,2,0.3"
 					               _attachOwner="None"

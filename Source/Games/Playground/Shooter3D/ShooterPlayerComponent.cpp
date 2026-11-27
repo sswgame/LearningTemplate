@@ -31,6 +31,7 @@
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
+#include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -95,6 +96,36 @@ namespace sw
             static constexpr const utf8* kSoundHitEnemy = "ShooterHitEnemy";
             static constexpr const utf8* kSoundHitCover = "ShooterHitCover";
 
+            /**
+             * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
+             *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::findSurface` 와 같은 면 찾기).
+             *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
+             */
+            static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
+                                       float32 reach )
+            {
+                float3 surfacePoint  = point;
+                float3 surfaceNormal = normal;
+                if ( bodyID != 0 )
+                {
+                    HitInfo hit;
+                    hit._point     = point;
+                    hit._direction = direction;
+                    CharacterRayHit surface;
+                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, surface ) == false )
+                        return;
+                    surfacePoint  = surface._point;
+                    surfaceNormal = surface._normal;
+                }
+                if ( surfaceNormal.getLengthSquared() <= MathUtil::kEpsilon )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "ShooterPlayer.HitNormalMissing", "[Shooter] shot hit at (%#, %#, %#) has no surface normal - the hit decal is not placed", surfacePoint._x, surfacePoint._y,
+                                          surfacePoint._z );
+                    return;
+                }
+                manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( reaction, surfacePoint, surfaceNormal );
+            }
+
             /** @brief 같은 오브젝트에서 컴포넌트 이름이 @p pName 인 T 를 반환합니다. 없으면 nullptr 입니다. */
             template <typename T>
             static T* findNamed( const GameObject& owner, const utf8* pName )
@@ -158,6 +189,7 @@ namespace sw
         , _meleeArc{ Radians::fromRadians( 1.4f ) }
         , _meleeDuration{ 0.25f }
         , _hitEffectLifetime{ 0.12f }
+        , _bodyDecalReach{ 2.5f }
         , _tracerLifetime{ 0.07f }
         , _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f }
         , _arrWeapon{}
@@ -231,6 +263,7 @@ namespace sw
         _meleeArc          = source._meleeArc;
         _meleeDuration     = source._meleeDuration;
         _hitEffectLifetime = source._hitEffectLifetime;
+        _bodyDecalReach    = source._bodyDecalReach;
         _tracerLifetime    = source._tracerLifetime;
         _muzzleFlashColor  = source._muzzleFlashColor;
         _bRemoteBody       = SW_TRUE;
@@ -762,6 +795,7 @@ namespace sw
                 float32              distance    = shot._coverDistance;
                 bool                 bHitBody    = false;
                 float3               hitNormal   = shot._coverNormal; ///< 탄이 멈춘 면의 밖 법선(몸이면 히트박스 면, 아니면 상자 · 바닥 면)
+                uint64               hitBodyID   = 0;                 ///< 탄이 멈춘 몸의 오브젝트(몸에 멈췄을 때만)
                 // 관통: 맞은 적 바로 뒤에서 남은 선분을 다시 묻는다(언리얼 SweepMulti 처럼 한 발의 명중을 차례로 모은다). 관통 수가 다하면 그 몸에서 멈추고,
                 // 더 맞을 적이 없으면 상자 · 바닥 · 사거리까지 간다. 명중은 킬캠 기록(판정 결과)으로도 남는다 — 연출은 다시 판정하지 않는다.
                 KillcamShot record;
@@ -795,6 +829,7 @@ namespace sw
                     distance                  = hitDistance;
                     bHitBody                  = true;
                     hitNormal                 = rayHit._normal;
+                    hitBodyID                 = rayHit._pObject->getObjectID();
                     KillcamHit killcamHit;
                     killcamHit._position = rayHit._point;
                     killcamHit._target   = rayHit._pObject->getHandle();
@@ -858,11 +893,8 @@ namespace sw
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
-                    // 탄흔 데칼은 반응 줄의 칸이다(표면 반응 서브시스템이 세고 상한을 지킨다). 맞은 면의 법선에 붙인다 — 법선이 없으면 데칼을 세우지 않는다(폴백 없음).
-                    if ( pImpact->_decal.empty() == false && hitNormal.getLengthSquared() <= MathUtil::kEpsilon )
-                        SW_LOG_ERROR_ONCE_ID( "ShooterPlayer.HitNormalMissing", "[Shooter] shot hit at distance %# has no surface normal - the hit decal is not placed", distance );
-                    else
-                        manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( *pImpact, end, hitNormal );
+                    if ( pImpact->_decal.empty() == false )
+                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
                 }
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );

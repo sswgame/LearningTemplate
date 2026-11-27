@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6d8d7cfd165c4853967c1efa9cd43381"?>
+<!--
+  강체 반응 소리 — 무대 maps/rigidbodyreactions. 표면 종류 표의 강체 줄(엔진 표 Stone · Wood · Metal 의 impact · slide · roll + 사격장 층의 소리)이
+  접촉 사건에서 소리를 내고 반복 소리를 놓는지 본다(SurfaceReactionSubsystem). 바닥은 Default(강체 줄 없음)라 반응은 몸 쪽 종류에서 나온다.
+  재질마다 ① 떨어뜨리기: object.place 로 1.3 m 위에 두면 떨어져 충돌 소리(Surface.LastReaction = Impact.<재질>)를 낸다.
+           ② 끌기: 멈춘 상자에 4 m/s 를 주면 끌림 반복 소리를 잡았다가(Surface.ReactionLoops ≥ 1, Slide.Scrape) 멈추면 놓는다(0).
+           ③ 굴리기: 공에 3 m/s 를 주면 미끄러지다 구르며 구름 반복 소리(Roll.Rumble)를 잡고, 감쇠로 멈추면 놓는다(0).
+  유지 사건이 없으면(RigidBodyReactionComponent 를 빼면) ②③ 에서 반복 소리가 오르지 않고, 놓지 않으면 0 으로 돌아오지 않아 진다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=game/playground/automation/rigidbodyreactions.scenario.xml -unattended
+-->
+<Scenario name="game.playground.rigidbodyreactions" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/rigidbodyreactions.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Physics.AwakeBodies" equals="0" timeoutSeconds="5"/> <!-- 처음 자리에 앉아 잠들었다 -->
+	<Expect watch="Surface.LastReaction" is="none"/>
+	<Expect watch="Surface.ReactionLoops" equals="0"/>
+
+	<!-- 돌 -->
+	<DevCommand line="object.place StoneBox -4 1.5 0"/>
+	<WaitUntil watch="Surface.LastReaction" is="Impact.Stone" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.Speed" target="StoneBox" atMost="0.01" timeoutSeconds="5"/>
+	<DevCommand line="object.push StoneBox 0 0 4"/>
+	<WaitUntil watch="Surface.ReactionLoops" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Surface.LastReaction" is="Slide.Scrape"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="5"/>
+	<DevCommand line="object.push StoneBall 0 0 -3"/>
+	<WaitUntil watch="Surface.LastReaction" is="Roll.Rumble" timeoutSeconds="2"/>
+	<Expect watch="Surface.ReactionLoops" atLeast="1"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="10"/>
+
+	<!-- 나무 -->
+	<DevCommand line="object.place WoodBox 0 1.5 0"/>
+	<WaitUntil watch="Surface.LastReaction" is="Impact.Wood" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.Speed" target="WoodBox" atMost="0.01" timeoutSeconds="5"/>
+	<DevCommand line="object.push WoodBox 0 0 4"/>
+	<WaitUntil watch="Surface.ReactionLoops" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Surface.LastReaction" is="Slide.Scrape"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="5"/>
+	<DevCommand line="object.push WoodBall 0 0 -3"/>
+	<WaitUntil watch="Surface.LastReaction" is="Roll.Rumble" timeoutSeconds="2"/>
+	<Expect watch="Surface.ReactionLoops" atLeast="1"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="10"/>
+
+	<!-- 금속 -->
+	<DevCommand line="object.place MetalBox 4 1.5 0"/>
+	<WaitUntil watch="Surface.LastReaction" is="Impact.Metal" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.Speed" target="MetalBox" atMost="0.01" timeoutSeconds="5"/>
+	<DevCommand line="object.push MetalBox 0 0 4"/>
+	<WaitUntil watch="Surface.ReactionLoops" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Surface.LastReaction" is="Slide.Scrape"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="5"/>
+	<DevCommand line="object.push MetalBall 0 0 -3"/>
+	<WaitUntil watch="Surface.LastReaction" is="Roll.Rumble" timeoutSeconds="2"/>
+	<Expect watch="Surface.ReactionLoops" atLeast="1"/>
+	<WaitUntil watch="Surface.ReactionLoops" equals="0" timeoutSeconds="10"/>
+	<Pass/>
+</Scenario>
