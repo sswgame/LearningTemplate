@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectedValue.h"
+#include "Engine/Reflection/ReflectBuiltinTraits.h"
 
 namespace sw
 {
