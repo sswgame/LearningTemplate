@@ -17,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
@@ -64,7 +65,7 @@ namespace sw
      * @brief 셰이더 표본 굽기(`App --cook-shaders -cook-shaders-sample`)의 규칙입니다 — 요청을 순서대로 보며 이 축들 가운데 하나라도 아직 덮지 않은 값을 가진 요청만 굽는다(`ShaderCookDriver::selectSample`).
      */
     REFLECT()
-    struct ShaderCookSampleRule
+    struct SW_DEVTOOLS_API ShaderCookSampleRule
     {
         REFLECT_BODY();
 
