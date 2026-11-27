@@ -29,7 +29,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
-#include "GameFramework/Runtime/World/Encounter/StepEncounter.h"
+#include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 namespace sw
 {

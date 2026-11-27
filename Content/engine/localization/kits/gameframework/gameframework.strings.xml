@@ -83,48 +83,48 @@
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Busy" source="A purchase is still in progress.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.LimitReached" source="You cannot buy this any more.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.NoRoom" source="Your bag is full.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.NotEnoughMoney" source="Not enough money.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.OutOfStock" source="Sold out.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Rejected" source="This cannot be bought now.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.ServerError"
 		       source="Could not reach the store. The wallet shows what the server holds.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Succeeded" source="Bought.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
 			<origins>
-				<item>Source/GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h</item>
+				<item>Source/GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Inventory.DropTitle" source="Drop how many?">
@@ -159,7 +159,7 @@
 		</entry>
 		<entry key="Notification.GameSaved" source="Game saved">
 			<origins>
-				<item>Source/GameFramework/Runtime/Foundation/Save/Autosave.cpp</item>
+				<item>Source/GameFramework/Runtime/Foundation/Save/AutosaveController.cpp</item>
 			</origins>
 		</entry>
 		<entry key="ReplayBar.Pause" source="Pause">

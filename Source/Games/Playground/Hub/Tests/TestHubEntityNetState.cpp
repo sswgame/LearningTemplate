@@ -6,7 +6,7 @@
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
+#include "Games/Playground/Hub/IHubServer.h"
 
 using namespace sw;
 

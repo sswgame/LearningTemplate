@@ -5,7 +5,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 using namespace sw;

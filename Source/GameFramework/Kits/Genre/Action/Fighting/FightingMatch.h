@@ -21,7 +21,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Action/Fighting/FighterCatalog.h"
-#include "GameFramework/Runtime/Character/Combat/FrameData.h"
+#include "GameFramework/Runtime/Character/Combat/MoveFrameData.h"
 #include "GameFramework/Runtime/Character/Input/InputCommandBuffer.h"
 #include "GameFramework/Runtime/Gameplay/Match/RoundSeries.h"
 

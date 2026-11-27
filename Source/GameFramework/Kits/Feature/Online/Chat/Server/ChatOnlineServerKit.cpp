@@ -4,7 +4,7 @@
 #include "GameFramework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "GameFramework/Kits/Feature/Online/Chat/Server/ChatService.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/GroupChannelMembership.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"

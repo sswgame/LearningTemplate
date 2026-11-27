@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "GameFramework/Runtime/Foundation/Save/Autosave.h"
+#include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
 #include "GameFramework/Runtime/Foundation/Save/AutosaveTriggerComponent.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"

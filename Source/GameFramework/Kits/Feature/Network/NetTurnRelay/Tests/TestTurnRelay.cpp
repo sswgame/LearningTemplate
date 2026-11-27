@@ -7,7 +7,7 @@
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Network/NetTurnRelay/TurnRelay.h"
+#include "GameFramework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 
 using namespace sw;
 using test::FakeNetPeers;

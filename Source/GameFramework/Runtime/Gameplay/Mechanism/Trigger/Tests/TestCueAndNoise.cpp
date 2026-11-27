@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Foundation/Presentation/IAbilityCueSink.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismEvents.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismCueEvent.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/MechanismUtil.h"
 
 using namespace sw;

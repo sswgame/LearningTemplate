@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
 #include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveGameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 

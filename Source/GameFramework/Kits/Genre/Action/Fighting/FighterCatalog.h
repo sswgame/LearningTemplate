@@ -21,7 +21,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Combat/FrameData.h"
+#include "GameFramework/Runtime/Character/Combat/MoveFrameData.h"
 #include "GameFramework/Runtime/Character/Input/InputCommandBuffer.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 

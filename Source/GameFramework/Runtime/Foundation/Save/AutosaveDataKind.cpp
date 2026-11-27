@@ -8,7 +8,7 @@
 
 #include "Engine/Content/AssetTypeRegistry.h"
 
-#include "GameFramework/Runtime/Foundation/Save/Autosave.h"
+#include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw

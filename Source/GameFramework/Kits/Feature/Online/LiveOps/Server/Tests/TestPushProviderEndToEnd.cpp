@@ -18,7 +18,7 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACK.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Frame.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
@@ -27,8 +27,8 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/Tests/OnlineEndpointTestUtil.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 using namespace sw;

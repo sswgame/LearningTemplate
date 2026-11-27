@@ -17,7 +17,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/IItemReceiver.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismEvents.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismCueEvent.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Trigger/LogicCircuitSensorComponent.h"
 
 namespace sw

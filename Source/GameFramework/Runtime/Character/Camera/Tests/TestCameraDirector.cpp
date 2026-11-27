@@ -7,7 +7,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirector.h"
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {

@@ -31,8 +31,8 @@
 
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
 namespace sw

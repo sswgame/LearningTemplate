@@ -9,7 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Runtime/Foundation/Save/Autosave.h"
+#include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"

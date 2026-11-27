@@ -25,7 +25,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 
 namespace sw

@@ -20,7 +20,7 @@
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigBodyInput.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 namespace sw
 {

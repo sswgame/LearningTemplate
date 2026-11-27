@@ -16,7 +16,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/World/Overworld/TileStepLocomotion.h"
-#include "GameFramework/Runtime/World/Encounter/StepEncounter.h"
+#include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 namespace sw
 {

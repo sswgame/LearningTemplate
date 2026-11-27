@@ -12,8 +12,8 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineConfigTestTypes.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineConfigTestKitConfig.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
 
 // OnlineServerConfigTest — 온라인 서버 설정의 키트 설정 읽기(`_settings` 객체 · 모르는 키 거절 · 형식 오류 · 없는 칸은 초기값), 설정 파일 경로,
 // 키트 팩토리 레지스트리(이름으로 찾기 · 내리기 · 만들기 함수 없는 팩토리 거절). 파일 · 네트워크 없음(nogpu).

@@ -15,7 +15,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 namespace sw
 {

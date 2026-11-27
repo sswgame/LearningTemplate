@@ -32,11 +32,11 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountStatSource.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"

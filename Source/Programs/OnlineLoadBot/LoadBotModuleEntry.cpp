@@ -35,7 +35,7 @@
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"

@@ -6,9 +6,9 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleDrop.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.h"
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/BattleRoyaleTestTerrain.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/AllowAllTerrain.h"
 
 #include <limits>
 

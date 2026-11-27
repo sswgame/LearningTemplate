@@ -8,10 +8,10 @@
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestUtil.h"
+#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestAccess.h"
 #include "GameFramework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 
 // ServerBusTest — 서버 간 버스: 주제 규칙, 프로세스 안 허브(LocalServerBus)의 구독 · 배달 · 순번, 주제 정의(ServerBusTopic · ServerBusTopicFamily)의

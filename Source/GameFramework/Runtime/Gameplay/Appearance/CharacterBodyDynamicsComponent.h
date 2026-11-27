@@ -22,7 +22,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 namespace sw
 {

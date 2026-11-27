@@ -19,7 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACK.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Frame.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
 
 namespace sw

@@ -125,7 +125,7 @@ namespace sw
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {{

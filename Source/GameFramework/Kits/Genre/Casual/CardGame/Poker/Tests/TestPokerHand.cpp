@@ -6,7 +6,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
 
-#include "GameFramework/Kits/Genre/Casual/CardGame/CardDeck.h"
+#include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 

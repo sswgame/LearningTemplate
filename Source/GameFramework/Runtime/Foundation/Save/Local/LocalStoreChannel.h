@@ -15,8 +15,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
 
 namespace sw
 {

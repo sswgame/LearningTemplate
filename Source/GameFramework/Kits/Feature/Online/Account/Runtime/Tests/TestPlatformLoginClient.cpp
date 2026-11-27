@@ -4,7 +4,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Runtime/PlatformLoginClient.h"
+#include "GameFramework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 
 using namespace sw;
 

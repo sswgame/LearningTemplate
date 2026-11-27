@@ -14,7 +14,7 @@
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 #include "GameFramework/Runtime/Online/Service/IOnlineLocalServer.h"
 #include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
 {

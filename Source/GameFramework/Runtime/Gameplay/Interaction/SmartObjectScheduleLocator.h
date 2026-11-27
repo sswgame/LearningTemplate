@@ -16,7 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleLocator.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 
 namespace sw

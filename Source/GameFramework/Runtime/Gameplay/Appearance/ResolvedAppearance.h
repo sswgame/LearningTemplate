@@ -13,9 +13,9 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 namespace sw
 {

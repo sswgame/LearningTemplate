@@ -16,9 +16,9 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "GameFramework/Runtime/Online/Mail/ServiceMailTypes.h"
+#include "GameFramework/Runtime/Online/Mail/ServiceMailAttachment.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 namespace sw

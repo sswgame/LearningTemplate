@@ -29,7 +29,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Serialization/BitStream.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
 {

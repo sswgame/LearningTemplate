@@ -5,8 +5,8 @@
 #include "Core/Serialization/ByteStream.h"
 #include "Core/String/StringUtil.h"
 
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {

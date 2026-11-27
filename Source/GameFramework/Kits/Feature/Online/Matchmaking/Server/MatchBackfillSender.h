@@ -13,7 +13,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchBackfill.h"
+#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 

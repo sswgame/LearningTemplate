@@ -9,8 +9,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyChannel.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 using namespace sw;

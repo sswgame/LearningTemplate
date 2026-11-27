@@ -24,7 +24,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 
 namespace sw

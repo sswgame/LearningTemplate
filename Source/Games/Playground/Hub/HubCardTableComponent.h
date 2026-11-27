@@ -19,7 +19,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/Kits/Feature/Network/NetTurnRelay/TurnRelay.h"
+#include "GameFramework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
 
 namespace sw

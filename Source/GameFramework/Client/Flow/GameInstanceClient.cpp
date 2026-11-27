@@ -12,8 +12,8 @@
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
 #include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameInstanceClientHook.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Flow/IGameInstanceClientHook.h"
 #include "GameFramework/Runtime/Foundation/Flow/ILoadingScreen.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameDefinition.h"

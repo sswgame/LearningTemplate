@@ -11,7 +11,7 @@
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
-#include "GameFramework/Runtime/Gameplay/Progression/SkillTree.h"
+#include "GameFramework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 namespace sw
 {

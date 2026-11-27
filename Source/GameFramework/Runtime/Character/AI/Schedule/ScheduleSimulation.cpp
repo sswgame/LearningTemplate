@@ -11,7 +11,7 @@
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivity.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"

@@ -23,8 +23,8 @@
 #include "Engine/Physics/Scene/ScenePhysics.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardScoreSender.h"
-#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchBackfill.h"
+#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
+#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"

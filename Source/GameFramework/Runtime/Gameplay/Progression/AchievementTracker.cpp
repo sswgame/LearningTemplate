@@ -7,7 +7,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
-#include "GameFramework/Runtime/Online/Platform/PlatformServices.h"
+#include "GameFramework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw
 {

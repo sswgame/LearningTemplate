@@ -38,8 +38,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
 #include "Games/Playground/Hub/HubPawnReplicationComponent.h"
+#include "Games/Playground/Hub/IHubServer.h"
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"

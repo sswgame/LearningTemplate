@@ -2,10 +2,10 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 // ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 사기 · 잔액 부족 · 재고 · 인벤토리 반영(nogpu).
 

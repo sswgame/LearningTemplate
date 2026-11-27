@@ -7,10 +7,10 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
-#include "GameFramework/Runtime/Character/Combat/Damage/DamageEvents.h"
+#include "GameFramework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEvents.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 namespace sw

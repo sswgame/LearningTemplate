@@ -5,10 +5,10 @@
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestUtil.h"
+#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestAccess.h"
 #include "GameFramework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 

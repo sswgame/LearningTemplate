@@ -20,7 +20,7 @@
 #include "GameFramework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
-#include "GameFramework/Runtime/World/Encounter/StepEncounter.h"
+#include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 namespace sw
 {

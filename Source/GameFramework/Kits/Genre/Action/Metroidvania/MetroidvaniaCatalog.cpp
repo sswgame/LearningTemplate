@@ -7,7 +7,7 @@
 
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {

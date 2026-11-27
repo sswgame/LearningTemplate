@@ -9,11 +9,11 @@
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCodec.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
-#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestUtil.h"
+#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestAccess.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/Tests/OnlineEndpointTestUtil.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 namespace
 {

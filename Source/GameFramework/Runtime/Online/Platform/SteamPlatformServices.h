@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/Platform/PlatformServices.h"
+#include "GameFramework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw
 {

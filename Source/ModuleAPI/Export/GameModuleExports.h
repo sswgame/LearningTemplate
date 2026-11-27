@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "ModuleAPI/ABI/GameAPI.h"
-#include "ModuleAPI/ABI/ModuleABI.h"
+#include "ModuleAPI/ABI/ModuleABIMacros.h"
 #include "ModuleAPI/Export/ModuleForwardUtil.h"
 #include "ModuleAPI/Service/GameSubsystemBinding.h"
 

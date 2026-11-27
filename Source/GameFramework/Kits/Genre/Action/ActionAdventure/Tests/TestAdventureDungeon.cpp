@@ -6,7 +6,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureDungeon.h"
+#include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"

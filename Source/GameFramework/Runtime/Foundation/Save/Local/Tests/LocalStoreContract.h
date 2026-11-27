@@ -13,9 +13,9 @@
 #include "Core/TestFramework/TestFramework.h"
 #include "Core/TestFramework/TestWait.h"
 
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStoreBackend.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreBackend.h"
 #include "GameFramework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
 #include <algorithm>

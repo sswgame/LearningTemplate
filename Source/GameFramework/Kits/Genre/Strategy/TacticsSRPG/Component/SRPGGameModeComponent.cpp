@@ -9,7 +9,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombat.h"
+#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
 

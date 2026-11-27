@@ -18,7 +18,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/World/Housing/HousingPart.h"
+#include "GameFramework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 #include "GameFramework/Runtime/World/Land/LandRegistry.h"
 
 namespace sw

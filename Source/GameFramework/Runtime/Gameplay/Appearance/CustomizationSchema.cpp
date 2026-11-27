@@ -15,7 +15,7 @@
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 namespace sw

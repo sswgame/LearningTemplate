@@ -7,7 +7,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardScoreSender.h"
+#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminCommandProvider.h"
+#include "GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
 
 #include <limits>
 

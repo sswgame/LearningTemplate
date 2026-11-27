@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
-#include "ModuleAPI/ABI/ModuleABI.h"
+#include "ModuleAPI/ABI/ModuleABIMacros.h"
 #include "ModuleAPI/Export/ModuleForwardUtil.h"
 
 namespace sw

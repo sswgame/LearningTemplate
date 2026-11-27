@@ -9,7 +9,7 @@
 
 #include "Engine/Object/GameObject/Registry/CameraShakeChannel.h"
 
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {

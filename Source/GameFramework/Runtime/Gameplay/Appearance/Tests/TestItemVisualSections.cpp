@@ -5,8 +5,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisual.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 
 // ItemVisualSectionsTest: 스킨드 부품의 <Section name material>: 구간마다 머티리얼(머티리얼이 여럿인 몸: 몸 · 머리카락 · 눈), 부품 material 과 함께 쓰면 오류.
 

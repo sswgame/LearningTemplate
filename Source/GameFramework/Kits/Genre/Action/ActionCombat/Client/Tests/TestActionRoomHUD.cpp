@@ -14,7 +14,7 @@
 #include "GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "GameFramework/Kits/Genre/Action/ActionCombat/Client/ActionCombatRoomHUDComponent.h"
 #include "GameFramework/Kits/Genre/Action/ActionCombat/Client/ActionCombatRoomHUDViewModel.h"
-#include "GameFramework/Runtime/Character/Combat/Damage/DamageEvents.h"
+#include "GameFramework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 

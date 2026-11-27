@@ -7,7 +7,7 @@
 #include "Core/Time/Clock.h"
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
-#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestUtil.h"
+#include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestAccess.h"
 
 namespace
 {

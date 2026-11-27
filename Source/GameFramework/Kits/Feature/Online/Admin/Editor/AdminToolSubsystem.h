@@ -15,8 +15,8 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminCommandProvider.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.h"
+#include "GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
 
 namespace sw::editor
 {
