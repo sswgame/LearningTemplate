@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -67,6 +68,8 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "%# <Monster id=\"%#\">", sourceName, monsterDef._id );
         const string_view where = whereBuilder.view();
+        // 몬스터 하나의 판정은 문맥에 적고 끝에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( where );
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             const string_view name = child.getName() != nullptr ? string_view( child.getName() ) : string_view{};
@@ -83,7 +86,7 @@ namespace sw
             }
             else if ( name == "Prefab" )
             {
-                const auto path = child.readRequiredAttribute<string>( "path" );
+                const auto path = child.readRequiredAttribute<string>( "path", context );
                 if ( path.has_value() )
                     monsterDef._prefabPath = *path;
                 else
@@ -99,7 +102,7 @@ namespace sw
                     const bool        bAmount   = StringUtil::parseInt( attr.getValue() != nullptr ? attr.getValue() : "", amount ) && amount >= 0;
                     if ( bAmount == false )
                     {
-                        SW_LOG_ERROR_ID( "MonsterCatalog.DropNeedsIntegerMore", "%#: <Drop %#=\"%#\"> needs an integer of 0 or more", where, pRewardID, attr.getValue() );
+                        context.addError( "MonsterCatalog.DropNeedsIntegerMore", "<Drop %#=\"%#\"> needs an integer of 0 or more", pRewardID, attr.getValue() );
                         bValid = false;
                         continue;
                     }
@@ -108,16 +111,17 @@ namespace sw
             }
             else
             {
-                SW_LOG_ERROR_ID( "MonsterCatalog.UnknownChild", "%#: unknown child <%#>", where, name );
+                context.addError( "MonsterCatalog.UnknownChild", "unknown child <%#>", name );
                 bValid = false;
             }
         }
         // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다).
         if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTime <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "MonsterCatalog.ShooterNeedsCoolTime", "%#: a monster with <Shot> needs <AI coolTime=\"...\"> above 0", where );
+            context.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
             bValid = false;
         }
+        bValid = context.report() && bValid;
         if ( bValid )
             _mapMonster[hashed_string( monsterDef._id.c_str() )] = monsterDef;
         return bValid;
