@@ -9,6 +9,7 @@
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -155,7 +156,10 @@ namespace sw
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
         InputMapRootParams           params;
         const bool                   bProperties = XMLFields::readProperties( root, params, absPath );
-        const bool                   bChildren   = root.reportUnknownChildren( kArrRootChild, absPath );
+        // 맵 읽기는 아직 출처 이름을 받아 바로 로그한다 — 문맥은 이 검사 하나의 것이다.
+        ValidationContext issues( absPath );
+        const bool        bKnown    = root.reportUnknownChildren( kArrRootChild, issues );
+        const bool        bChildren = issues.report() && bKnown;
         if ( bProperties == false || bChildren == false )
             return false;
         if ( bAppend )
@@ -333,7 +337,9 @@ namespace sw
     {
         InputMapRemoveParams params;
         const bool           bProperties = XMLFields::readProperties( node, params, absPath );
-        const bool           bChildren   = node.reportUnknownChildren( nullptr, 0, absPath );
+        ValidationContext    issues( absPath );
+        const bool           bKnown    = node.reportUnknownChildren( nullptr, 0, issues );
+        const bool           bChildren = issues.report() && bKnown;
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
