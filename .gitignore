@@ -4,6 +4,8 @@
 /[Bb]uild/
 /[Bb]in/
 [Oo]utput/
+# 소스 폴더 이름이 Output 인 곳(로그 출력기)은 추적한다 — 무시되면 rg · Grep 이 건너뛰어 전수 검색 · 개명이 놓친다(2026-11-28)
+!/Source/**/[Oo]utput/
 [Oo]utput[Ff]ile*/
 out/
 generated/
