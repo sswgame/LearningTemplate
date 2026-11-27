@@ -1743,3 +1743,19 @@ SW_TEST_CASE( RenderPipelineAssetTest, ReloadedPipelineIsNotSameRequest )
     otherPath._path                 = "engine/pipeline/forwardpipeline.xml";
     SW_EXPECT_FALSE( otherPath.isSameAs( current ) );
 }
+
+/**
+ * @brief [RenderPipelineAssetTest] 서지 못한 렌더러도 받은 판을 든다 — 화면 밖 렌더러 표가 그 판으로 실패한 항목을 찾아 프레임마다 다시 짓지 않는다
+ * @details `OffscreenSceneRenderers::getOrCreate` 는 렌더러가 든 판(`FrameRenderer::getPipeline`)으로 항목을 찾는다. 실패한 렌더러의 판이 비면 같은 (씬, 판)을 못 찾아 새로 짓고 오류를 또 남겼다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
+{
+    SW_EXPECT_LOG( "FrameRenderer.Initialize" );
+    RenderPipelineRequest request{};
+    request._path  = "engine/pipeline/deferredpipeline.xml";
+    request._asset = make_shared<const RenderPipelineAsset>();
+    FrameRenderer renderer;
+    SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) ); // 장치가 없다
+    SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
+    SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
+}

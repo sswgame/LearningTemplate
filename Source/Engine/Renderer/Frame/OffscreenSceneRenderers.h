@@ -58,7 +58,7 @@ namespace sw
         void discardViewTargets();
         /** @brief 렌더러를 모두 내립니다(디바이스가 살아 있을 때, 주 렌더러보다 먼저 — 주 렌더러의 PSO 캐시를 빌려 쓴다). */
         void shutdown();
-        /** @brief 살아 있는 렌더러 수입니다(진단 · 자동화 감시 값 `Editor.ScenePreviewRenderers`). 어느 스레드에서 읽어도 된다. */
+        /** @brief 렌더러 항목 수입니다(서지 못해 멈춘 것 포함 — 진단 · 자동화 감시 값 `Editor.ScenePreviewRenderers`). 어느 스레드에서 읽어도 된다. */
         uint32 getCount() const { return _count.load(); }
 
     private:
@@ -68,7 +68,7 @@ namespace sw
             unique_ptr<FrameRenderer> _renderer; ///< 파이프라인 판은 렌더러가 든다(`FrameRenderer::getPipeline`)
             uint32                    _sceneKey{ 0 };
         };
-        /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못하면 nullptr 입니다. */
+        /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못했으면(이번이든 앞서든) nullptr 이고, 그 (씬, 판)은 지워질 때까지 다시 짓지 않는다. */
         FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline );
 
     private:

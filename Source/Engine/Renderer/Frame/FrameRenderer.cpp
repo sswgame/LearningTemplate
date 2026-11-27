@@ -115,6 +115,8 @@ namespace sw
                                     const OcclusionCullingConfig& occlusionConfig )
     {
         _pDevice = pDevice;
+        // 받은 판은 실패해도 든다 — 화면 밖 렌더러 표가 서지 못한 렌더러를 이 판으로 찾아 다시 짓지 않는다(`OffscreenSceneRenderers::getOrCreate`).
+        _pipeline = pipeline;
         // 첫 패킷 전에 파이프라인을 묶는 일(트랜지언트 나눔 · 비동기 큐 계획)이 읽을 설정 — 게임 스레드가 뜬 사본이다(화면 밖 렌더러는 주 렌더러의 사본).
         _state._settings        = settings;
         _state._occlusionConfig = occlusionConfig;
