@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Config/ParserOptions.h"
 
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -55,63 +56,49 @@ namespace sw
 
         struct ParserOptionsInternal
         {
-            static const SwitchRow* findSwitch( const string_view flag )
+            /** @brief 표의 줄마다 인자 하나를 등록합니다. 값은 CMake 가 넘기는 꼴(`--input <파일>`)이라 다음 인자로도 받는다. */
+            static void registerArguments( CommandLine& commandLine )
             {
+                constexpr CommandLineValueForm kForm = CommandLineValueForm::JoinedOrSeparate;
+                for ( const OptionRow& row : kArrOptionRow )
+                {
+                    const string_view name = CommandLine::getArgumentName( row._pFlag );
+                    if ( row._pValue != nullptr )
+                        commandLine.addArgument( { name }, string{}, kForm );
+                    else if ( row._pList != nullptr )
+                        commandLine.addArgument( { name }, vector<string>{}, kForm );
+                    else if ( row._pPath != nullptr )
+                        commandLine.addArgument( { name }, CommandLineDiskPath{}, kForm );
+                    else
+                        commandLine.addArgument( { name }, vector<CommandLineDiskPath>{}, kForm );
+                }
                 for ( const SwitchRow& row : kArrSwitchRow )
                 {
-                    if ( flag == row._pFlag )
-                        return &row;
+                    commandLine.addArgument( { CommandLine::getArgumentName( row._pFlag ) }, false );
                 }
-                return nullptr;
             }
 
-            /**
-             * @brief `@파일` 인자를 그 파일의 줄들로 펼칩니다(줄 하나가 인자 하나, 빈 줄은 건너뜀).
-             * @details 명령 줄은 Windows 에서 32767 자까지라 입력 헤더가 많으면 넘는다 — 빌드 체계는 인자를 응답 파일로 넘긴다.
-             * @return 파일을 못 읽으면 이유를 알리고 false
-             */
-            static bool expandArguments( const int32 argc, utf8* argv[], vector<string>& outListArgument )
-            {
-                for ( int32 argIndex = 1; argIndex < argc; ++argIndex )
-                {
-                    if ( argv[argIndex][0] != '@' )
-                    {
-                        outListArgument.emplace_back( argv[argIndex] );
-                        continue;
-                    }
-                    string text;
-                    if ( FileUtil::readTextFile( FileUtil::toDiskPath( argv[argIndex] + 1 ), text ).has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "ParserOptions.CouldNotReadResponse", "Could not read the response file: %#", argv[argIndex] + 1 );
-                        return false;
-                    }
-                    size_t lineBegin = 0;
-                    while ( lineBegin <= text.size() )
-                    {
-                        size_t lineEnd = text.find( '\n', lineBegin );
-                        if ( lineEnd == string::npos )
-                            lineEnd = text.size();
-                        size_t trimmedEnd = lineEnd;
-                        while ( trimmedEnd > lineBegin && text[trimmedEnd - 1] == '\r' )
-                        {
-                            --trimmedEnd;
-                        }
-                        if ( trimmedEnd > lineBegin )
-                            outListArgument.emplace_back( text.substr( lineBegin, trimmedEnd - lineBegin ) );
-                        lineBegin = lineEnd + 1;
-                    }
-                }
-                return true;
-            }
-
-            static const OptionRow* findRow( const string_view flag )
+            /** @brief 파싱한 값을 표의 멤버로 옮깁니다. 적지 않은 인자는 멤버를 건드리지 않는다. */
+            static void readArguments( const CommandLine& commandLine, ParserOptions& outOptions )
             {
                 for ( const OptionRow& row : kArrOptionRow )
                 {
-                    if ( flag == row._pFlag )
-                        return &row;
+                    const string_view name = CommandLine::getArgumentName( row._pFlag );
+                    if ( row._pValue != nullptr )
+                        (void)commandLine.getArgument( name, outOptions.*row._pValue );
+                    else if ( row._pList != nullptr )
+                        (void)commandLine.getArgument( name, outOptions.*row._pList );
+                    else if ( row._pPath != nullptr )
+                        (void)commandLine.getArgument( name, outOptions.*row._pPath );
+                    else
+                        (void)commandLine.getArgument( name, outOptions.*row._pPathList );
                 }
-                return nullptr;
+                for ( const SwitchRow& row : kArrSwitchRow )
+                {
+                    bool bValue = false;
+                    if ( commandLine.getArgument( CommandLine::getArgumentName( row._pFlag ), bValue ) && bValue )
+                        outOptions.*row._pSwitch = true;
+                }
             }
 
             /** @brief 비어 있으면 무엇이 빠졌는지 알리고 false 입니다. */
@@ -130,51 +117,35 @@ namespace sw
 {
     bool ParserOptions::parse( const int32 argc, utf8* argv[] )
     {
-        vector<string> listArgument;
-        if ( ParserOptionsInternal::expandArguments( argc, argv, listArgument ) == false )
-            return false;
-
-        const size_t argCount = listArgument.size();
-        for ( size_t argIndex = 0; argIndex < argCount; ++argIndex )
+        // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.
+        const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
+        if ( baseDirectory.has_value() == false )
         {
-            const string& argument = listArgument[argIndex];
-            if ( const SwitchRow* pSwitch = ParserOptionsInternal::findSwitch( argument ) )
-            {
-                this->*pSwitch->_pSwitch = true;
-                continue;
-            }
-            const OptionRow* pRow = ParserOptionsInternal::findRow( argument );
-            if ( pRow == nullptr )
-            {
-                SW_LOG_ERROR_ID( "ParserOptions.UnknownArgument", "Unknown argument: %#", argument );
-                return false;
-            }
-            if ( argIndex + 1 >= argCount )
-            {
-                SW_LOG_ERROR_ID( "ParserOptions.NeedsValue", "%# needs a value %#.", pRow->_pFlag, pRow->_pValueName );
-                return false;
-            }
-
-            const string& value = listArgument[++argIndex];
-            if ( pRow->_pList != nullptr )
-                ( this->*pRow->_pList ).emplace_back( value );
-            else if ( pRow->_pValue != nullptr )
-                this->*pRow->_pValue = value;
-            else
-            {
-                // 빌드 체계는 절대 경로만 넘긴다 — 작업 폴더 기준으로 짐작하지 않는다.
-                optional<AbsolutePath> path = AbsolutePath::tryMake( value );
-                if ( path.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "ParserOptions.NeedsAbsolutePath", "%# needs an absolute path, got '%#'.", pRow->_pFlag, value );
-                    return false;
-                }
-                if ( pRow->_pPathList != nullptr )
-                    ( this->*pRow->_pPathList ).push_back( std::move( *path ) );
-                else
-                    this->*pRow->_pPath = std::move( *path );
-            }
+            SW_LOG_ERROR_ID( "ParserOptions.NoStartupDirectory", "Could not read the startup directory - path arguments cannot be resolved." );
+            return false;
         }
+
+        CommandLine commandLine;
+        // CMake 는 인자를 응답 파일로 넘긴다. Windows 명령 줄 한도(32767 자)를 입력 헤더가 많으면 넘기 때문이다.
+        commandLine.setResponseFileReader( []( const AbsolutePath& filePath, string& outText )
+        { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
+        ParserOptionsInternal::registerArguments( commandLine );
+        commandLine.parse( argc, argv, *baseDirectory );
+        // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
+        const vector<string> listPendingGlobal = commandLine.collectPendingGlobalNames();
+        if ( commandLine.getParseErrors().empty() == false || listPendingGlobal.empty() == false )
+        {
+            for ( const string& error : commandLine.getParseErrors() )
+            {
+                SW_LOG_ERROR_ID( "ParserOptions.BadArgument", "%#", error );
+            }
+            for ( const string& name : listPendingGlobal )
+            {
+                SW_LOG_ERROR_ID( "ParserOptions.UnknownGlobalArgument", "No argument matches %#", name );
+            }
+            return false;
+        }
+        ParserOptionsInternal::readArguments( commandLine, *this );
 
         // 사용법만 묻는 실행 — 필수 인자를 따지지 않는다.
         if ( _bHelp )
@@ -213,6 +184,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax4096> out;
         out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --module <name> --config <file> --emit-templates <dir> [...]\n" );
         out.append( "   or: ReflectionParser --builtins <file> --emit-templates <dir> --module <name> --emit-builtins-gen <file.cpp>\n" );
+        out.append( "  @<file>  read more arguments from a response file, one per line\n" );
         for ( const OptionRow& row : kArrOptionRow )
         {
             out.appendFormat( "  %# %#  %#\n", row._pFlag, row._pValueName, row._pHelp );

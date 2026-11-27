@@ -1,6 +1,7 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "expandArguments": "CommandLine::parse — 응답 파일(`@파일`)은 Core CommandLine 이 펼친다. ReflectionParser 의 손 해석기는 지웠다(2026-11-28)",
     "verify-record": "verify-history skip · pass · ok · pre-push — 검증 기록과 테스트 이력은 한 명령(2026-11-28)",
     "VerifyRecordCommand": "VerifyHistoryCommand — 검증 기록 하위 명령은 verify-history 에 있다(2026-11-28)",
     "ShippingCheckCommand": "preflight shipping-check — 배포 확인은 묶음 검증의 하위 명령, 몸통은 shipping_check.run_shipping_check(2026-11-28)",
