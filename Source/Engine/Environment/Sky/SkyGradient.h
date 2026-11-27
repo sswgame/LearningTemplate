@@ -168,6 +168,7 @@ namespace sw
         uint32       _viewStepCount{ 0 };         ///< 시선마다 걷는 걸음 수
         uint32       _scatterOctaveCount{ 0 };    ///< 여러 번 산란을 어림하는 옥타브 수
         float32      _historyWeight{ 0.0f };      ///< 시간 누적의 기록 비율
+        uint32       _resolutionDivisor{ 0 };     ///< 레이마치 첨부(SkyCloudColor)의 해상도 나눗수(1 · 2 · 4)
         SkyCloudMode _mode{ SkyCloudMode::None }; ///< 구름의 종류
 
         /** @brief 품질 값 @p config 를 싣습니다 — 볼륨을 끈 품질이면 볼륨 구름을 평면 구름으로 바꿉니다. 볼륨인데 걸음 수 · 산란 옥타브 수가 없으면 멈춥니다(폴백 없음). */

@@ -82,6 +82,16 @@ namespace sw
         return _hdriRadiance.getMipCount() > 0 ? &_hdriRadiance : nullptr;
     }
 
+    bool SkyLightCache::hasRadianceChanged( const SkyGradient& sky, const SkyLightConfig& config ) const
+    {
+        // 문턱 안의 해는 지난 해로 바꿔 견준다 — 문턱 밖이면 해 방향 차이가 그대로 `hasSameRadiance` 에 든다(문턱 0 은 그 함수의 허용 오차만 남는다).
+        const float32 cosThreshold = MathUtil::cos( MathUtil::toRadian( config._captureSunAngleDegrees ) );
+        SkyGradient   compared     = sky;
+        if ( _source._toSunDirection.dot( sky._toSunDirection ) >= cosThreshold )
+            compared._toSunDirection = _source._toSunDirection;
+        return _source.hasSameRadiance( compared ) == false;
+    }
+
     const SkyLightData* SkyLightCache::update( const SkyGradient* pSky, const SkyLightConfig& config )
     {
         if ( pSky == nullptr )
@@ -94,8 +104,8 @@ namespace sw
                              _data._reflection._levelCount != config._levelCount || _filterSampleCount != config._filterSampleCount || _filterMipCount != config._filterMipCount;
         if ( _bCaptured == SW_TRUE && _framesSinceCapture < config._captureIntervalFrames )
             ++_framesSinceCapture;
-        // 같은 하늘의 값이 바뀜(시간대 · 날씨) — 간격이 찼을 때만 다시 거른다. 그 사이 프레임은 지난 빛을 쓴다.
-        const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && _source.hasSameRadiance( *pSky ) == false );
+        // 같은 하늘의 값이 바뀜(시간대 · 날씨) — 간격이 찼을 때만 다시 거른다. 그 사이 프레임은 지난 빛을 쓴다. 해가 문턱 각보다 덜 움직였으면 해는 그대로로 본다.
+        const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && hasRadianceChanged( *pSky, config ) );
         if ( bDue )
         {
             const expected<void> made = SkyLightData::make( *pSky, findHdriRadiance( *pSky ), config, _data );

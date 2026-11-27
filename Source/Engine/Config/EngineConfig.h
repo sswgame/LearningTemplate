@@ -350,6 +350,14 @@ namespace sw
          */
         PROPERTY( Min = 1 )
         uint32 _captureIntervalFrames{};
+
+        /**
+         * @brief 해 방향만 바뀐 하늘을 다시 거르는 각(도)입니다 — 지난 캡처의 해와 이보다 덜 벌어졌으면 같은 하늘로 본다(나머지 값이 바뀌면 이 값과 상관없이 다시 거른다).
+         * @details 대기 하늘의 캡처는 하늘 보기 LUT 와 같은 식의 CPU 거울(`SkyAtmosphere::evaluateScattering`)이라 비용이 해 방향마다 든다. 언리얼 Sky Light Real Time Capture 가 해가
+         *          조금 움직인 프레임을 다시 캡처하지 않는 자리다. 0 이면 간격마다 해가 움직인 만큼 다시 거른다.
+         */
+        PROPERTY( Min = 0.0, Max = 45.0, Meta = "Units=deg" )
+        float32 _captureSunAngleDegrees{};
     };
 } // namespace sw
 
@@ -380,6 +388,14 @@ namespace sw
         /** @brief 시간 누적의 기록 비율입니다 — 클수록 잡음이 적고 바람 · 빛의 변화가 늦게 따라온다. 1 이면 이번 걸음이 들지 않으므로 1 미만이다. */
         PROPERTY( Min = 0.0, Max = 0.98 )
         float32 _historyWeight{};
+
+        /**
+         * @brief 레이마치 첨부(SkyCloudColor)의 해상도 나눗수입니다 — 1 전 해상도 · 2 반 · 4 네 분의 1. 비용이 이것의 제곱에 반비례한다.
+         * @details 낮은 해상도는 시간 누적(기록 비율 `_historyWeight` · 텍셀 안 자리 비킴)과 스카이 패스의 쌍선형 업샘플이 되살린다(언리얼 `r.VolumetricCloud.DownSampleFactor`, HDRP Volumetric Clouds 의 Half/Quarter 자리).
+         *          첨부의 크기는 파이프라인 XML 이 아니라 이 값이 정한다(그림자 맵 크기를 렌더 설정이 정하는 것과 같다 — `FrameViewResources`).
+         */
+        PROPERTY( Min = 1, Max = 4 )
+        uint32 _resolutionDivisor{};
     };
 } // namespace sw
 

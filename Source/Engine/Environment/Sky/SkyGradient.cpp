@@ -351,9 +351,13 @@ namespace sw
             reportFatalError( "EngineConfig _render._skyClouds._viewStepCount is missing - volumetric clouds need a step count" );
         if ( config._scatterOctaveCount == 0 )
             reportFatalError( "EngineConfig _render._skyClouds._scatterOctaveCount is missing - volumetric clouds need a scattering octave count" );
+        const bool bSupportedDivisor = config._resolutionDivisor == 1 || config._resolutionDivisor == 2 || config._resolutionDivisor == 4;
+        if ( bSupportedDivisor == false )
+            reportFatalError( "EngineConfig _render._skyClouds._resolutionDivisor is missing or not 1, 2 or 4 - volumetric clouds need a march resolution" );
         _viewStepCount      = config._viewStepCount;
         _scatterOctaveCount = config._scatterOctaveCount;
         _historyWeight      = config._historyWeight;
+        _resolutionDivisor  = config._resolutionDivisor;
     }
 
     void SkyGradient::prepareAtmosphereTables()

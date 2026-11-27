@@ -208,12 +208,14 @@ SW_TEST_CASE( SkyTest, CloudQualityTurnsVolumetricIntoLayer )
     config._viewStepCount      = 32;
     config._scatterOctaveCount = 4;
     config._historyWeight      = 0.9f;
+    config._resolutionDivisor  = 2;
 
     SkyClouds clouds;
     clouds._mode = SkyCloudMode::Volumetric;
     clouds.applyQuality( config );
     SW_EXPECT_TRUE( clouds._mode == SkyCloudMode::Volumetric );
     SW_EXPECT_EQUAL( 32u, clouds._viewStepCount );
+    SW_EXPECT_EQUAL( 2u, clouds._resolutionDivisor );
     SW_EXPECT_EQUAL( 4u, clouds._scatterOctaveCount );
     SW_EXPECT_NEAR( 0.9f, clouds._historyWeight, 1.0e-6f );
 
