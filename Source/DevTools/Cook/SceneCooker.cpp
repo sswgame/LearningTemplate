@@ -48,7 +48,7 @@ namespace sw
              * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
              *        (`sw_link_whole_archive` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
              */
-            static constexpr const utf8* kArrRequiredTransform[] = { "SceneSplineRoad", "SceneWaterSurface" };
+            static constexpr const utf8* kArrRequiredTransform[] = { "SceneSplineRoad", "SceneTerrainLayers", "SceneWaterSurface" };
 
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( const Scene& scene, const GameObject* pObject )
@@ -195,7 +195,8 @@ namespace sw
              * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
              * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
              */
-            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const TypeRegistry& registry, const SceneCookTransform& transform, const AbsolutePath& scenePath,
+                                                 string_view relativeScene, string_view activePackRoot, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
@@ -203,6 +204,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
                     return CookStep::Failed;
                 }
+                // 씬 쿠킹이 건너뛰는 씬(다른 게임 모듈의 컴포넌트)은 짓지 않는다. 씬 작업보다 먼저 돌아 씬 작업의 판정을 볼 수 없어 같은 판정을 한다.
+                if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
+                    return CookStep::Skipped;
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
                     return CookStep::Failed;
                 Scene source{ "SceneCooker.TransformOutput", services };
@@ -536,6 +540,17 @@ namespace sw
             const string       outputID   = AssetCookPath::toCookedPath( relativeScene );
             const AbsolutePath outputPath = cookedDir.join( outputID );
 
+            // 쿠킹 변환의 곁 출력(구운 길 메시 · 깎은 높이장 …)은 씬마다 작업 하나다. 씬 작업보다 먼저 돈다. 씬 작업의 검증 짓기가 쿠킹본이 가리키는 곁 출력을
+            // 쿠킹 폴더에서 읽기 때문이다(`CookSession` 이 덮는 층). 그 읽기가 씬 작업의 입력이 되어 곁 출력이 바뀌면 씬도 다시 굽는다. 바꿀 것이 없는 씬은 건너뛴다.
+            for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
+            {
+                const string       sideID     = pTransform->makeOutputID( outputID );
+                const AbsolutePath sidePath   = cookedDir.join( sideID );
+                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
+                  { return SceneCookerInternal::cookTransformOutput( services, registry, *pTransform, scenePath, relativeScene, activePackRoot, sidePath ); } );
+                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
+            }
+
             const Stopwatch  sceneStopwatch;
             const CookResult result = store.cookFile( desc, outputID, outputPath, [&]()
             { return SceneCookerInternal::cookScene( services, registry, scenePath, relativeScene, activePackRoot, outputPath ); } );
@@ -564,16 +579,6 @@ namespace sw
             const CookResult meshResult = store.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
             { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } );
             outFailedCount += meshResult == CookResult::Failed ? 1u : 0u;
-
-            // 쿠킹 변환의 곁 출력(구운 길 메시 …)도 씬마다 작업 하나다. 바꿀 것이 없는 씬은 건너뛴다.
-            for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
-            {
-                const string       sideID     = pTransform->makeOutputID( outputID );
-                const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
-                  { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
-                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
-            }
         }
 
         SW_LOG_INFO_ID( "SceneCooker.SceneCookReusedDDC", "Scene cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );

@@ -347,6 +347,64 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 }
 
 /**
+ * @brief [SplineRoadCookTest] 지형 깎기 쿠킹은 깎는 길의 레이어를 원본 높이에 덮은 높이장을 쓰고, 지형의 높이장 참조를 그 파일로 바꾼다. 다시 읽은 지형의 원본이 깎인 높이다
+ * @details 쿠킹본의 길은 구운 메시를 읽어 다시 깎지 않으므로 지형은 깎은 높이를 그대로 읽어야 한다. 변이: 곁 출력이 원본 높이를 그대로 쓰면 길 위 원본 높이 단언이 진다.
+ */
+SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
+{
+    constexpr uint32                kResolution = 65;
+    constexpr float32               kHeightMin  = -10.0f;
+    const test::ScopedScratchDomain domain;
+    HeightfieldAsset                flat;
+    flat._resolution = kResolution;
+    flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } ); // 0 은 높이 범위의 아래 끝이다
+    vector<uint8> bytes;
+    flat.saveToMemory( bytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ) );
+
+    StringBuilder<constant::buffer::kMax1024> terrain;
+    terrain.appendFormat( "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _localPosition=\"-64,0,-64\" "
+                          "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
+                          "_chunkCells=\"32\" /></_listComponent></GameObject></entity>",
+                          test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
+    string            road     = Util::makeRoadEntity( "2", "Road", 40.0f, 6.0f );
+    const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
+    const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
+    SW_REQUIRE_TRUE( headAt != string::npos );
+    road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
+    const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "Flatten", { terrain.view(), road } ) ) );
+
+    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    SW_REQUIRE_NOT_NULL( pTransform );
+    const string cookedScene = Util::makeScratchID( "flatten.scene.bin" );
+    const string outputID    = pTransform->makeOutputID( cookedScene );
+    SW_REQUIRE_EQUAL( Util::makeScratchID( "flatten.scene.cooked.heightfield" ), outputID );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    Scene built{ "Flatten" };
+    SW_REQUIRE_TRUE( built.instantiate( doc ) );
+    vector<SceneCookObject> listObject;
+    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+
+    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
+    GameObject* const pGround = built.getObjectManager()->findGameObjectByName( hashed_string( "Ground" ) );
+    SW_REQUIRE_NOT_NULL( pGround );
+    TerrainComponent* const pTerrain = pGround->getComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    SW_EXPECT_EQUAL( outputID, pTerrain->getHeightfieldPath() );
+
+    // 다시 읽은 지형의 원본(에셋)이 깎인 높이다. 길 가운데(40, 0)는 길 높이 0, 먼 모서리는 원래 땅이다. 저장은 높이 범위를 16 비트로 양자화한다.
+    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    const vector<float32>& listBase = pTerrain->getBaseHeights();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kResolution ) * kResolution, listBase.size() );
+    SW_EXPECT_NEAR( 0.0f, listBase[static_cast<size_t>( 32 ) * kResolution + 52], 1.0e-2f );
+    SW_EXPECT_NEAR( kHeightMin, listBase[0], 1.0e-2f );
+}
+
+/**
  * @brief [SplineRoadCookTest] 중첩 씬 멤버의 길도 쿠킹 변환에 잡힌다. 멤버는 문서에 엔티티(넓힌 파일 id)로 펼쳐져 있어 그 파일 id 가 구간 이름이 된다
  * @details 앵커 둘이 같은 내부 씬을 넣으면 멤버 길 둘이 서로 다른 구간을 받는다 — 같은 구간이면 한 길이 다른 길의 메시를 그린다.
  */

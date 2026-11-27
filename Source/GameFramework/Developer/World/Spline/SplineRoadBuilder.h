@@ -68,5 +68,23 @@ namespace sw
         static SceneCookTransformResult bakeObject( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
         static SceneCookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
+
+        /** @brief 지형 깎기 쿠킹 변환의 이름입니다. 길보다 뒤에 돈다(이름순). */
+        static constexpr const utf8* kTerrainCookTransformName = "SceneTerrainLayers";
+        /** @brief 쿠킹한 씬 옆 깎은 높이장의 꼬리입니다. */
+        static constexpr const utf8* kCookedHeightfieldSuffix = ".cooked.heightfield";
+        /**
+         * @brief 지형 깎기 쿠킹 변환의 오브젝트 고치기입니다. 깎는 길이면 그 길이 덮는 지형의 높이장 참조를 깎은 높이장 @p outputID 로 바꿉니다(지형은 다른 오브젝트다).
+         * @details 쿠킹본의 길은 구운 메시를 읽어 미리보기를 부르지 않으므로 다시 깎지 않는다. 지형은 쿠킹본에서 깎은 높이를 그대로 읽는다(레이어 스택이 없다).
+         *          쿠킹의 검증 짓기는 이 참조를 쿠킹 폴더에서 읽는다(`CookSession` 이 덮는 층). 그래서 곁 출력 작업이 씬 작업보다 먼저 돈다.
+         * @return 깎는 길이 아니거나 덮는 지형이 없거나 이미 바꿨으면 `Unchanged`, 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
+         */
+        static SceneCookTransformResult bakeTerrainObject( GameObject& object, uint64 key, string_view outputID );
+        /**
+         * @brief 지형 깎기 쿠킹 변환의 곁 출력입니다. 쿠킹본의 깎는 길을 모두 모아 레이어를 지어 원본 높이에 키 순서로 한 번에 덮고, 합친 높이를 높이장 하나로 씁니다.
+         * @details 미리보기가 로드 때 넣은 레이어(지형이 늦게 읽히면 빠진다)는 보지 않고 원본에서 다시 짓는다. 로드 순서에 달리지 않는다.
+         * @return 깎는 길이 없으면 `Skipped`, 깎인 지형이 둘 이상이거나(쿠킹본마다 출력 하나) 짓거나 쓰지 못하면 오류를 남기고 `Failed` 입니다.
+         */
+        static SceneCookOutputResult writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
     };
 } // namespace sw

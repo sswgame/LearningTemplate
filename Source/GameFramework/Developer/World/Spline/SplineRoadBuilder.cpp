@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -39,11 +40,24 @@ namespace sw
             /** @brief 쿠킹이 더하는 충돌 컴포넌트의 이름입니다(오브젝트 안의 컴포넌트 키). */
             static constexpr const utf8* kCollisionComponentName = "SplineRoadCollision";
 
-            /** @brief 길 컴포넌트의 리플렉션 칸 @p pProperty 에 글 @p text 를 씁니다. 쿠킹 전용 setter 를 배포 컴포넌트에 두지 않으려고 리플렉션으로 쓴다. */
-            static bool writeProperty( SplineRoadComponent& road, const utf8* pProperty, string_view text )
+            /** @brief 컴포넌트의 리플렉션 칸 @p pProperty 에 글 @p text 를 씁니다. 쿠킹 전용 setter 를 배포 컴포넌트에 두지 않으려고 리플렉션으로 쓴다. */
+            template <typename TComponent>
+            static bool writeProperty( TComponent& component, const utf8* pProperty, string_view text )
             {
-                const PropertyInfo* const pInfo = SplineRoadComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-                return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &road }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+                const PropertyInfo* const pInfo = TComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
+                return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &component }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+            }
+
+            /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
+            static TerrainComponent* findRoadTerrain( const SplineRoadComponent& road )
+            {
+                const GameObject* const        pOwner   = road.getOwner();
+                const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                if ( pSpline == nullptr || pManager == nullptr || pSpline->getWorldPath().isValid() == false )
+                    return nullptr;
+                const SplineSample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
+                return TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
             }
 
             /** @brief 단면 꺾은선의 점(옆 비킴, 높이)입니다. 왼쪽 경계석 바깥 아래에서 오른쪽 경계석 바깥 아래까지 간다. */
@@ -146,7 +160,7 @@ namespace sw
                     return;
                 const SplineRoadPreviewState& state = road.getPreviewState();
                 // 지형이 늦게 읽혔거나 다시 읽혔으면(세대가 바뀌었으면) 레이어를 다시 넣는다. 깎기를 끈 길은 곡선 번호만 본다.
-                const TerrainComponent* const pTerrain      = road.isTerrainFlattened() ? findTerrain( road ) : nullptr;
+                const TerrainComponent* const pTerrain      = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 const bool                    bTerrainStale = pTerrain != nullptr && ( pTerrain != state._pLayerTerrain || pTerrain->getHeightfieldGeneration() != state._layerTerrainGeneration );
                 if ( pSpline->getPathRevision() == state._lastRevision && bTerrainStale == false )
                     return;
@@ -213,7 +227,7 @@ namespace sw
                 const GameObject* const        pOwner   = road.getOwner();
                 const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
                 const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-                TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? findTerrain( road ) : nullptr;
+                TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )
                     (void)TerrainComponent::removeHeightLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
@@ -229,24 +243,15 @@ namespace sw
                 state._pLayerTerrain          = pTerrain;
                 state._layerTerrainGeneration = pTerrain->getHeightfieldGeneration();
             }
-
-            /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
-            static TerrainComponent* findTerrain( const SplineRoadComponent& road )
-            {
-                const GameObject* const        pOwner   = road.getOwner();
-                const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-                if ( pSpline == nullptr || pManager == nullptr || pSpline->getWorldPath().isValid() == false )
-                    return nullptr;
-                const SplineSample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
-                return TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
-            }
         };
 
         SplineRoadPreview                   s_splineRoadPreview;
         const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ s_splineRoadPreview };
         const SceneCookTransformRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransformName, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
                                                                      &SplineRoadBuilder::writeBakedMesh };
+        // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.
+        const SceneCookTransformRegistrar s_terrainLayerCookRegistrar{ SplineRoadBuilder::kTerrainCookTransformName, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
+                                                                       &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
     } // namespace
 } // namespace sw
 
@@ -531,6 +536,80 @@ namespace sw
         }
         SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
                         static_cast<uint32>( baked._listIndex.size() / 3 ) );
+        return SceneCookOutputResult::Written;
+    }
+
+    SceneCookTransformResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 key, string_view outputID )
+    {
+        using Internal = SplineRoadBuilderInternal;
+        (void)key;
+        // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
+        const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
+        TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+        if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
+            return SceneCookTransformResult::Unchanged;
+        if ( Internal::writeProperty( *pTerrain, "_heightfieldPath", outputID ) == false )
+        {
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
+            return SceneCookTransformResult::Failed;
+        }
+        return SceneCookTransformResult::Changed;
+    }
+
+    SceneCookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+    {
+        using Internal = SplineRoadBuilderInternal;
+        // 레이어는 쿠킹 키 순서로 덮는다(겹친 길의 높이가 모으는 순서에 달리지 않게).
+        vector<pair<uint64, const SplineRoadComponent*>> listOrdered;
+        TerrainComponent*                                pTerrain = nullptr;
+        for ( const SceneCookObject& object : listObject )
+        {
+            const SplineRoadComponent* const pRoad    = object._pObject->getComponent<SplineRoadComponent>();
+            TerrainComponent* const          pCovered = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+            if ( pCovered == nullptr )
+                continue;
+            if ( pTerrain != nullptr && pCovered != pTerrain )
+            {
+                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayersSecondTerrain", "Terrain layer cook: the road on '%#' flattens a second terrain - '%#' holds one terrain per cooked scene",
+                                 object._pObject->getName().c_str(), outputPath.str() );
+                return SceneCookOutputResult::Failed;
+            }
+            pTerrain = pCovered;
+            listOrdered.emplace_back( object._key, pRoad );
+        }
+        if ( pTerrain == nullptr )
+            return SceneCookOutputResult::Skipped;
+        std::sort( listOrdered.begin(), listOrdered.end(), []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
+        { return lhs.first < rhs.first; } );
+
+        // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.
+        const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
+        const uint32              resolution  = heightfield.getResolution();
+        vector<float32>           listHeight  = pTerrain->getBaseHeights();
+        TerrainSampleRect         all{};
+        all.include( 0, 0 );
+        all.include( resolution - 1, resolution - 1 );
+        for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
+        {
+            const SplineRoadComponent& road    = *ordered.second;
+            const SplineComponent*     pSpline = road.getOwner()->getComponent<SplineComponent>();
+            TerrainHeightLayer         layer;
+            if ( pSpline == nullptr || buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
+            {
+                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner()->getName().c_str(),
+                                 outputPath.str() );
+                return SceneCookOutputResult::Failed;
+            }
+            layer.applyTo( listHeight, resolution, all );
+        }
+        HeightfieldAsset data;
+        heightfield.makeHeightfieldAsset( listHeight, pTerrain->getHeightMin(), pTerrain->getHeightMax(), data );
+        if ( data.saveToFile( outputPath ) == false )
+        {
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.HeightfieldNotWritten", "Terrain layer cook failed to write '%#'", outputPath.str() );
+            return SceneCookOutputResult::Failed;
+        }
+        SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( listOrdered.size() ), resolution, resolution );
         return SceneCookOutputResult::Written;
     }
 } // namespace sw
