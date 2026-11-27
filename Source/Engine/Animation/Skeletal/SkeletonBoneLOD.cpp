@@ -13,6 +13,7 @@
 #include "Engine/Asset/Cook/AssetCompanion.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -111,16 +112,18 @@ namespace sw
 
     bool SkeletonBoneLOD::parseRoot( const XMLNode& root, string_view sourceLabel )
     {
-        if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "coreBones", "levels" }, sourceLabel ) == false )
-            return false;
+        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceLabel );
+        if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "coreBones", "levels" }, context ) == false )
+            return context.report();
         const XMLNode coreBones = root.findChild( "coreBones" );
         for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
         {
-            const hashed_string name = XMLReadUtil::readOptionalName( bone, "name" );
-            if ( string_view{ bone.getName() } != "bone" || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, sourceLabel ) == false || name.empty() )
+            const hashed_string name = XMLReadUtil::readOptionalName( bone, "name", context );
+            if ( string_view{ bone.getName() } != "bone" || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || name.empty() )
             {
-                SW_LOG_ERROR_ID( "SkeletonBoneLOD.CoreBonesHolds", "Bone LOD '%#': <coreBones> holds only <bone name=\"...\"/> elements", sourceLabel );
-                return false;
+                context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
+                return context.report();
             }
             _listCoreBone.push_back( name );
         }
@@ -130,42 +133,42 @@ namespace sw
         {
             SkeletonBoneLODLevel entry{};
             if ( string_view{ level.getName() } != "level" || XMLFields::readProperties( level, entry, sourceLabel ) == false ||
-                 XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, sourceLabel ) == false )
+                 XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, context ) == false )
             {
-                SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODLevelsHolds", "Bone LOD '%#': <levels> holds only <level> elements", sourceLabel );
-                return false;
+                context.addError( "SkeletonBoneLOD.BoneLODLevelsHolds", "<levels> holds only <level> elements" );
+                return context.report();
             }
             const XMLNode removed          = level.findChild( "remove" );
             const bool    bInvalidLODLevel = removed.isValid() == false || removed.findChild().isValid() == false;
             if ( bInvalidLODLevel )
             {
-                SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODLevelNeeds", "Bone LOD '%#': level %# needs a non-empty <remove> list", sourceLabel, levelIndex );
-                return false;
+                context.addError( "SkeletonBoneLOD.BoneLODLevelNeeds", "level %# needs a non-empty <remove> list", levelIndex );
+                return context.report();
             }
             if ( _listLevel.empty() == false && entry._maxScreenSize >= _listLevel.back()._maxScreenSize )
             {
-                SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODLevelMax", "Bone LOD '%#': level %# max_screen_size %# must be smaller than the previous level's", sourceLabel, levelIndex, entry._maxScreenSize );
-                return false;
+                context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, entry._maxScreenSize );
+                return context.report();
             }
             for ( XMLNode bone = removed.findChild(); bone.isValid(); bone = bone.findNextSibling() )
             {
                 if ( string_view{ bone.getName() } != "item" )
                 {
-                    SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODLevelRemove", "Bone LOD '%#': level %# <remove> must hold <item> bone names", sourceLabel, levelIndex );
-                    return false;
+                    context.addError( "SkeletonBoneLOD.BoneLODLevelRemove", "level %# <remove> must hold <item> bone names", levelIndex );
+                    return context.report();
                 }
                 const hashed_string boneName( string_view{ bone.getText() } );
                 // 같은 파일이 선언한 핵심 본을 빼면 읽기에서 멈춘다(부모 사슬 · 사용처의 본은 스켈레톤을 알아야 해서 `computeMasks` 가 본다).
                 if ( VectorUtil::contains( _listCoreBone, boneName ) )
                 {
-                    SW_LOG_ERROR_ID( "SkeletonBoneLOD.CoreBoneRemoved", "Bone LOD '%#': level %# removes core bone '%#'", sourceLabel, levelIndex, boneName.c_str() );
-                    return false;
+                    context.addError( "SkeletonBoneLOD.CoreBoneRemoved", "level %# removes core bone '%#'", levelIndex, boneName.c_str() );
+                    return context.report();
                 }
                 entry._listRemovedBone.push_back( boneName );
             }
             _listLevel.push_back( std::move( entry ) );
         }
-        return true;
+        return context.report(); // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
     }
 
     uint32 SkeletonBoneLOD::selectLevel( float32 screenSize ) const
