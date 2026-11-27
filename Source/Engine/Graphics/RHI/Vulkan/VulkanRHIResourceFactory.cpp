@@ -363,16 +363,7 @@ namespace sw
     {
         if ( _pDevice->_device == VK_NULL_HANDLE )
             return;
-        // 정점 · 인덱스 버퍼만 받는다(IRHIResourceFactory::updateGeometryBufferRegions).
-        constexpr VkBufferUsageFlags               kGeometryUsage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-        const VulkanRHIDevice::VulkanBufferRecord* pRecord         = _pDevice->resolveAllocatedBuffer( regions.getBuffer() );
-        const bool                                 bGeometryBuffer = pRecord != nullptr && pRecord->_memory.isValid() && ( pRecord->_usage & kGeometryUsage ) != 0;
-        if ( bGeometryBuffer == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateGeometryBufferRegionsHandleNotGeometry", "updateGeometryBufferRegions: the handle is not a vertex or index buffer" );
-            return;
-        }
-        // 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
+        // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다(IRHIResourceFactory::updateGeometryBufferRegions). 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
         updateStructuredBufferRegionsNative( regions );
     }
 
@@ -863,16 +854,9 @@ namespace sw
     bool VulkanRHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         VulkanRHIDevice::VulkanBufferRecord* pRecord     = _pDevice->resolveAllocatedBuffer( readback );
-        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE; // 크기는 입구가 봤다
+        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE; // 종류 · 크기는 입구가 봤다
         if ( bUnreadable )
             return false;
-        // 읽기 버퍼는 복사 도착지 용도 하나로만 만든다(createReadbackBuffer). 다른 용도의 버퍼는 매핑되더라도 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다.
-        const bool bNotReadback = pRecord->_usage != VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        if ( bNotReadback )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
-            return false;
-        }
         // 프레임 펜스를 기다린 뒤(해제 콜백)라 GPU 쓰기가 호스트에 보인다.
         if ( pRecord->_memory._pMapped == nullptr )
         {

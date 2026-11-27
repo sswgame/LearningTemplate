@@ -798,16 +798,7 @@ namespace sw
         ID3D12Resource* pResource = _pDevice->resolveBuffer( readback );
         if ( pResource == nullptr )
             return false;
-        // 읽기 힙이 아닌 버퍼(업로드 힙 정점 버퍼 등)는 매핑되더라도 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다.
-        D3D12_HEAP_PROPERTIES heapProperties{};
-        D3D12_HEAP_FLAGS      heapFlags{};
-        const bool            bNotReadback = FAILED( pResource->GetHeapProperties( &heapProperties, &heapFlags ) ) || heapProperties.Type != D3D12_HEAP_TYPE_READBACK;
-        if ( bNotReadback )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
-            return false;
-        }
-        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
+        // 종류(읽기 힙으로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         void*             pMapped{ nullptr };
         const D3D12_RANGE readRange{ 0, sizeBytes };
         if ( isHrSuccess( pResource->Map( 0, &readRange, &pMapped ), "ID3D12Resource::Map (readback buffer)" ) == false || pMapped == nullptr )

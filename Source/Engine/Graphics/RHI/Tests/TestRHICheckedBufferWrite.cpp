@@ -63,6 +63,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 {
     test::FakeRHIBufferFactory factory;
     factory._bufferAccessBytes = 128;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
     const uint8 arrData[256]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
@@ -81,6 +82,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
 {
     test::FakeRHIBufferFactory factory;
     factory._bufferAccessBytes = 16;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Readback );
     uint8 arrDestination[32]{};
     SW_EXPECT_LOG( "RHI.ReadbackPastEnd" );
     SW_EXPECT_FALSE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 32, arrDestination ) );
@@ -115,8 +117,12 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackCopyIsAlignedAndInside )
 SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeBackend )
 {
     SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
+    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
+    device._pResourceFactory = &factory;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Readback );
     context._bufferBytes = 16;
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );

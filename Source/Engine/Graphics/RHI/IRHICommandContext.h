@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Engine/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
@@ -181,6 +182,8 @@ namespace sw
         [[nodiscard]] bool isDrawAllowed() const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
+        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIResourceFactory::requireBufferKind`, 아니면 알리고 false). */
+        [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
 
         /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`IRHIDevice::beginBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );

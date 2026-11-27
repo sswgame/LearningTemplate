@@ -85,7 +85,7 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     RHIUploadLog<RHIBufferHandle>& log = device.getContractValidator().getBufferUploadLog();
 
     const RHIBufferHandle     updated    = factory.makeBuffer();
-    const RHIBufferHandle     geometry   = factory.makeBuffer();
+    const RHIBufferHandle     geometry   = factory.makeBuffer( RHIBufferKind::Vertex );
     const RHIBufferHandle     empty      = factory.makeBuffer();
     const RHIBufferHandle     transition = factory.makeBuffer();
     const RHIBufferHandle     copied     = factory.makeBuffer();

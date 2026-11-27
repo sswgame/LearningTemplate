@@ -240,8 +240,11 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset )
 {
+    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
+    device._pResourceFactory = &factory;
+    factory.recordBufferKind( RHIBufferHandle{ 5 }, RHIBufferKind::Structured );
     context.beginRenderPass( makeBackBufferPass() );
     SW_EXPECT_LOG( "RHI.IndirectIndexOffset" );
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 64 );

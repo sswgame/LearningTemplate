@@ -76,6 +76,7 @@ namespace sw
                 _pContractValidator->removeBuffer( RHIBufferHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = factory.destroyBufferNative( RHIBufferHandle{ packed }, released );
+                factory.removeBufferKind( RHIBufferHandle{ packed } );
                 if ( bLive )
                     retireResource( released, RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;

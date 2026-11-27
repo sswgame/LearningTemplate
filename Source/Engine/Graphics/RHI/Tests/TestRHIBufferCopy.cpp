@@ -28,12 +28,64 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionRecordsArguments )
  */
 SW_TEST_CASE( RHIBufferCopyTest, CopyOutsideABufferIsRejected )
 {
+    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
+    device._pResourceFactory = &factory;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
+    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::GPUVertex );
     SW_EXPECT_LOG( "RHI.CopyBufferRegionOutside" );
     context.copyBufferRegion( RHIBufferHandle{ 2 }, 192, RHIBufferHandle{ 1 }, 0, 64 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
     context.copyBufferRegion( RHIBufferHandle{ 2 }, 196, RHIBufferHandle{ 1 }, 0, 64 ); // 도착이 4 바이트 넘친다
     context.copyBufferRegion( RHIBufferHandle{ 2 }, 0, RHIBufferHandle{ 1 }, 256, 4 );  // 원본 끝에서 읽는다
+    SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 복사 · 간접 인자 · 되읽기 입구는 만든 입구의 종류로 거절한다 — 상수 · 인덱스 · 읽기 버퍼는 원본이, 정점 · 상수 · 인덱스 버퍼는 도착이, 구조 버퍼가 아닌 것은 간접 인자가 못 된다
+ * @details Vulkan 의 상수 · 인덱스 버퍼에는 TRANSFER_SRC 가 없고 WebGPU 는 용도 없는 버퍼를 넣으면 프레임 기록 전체를 버린다. 놓은 핸들은 종류가 지워져 거절된다.
+ *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다. 장치가 놓을 때 종류를 지우지 않으면 마지막 복사가 나가 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
+{
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory         = &factory;
+    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferHandle index      = factory.makeBuffer( RHIBufferKind::Index );
+    const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
+    const RHIBufferHandle readback   = factory.makeBuffer( RHIBufferKind::Readback );
+    const RHIBufferHandle released   = factory.makeBuffer( RHIBufferKind::Structured );
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+
+    context.copyBufferRegion( structured, 0, constant, 0, 16 ); // 원본이 상수 버퍼
+    context.copyBufferRegion( structured, 0, index, 0, 16 );    // 원본이 인덱스 버퍼
+    context.copyBufferRegion( vertex, 0, structured, 0, 16 );   // 도착이 내용을 담은 정점 버퍼(DX12 업로드 힙)
+    SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
+    context.copyBufferRegion( structured, 0, vertex, 0, 16 );
+    SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+
+    context.copyBufferToReadback( index, readback, 16 );    // 원본이 인덱스 버퍼
+    context.copyBufferToReadback( structured, vertex, 16 ); // 도착이 읽기 버퍼가 아니다
+    SW_EXPECT_EQUAL( 0u, context._readbackCopyBytes );
+    context.copyBufferToReadback( structured, readback, 16 );
+    SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
+
+    uint8 arrDestination[16]{};
+    SW_EXPECT_FALSE( factory.readReadbackBuffer( structured, 16, arrDestination ) );
+    SW_EXPECT_EQUAL( 0u, factory._readbackReadCount );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
+    context.drawIndirect( vertex );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+    context.drawIndirect( structured );
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+    context.endRenderPass();
+
+    device.releaseHandle( released );
+    context.copyBufferRegion( structured, 0, released, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
 }

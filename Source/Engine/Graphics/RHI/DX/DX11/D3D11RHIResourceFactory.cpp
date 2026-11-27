@@ -299,15 +299,7 @@ namespace sw
         const bool    bUnreadable = pBuffer == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bUnreadable )
             return false;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pBuffer->GetDesc( &bufferDesc );
-        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
-        const bool bNotReadback = bufferDesc.Usage != D3D11_USAGE_STAGING || ( bufferDesc.CPUAccessFlags & D3D11_CPU_ACCESS_READ ) == 0;
-        if ( bNotReadback )
-        {
-            SW_LOG_ERROR_ID( "D3D11.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer (%# bytes asked)", readback.getPacked(), sizeBytes );
-            return false;
-        }
+        // 종류(STAGING · CPU 읽기로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         // Map 에서 Unmap 까지 한 덩어리로 잠근다. 부르는 쪽 계약이 "GPU 작업이 끝난 뒤" 라서(완료 콜백 안) 기다리는 Map 이다 — `DO_NOT_WAIT` 는 끝난 복사에도
         // `DXGI_ERROR_WAS_STILL_DRAWING` 을 낸다(런타임 · 드라이버의 자원 사용 추적이 쿼리 완료보다 늦게 풀린다, takeTextureReadback 과 같은 결정 5-5).
         // 기다리는 Map 은 그 추적만 맞추고 곧 돌아온다. 장치를 잃었으면 Map 이 오류로 바로 돌아와 무한히 기다리지 않는다.

@@ -115,8 +115,9 @@ namespace sw
         return buffer;
     }
 
-    RHIBufferHandle IRHIResourceFactory::trackCreated( RHIBufferHandle buffer ) const
+    RHIBufferHandle IRHIResourceFactory::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
     {
+        recordBufferKind( buffer, kind );
         if ( buffer != 0 && _pUploadDevice != nullptr )
             _pUploadDevice->getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
         return buffer;
@@ -131,42 +132,82 @@ namespace sw
 
     RHIBufferHandle IRHIResourceFactory::createBuffer( RHIResourceCreateKey, const RHIBufferDesc& desc )
     {
-        return isValidBufferDesc( desc, "createBuffer" ) ? recordContent( trackCreated( createBufferNative( desc ) ), desc._pInitialData ) : RHIBufferHandle{ 0 };
+        return isValidBufferDesc( desc, "createBuffer" ) ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createConstantBuffer( RHIResourceCreateKey, uint32 size )
     {
-        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) ? trackCreated( createConstantBufferNative( size ) ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createConstantBufferPage( RHIResourceCreateKey, uint32 size )
     {
-        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ) ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createStructuredBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount )
     {
-        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createStructuredBuffer" ) ? trackCreated( createStructuredBufferNative( elementSize, elementCount ) ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createStructuredBuffer" )
+                 ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured )
+                 : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createVertexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createVertexBuffer" ) ? recordContent( trackCreated( createVertexBufferNative( pData, sizeBytes ) ), pData ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createVertexBuffer" )
+                 ? recordContent( trackCreated( createVertexBufferNative( pData, sizeBytes ), RHIBufferKind::Vertex ), pData )
+                 : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createGPUVertexBuffer( RHIResourceCreateKey, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) ? trackCreated( createGPUVertexBufferNative( sizeBytes ) ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) ? trackCreated( createGPUVertexBufferNative( sizeBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createIndexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createIndexBuffer" ) ? recordContent( trackCreated( createIndexBufferNative( pData, sizeBytes ) ), pData ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createIndexBuffer" )
+                 ? recordContent( trackCreated( createIndexBufferNative( pData, sizeBytes ), RHIBufferKind::Index ), pData )
+                 : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createReadbackBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount )
     {
-        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" ) ? trackCreated( createReadbackBufferNative( elementSize, elementCount ) ) : RHIBufferHandle{ 0 };
+        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" )
+                 ? trackCreated( createReadbackBufferNative( elementSize, elementCount ), RHIBufferKind::Readback )
+                 : RHIBufferHandle{ 0 };
+    }
+
+    bool IRHIResourceFactory::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
+    {
+        constexpr uint32 kUnknownKind = 0xFF;
+        uint32           kind         = kUnknownKind;
+        {
+            ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
+            const auto                     it = _mapBufferKind.find( buffer.getPacked() );
+            if ( it != _mapBufferKind.end() )
+            {
+                if ( allowed.contains( it->second ) )
+                    return true;
+                kind = static_cast<uint32>( it->second );
+            }
+        }
+        SW_LOG_ERROR_ID( "RHI.BufferKindRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(), kind, kUnknownKind );
+        return false;
+    }
+
+    void IRHIResourceFactory::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
+    {
+        if ( buffer == 0 )
+            return;
+        UniqueLock<shared_mutex> lock{ _bufferKindMutex };
+        _mapBufferKind[buffer.getPacked()] = kind;
+    }
+
+    void IRHIResourceFactory::removeBufferKind( RHIBufferHandle buffer )
+    {
+        UniqueLock<shared_mutex> lock{ _bufferKindMutex };
+        _mapBufferKind.erase( buffer.getPacked() );
     }
 
     bool IRHIResourceFactory::readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
@@ -176,7 +217,9 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.ReadbackDestinationMissing", "readReadbackBuffer: buffer %# needs a destination and a size (%# bytes)", readback.getPacked(), sizeBytes );
             return false;
         }
-        // 크기는 다섯 백엔드가 같이 여기서 본다(Vulkan 만 알리지 않고 false 였다). 읽기 버퍼인지는 백엔드가 본다(종류는 네이티브 객체만 안다).
+        // 종류 · 크기는 다섯 백엔드가 같이 여기서 본다(크기는 Vulkan 만 알리지 않고 false 였고, 종류는 백엔드마다 힙 형식 · 용도 비트로 따로 가렸다).
+        if ( requireBufferKind( readback, { RHIBufferKind::Readback }, "readReadbackBuffer" ) == false )
+            return false;
         const uint64 bufferBytes = findBufferAccessBytesNative( readback );
         if ( sizeBytes > bufferBytes )
         {
@@ -417,6 +460,9 @@ namespace sw
     void IRHIResourceFactory::updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         beginBufferUpload( buffer, "updateGeometryBufferRegions" );
+        // `createGPUVertexBuffer` 의 버퍼는 CPU 가 쓰지 않는다(DX12 default 힙) — 내용을 담아 만든 정점 · 인덱스 버퍼만 받는다.
+        if ( requireBufferKind( buffer, { RHIBufferKind::Vertex, RHIBufferKind::Index }, "updateGeometryBufferRegions" ) == false )
+            return;
         const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateGeometryBufferRegions" );
         if ( regions.isEmpty() == false )
             updateGeometryBufferRegionsNative( regions );

@@ -34,6 +34,7 @@
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -47,27 +48,13 @@ namespace sw
     class WebGPURHIDevice;
     class WebGPURHIResourceFactory;
 
-    /**
-     * @brief 버퍼를 만든 RHI 입구의 종류입니다. WebGPU 용도 비트는 이 값에서만 나온다(`WebGPUBufferRecord::findUsage`).
-     * @details 생성 · 복사 · 간접 인자 · 되읽기 검사가 같은 표를 본다. 용도 비트가 없는 버퍼를 명령에 넣으면 인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세).
-     *          짝은 Vulkan 의 용도 비트(VulkanRHIResourceFactory)와 같고, 정점 버퍼만 Storage 를 더 가진다.
-     */
-    enum class WebGPUBufferKind : uint8
-    {
-        Constant,   ///< Uniform | CopyDst
-        Structured, ///< Storage | CopyDst | CopySrc | Indirect
-        Vertex,     ///< Vertex | Storage | CopyDst | CopySrc
-        Index,      ///< Index | CopyDst
-        Readback,   ///< MapRead | CopyDst. MapRead 는 CopyDst 하고만 묶인다(https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read)
-    };
-
     /** @brief 버퍼 하나입니다. 상수 버퍼는 기록 중 갱신이 상수 링의 칸으로 이름을 바꾼다(`_overrideSerial` 이 지금 프레임이면 그 칸을 건다). */
     struct WebGPUBufferRecord
     {
         WGPUBuffer             _buffer;
         uint64                 _sizeBytes;
         uint32                 _elementSize;
-        WebGPUBufferKind       _kind;
+        RHIBufferKind          _kind;
         uint64                 _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
         WGPUBuffer             _overrideBuffer;      ///< 그 칸의 링 버퍼
         uint64                 _overrideOffset;      ///< 그 칸의 오프셋
@@ -77,10 +64,12 @@ namespace sw
 
         WebGPUBufferRecord();
 
-        /** @brief 종류 @p kind 의 WebGPU 용도 비트입니다. */
-        [[nodiscard]] static WGPUBufferUsage findUsage( WebGPUBufferKind kind );
-        /** @brief 이 버퍼가 @p usage 비트를 모두 가졌는지입니다. */
-        [[nodiscard]] bool hasUsage( WGPUBufferUsage usage ) const { return ( findUsage( _kind ) & usage ) == usage; }
+        /**
+         * @brief 종류 @p kind 의 WebGPU 용도 비트입니다. 복사 · 간접 인자 · 되읽기 입구가 받는 종류(`RHIBufferKind`)는 그 명령이 요구하는 비트를 모두 가진다.
+         * @details 용도 비트가 없는 버퍼를 명령에 넣으면 인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세). MapRead 는 CopyDst 하고만 묶인다
+         *          (https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read).
+         */
+        [[nodiscard]] static WGPUBufferUsage findUsage( RHIBufferKind kind );
     };
 
     /**

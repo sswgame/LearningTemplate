@@ -278,7 +278,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIResourceFactory::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, WebGPUBufferKind kind, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIResourceFactory::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIResourceFactoryInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
@@ -310,7 +310,7 @@ namespace sw
     RHIBufferHandle WebGPURHIResourceFactory::createConstantBufferNative( uint32 size )
     {
         const uint64 aligned = MathUtil::align( static_cast<uint64>( size ), WebGPURHIResourceFactoryInternal::kUniformSizeAlignment );
-        return createBufferOfKind( aligned, 0, WebGPUBufferKind::Constant, nullptr, "SW Constant Buffer" );
+        return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createConstantBufferPageNative( uint32 size )
@@ -352,7 +352,7 @@ namespace sw
 
     RHIBufferHandle WebGPURHIResourceFactory::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
     {
-        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, WebGPUBufferKind::Structured, nullptr, "SW Structured Buffer" );
+        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" );
     }
 
     void WebGPURHIResourceFactory::writeBufferRegions( const RHICheckedBufferRegions& regions )
@@ -384,30 +384,23 @@ namespace sw
 
     RHIBufferHandle WebGPURHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        return createBufferOfKind( sizeBytes, 0, WebGPUBufferKind::Vertex, pData, "SW Vertex Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Vertex, pData, "SW Vertex Buffer" );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createGPUVertexBufferNative( uint32 sizeBytes )
     {
         // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-        return createBufferOfKind( sizeBytes, 0, WebGPUBufferKind::Vertex, nullptr, "SW GPU Vertex Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
     }
 
     void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        // 정점 · 인덱스 버퍼만 받는다(IRHIResourceFactory::updateGeometryBufferRegions, Vulkan 과 같은 거절).
-        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( regions.getBuffer() );
-        if ( pRecord == nullptr || ( pRecord->_kind != WebGPUBufferKind::Vertex && pRecord->_kind != WebGPUBufferKind::Index ) )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.UpdateGeometryBufferRegionsNotGeometry", "updateGeometryBufferRegions: the handle is not a vertex or index buffer" );
-            return;
-        }
-        writeBufferRegions( regions );
+        writeBufferRegions( regions ); // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        return createBufferOfKind( sizeBytes, 0, WebGPUBufferKind::Index, pData, "SW Index Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Index, pData, "SW Index Buffer" );
     }
 
     bool WebGPURHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -433,18 +426,15 @@ namespace sw
 
     RHIBufferHandle WebGPURHIResourceFactory::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
     {
-        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, WebGPUBufferKind::Readback, nullptr, "SW Readback Buffer" );
+        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
     }
 
     bool WebGPURHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( readback );
-        if ( pRecord == nullptr || pRecord->_kind != WebGPUBufferKind::Readback )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.ReadNotReadbackBuffer", "WebGPU: readReadbackBuffer got a handle that is not a readback buffer (%#)", readback.getPacked() );
+        if ( pRecord == nullptr )
             return false;
-        }
-        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
+        // 종류 · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         if ( pRecord->_bReadbackReady == SW_FALSE )
         {
             // 매핑이 끝나기 전이다 — 복사한 프레임의 완료 콜백 안에서만 부른다는 계약을 어겼다(프레임 완료는 그 프레임의 매핑까지 기다린다).
@@ -817,7 +807,7 @@ namespace sw
     uint32 WebGPURHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
     {
         const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
-        const bool                      bPage   = pRecord != nullptr && pRecord->_kind == WebGPUBufferKind::Constant;
+        const bool                      bPage   = pRecord != nullptr && pRecord->_kind == RHIBufferKind::Constant;
         return bPage ? static_cast<uint32>( pRecord->_sizeBytes ) : 0u;
     }
 

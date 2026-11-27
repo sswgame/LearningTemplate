@@ -422,13 +422,15 @@ namespace sw::test
         /** @brief 새 텍스처 뷰 번호를 냅니다(@p bUAV 이고 실패로 두었으면 무효). */
         RHIDescriptorIndex makeTextureView( bool bUAV ) { return bUAV && _bFailTextureUAV ? kInvalidDescriptorIndex : RHIDescriptorIndex{ _nextTextureView++ }; }
 
-        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. */
-        RHIBufferHandle makeBuffer()
+        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. 종류 @p kind 도 적는다(생성 입구를 거치면 입구가 제 종류로 다시 적는다). */
+        RHIBufferHandle makeBuffer( RHIBufferKind kind = RHIBufferKind::Structured )
         {
             const RHIBufferHandle buffer{ _nextBuffer++ };
             _setLiveBuffer.insert( buffer );
+            recordBufferKind( buffer, kind );
             return buffer;
         }
+        using IRHIResourceFactory::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
         RHIBufferHandle createVertexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
         RHIBufferHandle createGPUVertexBufferNative( uint32 ) override

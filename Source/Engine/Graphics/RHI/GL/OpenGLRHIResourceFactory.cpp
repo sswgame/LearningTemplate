@@ -402,16 +402,10 @@ namespace sw
             return false;
         ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_COPY_READ_BUFFER, name );
-        // 읽기 버퍼만 GL_STREAM_READ 로 만든다(createReadbackBuffer). 다른 용도의 버퍼는 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다. 크기는 입구가 봤다.
-        GLint bufferUsage{ 0 };
-        glGetBufferParameteriv( GL_COPY_READ_BUFFER, GL_BUFFER_USAGE, &bufferUsage );
-        const bool bIsReadback = bufferUsage == static_cast<GLint>( GL_STREAM_READ );
-        if ( bIsReadback )
-            glGetBufferSubData( GL_COPY_READ_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
-        else
-            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
+        // 종류(GL_STREAM_READ 로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
+        glGetBufferSubData( GL_COPY_READ_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
         glBindBuffer( GL_COPY_READ_BUFFER, 0 );
-        return bIsReadback;
+        return true;
     }
 
     // 길이를 나누지 않는다: 검사 · 링 복사 · 컨텍스트 빌려 올리기 · 펜스의 순서가 곧 뜻이다(전송 계약 1 · 2 · 4).

@@ -17,6 +17,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct RHICommandContextInternal
+        {
+            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferKind`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
+            // 정점 버퍼는 DX12 업로드 힙이라 복사 도착이 못 된다. 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
+            static constexpr RHIBufferKindSet kCopySourceKinds{ RHIBufferKind::Structured, RHIBufferKind::Vertex, RHIBufferKind::GPUVertex };
+            static constexpr RHIBufferKindSet kCopyDestinationKinds{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex };
+            static constexpr RHIBufferKindSet kIndirectArgumentKinds{ RHIBufferKind::Structured };
+            static constexpr RHIBufferKindSet kReadbackKinds{ RHIBufferKind::Readback };
+        };
+    } // namespace
+
     IRHICommandContext::IRHICommandContext()
         : _bRenderPassOpen{ SW_FALSE }
         , _bRenderPassNoBackBuffer{ SW_FALSE }
@@ -301,13 +314,20 @@ namespace sw
 
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        if ( isDrawAllowed() )
-            drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        using Internal = RHICommandContextInternal;
+        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+            return;
+        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+            return;
+        drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        if ( isDrawAllowed() == false )
+        using Internal = RHICommandContextInternal;
+        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+            return;
+        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
         // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
         // 부르는 곳은 FrameRecorderDraw 의 drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
@@ -351,8 +371,15 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         endRenderPassBefore( "dispatchIndirect" );
+        if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+            return;
         recordComputeBindings();
         dispatchIndirectNative( argumentBuffer, argumentBufferOffset );
+    }
+
+    bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
+    {
+        return getContextDevice().getResourceFactory()->requireBufferKind( buffer, allowed, pOperation );
     }
 
     bool IRHICommandContext::isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const
@@ -500,7 +527,10 @@ namespace sw
     {
         const RHICheckedBufferReadback copy =
             RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
-        if ( copy.isEmpty() )
+        using Internal    = RHICommandContextInternal;
+        const bool bKinds = copy.isEmpty() == false && requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
+                            requireBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
+        if ( bKinds == false )
             return;
         endRenderPassBefore( "copyBufferToReadback" );
         recordBufferUse( source );
@@ -526,6 +556,9 @@ namespace sw
                              destinationOffset, destinationBytes );
             return;
         }
+        using Internal = RHICommandContextInternal;
+        if ( requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false || requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+            return;
         endRenderPassBefore( "copyBufferRegion" );
         recordBufferUse( destination );
         recordBufferUse( source );
