@@ -38,11 +38,10 @@ namespace sw
 
         /**
          * @brief @p url 호스트의 클라이언트 TLS 컨텍스트를 @p trustFile(CA 번들 PEM)로 만들어 등록합니다. 이미 등록한 호스트는 건너뜁니다.
-         * @details 주소는 `SecureURL` 로만 받는다(평문 주소는 개발 빌드의 루프백뿐이고 그때는 TLS 를 만들지 않는다). 신뢰 파일이 비었으면 오류입니다(@p trustOption 은 그 파일을 정하는 설정 이름으로, 오류 대상에 적는다).
+         * @details 주소는 `SecureURL` 로만 받는다(평문 주소는 개발 빌드의 루프백뿐이고 그때는 TLS 를 만들지 않는다). 빈 주소는 그 제공자가 쓰지 않는 칸이라 건너뛴다.
+         *          설정 글은 읽는 쪽이 기동 때 한 번 `SecureURL` 로 담는다. 신뢰 파일이 비었으면 오류입니다(@p trustOption 은 그 파일을 정하는 설정 이름으로, 오류 대상에 적는다).
          */
         [[nodiscard]] expected<void> registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption );
-        /** @brief 설정 · 서비스 계정 파일의 주소 글 @p url 을 `SecureURL::parseFromConfig` 로 읽어 `registerHostTLS` 합니다. 빈 글은 그 제공자가 쓰지 않는 주소라 건너뜁니다. */
-        [[nodiscard]] expected<void> registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption );
 
         HTTPClient& get() { return _client; }
 

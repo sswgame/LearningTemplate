@@ -302,7 +302,7 @@ namespace sw
             return Internal::fail( "only GET is supported" );
         string hostAndPort;
         string target;
-        if ( splitURL( request._url, hostAndPort, target ) == false )
+        if ( splitURL( request._url.str(), hostAndPort, target ) == false ) // 평문 주소는 `SecureURL` 이 개발 빌드의 루프백으로만 만든다
             return Internal::fail( "malformed URL (http:// only, printable ASCII, no userinfo or fragment)" );
         const Deadline deadline = Deadline::afterMilliseconds( _settings._requestTimeoutMs );
         NetAddress     address{};

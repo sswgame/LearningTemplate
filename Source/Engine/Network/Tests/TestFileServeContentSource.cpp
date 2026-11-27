@@ -40,7 +40,7 @@ namespace
             const ScopedLock<mutex> lock{ _mutex }; // 소스는 백엔드 스레드 여럿에서 부른다
             ++_requestCount;
             HTTPResponse      response;
-            const string_view url      = request._url;
+            const string_view url      = request._url.str();
             const size_t      queryAt  = url.find( '?' );
             const string_view endpoint = url.substr( kBase.size(), queryAt - kBase.size() );
             const string      path     = findQuery( url, "path" );
@@ -95,7 +95,9 @@ namespace
             return response;
         }
 
-        static constexpr string_view kBase{ "http://fileserve.test" };
+        static constexpr string_view kBase{ "http://127.0.0.1:1112" }; // 평문은 개발 빌드의 루프백만 담긴다(`SecureURL::parseFromConfig`)
+
+        static SecureURL makeBase() { return SecureURL::parseFromConfig( kBase ).value(); }
 
     private:
         static void setBody( HTTPResponse& response, string_view text )
@@ -148,7 +150,7 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
     const string packPath( packPathBuilder.view() );
 
     {
-        const FileServeContentSource source{ client, FakeFileServeClient::kBase, mountRoot.str(), mirrorRoot };
+        const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot.str(), mirrorRoot };
         SW_EXPECT_TRUE( source.isFile( packPath ) );
         SW_EXPECT_TRUE( source.isFolder( mountRoot.str() ) );
         vector<uint8> bytes;
@@ -159,14 +161,14 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
         SW_EXPECT_EQUAL( uint64{ 3 }, source.getReceivedChunkCount().get() );
     }
     {
-        const FileServeContentSource source{ client, FakeFileServeClient::kBase, mountRoot.str(), mirrorRoot };
+        const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot.str(), mirrorRoot };
         vector<uint8>                bytes;
         SW_REQUIRE_TRUE( source.readFile( packPath, bytes ) );
         SW_EXPECT_EQUAL( uint64{ 0 }, source.getReceivedChunkCount().get() );
     }
     client._mapFile["game.pack"]._modifiedNanos = 8;
     {
-        const FileServeContentSource source{ client, FakeFileServeClient::kBase, mountRoot.str(), mirrorRoot };
+        const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot.str(), mirrorRoot };
         vector<uint8>                bytes;
         SW_REQUIRE_TRUE( source.readFile( packPath, bytes ) );
         SW_EXPECT_EQUAL( uint64{ 3 }, source.getReceivedChunkCount().get() );
@@ -182,7 +184,7 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
     FakeFileServeClient client;
     client._mapFile["live.pack"]                       = FakeFileServeClient::File{ makePattern( 64 ), 1 };
     const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource             source{ client, FakeFileServeClient::kBase, mountRoot.str(), test::makeScratchPath( "FileServe/Rebake" ) };
+    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot.str(), test::makeScratchPath( "FileServe/Rebake" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
     packPath.appendFormat( "%#/live.pack", mountRoot.str() );
 
@@ -213,7 +215,7 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     FakeFileServeClient client;
     client._mapFile["async.pack"]                      = FakeFileServeClient::File{ makePattern( FileServeContentSource::kChunkBytes + 100 ), 1 };
     const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource             source{ client, FakeFileServeClient::kBase, mountRoot.str(), test::makeScratchPath( "FileServe/Async" ) };
+    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot.str(), test::makeScratchPath( "FileServe/Async" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
     packPath.appendFormat( "%#/async.pack", mountRoot.str() );
     StringBuilder<constant::buffer::kMax512> missingPath;
@@ -251,7 +253,7 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     FakeFileServeClient client;
     client._mapFile["a.pack"]          = FakeFileServeClient::File{ makePattern( 16 ), 1 };
     const AbsolutePath           mount = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource source{ client, FakeFileServeClient::kBase, mount.str(), test::makeScratchPath( "FileServe/Mirror" ) };
+    const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mount.str(), test::makeScratchPath( "FileServe/Mirror" ) };
 
     SW_EXPECT_FALSE( source.isFile( test::makeScratchPath( "Elsewhere/a.pack" ).str() ) );
     StringBuilder<constant::buffer::kMax512> outsidePath;

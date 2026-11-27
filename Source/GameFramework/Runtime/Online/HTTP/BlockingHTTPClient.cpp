@@ -45,11 +45,11 @@ namespace sw
         _client.shutdown();
     }
 
-    expected<void> BlockingHTTPClient::registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> BlockingHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _sendMutex };
-        return _client.registerConfiguredHost( url, trustFile, trustOption );
+        return _client.registerHostTLS( url, trustFile, trustOption );
     }
 
     bool BlockingHTTPClient::makeClientRequest( const HTTPRequest& request, HTTPClientRequest& outRequest )
@@ -60,7 +60,7 @@ namespace sw
             outRequest._method = HTTPMethod::Get;
         else
             return false;
-        outRequest._url = SecureURL::parseFromConfig( request._url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다(응답은 전송 실패)
+        outRequest._url = request._url; // 엔진 요청도 같은 형식이다 — 규칙 밖 주소는 담기지 않았다
         outRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( request._body.data() ), reinterpret_cast<const uint8*>( request._body.data() ) + request._body.size() );
         outRequest._listHeader.clear();
         outRequest._listHeader.reserve( request._listHeader.size() );

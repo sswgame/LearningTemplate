@@ -10,6 +10,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Network/SecureURL.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -77,12 +78,13 @@ namespace sw
     class SW_API HTTPTelemetryUploader final : public ITelemetryUploader
     {
     public:
-        HTTPTelemetryUploader( IHTTPClient& client, string_view endpoint, string_view apiKey );
+        /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
+        HTTPTelemetryUploader( IHTTPClient& client, const SecureURL& endpoint, string_view apiKey );
 
         TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) override;
 
     private:
-        string       _endpoint;
+        SecureURL    _endpoint;
         string       _apiKey;
         IHTTPClient* _pClient;
     };

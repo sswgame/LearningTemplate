@@ -52,7 +52,7 @@ namespace sw
         return CrashReportUploadResult::Kept;
     }
 
-    HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, string_view endpoint )
+    HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint )
         : _endpoint{ endpoint }
         , _pClient{ &client }
     {

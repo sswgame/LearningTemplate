@@ -55,14 +55,4 @@ namespace sw
         _listHost.push_back( address._host );
         return {};
     }
-
-    expected<void> OwnedHTTPClient::registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption )
-    {
-        if ( url.empty() )
-            return {};
-        const expected<SecureURL> secureURL = SecureURL::parseFromConfig( url );
-        if ( secureURL.has_value() == false )
-            return unexpected( secureURL.error() );
-        return registerHostTLS( *secureURL, trustFile, trustOption );
-    }
 } // namespace sw

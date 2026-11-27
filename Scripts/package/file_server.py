@@ -1,10 +1,10 @@
 """
 Fileserve — PC 의 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 장치에 내준다(개발 전용). 장치는 APK 를 다시 묶지 않고 다시 구운 팩을 받는다.
 
-  py -3 -m Scripts file-server --root build/Android-Release/Bin/Packs          # 127.0.0.1:1112 — USB 는 `adb reverse tcp:1112 tcp:1112`
-  py -3 -m Scripts file-server --root <팩 폴더> --bind 0.0.0.0                 # 같은 망의 장치(경고: 같은 망 누구나 이 폴더를 읽는다)
+  py -3 -m Scripts file-server --root build/Android-Release/Bin/Packs          # 127.0.0.1:1112 — USB · 무선 adb 모두 `adb reverse tcp:1112 tcp:1112`
 
 장치 쪽은 `App -fileserve=http://127.0.0.1:1112` 로 띄운다(`FileServeContentSource` — 받은 파일은 앱 전용 폴더의 거울에 두고, 크기 · 수정 시각이 같으면 다시 받지 않는다).
+장치는 루프백 밖의 평문 주소를 받지 않는다(`SecureURL::parseFromConfig`). 같은 망의 누군가가 팩을 바꿔 넣지 못하게 하려는 것이다.
 ezEngine Fileserve · 언리얼 쿡 데이터 스트리밍(Zen)과 같은 자리다.
 
 끝점(모두 GET, `path` 는 루트 기준 `/` 구분 상대 경로 — 빈 글은 루트):
@@ -169,7 +169,7 @@ class FileServerCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--root", required=True, help="내줄 폴더(장치 대상으로 쿠킹한 팩 폴더)")
         parser.add_argument("--port", type=int, default=DEFAULT_PORT)
-        parser.add_argument("--bind", default=DEFAULT_BIND, help="바인드 주소(기본 루프백 — USB 는 adb reverse, 같은 망은 0.0.0.0)")
+        parser.add_argument("--bind", default=DEFAULT_BIND, help="바인드 주소(기본 루프백 — 장치는 adb reverse 로 닿고 루프백 밖 평문 주소는 받지 않는다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = Path(args.root).resolve()

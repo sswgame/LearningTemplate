@@ -196,13 +196,29 @@ SW_TEST_CASE( PlainHTTPClientTest, SendRefusesWithoutNetworkForNonGETOrBadURL )
     PlainHTTPClient client{ settings };
     HTTPRequest     request;
     request._method         = "POST";
-    request._url            = "http://127.0.0.1:1/";
+    request._url            = SecureURL::parseFromConfig( "http://127.0.0.1:1/" ).value(); // 루프백 평문은 개발 빌드만 받는다
     const HTTPResponse post = client.send( request );
     SW_REQUIRE_EQUAL( 0, post._status );
     SW_REQUIRE_TRUE( post._error.empty() == false );
     request._method          = "GET";
-    request._url             = "https://127.0.0.1:1/";
+    request._url             = SecureURL::parse( "https://127.0.0.1:1/" ).value();
     const HTTPResponse https = client.send( request );
     SW_REQUIRE_EQUAL( 0, https._status );
     SW_REQUIRE_TRUE( https._error.empty() == false );
+    request._url             = SecureURL{};
+    const HTTPResponse empty = client.send( request ); // 빈 주소는 보내지 않는다
+    SW_REQUIRE_EQUAL( 0, empty._status );
+}
+
+/** @brief [PlainHTTPClientTest] 엔진 요청 주소도 같은 규칙이다 — 개발 빌드도 루프백 밖의 평문은 담을 수 없고, https 는 어디든 받는다 */
+SW_TEST_CASE( PlainHTTPClientTest, RequestURLTakesPlainTextOnlyForLoopback )
+{
+    SW_EXPECT_TRUE( SecureURL::parseFromConfig( "http://127.0.0.1:1112" ).has_value() );
+    SW_EXPECT_TRUE( SecureURL::parseFromConfig( "http://localhost:1112/stat?path=a" ).has_value() );
+    SW_EXPECT_FALSE( SecureURL::parseFromConfig( "http://192.168.0.10:1112" ).has_value() ); // 같은 망의 PC 는 adb reverse 로 루프백에 건다
+    SW_EXPECT_FALSE( SecureURL::parse( "http://127.0.0.1:1112" ).has_value() );
+    SW_EXPECT_TRUE( SecureURL::parse( "https://telemetry.example.com/v1" ).has_value() );
+    const SecureURL base = SecureURL::parseFromConfig( "http://127.0.0.1:1112" ).value();
+    SW_EXPECT_TRUE( base.parseSameOrigin( "http://127.0.0.1:1112/file?path=a" ).has_value() );
+    SW_EXPECT_FALSE( base.parseSameOrigin( "http://127.0.0.1:1113/file" ).has_value() );
 }

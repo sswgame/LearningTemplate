@@ -18,7 +18,7 @@ namespace sw
         return TelemetryUploadResult::Kept;
     }
 
-    HTTPTelemetryUploader::HTTPTelemetryUploader( IHTTPClient& client, string_view endpoint, string_view apiKey )
+    HTTPTelemetryUploader::HTTPTelemetryUploader( IHTTPClient& client, const SecureURL& endpoint, string_view apiKey )
         : _endpoint{ endpoint }
         , _apiKey{ apiKey }
         , _pClient{ &client }

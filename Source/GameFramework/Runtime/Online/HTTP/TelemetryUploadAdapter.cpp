@@ -92,11 +92,14 @@ namespace sw
         string apiKey;
         if ( _settings._telemetryUploadKeyEnvironment.empty() == false && Process::tryReadEnvironmentNonEmpty( _settings._telemetryUploadKeyEnvironment, apiKey ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
+        const expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint ); // 기동 때 한 번 — 업로더는 담긴 주소만 쓴다
+        if ( endpointURL.has_value() == false )
+            return unexpected( endpointURL.error() );
         if ( _telemetryClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _telemetryClient.registerConfiguredHost( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
+        if ( expected<void> tls = _telemetryClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
             return tls;
-        _pTelemetryUploader = make_unique<HTTPTelemetryUploader>( _telemetryClient, endpoint, apiKey );
+        _pTelemetryUploader = make_unique<HTTPTelemetryUploader>( _telemetryClient, *endpointURL, apiKey );
         pTelemetry->setUploader( *_pTelemetryUploader );
         _pTelemetry = pTelemetry;
         SW_LOG_INFO_ID( "TelemetryUploadAdapter.TelemetryLinked", "[TelemetryUpload] telemetry uploads go to '%#' (sent only with consent)", endpoint.c_str() );
@@ -113,11 +116,14 @@ namespace sw
             SW_LOG_INFO_ID( "TelemetryUploadAdapter.NoCrashReports", "[TelemetryUpload] this host bundles no crash reports - '%#' is not used", endpoint.c_str() );
             return {};
         }
+        const expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint );
+        if ( endpointURL.has_value() == false )
+            return unexpected( endpointURL.error() );
         if ( _crashClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _crashClient.registerConfiguredHost( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
+        if ( expected<void> tls = _crashClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
             return tls;
-        _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, endpoint );
+        _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, *endpointURL );
         _crashWorker.start( ThreadCreationKey{}, "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadAdapter::uploadCrashReports, this ) );
         CrashUploadJob job;
         job._reportsFolder = reportsFolder;
