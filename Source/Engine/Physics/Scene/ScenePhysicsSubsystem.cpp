@@ -130,8 +130,8 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
-    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform, SceneDataKind::AnimatorState, SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform, SceneDataKind::AnimatorState, SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     struct ScenePhysicsSubsystem::FloorTracking
     {

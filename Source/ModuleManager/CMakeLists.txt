@@ -13,10 +13,7 @@
 # 배포는 정적이다 — 모듈이 정적 링크라 갈아 끼울 것이 없고 DevTools 도 짓지 않는다. 개발 전용 폴더(`Dev/`)는 없다(테스트 `Tests/` 만 배포가 뺀다).
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(MODULE_HOST_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(MODULE_HOST_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
-endif()
+sw_filter_configuration_sources(MODULE_HOST_SOURCES)
 # 정적 모듈 구성(배포 · 웹 · Android 개발)은 정적이다 — 호스트와 DevTools 가 한 실행 파일이라 등록 · 상태가 한 벌이다.
 if(SW_STATIC_MODULES)
 	set(module_manager_lib_type STATIC)

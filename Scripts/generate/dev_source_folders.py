@@ -8,10 +8,10 @@ Config/Rules/Layers/DevFolders.json(개발 전용 소스 자리의 단일 출처
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
+from common.config_file import require_config
 from common.paths import get_project_root
 
 TAG = "DevSourceFolders"
@@ -22,21 +22,18 @@ SOURCE_PREFIX = "Source/"
 
 def load_tables(root: Path) -> dict[str, list[str]]:
     """표마다 `Source/` 를 뗀 접두어 목록(정렬)입니다. 없는 폴더 · `Source/` 밖 · `/` 로 끝나지 않는 줄은 오류로 멈춘다."""
-    try:
-        data = json.loads((root / CONFIG_RELATIVE).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"{CONFIG_RELATIVE}: {exception}") from exception
+    data = require_config(root / CONFIG_RELATIVE)
     tables: dict[str, list[str]] = {}
     for section in SECTIONS:
         rows = data.get(section)
         if not isinstance(rows, dict) or not rows:
-            raise GeneratorError(f"{CONFIG_RELATIVE}: {section} must be a non-empty object")
+            raise GeneratorError(CONFIG_RELATIVE, f"{section} 는 비지 않은 객체여야 한다")
         prefixes = []
         for prefix in rows:
             if not prefix.startswith(SOURCE_PREFIX) or not prefix.endswith("/") or "\\" in prefix or '"' in prefix:
-                raise GeneratorError(f"{CONFIG_RELATIVE}: {section} '{prefix}' must be a Source/ folder ending with /")
+                raise GeneratorError(CONFIG_RELATIVE, f"{section} 의 '{prefix}' 는 '/' 로 끝나는 Source/ 폴더여야 한다")
             if not (root / prefix).is_dir():
-                raise GeneratorError(f"{CONFIG_RELATIVE}: {section} '{prefix}' does not exist - remove the line if the folder moved")
+                raise GeneratorError(CONFIG_RELATIVE, f"{section} 의 '{prefix}' 폴더가 없다 — 옮겼으면 줄을 지운다")
             prefixes.append(prefix[len(SOURCE_PREFIX):])
         tables[section] = sorted(prefixes)
     return tables

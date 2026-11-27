@@ -31,7 +31,6 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -44,7 +43,8 @@ from common.command import CommandError
 from common.host_platform import executable_name, is_windows_host
 from common.run_process import run_process
 from common.tool_download import resolve_tools_subdir
-from common.toolchain_config import ConfigError, load_search_paths, require_config
+from common.config_file import require_config, require_value
+from common.toolchain_config import load_search_paths
 from package.pack_files import PackageError, PACK_FOLDER_NAME, select_staged_packs
 
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
@@ -139,9 +139,7 @@ def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> 
 
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
     """설정 @p config 에 게임 @p game 의 덮기(`games.<게임>`)를 얹은 값입니다. 틀린 방향 · 판 순서는 ApkError."""
-    games = config.get("games", {})
-    if not isinstance(games, dict):
-        raise ApkError(f"{PACKAGE_CONFIG_PATH}: 'games' must be an object")
+    games = require_value(config, "games", dict, project_root / PACKAGE_CONFIG_PATH)
     merged = dict(config)
     merged.update(games.get(game, {}))
     source = f"{PACKAGE_CONFIG_PATH} (game {game})"
@@ -284,12 +282,9 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다."""
     search = load_search_paths()
     tools = AndroidTools(search)
-    list_preset = json.loads((project_root / PRESET_FILE_NAME).read_text(encoding="utf-8"))["configurePresets"]
-    min_sdk, abi = read_preset_android(list_preset, preset_name)
-    try:
-        config = require_config(project_root / PACKAGE_CONFIG_PATH, PACKAGE_CONFIG_PATH.name)
-    except ConfigError as error:
-        raise ApkError(str(error)) from error
+    preset_path = project_root / PRESET_FILE_NAME
+    min_sdk, abi = read_preset_android(require_value(require_config(preset_path), "configurePresets", list, preset_path), preset_name)
+    config = require_config(project_root / PACKAGE_CONFIG_PATH)
     settings = resolve_settings(config, game, min_sdk, tools.target_sdk, abi, project_root)
 
     library = build_dir / "Lib" / f"lib{settings.lib_name}.so"  # 공유 라이브러리는 CMAKE_LIBRARY_OUTPUT_DIRECTORY(cmake/Modules/Build/OutputLayout.cmake 의 Lib)로 간다

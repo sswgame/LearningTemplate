@@ -222,8 +222,8 @@ namespace sw
             return false;
         }
         _settings = settings;
-        if ( NetSendThrottleSettings::loadInto( _settings._hostSettings ) == false )
-            return false; // 게임 세션과 같은 송신 속도 조절 — 없으면 하니스를 세우지 않는다(loadInto 가 알렸다)
+        if ( NetSendThrottleSettings::loadFromEngineConfigFile( _settings._hostSettings ) == false )
+            return false; // 게임 세션과 같은 송신 속도 조절. 없으면 하니스를 세우지 않는다(읽기가 알렸다)
         _services       = services;
         _pGame          = pGame;
         _time           = 0.0;

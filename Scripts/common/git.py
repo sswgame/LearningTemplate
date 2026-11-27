@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Sequence
 
@@ -107,6 +108,49 @@ def checkout_pin_commit(repository: Path, commit: str, *, shallow: bool) -> None
 def get_main_working_tree(project_root: Path) -> Path:
     """메인 작업 폴더(공통 `.git` 의 부모) — 워크트리에서도 빌드 · 검증 기록(`build/`)은 이 폴더 하나에 있다."""
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
+
+
+# Scripts 가 자주 묻는 git 질문 다섯. 인자를 자리마다 다시 적으면 `-z` 하나가 빠져 한글 경로가 따옴표에 싸여 나온다.
+def read_head_commit(cwd: Path, revision: str = "HEAD") -> str:
+    """@p revision(기본 HEAD)의 커밋 sha."""
+    return run_git_or_raise(["rev-parse", revision], cwd=cwd).strip()
+
+
+def list_tracked_files(cwd: Path, *pathspec: str) -> list[str]:
+    """색인에 있는 파일(저장소 기준 `/` 경로). @p pathspec 이 없으면 모두."""
+    return [path for path in run_git_or_raise(["ls-files", "-z", "--", *pathspec], cwd=cwd).split("\0") if path]
+
+
+def list_changed_files(cwd: Path, *revisions: str, pathspec: Sequence[str] = (), diff_filter: str = "") -> list[str]:
+    """
+    @p revisions 사이(하나면 그 커밋과 작업 트리)에서 바뀐 파일. 옮긴 파일은 옛 경로(지움)와 새 경로(더함) 둘로 나온다(`--no-renames`).
+    @p diff_filter 는 `--diff-filter` 값이고 빈 글이면 거르지 않는다.
+    """
+    option = [f"--diff-filter={diff_filter}"] if diff_filter else []
+    return [path for path in run_git_or_raise(["diff", "--name-only", "-z", "--no-renames", *option, *revisions, "--", *pathspec], cwd=cwd).split("\0")
+            if path]
+
+
+def search_tracked_files(cwd: Path, *arguments: str) -> str:
+    """`git grep <arguments>` 의 출력. 맞는 줄이 없으면(종료 코드 1) 빈 글이고, 그 밖의 실패는 멈춘다."""
+    result = run_git(["grep", *arguments], cwd=cwd)
+    if result.return_code == 1 and not result.stderr.strip():
+        return ""
+    if result.return_code != 0:
+        raise RuntimeError(f"git grep {' '.join(arguments)} 실패: {result.stderr.strip() or result.stdout.strip()}")
+    return result.stdout
+
+
+def move_tracked_file(cwd: Path, old_path: str, new_path: str) -> None:
+    """`git mv`. 새 폴더를 만들고, IDE 의 git 이 잠깐 잡은 `index.lock` 은 풀릴 때까지 기다린다(반쯤 옮긴 채 멈추지 않게). 그 밖의 실패는 멈춘다."""
+    (cwd / new_path).parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(20):
+        result = run_git(["mv", old_path, new_path], cwd=cwd)
+        if result.succeeded or "index.lock" not in result.stderr:
+            break
+        time.sleep(0.5)
+    if not result.succeeded:
+        raise RuntimeError(f"git mv {old_path} {new_path} 실패: {result.stderr.strip()}")
 
 
 def run_git_in_hook_repository(args: Sequence[str], *, cwd: Path) -> ProcessResult:

@@ -69,7 +69,7 @@ namespace sw
             {
                 ShaderCompileDesc compileDesc{};
                 compileDesc._source       = ShaderSourceID{ shaderPath };
-                compileDesc._entryPoint   = string( resolveEntryPoint( entryPoint, stage ) );
+                compileDesc._entryPoint   = string( ShaderStageInfo::resolveEntryPoint( entryPoint, stage ) );
                 compileDesc._stage        = stage;
                 compileDesc._targetFormat = targetFormat;
                 compileDesc._listDefine   = listDefine;

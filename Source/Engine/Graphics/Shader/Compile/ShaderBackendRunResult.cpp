@@ -638,10 +638,10 @@ namespace sw
 {
     const utf8* ShaderBackendCall::getTargetProfile( ShaderStage stage, ShaderTargetFormat targetFormat )
     {
-        const ShaderStageInfo&              info    = getShaderStageInfo( stage );
+        const ShaderStageInfo&              info    = ShaderStageInfo::find( stage );
         const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat != nullptr && pFormat->_tool == ShaderCompilerTool::Fxc )
-            return info._pProfileSm5 != nullptr ? info._pProfileSm5 : getShaderStageInfo( ShaderStage::Vertex )._pProfileSm5;
+            return info._pProfileSm5 != nullptr ? info._pProfileSm5 : ShaderStageInfo::find( ShaderStage::Vertex )._pProfileSm5;
         return info._pProfileSm6;
     }
 

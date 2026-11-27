@@ -267,7 +267,7 @@ namespace sw
                 RHIBackend         commandLineBackend{};
                 if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
                     shaderTarget = RHI::getShaderTargetFormat( commandLineBackend );
-                // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/ShaderCookSample.json`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
+                // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
                 bool bSample = false;
                 (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
                 const ShaderCookScope     scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;

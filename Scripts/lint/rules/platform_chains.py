@@ -30,12 +30,12 @@ from __future__ import annotations
 
 import re
 from typing import Mapping, Sequence
+from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
-EXTENSIONS = (".h", ".cpp", ".inl")
 DIRECTIVE = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
 PLATFORM_ONLY = re.compile(r"^!?defined\( SW_PLATFORM_\w+ \)(?: \|\| !?defined\( SW_PLATFORM_\w+ \))*$")
 NEGATED = re.compile(r"!\s*defined\(\s*SW_PLATFORM_\w+\s*\)")
@@ -193,7 +193,7 @@ class PlatformChainsRule(LintRule):
     tables = ("",)
 
     def selects(self, path: str) -> bool:
-        return (path.startswith("Source/") and path.endswith(EXTENSIONS)) or is_build_file(path)
+        return (path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
 
     def inspect(self, file: SourceFile) -> list[str]:
         if is_build_file(file.path):

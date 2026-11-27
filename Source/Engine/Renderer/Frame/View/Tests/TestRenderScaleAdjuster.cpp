@@ -13,7 +13,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief `Config/Engine/RenderScale.json` 과 같은 모양의 설정입니다(연속 수만 짧게). 버리는 표본은 0 — 따로 보는 테스트가 켠다. */
+    /** @brief 엔진 설정 `_render._autoRenderScale` 과 같은 모양의 설정입니다(연속 수만 짧게). 버리는 표본은 0 — 따로 보는 테스트가 켠다. */
     RenderScaleAdjusterConfig makeConfig()
     {
         RenderScaleAdjusterConfig config;

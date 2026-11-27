@@ -5,7 +5,7 @@
 
 # ------------------------------------------------------------------------------
 # sw_find_libclang — libclang 라이브러리 · 헤더 폴더 · (Windows) libclang.dll 을 찾아 OUT_LIB · OUT_INCLUDE_DIR · OUT_DLL 에 담는다.
-#   못 찾으면 OUT_LIB 이 빈다. SW_REQUIRE_REFLECTION 이면 구성을 세우고, 아니면 경고만 남긴다(부르는 쪽이 파서를 짓지 않고 돌아간다).
+#   못 찾으면 구성을 세운다 — 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser`).
 #   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR · DETECTED_LIBCLANG_DLL)은 그대로 둔다 — 옛 빌드 폴더의 캐시가 이어진다.
 # ------------------------------------------------------------------------------
 function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL)
@@ -41,10 +41,8 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL)
 		endforeach()
 	endif()
 
-	# llvm_path 가 없으면 검색을 포기한다.
 	if(NOT DETECTED_LLVM_DIR)
-		message(STATUS "[ReflectionParser] LLVM directory not detected, skipping.")
-		return()
+		message(FATAL_ERROR "[ReflectionParser] LLVM 폴더를 찾지 못했다 — LLVM 을 설치하거나 Config/Environment/toolchain_config.json 의 llvm_path 를 설정하세요.")
 	endif()
 
 	set(llvm_install_prefix "${DETECTED_LLVM_DIR}")
@@ -74,19 +72,10 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL)
 	)
 
 	if(NOT LIBCLANG_LIB OR NOT LIBCLANG_INCLUDE_DIR)
-		if(SW_REQUIRE_REFLECTION)
-			message(FATAL_ERROR
-				"[ReflectionParser] '${llvm_install_prefix}' 경로에서 libclang을 찾을 수 없습니다.\n"
-				"  LLVM을 설치하거나 Config/Environment/toolchain_config.json 의 llvm_path 를 설정하세요.\n"
-				"  도구만 빌드하려면 -DSW_REQUIRE_REFLECTION=OFF 를 사용하세요."
-			)
-		endif()
-
-		message(WARNING
+		message(FATAL_ERROR
 			"[ReflectionParser] '${llvm_install_prefix}' 경로에서 libclang을 찾을 수 없습니다.\n"
-			"  ReflectionParser 빌드가 건너뛰어집니다."
+			"  LLVM을 설치하거나 Config/Environment/toolchain_config.json 의 llvm_path 를 설정하세요."
 		)
-		return()
 	endif()
 
 	# libclang.dll — 파서 옆(BuildTools)으로 복사할 원본. toolchain 이 알려 주지 않았으면 LLVM 폴더에서 찾는다.

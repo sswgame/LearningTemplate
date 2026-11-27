@@ -792,7 +792,7 @@ namespace sw
         size_t       anchorOutput = listPass.size();
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
-            const RenderPassKindInfo& anchorInfo = getRenderPassKindInfo( listPass[anchorIndex]._type );
+            const RenderPassKindInfo& anchorInfo = RenderPassKindInfo::find( listPass[anchorIndex]._type );
             if ( anchorPost == listPass.size() && ( anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass() ) )
                 anchorPost = anchorIndex;
             if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
@@ -958,7 +958,7 @@ namespace sw
         vector<RenderGraphAliasJoin> listJoin;
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            const RenderPassKindInfo& info = getRenderPassKindInfo( pass._type );
+            const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 const auto outputIt = mapCandidateIndex.find( output._attachment );

@@ -1,7 +1,7 @@
 """
 CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
 
-- `sw_is_platform_folder_built`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙 — 플랫폼 폴더 거르기와 구성 끝 훑기가 같은 판정을 쓴다.
+- `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
 - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성만 좁게 묶는다.
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
 - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
@@ -62,10 +62,18 @@ def platform_folder_built(system_name: str, win32: bool, paths: list[str]) -> di
         f'set(CMAKE_SYSTEM_NAME "{system_name}")',
         f'set(WIN32 {"ON" if win32 else "OFF"})',
         f'include("{(PROJECT_ROOT / "cmake/Modules/Build/PlatformFolders.cmake").as_posix()}")',
+        "sw_get_excluded_platform_patterns(list_pattern)",
     ]
     for path in paths:
-        lines.append(f'sw_is_platform_folder_built("{path}" built)')
-        lines.append(f'message(NOTICE "{path}=[${{built}}]")')
+        lines += [
+            "set(built ON)",
+            "foreach(pattern IN LISTS list_pattern)",
+            f'\tif("/{path}" MATCHES "${{pattern}}")',
+            "\t\tset(built OFF)",
+            "\tendif()",
+            "endforeach()",
+            f'message(NOTICE "{path}=[${{built}}]")',
+        ]
     return run_cmake_script("\n".join(lines) + "\n")
 
 

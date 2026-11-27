@@ -22,7 +22,8 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from lint.cpp_code import BODY_OPEN, find_param_list_end, is_source_file, match_brace, strip_code
+from common.project_constants import ENGINE_CPP_SUFFIXES
+from lint.cpp_code import BODY_OPEN, find_param_list_end, match_brace, strip_code
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
@@ -91,8 +92,9 @@ class ResultTypesRule(LintRule):
     why_not_type = "언어가 주는 모양이다"
     tables = ("",)
 
-    def selects(self, path: str) -> bool:
-        return is_source_file(path)
+    roots = ("Source/",)
+    suffixes = ENGINE_CPP_SUFFIXES
+    skip_parts = frozenset({"ThirdParty"})
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return count_kinds(file.code)

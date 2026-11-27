@@ -39,7 +39,7 @@ namespace sw
     };
 
     /**
-     * @brief `Config/Dev/FileWatch.json` 의 칸입니다. 칸이 하나라도 없으면 읽기가 오류이고 감시를 걸지 않는다(기본값이 없다).
+     * @brief `Config/Dev/DevConfig.json:_fileWatch` 의 칸입니다. 칸이 하나라도 없으면 읽기가 오류이고 감시를 걸지 않는다(기본값이 없다).
      * @details 브랜치 전환 · 쿠킹 · 대량 임포트는 몇 초 동안 파일을 쓴다. 쓰는 도중에 받는 쪽이 다시 읽으면 반쯤 쓴 파일을 읽으므로, 루트마다 마지막 사건 뒤
      *          `_quietMilliseconds` 동안 조용해질 때까지 모았다가 한 묶음으로 넘긴다. 쓰기가 멈추지 않아도 첫 사건 뒤 `_maxHoldMilliseconds` 가 지나면 넘긴다.
      */
@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<FileWatchPolicy> kConfigFile{ "Config/Dev/FileWatch.json" };
+        static constexpr ConfigFileID<FileWatchPolicy> kConfigFile{ kDevConfigFile, "_fileWatch" };
 
         PROPERTY( Required )
         uint32 _quietMilliseconds{ 0 }; ///< 루트의 마지막 사건 뒤 이만큼 조용하면 모은 사건을 넘긴다(0 이면 다음 프레임)

@@ -14,7 +14,7 @@ namespace sw
      * @struct ValueNoise
      * @brief 격자 꼭짓점에 정수 해시로 값을 두고 smoothstep 으로 보간합니다. 같은 시드면 어느 기계에서나 같은 값입니다.
      * @details 장르를 가리지 않는 기반이다(복셀 지형, 농장의 들판 높낮이, 공원 지형, 2D 동굴). 언리얼 `FMath::PerlinNoise1D/2D/3D` 처럼 Core 에 둔다.
-     *          차원마다 격자 해시가 다르다. 모두 축약을 끈 결정성 TU(`sw_mark_deterministic_sources`)의 줄 밖 함수라 구성 · 플랫폼을 넘어 같은 비트다.
+     *          차원마다 격자 해시가 다르다. 모두 축약을 끈 결정성 TU(표 `Config/Build/DeterministicSources.json`)의 줄 밖 함수라 구성 · 플랫폼을 넘어 같은 비트다.
      *          카메라 흔들림(1D 펄린) · 메시 모디파이어(1D · 3D)가 이것만 부른다. 같은 식을 다른 TU 에 따로 두지 않는다.
      */
     struct SW_API ValueNoise

@@ -7,7 +7,7 @@
  *          HLSL 과 이 파일이 같은 파일을 include 하므로 번호를 두 번 적지 않는다.
  *
  *          퍼뮤테이션이다. 켜는 스위치는 진단 정책(`RenderDiagnosticsPolicy::_bGPUMessages`, 개발 도구의 `-gv_gpuMessages=1`, 기본 끔)이고, 켜면 메시지를 가진 패스
- *          (표의 `RenderPassTraitFlag::kGPUMessageTarget`)가 셰이더에 `SW_GPU_MESSAGES_ENABLED` 를 붙여 컴파일되고(`selectRenderPassShader` — 쿠커와 같은 함수) 렌더러가 그 패스 앞에서
+ *          (표의 `RenderPassTraitFlag::kGPUMessageTarget`)가 셰이더에 `SW_GPU_MESSAGES_ENABLED` 를 붙여 컴파일되고(`RenderPassKindInfo::selectShader` — 쿠커와 같은 함수) 렌더러가 그 패스 앞에서
  *          이 버퍼를 u4 에 건다(컴퓨트는 매개변수 구조체의 `getComputeUAV`, 그래픽스 `bindGraphics`). Shipping 은 `isRequested` 가 늘 거짓이라 define 도 PSO 변형도 바인딩도 생기지 않는다.
  *          필수 값(버퍼 · 컴퓨트 · 그래픽스 쓰기 능력)이 없으면 오류로 멈춘다 — 메시지가 켜진 PSO 를 버퍼 없이 돌리는 길은 없다.
  *

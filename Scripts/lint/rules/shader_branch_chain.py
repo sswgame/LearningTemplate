@@ -121,8 +121,9 @@ class ShaderBranchChainRule(LintRule):
     blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일)"
     why_not_type = "분기 모양은 형식이 아니다"
 
-    def selects(self, path: str) -> bool:
-        return path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and "ThirdParty" not in path.split("/")
+    roots = ("Content/", "Source/")
+    suffixes = EXTENSIONS
+    skip_parts = frozenset({"ThirdParty"})
 
     def inspect(self, file: SourceFile) -> list[str]:
         return find_problems_in_text(file.path, file.text)

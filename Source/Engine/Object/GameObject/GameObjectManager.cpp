@@ -44,24 +44,24 @@ namespace sw
         }
     } // namespace
 
-    bool hasFrameAccessConflict( const SceneFrameAccess& earlier, const SceneFrameAccess& later )
+    bool SceneFrameAccess::hasConflictWith( const SceneFrameAccess& later ) const
     {
         // 쓰기 · 쓰기, 쓰기 · 읽기(이번 프레임 · 지난 프레임 모두), 읽기 · 쓰기가 겹침이다. 읽기 · 읽기는 겹치지 않는다.
-        if ( intersects( earlier._writes, later._writes ) || intersects( earlier._writes, later._reads ) || intersects( earlier._writes, later._readsPrevious ) )
+        if ( intersects( _writes, later._writes ) || intersects( _writes, later._reads ) || intersects( _writes, later._readsPrevious ) )
             return true;
-        return intersects( earlier._reads, later._writes ) || intersects( earlier._readsPrevious, later._writes );
+        return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
     }
 
-    void buildFrameSystemParallelPlan( span<const SceneFrameAccess> listAccess, FrameSystemParallelPlan& outPlan )
+    void FrameSystemParallelPlan::build( span<const SceneFrameAccess> listAccess )
     {
         // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(`_listSystem` 만 비운다).
-        for ( FrameSystemWave& wave : outPlan._listWave )
+        for ( FrameSystemWave& wave : _listWave )
         {
             wave._listSystem.clear();
         }
         uint32 waveCount = 0;
         // 앞 시스템의 파도 번호 — 계획은 입력 순서로 한 번 훑어 만든다(앞 시스템이 이미 정해져 있다).
-        vector<uint32>& listWaveOf = outPlan._listWaveOf;
+        vector<uint32>& listWaveOf = _listWaveOf;
         listWaveOf.clear();
         listWaveOf.reserve( listAccess.size() );
         for ( size_t systemIndex = 0; systemIndex < listAccess.size(); ++systemIndex )
@@ -69,16 +69,16 @@ namespace sw
             uint32 wave = 0;
             for ( size_t earlierIndex = 0; earlierIndex < systemIndex; ++earlierIndex )
             {
-                if ( hasFrameAccessConflict( listAccess[earlierIndex], listAccess[systemIndex] ) )
+                if ( listAccess[earlierIndex].hasConflictWith( listAccess[systemIndex] ) )
                     wave = MathUtil::max( wave, listWaveOf[earlierIndex] + 1 );
             }
             listWaveOf.push_back( wave );
-            if ( outPlan._listWave.size() <= wave )
-                outPlan._listWave.resize( wave + 1 );
-            outPlan._listWave[wave]._listSystem.push_back( static_cast<uint32>( systemIndex ) );
+            if ( _listWave.size() <= wave )
+                _listWave.resize( wave + 1 );
+            _listWave[wave]._listSystem.push_back( static_cast<uint32>( systemIndex ) );
             waveCount = MathUtil::max( waveCount, wave + 1 );
         }
-        outPlan._listWave.resize( waveCount );
+        _listWave.resize( waveCount );
     }
 } // namespace sw
 
@@ -336,7 +336,7 @@ namespace sw
                 const SceneSubsystemRegistration& other = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 // 두 일의 사이(넘긴 단계 끝 ~ 마치는 단계 앞)가 겹치면 같이 돈다 — 겹치는 접근이면 워커끼리 경합한다.
                 const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < registration._completeStep && registration._frameStep < other._completeStep;
-                if ( bWindowsOverlap == false || hasFrameAccessConflict( registration._jobAccess, other._jobAccess ) == false )
+                if ( bWindowsOverlap == false || registration._jobAccess.hasConflictWith( other._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobAccessConflict", "Scene services '%#' and '%#' run frame jobs at the same time with conflicting scene data access - move one completion step or split the data",
                                  pName, _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName() );
@@ -347,7 +347,7 @@ namespace sw
                 const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
                 const bool                        bInsideWindow = other._frameStep > registration._frameStep && other._frameStep < registration._completeStep;
-                if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || hasFrameAccessConflict( other._updateAccess, registration._jobAccess ) == false )
+                if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
                                  _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName(), getSceneFrameStepName( other._frameStep ), pName );
@@ -943,7 +943,7 @@ namespace sw
             const ISceneFrameSystem* pSystem = _listFrameSystem[systemIndex]._pSystem.get();
             _listFrameAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
         }
-        buildFrameSystemParallelPlan( span<const SceneFrameAccess>( _listFrameAccess.data(), _listFrameAccess.size() ), _frameSystemParallelPlan );
+        _frameSystemParallelPlan.build( span<const SceneFrameAccess>( _listFrameAccess.data(), _listFrameAccess.size() ) );
         for ( const FrameSystemWave& wave : _frameSystemParallelPlan._listWave )
         {
             _listParallelJob.clear();

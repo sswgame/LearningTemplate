@@ -335,7 +335,7 @@ namespace sw
         /**
          * @brief 소켓을 열고 역할을 시작합니다(서버는 샤드마다 listen, 클라이언트는 connectAsync). 하나라도 실패하면 연 것을 모두 닫고 로그를 남긴 뒤 false 를 반환합니다.
          * @details 와이어 버전에 이 실행의 와이어 내용(`openFromLaunch` 가 받은 것)을 섞는다 — 티켓으로 여는 세션이 빠뜨리면 같은 빌드의 서버와 `VersionMismatch` 로 갈린다.
-         *          송신 상한과 속도 조절 계수는 @p requested 의 값 대신 `Config/Engine/NetSendThrottle.json` 이 정한다(`NetSendThrottleSettings`). 없거나 틀리면 열지 않는다.
+         *          송신 상한과 속도 조절 계수는 @p requested 의 값 대신 엔진 설정 `_netSendThrottle` 이 정한다(`NetSendThrottleSettings`).
          */
         [[nodiscard]] bool initialize( const GameNetSessionParams& requested );
         /**

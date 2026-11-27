@@ -361,29 +361,31 @@ namespace sw
         }
 
         /**
-         * @brief 자리가 정해진 설정 파일(`ConfigFileID`)을 읽습니다 — 파일이 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
-         * @return 파일이 없으면 `NotFound`(로그 없음 — 없어도 되는 파일은 부르는 쪽이 가른다), 틀렸으면 `InvalidArgument`(칸 이름은 로그에 남았다)입니다. 대상 글은 경로다.
+         * @brief 자리가 정해진 설정(`ConfigFileID` — 파일 하나 또는 파일 안의 섹션 하나)을 읽습니다. 자리가 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
+         * @return 파일이나 섹션이 없으면 `NotFound`(로그 없음 — 없어도 되는 설정은 부르는 쪽이 가른다), 틀렸으면 `InvalidArgument`(칸 이름은 로그에 남았다)입니다. 대상 글은 `경로` 또는 `경로:섹션` 이다.
          */
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            const expected<string> text = readProjectText( file.getPath() );
+            const expected<string> text = readProjectText( file.getPath(), file.getSection() );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
-            return parseConfig<T>( *text, file.getPath() );
+            const string label = makeSourceLabel( file.getPath(), file.getSection() );
+            return parseConfig<T>( *text, label.c_str() );
         }
+        /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
+        [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
         /** @brief `readConfig` 의 글 판입니다(테스트). */
         template <typename T>
         [[nodiscard]] static expected<T> parseConfig( string_view jsonStr, const utf8* pSourceLabel )
         {
             T config{};
-            if ( readConfigJSON( config, jsonStr, pSourceLabel ) == false )
+            // 형식의 검사는 로그 대신 오류 값으로 돌려준다 — 형식 지정 `readConfigJSON` 은 검사 결과를 로그로 낸다.
+            if ( readConfigJSON( &config, *T::StaticType(), jsonStr, pSourceLabel ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
             if constexpr ( HasConfigValidate<T>::value )
             {
-                const auto pfnValidate = []( const void* pConfig, ValidationContext& context )
-                { static_cast<const T*>( pConfig )->validate( context ); };
-                if ( const expected<void> valid = validateConfig( &config, pfnValidate, pSourceLabel ); valid.has_value() == false )
+                if ( const expected<void> valid = validateConfig( &config, &ConfigSubsystem::callValidate<T>, pSourceLabel ); valid.has_value() == false )
                     return unexpected( valid.error() );
             }
             return config;
@@ -398,6 +400,8 @@ namespace sw
         [[nodiscard]] static bool readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel );
         /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 오류 값으로 돌려줍니다(`ValidationContext::toExpected`). 템플릿이 ValidationContext 정의를 끌어오지 않게 .cpp 에 둔다. */
         [[nodiscard]] static expected<void> validateConfig( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
+        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 결과를 로그로 냅니다(`ValidationContext::report`). 오류가 없으면 true 입니다. */
+        [[nodiscard]] static bool reportConfigValidation( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
         /**
          * @brief 설정 XML 요소 하나(`<Engine _windowTitle="…"/>` — 속성과 자식이 칸)를 @p pInstance 에 엄격하게 읽습니다.
          * @details 모르는 속성 · 자식, 읽지 못한 값, 빠진 필수 칸(`PROPERTY( Required )`, 맨 위 칸만), 범위 밖 숫자를 모두 오류 로그에 남기고 false 를 반환한다.
@@ -410,11 +414,19 @@ namespace sw
          */
         [[nodiscard]] static bool readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel );
 
-        /** @brief `readConfigJSON` 의 타입 지정 버전입니다. */
+        /**
+         * @brief `readConfigJSON` 의 타입 지정 버전입니다. 형식이 칸 사이 규칙을 가지면(`HasConfigValidate`) 읽은 뒤 그 검사도 돌려 결과를 로그로 냅니다.
+         * @details 파일 읽기 · 구운 글 · 다시 읽기 · 층 합치기가 모두 이 길을 지나므로, 검사를 부르는 쪽마다 따로 적지 않는다(`EngineConfig::validate`).
+         */
         template <typename T>
         [[nodiscard]] static bool readConfigJSON( T& outConfig, string_view jsonStr, const utf8* pSourceLabel )
         {
-            return readConfigJSON( &outConfig, *T::StaticType(), jsonStr, pSourceLabel );
+            if ( readConfigJSON( &outConfig, *T::StaticType(), jsonStr, pSourceLabel ) == false )
+                return false;
+            if constexpr ( HasConfigValidate<T>::value )
+                return reportConfigValidation( &outConfig, &ConfigSubsystem::callValidate<T>, pSourceLabel );
+            else
+                return true;
         }
 
         /**
@@ -448,8 +460,18 @@ namespace sw
         }
 
     private:
-        /** @brief 프로젝트 루트 기준 글 파일을 읽습니다(`readConfig`). 없으면 `NotFound`(로그 없음), 읽지 못하면 `ExternalFailure` 입니다. */
-        [[nodiscard]] static expected<string> readProjectText( const utf8* pPath );
+        /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
+        template <typename T>
+        static void callValidate( const void* pConfig, ValidationContext& context )
+        {
+            static_cast<const T*>( pConfig )->validate( context );
+        }
+
+        /**
+         * @brief 프로젝트 루트 기준 글 파일을 읽습니다(`readConfig`). @p pSection 이 있으면 그 맨 위 키의 값만 JSON 글로 돌려줍니다.
+         * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다.
+         */
+        [[nodiscard]] static expected<string> readProjectText( const utf8* pPath, const utf8* pSection );
 
         /** @brief 파일에서 읽은 설정 하나의 경로와 다시 읽는 함수입니다. */
         struct HotReloadKind

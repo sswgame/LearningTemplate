@@ -9,10 +9,10 @@ Usage:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
+from common.config_file import require_config
 from common.paths import get_project_root
 
 TAG = "ProcessExitCodes"
@@ -26,33 +26,33 @@ CODE_RANGE = range(0, 126)
 def _read_code(row: dict[str, object]) -> int:
     code = row["code"]
     if not isinstance(code, int) or isinstance(code, bool):
-        raise GeneratorError(f"{CONFIG_RELATIVE}: code must be an integer: {code!r}")
+        raise GeneratorError(CONFIG_RELATIVE, f"code 는 정수여야 한다: {code!r}")
     if code not in CODE_RANGE:
-        raise GeneratorError(f"{CONFIG_RELATIVE}: code {code} is outside {CODE_RANGE.start}..{CODE_RANGE.stop - 1} (shell and signal codes follow)")
+        raise GeneratorError(CONFIG_RELATIVE, f"code {code} 가 {CODE_RANGE.start}..{CODE_RANGE.stop - 1} 밖이다(그 위는 셸 · 시그널 코드다)")
     return code
 
 
 def load_rows(path: Path) -> list[tuple[str, int, str]]:
     """(name, code, label) 줄 목록입니다. 겹침 · 범위 밖 · 예약된 코드 · 0 이 Passed 가 아닌 표는 오류로 멈춘다."""
+    data = require_config(path)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
         list_row = [(str(row["name"]), _read_code(row), str(row["label"])) for row in data["exit_codes"]]
         reserved = {_read_code(row): str(row["reason"]) for row in data["reserved_codes"]}
     except (OSError, KeyError, TypeError, ValueError) as exception:
-        raise GeneratorError(f"{CONFIG_RELATIVE}: {exception}") from exception
+        raise GeneratorError(CONFIG_RELATIVE, f"칸이 없거나 꼴이 틀렸다({exception!r})") from exception
     for column, kind in ((0, "name"), (1, "code"), (2, "label")):
         list_value = [row[column] for row in list_row]
         if len(set(list_value)) != len(list_value):
-            raise GeneratorError(f"{CONFIG_RELATIVE}: duplicate {kind} in exit_codes")
+            raise GeneratorError(CONFIG_RELATIVE, f"exit_codes 에 {kind} 가 겹친다")
     if any(not name.isidentifier() for name, _, _ in list_row):
-        raise GeneratorError(f"{CONFIG_RELATIVE}: every name must be a C++ identifier")
+        raise GeneratorError(CONFIG_RELATIVE, "name 은 모두 C++ 식별자여야 한다")
     for name, code, _ in list_row:
         if code in reserved:
-            raise GeneratorError(f"{CONFIG_RELATIVE}: {name} uses the reserved code {code} ({reserved[code]})")
+            raise GeneratorError(CONFIG_RELATIVE, f"{name} 이 예약 코드 {code}({reserved[code]})를 쓴다")
         if (code == 0) != (name == "Passed"):
-            raise GeneratorError(f"{CONFIG_RELATIVE}: code 0 is Passed and only Passed ({name} = {code})")
+            raise GeneratorError(CONFIG_RELATIVE, f"code 0 은 Passed 만 쓴다({name} = {code})")
     if not any(code == 0 for _, code, _ in list_row):
-        raise GeneratorError(f"{CONFIG_RELATIVE}: Passed = 0 is missing")
+        raise GeneratorError(CONFIG_RELATIVE, "Passed = 0 이 없다")
     return list_row
 
 

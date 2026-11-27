@@ -29,7 +29,7 @@ namespace sw
 
         // 시나리오 이미지 단언의 도구입니다 — PPM 읽기 · 쓰기, 영역 축소, 골든 비교. 시나리오는 배포본에서도 돌기 때문에 엔진에 둡니다.
         // 골든은 영역을 가로 `kGoldenMaxWidth` 이하로 줄인(상자 평균) 그림이다 — 저장소에 들어가는 크기를 작게 두고, 백엔드 사이의 화소 하나짜리 래스터 차를 흡수한다.
-        // 어디부터 "다른 화소" · "깊은 화소" 로 칠지는 정책 데이터(`Config/Dev/GoldenImage.json`, `AutomationGoldenPolicy`)가 정한다 — `compare` 가 인자로 받는다.
+        // 어디부터 "다른 화소" · "깊은 화소" 로 칠지는 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`, `AutomationGoldenPolicy`)가 정한다 — `compare` 가 인자로 받는다.
         /// @brief 색 거리(R · G · B 차의 합)의 최대값입니다. 평균 거리는 이것으로 나눠 0..1 로 둔다.
         static constexpr uint32 kMaxColorDistance = 765;
         /// @brief 골든의 최대 가로 화소 수입니다(세로는 비율대로).

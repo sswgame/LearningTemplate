@@ -52,17 +52,17 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
 {
     // 일: Navigation 단계 끝에 넘겨 FlushPostAnimation 앞에서 마친다(그 사이 Animation 단계가 돈다). 일은 HitRecord 를 쓴다.
     const SceneSubsystemRegistration  jobLine{ &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::Navigation, SceneFrameAccess{}, SceneFrameStep::FlushPostAnimation,
-                                              makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::HitRecord }, SceneDataKindSet{}, SceneDataKindSet{} ) };
+                                              SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::HitRecord }, SceneDataKindSet{}, SceneDataKindSet{} ) };
     const ScopedSubsystemRegistration jobScope{ jobLine };
     {
         const SceneSubsystemRegistration  quietLine{ &createSceneSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
-                                                    makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::AnimatorState }, SceneDataKindSet{}, SceneDataKindSet{} ), SceneFrameStep::Count, SceneFrameAccess{} };
+                                                    SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState }, SceneDataKindSet{}, SceneDataKindSet{} ), SceneFrameStep::Count, SceneFrameAccess{} };
         const ScopedSubsystemRegistration quietScope{ quietLine };
         GameObjectManager                 manager; // 겹치지 않는다 — 로그가 없다
     }
     {
         const SceneSubsystemRegistration  racingLine{ &createSceneSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
-                                                     makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::HitRecord } ), SceneFrameStep::Count, SceneFrameAccess{} };
+                                                     SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::HitRecord } ), SceneFrameStep::Count, SceneFrameAccess{} };
         const ScopedSubsystemRegistration racingScope{ racingLine };
         SW_EXPECT_LOG( "GameObjectManager.ServiceUpdateDuringFrameJob" );
         GameObjectManager manager; // 일이 쓰는 것을 창 안에서 읽는다

@@ -7,7 +7,7 @@ Scripts/lint/asset_guid.py
   py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 새 자리 원본에 다시 붙이고, 복사본에 새 GUID 를 준다
   py -3 -m Scripts asset-ids --redirect <지울 id> <남길 id>  # 두 에셋을 합친다 — 지울 쪽을 가리키던 참조가 남길 쪽으로 풀리는 줄을 리다이렉트 표에 적는다(그 뒤 지울 쪽을 지운다)
 
-- 우리 형식 글(`listHeaderSuffix` — XML)은 맨 앞 처리 지시 `<?asset guid="…"?>`(XML 선언 바로 뒤)에, 원본(png · ogg · glb …)은 곁의 `<파일>.meta`
+- 우리 형식 글(`_listHeaderSuffix` — XML)은 맨 앞 처리 지시 `<?asset guid="…"?>`(XML 선언 바로 뒤)에, 원본(png · ogg · glb …)은 곁의 `<파일>.meta`
   (`<AssetMeta _guid="…" _source="<파일 이름>" />`, 원본이 저장소 밖에 있으면 `_source="store:<SHA-256>/<파일 이름>"`, 그 에셋만의 임포트 예외는 자식 `<_listImportOverride>` 의 `<AssetImportOverride _key _value/>`,
   임포트 산출물 표는 자식 `<_listOutput>` 의 `<AssetImportOutput _name _guid/>`)에 정체성을 든다. GUID 는 소문자 16진 32 자 하나의 철자다.
   임포트 산출물(커밋하지 않는다)의 GUID 는 원본 `.meta` 의 산출물 표 줄이다(유니티 `.meta` 의 하위 에셋 표 자리) — 임포터가 결과에 맞춰 쓰고, 표에 없는 산출물은 정체성이 없다.
@@ -20,7 +20,6 @@ Scripts/lint/asset_guid.py
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 import secrets
 import tempfile
@@ -30,6 +29,7 @@ from pathlib import Path
 from typing import Iterator
 from xml.sax.saxutils import quoteattr
 
+from common.config_file import require_config
 from common.git import run_git_bytes, run_git_in_hook_repository
 from lint.lint_scope import LintScope
 
@@ -89,28 +89,28 @@ class Issue:
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
             "unlisted-output": f"{path}: 임포트 산출물 자리의 파일인데 원본 .meta 의 산출물 표에 그 이름이 없다 — 원본을 다시 임포트한다(손으로 둔 파일이면 산출물 폴더 밖으로 옮긴다)",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
-            "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 listKeptDerived 와 .gitignore 예외에 함께 올린다",
+            "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 _listKeptDerived 와 .gitignore 예외에 함께 올린다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 머리 · .meta 를 되살린다)",
         }[self.kind]
 
 
 def load_rules(project_root: Path) -> Rules:
-    document = json.loads((project_root / RULES_PATH).read_text(encoding="utf-8"))
+    document = require_config(project_root / RULES_PATH)
     list_value = []
-    for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived", "listPackDomain"):
+    for key in ("_listHeaderSuffix", "_listSkipPattern", "_listKeptDerived", "_listPackDomain"):
         value = document.get(key)
         if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
             raise ValueError(f"{RULES_PATH}: '{key}' 는 빈 글이 없는 목록이어야 한다")
         list_value.append(tuple(item.lower() for item in value))
     list_imported = []
-    for entry in document.get("listImportedFolder") or []:
-        if not (isinstance(entry, dict) and set(entry) == {"folder", "sourceFolder", "listSourceExtension", "listOutputSuffix", "generatedReferrers"} and isinstance(entry["generatedReferrers"], bool)
-                and all(isinstance(text, str) and text for text in (entry["folder"], entry["sourceFolder"], *entry["listSourceExtension"], *entry["listOutputSuffix"]))):
-            raise ValueError(f"{RULES_PATH}: listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["folder"], entry["sourceFolder"], tuple(entry["listSourceExtension"]), tuple(entry["listOutputSuffix"]), entry["generatedReferrers"]))
+    for entry in document.get("_listImportedFolder") or []:
+        if not (isinstance(entry, dict) and set(entry) == {"_folder", "_sourceFolder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"} and isinstance(entry["_bGeneratedReferrers"], bool)
+                and all(isinstance(text, str) and text for text in (entry["_folder"], entry["_sourceFolder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
+            raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
+        list_imported.append(ImportedFolder(entry["_folder"], entry["_sourceFolder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"]))
     if not list_imported:
-        raise ValueError(f"{RULES_PATH}: listImportedFolder 가 없다")
+        raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
     return Rules(*list_value, tuple(list_imported))
 
 
@@ -118,7 +118,7 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
     원본은 산출물 자리의 어느 조상이다: `models/a/b/c.mesh` 는 `models_raw/a/b/c.glb` → `a/b.glb` → `a.glb` 순서다.
-    그 원본에서 나오지 않는 종류의 파일(`listOutputSuffix` 밖)은 내지 않는다 — 손으로 적은 파일이 원본 이름을 빌려 지나가지 않게 한다. 폴더는 접미사를 보지 않는다."""
+    그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다 — 손으로 적은 파일이 원본 이름을 빌려 지나가지 않게 한다. 폴더는 접미사를 보지 않는다."""
     lowered = output_id.lower()
     file_name = lowered.rsplit("/", 1)[-1]
     for imported in list_imported:
@@ -204,20 +204,20 @@ def classify(asset_id: str, rules: Rules) -> str:
 
 
 def is_under_derived_folder(asset_id: str, rules: Rules) -> bool:
-    """임포트 산출물 폴더(`listImportedFolder` 의 folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`."""
+    """임포트 산출물 폴더(`_listImportedFolder` 의 _folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`."""
     lower = asset_id.lower()
     return any(f"/{imported.folder}/" in f"/{lower}" for imported in rules.list_imported)
 
 
 def is_misplaced_in_derived(asset_id: str, rules: Rules) -> bool:
-    """임포트 산출물 폴더에 있는데 허락한 손 파일(`listKeptDerived`)이 아니면 True — git 이 추적하거나 무시하지 않는 파일에만 묻는다(산출물은 무시된다)."""
+    """임포트 산출물 폴더에 있는데 허락한 손 파일(`_listKeptDerived`)이 아니면 True — git 이 추적하거나 무시하지 않는 파일에만 묻는다(산출물은 무시된다)."""
     if not is_under_derived_folder(asset_id, rules):
         return False
     return not any(fnmatch.fnmatchcase(asset_id.lower(), pattern) for pattern in rules.list_kept_derived)
 
 
 def make_redirect_table_id(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
-    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
+    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`_listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
     parts = asset_id.split("/")
     return "/".join(parts[:2] if parts[0] in list_pack_domain and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
 

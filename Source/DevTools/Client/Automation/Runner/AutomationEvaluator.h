@@ -160,7 +160,7 @@ namespace sw
         const vector<string>& getMetricLines() const { return _listMetricLine; }
         /** @brief 기록 값 줄들입니다(`frame 300 Scene.TransformHash = 12345` — 백엔드끼리 같아야 한다). */
         const vector<string>& getRecordLines() const { return _listRecordLine; }
-        /** @brief 시작 때 읽은 판정 정책(`Config/Dev/GoldenImage.json`)입니다. 못 읽었으면 그 이유입니다 — `<AdvanceSimulation>` 의 그리는 끝 프레임 수도 여기서 읽는다. */
+        /** @brief 시작 때 읽은 판정 정책(`Config/Dev/DevConfig.json:_goldenImage`)입니다. 못 읽었으면 그 이유입니다 — `<AdvanceSimulation>` 의 그리는 끝 프레임 수도 여기서 읽는다. */
         const expected<AutomationGoldenPolicy>& getGoldenPolicy() const { return _goldenPolicy; }
 
         /** @brief 단계의 감시 값 · 대상 · 키를 읽어 값을 냅니다. 없으면 false 이고(`<SkipUnless>` 같은 단계도 같은 읽기를 쓴다) @p outMessage 에 이유를 씁니다. */
@@ -222,7 +222,7 @@ namespace sw
         vector<ReferencedGolden>         _listReferencedGolden;                                 ///< 이 실행의 이미지 단언이 가리킨 골든 — 처음 가리킨 단언만 그 골든을 쓴다
         vector<string>                   _listNearLimitGolden;                                  ///< 통과했지만 허용치에 가까운 골든의 비교 줄
         vector<AutomationGoldenSample>   _listGoldenSample;                                     ///< 기록 모드가 아닌 실행의 골든 측정값
-        expected<AutomationGoldenPolicy> _goldenPolicy;                                         ///< 시작 때 읽은 판정 정책(`Config/Dev/GoldenImage.json`) — 못 읽었으면 이미지 단언마다 그 이유로 진다
+        expected<AutomationGoldenPolicy> _goldenPolicy;                                         ///< 시작 때 읽은 판정 정책(`Config/Dev/DevConfig.json:_goldenImage`) — 못 읽었으면 이미지 단언마다 그 이유로 진다
         string                           _recordingCommit;                                      ///< 기록 모드가 처음 쓸 때 찾은 커밋(메타에 적는다)
         vector<DeferredImageCheck>       _listDeferredImage;                                    ///< 시나리오 끝에서 판정할 `<ExpectImage>`
         vector<const AutomationStep*>    _listDeferredImagesDiffer;                             ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`

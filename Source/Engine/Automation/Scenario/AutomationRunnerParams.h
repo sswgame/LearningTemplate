@@ -261,7 +261,7 @@ namespace sw
         string _golden{};
         PROPERTY()
         string _region{};
-        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/GoldenImage.json`)의 기본을 덮는다 — 적었는지를 판정이 읽는다(`AutomationStepArgsUtil::parseExpectImage`).
+        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다 — 적었는지를 판정이 읽는다(`AutomationStepArgsUtil::parseExpectImage`).
         PROPERTY( Min = 0, Max = 1 )
         float32 _tolerance{ 0.0f }; ///< 다른 화소의 비율 상한
         PROPERTY( Min = 0, Max = 1 )

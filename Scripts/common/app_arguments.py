@@ -1,4 +1,4 @@
-"""App 명령줄 인자를 만드는 · 읽는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다.
+"""App 명령줄 인자를 만들고 · 읽고 · 고치는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다(`-name` · `--name` 모두).
 
 정본은 C++ 이다: 인자는 `Source/Core/Predefined/ArgumentList.xxx` 의 `SW_REGISTER_ARGUMENT` 줄, 전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
 여기는 그 표를 읽어 이름이 있는지, 값을 받는 인자인지(기본값이 bool 이면 `-key` 만, 아니면 `-key=value`)를 확인하고 틀리면 멈춘다 —
@@ -13,6 +13,7 @@ import shlex
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from common.git import search_tracked_files
 from common.paths import get_project_root
 from common.run_process import run_process
 
@@ -55,7 +56,7 @@ def read_shipping_rejected_arguments() -> list[str]:
 def read_global_variable_names() -> frozenset[str]:
     """`Source/` 가 등록하는 전역 변수 이름(`gv_…`)."""
     # 파일 1 만 9 천 개를 하나씩 열면 실행기마다 1 분이었다 — git 색인으로 그 글이 든 줄만 읽는다(아직 추적하지 않은 새 파일도).
-    grepped = run_process(['git', 'grep', '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source'], cwd=get_project_root()).stdout
+    grepped = search_tracked_files(get_project_root(), '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source')
     return frozenset(GLOBAL_VARIABLE.findall(grepped))
 
 
@@ -67,16 +68,16 @@ def require_known_argument(name: str, takes_value: bool) -> None:
         raise AppArgumentError(f'-{name}: ' + ('값을 받는 인자다(-key=value)' if table[name] else 'bool 인자라 값을 적지 않는다(-key)'))
 
 
-def flag(name: str) -> str:
-    """bool 인자 `-name`."""
+def flag(name: str, dash: str = '-') -> str:
+    """bool 인자 `-name`. @p dash 는 그 명령이 쓰는 앞머리다(`read_dash`)."""
     require_known_argument(name, False)
-    return f'-{name}'
+    return f'{dash}{name}'
 
 
-def option(name: str, value: object) -> str:
-    """값을 받는 인자 `-name=value`."""
+def option(name: str, value: object, dash: str = '-') -> str:
+    """값을 받는 인자 `-name=value`. @p dash 는 그 명령이 쓰는 앞머리다(`read_dash`)."""
     require_known_argument(name, True)
-    return f'-{name}={value}'
+    return f'{dash}{name}={value}'
 
 
 def variable(name: str, value: object) -> str:
@@ -91,10 +92,10 @@ def variables(values: Mapping[str, object]) -> list[str]:
 
 
 def read_name(token: str) -> str | None:
-    """`-name` · `-name=value` 의 name. 인자가 아니면 None."""
+    """`-name` · `--name` · `-name=value` · `--name=value` 의 name. 인자가 아니면 None."""
     if not token.startswith('-'):
         return None
-    return token[1:].split('=', 1)[0]
+    return token.removeprefix('--' if token.startswith('--') else '-').split('=', 1)[0]
 
 
 def require_known_name(name: str) -> None:
@@ -115,6 +116,17 @@ def read_value(command: Sequence[str], name: str) -> str | None:
         if read_name(token) == name and '=' in token:
             return token.split('=', 1)[1]
     return None
+
+
+def replace_value(command: Sequence[str], name: str, value: object, dash: str = '-') -> list[str]:
+    """@p name 인자를 모두 빼고 `<dash>name=value` 를 끝에 둔다."""
+    return [*without(command, name), option(name, value, dash)]
+
+
+def read_dash(command: Sequence[str], name: str) -> str:
+    """@p name 인자를 적은 앞머리. `App --test` 는 `--`, 봇의 엔진 인자(`-test`)는 `-` 다."""
+    require_known_name(name)
+    return '--' if any(token.startswith(f'--{name}') and read_name(token) == name for token in command) else '-'
 
 
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:

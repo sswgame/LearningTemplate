@@ -23,9 +23,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/Platform/Windows.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/Platform/Android.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/Platform/Web.cmake")
 
+# 컴파일러는 Clang 하나다(Windows 는 clang-cl, 그 밖은 clang — DetectToolchain.cmake 가 고른다). cl · GCC 플래그 모듈은 없으니 다른 컴파일러면 여기서 멈춘다.
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	message(FATAL_ERROR "[Compiler] '${CMAKE_CXX_COMPILER_ID}' is not supported — the engine builds with Clang only (clang-cl on Windows)")
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/Compiler/Clang.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/Compiler/GCC.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/Compiler/MSVC.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/BuildType/Debug.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/BuildType/Release.cmake")

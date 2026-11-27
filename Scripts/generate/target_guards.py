@@ -21,27 +21,24 @@ include 자리 맨 앞에 둔다.
 from __future__ import annotations
 
 import hashlib
-import json
-import re
 import shutil
-import tomllib
 from pathlib import Path
 from typing import Sequence
 
+from common.compile_database import QUOTED_INCLUDE
+from common.config_file import require_config, require_value
 from common.paths import list_files_under
 from common.host_platform import is_windows_host
 from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
 from common.paths import get_project_root
-from common.project_constants import SERVER_EXCLUDED_ENGINE_FOLDERS
-from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
+from common.project_constants import CPP_HEADER_SUFFIXES, SERVER_EXCLUDED_ENGINE_FOLDERS
+from generate.generator_output import CodeGenerator, GeneratorError, require_build_output_dir, write_generated_file
 
 TAG = "TargetLayers"
 RULE_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Layers" / "TargetLayers.toml"
-HEADER_SUFFIX = {".h", ".hpp", ".inl", ".xxx"}
 MODULE_KINDS = {"Kit", "EditorExtension", "Game"}   # 모듈별 가드를 받는 종류
 GUARD_FOLDER_NAME = "guards"   # 빌드 루트 바로 밑 — 가드 파일 경로가 키트 헤더의 깊은 경로를 그대로 이어 받아 워크트리에서 260 자를 넘었다
 WINDOWS_MAX_PATH = 260   # LongPathsEnabled 가 꺼진 Windows 의 컴파일러는 이보다 긴 include 후보를 못 열어 가드 파일을 건너뛴다(가드가 조용히 풀린다)
-QUOTED_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 SERVER_GUARD_NAME = "serverbuild"
 CLIENT_GUARD_NAME = "clientbuild"
 DEV_ALLOW_FOLDER_NAME = "devallow"   # `[devallow]` 의 잇는 파일이 사는 가드 하위 폴더
@@ -52,7 +49,7 @@ def require_server_guard_covers_excluded_folders(list_prefix: list[str], list_ex
     """서버 가드가 서버가 짓지 않는 엔진 폴더를 모두 막는지 본다 — 빠지면 서버 구성이 짓지 않는 헤더를 읽어 링크에서야 드러난다."""
     list_missing = [f"Engine/{folder}" for folder in list_excluded_folder if f"Engine/{folder}" not in list_prefix]
     if list_missing:
-        raise GeneratorError(f"[guard] {SERVER_GUARD_NAME} 에 서버가 짓지 않는 엔진 폴더가 빠졌다: {', '.join(list_missing)} — {RULE_FILE.name} 에 더하세요(SW_EXCLUDED_ENGINE_FOLDERS)")
+        raise GeneratorError(RULE_FILE, f"[guard] {SERVER_GUARD_NAME} 에 서버가 짓지 않는 엔진 폴더가 빠졌다: {', '.join(list_missing)} — 표에 더하세요(SW_EXCLUDED_ENGINE_FOLDERS)")
 
 
 def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
@@ -102,7 +99,7 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
     if is_windows_host():
         list_long = [header for header in set_current if len(str(guard_root / header)) >= WINDOWS_MAX_PATH]
         if list_long:
-            raise GeneratorError(f"가드 파일 경로가 {WINDOWS_MAX_PATH} 자를 넘는다({len(list_long)} 개, 예: {guard_root / max(list_long, key=len)}) — "
+            raise GeneratorError(guard_root, f"가드 파일 경로가 {WINDOWS_MAX_PATH} 자를 넘는다({len(list_long)} 개, 예: {guard_root / max(list_long, key=len)}) — "
                                  "컴파일러가 못 열어 가드가 풀린다. 빌드 폴더를 얕은 경로에 두거나 헤더 경로를 줄이세요")
     if set_current == set_previous:
         return
@@ -127,28 +124,28 @@ def require_allow_closure(source_dir: Path, guard_name: str, list_allowed: list[
             if included in set_denied:
                 list_problem.append(f"{header} -> {included}")
     if list_problem:
-        raise GeneratorError(f"[allow] {guard_name}: 연 헤더가 막힌 헤더를 include 한다 — 그 헤더도 [allow] 에 더하거나 include 를 끊으세요: {'; '.join(list_problem)}")
+        raise GeneratorError(RULE_FILE, f"[allow] {guard_name}: 연 헤더가 막힌 헤더를 include 한다 — 그 헤더도 [allow] 에 더하거나 include 를 끊으세요: {'; '.join(list_problem)}")
 
 
 def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]]) -> dict[str, tuple[list[str], str]]:
     """가드 이름 → (막는 헤더, 오류 문구). 파일을 쓰지 않는다 — 표를 코드와 대조하는 쪽도 이 함수를 쓴다."""
-    list_header = sorted(path.relative_to(source_dir).as_posix() for path in list_files_under(source_dir) if path.suffix in HEADER_SUFFIX)
+    list_header = sorted(path.relative_to(source_dir).as_posix() for path in list_files_under(source_dir) if path.suffix in CPP_HEADER_SUFFIXES)
     list_stale = [prefix for list_prefix in map_rule.values() for prefix in list_prefix if not (source_dir / prefix).exists()]
     if list_stale:
-        raise GeneratorError(f"폴더가 없는 가드 줄: {', '.join(sorted(set(list_stale)))} — {RULE_FILE.name} 에서 지우세요")
+        raise GeneratorError(RULE_FILE, f"폴더가 없는 가드 줄: {', '.join(sorted(set(list_stale)))} — 표에서 지우세요")
     list_unknown_allow = [guard_name for guard_name in map_allow if guard_name not in map_rule]
     if list_unknown_allow:
-        raise GeneratorError(f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
+        raise GeneratorError(RULE_FILE, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
     list_missing_allow = [header for list_allowed in map_allow.values() for header in list_allowed if not (source_dir / header).is_file()]
     if list_missing_allow:
-        raise GeneratorError(f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — {RULE_FILE.name} 를 고치세요")
+        raise GeneratorError(RULE_FILE, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
     list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
     if list_unknown_folder_guard:
-        raise GeneratorError(f"[guardfolder] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_folder_guard))}")
+        raise GeneratorError(RULE_FILE, f"[guardfolder] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_folder_guard))}")
     set_present_folder = {segment for header in list_header for segment in header.split("/")[:-1]}
     list_stale_folder = [name for list_name in map_folder.values() for name in list_name if name not in set_present_folder]
     if list_stale_folder:
-        raise GeneratorError(f"[guardfolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — {RULE_FILE.name} 에서 지우세요")
+        raise GeneratorError(RULE_FILE, f"[guardfolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
     map_guard: dict[str, tuple[list[str], str]] = {}
     for guard_name, list_prefix in map_rule.items():
         set_allowed = set(map_allow.get(guard_name, []))
@@ -185,28 +182,25 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
     """`[devallow]` 가드 이름 → `Dev/` 소스에 여는 헤더. 가드가 막지 않는 접두어는 낡은 줄이라 멈춘다."""
     list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
     if list_stale:
-        raise GeneratorError(f"[devallow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — {RULE_FILE.name} 에서 지우세요")
+        raise GeneratorError(RULE_FILE, f"[devallow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
     return {guard_name: [header for header in map_guard[guard_name][0] if any(header.startswith(prefix + "/") for prefix in list_prefix)]
             for guard_name, list_prefix in map_dev_allow.items()}
 
 
 def generate_target_guards(output_path: Path) -> None:
-    try:
-        table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        map_rule: dict[str, list[str]] = table["guard"]
-        map_allow: dict[str, list[str]] = table["allow"]
-        map_folder: dict[str, list[str]] = table["guardfolder"]
-        map_dev_allow: dict[str, list[str]] = table["devallow"]
-        list_server_prefix = map_rule[SERVER_GUARD_NAME]
-        if CLIENT_GUARD_NAME not in map_rule:   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
-            raise KeyError(CLIENT_GUARD_NAME)
-    except (OSError, tomllib.TOMLDecodeError, KeyError) as exception:
-        raise GeneratorError(f"{RULE_FILE.name}: 읽지 못했다 ({exception!r}) — [guard] · [guardfolder] · [devallow] · [allow] 표와 [guard] {SERVER_GUARD_NAME} · {CLIENT_GUARD_NAME} 가 있어야 한다") from exception
+    guard_dir = output_path.parents[3] / GUARD_FOLDER_NAME   # <빌드>/generated/sw/config/TargetLayers.cmake → <빌드>/guards
+    require_build_output_dir(guard_dir)   # 가드 7 만여 장을 저장소 추적 경로에 쓰지 않는다 — 읽기 전에 거절한다
+    table = require_config(RULE_FILE)
+    map_rule: dict[str, list[str]] = require_value(table, "guard", dict, RULE_FILE)
+    map_allow: dict[str, list[str]] = require_value(table, "allow", dict, RULE_FILE)
+    map_folder: dict[str, list[str]] = require_value(table, "guardfolder", dict, RULE_FILE)
+    map_dev_allow: dict[str, list[str]] = require_value(table, "devallow", dict, RULE_FILE)
+    list_server_prefix = require_value(map_rule, SERVER_GUARD_NAME, list, RULE_FILE)
+    require_value(map_rule, CLIENT_GUARD_NAME, list, RULE_FILE)   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
     project_root = get_project_root()
     require_server_guard_covers_excluded_folders(list_server_prefix, SERVER_EXCLUDED_ENGINE_FOLDERS)
     source_dir = project_root / "Source"
     map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder)
-    guard_dir = output_path.parents[3] / GUARD_FOLDER_NAME   # <빌드>/generated/sw/config/TargetLayers.cmake → <빌드>/guards
     for guard_name, (list_denied, message) in map_guard.items():
         write_guard_files(guard_dir, guard_name, list_denied, f"#error \"{message}\"\n")
     for guard_name, list_header in collect_dev_allow_headers(map_rule, map_dev_allow, map_guard).items():

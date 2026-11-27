@@ -272,7 +272,7 @@ namespace sw::editor
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
             const MemorySheetKind kind  = static_cast<MemorySheetKind>( sheetIndex );
-            const utf8*           pName = getMemorySheetSchema( kind )._pName;
+            const utf8*           pName = MemorySheetSchema::find( kind )._pName;
             if ( ImGui::BeginTabItem( pName ) )
             {
                 if ( _viewState._sheet != kind )

@@ -36,10 +36,10 @@ foreach(net_line IN LISTS list_net_line)
 	string(REPLACE "," ";" net_scenarios "${net_scenarios}")
 	string(REPLACE "," ";" net_arguments "${net_arguments}")
 	sw_register_scenarios(${net_scenarios})
-	add_test(NAME ${net_name}
+	sw_add_test(${net_name} LABEL net TIMEOUT ${net_timeout}
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 -m Scripts ${net_arguments} --preset ${net_preset}
-		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-	set_tests_properties(${net_name} PROPERTIES LABELS net TIMEOUT ${net_timeout} RUN_SERIAL TRUE FIXTURES_REQUIRED ImportedAssets)
+		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+		PROPERTIES RUN_SERIAL TRUE FIXTURES_REQUIRED ImportedAssets)
 	if(SW_CPU_HEAVY_TEST)
 		set_tests_properties(${net_name} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 	endif()

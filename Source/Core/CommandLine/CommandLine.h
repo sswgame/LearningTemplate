@@ -118,18 +118,6 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
     };
 
-    /** @brief 표준 인자의 쓰는 구성입니다. */
-    constexpr CommandLineArgumentUsage getCommandLineArgumentUsage( CommandLineArgument argument )
-    {
-        return kArrCommandLineArgumentUsage[static_cast<size_t>( argument )];
-    }
-
-    /** @brief 표준 인자의 첫 명령줄 철자(`"scenario"`)입니다. 앞의 `-` 는 붙어 있지 않다. */
-    constexpr const utf8* getCommandLineArgumentSpelling( CommandLineArgument argument )
-    {
-        return kArrCommandLineArgumentSpelling[static_cast<size_t>( argument )];
-    }
-
     // ------------------------------------------------------------------------------
     // 2) CommandLine — initialize(등록) → parse → getArgument
     // ------------------------------------------------------------------------------
@@ -183,6 +171,18 @@ namespace sw
         CommandLine( CommandLine&& ) = delete;
         /** @brief 이동 대입을 금지합니다. */
         CommandLine& operator=( CommandLine&& ) = delete;
+
+        /** @brief 표준 인자의 쓰는 구성입니다. */
+        [[nodiscard]] static constexpr CommandLineArgumentUsage getArgumentUsage( CommandLineArgument argument )
+        {
+            return kArrCommandLineArgumentUsage[static_cast<size_t>( argument )];
+        }
+
+        /** @brief 표준 인자의 첫 명령줄 철자(`"scenario"`)입니다. 앞의 `-` 는 붙어 있지 않다. */
+        [[nodiscard]] static constexpr const utf8* getArgumentSpelling( CommandLineArgument argument )
+        {
+            return kArrCommandLineArgumentSpelling[static_cast<size_t>( argument )];
+        }
 
         /**
          * @brief ArgumentList.xxx 를 읽어 허용하는 커맨드라인 인자를 등록합니다.

@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from common.git import run_git_or_raise
+from common.git import list_changed_files
 from common.host_platform import is_windows_host
 
 DEFAULT_BASE = "origin/main"
@@ -19,8 +19,9 @@ HEADER_EXTENSIONS = {".h", ".hpp"}
 PCH_USE_PATTERN = re.compile(r'\s/(Yu|Fp)("[^"]*"|\S*)')
 #: CMake 가 강제 포함하는 미리 컴파일 머리 — 담은 헤더를 본 트리의 절대 경로로 적는다.
 PCH_HEADER_PATTERN = re.compile(r'(\s/FI)"?([^"\s]*cmake_pch\.hxx)"?')
-#: 저장소 include 꼴(`#include "Core/…/X.h"` — `Source/` 기준 경로).
-INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
+#: 저장소 include 꼴(`#include "Core/…/X.h"` — `Source/` 기준 경로). 따옴표 include 를 읽는 곳(린트 · 가드 생성기 · 바뀐 시나리오 고르기)은 모두 이것을 쓴다.
+#: 줄 안 공백만 본다(`\s` 는 앞 빈 줄까지 삼킨다).
+QUOTED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
 
 
 def expand_pch_header(match: re.Match[str]) -> str:
@@ -28,7 +29,7 @@ def expand_pch_header(match: re.Match[str]) -> str:
     path = Path(match.group(2))
     if not path.is_file():
         return match.group(0)
-    return "".join(f"{match.group(1)}{header}" for header in INCLUDE_PATTERN.findall(path.read_text(encoding="utf-8", errors="replace")))
+    return "".join(f"{match.group(1)}{header}" for header in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")))
 
 
 def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
@@ -46,9 +47,8 @@ def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
 
 def changed_files(tree_root: Path, base: str) -> list[Path]:
     """기준과 작업 트리가 다른 C++ 파일(지운 것은 뺀다)."""
-    output = run_git_or_raise(["diff", "--name-only", "--diff-filter=ACMR", base, "--", "Source"], cwd=tree_root)
-    return [tree_root / line.strip() for line in output.splitlines()
-            if line.strip() and Path(line.strip()).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
+    return [tree_root / path for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="ACM")
+            if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
 
 
 class IncludeIndex:
@@ -64,7 +64,7 @@ class IncludeIndex:
             for path in self._source_root.rglob("*"):
                 if path.suffix.lower() not in SOURCE_EXTENSIONS | HEADER_EXTENSIONS or not path.is_file():
                     continue
-                for included in INCLUDE_PATTERN.findall(path.read_text(encoding="utf-8", errors="replace")):
+                for included in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
                     self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(path)
         return self._map_includer.get(include_key.lower(), [])
 

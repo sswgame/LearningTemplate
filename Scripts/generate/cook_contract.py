@@ -103,7 +103,7 @@ def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
     try:
         spec = CookContractConfig.load(get_project_root())
     except (FileNotFoundError, KeyError, ValueError) as exception:
-        raise GeneratorError(f"{COOK_CONTRACT_CONFIG_RELATIVE}: {exception}") from exception
+        raise GeneratorError(COOK_CONTRACT_CONFIG_RELATIVE, str(exception)) from exception
     write_generated_file(header_path, make_header_text(spec), tag=TAG)
     write_generated_file(cmake_path, make_cmake_text(spec), tag=TAG)
 

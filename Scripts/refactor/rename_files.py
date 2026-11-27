@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from common.git import run_git_or_raise
+from common.git import list_tracked_files
+from common.project_constants import CPP_TEXT_SUFFIXES
 from lint.rule_tables import get_table_path
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
@@ -20,7 +21,7 @@ RENAME_PAIRS_FOLDER = "Config/Rules/Renames/"   # 병합 뒤 다시 돌릴 쌍 �
 
 TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
                ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold)
-CPP_SUFFIX = {".h", ".hpp", ".inl", ".cpp"}
+CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
 SCAN_ROOT = ["Source", "Content", "Source/Programs/ReflectionParser", "Source/Programs/OnlineLoadBot", "cmake", "Scripts", "Tools", "docs", "Config", "IntegrationTests", "ThirdParty",
              "CMakeLists.txt", "CMakePresets.json", "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
 SKIP_SCAN_PART = "/vcpkg-port/"   # ThirdParty 는 우리 감싸기 CMake 만 — vcpkg 포트는 남의 코드다
@@ -30,7 +31,7 @@ C_LIKE_SUFFIX = CPP_SUFFIX | {".c", ".hlsl", ".hlsli", ".xxx"}
 
 def list_tracked_text(root: Path, suffixes: set[str] = TEXT_SUFFIX) -> list[Path]:
     """`SCAN_ROOT` 아래 추적 중인 글 파일(@p suffixes 형식)."""
-    return [root / line for line in run_git_or_raise(["ls-files", "--", *SCAN_ROOT], cwd=root).splitlines()
+    return [root / line for line in list_tracked_files(root, *SCAN_ROOT)
             if Path(line).suffix.lower() in suffixes and SKIP_SCAN_PART not in line and (root / line).is_file()]
 
 

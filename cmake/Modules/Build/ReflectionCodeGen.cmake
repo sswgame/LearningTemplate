@@ -6,20 +6,14 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
 
 # ------------------------------------------------------------------------------
-# 0) 파서 타깃이 없을 때 — SW_REQUIRE_REFLECTION 이면 구성을 세우고, 아니면 경고 후 이 단계를 건너뛴다(OUT_VAR = ON 이면 건너뛸 것).
+# 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
 # ------------------------------------------------------------------------------
-function(sw_skip_without_reflection_parser TARGET_NAME OUT_VAR)
-	if(TARGET ReflectionParser)
-		set(${OUT_VAR} OFF PARENT_SCOPE)
-		return()
-	endif()
-	if(SW_REQUIRE_REFLECTION)
+function(sw_require_reflection_parser TARGET_NAME)
+	if(NOT TARGET ReflectionParser)
 		message(FATAL_ERROR
-			"[Reflection] ReflectionParser target missing but SW_REQUIRE_REFLECTION=ON (${TARGET_NAME}).\n"
-			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path) or set -DSW_REQUIRE_REFLECTION=OFF.")
+			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
+			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path).")
 	endif()
-	message(WARNING "[Reflection] ReflectionParser target not found. Skipping reflection for: ${TARGET_NAME}")
-	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -41,16 +35,14 @@ function(sw_scan_reflection_inputs OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_RE
 	if(EXCLUDE_REGEX)
 		list(FILTER list_candidate_header EXCLUDE REGEX "${EXCLUDE_REGEX}")
 	endif()
-	# 배포 구성은 개발 전용 소스(단위 테스트 `Tests/` 등, `SW_DEV_ONLY_SOURCE_PATTERNS`)를 짓지 않는다 — 그 폴더의 테스트용 반사 타입도 코드젠하지 않는다
-	# (빼지 않으면 테스트 타입이 배포 이미지의 타입 목록에 오른다). 소스를 빼는 규칙과 같은 목록을 쓴다.
-	if(SW_SHIPPING_BUILD)
-		foreach(dev_only_pattern IN LISTS SW_DEV_ONLY_SOURCE_PATTERNS)
-			list(FILTER list_candidate_header EXCLUDE REGEX "${dev_only_pattern}")
-		endforeach()
-	endif()
+	# 이 구성이 짓지 않는 소스(배포의 `Tests/` · `Dev/`, 반대쪽 대상 전용, 다른 플랫폼 폴더)의 반사 타입은 코드젠하지 않는다
+	# (빼지 않으면 테스트 타입이 배포 이미지의 타입 목록에 오른다). 타깃 소스를 거르는 것과 같은 표(`SW_EXCLUDED_SOURCE_PATTERNS`)다.
+	foreach(excluded_pattern IN LISTS SW_EXCLUDED_SOURCE_PATTERNS)
+		list(FILTER list_candidate_header EXCLUDE REGEX "${excluded_pattern}")
+	endforeach()
 
-	# 이 구성이 짓지 않는다고 적은 소스(`sw_remove_excluded_sources` · `sw_declare_excluded_sources` — 헤더도 적힌다)는 코드젠하지 않는다.
-	# 훑기는 타깃 소스 목록과 따로 glob 하므로, 빼는 규칙마다 여기에 같은 정규식을 다시 적으면 하나를 빠뜨린다(전용 서버의 게임 `Client/` 가 그랬다).
+	# 타깃마다 따로 뺀 소스(`sw_remove_excluded_sources` · `sw_declare_excluded_sources` — 헤더도 적힌다)도 코드젠하지 않는다.
+	# 훑기는 타깃 소스 목록과 따로 glob 하므로 그 자리의 정규식을 여기에 다시 적지 않고 적어 둔 목록을 읽는다.
 	get_property(list_excluded GLOBAL PROPERTY SW_EXCLUDED_SOURCES)
 	if(list_excluded)
 		list(REMOVE_ITEM list_candidate_header ${list_excluded})
@@ -365,10 +357,7 @@ endfunction()
 function(sw_add_reflection_step TARGET_NAME)
 	cmake_parse_arguments(ARG "MODULE_LOCAL" "OUTPUT_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS" ${ARGN})
 
-	sw_skip_without_reflection_parser(${TARGET_NAME} skip)
-	if(skip)
-		return()
-	endif()
+	sw_require_reflection_parser(${TARGET_NAME})
 	if(NOT ARG_MODULE)
 		message(FATAL_ERROR "[Reflection] sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
 	endif()
@@ -516,10 +505,7 @@ endfunction()
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
-	sw_skip_without_reflection_parser(${TARGET_NAME} skip)
-	if(skip)
-		return()
-	endif()
+	sw_require_reflection_parser(${TARGET_NAME})
 
 	set(reflect_builtins "${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}")
 	set(emit_templates_dir "${CMAKE_SOURCE_DIR}/${SW_DIR_TOOLS_REFLECTION_TEMPLATES}")

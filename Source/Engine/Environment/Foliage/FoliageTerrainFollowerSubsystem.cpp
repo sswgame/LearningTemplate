@@ -41,7 +41,7 @@ namespace sw
         GameObjectManager& _manager;
     };
 
-    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     FoliageTerrainFollowerSubsystem::FoliageTerrainFollowerSubsystem( GameObjectManager& manager )
         : _manager{ manager }

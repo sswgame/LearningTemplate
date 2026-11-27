@@ -130,7 +130,7 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::AnimatorState, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     AnimationSubsystem::AnimationSubsystem( GameObjectManager& manager )
         : _skeletalMeshList{}

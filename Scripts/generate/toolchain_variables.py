@@ -22,11 +22,11 @@ Usage:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
+from common.config_file import require_config
 from common.project_constants import DIR_CONFIG_ENV, FILE_TOOLCHAIN_CONFIG
-from generate.generator_output import GeneratorError, format_cmake_set, write_generated_file
+from generate.generator_output import format_cmake_set, write_generated_file
 from common.paths import get_project_root
 
 TAG = "ToolchainCMake"
@@ -60,10 +60,7 @@ def generate_toolchain_cmake(output_path: Path, project_root: Path | None = None
         write_generated_file(output_path, "\n".join(list_line), tag=TAG, summary=f"{rel_path} 없음 — 빈 변수 파일")
         return
 
-    try:
-        map_config = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exception:
-        raise GeneratorError(f"{rel_path} 을 읽지 못했습니다: {exception}") from exception
+    map_config = require_config(config_path)
 
     list_line.append("set(SW_TOOLCHAIN_CONFIG_FOUND TRUE)")
     list_line += [format_cmake_set(_to_cmake_name(key), map_config[key]) for key in sorted(map_config)]

@@ -17,7 +17,7 @@ namespace sw::editor
      * @details 진행 중인 일에는 시한이 없다 — 그 일(파일 쓰기 · 에셋 · 씬 전환)의 시간은 Debug · 부하 · 크기에 달려 어떤 숫자도 임의다. 그래서 일이 남은 프레임마다 진척이 하나 늘어
      *          정지 시계가 0 으로 돌아간다. 끝나지 않는 일은 바깥 그물(시나리오 벽시계 상한 · 멈춤 감시)이 잡는다. 이 판정이 가르는 결함은 하나다: 바른 화면은 할 일이 끝나면
      *          몇 프레임 안에 멈추고 진동은 끝나지 않으므로, 할 일 없이 움직인 프레임(진척 없음)을 센다(기계 빠르기와 무관하다).
-     *          정지 한도는 `ScenarioRun.json` 의 `_stallFrames` 가 아니라 `kMaxIdleMovingFrames` 다 — 자체 테스트(`EditorSelfTestStep::WaitStable`) · UI 캡처도 같은 판정을 쓰고 실행기 정책을 읽지 않는다.
+     *          정지 한도는 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 가 아니라 `kMaxIdleMovingFrames` 다 — 자체 테스트(`EditorSelfTestStep::WaitStable`) · UI 캡처도 같은 판정을 쓰고 실행기 정책을 읽지 않는다.
      */
     class EditorStabilityState
     {

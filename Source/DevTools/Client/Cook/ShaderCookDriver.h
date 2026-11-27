@@ -68,7 +68,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<ShaderCookSampleRule> kConfigFile{ "Config/Dev/ShaderCookSample.json" };
+        static constexpr ConfigFileID<ShaderCookSampleRule> kConfigFile{ kDevConfigFile, "_shaderCookSample" };
 
         PROPERTY( Required )
         vector<ShaderCookSampleAxis> _listCoverAxis;

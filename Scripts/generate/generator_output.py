@@ -19,6 +19,11 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from common.command import CommandError
+from common.config_file import describe_path
+from common.paths import get_project_root
+
+#: 저장소 안에서 configure 생성물을 받는 유일한 폴더(프리셋 `binaryDir` = `${sourceDir}/build/<프리셋>`, git 이 추적하지 않는다).
+BUILD_ROOT_NAME = "build"
 
 
 def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None,
@@ -100,7 +105,27 @@ def write_input_list(path: Path, files: set[Path], *, tag: str) -> bool:
 
 
 class GeneratorError(CommandError):
-    """생성기가 입력(JSON · 상수)을 읽지 못했다 — 트레이스백 대신 한 줄로 찍고 1 로 끝난다(configure 가 무엇을 고칠지 먼저 보게)."""
+    """
+    생성기 입력(표 · 상수 · 목록)이 틀렸다. 글은 설정 읽기(`config_file.ConfigError`)와 같은 꼴 `<고칠 파일>: <까닭>` 이고, 트레이스백 대신
+    `[명령] FAILED` 한 줄로 끝난다(configure 가 무엇을 고칠지 먼저 보게). @p subject 는 고칠 파일(Path 는 저장소 기준으로 적는다)이나 표 이름이다.
+    """
+
+    def __init__(self, subject: Path | str, problem: str) -> None:
+        super().__init__(f"{describe_path(subject) if isinstance(subject, Path) else subject}: {problem}")
+
+
+def require_build_output_dir(path: Path) -> None:
+    """
+    configure 생성물 폴더 `path` 가 저장소 밖이거나 저장소의 `build/` 아래가 아니면 멈춘다.
+
+    빌드 폴더가 저장소 뿌리인 실행(뿌리 CMakeLists 를 `cmake -P` 로 돌리면 CMAKE_BINARY_DIR 가 작업 폴더다)이 타깃 가드 7 만여 장을
+    추적 경로(`guards/`)에 써 커밋에 섞였다. 생성물 자리를 하나로 정하고 그 밖은 쓰기 전에 거절한다.
+    """
+    root = get_project_root().resolve()
+    resolved = Path(path).resolve()
+    if resolved.is_relative_to(root) and not resolved.is_relative_to(root / BUILD_ROOT_NAME):
+        raise GeneratorError(resolved, f"configure 생성물 폴더가 저장소 안 `{BUILD_ROOT_NAME}/` 밖이다 — "
+                                       f"빌드 폴더는 `{BUILD_ROOT_NAME}/<프리셋>`(cmake --preset) 이나 저장소 밖이어야 한다")
 
 
 class CodeGenerator(abc.ABC):

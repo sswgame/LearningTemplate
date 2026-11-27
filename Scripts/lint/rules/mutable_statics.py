@@ -21,12 +21,12 @@ from __future__ import annotations
 
 import re
 from typing import Mapping
+from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.cpp_code import strip_code
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 
-EXTENSIONS = (".h", ".cpp", ".inl")
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
 MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Registry/RegistrationSlot.h", "Source/Core/Registry/RegistrationChain.h")
 NAMESPACE_HEAD = re.compile(r"(?:\bnamespace\b[^;{}()]*|extern\s+\"C\"\s*)$")
@@ -176,9 +176,10 @@ class MutableStaticsRule(LintRule):
     why_not_type = "함수 정적 · 이름공간 범위 변수는 합법 C++ 이다"
     tables = ("",)
 
-    def selects(self, path: str) -> bool:
-        return (path.startswith("Source/") and path.endswith(EXTENSIONS) and "ThirdParty" not in path.split("/")
-                and "/Tests/" not in path and not path.startswith("Source/Core/TestFramework/"))   # 테스트 고정물은 프로세스 수명 상태를 흉내 낸다 — 엔진 범위가 아니다
+    roots = ("Source/",)
+    suffixes = ENGINE_CPP_SUFFIXES
+    skip_parts = frozenset({"ThirdParty", "Tests"})
+    skip_roots = ("Source/Core/TestFramework/",)   # 테스트 고정물은 프로세스 수명 상태를 흉내 낸다 — 엔진 범위가 아니다
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
         list_macro = [] if file.path in MACRO_ALLOWED_FILES else find_macro_statics(file.text)

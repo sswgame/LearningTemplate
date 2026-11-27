@@ -28,7 +28,7 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<AssetSourceStoreConfig> kConfigFile{ "Config/Dev/SourceStore.json" };
+        static constexpr ConfigFileID<AssetSourceStoreConfig> kConfigFile{ kDevConfigFile, "_sourceStore" };
 
         PROPERTY( Required )
         string _root;

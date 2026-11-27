@@ -164,14 +164,14 @@ namespace sw::editor
         if ( bEditor )
         {
             argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", getCommandLineArgumentSpelling( CommandLineArgument::ENABLE_EDITOR ) );
+            argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::ENABLE_EDITOR ) );
             listArgument.push_back( string( argumentBuilder.view() ) );
         }
         argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::SCENARIO ), scenarioPath );
+        argumentBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), scenarioPath );
         listArgument.push_back( string( argumentBuilder.view() ) );
         argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#", getCommandLineArgumentSpelling( CommandLineArgument::UNATTENDED ) );
+        argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
         listArgument.push_back( string( argumentBuilder.view() ) );
         return listArgument;
     }
@@ -210,9 +210,9 @@ namespace sw::editor
     vector<string> EditorTestOutputParser::makeUnitTestArguments( string_view filter )
     {
         StringBuilder<constant::buffer::kMax64> testArgument;
-        testArgument.appendFormat( "-%#", getCommandLineArgumentSpelling( CommandLineArgument::TEST ) );
+        testArgument.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST ) );
         StringBuilder<constant::buffer::kMax256> filterArgument;
-        filterArgument.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::TEST_FILTER ), filter );
+        filterArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST_FILTER ), filter );
         return { string( testArgument.view() ), string( filterArgument.view() ) };
     }
 } // namespace sw::editor

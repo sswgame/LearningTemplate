@@ -819,7 +819,7 @@ namespace sw
                     }
                 }
 
-                /** @brief 층은 머티리얼 그래프에만 있고 수가 상한(`Config/Dev/MaterialLayers.json`) 안인지 봅니다. 상한은 층이 있을 때만 읽는다. */
+                /** @brief 층은 머티리얼 그래프에만 있고 수가 상한(`Config/Dev/DevConfig.json:_materialLayers`) 안인지 봅니다. 상한은 층이 있을 때만 읽는다. */
                 [[nodiscard]] bool validateLayers( const MaterialGraphDef& graph, const vector<uint32>& listLayer, bool bMaterial, string_view scope )
                 {
                     if ( bMaterial == false )

@@ -16,7 +16,7 @@
 - 파이프라인 고르기는 `-gv_renderPipeline` → `-gv_deferredShading` → 팩 설정 `_renderPipeline` → 엔진 렌더 설정 `_render._renderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 덮는다)이다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다(한 퍼뮤테이션 이름은 한 번).
 - 패스 칸은 리플렉션 enum 이다 — 철자 오타는 읽기 오류. 메시 · 증폭 스테이지는 없다.
-- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatablePassType` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 그래픽스 패스 PSO 는 패스 이름이 열쇠라(`FramePSOManager::getPassPSO`) 같은 종류의 패스마다 제 서술로 그린다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류는 컴파일 오류 — 서술로 고른다).
+- 뷰 패스 종류는 파이프라인에 한 번이다. `RenderPassKindInfo::isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 그래픽스 패스 PSO 는 패스 이름이 열쇠라(`FramePSOManager::getPassPSO`) 같은 종류의 패스마다 제 서술로 그린다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류는 컴파일 오류 — 서술로 고른다).
 - 씬 메시 패스가 그릴 머티리얼은 패스 칸 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비운 칸은 표의 기본값이다(G버퍼는 `MATERIAL_FORWARD_ONLY` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구한다). 드로우 · PSO 변형 · 쿠커가 `MaterialPassFilter` 하나를 본다.
 - 표가 XML 에 끄는 것만 허락한 칸(깊이 테스트 `kDepthTest` · 깊이 쓰기 `kDepthWrite` · 앞면 컬링 `kCullFront`)을 XML 이 켜거나 뒤집으면 로드 오류다.
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height`(둘을 함께, 배율 규칙과 섞지 않는다, 그림자 맵 제외)다. `_bHistory="true"` 첨부는 쓰는 패스가 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 그림자 첨부는 `_role="ShadowMap"` · `"LocalShadowMap"` 을 적는다(이름으로 짐작하지 않는다).
@@ -121,7 +121,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - 하위 그래프는 `GraphInput` · `GraphOutput` 을 가진 그래프, `Subgraph` 노드의 `_assetPath` 로 가리킨다. 스스로를 부르면 오류.
 - 층 파일의 `GraphOutput` `Name` 은 `BaseColor` · `Metallic` · `Roughness` · `Normal` · `Emissive` 가운데 하나. **층은 알파를 바꾸지 않는다** — 렌더 상태라 패스가 달라진다.
-- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/MaterialLayers.json`(`_maxLayerCount` · `_maxMaskChannelCount`).
+- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/DevConfig.json:_materialLayers`(`_maxLayerCount` · `_maxMaskChannelCount`).
 - 층을 끄는 변형은 자식 `.material` 의 `_<층>Weight=0`(같은 셰이더). 층 파일을 바꾸거나 더하는 변형만 그래프 `_base`.
 
 ### 후처리 영역

@@ -142,30 +142,14 @@ function(sw_require_dynamic_module_registry)
 	get_property(list_game_pack_target GLOBAL PROPERTY SW_GAME_PACK_TARGETS)
 	list(APPEND list_registered ${list_game_pack_target})
 
-	# 루트부터 훑는다. `Source/` 에서 시작하면 안 된다 — `Source/Editor` · `Source/Engine` 등은
-	# `Source/CMakeLists.txt` 가 아니라 **루트가** 직접 add_subdirectory 하므로 `Source/` 의
-	# SUBDIRECTORIES 에 없다. (처음에 그렇게 짰다가 EditorModule 을 못 잡는 것을 확인했다.)
-	set(list_directory "${CMAKE_SOURCE_DIR}")
 	set(list_missing "")
-
-	while(list_directory)
-		list(POP_FRONT list_directory current_dir)
-
-		get_property(list_sub_dir DIRECTORY "${current_dir}" PROPERTY SUBDIRECTORIES)
-		list(APPEND list_directory ${list_sub_dir})
-
-		get_property(list_target DIRECTORY "${current_dir}" PROPERTY BUILDSYSTEM_TARGETS)
-		foreach(target_name IN LISTS list_target)
-			get_target_property(target_type ${target_name} TYPE)
-			if(NOT target_type STREQUAL "MODULE_LIBRARY")
-				continue()
-			endif()
-
-			if(NOT target_name IN_LIST list_registered)
-				list(APPEND list_missing ${target_name})
-			endif()
-		endforeach()
-	endwhile()
+	sw_get_all_targets(list_target)
+	foreach(target_name IN LISTS list_target)
+		get_target_property(target_type ${target_name} TYPE)
+		if(target_type STREQUAL "MODULE_LIBRARY" AND NOT target_name IN_LIST list_registered)
+			list(APPEND list_missing ${target_name})
+		endif()
+	endforeach()
 
 	if(list_missing)
 		message(FATAL_ERROR

@@ -14,10 +14,11 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
 
 namespace sw
 {
@@ -103,19 +104,6 @@ namespace sw
                 }
                 return string_view::npos;
             }
-
-            /** @brief 칸 목록의 글이 모두 비어 있지 않으면 true 입니다. 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다. */
-            [[nodiscard]] static bool hasNoEmptyText( const vector<string>& listText, string_view key, string_view sourceLabel )
-            {
-                for ( size_t index = 0; index < listText.size(); ++index )
-                {
-                    if ( listText[index].empty() == false )
-                        continue;
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.ElementNotText", "%#: '%#' element %# is not a non-empty string", sourceLabel, key, static_cast<uint32>( index ) );
-                    return false;
-                }
-                return true;
-            }
         };
     } // namespace
 } // namespace sw
@@ -141,25 +129,29 @@ namespace sw
         return _setFile.find( key ) != _setFile.end() || _setFolder.find( key ) != _setFolder.end();
     }
 
+    void AssetReferenceFieldsConfig::validate( ValidationContext& context ) const
+    {
+        const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
+        {
+            if ( VectorUtil::containsIf( listText, []( const string& text )
+            { return text.empty(); } ) )
+                context.addError( "AssetReferenceFields.ElementNotText", "'%#' has an empty entry", pKey );
+        };
+        validateTexts( _listDomain, "_listDomain" );
+        validateTexts( _listUncheckedDomain, "_listUncheckedDomain" );
+        validateTexts( _listTextExtension, "_listTextExtension" );
+        validateTexts( _listCMakeFile, "_listCMakeFile" );
+        validateTexts( _listCMakeArgument, "_listCMakeArgument" );
+    }
+
     bool AssetReferenceFields::load( const AbsolutePath& projectRoot )
     {
-        const AbsolutePath path = projectRoot.join( kConfigFile );
-        JSONDocument       document;
-        if ( document.loadFromFile( path ) == false )
-        {
-            SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigUnreadable", "Asset reference fields %# could not be read", path.str() );
-            return false;
-        }
+        const AbsolutePath         path = projectRoot.join( kConfigFile );
         AssetReferenceFieldsConfig config;
-        using Internal         = AssetReferenceFieldsInternal;
-        const JSONValue root   = document.getRoot();
-        bool            bValid = JSONFields::readProperties( root, config, path.str() );
-        bValid                 = _identityRules.load( projectRoot ) && bValid;
-        bValid                 = Internal::hasNoEmptyText( config._listDomain, "listDomain", path.str() ) && bValid;
-        bValid                 = Internal::hasNoEmptyText( config._listUncheckedDomain, "listUncheckedDomain", path.str() ) && bValid;
-        bValid                 = Internal::hasNoEmptyText( config._listTextExtension, "listTextExtension", path.str() ) && bValid;
-        bValid                 = Internal::hasNoEmptyText( config._listCMakeFile, "listCMakeFile", path.str() ) && bValid;
-        bValid                 = Internal::hasNoEmptyText( config._listCMakeArgument, "listCMakeArgument", path.str() ) && bValid;
+        const ConfigReadResult     read = ConfigSubsystem::readConfigFile( config, path );
+        if ( read == ConfigReadResult::Missing )
+            SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
+        const bool bValid = _identityRules.load( projectRoot ) && read == ConfigReadResult::Loaded; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
         _listDomain          = std::move( config._listDomain );

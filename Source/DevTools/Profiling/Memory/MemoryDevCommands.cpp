@@ -1,7 +1,7 @@
 /**
  * @file MemoryDevCommands.cpp
  * @brief 메모리 개발 명령입니다 — 태그 표(`memory.report` · `memory.tracking`, 언리얼 `stat llm` 자리)와 스냅숏(`memory.snapshot` · `memory.export` · `memory.exportinfo`, 언리얼 `memreport` 자리). 실행 인자 `-memory-export` 는 `MemoryExportSubsystem` 이다.
- * @details 배포 호스트는 DevTools 를 링크하지 않아 명령도 인자 처리도 없다. 설정은 `Config/Dev/MemorySnapshot.json`(`MemorySnapshotPolicy`) — 없으면 명령이 이유를 답하고 아무것도 쓰지 않는다.
+ * @details 배포 호스트는 DevTools 를 링크하지 않아 명령도 인자 처리도 없다. 설정은 `Config/Dev/DevConfig.json:_memorySnapshot`(`MemorySnapshotPolicy`) — 없으면 명령이 이유를 답하고 아무것도 쓰지 않는다.
  *          태그 명령은 예전 테스트용 변수(`-gv_memoryReport` · `-gv_memoryTracking`)를 프레임마다 읽던 감시를 대신한다. 시작부터는 `-gv_devConsoleExec=memory.tracking on`(기동 중 할당까지 세려면 Debug 구성).
  */
 #include "pch.h"
@@ -100,7 +100,7 @@ namespace sw
             {
                 if ( listArgument.size() > 1 )
                     return false;
-                const string                   sheetName = listArgument.empty() ? string{ getMemorySheetSchema( MemorySheetKind::Tags )._pName } : listArgument[0];
+                const string                   sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
                 expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                 {
@@ -127,7 +127,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> reply;
                 const uint32                              rowCount = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
-                const bool bTagSheet = sheetName == getMemorySheetSchema( MemorySheetKind::Tags )._pName;
+                const bool bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
                 reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( rowCount == kMemoryTagCount ? " tags=all" : " tags=missing" ) : "",
                                     body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd ), rowCount );
                 outReply = string( reply.view() );

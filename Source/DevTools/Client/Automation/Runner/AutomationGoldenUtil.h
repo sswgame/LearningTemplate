@@ -1,6 +1,6 @@
 /**
  * @file AutomationGoldenUtil.h
- * @brief 골든 이미지의 판정(`GoldenResult`)과 기록 결정, 판정 정책 데이터(`Config/Dev/GoldenImage.json`), 골든 이름 · 메타(`*.golden.json`)입니다.
+ * @brief 골든 이미지의 판정(`GoldenResult`)과 기록 결정, 판정 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`), 골든 이름 · 메타(`*.golden.json`)입니다.
  * @details 판정은 한 식(`evaluate`)이고 기록 모드도 같은 식을 본다 — 예전에는 허용치 안이면 기록 모드를 보기 전에 돌아가, 0.99 % 로 남은 골든이 다음 실행에 1.02 % 로 졌다.
  *          이제 허용치의 일정 비율(`_nearLimitRatio`)을 넘은 골든은 `PassNearLimit` 이고 기록 모드가 다시 쓴다.
  *          상용 엔진 비교: 언리얼 Screenshot Comparison 은 골든 옆에 메타(.json — 플랫폼 · RHI · 허용치)를 두고 비교 결과를 보고에 모은다. 유니티 Graphics Test Framework 는
@@ -67,13 +67,13 @@ namespace sw
         uint32 _maxDeepRegionPixels{ 0 }; ///< 깊은 화소 덩어리의 상한(축소 그림의 화소 수) — `maxRegionPixels`, 좁고 깊은 차이
     };
 
-    /** @struct AutomationGoldenPolicy @brief `Config/Dev/GoldenImage.json` 의 내용입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
+    /** @struct AutomationGoldenPolicy @brief `Config/Dev/DevConfig.json:_goldenImage` 의 내용입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
     REFLECT()
     struct SW_DEVTOOLS_API AutomationGoldenPolicy
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<AutomationGoldenPolicy> kConfigFile{ "Config/Dev/GoldenImage.json" };
+        static constexpr ConfigFileID<AutomationGoldenPolicy> kConfigFile{ kDevConfigFile, "_goldenImage" };
 
         PROPERTY( Required )
         AutomationImageThreshold _measure{};

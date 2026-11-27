@@ -65,7 +65,7 @@ SW_TEST_CASE( ShaderCookSampleTest, RuleNeedsKnownAxesOnce )
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Stage", "Stage" ] })", "test" ).has_value() );
 }
 
-/** @brief [ShaderCookSampleTest] 저장소의 규칙 파일(`Config/Dev/ShaderCookSample.json`)이 읽힌다 — 표본 굽기 테스트(ShaderCacheSubsystem.RebuildFromEmpty)가 기대는 파일이다 */
+/** @brief [ShaderCookSampleTest] 저장소의 규칙 파일(`Config/Dev/DevConfig.json:_shaderCookSample`)이 읽힌다 — 표본 굽기 테스트(ShaderCacheSubsystem.RebuildFromEmpty)가 기대는 파일이다 */
 SW_TEST_CASE( ShaderCookSampleTest, ProjectRuleFileLoads )
 {
     SW_EXPECT_TRUE( ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile ).has_value() );

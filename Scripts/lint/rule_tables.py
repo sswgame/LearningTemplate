@@ -27,6 +27,8 @@ import re
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
+from common.config_file import require_config
+
 TABLE_FOLDER = "Config/Rules/Lint/"
 KEY_SHAPE = re.compile(r"_[a-z][A-Za-z0-9]*")
 
@@ -50,7 +52,7 @@ def require_table_head(path: str, data: object) -> None:
 
 def read_table(project_root: Path, path: str) -> dict:
     """표 하나를 읽고 머리를 확인한다. 파일이 없으면 멈춘다(빈 표로 대신하지 않는다)."""
-    data = json.loads((project_root / path).read_text(encoding="utf-8"))
+    data = require_config(project_root / path)
     require_table_head(path, data)
     return data
 

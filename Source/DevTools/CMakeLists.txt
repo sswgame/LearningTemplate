@@ -13,12 +13,12 @@
 # include 경로는 `DevTools/...` 다.
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(DEVTOOLS_SOURCES RECURSE "*.cpp" "*.h")
-sw_filter_platform_sources(DEVTOOLS_SOURCES) # OS 파일 감시기(`FileWatch/Windows` · `FileWatch/LinuxKernel` — 리눅스 · Android inotify · `FileWatch/Web`)
-# 클라이언트 전용 부분(Client/ — 셰이더 라이브 리로드 · 디버그 HUD · 콘솔 오버레이, `IDevToolsClientPart`)은 전용 서버가 짓지 않는다(cmake/Modules/Build/ExcludedSources.cmake).
+# 구성의 표(`sw_filter_configuration_sources`)가 거른다. 플랫폼 폴더는 OS 파일 감시기(`FileWatch/Windows` · `FileWatch/LinuxKernel` — 리눅스 · Android inotify · `FileWatch/Web`)다.
+# 클라이언트 전용 부분(Client/ — 셰이더 라이브 리로드 · 디버그 HUD · 콘솔 오버레이, `IDevToolsClientPart`)은 전용 서버가, 서버 전용 부분(Server/)은 클라이언트 구성이 짓지 않는다.
 # 자동화 시나리오 실행기(`Client/Automation` — 언리얼 Automation 컨트롤러 · Gauntlet 이 Developer 모듈인 자리)도 여기다. 창 · RHI · 렌더러 사진을 모는 클라이언트 구동기라 서버는 짓지 않고,
 # 엔진 창구 `IAutomationRuntime` 에 모듈 서브시스템으로 스스로 선다(`SW_MODULE_SUBSYSTEM` — 호스트 라이브러리 등록이 "Engine" 이름으로 걷는다).
-# 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다.
-sw_remove_other_target_sources(DEVTOOLS_SOURCES) # 서버 전용 부분(Server/)은 클라이언트 구성이 짓지 않는다
+# 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 배포 구성에도 타깃은 서지만(EXCLUDE_FROM_ALL — 배포에서도 지어지는 에디터 테스트가 링크한다) 테스트 · 개발 전용 소스는 표가 뺀다.
+sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 
 # 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`ModuleReload/` — 모듈 DLL 을 갈아 끼운다)를 짓지 않는다.
 # 그 창구(`IHostDevLayer` 의 리로드 함수)는 그 구성에서 리로드가 없다고 답한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
@@ -27,11 +27,6 @@ if(SW_STATIC_MODULES)
 	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/Source/DevTools/ModuleReload/")
 else()
 	set(devtools_lib_type SHARED)
-endif()
-
-# 배포 구성에도 타깃은 서지만(EXCLUDE_FROM_ALL — 배포에서도 지어지는 에디터 테스트가 링크한다) 테스트 · 개발 전용 소스는 다른 타깃과 같은 규칙으로 뺀다.
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
 endif()
 
 add_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})

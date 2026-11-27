@@ -24,11 +24,11 @@ from __future__ import annotations
 import collections
 import re
 from dataclasses import dataclass
-from typing import Mapping, Sequence
+from typing import Mapping
 
-from lint.cpp_code import is_source_file
-from lint.lint_rule import LintRule, SourceFile, inspect_files
-from lint.lint_scope import LintScope, make_file_scope, make_whole_scope, read_staged_renames
+from common.project_constants import ENGINE_CPP_SUFFIXES
+from lint.lint_rule import LintRule, SourceFile
+from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline
 
 
@@ -157,8 +157,9 @@ class MagicLiteralsRule(LintRule):
     why_not_type = "리터럴이 매직인지는 형식이 가르지 못한다"
     tables = ("Baseline",)
 
-    def selects(self, path: str) -> bool:
-        return is_source_file(path)
+    roots = ("Source/",)
+    suffixes = ENGINE_CPP_SUFFIXES
+    skip_parts = frozenset({"ThirdParty"})
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return count_kinds(file)
@@ -170,10 +171,6 @@ class MagicLiteralsRule(LintRule):
         list_problem = baseline.compare(found, list_path, read_staged_renames(self.root), KINDS, lambda _: GROWN_ADVICE, RATCHET_COMMAND) if list_path else []
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
-    def update_baseline(self, list_accept: Sequence[str] | None) -> None:
-        scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
-        found, _ = inspect_files(self.root, {self: scope})
-        Baseline.load(self.root, self.id).update(self.root, found[self.id], list_accept)
 
     def self_check(self) -> None:
         arr_case: tuple[tuple[str, bool], ...] = (

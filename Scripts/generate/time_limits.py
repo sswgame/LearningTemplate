@@ -23,7 +23,7 @@ HEADER_SECTIONS = ("_scenario", "_devTools")
 def to_constant_name(key: str) -> str:
     match = KEY_SHAPE.fullmatch(key)
     if match is None:
-        raise GeneratorError(f"{TIME_LIMITS_PATH}: 칸 이름 '{key}' 는 `_` 접두 camelCase 여야 한다")
+        raise GeneratorError(TIME_LIMITS_PATH, f"칸 이름 '{key}' 는 `_` 접두 camelCase 여야 한다")
     name = match.group(1)
     return "k" + name[0].upper() + name[1:]
 
@@ -33,9 +33,9 @@ def require_script_limits(sections: dict, project_root: Path) -> None:
     single_kill = get_chain_kill_seconds(1, project_root)
     scripts = sections["_scripts"]
     if scripts.get("_singleScenarioCtestSeconds", 0) <= single_kill:
-        raise GeneratorError(f"{TIME_LIMITS_PATH}: _scripts._singleScenarioCtestSeconds 는 단일 시나리오 프로세스 시한({single_kill:g} 초)보다 길어야 한다")
+        raise GeneratorError(TIME_LIMITS_PATH, f"_scripts._singleScenarioCtestSeconds 는 단일 시나리오 프로세스 시한({single_kill:g} 초)보다 길어야 한다")
     if scripts.get("_sequenceCtestSeconds", 0) <= 2 * single_kill:
-        raise GeneratorError(f"{TIME_LIMITS_PATH}: _scripts._sequenceCtestSeconds 는 두 단계 묶음 시한({2 * single_kill:g} 초)보다 길어야 한다")
+        raise GeneratorError(TIME_LIMITS_PATH, f"_scripts._sequenceCtestSeconds 는 두 단계 묶음 시한({2 * single_kill:g} 초)보다 길어야 한다")
 
 
 def make_header_text(sections: dict) -> str:

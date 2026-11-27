@@ -17,9 +17,6 @@ from .toolchain_config import load_search_paths
 from .project_constants import DIR_TOOLS_CACHE
 from .paths import get_project_root
 
-#: 해시를 계산할 때 한 번에 읽는 크기입니다. 수백 MB 압축 파일도 메모리에 통째로 올리지 않습니다.
-_HASH_CHUNK_BYTES = 1 << 20
-
 
 def tools_cache_dir() -> Path:
     """
@@ -46,7 +43,6 @@ def resolve_tools_subdir(subdir_key: str,
 def file_sha256(path: Path) -> str:
     """
     파일의 무결성 검증을 위해 SHA-256 해시값을 계산하여 소문자 16진수 문자열로 반환합니다.
-    `hashlib.file_digest` 는 3.11 에 생겨 최소 버전(`MINIMUM_PYTHON_VERSION`)에서 쓸 수 없으므로, 청크로 읽어 갱신합니다.
 
     Args:
         path: 해시를 계산할 파일 경로
@@ -54,11 +50,8 @@ def file_sha256(path: Path) -> str:
     Returns:
         64자리 16진수 SHA-256 해시 문자열
     """
-    digest = hashlib.new("sha256")
     with path.open("rb") as handle:
-        while chunk := handle.read(_HASH_CHUNK_BYTES):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def download_url(url: str, dest_path: Path, *, label: str = "Download") -> None:
@@ -135,7 +128,7 @@ def extract_tar_safe(archive_path: Path, dest_path: Path, select: Callable[[tarf
     """
     tar(.gz · .xz · .bz2)를 @p dest_path 에 푼다. @p select 가 있으면 참인 항목만 푼다. 위험한 항목(`_require_safe_tar_member`)을 만나면 멈춘다.
     항목마다 바로 앞에서 검사하고 푼다. 앞서 푼 링크를 따라가야 밖으로 나가는 이름(`a` → `..` 뒤의 `a/x`)도 resolve 가 잡는다.
-    Python 3.12 부터는 표준 `data` 필터도 겹쳐 건다(최소 판 3.10 에는 없을 수 있다). 푼 항목 수를 돌려준다.
+    표준 `data` 필터(3.11.4 · 3.12 부터)가 있으면 겹쳐 건다(하한 3.11 의 앞 판에는 없다). 푼 항목 수를 돌려준다.
     """
     import tarfile  # 풀 때만
     dest_path.mkdir(parents=True, exist_ok=True)

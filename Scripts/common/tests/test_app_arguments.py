@@ -13,7 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import (  # noqa: E402
-    AppArgumentError, flag, option, read_argument_table, read_chain_stages, read_global_variable_names, read_shipping_rejected_arguments, variable, without,
+    AppArgumentError, flag, option, read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_shipping_rejected_arguments, read_value,
+    replace_value, variable, without,
 )
 
 
@@ -34,6 +35,10 @@ class AppArgumentsTest(unittest.TestCase):
         command = ['App', '-scenario=a,b', '-unattended', '-scenario-backends=all', '-log-file=x']
         assert without(command, 'unattended', 'scenario-backends') == ['App', '-scenario=a,b', '-log-file=x']
         assert read_chain_stages(command) == ['a', 'b']
+        unit = ['App', '--test', '--test-source=A/', '-log-file=x']
+        assert read_dash(unit, 'test') == '--' and read_dash(['Bot', '-test'], 'test') == '-' and read_dash(['App', '--test-source=A/'], 'test') == '-'
+        assert read_value(unit, 'test-source') == 'A/' and read_value(unit, 'test-report') is None
+        assert replace_value(unit, 'test-source', 'B/', '--') == ['App', '--test', '-log-file=x', '--test-source=B/'], '두 대시 인자도 빼고 끝에 둔다'
 
 
 if __name__ == "__main__":

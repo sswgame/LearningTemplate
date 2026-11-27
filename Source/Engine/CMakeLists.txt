@@ -20,23 +20,20 @@ else()
 	set(core_lib_type SHARED)
 endif()
 
-set(core_exclude
-	"Graphics/RHI/.+/Module/"   # 백엔드 모듈 엔트리(RHI_* MODULE 이 짓는다)
-	"Physics/Jolt/[^/]+\\.cpp$"   # EngineJolt_objects 가 짓는다(아래 9))
-)
-
 sw_glob_source_tree(ENGINE_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-
-foreach(ex_pattern IN LISTS core_exclude)
-	list(FILTER ENGINE_SOURCES EXCLUDE REGEX "${ex_pattern}")
-endforeach()
+# Jolt 백엔드 소스(`Physics/Jolt/` 바로 아래 .cpp)는 EngineJolt_objects 가 짓는다(아래 9) — 같은 목록 하나로 빼고 넣는다.
+sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/*.cpp")
+list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
 
 # 플랫폼 폴더(`Windows/` · `Linux/` · `Android/` · `Web/`)는 그 플랫폼에서만 짓는다(Core · DevTools 와 같은 규칙) — 파일 안 플랫폼 `#if` 로 빈 TU 를
 # 모든 플랫폼에서 컴파일하지 않는다(언리얼 UBT 가 `Windows/` · `Linux/` 폴더를 플랫폼마다 고르는 것과 같다). 전용 서버의 차이도 폴더가 맡는다 —
 # 서버가 짓지 않는 폴더(`SW_EXCLUDED_ENGINE_FOLDERS` — 창 · 입력의 `Linux/` 포함)와 서버만 짓는 `Headless/`(아래).
-sw_filter_platform_sources(ENGINE_SOURCES)
+# 같은 표(`sw_filter_configuration_sources`)가 대상 전용 폴더와 배포의 개발 전용 소스도 뺀다. 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 ·
+# 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`).
+# 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
+sw_filter_configuration_sources(ENGINE_SOURCES)
 
-# RHI 백엔드 장치 소스는 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다.
+# RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
 list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
 # 백엔드 한 벌의 단위 테스트(`Graphics/RHI/Tests/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
@@ -52,15 +49,9 @@ endforeach()
 # 엔진에 남는 것은 런타임 코드가 선언하는 얇은 창구다: 감시 값(`Watch/`), 단계 · 차단 조건 · 단계 초기화 등록과 시나리오 형식(`Scenario/`), 실행기 창구 `IAutomationRuntime`.
 # 등록 매크로는 `SW_SHIPPING` 에서 빈 선언이 된다(`AutomationStepRegistry.h` · `AutomationWatch.h` · `AutomationStageReset.h`).
 
-# 이 타깃이 짓지 않는 폴더(전용 서버의 `Renderer/` — 목록은 cmake/Modules/Build/OutputLayout.cmake 의 `SW_EXCLUDED_ENGINE_FOLDERS`).
-# 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderDriver` 만 본다). 리플렉션 헤더도 아래 8) 에서 뺀다.
-set(excluded_folder_regex "")
+# 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
+# 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderDriver` 만 본다).
 foreach(excluded_folder IN LISTS SW_EXCLUDED_ENGINE_FOLDERS)
-	sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/${excluded_folder}/.*\\.(c|cpp)$")
-	if(excluded_folder_regex)
-		string(APPEND excluded_folder_regex "|")
-	endif()
-	string(APPEND excluded_folder_regex "/Source/Engine/${excluded_folder}/")
 	message(STATUS "[Engine] ${SW_TARGET_TYPE} target: Engine/${excluded_folder} is not built")
 endforeach()
 
@@ -76,20 +67,8 @@ if(NOT "Audio" IN_LIST SW_EXCLUDED_ENGINE_FOLDERS)
 	endif()
 endif()
 
-# 창 없는 서버의 창 · 입력 · 클립보드(`Window/Headless` · `Input/Headless`)는 서버만 짓는다 — 클라이언트는 플랫폼 폴더(`Window/Linux` …)가 같은 함수를 정의한다.
-# 구성으로 파일 안을 가르지 않고(그런 매크로는 없다 — `BuildConfig.h`) 폴더째 고른다(언리얼 `UE_SERVER` 대신 모듈 · 폴더를 빼는 쪽과 같다).
-if(NOT SW_TARGET_TYPE STREQUAL "Server")
-	sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/(Window|Input)/Headless/.*\\.(c|cpp)$")
-endif()
-# 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는
-# 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`). 소스를 트리째 모으는 다른 타깃과 같은 함수다.
-# 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
-sw_remove_other_target_sources(ENGINE_SOURCES)
-
-# 개발 전용 소스(기능 폴더의 단위 테스트 · 개발 명령)는 배포 구성이 짓지 않는다.
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(ENGINE_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
-endif()
+# 창 없는 서버의 창 · 입력 · 클립보드(`Window/Headless` · `Input/Headless`)는 전용 서버 구성만 짓는다 — 자리는 TargetFolders.json 의 `_dedicatedServerOnlyFolders` 이고
+# 위 구성의 표가 거른다. 구성으로 파일 안을 가르지 않고(그런 매크로는 없다 — `BuildConfig.h`) 폴더째 고른다(언리얼 `UE_SERVER` 대신 모듈 · 폴더를 빼는 쪽과 같다).
 
 # 개발 · 배포 차이가 값뿐인 곳은 `build::kShipping`(Core/Foundation/BuildConfig.h)을 읽는다 — 규칙은 docs/agents/CppStyle.md "Build configuration switches".
 
@@ -312,30 +291,14 @@ endif()
 # ------------------------------------------------------------------------------
 sw_set_unity_build(Engine)
 
-# 파괴 · 파쇄는 씨앗과 사건만 보내고 받는 쪽이 같은 계산을 한다 — 구성마다 같은 비트여야 한다(`sw_mark_deterministic_sources`,
-# `DestructionDamageTest.EventLogHashMatchesTheRecordedValueOnEveryBuild`). 화면용(컴포넌트 · 렌더 도우미)은 넣지 않는다.
-sw_mark_deterministic_sources(Engine
-	Destruction/DestructionDamageEvent.cpp
-	Destruction/DestructionProfile.cpp
-	Destruction/DestructionState.cpp
-	Destruction/Fracture/FractureAsset.cpp
-	Destruction/Fracture/FractureGraph.cpp
-	Destruction/Fracture/PolygonFractureUtil.cpp
-)
-# 물리(Jolt · Box2D 감싸개, 강체 · 천 · 래그돌 컴포넌트)도 같다 — 시뮬레이션에 넣는 값이 구성마다 끝 비트가 달라지면 천 · 래그돌이 갈린다
-# (cloth 쇼케이스가 Debug 와 Release 에서 2 % 달랐다). Jolt 자체는 결정적 빌드다(`ThirdParty/joltphysics/vcpkg-port`). 폴더째라 새 파일도 든다.
-sw_glob_source_tree(deterministic_physics_sources RECURSE RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/Physics/*.cpp")
-list(FILTER deterministic_physics_sources EXCLUDE REGEX "/Tests/")
-# 부력 부피(Environment/Water/BuoyancyVolumeComponent — 물 기능이 자기 컴포넌트를 들게 Physics 에서 옮겼다)도 물리에 넣는 값이라 같은 표시를 건다.
-sw_mark_deterministic_sources(Engine ${deterministic_physics_sources} Environment/Water/BuoyancyVolumeComponent.cpp)
+# 파괴 · 파쇄 · 물리 · 부력의 결정성 표시는 표 `Config/Build/DeterministicSources.json` 이 정한다(루트 CMakeLists 끝에서 그 소스를 짓는 층 부분 · Jolt 오브젝트에 걸린다).
 
 # ------------------------------------------------------------------------------
 # 8) 리플렉션 코드젠 — ReflectionParser 필요 (루트가 Tools 이후 이 파일을 호출)
 # ------------------------------------------------------------------------------
-# 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다.
+# 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다(자동 훑기가 구성의 표로 거른다).
 sw_add_reflection_step(Engine
 	MODULE Engine
-	EXCLUDE_REGEX "${excluded_folder_regex}"
 )
 sw_add_reflect_builtins_step(Engine)
 
@@ -348,8 +311,7 @@ sw_add_reflect_builtins_step(Engine)
 # 옵션만 더한다. 옮기기는 이 파일이 끝날 때라(DEFER) 이 블록 뒤에 Engine 에 더한 설정도 Jolt 소스에 간다.
 # 유니티 묶음에는 넣지 않는다. 코드젠 산출물(`FlagOps.gen.h` 등)을 읽으므로 Engine 이 기다리는 대상을 같이 기다린다.
 # ------------------------------------------------------------------------------
-sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/*.cpp")
-add_library(EngineJolt_objects OBJECT ${jolt_backend_sources})
+add_library(EngineJolt_objects OBJECT ${jolt_backend_sources}) # 목록은 1) 에서 Engine 소스에서 뺀 그것이다
 set_target_properties(EngineJolt_objects PROPERTIES
 	POSITION_INDEPENDENT_CODE ON
 	FOLDER "Source/Engine"
@@ -361,13 +323,13 @@ set_target_properties(EngineJolt_objects PROPERTIES
 cmake_language(DEFER CALL sw_copy_owner_compile_settings EngineJolt_objects Engine ON)
 cmake_language(DEFER CALL target_compile_definitions EngineJolt_objects PRIVATE "$<TARGET_PROPERTY:joltphysics,INTERFACE_COMPILE_DEFINITIONS>")
 cmake_language(DEFER CALL target_compile_options EngineJolt_objects PRIVATE "$<TARGET_PROPERTY:joltphysics,INTERFACE_COMPILE_OPTIONS>")
+# PCH 의 래퍼 헤더는 `Physics/Jolt/` 바로 아래 헤더 전부다 — 이름을 적으면 래퍼를 옮기거나 더할 때 PCH 가 낡거나 구성이 멈춘다.
 if(SW_ENABLE_PCH)
-	target_precompile_headers(EngineJolt_objects PRIVATE
-		"${CMAKE_CURRENT_SOURCE_DIR}/pch.h"
-		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltJobManager.h"
-		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltPhysicsScene.h"
-		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltUtil.h"
-	)
+	sw_glob_source_tree(list_jolt_wrapper_header "${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/*.h")
+	if(NOT list_jolt_wrapper_header)
+		message(FATAL_ERROR "[Engine] Physics/Jolt/ has no wrapper header for the EngineJolt_objects PCH")
+	endif()
+	target_precompile_headers(EngineJolt_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/pch.h" ${list_jolt_wrapper_header})
 endif()
 target_sources(Engine PRIVATE $<TARGET_OBJECTS:EngineJolt_objects>)
 add_dependencies(Engine EngineJolt_objects)

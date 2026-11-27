@@ -150,17 +150,6 @@
       }
     },
     {
-      "name": "Ninja-Release-Static",
-      "displayName": "Windows Ninja Release - static modules (Clang-cl)",
-      "description": "웹 · Android 개발 구성(Web-Release · Android-Release)과 같은 정적 모듈 개발 구성을 Windows 에서 먼저 짓고 돌린다(감사 P-9) — 배포가 아니라 DevTools(자동화 실행기 · 콘솔)와 단위 테스트를 담고, 모듈 · RHI 백엔드 하나를 App 에 정적으로 링크한다(SW_STATIC_MODULES — 핫 리로드 · 에디터 · 백엔드 교체 없음). 게임은 SW_ACTIVE_GAME 하나",
-      "inherits": "base-windows",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "SW_STATIC_MODULES": "ON",
-        "SW_ENABLE_UNITY_BUILD": "ON"
-      }
-    },
-    {
       "name": "Ninja-Shipping",
       "displayName": "Windows Ninja Shipping - Client (Clang-cl)",
       "description": "플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — 이름이 Server 인 폴더(전용 서버 · 온라인 서비스 구현)를 짓지 않고 그 헤더를 게이트가 막는다(언리얼 Client 타깃). 예전의 Ninja-Shipping-Client 는 이것과 같은 구성이라(정적 구성은 대상 종류가 비면 Client) 지웠다 — 배포 빌드 · 쿠킹을 두 번 했다",
@@ -271,10 +260,6 @@
       "configurePreset": "Ninja-Release-STL"
     },
     {
-      "name": "Ninja-Release-Static",
-      "configurePreset": "Ninja-Release-Static"
-    },
-    {
       "name": "Ninja-Shipping",
       "configurePreset": "Ninja-Shipping"
     },
@@ -305,39 +290,6 @@
     {
       "name": "Linux-Fuzz",
       "configurePreset": "Linux-Fuzz"
-    }
-  ],
-  "testPresets": [
-    {
-      "name": "parallel",
-      "hidden": true,
-      "environment": {
-        "CTEST_PARALLEL_LEVEL": ""
-      },
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "Ninja-Debug-lint",
-      "inherits": "parallel",
-      "configurePreset": "Ninja-Debug",
-      "filter": {
-        "include": {
-          "label": "lint"
-        }
-      }
-    },
-    {
-      "name": "Linux-Debug-nogpu",
-      "displayName": "Linux Debug - GPU 없는 테스트(단위 · 도구)",
-      "inherits": "parallel",
-      "configurePreset": "Linux-Debug",
-      "filter": {
-        "include": {
-          "label": "nogpu"
-        }
-      }
     }
   ]
 }

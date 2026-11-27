@@ -38,7 +38,7 @@ namespace sw
 
     /**
      * @class FramePassRecorder
-     * @brief 프레임 패스 종류(`isFramePassType`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
+     * @brief 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
      */
     class FramePassRecorder
     {
@@ -47,7 +47,7 @@ namespace sw
         FramePassRecorder( const FramePassRecorder& )            = delete;
         FramePassRecorder& operator=( const FramePassRecorder& ) = delete;
 
-        /** @brief 상주 자원(GPU assert 링 · 정렬 · 컬링 자리표 · 뒤 단계 컬링 상수)과 가림 판정 설정(`Config/Engine/OcclusionCulling.json`)을 준비합니다. assert 링을 만들지 못하거나 설정이 없거나 틀리면 멈춥니다. */
+        /** @brief 상주 자원(GPU assert 링 · 정렬 · 컬링 자리표 · 뒤 단계 컬링 상수)과 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)을 준비합니다. assert 링을 만들지 못하거나 설정이 틀리면 멈춥니다. */
         void ensureResources();
         /** @brief 상주 자원과 가림 되읽기 · 우편함을 놓습니다. */
         void releaseResources();
@@ -60,7 +60,7 @@ namespace sw
          */
         void beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table );
         /**
-         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다). @p type 은 `isFramePassType` 이어야 합니다(로드 검증이 막는다).
+         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );

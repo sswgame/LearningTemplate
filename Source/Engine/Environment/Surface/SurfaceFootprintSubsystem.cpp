@@ -38,7 +38,7 @@ namespace sw
         _lastKind        = kind;
     }
 
-    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SurfaceFootprintSubsystem::SurfaceFootprintSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

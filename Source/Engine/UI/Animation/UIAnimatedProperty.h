@@ -73,6 +73,6 @@ namespace sw
         [[nodiscard]] bool writeValue( Widget& widget, const UIAnimatedValue& value ) const;
     };
 
-    /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`evaluateBlendWeight`, 지수 2). */
+    /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`BlendCurveDef::evaluateWeight`, 지수 2). */
     SW_API float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime );
 } // namespace sw

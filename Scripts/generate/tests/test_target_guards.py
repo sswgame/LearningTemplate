@@ -16,10 +16,29 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
-from generate.generator_output import GeneratorError  # noqa: E402
-from generate.target_guards import HEADER_TOKEN, RULE_FILE, collect_dev_allow_headers, collect_guards, write_guard_files  # noqa: E402
+from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
+from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, write_guard_files  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
+
+
+class GeneratorOutputDirTest(unittest.TestCase):
+    """빌드 폴더가 저장소 뿌리(`cmake -P` 로 뿌리 CMakeLists 를 돌린 꼴)면 가드를 쓰기 전에 멈춘다 — 추적 경로 `guards/` 에 7 만여 장이 섞였다."""
+
+    def test_repository_root_build_dir_stops_before_writing(self) -> None:
+        root = get_project_root()
+        guard_dir = root / GUARD_FOLDER_NAME
+        existed = guard_dir.exists()
+        with self.assertRaises(GeneratorError):
+            generate_target_guards(root / "generated" / "sw" / "config" / "TargetLayers.cmake")
+        self.assertEqual(existed, guard_dir.exists())
+        with self.assertRaises(GeneratorError):
+            require_build_output_dir(root / "Source" / "generated")
+
+    def test_build_folder_and_outside_folder_pass(self) -> None:
+        require_build_output_dir(get_project_root() / BUILD_ROOT_NAME / "Ninja-Release" / "generated" / "sw" / "config")
+        with tempfile.TemporaryDirectory() as folder:
+            require_build_output_dir(Path(folder) / "generated")
 
 
 class TargetGuardsDebugDrawTest(unittest.TestCase):

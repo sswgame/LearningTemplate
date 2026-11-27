@@ -28,7 +28,7 @@ namespace sw
     public:
         /**
          * @brief 비 가림 맵을 그리는 PSO 입니다 — 방향광 그림자 패스(깊이 역할 ShadowMap — @p outPass)의 PSO 이고, 그 패스가 없으면 표의 엔진 슬롯이다(@p outPass 는 nullptr).
-         * @details 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않는다(`isRepeatablePassType`) — 서술(깊이 역할)로 고른다. 그림자 PSO · 그 서술(머티리얼 거르기)로 그린다.
+         * @details 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않는다(`RenderPassKindInfo::isRepeatableViewPass`) — 서술(깊이 역할)로 고른다. 그림자 PSO · 그 서술(머티리얼 거르기)로 그린다.
          */
         [[nodiscard]] static RHIPipelineStateHandle findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass );
 

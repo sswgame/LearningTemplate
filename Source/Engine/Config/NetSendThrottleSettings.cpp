@@ -6,28 +6,36 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
+#include "sw/config/ConfigConstants.h"
+
 namespace sw
 {
-    bool NetSendThrottleSettings::loadInto( NetEndpointConfig& inoutSettings )
+    void NetSendThrottleSettings::applyTo( NetEndpointConfig& inoutSettings ) const
     {
-        const expected<NetSendThrottleSettings> settings = ConfigSubsystem::readConfig( kConfigFile );
-        if ( settings.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "NetSendThrottleSettings.ConfigInvalid", "%# (%#) - the net endpoint stays closed", settings.error().message(), settings.error().detail() );
-            return false;
-        }
-        inoutSettings._maxBytesPerSecond = settings->_maxBytesPerSecond;
-        inoutSettings._sendThrottle      = settings->makeThrottleConfig();
+        inoutSettings._maxBytesPerSecond = _maxBytesPerSecond;
+        inoutSettings._sendThrottle      = makeThrottleConfig();
+    }
+
+    bool NetSendThrottleSettings::loadFromEngineConfigFile( NetEndpointConfig& inoutSettings )
+    {
+        EngineConfig           engineConfig;
+        const ConfigReadResult read = ConfigSubsystem::readConfigFileInto( config::kFileRuntimeEngineConfig, engineConfig );
+        if ( read == ConfigReadResult::Missing )
+            SW_LOG_ERROR_ID( "NetSendThrottleSettings.EngineConfigMissing", "%# is missing - the net endpoint stays closed", config::kFileRuntimeEngineConfig );
+        if ( read != ConfigReadResult::Loaded )
+            return false; // 틀린 칸은 읽기가 이름과 함께 남겼다
+        engineConfig._netSendThrottle.applyTo( inoutSettings );
         return true;
     }
 
     void NetSendThrottleSettings::validate( ValidationContext& context ) const
     {
-        // 검사 몸통은 Core(NetSendThrottle)에 있어 Engine 의 ValidationContext 를 못 본다 — 그 오류 값을 여기서 문맥으로 옮긴다.
+        // 검사 몸통은 Core(NetSendThrottle)에 있어 Engine 의 ValidationContext 를 못 본다. 그 오류 값을 여기서 문맥으로 옮긴다.
         if ( const expected<void> valid = NetSendThrottle::validate( makeThrottleConfig(), _maxBytesPerSecond ); valid.has_value() == false )
-            context.addError( "NetSendThrottleSettings.Invalid", "%# (%#)", valid.error().message(), valid.error().detail() );
+            context.addError( "NetSendThrottleSettings.Invalid", "_netSendThrottle: %# (%#)", valid.error().message(), valid.error().detail() );
     }
 } // namespace sw

@@ -26,7 +26,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git_or_raise
+from common.git import search_tracked_files, run_git_or_raise
 
 DECLARATION = re.compile(r"^\+\s*(?:\[\[nodiscard\]\]\s*)?(?:(?:static|virtual|inline|constexpr|explicit|SW_\w+)\s+)*[\w:<>,\s\*&]+?\b([a-z][A-Za-z0-9]*)\s*\([^;{]*\)\s*(?:const\s*)?(?:(?:override|final|noexcept)\s*)*(?:=\s*0\s*)?[;{]")
 MEMBER = re.compile(r"^\+\s*(?:(?:static|inline|constexpr|mutable|const)\s+)*[\w:<>,\*&\s]+?[\s\*&>](_[A-Za-z]\w*)\s*(?:\{[^;]*\}|=[^;]*)?;")
@@ -50,10 +50,6 @@ class NewName:
 
     def get_overlap_key(self) -> tuple[str, str, str]:
         return (self._kind, self._name, self._path if self._kind in PER_FILE_KIND else "")
-
-
-def run_git(project_root: Path, *arguments: str) -> str:
-    return run_git_or_raise(arguments, cwd=project_root)
 
 
 def parse_new_names(diff: str) -> list[NewName]:
@@ -112,7 +108,7 @@ def parse_new_names(diff: str) -> list[NewName]:
 def collect_new_names(project_root: Path, base: str, ref: str | None) -> list[NewName]:
     """@p base 에서 @p ref(없으면 작업 트리)까지 소스 · Config 에 더한 이름."""
     diff_range = [base] if ref is None else [f"{base}...{ref}"]
-    return parse_new_names(run_git(project_root, "diff", *diff_range, "--", "Source/*.h", "Source/*.cpp", "Config/*.json"))
+    return parse_new_names(run_git_or_raise(["diff", *diff_range, "--", "Source/*.h", "Source/*.cpp", "Config/*.json"], cwd=project_root))
 
 
 def find_overlaps(map_ref_names: dict[str, list[NewName]]) -> dict[tuple[str, str, str], list[tuple[str, str]]]:
@@ -125,7 +121,7 @@ def find_overlaps(map_ref_names: dict[str, list[NewName]]) -> dict[tuple[str, st
 
 
 def collect_existing_names(project_root: Path, base: str) -> set[str]:
-    text = run_git(project_root, "grep", "-ohE", r"\b[a-z][A-Za-z0-9]*\s*\(", base, "--", "Source")
+    text = search_tracked_files(project_root, "-ohE", r"\b[a-z][A-Za-z0-9]*\s*\(", base, "--", "Source")
     return {re.sub(r"^[^:]*:", "", line).split("(")[0].strip() for line in text.splitlines()}
 
 

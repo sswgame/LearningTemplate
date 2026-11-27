@@ -3,7 +3,7 @@
 
   py -3 -m Scripts scenario-bisect <체인> <단계> --determinism [--backend dx12] [--preset Ninja-Release]
 
-골든 비교는 상한(`Config/Dev/GoldenImage.json`) 안의 차이를 통과시키므로, 로딩 길이 · 핸들 번호 · 앞 단계에 달린 값은 우연히 상한을 넘는 날에야 보인다
+골든 비교는 상한(`Config/Dev/DevConfig.json:_goldenImage`) 안의 차이를 통과시키므로, 로딩 길이 · 핸들 번호 · 앞 단계에 달린 값은 우연히 상한을 넘는 날에야 보인다
 (wildwest_mount 의 먼 캐릭터 갱신 시점이 그랬다). 같은 백엔드 · 같은 프로세스 모양의 사진은 바이트까지 같아야 한다. 묶음 검증의 changed 단계는 새 시나리오에 이것을 쓴다.
 """
 
@@ -70,12 +70,10 @@ def describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list
 
 def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str], backend: str, report: Path, log_file: Path) -> list[str]:
     """체인 명령을 단계 묶음 하나로 — 나누기를 빼고 백엔드 하나에서 돈다. `<Launch>` 값은 App 이 첫 시나리오에서 읽는다."""
-    from verify.changed_tests import set_argument
-    command = list(chain_command)
-    for key in ("scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going", "shader-request-log"):
-        command = set_argument(command, key, None)
-    for key, value in (("scenario", ",".join(list_stage)), ("scenario-backends", backend), ("scenario-report", str(report)), ("log-file", str(log_file))):
-        command = set_argument(command, key, value)
+    from common.app_arguments import replace_value, without
+    command = without(chain_command, "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going", "shader-request-log")
+    for key, value in (("scenario", ",".join(list_stage)), ("scenario-backends", backend), ("scenario-report", report), ("log-file", log_file)):
+        command = replace_value(command, key, value)
     return command
 
 

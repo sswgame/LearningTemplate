@@ -17,7 +17,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import linux_verify  # noqa: E402
-from verify.linux_verify import ACTIONS, evaluate_fuzz_log, parse_chain_stage, read_result_line  # noqa: E402
+from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
+from verify.linux_verify import ACTIONS, evaluate_fuzz_log, parse_chain_stage  # noqa: E402
 
 
 class LinuxVerifyTest(unittest.TestCase):
@@ -32,15 +33,18 @@ class LinuxVerifyTest(unittest.TestCase):
         assert parse_chain_stage('chain stage 3/3 Skipped (a.b): no window manager') == (3, 3, 'Skipped', 'a.b', 'no window manager')
         assert parse_chain_stage('[Scenario] chain Failed (3 stage(s), 1 failed, 0 skipped, 1 not run)') is None
         # 끝 줄 — 마지막 것을 읽고, 없으면 None(크래시는 통과가 아니다).
-        assert read_result_line('x\n[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\n') == 'SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2'
-        assert read_result_line('TEST_RESULT=FAILED run=1 failed=1 skipped=0\nTEST_RESULT=PASSED run=3 failed=0 skipped=0') == 'TEST_RESULT=PASSED run=3 failed=0 skipped=0'
-        assert read_result_line('[==========] 3 case run(s)') is None
+        assert read_last_result_line('x\n[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\n') == 'SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2'
+        assert read_last_result_line('TEST_RESULT=FAILED run=1 failed=1 skipped=0\nTEST_RESULT=PASSED run=3 failed=0 skipped=0') == 'TEST_RESULT=PASSED run=3 failed=0 skipped=0'
+        assert read_last_result_line('[==========] 3 case run(s)') is None
+        assert read_last_result_line('TEST_RESULT=PASSED run=1 failed=0 skipped=0\nSCENARIO_RESULT=SKIPPED stages=1 failed=0 notRun=0', 'TEST_RESULT').startswith('TEST_RESULT=')
+        assert is_passed_result('SCENARIO_RESULT=SKIPPED stages=1 failed=0 notRun=0') and not is_passed_result('TEST_RESULT=SKIPPED run=0 failed=0 skipped=0')
+        assert not is_passed_result('SCENARIO_RESULT=LOAD_ERROR stages=1 failed=1 notRun=0')
 
 
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "run_git_or_raise": "abc"}
+                    "read_head_commit": "abc"}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
