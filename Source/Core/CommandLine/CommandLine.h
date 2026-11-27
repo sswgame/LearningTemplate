@@ -118,6 +118,18 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
     };
 
+    /**
+     * @enum CommandLineValueForm
+     * @brief 값 인자의 값을 어디에 적는지입니다(clang 옵션 종류 Joined · JoinedOrSeparate 와 같은 이름).
+     * @details 엔진 인자는 `Joined` 하나다. 자식 프로세스에 넘길 인자를 철자로 거르는 쪽(`getOriginalArguments`)이 줄 하나를 인자 하나로 보기 때문이다.
+     *          빌드 도구(ReflectionParser)는 CMake 가 `--input <파일>` 꼴로 넘겨 `JoinedOrSeparate` 를 쓴다.
+     */
+    enum class CommandLineValueForm : uint8
+    {
+        Joined,          /**< `-key=value` 만 받는다 */
+        JoinedOrSeparate /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
+    };
+
     // ------------------------------------------------------------------------------
     // 2) CommandLine — initialize(등록) → parse → getArgument
     // ------------------------------------------------------------------------------
@@ -130,12 +142,14 @@ namespace sw
         /** @brief 인자 하나의 현재 값 · 저장 타입 견본 · 파싱 여부입니다. */
         struct ArgumentInfo
         {
-            using Value = std::variant<int32, bool, float32, string, CommandLineDiskPath>;
+            /** @brief 목록 타입(`vector<string>` · `vector<CommandLineDiskPath>`)은 같은 인자를 되풀이해 적은 값을 적은 순서대로 모은다. 나머지는 마지막 값이 남는다. */
+            using Value = std::variant<int32, bool, float32, string, CommandLineDiskPath, vector<string>, vector<CommandLineDiskPath>>;
 
             Value                  _value;
             Value                  _valueSample; ///< 저장 타입을 정하는 견본(표의 `valueSample`). 값은 읽지 않는다
-            uint8                  _bParsed  : 1;
-            [[maybe_unused]] uint8 _reserved : 7;
+            uint8                  _bParsed        : 1;
+            uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
+            [[maybe_unused]] uint8 _reserved       : 6;
 
             /**
              * @brief 값을 비우고 플래그를 끕니다.
@@ -146,6 +160,7 @@ namespace sw
                 : _value{}
                 , _valueSample{}
                 , _bParsed{ SW_FALSE }
+                , _bSeparateValue{ SW_FALSE }
                 , _reserved{ 0 } {}
 
             /**
@@ -203,11 +218,23 @@ namespace sw
          * @param pPpArgv 문자열 포인터 배열(UTF-8)
          * @param baseDirectory 디스크 경로 인자(`CommandLineDiskPath`)의 상대 경로 기준 - 기동 때 한 번 정한 폴더다.
          * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
+         *          `@파일` 인자는 응답 파일이다. 줄 하나가 인자 하나이고(빈 줄은 건너뜀), 줄 전체를 `"…"` 로 감쌌으면 따옴표를 떼고 `\"` · `\\` 를 푼다.
+         *          clang · MSVC 의 공백 나누기는 따르지 않는다. CMake 가 쓰는 줄은 공백 있는 경로와 `-DTAG="Tool"` 같은 따옴표를 그대로 담기 때문이다.
+         *          상대 경로는 @p baseDirectory 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
          */
         void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseDirectory );
 
         /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
         void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseDirectory );
+
+        /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
+        using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
+        /**
+         * @brief `@파일` 을 읽을 함수를 겁니다. 걸지 않으면 `parse` 가 `@` 인자를 거절한다.
+         * @details 명령줄(층 6)은 파일 층(`FileUtil`, 층 8)보다 아래라 직접 읽지 못한다. LLVM `cl::ExpandResponseFiles` 가 파일 시스템을 인자로 받는 것과 같은 자리다.
+         *          엔진 기동은 걸지 않는다(엔진 인자는 응답 파일로 오지 않는다). 빌드 도구(ReflectionParser)가 건다.
+         */
+        void setResponseFileReader( ResponseFileReader pReader ) { _pResponseFileReader = pReader; }
 
         /**
          * @brief 엔진이 서기 전(명령줄 표가 없을 때) 플래그 인자 @p argument 가 켜져 적혔는지 봅니다 - `parse` 와 같은 규칙(앞 하이픈 떼기 · `=값` · 철자는 `ArgumentList.xxx`)이다.
@@ -276,10 +303,11 @@ namespace sw
          * @tparam T 저장 타입. 값을 반드시 적어야 하는지도 이것으로 정해집니다. `bool` 이면 `-key` 만 적을 수 있고(그때
          *         true), 나머지는 `-key=value` 를 요구합니다(`ArgumentInfo::isFlagArgument`).
          * @param listAlias 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
-         * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `getArgument` 가 false)
+         * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `getArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
+         * @param valueForm 값을 다음 인자로도 받는지입니다. bool 인자는 다음 인자를 값으로 가져가지 않는다.
          */
         template <typename T>
-        void addArgument( const std::initializer_list<string_view>& listAlias, T valueSample );
+        void addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, CommandLineValueForm valueForm = CommandLineValueForm::Joined );
         /** @brief `initialize` 가 줄마다 부릅니다 — 다음 등록이 열거값 @p expected 자리인지 단언합니다(단언을 줄마다 펼치지 않으려고 함수로 둔다). */
         void assertRegistrationOrder( CommandLineArgument expected, const utf8* pName ) const;
 
@@ -322,8 +350,16 @@ namespace sw
     private:
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr auto kGlobalVariablePrefix = "gv_";
-        /** @brief 인자 한 줄(예: "--width=1280", "-fullscreen")을 파싱해 표에 반영합니다. 거절하면 `_listParseError` 에 이유를 더합니다. */
-        void parseArgumentLine( string_view argumentLine, const AbsolutePath& baseDirectory );
+        /** @brief `_listOriginalArgument` 의 @p firstIndex 부터를 응답 파일을 펼쳐 차례로 파싱합니다(두 `parse` 가 같이 쓴다). */
+        void parseArguments( size_t firstIndex, const AbsolutePath& baseDirectory );
+        /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */
+        void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseDirectory, vector<string>& outListArgument );
+        /**
+         * @brief 인자 한 줄(예: "--width=1280", "-fullscreen")을 파싱해 표에 반영합니다. 거절하면 `_listParseError` 에 이유를 더합니다.
+         * @param pNextArgument 다음 인자(없으면 nullptr) — `JoinedOrSeparate` 인자가 `=` 없이 적혔으면 이것이 값이다.
+         * @return 다음 인자를 값으로 가져갔으면 true
+         */
+        bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseDirectory );
 
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
         const ArgumentInfo* findArgument( string_view key ) const;
@@ -359,6 +395,8 @@ namespace sw
         vector<string> _listStageGlobal;
         /** @brief `initialize` 가 받은 정책입니다 — 도움말(`makeUsageText`)이 받지 않는 줄을 뺀다. */
         CommandLineBuildPolicy _buildPolicy{};
+        /** @brief `@파일` 을 읽는 함수입니다(`setResponseFileReader`). 없으면 `@` 인자를 거절한다. */
+        ResponseFileReader _pResponseFileReader{ nullptr };
 
         SW_SUBSYSTEM_SLOT( CommandLine, Required );
     };
@@ -366,8 +404,9 @@ namespace sw
     template <typename T>
     bool CommandLine::readValue( const ArgumentInfo& argument, T& outValue )
     {
-        static_assert( std::is_same_v<T, bool> || std::is_integral_v<T> || std::is_floating_point_v<T> || std::is_same_v<T, string> || std::is_same_v<T, string_view> || std::is_same_v<T, AbsolutePath>,
-                       "커맨드라인 값은 bool·정수·부동소수·string·string_view·AbsolutePath(디스크 경로 인자) 로만 꺼낼 수 있습니다" );
+        static_assert( std::is_same_v<T, bool> || std::is_integral_v<T> || std::is_floating_point_v<T> || std::is_same_v<T, string> || std::is_same_v<T, string_view> || std::is_same_v<T, AbsolutePath> ||
+                           std::is_same_v<T, vector<string>> || std::is_same_v<T, vector<AbsolutePath>>,
+                       "커맨드라인 값은 bool·정수·부동소수·string·string_view·AbsolutePath(디스크 경로 인자)·vector<string>·vector<AbsolutePath>(목록 인자) 로만 꺼낼 수 있습니다" );
 
         const ArgumentInfo::Value* pTargetValue{ nullptr };
         if ( argument._bParsed != SW_FALSE )
@@ -382,6 +421,27 @@ namespace sw
             if ( pDiskPath == nullptr )
                 return false;
             outValue = pDiskPath->_path;
+            return true;
+        }
+        else if constexpr ( std::is_same_v<T, vector<string>> )
+        {
+            const vector<string>* pList = std::get_if<vector<string>>( pTargetValue );
+            if ( pList == nullptr )
+                return false;
+            outValue = *pList;
+            return true;
+        }
+        else if constexpr ( std::is_same_v<T, vector<AbsolutePath>> )
+        {
+            const vector<CommandLineDiskPath>* pList = std::get_if<vector<CommandLineDiskPath>>( pTargetValue );
+            if ( pList == nullptr )
+                return false;
+            outValue.clear();
+            outValue.reserve( pList->size() );
+            for ( const CommandLineDiskPath& diskPath : *pList )
+            {
+                outValue.push_back( diskPath._path );
+            }
             return true;
         }
         else
@@ -436,7 +496,7 @@ namespace sw
     }
 
     template <typename T>
-    void CommandLine::addArgument( const std::initializer_list<string_view>& listAlias, T valueSample )
+    void CommandLine::addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, const CommandLineValueForm valueForm )
     {
         // 먼저 모두 검사한다. 겹치는 이름을 만난 즉시 돌아가면 그 앞에서 이미 넣은 별칭들이 끝내 만들어지지
         // 않는 인덱스를 가리킨 채 남고, 그 별칭으로 조회하면 _listArgument 범위 밖을 읽는다.
@@ -450,7 +510,8 @@ namespace sw
         }
 
         ArgumentInfo argument{};
-        argument._valueSample = std::move( valueSample );
+        argument._valueSample    = std::move( valueSample );
+        argument._bSeparateValue = valueForm == CommandLineValueForm::JoinedOrSeparate ? SW_TRUE : SW_FALSE;
 
         const uint32 newArgumentIndex = static_cast<uint32>( _listArgument.size() );
         _listArgument.push_back( std::move( argument ) );

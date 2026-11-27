@@ -82,6 +82,10 @@ namespace sw
             pValueShape = "=<text>";
         else if ( std::holds_alternative<CommandLineDiskPath>( argument._valueSample ) )
             pValueShape = "=<path>";
+        else if ( std::holds_alternative<vector<string>>( argument._valueSample ) )
+            pValueShape = "=<text> (repeatable)";
+        else if ( std::holds_alternative<vector<CommandLineDiskPath>>( argument._valueSample ) )
+            pValueShape = "=<path> (repeatable)";
         inoutText += " ";
         for ( const string_view alias : listAlias )
         {
@@ -94,22 +98,83 @@ namespace sw
 
     // ============================================================================
     // parse (UTF-8)
-    // 표준 C++ · Linux 의 UTF-8 argv 배열을 한 번만 훑으며 파싱한다.
-    // 인자들을 커다란 문자열 하나로 합쳤다가 다시 나누지 않고, argv 원소마다 바로 string_view 로 잘라 파싱하므로
-    // 할당이 없다.
+    // 표준 C++ · Linux 의 UTF-8 argv 배열을 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다(`parseArguments`).
     // ============================================================================
     void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseDirectory )
     {
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
+        const size_t firstIndex = _listOriginalArgument.size();
         for ( int32 argIndex = 1; argIndex < argc; ++argIndex )
         {
             if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != '\0' )
-            {
                 _listOriginalArgument.push_back( string{ pPpArgv[argIndex] } );
-                parseArgumentLine( string_view{ pPpArgv[argIndex] }, baseDirectory );
+        }
+        parseArguments( firstIndex, baseDirectory );
+    }
+
+    void CommandLine::parseArguments( const size_t firstIndex, const AbsolutePath& baseDirectory )
+    {
+        // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
+        vector<string> listArgument;
+        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
+        {
+            const string& argument = _listOriginalArgument[index];
+            if ( argument.front() == '@' )
+                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseDirectory, listArgument );
+            else
+                listArgument.push_back( argument );
+        }
+
+        for ( size_t index = 0; index < listArgument.size(); ++index )
+        {
+            const string* pNextArgument = index + 1 < listArgument.size() ? &listArgument[index + 1] : nullptr;
+            if ( parseArgumentLine( listArgument[index], pNextArgument, baseDirectory ) )
+                ++index;
+        }
+    }
+
+    void CommandLine::appendResponseFileArguments( const string_view filePath, const AbsolutePath& baseDirectory, vector<string>& outListArgument )
+    {
+        const optional<AbsolutePath> resolvedPath = AbsolutePath::tryResolve( filePath, baseDirectory );
+        string                       text;
+        if ( _pResponseFileReader == nullptr || resolvedPath.has_value() == false || _pResponseFileReader( *resolvedPath, text ) == false )
+        {
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( _pResponseFileReader == nullptr ? "Response files are not accepted here: @%#" : "Could not read the response file @%#", filePath );
+            _listParseError.push_back( string( textBuilder.view() ) );
+            return;
+        }
+
+        size_t lineBegin = 0;
+        while ( lineBegin < text.size() )
+        {
+            size_t lineEnd = text.find( '\n', lineBegin );
+            if ( lineEnd == string::npos )
+                lineEnd = text.size();
+            string_view line = StringUtil::trim( string_view{ text }.substr( lineBegin, lineEnd - lineBegin ) );
+            lineBegin        = lineEnd + 1;
+            if ( line.empty() )
+                continue;
+
+            if ( line.size() < 2 || line.front() != '"' || line.back() != '"' )
+            {
+                outListArgument.emplace_back( line );
+                continue;
             }
+            // 줄 전체를 감싼 따옴표만 뗀다. 안의 `\"` · `\\` 는 한 글자로 푼다(나머지 `\` 는 Windows 경로 구분자라 그대로 둔다).
+            line.remove_prefix( 1 );
+            line.remove_suffix( 1 );
+            string argument;
+            argument.reserve( line.size() );
+            for ( size_t charIndex = 0; charIndex < line.size(); ++charIndex )
+            {
+                if ( line[charIndex] == '\\' && charIndex + 1 < line.size() && ( line[charIndex + 1] == '"' || line[charIndex + 1] == '\\' ) )
+                    ++charIndex;
+                argument.push_back( line[charIndex] );
+            }
+            outListArgument.push_back( std::move( argument ) );
         }
     }
 
@@ -175,15 +240,13 @@ namespace sw
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
+        const size_t firstIndex = _listOriginalArgument.size();
         for ( int32 argIndex = 1; argIndex < argc; ++argIndex )
         {
             if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != L'\0' )
-            {
-                const string utf8Line = StringUtil::utf16ToUTF8( pPpArgv[argIndex] );
-                _listOriginalArgument.push_back( utf8Line );
-                parseArgumentLine( string_view{ utf8Line }, baseDirectory );
-            }
+                _listOriginalArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[argIndex] ) );
         }
+        parseArguments( firstIndex, baseDirectory );
     }
 
     // ============================================================================
@@ -197,17 +260,17 @@ namespace sw
     // 4. 이종 조회로 _mapArgument 에서 인자 인덱스를 O(1) 로 찾는다
     // 5. 찾은 ArgumentInfo 에 타입에 맞게 값을 넣는다
     // ============================================================================
-    void CommandLine::parseArgumentLine( string_view argumentLine, const AbsolutePath& baseDirectory )
+    bool CommandLine::parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseDirectory )
     {
         // 1단계: 앞뒤 공백 자르기
         const string_view line = StringUtil::trim( argumentLine );
         if ( line.empty() )
-            return;
+            return false;
 
         // 2단계: '=' 구분자 찾기
         string_view rawKey = line;
         string_view valueStr;
-        const bool  bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueStr );
+        bool        bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueStr );
 
         // 3단계: 앞의 하이픈('-') 제거 — 이름 규칙은 `getArgumentName` 하나다
         const string_view cleanKey = getArgumentName( rawKey );
@@ -229,16 +292,25 @@ namespace sw
             {
                 // 값 없이 적은 `-gv_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
                 _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueStr } : string{ "true" };
-                return;
+                return false;
             }
 
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "No argument matches %# (see -help)", rawKey );
             _listParseError.push_back( string( textBuilder.view() ) );
-            return;
+            return false;
         }
 
         ArgumentInfo& argument = _listArgument[iter->second];
+
+        // `JoinedOrSeparate` 인자를 `=` 없이 적었으면 다음 인자가 값이다(clang 의 `-o <파일>`). 그 글은 키로 다시 읽지 않는다.
+        bool bConsumedNext = false;
+        if ( bHasValue == false && argument._bSeparateValue != SW_FALSE && argument.isFlagArgument() == false && pNextArgument != nullptr )
+        {
+            valueStr      = *pNextArgument;
+            bHasValue     = true;
+            bConsumedNext = true;
+        }
 
         // 필수 값이 빠졌는지 검사한다. 값 없이 적어도 되는 것은 bool 뿐이다. `-dx12` 는 "true" 라는 뜻이지만 `-W` 나
         // `-gv_stressTestMeshes` 에는 그런 뜻이 없다. 판단은 타입이 한다(`isFlagArgument`) — 받아 주면 값을 빠뜨린 `-gv_stressTestMeshes` 가
@@ -248,7 +320,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "No value was given for %#", rawKey );
             _listParseError.push_back( string( textBuilder.view() ) );
-            return;
+            return false;
         }
 
         // 5단계: 타입별로 값을 넣는다. 값 없이 적은 것은 플래그이므로 true 로 켠다.
@@ -260,7 +332,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#: %# (%#)", cleanKey, result.error().message(), result.error().detail() );
                 _listParseError.push_back( string( textBuilder.view() ) );
-                return;
+                return bConsumedNext;
             }
         }
         else
@@ -269,6 +341,7 @@ namespace sw
         }
 
         argument._bParsed = SW_TRUE;
+        return bConsumedNext;
     }
 
     const CommandLine::ArgumentInfo* CommandLine::findArgument( string_view key ) const
@@ -374,7 +447,9 @@ namespace sw
             argument._value = parsedValue;
             return {};
         }
-        if ( std::holds_alternative<CommandLineDiskPath>( argument._valueSample ) )
+        const bool bPath     = std::holds_alternative<CommandLineDiskPath>( argument._valueSample );
+        const bool bPathList = std::holds_alternative<vector<CommandLineDiskPath>>( argument._valueSample );
+        if ( bPath || bPathList )
         {
             if ( newValue.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path is empty" } );
@@ -383,8 +458,22 @@ namespace sw
             if ( resolved.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;
-            diskPath._path  = *resolved;
-            argument._value = std::move( diskPath );
+            diskPath._path = *resolved;
+            if ( bPath )
+            {
+                argument._value = std::move( diskPath );
+                return {};
+            }
+            if ( std::holds_alternative<vector<CommandLineDiskPath>>( argument._value ) == false )
+                argument._value = vector<CommandLineDiskPath>{};
+            std::get<vector<CommandLineDiskPath>>( argument._value ).push_back( std::move( diskPath ) );
+            return {};
+        }
+        if ( std::holds_alternative<vector<string>>( argument._valueSample ) )
+        {
+            if ( std::holds_alternative<vector<string>>( argument._value ) == false )
+                argument._value = vector<string>{};
+            std::get<vector<string>>( argument._value ).emplace_back( newValue );
             return {};
         }
         argument._value = string( newValue );

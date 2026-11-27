@@ -1,7 +1,8 @@
 /**
  * @file ParserOptions.h
  * @brief ReflectionParser 의 명령줄 인자입니다. 플래그 하나는 ParserOptions.cpp 의 표 한 줄입니다.
- * @details 표 한 줄이 읽기와 사용법을 함께 만듭니다 — 사용법 문구를 따로 손으로 적으면 플래그가 빠집니다.
+ * @details 표 한 줄이 `CommandLine` 등록 · 읽기와 사용법을 함께 만듭니다. 사용법 문구를 따로 손으로 적으면 플래그가 빠집니다.
+ *          해석(응답 파일 · `--key <값>` · 되풀이 값)은 Core `CommandLine` 하나가 한다.
  */
 #pragma once
 #include "Core/Path/AbsolutePath.h"
@@ -28,8 +29,8 @@ namespace sw
         bool                 _bModuleLocal{ false };
 
         /**
-         * @brief argv 를 읽고 모드별 필수 인자를 확인합니다. `@파일` 은 그 파일의 줄마다 인자 하나로 펼칩니다(응답 파일).
-         * @return 모르는 인자 · 값 없는 플래그 · 빠진 필수 인자가 있으면 이유를 알리고 false
+         * @brief argv 를 `CommandLine` 으로 읽고 모드별 필수 인자를 확인합니다. `@파일` 은 응답 파일입니다(`CommandLine::parse`).
+         * @return 모르는 인자 · 값 없는 플래그 · 풀 수 없는 경로 · 빠진 필수 인자가 있으면 이유를 알리고 false
          */
         [[nodiscard]] bool parse( int32 argc, utf8* argv[] );
 

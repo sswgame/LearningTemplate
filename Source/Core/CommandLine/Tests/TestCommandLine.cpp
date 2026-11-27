@@ -1,4 +1,4 @@
-// CommandLine — 기본값 · 인자마다 철자 하나 · RHI 플래그 · 커스텀 인자 · "적혔는가" 와 "읽히는가" · 열거형 조회 = 문자열 조회 · 값 빠진 인자 · initialize 의 표 비우기.
+// CommandLine — 기본값 · 인자마다 철자 하나 · RHI 플래그 · 커스텀 인자 · "적혔는가" 와 "읽히는가" · 열거형 조회 = 문자열 조회 · 값 빠진 인자 · initialize 의 표 비우기 · 목록 인자 · 다음 인자 값 · 응답 파일.
 // 틀린 인자(모르는 이름 · 빠진 값)는 경고 없이 `getParseErrors` 에 모인다(호스트가 기동을 멈춘다) — 케이스는 그 수를 본다.
 #include "pch.h"
 
@@ -575,6 +575,162 @@ SW_TEST_CASE( CommandLineTest, StageGlobalVariablesCountAsProvided )
 
     cmdManager.setStageGlobalVariables( {} );
     SW_EXPECT_FALSE( cmdManager.isGlobalVariableProvided( "gv_displayOutput" ) );
+}
+
+/**
+ * @brief 목록 인자는 되풀이한 값을 적은 순서대로 모은다 — 글 목록과 디스크 경로 목록(받을 때 절대화).
+ */
+SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
+{
+    sw::CommandLine cmdManager;
+    cmdManager.addArgument( { "define" }, sw::vector<sw::string>{} );
+    cmdManager.addArgument( { "input" }, sw::vector<sw::CommandLineDiskPath>{} );
+    cmdManager.addArgument( { "module" }, sw::string{} );
+
+    utf8* argv[] = {
+        const_cast<utf8*>( "Tool.exe" ),
+        const_cast<utf8*>( "--define=A=1" ),
+        const_cast<utf8*>( "--input=a.h" ),
+        const_cast<utf8*>( "--define=B" ),
+        const_cast<utf8*>( "--input=sub/b.h" ),
+        const_cast<utf8*>( "--module=First" ),
+        const_cast<utf8*>( "--module=Second" ),
+    };
+    cmdManager.parse( 7, argv, makeCommandLineTestBaseDirectory() );
+    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+
+    sw::vector<sw::string> listDefine;
+    SW_REQUIRE_TRUE( cmdManager.getArgument( "define", listDefine ) );
+    SW_REQUIRE_TRUE( listDefine.size() == 2 );
+    SW_EXPECT_TRUE( listDefine[0] == "A=1" );
+    SW_EXPECT_TRUE( listDefine[1] == "B" );
+
+    sw::vector<sw::AbsolutePath> listInput;
+    SW_REQUIRE_TRUE( cmdManager.getArgument( "input", listInput ) );
+    SW_REQUIRE_TRUE( listInput.size() == 2 );
+    const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", makeCommandLineTestBaseDirectory() );
+    SW_REQUIRE_TRUE( expectedSecond.has_value() );
+    SW_EXPECT_EQUAL( expectedSecond->str(), listInput[1].str() );
+
+    // 목록이 아닌 인자는 마지막 값이 남고, 목록을 낱값으로 꺼내지 못한다.
+    sw::string moduleName;
+    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( moduleName == "Second" );
+    sw::string single;
+    SW_EXPECT_FALSE( cmdManager.getArgument( "define", single ) );
+}
+
+/**
+ * @brief `JoinedOrSeparate` 인자는 `=` 없이 적으면 다음 인자를 값으로 가져간다(하이픈으로 시작해도). bool 인자와 `Joined` 인자는 가져가지 않는다.
+ */
+SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
+{
+    sw::CommandLine cmdManager;
+    cmdManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    cmdManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    cmdManager.addArgument( { "module-local" }, false, sw::CommandLineValueForm::JoinedOrSeparate );
+    cmdManager.addArgument( { "joined" }, sw::string{} );
+
+    utf8* argv[] = {
+        const_cast<utf8*>( "Tool.exe" ),
+        const_cast<utf8*>( "--target-arg" ),
+        const_cast<utf8*>( "-DSW_TAG=\"Tool\"" ),
+        const_cast<utf8*>( "--module-local" ),
+        const_cast<utf8*>( "--module" ),
+        const_cast<utf8*>( "Game" ),
+        const_cast<utf8*>( "--target-arg=--target=x86_64" ),
+    };
+    cmdManager.parse( 7, argv, makeCommandLineTestBaseDirectory() );
+    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+
+    sw::vector<sw::string> listTargetArg;
+    SW_REQUIRE_TRUE( cmdManager.getArgument( "target-arg", listTargetArg ) );
+    SW_REQUIRE_TRUE( listTargetArg.size() == 2 );
+    SW_EXPECT_TRUE( listTargetArg[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( listTargetArg[1] == "--target=x86_64" );
+    sw::string moduleName;
+    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( moduleName == "Game" );
+    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( "module-local" ) );
+
+    // `Joined` 는 다음 인자를 가져가지 않는다(값 빠짐 오류 + 다음 글은 모르는 인자). 끝의 `JoinedOrSeparate` 키는 값이 없다.
+    sw::CommandLine strict;
+    strict.addArgument( { "joined" }, sw::string{} );
+    strict.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    utf8* strictArgv[] = {
+        const_cast<utf8*>( "Tool.exe" ),
+        const_cast<utf8*>( "--joined" ),
+        const_cast<utf8*>( "value" ),
+        const_cast<utf8*>( "--module" ),
+    };
+    strict.parse( 4, strictArgv, makeCommandLineTestBaseDirectory() );
+    SW_EXPECT_EQUAL( size_t( 3 ), strict.getParseErrors().size() );
+    SW_EXPECT_FALSE( strict.isArgumentProvided( "joined" ) );
+    SW_EXPECT_FALSE( strict.isArgumentProvided( "module" ) );
+}
+
+/**
+ * @brief `@파일` 은 응답 파일이다 — 줄 하나가 인자 하나(공백 · 따옴표는 그대로), 빈 줄과 줄 끝 `\r` 은 버리고, 줄 전체를 감싼 따옴표만 뗀다.
+ *        파일 끝의 키는 명령줄의 다음 인자를 값으로 가져가고, 원본 인자에는 `@파일` 이 그대로 남는다.
+ */
+SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
+{
+    // 읽는 함수는 파일 대신 글을 준다 — 이름이 `args.rsp` 인 것만 있다. 상대 경로 `@args.rsp` 는 기준 폴더 아래로 풀린다.
+    const auto readResponseFile = []( const sw::AbsolutePath& filePath, sw::string& outText ) -> bool
+    {
+        if ( sw::StringUtil::endsWith( filePath.str(), "/args.rsp" ) == false )
+            return false;
+        outText = "--include\r\n"
+                  "C:/Program Files/LLVM/include\r\n"
+                  "\r\n"
+                  "--target-arg\n"
+                  "-DSW_TAG=\"Tool\"\n"
+                  "--target-arg\n"
+                  "\"-DQUOTED=\\\"a b\\\"\"\n"
+                  "--module";
+        return true;
+    };
+
+    sw::CommandLine cmdManager;
+    cmdManager.setResponseFileReader( readResponseFile );
+    cmdManager.addArgument( { "include" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    cmdManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    cmdManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
+
+    const sw::string responseArgument{ "@args.rsp" };
+    utf8*            argv[] = {
+        const_cast<utf8*>( "Tool.exe" ),
+        const_cast<utf8*>( responseArgument.c_str() ),
+        const_cast<utf8*>( "Game" ),
+    };
+    cmdManager.parse( 3, argv, makeCommandLineTestBaseDirectory() );
+    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+
+    sw::vector<sw::string> listInclude;
+    SW_REQUIRE_TRUE( cmdManager.getArgument( "include", listInclude ) );
+    SW_REQUIRE_TRUE( listInclude.size() == 1 );
+    SW_EXPECT_TRUE( listInclude[0] == "C:/Program Files/LLVM/include" );
+    sw::vector<sw::string> listTargetArg;
+    SW_REQUIRE_TRUE( cmdManager.getArgument( "target-arg", listTargetArg ) );
+    SW_REQUIRE_TRUE( listTargetArg.size() == 2 );
+    SW_EXPECT_TRUE( listTargetArg[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( listTargetArg[1] == "-DQUOTED=\"a b\"" );
+    sw::string moduleName;
+    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( moduleName == "Game" );
+    SW_REQUIRE_TRUE( cmdManager.getOriginalArguments().size() == 2 );
+    SW_EXPECT_TRUE( cmdManager.getOriginalArguments()[0] == responseArgument );
+
+    // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
+    sw::CommandLine withoutReader;
+    utf8*           missingArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@args.rsp" ) };
+    withoutReader.parse( 2, missingArgv, makeCommandLineTestBaseDirectory() );
+    SW_EXPECT_EQUAL( size_t( 1 ), withoutReader.getParseErrors().size() );
+    sw::CommandLine unreadable;
+    unreadable.setResponseFileReader( readResponseFile );
+    utf8* unreadableArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@other.rsp" ) };
+    unreadable.parse( 2, unreadableArgv, makeCommandLineTestBaseDirectory() );
+    SW_EXPECT_EQUAL( size_t( 1 ), unreadable.getParseErrors().size() );
 }
 
 /**
