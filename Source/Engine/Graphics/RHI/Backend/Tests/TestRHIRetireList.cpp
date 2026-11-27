@@ -38,6 +38,52 @@ SW_TEST_CASE( RHIRetireListTest, ExtractReadyKeepsInsertionOrder )
     SW_EXPECT_TRUE( list.isEmpty() );
 }
 
+namespace
+{
+    /** @brief 잠금을 놓을 때마다 두 목록의 꺼낼 수 있는 항목을 본다 — 첫째만 꺼내고 둘째가 남은 채로 놓으면 다른 스레드가 둘째만 먼저 꺼낼 수 있는 틈이다. */
+    struct RecordingRetireLock
+    {
+        RHIRetireList<int32>* _pFirst{ nullptr };
+        RHIRetireList<int32>* _pSecond{ nullptr };
+        uint64                _threshold{ 0 };
+        uint32                _unlockCount{ 0 };
+        bool                  _bSplitSeen{ false };
+
+        void lock() {}
+        void unlock()
+        {
+            ++_unlockCount;
+            _bSplitSeen = _bSplitSeen || ( _pFirst->countReady( _threshold ) == 0 && _pSecond->countReady( _threshold ) != 0 );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RHIRetireListTest] 두 목록을 함께 꺼내면 용량을 늘리느라 잠금을 놓는 동안에도 첫째만 꺼낸 상태가 없다
+ * @details `RHIReleaseQueue::releaseCompleted` 의 "통지 → 해제" 순서가 이 성질에 기댄다. 변이: 목록마다 `extractReadyReserving` 을 부르게 되돌리면 `_bSplitSeen` 이 참이 되어 진다.
+ */
+SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
+{
+    RHIRetireList<int32> first;
+    RHIRetireList<int32> second;
+    first.push( 1, 2 );
+    second.push( 10, 2 );
+    second.push( 11, 2 );
+
+    RecordingRetireLock             recordingLock{ &first, &second, 2 };
+    UniqueLock<RecordingRetireLock> lock{ recordingLock };
+    vector<int32>                   listFirst;
+    vector<int32>                   listSecond;
+    first.extractReadyTogetherReserving( lock, 2, listFirst, second, listSecond );
+
+    SW_EXPECT_TRUE( recordingLock._unlockCount != 0 ); // 빈 그릇이라 한 번은 놓고 늘렸다
+    SW_EXPECT_FALSE( recordingLock._bSplitSeen );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listSecond.size() );
+    SW_EXPECT_EQUAL( 10, listSecond[0] );
+    SW_EXPECT_TRUE( first.isEmpty() && second.isEmpty() );
+}
+
 /**
  * @brief [RHIRetireListTest] swap 으로 통째로 넘겨받은 뒤 extractAll 은 키와 상관없이 넣은 순서대로 모두 꺼낸다
  */
