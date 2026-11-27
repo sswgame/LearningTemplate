@@ -1,0 +1,38 @@
+<?asset guid="5f3c9a1e7b2d48c6a0e4f19b3d7c2a58"?>
+<Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="FogVolumetricShadow">
+	<!-- 볼륨 안개 그림자 시나리오(automation/fogvolumetricshadow)의 무대 — fogvolumetric 을 물려받아 해가 그림자를 드리우게 하고, 시야 위에 넓은 판을 띄워 판 아래 안개가 해를 받지 못하게 한다.
+	     판 그림자는 바닥에도 지지만 견주는 두 씬(fogvolumetricshadow_off 는 안개의 Volumetric Shadows 만 끈다)이 같으므로 차이는 안개뿐이다. -->
+	<entities>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9"
+					                           _intensity="1.0"
+					                           _ambient="0.2"
+					                           _shadowExtent="40"
+					                           _shadowDistance="70"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="Canopy">
+			<GameObject _schemaVersion="0" _name="Canopy" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,9,24"
+					               _localRotation="0,0,0"
+					               _localScale="30,0.5,18"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
+					               _boundsRadius="18" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

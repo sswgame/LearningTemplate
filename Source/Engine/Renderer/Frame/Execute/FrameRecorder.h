@@ -304,7 +304,9 @@ namespace sw
         void executeSkyPass( const PassExecuteInput& input );
         /** @brief 볼륨 구름입니다 — 뷰의 기록을 걸고 저해상도 출력에 걸은 뒤 출력을 기록에 복사합니다. 일반 풀스크린 패스의 실행(`executeGenericFullscreenPass`)이 부릅니다. */
         void executeVolumetricCloudsPass( const PassExecuteInput& input );
-        /** @brief 안개 패스(`RenderPassKind::Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수 · 볼륨 버퍼는 `FrameFog` 가 정해 둔 것을 읽습니다. */
+        /** @brief 볼륨 안개의 froxel 주입 · 누적입니다 — 주입은 기록 비율 · 그림자 표본 수를 상수로 건다. 첨부가 froxel 격자 크기가 아니면 오류를 한 번 남기고 그리지 않습니다. */
+        void executeVolumetricFogPass( const PassExecuteInput& input );
+        /** @brief 안개 패스(`RenderPassKind::Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );

@@ -96,6 +96,10 @@
             "_scatterOctaveCount": 6,
             "_historyWeight": 0.93
         },
+        "_volumetricFog": {
+            "_historyWeight": 0.9,
+            "_shadowSampleCount": 1
+        },
         "_probeVisibility": {
             "_normalBias": 0.1,
             "_viewBias": 0.1,

@@ -9,40 +9,27 @@
  * 방향광 쪽 시선의 산란(g_FogInscatter — 색 × 세기, 지수)을 더한 것이다. 눈은 g_InvViewProj 로 구한다 — (0, 0, 1, 0) 의 역투영이 눈의 동차 좌표(원근)이고,
  * w 가 0 이면 직교라 화면 점의 가까운 면 점이 시선 원점이다.
  *
- * 볼륨 안개(g_FogVolumeParams.x = 1, 주 시점에서 컴퓨트 volumetric_fog.hlsl 이 돈 프레임): froxel 버퍼(t11, float4 = 산란 rgb, 투과율 a)에서 이 픽셀의 시선 거리까지의
+ * 볼륨 안개(g_FogVolumeParams.x = 1, 이 뷰에서 froxel 패스 volumetric_fog.hlsl 이 돈 프레임): froxel 누적(역할 FogVolume, float4 = 산란 rgb, 투과율 a)에서 이 픽셀의 시선 거리까지의
  * 누적 값을 읽는다(화면 칸 쌍선형 × 거리 조각 선형). 볼륨 거리 밖은 평범한 안개 식으로 이어 붙인다. 볼륨이 안개 색을 앰비언트로 이미 포함하므로 안쪽 구간에서 평범한 안개를 더하지 않는다.
  * 표면 값 보기 모드(Normals · Depth · Overdraw)와 와이어프레임은 C++ 가 이 패스를 그리지 않는다(값 위를 덮는다). 후처리를 끈 뷰(CCTV)도 안개는 그린다 — 장면의 일이다.
  *
  * 진단 보기(g_FogDebugParams.x, C++ FrameFog::makeDebugParams — 볼륨이 켜진 주 시점에서만 0 이 아니다): 1 비교는 화면 uv.x 가 경계(z) 오른쪽인 픽셀을 평범한 안개로 그려
  * 같은 프레임 · 같은 설정의 두 결과를 나란히 보인다. 2 · 3 은 froxel 단면 — y 번째 거리 조각까지 누적한 산란(rgb, x/(1+x) 로 눌러 보인다) 또는 투과율을 화면 칸 그대로 불투명하게 낸다.
  *
- * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 볼륨 버퍼 t11(SW_SLOT_PASS_SRV, 볼륨이 켜진 때만 걸린다).
+ * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).
  */
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 #include "fog_common.hlsli"
 
-SW_DECLARE_STRUCTURED_BUFFER( float4, g_FogVolume, SW_SLOT_PASS_SRV );
-
-/** @brief 볼륨 한 칸의 값입니다. @p slice 가 -1 이면 시작(산란 0, 투과율 1)이다. 칸 번호는 volumetric_fog.hlsl 의 쓰기와 같다((조각 × Y + y) × X + x). */
-float4 loadFogVolume( uint tileX, uint tileY, int slice )
-{
-    const uint   safeSlice = (uint)max( slice, 0 );
-    const float4 value     = g_FogVolume[( safeSlice * SW_FOG_VOLUME_DIM_Y + tileY ) * SW_FOG_VOLUME_DIM_X + tileX];
-    return slice < 0 ? float4( 0.0f, 0.0f, 0.0f, 1.0f ) : value;
-}
-
-/** @brief 화면 칸 쌍선형으로 읽은 조각 @p slice 의 누적 값입니다(조각 끝까지의 산란과 투과율). */
+/**
+ * @brief 화면 칸 쌍선형으로 읽은 조각 @p slice 의 누적 값입니다(조각 끝까지의 산란과 투과율). @p slice 가 -1 이면 시작(산란 0, 투과율 1)이다.
+ *        아틀라스 배치는 volumetric_fog.hlsl 의 쓰기와 같다(FogMath::computeAtlasUv — 조각 띠 안에서만 섞는다).
+ */
 float4 sampleFogVolumeColumn( float2 uv, int slice )
 {
-    const float2 grid    = uv * float2( (float)SW_FOG_VOLUME_DIM_X, (float)SW_FOG_VOLUME_DIM_Y ) - 0.5f;
-    const float2 base    = floor( grid );
-    const float2 weight  = grid - base;
-    const int2   tileMin = clamp( int2( base ), int2( 0, 0 ), int2( SW_FOG_VOLUME_DIM_X - 1, SW_FOG_VOLUME_DIM_Y - 1 ) );
-    const int2   tileMax = clamp( int2( base ) + 1, int2( 0, 0 ), int2( SW_FOG_VOLUME_DIM_X - 1, SW_FOG_VOLUME_DIM_Y - 1 ) );
-    const float4 lower   = lerp( loadFogVolume( tileMin.x, tileMin.y, slice ), loadFogVolume( tileMax.x, tileMin.y, slice ), weight.x );
-    const float4 upper   = lerp( loadFogVolume( tileMin.x, tileMax.y, slice ), loadFogVolume( tileMax.x, tileMax.y, slice ), weight.x );
-    return lerp( lower, upper, weight.y );
+    const float4 value = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( FogVolume ), FogMath::computeAtlasUv( uv, (uint)max( slice, 0 ) ) );
+    return slice < 0 ? float4( 0.0f, 0.0f, 0.0f, 1.0f ) : value;
 }
 
 /**

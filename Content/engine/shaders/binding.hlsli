@@ -39,7 +39,7 @@
  *   ├────────┼──────────────────┼─────────────────────────────────────────┼──────────────────────────────────────────┤
  *   │ DX12   │ 네이티브 bindless│ t0 space1 무제한 배열(힙 전체 테이블)   │ 배열 원소 번호                           │
  *   │ Vulkan │ 네이티브 bindless│ set 1 binding 0 무제한 배열             │ 배열 원소 번호                           │
- *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t58 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
+ *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t59 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
  *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 16..49(결합)        │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
@@ -241,6 +241,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4x4 g_InvViewProj;
     // 지난번 이 뷰를 그린 뷰-투영 — 모션 블러가 깊이로 복원한 월드 위치를 다시 투영해 화면 속도를 구한다(motion_blur.hlsl). 처음 · 컷 프레임은 g_ViewProj 와 같다.
     float4x4 g_PrevViewProj;
+    // 지난번 이 뷰를 그린 눈의 월드 위치(xyz, w 0). 처음 · 컷 프레임은 이번 눈이다 — 볼륨 안개가 지난 froxel 의 거리 조각을 찾는다(volumetric_fog.hlsl).
+    float4 g_PrevViewPosition;
     // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), zw 는 0. TAA 가 돌지 않는 뷰는 0 이다(C++ TemporalJitterSequence).
     float4 g_TemporalJitter;
     // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
@@ -334,11 +336,12 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 첫 원소 번호, 0). 씬에 하늘이 없으면 모두 0 이고 환경광은 앰비언트 색이다. 배치는 binding_slots.hlsli 8 절.
     float4 g_SkyLight;
     // 높이 · 거리 지수 안개(안개 패스 fog.hlsl, C++ FogSettings) — (안개 색 rgb, 밀도) · (높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도) · (방향광 산란 색 × 세기 rgb, 지수) ·
-    // (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 씬에 안개가 없으면 안개 패스가 돌지 않는다. 볼륨 켬은 주 시점에서 컴퓨트가 돈 프레임만 1 이다(FrameRecorder::executeFogPass).
+    // (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 씬에 안개가 없으면 안개 패스가 돌지 않는다. 볼륨 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(FrameRecorder::executeFogPass).
     float4 g_FogColorDensity;
     float4 g_FogHeightParams;
     float4 g_FogInscatter;
     float4 g_FogVolumeParams;
+    float4 g_FogVolumeTemporal;   // 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — (기록 비율: 기록이 없으면 0, 방향광 그림자 표본 수: 0 이면 읽지 않음, 0, 0)
     float4 g_FogDebugParams;      // 안개 진단 보기(C++ FrameFog::makeDebugParams) — x 보기(0 없음 · 1 비교 · 2 산란 단면 · 3 투과율 단면), y 단면 조각, z 비교 경계 uv.x. 안개 패스만 읽는다
     float4 g_PostProcessMaterial; // 후처리 머티리얼 한 그리기 — x 블렌더블 무게(0..1). PostProcessMaterial 패스가 그리기마다 쓴다(post_process_material_main.hlsli)
     // 데칼 인스턴스 그리기(decal.hlsl) — 원소는 구조 버퍼 g_SwDecals 다. Decal 패스가 묶음마다 첫 원소를 쓴다(SV_InstanceID 에 더한다 — D3D 는 시작 인스턴스를 더하지 않는다).
@@ -357,9 +360,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4   g_RainOcclusionParams;
     // 엔진 텍스처 인덱스 g_<이름>Index — 이름은 C++ 표 shaderslot::emulated::kEngineTextureNames 하나가 정하고 컴파일러가 SW_ENGINE_TEXTURE_INDEX_<칸> 으로 넣는다.
     // 손으로 적지 않는다: 표에 없는 엔진 텍스처 인덱스가 생기면 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다(뜻은 표의 주석). 걸려 있지 않은 역할은 kInvalidIndex 다.
-    // 아래 27 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
-#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_26 ) || defined( SW_ENGINE_TEXTURE_INDEX_27 ) || SW_ENGINE_TEXTURE_COUNT != 27
-    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 27 fields below"
+    // 아래 28 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
+#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_27 ) || defined( SW_ENGINE_TEXTURE_INDEX_28 ) || SW_ENGINE_TEXTURE_COUNT != 28
+    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 28 fields below"
 #endif
     uint  SW_ENGINE_TEXTURE_INDEX_0;
     uint  SW_ENGINE_TEXTURE_INDEX_1;
@@ -388,6 +391,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  SW_ENGINE_TEXTURE_INDEX_24;
     uint  SW_ENGINE_TEXTURE_INDEX_25;
     uint  SW_ENGINE_TEXTURE_INDEX_26;
+    uint  SW_ENGINE_TEXTURE_INDEX_27;
     uint  g_Flags;
     uint  g_SwInstancesIndex;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 g_World 폴백 (풀스크린·픽스처)
     uint  g_SwInstanceCount;           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)

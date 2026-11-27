@@ -168,25 +168,6 @@ namespace sw
         };
     };
 
-    /** @brief volumetric_fog.hlsl */
-    struct VolumetricFogShader
-    {
-        enum Parameter : uint8
-        {
-            Lights,
-            Params,
-            LightGrid,
-            Volume,
-            Count
-        };
-        static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {   Lights,    "g_FogLights", computeshader::Kind::Buffer},
-            {   Params,    "g_FogParams", computeshader::Kind::Buffer},
-            {LightGrid, "g_FogLightGrid", computeshader::Kind::Buffer},
-            {   Volume,  "g_FogVolumeRW",    computeshader::Kind::UAV},
-        };
-    };
-
     /** @brief vfx_simulate.hlsl — 장면 깊이는 에뮬 백엔드의 RW 칸 0 이다. */
     struct VFXSimulationShader
     {

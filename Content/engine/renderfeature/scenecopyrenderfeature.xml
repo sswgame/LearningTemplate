@@ -8,5 +8,9 @@
 		<RenderPassAttachment _name="SceneDistortion" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a) — 1/4 해상도에 걷고 뷰의 기록과 섞는다(volumetric_clouds.hlsl). 볼륨 구름이 없는 뷰는 만들지 않는다. 나눗수는 셰이더가 상수로 받는다. -->
 		<RenderPassAttachment _name="SkyCloudColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _resolutionDivisor="4" _bHistory="true" />
+		<!-- 볼륨 안개 froxel 아틀라스(화면 칸 80 × (45 × 깊이 조각 32) — binding_slots.hlsli SW_FOG_VOLUME_DIM_*). 주입(소멸 계수 × 빛 rgb, 소멸 계수 a)은 뷰의 기록과 섞고,
+		     누적(조각 끝까지의 산란 rgb, 투과율 a)은 안개 패스가 읽는다. 볼륨 안개가 없는 뷰는 만들지 않는다. 크기가 격자와 다르면 froxel 패스가 오류로 그리지 않는다. -->
+		<RenderPassAttachment _name="FogFroxels" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="80" _height="1440" _bHistory="true" />
+		<RenderPassAttachment _name="FogVolume" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" _width="80" _height="1440" />
 	</_listAttachment>
 </RenderFeatureDesc>

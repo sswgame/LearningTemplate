@@ -62,6 +62,8 @@ namespace sw
         hashed_string _dbufferC{ "DBufferC" };
         /// 볼륨 구름(VolumetricClouds 패스의 저해상도 출력) — 스카이 패스가 선언한 입력을 역할로 건다(`g_SkyCloudsIndex`).
         hashed_string _skyClouds{ "SkyClouds" };
+        /// 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 패스의 출력) — 안개 패스가 선언한 입력을 역할로 건다(`g_FogVolumeIndex`).
+        hashed_string _fogVolume{ "FogVolume" };
         /// 화면 왜곡 오프셋(SceneDistortion, 왜곡 누적 패스의 출력). 왜곡 적용 패스가 선언한 입력을 역할로 건다(`g_DistortionIndex`).
         hashed_string _distortion{ "Distortion" };
         /// 접촉 그림자 마스크(ContactShadow 패스의 출력, 채널 넷) — 조명 · 포워드 불투명 패스가 선언한 입력을 역할로 건다(`g_ContactShadowIndex`).
@@ -105,6 +107,8 @@ namespace sw
         hashed_string _invViewProj{ "g_InvViewProj" };
         /// @brief 지난번 이 뷰를 그린 뷰-투영입니다(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다.
         hashed_string _prevViewProj{ "g_PrevViewProj" };
+        /// @brief 지난번 이 뷰를 그린 눈의 월드 위치(xyz)입니다. 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다).
+        hashed_string _prevViewPosition{ "g_PrevViewPosition" };
         hashed_string _temporalJitter{ "g_TemporalJitter" }; ///< 이번 프레임 투영 지터(xy, NDC) — 화면 속도가 뺀다
         hashed_string _textureMipBias{ "g_TextureMipBias" }; ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `ViewTextureMipBiasUtil`)
         hashed_string _world{ "g_World" };
@@ -133,6 +137,8 @@ namespace sw
         hashed_string _fogHeightParams{ "g_FogHeightParams" };
         hashed_string _fogInscatter{ "g_FogInscatter" };
         hashed_string _fogVolumeParams{ "g_FogVolumeParams" };
+        /// @brief 볼륨 안개 froxel 패스의 (기록 비율 — 기록이 없으면 0, 그림자 표본 수, 0, 0)입니다(`FrameFog::makeTemporalParams`).
+        hashed_string _fogVolumeTemporal{ "g_FogVolumeTemporal" };
         /// @brief 표면 변형 층의 창(`SurfaceDeformBinding::_params`) — 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다.
         hashed_string _surfaceDeformParams{ "g_SurfaceDeformParams" };
         /// @brief 전역 머티리얼 값(`MaterialGlobals`)입니다.

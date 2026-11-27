@@ -200,6 +200,9 @@ namespace sw
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
                     case RenderPassKind::VolumetricClouds:
                         return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE; // 하늘 패스와 같은 판정 — 값 보기는 하늘을 그리지 않는다
+                    case RenderPassKind::VolumetricFog:
+                    case RenderPassKind::VolumetricFogIntegrate:
+                        return bShowsScene && sceneState._bVolumetricFog == SW_TRUE; // 안개 패스와 같은 판정 — 값 보기는 안개를 그리지 않는다
                     case RenderPassKind::Decal:
                         return bShowsScene && sceneState._bDecals == SW_TRUE; // 값 보기는 데칼을 덮지 않는다 — 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다
                     default:

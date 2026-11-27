@@ -57,7 +57,7 @@ namespace sw
         , _psoManager{ _pDevice, _pipelineResource, _state._gpuScene, _state._settings }
         , _autoExposure{ _pDevice, _pipelineResource, _psoManager }
         , _upscale{ _pDevice, _pipelineResource, _state._settings, _psoManager }
-        , _fog{ _pDevice, _psoManager }
+        , _fog{}
         , _postProcessMaterials{ _pDevice, _pipelineResource, _psoManager }
         , _extensionHost{ _pDevice, _pipelineResource, _psoManager }
         , _viewResources{ _pDevice, _pipelineResource, _state._settings, _autoExposure, _upscale }
@@ -605,8 +605,6 @@ namespace sw
         uploadGPUScene( pDevice );
         // 라이트 버퍼는 뷰가 정해진 뒤에 올린다 — 뷰마다 라이트 그리드가 붙는다(주 시점과 이번 프레임에 그리는 추가 뷰).
         updateLightBuffer( pDevice );
-        // 볼륨 안개의 버퍼와 입력은 라이트 그리드(주 시점의 그리드 번호)가 정해진 뒤, 기록 전에 갖춘다.
-        _fog.prepareVolumetricFog( pDevice, _state.getMainView()._cullInput, _state._frameLight._dirIntensity, _state._frameLight._colorAmbient, _state._lightBuffer, _state.getMainView()._lightGridIndex );
         // 실시간 라이트 프로브 갱신도 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤, 기록 전에 갖춘다.
         prepareRealtimeProbes( pDevice );
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
@@ -755,6 +753,11 @@ namespace sw
         sceneState._bDistortionBatches = _state._gpuScene.hasDistortionBatches() ? SW_TRUE : SW_FALSE;
         sceneState._bDecals            = _state._listFrameDecalDraw.empty() ? SW_FALSE : SW_TRUE;
         sceneState._bVolumetricClouds  = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
+        // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
+        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
+        const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != 0;
+        _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::getSubsystem<EngineConfig>()._render._volumetricFog );
+        sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
         return sceneState;
     }
 
@@ -927,7 +930,6 @@ namespace sw
         _state._deform._vertexAnimationPool.release( _pDevice );
         _state._lightBuffer.release( _pDevice );
         _state._rainOcclusion.release( _pDevice );
-        _fog.release();
         _state._probeUpdater.release( _pDevice );
         _state._lensFlare.release( _pDevice );
         _state._decalBuffer.release( _pDevice );
@@ -1369,7 +1371,10 @@ namespace sw
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
         view.beginViewHistory();
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
-        (void)_viewResources.applyViewPassSelection( view, request._viewProj, sceneState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
+        // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
+        FrameViewResources::ViewPassSceneState extraState = sceneState;
+        extraState._bVolumetricFog                        = SW_FALSE;
+        (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );
         _postProcessMaterials.prepareView( view );
     }

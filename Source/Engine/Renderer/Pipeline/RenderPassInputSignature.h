@@ -57,6 +57,7 @@ namespace sw
         DBufferB,  ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5 의 합, a 남은 비율 — 언리얼 DBufferB). `g_DBufferBIndex`
         DBufferC,  ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값의 합, a 남은 비율 — 언리얼 DBufferC). `g_DBufferCIndex`
         SkyClouds, ///< 볼륨 구름(VolumetricClouds 패스의 저해상도 출력: 산란 rgb, 불투명도 a). 스카이 패스가 하늘 위에 얹는다(`g_SkyCloudsIndex`). 없으면 구름이 없다
+        FogVolume, ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력: 조각 끝까지의 산란 rgb, 투과율 a). 안개 패스가 읽는다(`g_FogVolumeIndex`). 없으면 평범한 안개다
         Count,
     };
 

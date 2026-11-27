@@ -17,7 +17,7 @@
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
  *   t0 space1 / u0 space1 bindless 텍스처 배열(DX12), Vulkan 은 set 1 binding 0..3 — 5 절
  *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10).
- *   에뮬 슬롯(엔진 텍스처 t32..t58 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
+ *   에뮬 슬롯(엔진 텍스처 t32..t59 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
  *
  * 모델 (언리얼 GPUScene 식): 셰이더 선언은 네 백엔드에서 **같다** — register(b#/t#/u#) 하나로 쓰고, 백엔드는
  * 그 번호를 각자의 방식으로 건다. 드로우마다 바뀌는 데이터는 바인딩을 갈아 끼우지 않고 **큰 버퍼에서 인덱스로 읽는다**
@@ -30,7 +30,7 @@
  *   ├────────────────────┼──────────────┼─────────────────────┼─────────────────────┼──────────────────┤
  *   │ PassCB / 컴퓨트 CB │ b0           │ 루트 CBV            │ UBO  binding 0      │ UBO 0            │
  *   │ MaterialCB (픽스처)│ b1           │ 루트 CBV            │ UBO  binding 1      │ UBO 1            │
- *   │ 엔진 텍스처 칸     │ t32..t58(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..58│
+ *   │ 엔진 텍스처 칸     │ t32..t59(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..58│
  *   │ 인스턴스 구조버퍼  │ t4           │ t 테이블            │ SSBO binding 16+4   │ SSBO 4           │
  *   │ 머티리얼 데이터    │ t5           │ t 테이블            │ SSBO binding 16+5   │ SSBO 5           │
  *   │ 머티리얼 텍스처    │ t16..t31(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 16..31│
@@ -108,7 +108,8 @@
 #define SW_SLOT_ENGINE_TEX24    56
 #define SW_SLOT_ENGINE_TEX25    57
 #define SW_SLOT_ENGINE_TEX26    58
-#define SW_ENGINE_TEXTURE_COUNT 27
+#define SW_SLOT_ENGINE_TEX27    59
+#define SW_ENGINE_TEXTURE_COUNT 28
 
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
 #define SW_SLOT_INSTANCE_SRV 4
@@ -448,14 +449,13 @@
 #define SW_LIGHT_GRID_VIEW_FLOAT4_COUNT 6u
 
 // ------------------------------------------------------------------------------
-// 11) 볼륨 안개 — 주 시점의 froxel 격자(안개 패스 fog.hlsl 이 읽고 컴퓨트 volumetric_fog.hlsl 이 쓴다). 화면 칸 X × Y, 시선 거리의 로그 조각 Z 개다.
-//     칸 번호는 (조각 × Y + y) × X + x, 원소는 float4(누적 산란 rgb, 누적 투과율). 조각 경계 거리는 fog_common.hlsli 가 정의한다(가까운 거리 SW_FOG_VOLUME_NEAR 에서 먼 거리까지).
-//     컴퓨트 입력(StructuredBuffer<float4> g_FogParams)은 float4 SW_FOG_VOLUME_PARAM_FLOAT4_COUNT 개이고 행 배치는 volumetric_fog.hlsl 머리 주석이다.
+// 11) 볼륨 안개 — 주 시점의 froxel 격자(froxel 패스 volumetric_fog.hlsl 이 쓰고 안개 패스 fog.hlsl 이 읽는다). 화면 칸 X × Y, 시선 거리의 로그 조각 Z 개다.
+//     격자는 2D 아틀라스 첨부(가로 X, 세로 Y × Z — 파이프라인 XML 의 FogFroxels · FogVolume 고정 크기)이고 텍셀 (x, 조각 × Y + y) 가 칸 하나다(FogMath::computeAtlasUv).
+//     조각 경계 거리는 fog_common.hlsli 가 정의한다(가까운 거리 SW_FOG_VOLUME_NEAR 에서 먼 거리까지).
 // ------------------------------------------------------------------------------
-#define SW_FOG_VOLUME_DIM_X              80u
-#define SW_FOG_VOLUME_DIM_Y              45u
-#define SW_FOG_VOLUME_DIM_Z              32u
-#define SW_FOG_VOLUME_NEAR               0.3f
-#define SW_FOG_VOLUME_PARAM_FLOAT4_COUNT 15u
+#define SW_FOG_VOLUME_DIM_X 80u
+#define SW_FOG_VOLUME_DIM_Y 45u
+#define SW_FOG_VOLUME_DIM_Z 32u
+#define SW_FOG_VOLUME_NEAR  0.3f
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

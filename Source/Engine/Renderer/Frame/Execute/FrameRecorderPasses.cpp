@@ -371,6 +371,8 @@ namespace sw
                 case RenderPassKind::MotionBlurNeighborMax:
                 case RenderPassKind::SceneDepthCopy:
                 case RenderPassKind::VolumetricClouds:
+                case RenderPassKind::VolumetricFog:
+                case RenderPassKind::VolumetricFogIntegrate:
                 case RenderPassKind::ForwardOpaqueNoDepthWrite:
                 case RenderPassKind::GPUCull:
                 case RenderPassKind::InstanceAnimation:
@@ -387,7 +389,6 @@ namespace sw
                 case RenderPassKind::UpscaleEasu:
                 case RenderPassKind::UpscaleRcas:
                 case RenderPassKind::HZBBuild:
-                case RenderPassKind::VolumetricFog:
                 case RenderPassKind::CanvasMarker:
                 case RenderPassKind::ShadowCacheRestore:
                 case RenderPassKind::NanCheck:
@@ -508,6 +509,11 @@ namespace sw
         if ( input._passType == RenderPassKind::VolumetricClouds )
         {
             executeVolumetricCloudsPass( input );
+            return;
+        }
+        if ( input._passType == RenderPassKind::VolumetricFog || input._passType == RenderPassKind::VolumetricFogIntegrate )
+        {
+            executeVolumetricFogPass( input );
             return;
         }
         // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
@@ -1068,6 +1074,31 @@ namespace sw
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
     }
 
+    void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
+    {
+        // froxel 주입 · 누적이다. 첨부 크기가 셰이더의 격자와 다르면 다른 칸을 읽으므로 그리지 않는다(안개 패스는 이번 프레임에 쓰이지 않은 누적을 읽지 않는다 — executeFogPass).
+        FramePassContext&                         context = input._context;
+        const hashed_string&                      target  = input._declaredColor[0]._attachment;
+        const TransientAttachmentPool::Attachment volume  = findTransientAttachment( target );
+        if ( FrameFog::isVolumeExtent( volume._width, volume._height ) == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.VolumetricFogExtent", "Pass '%#' writes '%#' at %# x %# - the froxel grid needs %# x %# (binding_slots.hlsli SW_FOG_VOLUME_DIM_*), so the volume is not drawn",
+                                  input._passDesc._name, target, volume._width, volume._height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
+            _fog.reportVolumeExtentMismatch();
+            return;
+        }
+        registerDeclaredInputs( context, input._passDesc );
+        if ( input._passType == RenderPassKind::VolumetricFog )
+        {
+            // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
+            const FrameViewHistory*          pHistory = findPassHistory( *_pActiveView, input._passDesc );
+            const RenderGraphTextureCopyDest historyResource{ input._declaredColor[0]._historyResource };
+            const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && context._pGraphPass->isRegistered( historyResource );
+            context._passValues.setFloat4( passConstantNames()._fogVolumeTemporal, _fog.makeTemporalParams( bReadable ) );
+        }
+        executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
+    }
+
     bool FrameRecorder::isPassDisabledInView( uint32 passIndex ) const
     {
         // 파이프라인 패스 목록 밖(모듈 확장 패스)은 고르기가 보지 않는다 — 고르기 결과 밖이면 돈다.
@@ -1133,24 +1164,19 @@ namespace sw
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
 
-        // 볼륨은 컴퓨트가 돈 프레임의 주 시점에서만 읽는다(추가 뷰는 볼륨을 계산하지 않는다). 상수는 이 패스의 복사본에만 쓴다.
-        const bool bVolume      = _fog.isFogVolumeActive() && _pActiveView == &_state.getMainView() && _fog.getFogVolumeBuffer()._srv != kInvalidDescriptorIndex;
-        float4     volumeParams = _fog.getFrameFog()._volumeParams;
-        volumeParams._x         = bVolume ? 1.0f : 0.0f;
+        // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
+        // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::FogVolume );
+        const TransientAttachmentPool::Attachment      volume       = pVolumeInput != nullptr ? findTransientAttachment( pVolumeInput->_attachment ) : TransientAttachmentPool::Attachment{};
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && FrameFog::isVolumeExtent( volume._width, volume._height );
+        float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
+        volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( passConstantNames()._fogVolumeParams, volumeParams );
         context._passValues.setFloat4( passConstantNames()._fogDebugParams, FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
 
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
-        // drawFullscreen 과 같은 순서다. 볼륨 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다.
-        setIdentityWorld( context );
-        context.setPipeline( pso );
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
-        {
-            if ( bVolume )
-                context._pCmd->bindStructuredBuffer( _fog.getFogVolumeBuffer()._srv, shaderslot::kPassBuffer );
-            context._pCmd->draw( 3, 0 );
-        }
+        drawFullscreen( context, pso );
         context._pCmd->endRenderPass();
     }
 

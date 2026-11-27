@@ -29,7 +29,6 @@
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
-#include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
 #include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
@@ -93,11 +92,6 @@ namespace sw
                 static const hashed_string kName( "OccludedOrders" );
                 return kName;
             }
-            static hashed_string fogVolume()
-            {
-                static const hashed_string kName( "VolumetricFogVolume" );
-                return kName;
-            }
             static hashed_string sceneVoxelBuffer()
             {
                 static const hashed_string kName( "SceneVoxels" );
@@ -139,11 +133,10 @@ namespace sw
         };
     } // namespace
 
-    FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameFog& fog )
+    FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager )
         : _pDevice{ pDevice }
         , _state{ state }
         , _psoManager{ psoManager }
-        , _fog{ fog }
         , _occlusion{}
     {
     }
@@ -214,9 +207,7 @@ namespace sw
             table.registerBuffer( FrameResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
         registerCullResources( table );
         registerDepthHistoryResources( table );
-        // 볼륨 안개 · 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 안개 볼륨 · 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
-        if ( _fog.isFogVolumeActive() && _fog.getFogVolumeBuffer().isValid() )
-            table.registerBuffer( FrameResource::fogVolume(), 0, _fog.getFogVolumeBuffer(), RenderGraphAccess::ShaderRead );
+        // 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
         if ( shouldUpdateRealtimeProbes() )
         {
             table.registerBuffer( FrameResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
@@ -284,13 +275,6 @@ namespace sw
             case RenderPassKind::LightGrid:
             {
                 dispatchLightGrid( graphContext );
-                break;
-            }
-            case RenderPassKind::VolumetricFog:
-            {
-                // 볼륨은 도는 프레임에만 등록했다(`beginFrame`. 등록 조건이 곧 실행 조건). 등록이 없으면 그래프가 볼륨 전이를 내지 않았으므로 기록하지 않는다.
-                if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::fogVolume() } ) )
-                    _fog.dispatchVolumetricFog( *_pCmd, _state._lightBuffer, _transparentRankPlaceholder._srv );
                 break;
             }
             case RenderPassKind::SceneVoxelize:

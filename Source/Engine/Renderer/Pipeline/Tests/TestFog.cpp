@@ -3,6 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
@@ -170,11 +171,45 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
     SW_EXPECT_TRUE( info._blend == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) ); // 전용 실행 — 일반 길의 복사 · 지우기를 타면 장면이 지워진다
     SW_EXPECT_TRUE( info._inputContract.hasRole( RenderPassInputRole::SceneDepth ) );
+    SW_EXPECT_TRUE( info._inputContract.hasRole( RenderPassInputRole::FogVolume ) );
     SW_EXPECT_FALSE( info._inputContract.hasRole( RenderPassInputRole::SourceColor ) ); // 색을 읽지 않는다 — 읽으면서 쓰는 첨부가 없다
-    // 볼륨 안개 컴퓨트는 뷰 패스가 아니라 프레임 패스다(`_listFramePass` — 프레임에 한 번, 뷰 그래프 앞).
-    SW_EXPECT_FALSE( isViewPassType( RenderPassKind::VolumetricFog ) );
-    SW_EXPECT_TRUE( isFramePassType( RenderPassKind::VolumetricFog ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricFog ).isComputePass() );
+    // froxel 패스 둘은 뷰 패스다 — 뷰의 그림자 패스 뒤에 돌아야 그림자 맵을 읽는다(에뮬 백엔드 컴퓨트는 깊이 텍스처를 못 읽어 픽셀 패스다).
+    for ( const RenderPassKind type : { RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate } )
+    {
+        SW_EXPECT_TRUE( isViewPassType( type ) );
+        SW_EXPECT_FALSE( isFramePassType( type ) );
+        SW_EXPECT_FALSE( getRenderPassKindInfo( type ).isComputePass() );
+        SW_EXPECT_TRUE( getRenderPassKindInfo( type ).hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ) ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
+    }
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricFog )._inputContract.hasRole( RenderPassInputRole::ShadowMap ) );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricFog )._defaultHistoryRole == RenderPassInputRole::GBufferAlbedo );
+}
+
+/**
+ * @brief [FogTest] froxel 패스 상수 — 기록을 못 읽는 프레임(처음 · 컷)은 기록 비율이 0 이고, 안개가 그림자를 끄면 그림자 표본 수가 0 이며, 첨부 크기는 격자와 같아야 한다
+ */
+SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
+{
+    VolumetricFogConfig config{};
+    config._historyWeight     = 0.9f;
+    config._shadowSampleCount = 2;
+    FogSettings settings{};
+    settings._bVolumetric = SW_TRUE;
+    FrameFog fog;
+    fog.applyFrameFog( true, settings );
+    fog.prepareVolumetricFog( true, true, config );
+    SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::Active );
+    SW_EXPECT_NEAR( fog.makeTemporalParams( true )._x, 0.9f, 1e-6f );
+    SW_EXPECT_NEAR( fog.makeTemporalParams( false )._x, 0.0f, 1e-6f ); // 컷 · 처음 — 이번 표본만
+    SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 2.0f, 1e-6f );
+    settings._bVolumetricShadows = SW_FALSE;
+    fog.applyFrameFog( true, settings );
+    fog.prepareVolumetricFog( true, true, config );
+    SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 0.0f, 1e-6f );
+    fog.prepareVolumetricFog( true, false, config );
+    SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::MissingPipeline );
+    SW_EXPECT_TRUE( FrameFog::isVolumeExtent( SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z ) );
+    SW_EXPECT_FALSE( FrameFog::isVolumeExtent( SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y ) );
 }
 
 /**

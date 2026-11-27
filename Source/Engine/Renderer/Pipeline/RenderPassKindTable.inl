@@ -295,9 +295,10 @@ namespace sw
                     // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
                     // 색 첨부를 읽지 않으므로 입력은 장면 깊이뿐이다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개가 없거나 후처리를 끈 뷰는 그리지 않는다).
                     info._pDefaultShader = &EngineDefaultAssets::_shaderFog;
-                    info._inputContract  = makeContract( { Role::SceneDepth }, {} );
-                    info._blend          = RenderPassBlend::Premultiplied;
-                    info._flags          = Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
+                    // 볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다 — 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다.
+                    info._inputContract = makeContract( { Role::SceneDepth }, { Role::FogVolume } );
+                    info._blend         = RenderPassBlend::Premultiplied;
+                    info._flags         = Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
                     break;
                 }
                 case RenderPassKind::SceneColorCopy:
@@ -427,6 +428,27 @@ namespace sw
                     info._inputContract      = makeContract( { Role::SceneDepth }, {} );
                     info._defaultHistoryRole = Role::GBufferAlbedo; // TAA 와 같은 기록 칸
                     info._flags              = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                case RenderPassKind::VolumetricFog:
+                {
+                    info._scope = Scope::View;
+                    // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
+                    // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 볼륨 안개가 없는 뷰는 기록하지 않고 출력도 기록 텍스처도 없다.
+                    info._pDefaultShader     = &EngineDefaultAssets::_shaderVolumetricFog;
+                    info._inputContract      = makeContract( {}, { Role::ShadowMap } );
+                    info._defaultHistoryRole = Role::GBufferAlbedo; // TAA · 볼륨 구름과 같은 기록 칸
+                    info._flags              = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                case RenderPassKind::VolumetricFogIntegrate:
+                {
+                    info._scope = Scope::View;
+                    // froxel 주입 결과(원본)를 칸마다 깊이 방향으로 더한다. 주입과 같은 조건으로 돈다 — 읽는 안개 패스가 없거나 주입이 빠지면 함께 빠진다.
+                    info._pDefaultShader = &EngineDefaultAssets::_shaderVolumetricFog;
+                    info._pPassDefine    = kPassVolumetricFogIntegrateDefine;
+                    info._inputContract  = makeContract( { Role::SourceColor }, {} );
+                    info._flags          = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
                     break;
                 }
                 case RenderPassKind::LateOcclusion:
@@ -611,17 +633,6 @@ namespace sw
                     info._pDefaultShader        = &EngineDefaultAssets::_shaderHZBBuild;
                     info._pComputeParameters    = HZBBuildShader::kParameters;
                     info._computeParameterCount = HZBBuildShader::Count;
-                    info._execution             = Execution::EngineCompute;
-                    info._flags                 = 0;
-                    break;
-                }
-                case RenderPassKind::VolumetricFog:
-                {
-                    info._scope = Scope::Frame;
-                    // 구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
-                    info._pDefaultShader        = &EngineDefaultAssets::_shaderVolumetricFog;
-                    info._pComputeParameters    = VolumetricFogShader::kParameters;
-                    info._computeParameterCount = VolumetricFogShader::Count;
                     info._execution             = Execution::EngineCompute;
                     info._flags                 = 0;
                     break;
