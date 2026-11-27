@@ -8,7 +8,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `sw_decide_module_activation`(cmake/Modules/Build/ModuleManifest.cmake): 정적 모듈 구성은 고른 RHI 백엔드 하나만 켠다. 키트의 클라이언트 모듈(`GF_Client_<X>`)은
   전용 서버 구성에서 꺼지고 공유 키트(`GF_<X>`)는 켜진다 — 실제 매니페스트의 `_listTarget` 으로 본다(키트 셋 가르기: 규칙 · 디렉터 · 클라이언트).
 - `sw_collect_unused_kits`(같은 파일): 게임이 공유 키트 `GF_<X>` 만 의존해도 짝(`GF_Client_<X>` · `GF_Server_<X>`)은 쓰는 키트다 — 정적 구성(Shipping)이 짝을 빼던 회귀.
-- `read_enum_names`(`Scripts/generate/module_manifests.py` — CMake 가 읽는 `ModuleManifests.cmake` 를 쓴다): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
+- `read_enum_names`(`Scripts/common/module_manifest.py` — 생성기 `module_manifests.py` 가 CMake 가 읽는 `ModuleManifests.cmake` 를 쓴다): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
   열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
   — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
 - 쿠킹 표(`Config/Engine/CookContract.json` rhi_backends → `Scripts/generate/cook_contract.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
@@ -289,8 +289,8 @@ class UsedKitPairTest(unittest.TestCase):
 
 def module_enum_names(header_text: str | None = None) -> dict[str, list[str]]:
     """생성기(`module_manifests.read_enum_names`)로 실제 헤더의 네 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureKind` 도 읽는다."""
-    from generate.module_manifests import CATALOG_HEADER, ENUM_NAMES, read_enum_names
-    real_text = (PROJECT_ROOT / CATALOG_HEADER).read_text(encoding="utf-8")
+    from common.module_manifest import CATALOG_HEADER, ENUM_NAMES, read_enum_names
+    real_text = (PROJECT_ROOT / "Source" / CATALOG_HEADER).read_text(encoding="utf-8")
     names = {f"SW_MODULE_{key}": read_enum_names(real_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
     if header_text is not None:
         names["fixture"] = read_enum_names(header_text, "FixtureKind")

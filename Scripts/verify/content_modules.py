@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, collect_dependency_closure  # noqa: E402
+from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
@@ -141,7 +141,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         pack_folder = content_root / pack_root
         if not pack_folder.is_dir():
             raise GeneratorError(f"{preset_path}: _packRoot '{pack_root}' 폴더가 없다")
-        set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root), map_manifest_by_name)
+        set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         list_problem += find_problems(pack_root, pack_folder, set_module, map_owner,
