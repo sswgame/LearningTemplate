@@ -47,6 +47,11 @@ namespace sw
         inline constexpr const utf8* kGamePack = "game";
         /** @brief 에디터 전용 에셋 팩입니다. */
         inline constexpr const utf8* kEditorPack = "editor";
+        /**
+         * @brief 게임 팩(`game/<팩>`) 앞에 오는 공용 팩입니다(낮은 우선순위가 앞). 쿠커 · 셰이더 include 루트 · 개발 명령이 이 목록 하나를 쓴다.
+         * @details 개발 정책의 도메인 목록(`AssetReferenceFields` 의 `_listDomain`)에 모두 있어야 한다(`AssetReferenceFields::load` 가 본다). 배포 쿠커는 개발 정책 파일을 읽지 않아 컴파일 상수로 둔다.
+         */
+        inline constexpr const utf8* kArrSharedPack[] = { kEnginePack, kCommonPack };
 
         /** @brief 셰이더 폴더 이름입니다. */
         inline constexpr const utf8* kShaderFolder = "shaders";

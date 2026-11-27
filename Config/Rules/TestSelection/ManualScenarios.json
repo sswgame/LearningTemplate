@@ -14,7 +14,7 @@
         {
             "path": "game/playground/automation/web/dominput.scenario.xml",
             "reason": "브라우저 페이지의 DOM 이벤트를 보는 웹 빌드 시나리오 — 웹 묶음을 만든 뒤 헤드리스 브라우저가 띄운다",
-            "command": "py -3 -m Scripts web-check --game Playground --scenario game/playground/automation/web/dominput.scenario.xml"
+            "command": "py -3 -m Scripts web-check --scenario game/playground/automation/web/dominput.scenario.xml"
         }
     ]
 }

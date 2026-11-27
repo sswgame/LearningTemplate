@@ -168,8 +168,8 @@ def measure_bytes(path: Path) -> int:
 
 
 def _make_configure_definitions(request: PackageRequest) -> list[str]:
-    """게임 · 백엔드를 고르는 구성 값입니다."""
-    list_definition = [f"-DSW_ACTIVE_GAME={GAME_NAME}"]
+    """백엔드를 고르는 구성 값입니다(게임은 하나라 configure 가 `GAME_NAME` 을 쓴다)."""
+    list_definition: list[str] = []
     if request.rhi and request.target == "Client":
         list_definition.append(f"-DSW_SHIPPING_RHI_BACKEND={request.rhi}")
     return list_definition

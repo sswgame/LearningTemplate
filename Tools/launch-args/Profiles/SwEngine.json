@@ -37,14 +37,10 @@
     "command_line": { "prefix": "-", "separator": "=" },
     "module": {
         "root": "Source",
-        "labels": { "Core": "Core", "Engine": "엔진", "App": "앱", "Editor": "에디터", "GameFramework": "게임프레임워크" },
-        "variant_folders": [
-            { "folder": "Games", "cache_variable": "SW_ACTIVE_GAME", "label": "게임" }
-        ]
+        "labels": { "Core": "Core", "Engine": "엔진", "App": "앱", "Editor": "에디터", "GameFramework": "게임프레임워크" }
     },
     "status": [
-        { "cache_variable": "SW_SHIPPING_BUILD", "when_true": "Shipping", "when_false": "Dev" },
-        { "cache_variable": "SW_ACTIVE_GAME", "label": "게임" }
+        { "cache_variable": "SW_SHIPPING_BUILD", "when_true": "Shipping", "when_false": "Dev" }
     ],
     "rules": [
         {

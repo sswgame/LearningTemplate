@@ -65,5 +65,5 @@ def generate_dev_source_folders(header_path: Path) -> None:
 
 
 class DevSourceFoldersGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         generate_dev_source_folders(output_dir / "DevSourceFolders.gen.h")

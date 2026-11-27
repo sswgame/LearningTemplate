@@ -31,8 +31,6 @@ namespace sw::editor
     {
         struct EditorAssetIndexInternal
         {
-            /** @brief 참조를 훑는 텍스트 에셋의 확장자입니다. 바이너리(dds, mesh, 셰이더 바이너리)는 글이 아니다. */
-            static constexpr const utf8* kArrTextExtension[] = { ".xml", ".json", ".material" }; ///< 셰이더 원본 · 조각은 셰이더 종류 표가 고른다(`ShaderSourceAsset::isRawSource`)
             /** @brief 텍스트지만 에셋이 아닌 것입니다 — 자동화 시나리오는 테스트 입력이라 참조자로 세지 않는다(세면 이름 바꾸기가 시나리오를 고쳐 쓴다). */
             static constexpr const utf8* kScenarioSuffix = ".scenario.xml";
             /** @brief `.meta` 의 GUID 칸 머리입니다(`AssetMeta::_guid`). 서술의 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다 — 여기는 줄만 찾는다. */
@@ -266,9 +264,7 @@ namespace sw::editor
             return false;
         if ( ShaderSourceAsset::isRawSource( lowerPath ) )
             return true;
-        return std::any_of( std::begin( EditorAssetIndexInternal::kArrTextExtension ), std::end( EditorAssetIndexInternal::kArrTextExtension ),
-                            [&lowerPath]( const utf8* pExtension )
-        { return StringUtil::endsWith( lowerPath, pExtension ); } );
+        return AssetReferenceFields::getProjectRules().isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
     }
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )

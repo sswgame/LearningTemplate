@@ -79,7 +79,7 @@ def generate_cmake_constants(output_file: Path) -> None:
 
 
 class CMakeConstantsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         generate_cmake_constants(output_dir / "ConfigVars.cmake")
 
 

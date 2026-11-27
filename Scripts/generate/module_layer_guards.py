@@ -165,7 +165,7 @@ def generate_core_layer_guards(output_path: Path) -> None:
 
 
 class ModuleLayerGuardsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         for table in LIST_LAYER_TABLE:
             generate_module_layer_guards(table._module, output_dir / f"{table._module}Layers.cmake")
         generate_core_layer_guards(output_dir / "CoreLayers.cmake")

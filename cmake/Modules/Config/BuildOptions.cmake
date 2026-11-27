@@ -110,30 +110,6 @@ if(SW_ENABLE_COMPLEX_TEXT)
 endif()
 set(VCPKG_MANIFEST_FEATURES "${list_manifest_feature}" CACHE STRING "vcpkg 선택 기능 — SW_ENABLE_COMPLEX_TEXT 에서 유도(손으로 정하지 않는다)" FORCE)
 
-# 활성화할 대상 게임 팩 선택 (Source/Games/ 하위 디렉터리 이름)
-set(SW_ACTIVE_GAME "Playground" CACHE STRING "활성 게임(Source/Games 폴더 이름) — Bin/Modules/SWGame · Shipping 이 굽는 게임. 게임은 Playground 하나다")
-file(GLOB game_preset_files RELATIVE "${CMAKE_SOURCE_DIR}/Config/Game" "${CMAKE_SOURCE_DIR}/Config/Game/*.json")
-string(REPLACE ".json" "" game_names "${game_preset_files}")
-set_property(CACHE SW_ACTIVE_GAME PROPERTY STRINGS ${game_names})
-
-# 게임은 Playground 하나다. 새 기능은 Playground 의 장소 · 미니게임으로 더하고 시나리오로 본다(docs/agents/Gameplay.md "게임 기능 · 미니게임").
-# 다른 게임 폴더 · 게임 프리셋 · 활성 게임은 폴백 없이 구성을 세운다(언리얼 .uproject 하나에 게임 모드 · 맵을 더하는 자리). 둘째 게임을 함께 짓는 길(SW_GAMES · Bin/Games)은 없다.
-set(sw_only_game "Playground")
-file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Games" "${CMAKE_SOURCE_DIR}/Source/Games/*")
-foreach(game_folder IN LISTS list_game_folder)
-	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Games/${game_folder}" AND NOT game_folder STREQUAL sw_only_game)
-		message(FATAL_ERROR "[Games] Source/Games/${game_folder} is a second game - the only game is ${sw_only_game}; add it as a Playground place or minigame (Source/Games/${sw_only_game}/<Name>, Content/game/playground/minigames)")
-	endif()
-endforeach()
-foreach(game_name IN LISTS game_names)
-	if(NOT game_name STREQUAL sw_only_game)
-		message(FATAL_ERROR "[Games] Config/Game/${game_name}.json is a second game preset - the only game is ${sw_only_game}; move its values into Config/Game/${sw_only_game}.json or the minigame's rules")
-	endif()
-endforeach()
-if(NOT SW_ACTIVE_GAME STREQUAL sw_only_game)
-	message(FATAL_ERROR "[Games] SW_ACTIVE_GAME='${SW_ACTIVE_GAME}' - the only game is ${sw_only_game} (an existing build cache keeps the old value: cmake --preset <preset> -DSW_ACTIVE_GAME=${sw_only_game})")
-endif()
-
 # ------------------------------------------------------------------------------
 # 4) 컴파일 PDB · compile_commands.json · 플래그 INTERFACE 초기화
 # ------------------------------------------------------------------------------

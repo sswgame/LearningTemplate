@@ -1,7 +1,7 @@
 r"""
 Scripts/generate/shipping_host_defaults.py
 
-커밋된 엔진 설정과 활성 게임의 프리셋(Config/Game/<게임>.json)을 읽어 Shipping 빌드용 C++ 헤더 둘로 생성합니다.
+커밋된 엔진 설정과 게임(`GAME_NAME`)의 프리셋(Config/Game/<게임>.json)을 읽어 Shipping 빌드용 C++ 헤더 둘로 생성합니다.
 엔진 설정은 ShippingHostDefaults.h, 게임 프리셋(팩 루트 하나)은 ShippingGameDefaults.h. 엔진 설정 헤더는 플랫폼 덮어쓰기
 (Config/Platform/<플랫폼>/EngineConfig.json)도 함께 굽고, 빌드 플랫폼(SW_PLATFORM_NAME)의 것을 컴파일 때 고른다 — configure 는 project() 전이라 플랫폼을 모른다.
 렌더 품질 단계 표(Config/Engine/RenderQuality.json)는 통째로 굽는다 — 단계는 실행할 때 고른다(`gv_renderQuality`, `RenderQualityOverride`).
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from common.config_file import require_config, require_value
 from common.host_platform import list_platform_names
-from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
+from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, GAME_NAME, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.paths import get_project_root
 
@@ -130,7 +130,7 @@ namespace sw::shipping_host
 
 
 class ShippingHostDefaultsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path, game_name: str) -> None:
-        game_preset = f"{DIR_RUNTIME_GAME_PRESET}/{game_name}.json"
+    def generate(self, output_dir: Path) -> None:
+        game_preset = f"{DIR_RUNTIME_GAME_PRESET}/{GAME_NAME}.json"
         if (get_project_root() / game_preset).is_file():   # 없으면 CMake 가 그 자리에서 멈춘다
             generate_shipping_host_defaults(output_dir / "ShippingHostDefaults.h", output_dir / "ShippingGameDefaults.h", game_preset)

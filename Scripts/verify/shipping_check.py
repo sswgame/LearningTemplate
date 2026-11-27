@@ -40,6 +40,7 @@ from pathlib import Path
 
 from common import app_arguments
 from common.exit_code import ExitCode
+from common.project_constants import GAME_NAME
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
@@ -213,14 +214,6 @@ def validate_no_test_variables(project_root: Path) -> SmokeResult:
     return SmokeResult("NoTestVariables", get_bin_dir("Ninja-Shipping", project_root), not list_left, reason)
 
 
-def find_active_game(project_root: Path, preset: str) -> str:
-    """구성된 배포 프리셋의 활성 게임(`SW_ACTIVE_GAME`)입니다."""
-    match = re.search(r"^SW_ACTIVE_GAME:[A-Z]+=(.+)$", (get_build_dir(preset, project_root) / "CMakeCache.txt").read_text(encoding="utf-8"), re.M)
-    if match is None:
-        raise PackIndexError(f"{preset} has no SW_ACTIVE_GAME in its CMake cache")
-    return match.group(1).strip()
-
-
 def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
     """배포 도메인의 리다이렉트 표 수와, 그 도메인 팩(나눈 팩 포함)에 없는 표의 목록입니다. 팩 이름 `game_<폴더>.pack` 은 `game/<폴더>` 도메인이다."""
     table_count = 0
@@ -246,7 +239,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     for preset in ("Ninja-Shipping", "Ninja-Shipping-Server"):
         pack_dir = get_bin_dir(preset, project_root) / PACK_FOLDER_NAME
         try:
-            list_pack_name = list_pack_name_of_game(project_root, find_active_game(project_root, preset))
+            list_pack_name = list_pack_name_of_game(project_root, GAME_NAME)
             count, list_missing = find_missing_redirect_tables(project_root / "Content", pack_dir, list_pack_name)
             table_count += count
             list_problem += [f"{preset}: {missing}" for missing in list_missing]

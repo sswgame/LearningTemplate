@@ -7,7 +7,7 @@ configure 생성기(`CodeGenerator` 하위 클래스, `Scripts/generate/*.py`)�
 
 ToolchainVars.cmake(toolchain_variables)는 여기 없다 — Environment 가 toolchain_config.json 을 쓴 뒤에 돌아야 한다.
 
-  python -m Scripts run-generators <출력 폴더> --game <게임 이름>
+  python -m Scripts run-generators <출력 폴더>
 """
 
 from __future__ import annotations
@@ -28,13 +28,12 @@ class RunGeneratorsCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("output_dir", type=Path, help="쓸 폴더(<빌드>/generated/sw/config)")
-        parser.add_argument("--game", required=True, help="활성 게임(SW_ACTIVE_GAME) — 프리셋 Config/Game/<게임>.json")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         require_build_output_dir(args.output_dir)
         with record_read_files(context.root, args.output_dir) as read_files:
             for generator in find_generators():
-                generator.generate(args.output_dir, args.game)
+                generator.generate(args.output_dir)
         write_input_list(args.output_dir / INPUT_LIST_FILE_NAME, read_files, tag="RunGenerators")
         return ExitCode.PASSED
 

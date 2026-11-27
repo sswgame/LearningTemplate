@@ -17,6 +17,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetRegistry.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -168,6 +169,12 @@ namespace sw
         validateTexts( _listTextExtension, "_listTextExtension" );
         validateTexts( _listCMakeFile, "_listCMakeFile" );
         validateTexts( _listCMakeArgument, "_listCMakeArgument" );
+        // 공용 팩은 쿠커가 읽는 컴파일 상수다. 도메인 목록에서 빠지면 참조 검사가 그 팩의 경로를 경로로 보지 않는다.
+        for ( const utf8* pShared : constant::path::kArrSharedPack )
+        {
+            if ( VectorUtil::contains( _listDomain, string( pShared ) ) == false )
+                context.addError( "AssetReferenceFields.SharedPackNotDomain", "'_listDomain' has no '%#' (constant::path::kArrSharedPack)", pShared );
+        }
     }
 
     bool AssetReferenceFields::load( const AbsolutePath& projectRoot )

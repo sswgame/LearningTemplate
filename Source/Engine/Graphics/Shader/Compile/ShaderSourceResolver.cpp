@@ -46,7 +46,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) is empty" );
                     return false;
                 }
-                for ( const utf8* pKind : { constant::path::kEnginePack, constant::path::kCommonPack } )
+                for ( const utf8* pKind : constant::path::kArrSharedPack )
                 {
                     if ( VectorUtil::contains( listPriority, string( pKind ) ) == false )
                     {
@@ -111,8 +111,7 @@ namespace sw
                 outListDomain.clear();
                 if ( ShaderSourceInternal::validatePriority( listPriority ) == false )
                     return false;
-                outListDomain.emplace_back( constant::path::kEnginePack );
-                outListDomain.emplace_back( constant::path::kCommonPack );
+                outListDomain.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
                 return true;
             }
         };

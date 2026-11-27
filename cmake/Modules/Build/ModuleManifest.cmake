@@ -29,7 +29,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 # 언리얼 UBT 가 `.Build.cs` 를 한 번 읽은 모델을 나눠 쓰는 자리). 낱말 표(`SW_MODULE_KINDS` · `_PLATFORMS` · `_CONFIGURATIONS` · `_TARGETS`)도 그 파일이 런타임 열거형에서 읽어 낸다.
 set(SW_MODULE_MANIFEST_TABLE "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleManifests.cmake")
 
-# 저장소의 매니페스트(생성기가 읽고 검사한 표 `SW_MODULE_MANIFEST_TABLE`)를 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 게임은 Playground 하나다(구성 검사 `BuildOptions.cmake`).
+# 저장소의 매니페스트(생성기가 읽고 검사한 표 `SW_MODULE_MANIFEST_TABLE`)를 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 게임은 Playground 하나다(구성 검사 `GenerateConfigConstants.cmake`).
 # 켠 모듈은 의존과 따로 둔다 — 의존은 게임이 링크하지만, 켠 모듈(서버 전용 저장 드라이버)은 짓고 올리기만 한다(언리얼 `.uproject` 의 Plugins 항목. 런타임 `appendGameSeeds` 와 같은 규칙).
 function(sw_read_all_module_manifests)
 	if(NOT EXISTS "${SW_MODULE_MANIFEST_TABLE}")
@@ -261,7 +261,7 @@ function(sw_write_runtime_module_catalog LOAD_ORDER UNUSED)
 	list(JOIN LOAD_ORDER "\n" order_text)
 	file(CONFIGURE OUTPUT "${catalog_directory}/ResolvedModules.txt" CONTENT "${order_text}\n")
 	# `Modules/SWGame` 이 어느 게임인가 — `GameSelection` 이 읽는다(이름을 엔진 TU 에 굽지 않아 활성 게임을 바꿔도 엔진이 다시 컴파일되지 않는다).
-	file(CONFIGURE OUTPUT "${catalog_directory}/${SW_FILE_ACTIVE_GAME}" CONTENT "${SW_ACTIVE_GAME}\n")
+	file(CONFIGURE OUTPUT "${catalog_directory}/${SW_FILE_ACTIVE_GAME}" CONTENT "${SW_GAME_NAME}\n")
 
 	sw_remove_stale_binary_outputs("${LOAD_ORDER}")
 endfunction()
@@ -273,7 +273,7 @@ function(sw_resolve_module_manifests)
 	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
 
 	if(NOT "SWGame" IN_LIST names)
-		message(FATAL_ERROR "[Module] Source/Games/${SW_ACTIVE_GAME}/SWGame.module.json is missing — the project manifest decides which modules are on")
+		message(FATAL_ERROR "[Module] Source/Games/${SW_GAME_NAME}/SWGame.module.json is missing — the project manifest decides which modules are on")
 	endif()
 
 	sw_decide_module_activation(active)
@@ -286,7 +286,7 @@ function(sw_resolve_module_manifests)
 		sw_collect_unused_kits(active unused_kits)
 
 		foreach(name IN LISTS unused_kits)
-			sw_deactivate_module(${name} "not used by ${SW_ACTIVE_GAME} (SW_BUILD_UNUSED_KITS=OFF)")
+			sw_deactivate_module(${name} "not used by ${SW_GAME_NAME} (SW_BUILD_UNUSED_KITS=OFF)")
 			list(REMOVE_ITEM active ${name})
 		endforeach()
 	endif()

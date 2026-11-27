@@ -682,7 +682,7 @@ namespace sw
             [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
             {
                 outListDomain.clear();
-                for ( const utf8* pShared : { "engine", "common" } )
+                for ( const utf8* pShared : constant::path::kArrSharedPack )
                 {
                     if ( FileUtil::isDirectory( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
@@ -1305,7 +1305,7 @@ namespace sw
 {
     bool PackCooker::removeOrphanDomainPacks( const AbsolutePath& contentRoot, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
     {
-        vector<string> listAliveDomain{ "engine", "common" };
+        vector<string> listAliveDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
         if ( AssetPaths::collectGamePackDomains( contentRoot, listAliveDomain ) == false )
             return false;
         unordered_set<string> setAliveStem;

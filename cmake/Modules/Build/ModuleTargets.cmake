@@ -388,15 +388,15 @@ endfunction()
 # sw_add_game_module — 게임 팩 모듈 하나. 게임 폴더의 CMakeLists 한 줄(`sw_add_game_module(SWGame)`), 인자는 모듈 이름(엔진과의 계약 `SWGame`)이다.
 #
 # 타깃은 `SWGame_<게임>` 이고 산출물 · 매니페스트 · ABI 다이제스트는 모듈 이름 그대로(`SWGame`)다 — 핫 리로드 · 모듈 호스트는 모듈 이름으로 찾는다.
-# 게임은 활성 게임(`SW_ACTIVE_GAME`, Playground) 하나다. 동적 모듈 레지스트리에 들어가고(App 이 먼저 짓고 Shipping 이 정적으로 링크한다) `Bin/Modules/SWGame` 이다.
+# 게임은 `SW_GAME_NAME`(Playground) 하나다. 동적 모듈 레지스트리에 들어가고(App 이 먼저 짓고 Shipping 이 정적으로 링크한다) `Bin/Modules/SWGame` 이다.
 #   타깃 이름은 전역 속성 `SW_ACTIVE_GAME_TARGET` 에 둔다 — 링크 · 테스트 의존은 이 속성으로 묻는다(이름을 적지 않는다).
 # 링크하는 키트는 게임 매니페스트의 의존 가운데 Kit 인 것이다(CMake 에 다시 적지 않는다).
 # ------------------------------------------------------------------------------
 function(sw_add_game_module MODULE_NAME)
 	get_filename_component(game_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
 	set(target_name "${MODULE_NAME}_${game_name}")
-	if(NOT game_name STREQUAL SW_ACTIVE_GAME)
-		message(FATAL_ERROR "[Games] Source/Games/${game_name} is not the active game ${SW_ACTIVE_GAME} - the only game is Playground (cmake/Modules/Config/BuildOptions.cmake)")
+	if(NOT game_name STREQUAL SW_GAME_NAME)
+		message(FATAL_ERROR "[Games] Source/Games/${game_name} is not the game ${SW_GAME_NAME} - the only game is ${SW_GAME_NAME} (cmake/Modules/Config/GenerateConfigConstants.cmake)")
 	endif()
 	sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
 

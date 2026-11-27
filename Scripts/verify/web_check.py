@@ -19,9 +19,9 @@
 창을 띄워(headed) 처음부터 다시 돈다 — 손으로 `--headed` 를 고를 일이 없다(`--headed` 는 처음부터 창을 띄운다).
 
 사용법:
-    py -3 -m Scripts web-check --game Playground
-    py -3 -m Scripts web-check --game Playground --skip-package --headed --seconds 30
-    py -3 -m Scripts web-check --game Playground --scenario game/playground/automation/web/dominput.scenario.xml
+    py -3 -m Scripts web-check
+    py -3 -m Scripts web-check --skip-package --headed --seconds 30
+    py -3 -m Scripts web-check --scenario game/playground/automation/web/dominput.scenario.xml
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
+from common.project_constants import GAME_NAME
 from common.time_limits import read_script_time_limit
 from common.host_platform import is_windows_host
 from common.paths import get_build_dir
@@ -277,10 +278,9 @@ def run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeo
 
 class WebCheckCommand(Command):
     name = "web-check"
-    help = "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(--game)"
+    help = "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(게임은 GAME_NAME)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--game", required=True, help="게임 프리셋 이름(Config/Game/<게임>.json)")
         parser.add_argument("--skip-package", action="store_true", help="묶음을 다시 만들지 않는다(build/Web-Shipping/Web/<게임> 을 그대로 쓴다)")
         parser.add_argument("--seconds", type=int, default=DEFAULT_SECONDS, help="실행마다 앱을 돌리는 시간(초) — 그 뒤 화면 · 표지를 본다")
         parser.add_argument("--scenario", default="", help="시나리오 경로 — 개발 빌드(Web-Release)로 이 시나리오 하나를 돌려 종료 코드로 판정한다(입력)")
@@ -289,9 +289,9 @@ class WebCheckCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
         build_dir = get_build_dir(SCENARIO_PRESET_NAME if args.scenario else PRESET_NAME, project_root).resolve()
-        folder = build_dir / "Web" / args.game
+        folder = build_dir / "Web" / GAME_NAME
         if args.skip_package is False:
-            make_web_package(args.game, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root)
+            make_web_package(GAME_NAME, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root)
         elif (folder / "App.wasm").is_file() is False:
             print(f"[web-check] FAILED {folder} has no package - run without --skip-package")
             return ExitCode.USAGE_ERROR
@@ -302,9 +302,9 @@ class WebCheckCommand(Command):
 
         token = secrets.token_hex(8)
         if args.scenario:
-            write_scenario_page(folder, args.game, args.scenario)
+            write_scenario_page(folder, GAME_NAME, args.scenario)
         else:
-            write_check_page(folder, args.game, token, args.seconds)
+            write_check_page(folder, GAME_NAME, token, args.seconds)
         out_dir = folder / "check"
         shutil.rmtree(out_dir, ignore_errors=True)
         out_dir.mkdir(parents=True)
@@ -321,7 +321,7 @@ class WebCheckCommand(Command):
                 server.shutdown()
                 server.server_close()
             (out_dir / "scenario.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
-            return print_result(args.game, evaluate_scenario(report), out_dir)
+            return print_result(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
                 timeout_seconds = args.seconds + LOAD_ALLOWANCE_SECONDS
@@ -345,4 +345,4 @@ class WebCheckCommand(Command):
         if second.probe != f"read {token}":
             list_failure.append(f"run2: IDBFS did not keep the marker across sessions ({second.probe or 'no report'})")
 
-        return print_result(args.game, list_failure, out_dir)
+        return print_result(GAME_NAME, list_failure, out_dir)

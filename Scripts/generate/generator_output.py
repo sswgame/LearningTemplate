@@ -135,7 +135,7 @@ class CodeGenerator(abc.ABC):
     """
 
     @abc.abstractmethod
-    def generate(self, output_dir: Path, game_name: str) -> None:
+    def generate(self, output_dir: Path) -> None:
         """`output_dir`(`<빌드>/generated/sw/config`)에 쓴다. 입력이 틀리면 `GeneratorError`."""
 
 
