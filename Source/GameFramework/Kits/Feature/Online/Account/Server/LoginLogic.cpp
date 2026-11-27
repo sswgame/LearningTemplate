@@ -31,20 +31,6 @@ namespace sw
             static constexpr utf8 kAttemptKeyPrefix[]    = "login/attempt/";
             static constexpr utf8 kNonceKeyPrefix[]      = "login/nonce/";
 
-            /** @brief 서버가 낸 모양(소문자 16진 `LoginConstant::kLoginNonceTextSize` 글자)인지입니다. 캐시 키 규칙 밖의 글자가 키에 들어가지 않게 먼저 본다. */
-            static bool isValidLoginNonce( string_view nonce )
-            {
-                if ( nonce.size() != static_cast<size_t>( LoginConstant::kLoginNonceTextSize ) )
-                    return false;
-                for ( const utf8 character : nonce )
-                {
-                    const bool bHex = ( character >= '0' && character <= '9' ) || ( character >= 'a' && character <= 'f' );
-                    if ( bHex == false )
-                        return false;
-                }
-                return true;
-            }
-
             /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
             struct SessionRefLess
             {
@@ -1187,7 +1173,7 @@ namespace sw
             return;
         }
         // 서버가 낸 nonce 를 먼저 지운다 — 지워졌으면(Ok) 처음 쓰는 것이다. 없으면 이미 썼거나 서버가 낸 적 없다. 휘발 저장소 하나라 서버 여럿에서 한 번이다(감사 O-13).
-        if ( LoginLogicInternal::isValidLoginNonce( nonce ) == false || _pRouter == nullptr )
+        if ( LoginNonce::isValidText( nonce ) == false || _pRouter == nullptr )
         {
             pushImmediate( operation, requestTag, LoginResult::ProviderRejected, LoginGrant{} );
             return;

@@ -1,7 +1,7 @@
 /**
  * @file LoopbackPkceLoginClient.h
  * @brief PC 의 외부 로그인입니다. 시스템 브라우저로 제공자의 인증 주소를 열고, 127.0.0.1 의 임시 포트로 돌아온 리다이렉트에서 코드를 받아 토큰 주소에서 PKCE 로 교환합니다(RFC 8252, RFC 7636).
- * @details - 요청마다 code_verifier(난수 32 B, base64url), S256 code_challenge, state(위조 방지), nonce(OIDC 재사용 방지)를 만든다.
+ * @details - 요청마다 code_verifier(난수 32 B, base64url), S256 code_challenge, state(위조 방지)를 만든다. nonce(OIDC 재사용 방지)는 계정 서버가 낸 것(`LoginNonce`)을 받아 싣는다.
  *          - 리다이렉트는 `http://127.0.0.1:<포트>/callback?code=…&state=…` 형식이며 state 가 맞아야 코드를 쓴다. `error=` 가 오면 취소나 실패로 처리한다.
  *          - 토큰 교환은 `POST <토큰 주소>` 로 하며 폼 필드는 grant_type, code, redirect_uri, client_id, code_verifier 이다. 티켓은 `id_token|nonce`(OIDC) 또는 `access_token` 이다.
  *          - client secret 은 쓰지 않는다. 배포된 클라이언트는 비밀을 지킬 수 없으므로 공개 클라이언트와 PKCE 를 쓴다.
@@ -60,7 +60,7 @@ namespace sw
                                        const vector<PkceLoginProviderConfig>& listProviderSettings );
         void               shutdown();
 
-        uint64 beginLogin( string_view provider, MonotonicMilliseconds nowMs ) override;
+        uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs ) override;
         void   update( MonotonicMilliseconds nowMs ) override;
         int32  pollResults( vector<PlatformLoginClientResult>& outListResult ) override;
 

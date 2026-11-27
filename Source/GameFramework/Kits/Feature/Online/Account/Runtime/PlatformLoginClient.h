@@ -14,6 +14,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 
 namespace sw
 {
@@ -44,10 +45,13 @@ namespace sw
         IPlatformLoginClient( const IPlatformLoginClient& )            = delete;
         IPlatformLoginClient& operator=( const IPlatformLoginClient& ) = delete;
 
-        /** @brief @p provider 로 로그인을 시작합니다. 0이 아닌 요청 id 를 반환하며 결과의 `_requestID` 와 같습니다. 실패나 취소도 결과는 반드시 한 번 전달합니다. */
-        virtual uint64 beginLogin( string_view provider, MonotonicMilliseconds nowMs ) = 0;
-        virtual void   update( MonotonicMilliseconds nowMs )                           = 0;
-        virtual int32  pollResults( vector<PlatformLoginClientResult>& outListResult ) = 0;
+        /**
+         * @brief @p provider 로 로그인을 시작합니다. 0이 아닌 요청 id 를 반환하며 결과의 `_requestID` 와 같습니다. 실패나 취소도 결과는 반드시 한 번 전달합니다.
+         * @param serverNonce 계정 서버가 낸 nonce(`AccountClient::issueLoginNonce`)입니다. 제공자 요청과 티켓(`ID 토큰|nonce`)에 실리고 서버가 한 번만 받는다.
+         */
+        virtual uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs ) = 0;
+        virtual void   update( MonotonicMilliseconds nowMs )                                                          = 0;
+        virtual int32  pollResults( vector<PlatformLoginClientResult>& outListResult )                                = 0;
     };
 } // namespace sw
 
@@ -99,7 +103,7 @@ namespace sw
         FakePlatformLoginClient();
 
         void   setTicket( string_view provider, string_view ticketText );
-        uint64 beginLogin( string_view provider, MonotonicMilliseconds nowMs ) override;
+        uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs ) override;
         void   update( MonotonicMilliseconds nowMs ) override;
         int32  pollResults( vector<PlatformLoginClientResult>& outListResult ) override;
 

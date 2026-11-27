@@ -28,8 +28,9 @@ namespace sw
         _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
     }
 
-    uint64 FakePlatformLoginClient::beginLogin( string_view provider, MonotonicMilliseconds nowMs )
+    uint64 FakePlatformLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs )
     {
+        (void)serverNonce; // 정해 둔 티켓을 그대로 돌려준다(`setTicket`)
         (void)nowMs;
         PlatformLoginClientResult& result = _listPending.emplace_back();
         result._requestID                 = _requestIDAllocator.allocate();

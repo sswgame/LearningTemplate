@@ -81,16 +81,17 @@ namespace sw
         _httpClient.shutdown();
     }
 
-    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, MonotonicMilliseconds nowMs )
+    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs )
     {
         using Internal         = LoopbackPkceLoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
         PendingLogin pending;
         pending._requestID                       = requestID;
         pending._provider                        = string( provider );
+        pending._nonce                           = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
         const PkceLoginProviderConfig* pSettings = findSettings( provider );
         const bool                     bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
-                              makeRandomText( Internal::kStateBytes, pending._state ) && makeRandomText( Internal::kStateBytes, pending._nonce );
+                              makeRandomText( Internal::kStateBytes, pending._state );
         uint8      arrChallenge[NetSecurityConstant::kSHA256Size];
         const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.data() ),
                                                                        static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
