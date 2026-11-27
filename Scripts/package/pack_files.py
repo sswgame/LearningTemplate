@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
-from common.toolchain_config import ConfigError, require_config
+from common.config_file import ConfigError, require_config, require_value
 
 #: Bin 에서 베끼는 폴더 · 파일.
 PACK_FOLDER_NAME = "Packs"
@@ -31,13 +31,13 @@ def list_pack_name_of_game(project_root: Path, game: str) -> list[str]:
     """그 게임의 배포 패키지가 담는 팩 파일 이름들입니다 — 공용 팩과 그 게임의 팩 하나.
 
     팩 폴더는 게임 프리셋(`Config/Game/<게임>.json`)의 `_packRoot`(`game/<폴더>`)에서 읽는다 — 게임 이름과 폴더 이름이 다를 수 있다.
-    프리셋이나 키가 없으면 ConfigError.
+    프리셋이나 키가 없으면 ConfigError 로 멈춘다.
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
-    pack_root = str(require_config(preset_path, preset_path.name).get("_packRoot", ""))
+    pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
     folder_name = pack_root.removeprefix("game/")
     if not pack_root.startswith("game/") or not folder_name or "/" in folder_name:
-        raise ConfigError(f"{preset_path}: `_packRoot` 는 `game/<폴더>` 입니다 (`{pack_root}`)")
+        raise ConfigError(preset_path, f"`_packRoot` 는 `game/<폴더>` 다(`{pack_root}`)")
     return [*LIST_SHARED_PACK_NAME, f"game_{folder_name.lower()}.pack"]
 
 

@@ -28,13 +28,12 @@ from __future__ import annotations
 
 import argparse
 import re
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git
+from common.git import move_tracked_file, run_git
 from lint.asset_guid import META_EXTENSION, make_meta_text, parse_meta
 from lint.asset_reference_scan import FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config, make_redirect_table_id
 
@@ -256,14 +255,7 @@ def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str,
 
 
 def git_move(root: Path, old_path: str, new_path: str) -> None:
-    (root / new_path).parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(20):  # IDE 의 git 이 잠깐 잡는 index.lock 은 기다리면 풀린다 — 반쯤 옮긴 채 멈추지 않게
-        result = run_git(["mv", old_path, new_path], cwd=root)
-        if result.succeeded or "index.lock" not in result.stderr:
-            break
-        time.sleep(0.5)
-    if not result.succeeded:
-        raise RuntimeError(f"git mv {old_path} {new_path} 실패: {result.stderr.strip()}")
+    move_tracked_file(root, old_path, new_path)
     folder = (root / old_path).parent
     content = root / CONTENT_FOLDER
     while folder != content and folder.is_dir() and not any(folder.iterdir()):   # 비워진 옛 폴더를 남기지 않는다

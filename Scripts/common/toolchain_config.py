@@ -1,7 +1,7 @@
 """
 Scripts/common/toolchain_config.py
 
-JSON 설정 파일 읽기/쓰기, 툴체인 및 검색 경로 설정 관리.
+툴체인 경로 캐시(toolchain_config.json)와 도구 검색 경로(search_paths.json) 읽기 · 쓰기. 설정 JSON 읽기 자체는 `config_file.py` 다.
 """
 
 from __future__ import annotations
@@ -18,42 +18,8 @@ from .project_constants import (
     FILE_SEARCH_PATHS_DEFAULTS,
     FILE_TOOLCHAIN_CONFIG,
 )
+from .config_file import read_optional_config, require_config
 from .paths import get_project_root, normalize_path
-
-
-class ConfigError(RuntimeError):
-    """설정 파일이 없거나(필수일 때) 읽을 수 없거나 JSON 객체가 아니다."""
-
-
-def _parse_json_object(path: Path, label: str) -> dict[str, Any]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise ConfigError(f"[Config] {label} 를 읽지 못했습니다: {path}: {error}") from error
-    if not isinstance(data, dict):
-        raise ConfigError(f"[Config] {label} 는 JSON 객체여야 합니다: {path}")
-    return data
-
-
-def require_config(path: Path, label: str) -> dict[str, Any]:
-    """
-    필수 설정을 읽습니다. 없거나 깨졌거나 객체가 아니면 ConfigError 로 멈춥니다.
-
-    설정 읽기는 이 함수와 `read_optional_config` 둘뿐이다 — "없으면 빈 사전" 을 돌려주는 읽기가 있으면 필수 설정이 빠져도
-    호출부의 `.get(키, 기본값)` 이 조용히 기본값으로 돌아 아무도 모른다. 필수인지 선택인지를 함수 이름이 말하게 한다.
-    """
-    if not path.is_file():
-        raise ConfigError(f"[Config] 필수 설정 {label} 이 없습니다: {path}")
-    return _parse_json_object(path, label)
-
-
-def read_optional_config(path: Path, label: str) -> dict[str, Any] | None:
-    """
-    선택 설정을 읽습니다. 파일이 없으면 None(호출부가 "없음" 을 직접 다룬다), 있는데 깨졌으면 ConfigError 로 멈춥니다.
-    """
-    if not path.is_file():
-        return None
-    return _parse_json_object(path, label)
 
 
 def _merge_json_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -82,7 +48,7 @@ def load_toolchain_config() -> dict[str, Any] | None:
     호출부의 `.get(키, 기본값)` 이 "캐시 없음" 을 조용히 삼키지 못하게 호출부가 None 을 직접 다룬다. 깨졌으면 멈춘다.
     """
     config_file = get_project_root() / DIR_CONFIG_ENV / FILE_TOOLCHAIN_CONFIG
-    return read_optional_config(config_file, FILE_TOOLCHAIN_CONFIG)
+    return read_optional_config(config_file)
 
 
 def update_toolchain_config(key: str, value: Any) -> None:
@@ -148,7 +114,7 @@ def load_search_paths() -> dict[str, Any]:
     json_path = config_dir / FILE_SEARCH_PATHS
     defaults_path = config_dir / FILE_SEARCH_PATHS_DEFAULTS
 
-    defaults = require_config(defaults_path, FILE_SEARCH_PATHS_DEFAULTS)
+    defaults = require_config(defaults_path)
 
     if not json_path.is_file():
         # 오버라이드 파일은 사용자가 손볼 자리를 보여 주려고 만들 뿐이다 — 못 만들어도 defaults 만으로 맞게 돈다.
@@ -158,7 +124,7 @@ def load_search_paths() -> dict[str, Any]:
         except OSError as exception:
             sys.stderr.write(f"[Config] {FILE_SEARCH_PATHS} 를 만들지 못했습니다(defaults 만 씁니다): {exception}\n")
 
-    local = read_optional_config(json_path, FILE_SEARCH_PATHS)
+    local = read_optional_config(json_path)
     if local is None:
         return _expand_self_references(defaults)  # 오버라이드는 선택이다 — 없으면 defaults 만 쓴다
     return _expand_self_references(_merge_json_dict(defaults, local))

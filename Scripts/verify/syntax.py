@@ -36,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from common.config_file import require_config
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, lower_priority, rewrite_command
 from common.exit_code import ExitCode
@@ -173,7 +174,7 @@ def strip_header_arguments(arguments: str, tree_root: Path) -> str:
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
     """호스트(Windows, 이 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 플랫폼 사슬 린트의 표(`_platformFolders`)다."""
-    table = json.loads((tree_root / PLATFORM_TABLE_PATH).read_text(encoding="utf-8"))
+    table = require_config(tree_root / PLATFORM_TABLE_PATH)
     return {name for name in table["_platformFolders"] if name != HOST_PLATFORM_FOLDER}
 
 

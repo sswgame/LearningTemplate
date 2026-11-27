@@ -20,12 +20,12 @@ from collections import Counter
 from pathlib import Path
 from typing import Iterable, Mapping
 
+from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.layer_table import EDITOR_ROOT_LAYER, find_layer_key, get_layer_table_path, read_layer_table
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
 
-EXTENSIONS = (".h", ".hpp", ".inl", ".cpp", ".c", ".xxx")
 
 
 def find_includes(module: str, text: str) -> list[str]:
@@ -63,7 +63,7 @@ def count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[tu
 def read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
     """같은 층 키 사이 include 수(`count_include_pairs`) — 파일마다의 include 는 색인(`index_cache`)에 두고, 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
     head = f"Source/{module}/"
-    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(EXTENSIONS)]
+    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
     facts = open_facts(project_root, f"layer-cycles-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
                       lambda _, text: find_includes(module, text), errors="replace",
                       contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
@@ -81,7 +81,7 @@ class LayerCyclesRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """순환은 두 방향이 모두 있어야 보이므로 판정은 늘 저장소 전체 색인으로 낸다. 커밋 훅은 Engine C++ 이 바뀌었을 때만 돈다."""
-        if not scope.whole_repo and not scope.touches(("Source/Engine",), EXTENSIONS):
+        if not scope.whole_repo and not scope.touches(("Source/Engine",), CPP_LAYERED_SUFFIXES):
             return []
         table = read_layer_table("Engine", self.root)
         map_layer: dict[str, int] = table["layer"]

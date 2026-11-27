@@ -30,6 +30,12 @@ class EngineLayerTableTest(unittest.TestCase):
     def _assign(self, *list_relative: str) -> dict[str, int]:
         return assign_layers(self._map_layer, list_relative, "EngineLayers.toml", "Engine")
 
+    def _assign_existing(self, *list_relative: str) -> dict[str, int]:
+        """실제 파일로 층을 매긴다. 개명 도구는 모듈 기준 경로 글을 못 고치므로, 옮긴 파일의 낡은 이름이 엉뚱한 층 대조로 지지 않고 여기서 먼저 진다."""
+        root_dir = get_project_root() / "Source" / "Engine"
+        self.assertEqual([relative for relative in list_relative if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
+        return self._assign(*list_relative)
+
     def test_file_added_to_automation_root_is_configure_error(self) -> None:
         for relative in ("Automation/AutomationNewWatches.cpp", "Automation/AutomationNewUtil.h", "Automation/Client/AutomationNewWatches.cpp"):
             with self.subTest(relative=relative), self.assertRaises(GeneratorError) as context:
@@ -37,13 +43,13 @@ class EngineLayerTableTest(unittest.TestCase):
             self.assertIn(relative, str(context.exception))
 
     def test_automation_root_keeps_only_runner_interface_headers(self) -> None:
-        self.assertEqual(self._assign("Automation/AutomationResult.h", "Automation/AutomationRuntime.h"),
-                         {"Automation/AutomationResult.h": 11, "Automation/AutomationRuntime.h": 11})
+        self.assertEqual(self._assign_existing("Automation/AutomationResult.h", "Automation/IAutomationRuntime.h"),
+                         {"Automation/AutomationResult.h": 11, "Automation/IAutomationRuntime.h": 11})
 
     def test_longest_key_wins(self) -> None:
-        layers = self._assign("Automation/Watch/AutomationWatch.h", "Automation/Scenario/AutomationCaptureUtil.cpp", "Module/ModuleTypeRegistry.h", "Module/ModuleTypeRegistry.cpp")
-        self.assertEqual(layers, {"Automation/Watch/AutomationWatch.h": 5, "Automation/Scenario/AutomationCaptureUtil.cpp": 6, "Module/ModuleTypeRegistry.h": 1,
-                                 "Module/ModuleTypeRegistry.cpp": 11})
+        layers = self._assign_existing("Automation/Watch/AutomationWatchRegistry.h", "Automation/Scenario/AutomationCaptureUtil.cpp", "Module/ModuleRegistrarHeads.h", "Module/ModuleRegistrarHeads.cpp")
+        self.assertEqual(layers, {"Automation/Watch/AutomationWatchRegistry.h": 5, "Automation/Scenario/AutomationCaptureUtil.cpp": 6, "Module/ModuleRegistrarHeads.h": 1,
+                                 "Module/ModuleRegistrarHeads.cpp": 11})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / "Engine"

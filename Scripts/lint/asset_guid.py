@@ -20,7 +20,6 @@ Scripts/lint/asset_guid.py
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 import secrets
 import tempfile
@@ -30,6 +29,7 @@ from pathlib import Path
 from typing import Iterator
 from xml.sax.saxutils import quoteattr
 
+from common.config_file import require_config
 from common.git import run_git_bytes, run_git_in_hook_repository
 from lint.lint_scope import LintScope
 
@@ -96,7 +96,7 @@ class Issue:
 
 
 def load_rules(project_root: Path) -> Rules:
-    document = json.loads((project_root / RULES_PATH).read_text(encoding="utf-8"))
+    document = require_config(project_root / RULES_PATH)
     list_value = []
     for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived", "listPackDomain"):
         value = document.get(key)

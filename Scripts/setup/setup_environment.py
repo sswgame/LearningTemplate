@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.clang_format import ensure_clang_format
-from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, load_toolchain_config, read_optional_config, require_config
+from common.config_file import read_optional_config, require_config
+from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, load_toolchain_config
 from common.project_constants import (
     DIR_CONFIG_ENV,
     ENV_SW_VCPKG_AUTO_BOOTSTRAP,
@@ -223,8 +224,8 @@ class EnvironmentSetupManager:
         (예: `flag_ops_marker` 가 바뀌면 옛 로컬 값 때문에 FlagOps 우산이 비어 Engine 빌드가 깨진다). 파서도 같은 규칙으로 읽는다
         (ParserConfig::load — 다른 키는 경고하고 버린다). 나머지는 모두 parser_config.defaults.json 에서 온다.
         """
-        seed_raw = require_config(self.project_root / DIR_CONFIG_ENV / FILE_PARSER_DEFAULTS, FILE_PARSER_DEFAULTS)
-        local_raw = read_optional_config(self.parser_config_file, FILE_PARSER_CONFIG)
+        seed_raw = require_config(self.project_root / DIR_CONFIG_ENV / FILE_PARSER_DEFAULTS)
+        local_raw = read_optional_config(self.parser_config_file)
 
         seed = _normalize_parser_config(seed_raw)
         local = _normalize_parser_config({} if local_raw is None else local_raw)   # 로컬 오버라이드는 처음엔 없다

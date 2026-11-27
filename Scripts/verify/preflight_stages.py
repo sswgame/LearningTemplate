@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass
 
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_tree_changes
-from common.git import run_git_or_raise
+from common.git import read_head_commit
 
 MAX_TREE_LINES = 20
 STL_TEST_GLOBS = ("Source/Core/Container/Tests/*.cpp", "Source/Core/String/Tests/*.cpp")
@@ -137,7 +137,8 @@ class ServerToolsJob(Job):
         shell.announce("server unit")
         code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", "--test", "-unattended"], log)
         shell.write_line(f"server unit exit={code}")
-        shell.show_matches(log, "case run|TEST_RESULT=")
+        shell.show_matches(log, "case run")
+        shell.show_result_line(log)
         if code != 0:
             return False
 
@@ -275,7 +276,7 @@ class TreeStage(Stage):
     def run(self, shell: StageContext) -> None:
         if shell.options.dry_run:
             return
-        head = run_git_or_raise(["rev-parse", "HEAD"], cwd=shell.root).strip()
+        head = read_head_commit(shell.root)
         if head != shell.sha:
             raise StageFailedError(f"HEAD 가 검증 중에 바뀌었다 {shell.sha} -> {head}")
         list_change = list_tree_changes(shell.root)

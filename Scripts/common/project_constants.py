@@ -79,6 +79,12 @@ TARGET_EDITOR_MODULE = "EditorModule"
 # C++ 파일 확장자 집합 (소스 / 전체)
 CPP_SOURCE_EXTENSIONS: set[str] = {".c", ".cpp", ".cc", ".cxx"}
 CPP_ALL_EXTENSIONS: set[str] = {".h", ".hpp", ".inl", ".c", ".cpp", ".cc", ".cxx"}
+#: C++ 파일 고르기의 정본. 규칙 · 생성기 · 검증이 확장자 튜플을 저마다 적으면 `.xxx` · `.hpp` 하나가 빠진 채 갈라진다.
+CPP_HEADER_SUFFIXES: tuple[str, ...] = (".h", ".hpp", ".inl", ".xxx")        # include 되는 파일(`.xxx` 는 X-macro 표)
+CPP_LAYERED_SUFFIXES: tuple[str, ...] = (*CPP_HEADER_SUFFIXES, ".cpp", ".c")   # 층 가드 · 층 린트가 층을 매기는 파일
+CPP_TEXT_SUFFIXES: tuple[str, ...] = (".h", ".hpp", ".inl", ".cpp")           # 손으로 고치는 C++ 글(바뀐 파일 고르기 · 개명 · include 한도)
+ENGINE_CPP_SUFFIXES: tuple[str, ...] = (".h", ".cpp", ".inl")                # 엔진 코드의 꼴(서드파티 `.hpp` · 표 `.xxx` 는 뺀다) — 모양 · 이름 린트가 본다
+CPP_PAIR_SUFFIXES: tuple[str, ...] = (".h", ".cpp")                           # 주 형식 한 쌍(파일 = 형식)
 #: 셰이더 소스 확장자 — 셰이더를 고르는 스크립트는 모두 이것을 쓴다(파일마다 튜플을 따로 두면 갈라진다).
 #: clang-format 은 C++ 와 함께 이것도 건다(셰이더만의 설정은 `Content/.clang-format`).
 SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
@@ -88,9 +94,9 @@ SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 # =============================================================================
 
 #: 이 저장소의 파이썬 스크립트가 돌아야 하는 가장 낮은 버전입니다. 정본은 여기 한 곳입니다.
-#: CI 러너(ubuntu-22.04)의 `python3` 가 3.10 이라 이 값이 됩니다. `common` 을 import 하는 순간 검사해 낮으면 멈추고,
-#: 이 값 미만의 구문 · 표준 라이브러리 API(예: 3.13 의 `read_text(newline=)` · 3.11 의 `hashlib.file_digest`)는 쓰지 않는다.
-MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 10)
+#: 층 표 · 가드 생성기가 TOML 을 표준 `tomllib`(3.11)로 읽어 이 값이 됩니다(3.10 에서는 import 에서 죽었다). `common` 을 import 하는 순간 검사해 낮으면 멈추고,
+#: 이 값보다 새 구문 · 표준 라이브러리 API(예: 3.13 의 `read_text(newline=)`)는 쓰지 않는다. 우분투 22.04 의 기본 `python3`(3.10)로는 돌지 않는다.
+MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
 DIR_TOOLS_REFLECTION_TEMPLATES = "Source/Programs/ReflectionParser/Emit/Templates"

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
-EXTENSIONS = (".hlsl", ".hlsli")
+from common.project_constants import SHADER_SOURCE_EXTENSIONS
+
+EXTENSIONS = tuple(sorted(SHADER_SOURCE_EXTENSIONS))   # `str.endswith` 는 튜플을 받는다
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 PREPROCESSOR_PATTERN = re.compile(r"^[ \t]*#[^\n]*(?:\\\n[^\n]*)*", re.M)

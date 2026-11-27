@@ -17,7 +17,6 @@ Scripts/setup/platform_sdk.py
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -26,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from common.config_file import require_config, require_value  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.toolchain_config import load_search_paths  # noqa: E402
@@ -114,7 +114,7 @@ class PlatformSdk:
 
     def require_presets_match(self) -> None:
         """프리셋의 Tools 경로가 설정의 판 · 폴더와 같은지 봅니다. 다르면 ValueError 로 멈춘다(엉뚱한 NDK · emsdk 로 짓지 않게)."""
-        list_preset = json.loads(PRESET_FILE.read_text(encoding="utf-8"))["configurePresets"]
+        list_preset = require_value(require_config(PRESET_FILE), "configurePresets", list, PRESET_FILE)
         presets = {preset["name"]: preset for preset in list_preset}
         ndk_home = f"${{sourceDir}}/{self.require('android_sdk_tools_subdir')}/ndk/{self.require('android_ndk_version')}"
         emsdk_home = f"${{sourceDir}}/{self.require('emsdk_tools_subdir')}"

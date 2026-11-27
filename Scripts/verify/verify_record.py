@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import get_main_working_tree, run_git  # noqa: E402
+from common.git import get_main_working_tree, list_changed_files  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 
 STAGES_FILE = Path("build") / "verify.stages.json"
@@ -98,8 +98,10 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
     list_changed: list[str] | None = None
     recorded = map_stage.get(stage)
     if recorded and recorded != sha:
-        result = run_git(["diff", "--name-only", "--no-renames", recorded, sha], cwd=project_root)
-        list_changed = [line.strip() for line in result.stdout.splitlines() if line.strip()] if result.return_code == 0 else None
+        try:
+            list_changed = list_changed_files(project_root, recorded, sha)
+        except RuntimeError:
+            list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
     skip, reason = decide_skip(stage, sha, map_stage, list_changed, read_verify_list("_nonInputPaths", project_root))
     print(f"[VerifyRecord] {'건너뜀' if skip else '돈다'} — {reason}")
     return ExitCode.PASSED if skip else ExitCode.FAILURE
@@ -136,7 +138,7 @@ class VerifyRecordCommand(Command):
         sub.add_parser("pre-push")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        project_root = Path.cwd()
+        project_root = context.root
         if args.command == "skip":
             return run_skip(project_root, args.stage, args.sha)
         if args.command == "pass":

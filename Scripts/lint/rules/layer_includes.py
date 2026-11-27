@@ -18,17 +18,16 @@ Scripts/lint/rules/layer_includes.py
 from __future__ import annotations
 
 import functools
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from common.project_constants import CPP_LAYERED_SUFFIXES
+from common.compile_database import QUOTED_INCLUDE
 from common.layer_table import find_core_layer, find_layer, get_editor_layer_name, read_core_layer_map, read_layer_table
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_text
 
-EXTENSIONS = (".h", ".hpp", ".inl", ".cpp", ".c", ".xxx")
-INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 
 
 @dataclass(frozen=True)
@@ -87,7 +86,7 @@ def list_modules(project_root: Path) -> list[LayerModule]:
         LayerModule("Core", "Core", make_core_layer(read_layer_table("Core", project_root)), frozenset()),
         LayerModule("Engine", "Engine", make_module_layer(read_layer_table("Engine", project_root)), frozenset()),
         LayerModule("GameFramework", "GameFramework/Runtime", make_module_layer(read_layer_table("GameFramework", project_root)), frozenset()),
-        LayerModule("Editor", "Editor", make_editor_layer(editor), frozenset(editor.get("prelude", {}))),
+        LayerModule("Editor", "Editor", make_editor_layer(editor), frozenset(editor["prelude"])),
     ]
 
 
@@ -103,10 +102,10 @@ class LayerIncludesRule(LintRule):
         return list_modules(self.root)
 
     def selects(self, path: str) -> bool:
-        return path.endswith(EXTENSIONS) and path.startswith(tuple(f"Source/{module._root}/" for module in self.modules))
+        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith(tuple(f"Source/{module._root}/" for module in self.modules))
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return INCLUDE.findall(file.text)
+        return QUOTED_INCLUDE.findall(file.text)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         set_repo = set(list_repo_files(self.root))
@@ -120,14 +119,14 @@ class LayerIncludesRule(LintRule):
                     return None
                 if path in found or target not in {include[len(module._root) + 1:] for include in module._set_prelude}:
                     return found.get(path, ())   # prelude 가 아닌 헤더는 있는지만 본다
-                return INCLUDE.findall(read_text(self.root / path, errors="replace") or "")
+                return QUOTED_INCLUDE.findall(read_text(self.root / path, errors="replace") or "")
 
             list_problem += find_problems(module, {path[len(head):]: list_include for path, list_include in found.items() if path.startswith(head)}, read_includes)
         return list_problem
 
     def self_check(self) -> None:
         def find_case_problems(module: LayerModule, map_text: Mapping[str, str]) -> list[str]:
-            map_include = {path: INCLUDE.findall(text) for path, text in sorted(map_text.items())}
+            map_include = {path: QUOTED_INCLUDE.findall(text) for path, text in sorted(map_text.items())}
             return find_problems(module, map_include, map_include.get)
 
         engine = LayerModule("Engine", "Engine", make_module_layer({"layer": {"Low": 0, "High": 2, "Low/Up.h": 3}}), frozenset())
@@ -143,7 +142,7 @@ class LayerIncludesRule(LintRule):
         file_key = dict(map_source, **{"Low/b.h": '#include "Engine/Low/Up.h"\n'})
         assert len(find_case_problems(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
 
-        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}}), frozenset())
+        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}, "sublayer": {}}), frozenset())
         core_source = {"Math/Tests/TestX.cpp": '#include "Core/TestFramework/T.h"\n', "TestFramework/T.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
         assert find_case_problems(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
 

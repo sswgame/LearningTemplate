@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import inspect
 import os
 import sys
@@ -27,10 +28,10 @@ from typing import IO
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git_or_raise
+from common.git import read_head_commit
 from common.host_platform import is_windows_host
-from common.run_process import run_process
-from verify.preflight_run import SCRIPTS, PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
+from verify.history_store import make_ctest_exclude, read_quarantine
+from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, list_stages
 from common.verify_config import read_verify_number
 
@@ -89,7 +90,7 @@ class PreflightCommand(Command):
         if args.show:
             os.environ["SW_SHOW_WINDOWS"] = "1"   # 무인 실행의 창 숨김만 끈다(App 이 본다)
             ctest_jobs = 1
-        sha = run_git_or_raise(["rev-parse", "HEAD"], cwd=root).strip()
+        sha = read_head_commit(root)
         list_change = list_tree_changes(root)
         if list_change and not args.dry_run:
             print("작업 트리가 깨끗하지 않다 — 커밋한 뒤 돌린다(검증한 SHA 와 트리가 달라진다):", *list_change[:MAX_TREE_LINES], sep="\n")
@@ -105,12 +106,13 @@ class PreflightCommand(Command):
         if not shell.run_record_command("git-locks"):
             shell.write_line("git 잠금 파일이 남아 있다(위 줄) - 도는 git 이 없으면 py -3 -m Scripts git-locks --remove")
         # 격리 표의 테스트를 ctest -E 로 뺀다. 만료가 지났거나 칸이 빠진 표는 검증 실패다(격리가 말없이 늘어지지 않게).
-        quarantine = run_process([*SCRIPTS, "verify-history", "quarantine", "--ctest-exclude"], cwd=root)
-        if not quarantine.succeeded:
-            shell.write_line(quarantine.stdout.strip())
+        list_quarantine, list_problem = read_quarantine(root, datetime.date.today())
+        if list_problem:
+            for problem in list_problem:
+                shell.write_line(f"  - {problem}")
             shell.write_line(make_windows_failure("quarantine table", sha))
             return ExitCode.FAILURE
-        shell.quarantine_exclude = quarantine.stdout.strip()
+        shell.quarantine_exclude = make_ctest_exclude(list_quarantine)
         if shell.quarantine_exclude:
             shell.write_line(f"격리로 뺀다: {shell.quarantine_exclude}")
         return PreflightRun(shell, list_stages()).run()

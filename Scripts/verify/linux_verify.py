@@ -34,8 +34,9 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # Scripts
 from common.command import Command, ScriptContext  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
+from common.log_lines import read_last_result_line  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
 from verify import scenario_reports  # noqa: E402
@@ -71,7 +72,7 @@ BUILT_COMMIT = f'{RELEASE}/built-commit.txt'  # Release 를 끝까지 지은 커
 
 def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     """Windows 쪽: HEAD 를 refs/linux-verify 에 적고 같은 명령을 WSL 에서 띄운다."""
-    head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=REPO).strip()
+    head = read_head_commit(REPO)
     if action in ('build', 'all', 'sanitize', 'fuzz'):  # sanitize 도 클론을 되돌린다 — 옮기지 않으면 따로 돌린 sanitize 가 옛 커밋을 짓는다
         run_git_or_raise(['update-ref', 'refs/linux-verify', head], cwd=REPO)
     env = dict(os.environ, MSYS_NO_PATHCONV='1', MSYS2_ARG_CONV_EXCL='*')
@@ -186,8 +187,8 @@ def require_current_build():
     스스로 다시 짓지는 않는다 — build 는 클론을 clean 해 옮기지 않은 기록 골든을 지운다.
     """
     built = pathlib.Path(BUILT_COMMIT).read_text().strip() if os.path.exists(BUILT_COMMIT) else '없음'
-    clone_head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip()
-    head = os.environ.get(HEAD_ENV) or run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(WSL_REPO)).strip()
+    clone_head = read_head_commit(pathlib.Path(CLONE))
+    head = os.environ.get(HEAD_ENV) or read_head_commit(pathlib.Path(WSL_REPO))
     if built != clone_head or built != head:
         sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 goldens 로 옮긴다)')
 
@@ -245,7 +246,7 @@ def build_clone():
     print('경고', sum('warning:' in l for l in log), '빌드', built)
     if built != 0:
         return built
-    pathlib.Path(BUILT_COMMIT).write_text(run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip() + '\n')
+    pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n')
     # Windows 에서 이미 임포트한 결과를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
     copy = (f"cd {WSL_REPO}/Content && find . -type f \\( -path '*/textures/*' -o -path '*/models/*' -o -path '*/heightfields/*' -o -name import.stamp \\) "
             f"-not -path '*/textures_raw/*.png' -not -path '*/models_raw/*' -printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/")
@@ -259,7 +260,7 @@ def print_failure_report(pack):
     """진 단계와 그 까닭(실행기의 판정 값 한 줄)을 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도. 그 밖의 경고 · 오류 분류는 로그를 직접 읽는다."""
     parent = f'{LOGS}/Scenario.{pack}.log'
     if os.path.exists(parent):
-        result = read_result_line(pathlib.Path(parent).read_text(errors='replace'))
+        result = read_last_result_line(pathlib.Path(parent).read_text(errors='replace'))
         if result:
             print(' ', result)
     path = f'{LOGS}/Scenario.{pack}.vk.log'
@@ -267,7 +268,6 @@ def print_failure_report(pack):
 
 
 CHAIN_STAGE = re.compile(r'chain stage (\d+)/(\d+) (\w+) \(([\w.]+)\)(?:: (.*?))?(?: - \d+ later stage\(s\) skipped)?\s*$')
-RESULT_LINE = re.compile(r'(?:TEST_RESULT|SCENARIO_RESULT)=\S+(?: \w+=\d+)*')
 
 
 def parse_chain_stage(line):
@@ -277,12 +277,6 @@ def parse_chain_stage(line):
     if not match:
         return None
     return int(match.group(1)), int(match.group(2)), match.group(3), match.group(4), match.group(5) or ''
-
-
-def read_result_line(text):
-    """글의 마지막 끝 줄(`SCENARIO_RESULT=…` · `TEST_RESULT=…`). 없으면 None — 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
-    found = RESULT_LINE.findall(text)
-    return found[-1] if found else None
 
 
 def report_file(path):
@@ -492,12 +486,18 @@ def goldens():
 
 
 def run_job(steps):
-    """(제목, 셸 명령) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다). 출력은 단계마다 한 덩어리로 찍는다."""
-    for title, command in steps:
+    """
+    (제목, 셸 명령, 끝 줄을 읽을 로그 — 없으면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
+    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다.
+    """
+    for title, command, result_log in steps:
         result = run_in_shell(command, capture_output=True, text=True)
         print(f'{title} {result.returncode}', flush=True)
         if result.stdout.strip():
             print(result.stdout.rstrip(), flush=True)
+        if result_log:
+            text = pathlib.Path(result_log).read_text(errors='replace') if os.path.exists(result_log) else ''
+            print(read_last_result_line(text) or f'끝 줄 없음 - {result_log}', flush=True)
         if result.returncode != 0:
             return result.returncode
     return 0
@@ -519,15 +519,17 @@ def verify_all(arguments):
     code = build_clone()
     if code != 0:
         return code, 'LINUX_FAILED'
-    head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip()
+    head = read_head_commit(pathlib.Path(CLONE))
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
     # 체인(시간 · 그림 판정)은 이것들이 끝난 뒤 혼자 돈다.
-    jobs = [[('Release 단위', f'cd {RELEASE} && ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|TEST_RESULT=" {VERIFY_LOGS}/lt.unit.log | tail -n 6 | cut -c1-160; exit $rc')],
-             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1'),
-              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc'),
-              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1'),
-              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS|TEST_RESULT=" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc')]]
+    jobs = [[('Release 단위', f'cd {RELEASE} && ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.unit.log 2>&1; rc=$?; grep -E "case run|FAILED" {VERIFY_LOGS}/lt.unit.log | tail -n 6 | cut -c1-160; exit $rc',
+              f'{VERIFY_LOGS}/lt.unit.log')],
+             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1', ''),
+              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc', ''),
+              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', ''),
+              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc',
+               f'{VERIFY_LOGS}/srv.unit.log')]]
     with concurrent.futures.ThreadPoolExecutor(len(jobs)) as pool:
         list_code = list(pool.map(run_job, jobs))
     code = next((rc for rc in list_code if rc != 0), 0)

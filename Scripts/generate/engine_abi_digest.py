@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — common
 
+from common.project_constants import CPP_HEADER_SUFFIXES  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
 from generate.generator_output import write_generated_file  # noqa: E402
@@ -31,7 +32,6 @@ from common.exit_code import ExitCode  # noqa: E402
 # 예약 이름 색인을 정한다. 주의: 표를 빼면 거기에 줄을 더한 모듈이 같은 다이제스트로 옛 엔진에 올라 엉뚱한 이름을 읽는다.
 HEADER_ROOTS = ("Source/Core", "Source/Engine", "Source/ModuleAPI", "Source/GameFramework")
 EXCLUDED_ROOTS = ("Source/GameFramework/Kits",)
-HEADER_EXTENSIONS = (".h", ".hpp", ".inl", ".xxx")
 
 
 #: 주석을 알아보려면 글 리터럴(원시 글 포함)과 숫자의 자릿수 구분자(1'000)를 먼저 넘겨야 한다 — 그 안의 `//` · `'` 는 주석 · 글자가 아니다.
@@ -50,7 +50,7 @@ def _collect_header_paths(repository_root: Path) -> list[str]:
     for header_root in HEADER_ROOTS:
         for dir_path, _, list_file_name in os.walk(repository_root / header_root):
             for file_name in list_file_name:
-                if not file_name.endswith(HEADER_EXTENSIONS):
+                if not file_name.endswith(CPP_HEADER_SUFFIXES):
                     continue
                 relative_path = (Path(dir_path) / file_name).relative_to(repository_root).as_posix()
                 if relative_path.startswith(tuple(excluded_root + "/" for excluded_root in EXCLUDED_ROOTS)):

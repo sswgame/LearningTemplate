@@ -13,14 +13,15 @@ Scripts/common/layer_table.py
 
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
 
-from .command import CommandError
+from .config_file import ConfigError, require_config, require_value
 from .paths import get_project_root
 
 EDITOR_ROOT_LAYER = "<root>"
 EDITOR_COMMON_FOLDER = "Common"
+#: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
+REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
 
 
 def get_layer_table_path(module: str, project_root: Path | None = None) -> Path:
@@ -28,14 +29,11 @@ def get_layer_table_path(module: str, project_root: Path | None = None) -> Path:
 
 
 def read_layer_table(module: str, project_root: Path | None = None) -> dict:
-    """`<module>Layers.toml` 전체. 파일이 없거나 TOML 이 깨졌거나 `[layer]` 가 없으면 멈춘다(빈 표로 대신하지 않는다)."""
+    """`<module>Layers.toml` 전체. 파일이 없거나 TOML 이 깨졌거나 `REQUIRED_SECTIONS` 의 절(기본 `[layer]`)이 없으면 멈춘다(빈 표로 대신하지 않는다)."""
     path = get_layer_table_path(module, project_root)
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exception:
-        raise CommandError(f"{path.name}: 읽지 못했다 ({exception!r})") from exception
-    if not isinstance(data.get("layer"), dict):
-        raise CommandError(f"{path.name}: [layer] 표가 있어야 한다")
+    data = require_config(path)
+    for section in REQUIRED_SECTIONS.get(module, ("layer",)):
+        require_value(data, section, dict, path)
     return data
 
 
@@ -56,9 +54,9 @@ def find_layer(map_layer: dict[str, int], relative: str) -> int | None:
 def read_core_layer_map(data: dict) -> dict[str, int]:
     """CoreLayers.toml 의 `[layer]` 와 `[sublayer]` 를 한 표로 — 키가 겹치면 멈춘다."""
     map_layer: dict[str, int] = dict(data["layer"])
-    for key, layer in data.get("sublayer", {}).items():
+    for key, layer in data["sublayer"].items():
         if key in map_layer:
-            raise CommandError(f"CoreLayers.toml: '{key}' 가 [layer] 와 [sublayer] 에 함께 있다")
+            raise ConfigError(get_layer_table_path("Core"), f"'{key}' 가 [layer] 와 [sublayer] 에 함께 있다")
         map_layer[key] = layer
     return map_layer
 

@@ -56,7 +56,7 @@ for _stream in (_sys.stdout, _sys.stderr):
             pass  # 리다이렉트된 파이프 등 — 그대로 둔다
 
 # ------------------------------------------------------------------------------
-# 파이썬 최소 버전 — 정본은 Constants.kMinimumPythonVersion
+# 파이썬 최소 버전 — 정본은 project_constants.MINIMUM_PYTHON_VERSION
 #
 # 낮은 인터프리터에서는 스크립트가 엉뚱한 자리(없는 API 의 AttributeError, 구문 오류)에서 죽어 원인이 가려진다.
 # 진입점이 모두 common 을 import 하므로 여기서 한 번 검사하고 멈춘다.

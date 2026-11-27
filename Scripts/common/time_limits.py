@@ -2,14 +2,14 @@
 Scripts/common/time_limits.py
 
 `Config/Dev/TimeLimits.json`(자동화 · 검증 시한의 정본) 읽기 — C++ 상수 헤더 생성기(`generate/time_limits.py`)와 세션 · 검증 스크립트가 함께 쓴다.
-칸이 없거나 음수가 아닌 수가 아니면 멈춘다(폴백 없음).
+칸이 없거나 음수가 아닌 수가 아니면 멈춘다(폴백 없음, `config_file.ConfigError`).
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
+from .config_file import ConfigError, require_config, require_value
 from .paths import get_project_root
 
 TIME_LIMITS_PATH = Path("Config") / "Dev" / "TimeLimits.json"
@@ -18,18 +18,15 @@ SECTIONS = ("_scenario", "_devTools", "_scripts")
 
 def read_time_limit_sections(project_root: Path | None = None) -> dict[str, dict[str, int | float]]:
     path = (project_root or get_project_root()) / TIME_LIMITS_PATH
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exception:
-        raise SystemExit(f"[TimeLimits] {path} 를 읽지 못했다 ({exception})") from exception
+    data = require_config(path)
     sections: dict[str, dict[str, int | float]] = {}
     for section in SECTIONS:
-        rows = data.get(section) if isinstance(data, dict) else None
-        if not isinstance(rows, dict) or not rows:
-            raise SystemExit(f"[TimeLimits] {TIME_LIMITS_PATH} 의 {section} 가 비었거나 객체가 아니다")
+        rows = require_value(data, section, dict, path)
+        if not rows:
+            raise ConfigError(path, f"`{section}` 가 비었다")
         for key, value in rows.items():
             if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-                raise SystemExit(f"[TimeLimits] {TIME_LIMITS_PATH} 의 {section}.{key} 가 0 이상의 수가 아니다")
+                raise ConfigError(path, f"`{section}.{key}` 가 0 이상의 수가 아니다")
         sections[section] = rows
     return sections
 
@@ -37,7 +34,7 @@ def read_time_limit_sections(project_root: Path | None = None) -> dict[str, dict
 def read_time_limit(section: str, key: str, project_root: Path | None = None) -> float:
     value = read_time_limit_sections(project_root)[section].get(key)
     if value is None:
-        raise SystemExit(f"[TimeLimits] {TIME_LIMITS_PATH} 에 {section}.{key} 가 없다")
+        raise ConfigError((project_root or get_project_root()) / TIME_LIMITS_PATH, f"`{section}.{key}` 가 없다")
     return float(value)
 
 

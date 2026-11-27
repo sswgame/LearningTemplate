@@ -54,14 +54,15 @@ from __future__ import annotations
 import collections
 import functools
 import re
-from typing import Iterable, Mapping, NamedTuple, Sequence
+from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
+from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
 from lint.cpp_code import match_brace, strip_comments_and_strings
-from lint.lint_rule import LintRule, SourceFile, inspect_files
-from lint.lint_scope import LintScope, is_under, make_file_scope, make_whole_scope, read_staged_renames
+from lint.lint_rule import LintRule, SourceFile
+from lint.lint_scope import LintScope, is_under, read_staged_renames
 from lint.name_collection import (
-    CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, EXTENSIONS, PYTHON_SHAPES, collect_declarations, collect_path_names, collect_script_declarations, declares_names,
+    CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, PYTHON_SHAPES, collect_declarations, collect_path_names, collect_script_declarations, declares_names,
     is_cmake_path, is_external_name, list_file_names, list_path_names, split_lower_words, split_words,
 )
 from lint.rule_tables import Baseline, ExceptionTable, get_table_path
@@ -462,7 +463,7 @@ class NamingWordsRule(LintRule):
         return declares_names(path)
 
     def inspect(self, file: SourceFile) -> list[Row]:
-        if not file.path.startswith("Source/") or not file.path.endswith(EXTENSIONS):
+        if not file.path.startswith("Source/") or not file.path.endswith(ENGINE_CPP_SUFFIXES):
             list_name = list_file_names(file.path, file.text)
             return self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name)
         code = file.code_with_macros
@@ -484,10 +485,10 @@ class NamingWordsRule(LintRule):
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
         return list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo, stale_sections=())
 
-    def update_baseline(self, list_accept: Sequence[str] | None) -> None:
-        scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
-        found, _ = inspect_files(self.root, {self: scope})
-        Baseline.load(self.root, self.id, BASELINE_COMMENT).update(self.root, count_rows(self.collect_rows(scope, found[self.id])), list_accept)
+    baseline_comment = BASELINE_COMMENT
+
+    def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
+        return count_rows(self.collect_rows(scope, found))
 
     def self_check(self) -> None:
         def find_code_problems(code: str, table: Mapping, path: str = "a.h") -> dict[str, set[str]]:

@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import re
 from typing import Mapping
+from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.cpp_code import is_our_cpp, strip_code
 from lint.function_spans import find_closing_brace, find_function_spans
@@ -56,7 +57,6 @@ from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
             "_editorContentScan", "_statePair", "_frameIntern")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
-EXTENSIONS = (".h", ".cpp", ".inl")
 SKIP_PARTS = ("ThirdParty", "Tests")
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -193,8 +193,9 @@ class HandWrittenPatternsRule(LintRule):
     why_not_type = "칸 이름 · switch 글자 · 부른 함수는 형식이 말하지 못한다"
     tables = ("",)
 
-    def selects(self, path: str) -> bool:
-        return path.startswith("Source/") and path.endswith(EXTENSIONS) and not any(part in SKIP_PARTS for part in path.split("/"))
+    roots = ("Source/",)
+    suffixes = ENGINE_CPP_SUFFIXES
+    skip_parts = frozenset(SKIP_PARTS)
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:
         return collect_violations(file)

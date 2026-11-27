@@ -24,13 +24,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import subprocess
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 
+from common.config_file import require_config
 from common.command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.host_platform import is_windows_host
@@ -161,10 +161,7 @@ def make_server_image(package_dir: Path, config_path: Path, game: str, out_dir: 
     require_game_name(game)
     if (package_dir / SERVER_EXECUTABLE).is_file() is False:
         raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `pack.py --target Server` 의 리눅스 패키지 폴더를 준다")
-    try:
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exception:
-        raise ServerImageError(f"설정을 읽지 못했다: {config_path} ({exception})") from exception
+    config = require_config(config_path)
     stop_seconds = read_stop_seconds(config)
     run_config_check(package_dir, config_path)
     out_dir.mkdir(parents=True, exist_ok=True)
