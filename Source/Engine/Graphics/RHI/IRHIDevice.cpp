@@ -280,7 +280,8 @@ namespace sw
     {
         const std::thread::id self = std::this_thread::get_id();
         // 렌더 스레드가 떠 있을 때만 "밖" 이 있다. 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다(`releaseHandle` 과 같은 판정).
-        if ( _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr && self != _renderThreadID.load( std::memory_order_relaxed ) )
+        const bool bRenderThreadUp = _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr;
+        if ( bRenderThreadUp && self != _renderThreadID.load( std::memory_order_relaxed ) )
             return BufferUploadRoute::Queue;
         if ( self == _passRecordingThreadID.load( std::memory_order_relaxed ) )
         {
@@ -290,7 +291,8 @@ namespace sw
             return BufferUploadRoute::Reject;
         }
         _pContractValidator->recordBufferUpload( buffer, pWhat );
-        IRHICommandContext* const pFrameStream = getFrameStreamContext();
+        // 프레임 스트림은 렌더 스레드의 것이다. 렌더 스레드가 없는 실행에서는 부른 스레드가 스트림을 기록하는 스레드인지 모르므로 만지지 않는다(백엔드가 닫는다).
+        IRHICommandContext* const pFrameStream = bRenderThreadUp ? getFrameStreamContext() : nullptr;
         if ( pFrameStream != nullptr && pFrameStream->isRenderPassOpen() )
         {
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
