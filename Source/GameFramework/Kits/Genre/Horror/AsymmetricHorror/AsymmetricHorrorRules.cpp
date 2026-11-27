@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -88,11 +89,12 @@ namespace sw
         AsymmetricHorrorSkillCheckDef skillCheck;
         bool                          bValid = XMLFields::readProperties( node, skillCheck, sourceName );
         // 창의 판정 폭(early · late · score)은 기반 TimingJudge 가 읽고, 등급마다 더하는 진행량(bonus)은 여기서 읽는다.
+        ValidationContext context( sourceName );
         for ( XMLNode window = node.findChild( "Window" ); window; window = window.findNextSibling( "Window" ) )
         {
-            const auto        grade = window.readRequiredAttribute<string>( "grade" );
+            const auto        grade = window.readRequiredAttribute<string>( "grade", context );
             optional<float32> bonus;
-            const bool        bBonus = window.readOptionalAttribute( "bonus", bonus );
+            const bool        bBonus = window.readOptionalAttribute( "bonus", bonus, context );
             if ( grade.has_value() == false || bBonus == false )
             {
                 bValid = false;
@@ -101,6 +103,7 @@ namespace sw
             if ( bonus.has_value() )
                 skillCheck._bonus.setValue( hashed_string( grade->c_str() ), *bonus );
         }
+        (void)context.report(); // 판정 폭 읽기(TimingJudge)는 아래에서 따로 문맥을 둔다
         if ( bValid == false )
             return false;
         // `bonus` 는 위에서 읽었다. 판정기가 모르는 이름으로 거절하면 `<SkillCheck>` 가 통째로 빠진다.
