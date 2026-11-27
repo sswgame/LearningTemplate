@@ -129,19 +129,17 @@ namespace sw
             bool                        _bDepthTest{ false };
         };
         /**
-         * @brief 아직 PSO 가 없는 확장 프로그램들의 셰이더를 워커가 한 번에 데웁니다(셋업 — PSO 는 뒤의 `getOrCreateExtensionProgramPSO` 가 차례로 만든다).
+         * @brief 아직 PSO 가 없는 확장 프로그램들의 셰이더를 워커가 한 번에 데웁니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가 차례로 만든다).
          * @details `createPassPSOS` 와 같은 "셰이더 병렬 데우기 → PSO 직렬 생성" 이다 — 처음 보는 프로그램이 여럿인 프레임에 렌더 스레드가 하나씩 컴파일하지 않게.
          */
         void warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const;
         /**
-         * @brief 모듈 확장 패스의 프로그램(`ExtensionProgramDesc`) PSO 를 셋업에서 찾거나 만듭니다(키 = 셰이더 · 고정 상태 · 타깃 포맷). 기록 중에는 부르지 않습니다.
-         * @return 0 이면 만들지 못한 것입니다(오류를 남겼다 — 부르는 쪽은 그 패스를 그리지 않는다).
+         * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`Light2DCookieAtlas::makeCellPSODesc`) · 층 굽기
+         *        (`TextureLayerBakeRequest::makePSODesc`) · 확장 프로그램(`ExtensionProgramDesc::makePSODesc`). 언리얼처럼 기능이 PSO 서술을 들고 저장소는 서술만 받는다.
+         * @details 기록 중에는 부르지 않는다(셋업 · 프레임 프리패스). 실패(0)도 저장소에 적어 같은 컴파일을 되풀이하지 않는다 — 부르는 쪽은 0 을 보고 그리지 않는다.
+         * @param pPurpose 실패 로그에 적을 쓰임(예: "2D light cookie atlas")입니다.
          */
-        RHIPipelineStateHandle getOrCreateExtensionProgramPSO( const ExtensionProgramDesc& program, RHIFormat colorFormat, bool bDepthTest );
-        /** @brief 2D 빛 쿠키 아틀라스 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)를 찾거나 만듭니다. 기록 전(프레임 프리패스)에만 부릅니다. 못 만들면 0 입니다. */
-        RHIPipelineStateHandle getOrCreateCookieAtlasPSO( RHIFormat atlasFormat );
-        /** @brief UV 공간 층 굽기 PSO(층 굽기 셰이더, 타깃 둘 — @p targetFormat)를 찾거나 만듭니다. 기록 전(프레임 프리패스)에만 부릅니다. 못 만들면 0 입니다. */
-        RHIPipelineStateHandle getOrCreateLayerBakePSO( RHIFormat targetFormat );
+        RHIPipelineStateHandle getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose );
 
         /**
          * @brief 이번 프레임의 배치들이 쓸 머티리얼 퍼뮤테이션 PSO 를 기록 시작 전에 모두 만들어 둡니다.

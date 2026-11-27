@@ -4,8 +4,26 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+
 namespace sw
 {
+    RHIPipelineStateDesc TextureLayerBakeRequest::makePSODesc( const string& shaderPath, RHIFormat targetFormat )
+    {
+        RHIPipelineStateDesc desc{};
+        desc._vertexShaderPath               = shaderPath;
+        desc._pixelShaderPath                = shaderPath;
+        desc._vertexEntryPoint               = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint                = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._numRenderTargets               = 2;
+        desc._arrRTVFormat[0]                = targetFormat;
+        desc._arrRTVFormat[1]                = targetFormat;
+        desc._depthStencilFormat             = RHIFormat::Unknown;
+        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        return desc;
+    }
+
     uint32 TextureLayerBakeConstants::encodeUnorm16( float32 value, float32 minValue, float32 maxValue )
     {
         const float32 range = maxValue - minValue;

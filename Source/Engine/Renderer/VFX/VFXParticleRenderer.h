@@ -36,9 +36,14 @@ namespace sw
      * @class VFXParticleRenderer
      * @brief 입자 버퍼 하나와 입자 텍스처(경로로 빌린 것)를 가집니다.
      */
+    struct RHIPipelineStateDesc;
+
     class SW_API VFXParticleRenderer
     {
     public:
+        /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
+        [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
+
         /// @brief 플래그 루트 상수에서 순서 구간이 시작하는 비트입니다. 위 비트는 구간의 첫 칸 + 1(0 = 순서 없음)이다 — particle.hlsl 의 kParticleOrderShift 와 같다(루트 상수 16 칸이 다 차서 함께 싣는다).
         static constexpr uint32 kRootFlagOrderShift = 2;
 

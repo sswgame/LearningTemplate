@@ -30,6 +30,7 @@
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Graphics/Texture/TextureLayerBake.h"
 #include "Engine/Profiling/FrameProfiler.h"
 #include "Engine/Reflection/EnumName.h"
 #include "Engine/Renderer/Extension/RenderExtension.h"
@@ -38,6 +39,7 @@
 #include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/Resource/MaterialFallbackBufferSet.h"
 #include "Engine/Renderer/Frame/Resource/MaterialPSOVariantSet.h"
+#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -45,6 +47,7 @@
 #include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Renderer/VFX/VFXParticleRenderer.h"
 
 namespace sw
 {
@@ -101,73 +104,6 @@ namespace sw
                 }
             }
         };
-
-        /** @brief 입자 PSO 의 desc 입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더로 바꾼다(`ensureParticlePSO` · 셋업의 셰이더 데우기). */
-        RHIPipelineStateDesc makeParticlePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath )
-        {
-            RHIPipelineStateDesc desc = transparentDesc;
-            desc._vertexShaderPath    = shaderPath;
-            desc._pixelShaderPath     = shaderPath;
-            desc._vertexEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-            desc._pixelEntryPoint     = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
-            desc._listShaderDefine.clear();
-            desc._renderState._cullMode = CullMode::None;
-            desc._renderState._fillMode = FillMode::Solid;
-            desc._renderState.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );
-            desc._renderState._bEnableDepthWrite = SW_FALSE;
-            return desc;
-        }
-
-        /** @brief 확장 프로그램 PSO 의 desc 입니다(진입점은 스테이지 기본값, define 없음 — 쿠커가 그 한 벌만 굽는다). */
-        RHIPipelineStateDesc makeExtensionProgramDesc( const ExtensionProgramDesc& program, RHIFormat colorFormat, bool bDepthTest )
-        {
-            RHIPipelineStateDesc desc{};
-            desc._vertexShaderPath   = program._shaderPath;
-            desc._pixelShaderPath    = program._shaderPath;
-            desc._vertexEntryPoint   = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-            desc._pixelEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
-            desc._numRenderTargets   = 1;
-            desc._arrRTVFormat[0]    = colorFormat;
-            desc._depthStencilFormat = bDepthTest ? constant::render::kDepthStencilFormat : RHIFormat::Unknown;
-            RenderState& state       = desc._renderState;
-            state._bEnableDepthTest  = bDepthTest ? SW_TRUE : SW_FALSE;
-            state._bEnableDepthWrite = ( bDepthTest && program._bDepthWrite ) ? SW_TRUE : SW_FALSE;
-            state._cullMode          = program._bCullBack ? CullMode::Back : CullMode::None;
-            if ( program._bBlend )
-                state.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );
-            return desc;
-        }
-
-        /** @brief 2D 빛 쿠키 아틀라스 칸에 옮겨 그리는 PSO 의 desc 입니다 — 전체 화면 블릿 셰이더를 @p atlasFormat 으로(`getOrCreateCookieAtlasPSO` · 셋업의 셰이더 데우기). */
-        RHIPipelineStateDesc makeCookieAtlasPSODesc( const string& shaderPath, RHIFormat atlasFormat )
-        {
-            RHIPipelineStateDesc desc{};
-            desc._vertexShaderPath               = shaderPath;
-            desc._pixelShaderPath                = shaderPath;
-            desc._vertexEntryPoint               = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-            desc._pixelEntryPoint                = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
-            desc._numRenderTargets               = 1;
-            desc._arrRTVFormat[0]                = atlasFormat;
-            desc._depthStencilFormat             = RHIFormat::Unknown;
-            desc._renderState._bEnableDepthWrite = SW_FALSE;
-            return desc;
-        }
-
-        /** @brief UV 공간 층 굽기 PSO 의 desc 입니다 — 층 굽기 셰이더, 타깃 둘(알베도 · 표면 덮어쓰기)을 같은 포맷으로(`getOrCreateLayerBakePSO` · 셋업의 셰이더 데우기). */
-        RHIPipelineStateDesc makeLayerBakePSODesc( const string& shaderPath, RHIFormat targetFormat )
-        {
-            RHIPipelineStateDesc desc{};
-            desc._vertexShaderPath               = shaderPath;
-            desc._pixelShaderPath                = shaderPath;
-            desc._vertexEntryPoint               = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-            desc._pixelEntryPoint                = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
-            desc._numRenderTargets               = 2;
-            desc._arrRTVFormat[0]                = targetFormat;
-            desc._arrRTVFormat[1]                = targetFormat;
-            desc._depthStencilFormat             = RHIFormat::Unknown;
-            desc._renderState._bEnableDepthWrite = SW_FALSE;
-            return desc;
-        }
 
         /**
          * @brief 패스 셰이더가 실제로 읽는 엔진 역할(`g_<역할>Index`, 리플렉션의 `Used`)이 그 패스 형식의 입력 계약 안인지 봅니다. 밖이면 오류이고 false 입니다.
@@ -444,13 +380,13 @@ namespace sw
             {
                 RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), job._desc, listShader );
                 if ( job._passType == RenderPassKind::Transparent && job._outputFormat == RHIFormat::Unknown )
-                    RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), makeParticlePSODesc( job._desc, engineDefaultAssets._shaderParticle.get() ), listShader );
+                    RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), VFXParticleRenderer::makePSODesc( job._desc, engineDefaultAssets._shaderParticle.get() ), listShader );
             }
             if ( listJob.empty() == false )
             {
                 // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), makeCookieAtlasPSODesc( engineDefaultAssets._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ), listShader );
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), makeLayerBakePSODesc( engineDefaultAssets._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ), listShader );
+                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), Light2DCookieAtlas::makeCellPSODesc( engineDefaultAssets._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ), listShader );
+                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), TextureLayerBakeRequest::makePSODesc( engineDefaultAssets._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ), listShader );
             }
             const ShaderTargetFormat targetFormat = _pDevice->getShaderTargetFormat();
             for ( const ComputePSOJob& computeJob : listComputeJob )
@@ -729,17 +665,6 @@ namespace sw
             return handle;
         }
 
-        RHIPipelineStateHandle getOrCreateCookieAtlasPSO( RHIFormat atlasFormat )
-        {
-            // 칸에 옮겨 그리는 PSO — 전체 화면 블릿 셰이더(쿠킹되는 Present 기본 셰이더)를 아틀라스 포맷으로. 셰이더는 셋업이 데웠다(`createPassPSOS`).
-            return getOrCreateGlobalPSO( makeCookieAtlasPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), atlasFormat ), "2D light cookie atlas" );
-        }
-
-        RHIPipelineStateHandle getOrCreateLayerBakePSO( RHIFormat targetFormat )
-        {
-            return getOrCreateGlobalPSO( makeLayerBakePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), targetFormat ), "UV layer bake" );
-        }
-
         void warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const
         {
             if ( _pDevice == nullptr )
@@ -751,22 +676,12 @@ namespace sw
                 const bool             bNoProgram = request._pProgram == nullptr || request._pProgram->_shaderPath.empty();
                 if ( bNoProgram )
                     continue;
-                const RHIPipelineStateDesc desc = makeExtensionProgramDesc( *request._pProgram, request._colorFormat, request._bDepthTest );
+                const RHIPipelineStateDesc desc = request._pProgram->makePSODesc( request._colorFormat, request._bDepthTest );
                 if ( _pCache->findGlobalPSO( desc.computeHash(), existing ) )
                     continue;
                 RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), desc, listShader );
             }
             warmShaders( listShader );
-        }
-
-        RHIPipelineStateHandle getOrCreateExtensionProgramPSO( const ExtensionProgramDesc& program, RHIFormat colorFormat, bool bDepthTest )
-        {
-            // 모듈 확장 패스의 프로그램(ExtensionRenderPass M3)이다. 셰이더 · 고정 상태 · 타깃 포맷이 같으면 한 PSO 를 나눈다. 기록 중에는 만들 수 없으므로 셋업(`FrameExtensionHost::collectFrame`)만 부른다.
-            // 실패(0)도 기록한다 — 매 프레임 같은 컴파일을 되풀이하지 않고, 부르는 쪽이 0 을 보고 오류를 남기고 그리지 않는다(다른 셰이더로 대신 그리지 않는다).
-            // 셰이더는 부르는 쪽이 이번 프레임의 프로그램과 함께 데웠다(`warmExtensionPrograms`) — 여기는 드라이버 생성만 남는다.
-            if ( program._shaderPath.empty() )
-                return 0;
-            return getOrCreateGlobalPSO( makeExtensionProgramDesc( program, colorFormat, bDepthTest ), "extension program" );
         }
 
         bool makePassPSODesc( RenderPassKind passType, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormatOverride, RHIPipelineStateDesc& outDesc ) const
@@ -905,7 +820,7 @@ namespace sw
                 return;
             }
             // 셰이더는 셋업이 투명 패스와 함께 데웠다(`createPassPSOS`) — 여기는 드라이버 생성만 남는다.
-            const RHIPipelineStateDesc desc = makeParticlePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
+            const RHIPipelineStateDesc desc = VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
             _particlePSODescHash            = desc.computeHash();
             (void)getOrCreateGlobalPSO( desc, "particle" ); // 못 만들면 이유를 남기고 0 을 적는다 — 입자를 그리지 않는다
         }
@@ -1014,24 +929,14 @@ namespace sw
         return _impl->_materialFallback.find( pLayout );
     }
 
-    RHIPipelineStateHandle FramePSOManager::getOrCreateCookieAtlasPSO( RHIFormat atlasFormat )
+    RHIPipelineStateHandle FramePSOManager::getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
     {
-        return _impl->getOrCreateCookieAtlasPSO( atlasFormat );
-    }
-
-    RHIPipelineStateHandle FramePSOManager::getOrCreateLayerBakePSO( RHIFormat targetFormat )
-    {
-        return _impl->getOrCreateLayerBakePSO( targetFormat );
+        return _impl->getOrCreateGlobalPSO( desc, pPurpose );
     }
 
     void FramePSOManager::warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const
     {
         _impl->warmExtensionPrograms( listRequest );
-    }
-
-    RHIPipelineStateHandle FramePSOManager::getOrCreateExtensionProgramPSO( const ExtensionProgramDesc& program, RHIFormat colorFormat, bool bDepthTest )
-    {
-        return _impl->getOrCreateExtensionProgramPSO( program, colorFormat, bDepthTest );
     }
 
     void FramePSOManager::ensureMaterialPSOs( uint32 viewModeMask )

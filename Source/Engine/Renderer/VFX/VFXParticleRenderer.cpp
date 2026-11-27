@@ -8,7 +8,9 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Profiling/FrameProfiler.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
@@ -46,6 +48,21 @@ namespace sw
 
 namespace sw
 {
+    RHIPipelineStateDesc VFXParticleRenderer::makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath )
+    {
+        RHIPipelineStateDesc desc = transparentDesc;
+        desc._vertexShaderPath    = shaderPath;
+        desc._pixelShaderPath     = shaderPath;
+        desc._vertexEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint     = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._listShaderDefine.clear();
+        desc._renderState._cullMode = CullMode::None;
+        desc._renderState._fillMode = FillMode::Solid;
+        desc._renderState.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );
+        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        return desc;
+    }
+
     VFXParticleRenderer::VFXParticleRenderer()
         : _listUploadScratch{}
         , _listBatchBase{}
