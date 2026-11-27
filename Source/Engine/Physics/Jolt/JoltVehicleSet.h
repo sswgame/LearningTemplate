@@ -15,7 +15,7 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
-#include <Jolt/Physics/PhysicsSubsystem.h>
+#include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Vehicle/VehicleCollisionTester.h>
 #include <Jolt/Physics/Vehicle/VehicleConstraint.h>
 
@@ -28,7 +28,7 @@ namespace sw
     class JoltVehicleSet
     {
     public:
-        explicit JoltVehicleSet( JPH::PhysicsSubsystem& system )
+        explicit JoltVehicleSet( JPH::PhysicsSystem& system )
             : _system{ system }
         {
         }
@@ -67,7 +67,7 @@ namespace sw
         void remove( Record& record );
 
     private:
-        JPH::PhysicsSubsystem&  _system;
+        JPH::PhysicsSystem&     _system;
         SlotHandleTable<Record> _vehicles;
     };
 } // namespace sw

@@ -3499,7 +3499,6 @@
     "TickBatchRegistry": "TickBatchRegistrySubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
     "PrefabInstanceRegistry": "PrefabInstanceRegistrySubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
     "PhysicsMeshShapeTable": "PhysicsMeshShapeTableSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
-    "PhysicsSystem": "PhysicsSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
     "PhysicsPoseStore": "PhysicsPoseStoreSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
     "ScenePhysics": "ScenePhysicsSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",
     "ScenePhysicsEvents": "ScenePhysicsEventsSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)(2026-11-27)",

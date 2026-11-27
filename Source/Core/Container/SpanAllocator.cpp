@@ -112,7 +112,7 @@ namespace sw
         for ( size_t index = 0; index < _listDeferredSpan.size(); ++index )
         {
             const DeferredSpan deferred = _listDeferredSpan[index];
-            if ( deferred._stamp <= fenceValue )
+            if ( deferred._fenceValue <= fenceValue )
             {
                 free( deferred._span._offset, deferred._span._count );
                 continue;

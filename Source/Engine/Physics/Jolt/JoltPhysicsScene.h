@@ -40,7 +40,7 @@
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
-#include <Jolt/Physics/PhysicsSubsystem.h>
+#include <Jolt/Physics/PhysicsSystem.h>
 
 namespace sw
 {
@@ -536,7 +536,7 @@ namespace sw
         JoltObjectLayerPairFilter             _objectLayerPairFilter;
         JoltContactListener                   _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
         JoltTempAllocator                     _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
-        JPH::PhysicsSubsystem                 _system;
+        JPH::PhysicsSystem                    _system;
         JoltJobSystem*                        _pJobSystem;
         vector<JPH::Ref<JoltPhysicsMaterial>> _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
         SlotHandleTable<BodyRecord>           _bodies;
