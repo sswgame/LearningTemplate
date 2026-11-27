@@ -575,12 +575,14 @@ namespace sw
         if ( packet._drawMode == FrameDrawMode::SimulationOnly )
             return executeSimulationOnlyBody( packet );
 
-        // 사진을 찍을 때만(시나리오 실행 · Present 요청) Present 결과를 텍스처로 받아 둔다. 전체 화면 복사가 한 번 더 들어간다. 프레임마다 맞춘다.
+        // 사진을 찍을 때만(시나리오 실행 · Present 요청 · 패킷이 실은 사진) Present 결과를 텍스처로 받아 둔다. 전체 화면 복사가 한 번 더 들어간다. 프레임마다 맞춘다.
+        // 캡처를 읽는 쪽(아래 패킷 사진 · `writeRequestedScreenshot`)이 셋이라 켜는 판정도 여기 하나에서 셋을 다 본다 — 패킷 사진을 빼면 시나리오 깃발 없이 맡긴 사진(사진 모드)이 빈 캡처를 읽었다.
         takeScreenshotRequest();
         if ( _pFrameRenderer != nullptr )
         {
             const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == 0;
-            _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent );
+            const bool bPacketScreenshot = screenshot.empty() == false;
+            _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
 
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
