@@ -830,6 +830,7 @@ namespace sw
         _stateData   = string{ stateText };
         _stateFormat = format;
         _bValid      = _stateData.empty() ? SW_FALSE : SW_TRUE;
+        discardSpawnTemplate();
         return _bValid == SW_TRUE;
     }
 
@@ -1124,6 +1125,7 @@ namespace sw
         _listNestedInstance.clear();
         _listVariantPart.clear(); // 살아 있는 부품에 이미 얹혀 있다 — 노드의 오버라이드로 다시 담긴다
         _variantOverrideXML.clear();
+        discardSpawnTemplate();
         if ( pGameObject == nullptr )
         {
             _bValid = SW_FALSE;
@@ -1201,7 +1203,7 @@ namespace sw
     {
         if ( nodeIndex >= _listNestedSpawnTemplate.size() || _listNestedSpawnTemplate[nodeIndex].empty() )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateMissing", "Nested node %# of prefab '%#' has no spawn template - only flattened nodes of prefabs loaded by PrefabCache have one",
+            SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateMissing", "Nested node %# of prefab '%#' has no spawn template - only flattened nodes of prefabs loaded or flattened by PrefabCache have one",
                              nodeIndex, _name );
             return false;
         }
@@ -1298,7 +1300,14 @@ namespace sw
         if ( PrefabAssetInternal::areNodesWellFormed( listNode, _name ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
+        discardSpawnTemplate();
         return true;
+    }
+
+    void PrefabAsset::discardSpawnTemplate()
+    {
+        _spawnTemplate.clear();
+        _listNestedSpawnTemplate.clear();
     }
 
     bool PrefabAsset::hasResolvedNestedInstances() const
