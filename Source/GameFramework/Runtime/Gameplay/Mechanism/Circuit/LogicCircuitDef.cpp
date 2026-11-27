@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -54,10 +55,16 @@ namespace sw
 
     bool LogicCircuitDef::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, LogicCircuitDefInternal::kRootName, root, _sourceName ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        const bool        bFound = XMLReadUtil::loadRootOrWarn( doc, assetID, LogicCircuitDefInternal::kRootName, root, context );
+        _sourceName              = context.getSourceLabel();
+        if ( bFound == false )
+        {
+            (void)context.report();
             return false;
+        }
         return loadRoot( XMLCatalogRoot{ root } );
     }
 
@@ -66,8 +73,12 @@ namespace sw
         XMLDocument doc;
         XMLNode     root;
         _sourceName = string( sourceName.empty() ? string_view( "<logic circuit xml>" ) : sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, _sourceName, LogicCircuitDefInternal::kRootName, root ) == false )
+        ValidationContext context( _sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, LogicCircuitDefInternal::kRootName, root ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         return loadRoot( XMLCatalogRoot{ root } );
     }
 
