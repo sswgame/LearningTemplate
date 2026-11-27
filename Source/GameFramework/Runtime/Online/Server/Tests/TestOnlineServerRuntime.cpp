@@ -256,6 +256,80 @@ namespace
         void                           stop() override {}
     };
 
+    /** @brief 여러 키트가 저마다 하나씩 내는 인터페이스입니다(`IConnectAdmission` 의 모양). 목록 밖 키트(`test.other`)는 걸지 못한다. */
+    class ITestImplementation
+    {
+    public:
+        static constexpr const utf8* kProviderKits[] = { "test.implA", "test.implB" };
+
+        ITestImplementation()          = default;
+        virtual ~ITestImplementation() = default;
+
+        ITestImplementation( const ITestImplementation& )            = delete;
+        ITestImplementation& operator=( const ITestImplementation& ) = delete;
+    };
+
+    struct TestImplementationKitA
+    {
+        static constexpr const utf8* kName = "test.implA";
+    };
+    struct TestImplementationKitB
+    {
+        static constexpr const utf8* kName = "test.implB";
+    };
+    struct TestImplementationKitOther
+    {
+        static constexpr const utf8* kName = "test.other";
+    };
+
+    /** @brief 구현 하나를 거는 키트입니다. 이름은 @p TKitName 의 `kName` 입니다. */
+    template <class TKitName>
+    class ImplementationTestKit final : public OnlineServerKit<>
+    {
+    public:
+        static constexpr const utf8* kName = TKitName::kName;
+
+        [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
+        {
+            addKitEvent( kName, "init" );
+            return exposeInterface<ITestImplementation>( context, entry, _implementation );
+        }
+        expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
+        {
+            (void)context;
+            return {};
+        }
+        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                           stop() override {}
+
+    private:
+        ITestImplementation _implementation;
+    };
+
+    /** @brief 구현 목록을 받는 키트입니다. 받은 수를 사건 줄에 남깁니다. */
+    class ImplementationListTestKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<>, OnlineKitUnordered<>, OnlineKitImplementationList<const ITestImplementation>>
+    {
+    public:
+        static constexpr const utf8* kName = "test.receiver";
+
+        [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& interfaces ) override
+        {
+            (void)context;
+            (void)entry;
+            static constexpr const utf8* kArrEvent[] = { "init-0", "init-1", "init-2" };
+            const size_t                 count       = interfaces.getImplementationList<const ITestImplementation>().size();
+            addKitEvent( kName, kArrEvent[count < 2 ? count : 2] );
+            return {};
+        }
+        expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
+        {
+            (void)context;
+            return {};
+        }
+        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                           stop() override {}
+    };
+
     /** @brief 서버 색인 읽기의 답을 받아 둡니다(라우터 델리게이트는 멤버 함수다). */
     struct DirectoryIndexProbe
     {
@@ -390,6 +464,55 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ProviderKitNamesComeFromTheInterfaceTyp
     ProviderTestKit noDependency;
     SW_EXPECT_EQUAL( noDependency.getRequiredKits().size(), size_t( 0 ) );
     SW_EXPECT_EQUAL( noDependency.getOptionalKits().size(), size_t( 0 ) );
+
+    ImplementationListTestKit     receiver; // 구현 목록의 제공 키트는 선택 의존처럼 먼저 선다
+    const span<const utf8* const> listImplementationKit = receiver.getOptionalKits();
+    SW_REQUIRE_EQUAL( listImplementationKit.size(), size_t( 2 ) );
+    SW_EXPECT_EQUAL( string_view( listImplementationKit[0] ), string_view( "test.implA" ) );
+    SW_EXPECT_EQUAL( string_view( listImplementationKit[1] ), string_view( "test.implB" ) );
+}
+
+/** @brief [OnlineServerRuntimeTest] 여러 키트가 내는 인터페이스는 설정에 있는 제공 키트가 건 것을 모두 받고(설정 순서와 상관없이 먼저 선다), 없는 키트 몫은 빠진다 */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedProvider )
+{
+    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitA>> implA{ TestImplementationKitA::kName };
+    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitB>> implB{ TestImplementationKitB::kName };
+    const OnlineServerKitRegistrar<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
+    {
+        OnlineServerRuntime runtime;
+        const auto          result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        runtime.shutdown();
+    }
+    {
+        OnlineServerRuntime runtime;
+        const auto          result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        runtime.shutdown();
+    }
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 5 ) );
+    SW_EXPECT_EQUAL( listLine[0], string( "test.implA:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.implB:init" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.receiver:init-2" ) );
+    SW_EXPECT_EQUAL( listLine[3], string( "test.implA:init" ) );
+    SW_EXPECT_EQUAL( listLine[4], string( "test.receiver:init-1" ) );
+}
+
+/** @brief [OnlineServerRuntimeTest] 제공 키트 목록에 없는 키트가 구현을 걸면 기동 오류다 — 받는 쪽보다 늦게 서서 몰래 빠지는 구현을 남기지 않는다 */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsStartup )
+{
+    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
+    {
+        OnlineServerRuntime runtime;
+        const auto          failed = runtime.initialize( makeSettings( { TestImplementationKitOther::kName } ), UnixMilliseconds{ 1000 } );
+        SW_REQUIRE_FALSE( failed.has_value() );
+        StringBuilder<constant::buffer::kMax512> errorBuilder;
+        errorBuilder.appendFormat( "%# %#", failed.error().message(), failed.error().detail() );
+        const sw::string error( errorBuilder.view() );
+        SW_EXPECT_TRUE( error.find( "does not name it" ) != string::npos );
+        runtime.shutdown();
+    }
 }
 
 /** @brief [OnlineServerRuntimeTest] 제공 키트가 설정에 있어도 필수 인터페이스를 걸지 않았으면 받는 키트의 initialize 를 부르지 않고 기동 오류다(null 로 돌지 않는다) */
