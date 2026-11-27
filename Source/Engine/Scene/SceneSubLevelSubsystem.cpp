@@ -167,6 +167,23 @@ namespace sw
         _mapObjectSubLevel.clear();
     }
 
+    void SceneSubLevelSubsystem::onModuleUnloading( string_view moduleName )
+    {
+        (void)moduleName; // 셀과 같다 — 형식을 가리지 않고 짓던 것을 모두 버린다
+        bool bAbandoned = false;
+        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
+        {
+            if ( pSubLevel->_state != SubLevelState::Building )
+                continue;
+            pSubLevel->_pBuild.reset(); // 배치를 잇지 않는다 — 지은 오브젝트는 아래에서 지운다
+            unloadSubLevel( *pSubLevel );
+            pSubLevel->_state = SubLevelState::Queued; // 읽은 노드는 남았다 — 다음 갱신이 앵커부터 다시 짓는다
+            bAbandoned        = true;
+        }
+        if ( bAbandoned )
+            rebuildObjectMap();
+    }
+
     SceneSubLevelSubsystem::SubLevel* SceneSubLevelSubsystem::findSubLevel( string_view name )
     {
         return const_cast<SubLevel*>( static_cast<const SceneSubLevelSubsystem*>( this )->findSubLevel( name ) );

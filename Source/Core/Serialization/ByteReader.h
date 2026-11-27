@@ -128,6 +128,12 @@ namespace sw
             return declaredCount <= availableBytes / ( minElementBytes > 0 ? minElementBytes : 1 );
         }
 
+        /**
+         * @brief 파일이 적은 구간 [@p first, @p first + @p count) 가 원소 @p size 개 안이면 true 입니다(쿠킹 바이너리의 "시작 · 길이" 칸).
+         * @details 더하지 않고 뺀다 — `first + count` 는 32 비트에서 돌아 작은 목록과 "맞아" 보인다. 구간 검사는 모두 이 하나를 쓴다.
+         */
+        [[nodiscard]] static constexpr bool isRangeInside( uint64 first, uint64 count, uint64 size ) noexcept { return first <= size && count <= size - first; }
+
         /** @brief 파일이 적은 차원들(너비 · 높이 · 층 …)의 곱을 @p outProduct 에 답합니다. 64 비트를 넘치면 false 입니다(32 비트 셋의 곱은 64 비트로도 넘친다). */
         [[nodiscard]] static constexpr bool tryMultiplyCounts( std::initializer_list<uint64> listCount, uint64& outProduct ) noexcept
         {

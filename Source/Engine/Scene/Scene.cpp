@@ -1427,6 +1427,14 @@ namespace sw
         const double3 previous = getWorldOrigin();
         const double3 target{ newOrigin._x, previous._y, newOrigin._z };
         const float3  delta{ static_cast<float32>( previous._x - target._x ), 0.0f, static_cast<float32>( previous._z - target._z ) };
+        // NaN · 무한 원점은 모든 루트 · 물리 원점 · 원점 자체에 번져 되돌릴 수 없다(NaN 은 `delta == 0` 비교도 지난다) — 옮기지 않고 알린다.
+        const bool bFinite = MathUtil::isFinite( target._x ) && MathUtil::isFinite( target._z ) && MathUtil::isFinite( delta._x ) && MathUtil::isFinite( delta._z );
+        if ( bFinite == false )
+        {
+            SW_LOG_ERROR_ID( "Scene.NonFiniteWorldOrigin", "Scene '%#': world origin shift to (%#, %#) refused - the origin or the shift is not finite (a NaN or infinite camera position?)", _name.c_str(),
+                             newOrigin._x, newOrigin._z );
+            return false;
+        }
         if ( delta == float3{} )
             return true;
         // 지난 프레임 끝에 생겨 아직 합치지 않은 오브젝트도 옛 원점 기준이다 — 합쳐야 순회가 옮긴다(짓는 중인 셀은 숨겨 두어 합쳐지지 않고, 다 지을 때 그 원점으로 맞춘다).

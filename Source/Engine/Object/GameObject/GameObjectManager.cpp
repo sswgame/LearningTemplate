@@ -379,7 +379,12 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
-        if ( _structuralChangeBuffer.isFrozen() == false )
+        // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
+        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            entry._pService->onModuleUnloading( moduleName );
+        }
+        if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
         return _pState->_store.destroyComponentsOfModule( moduleName );
     }
@@ -629,9 +634,9 @@ namespace sw
         return _pState->_tickScheduler.getTickRegistry();
     }
 
-    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context )
+    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze )
     {
-        return _pState->_tickScheduler.tickFixedStepGroup( group, context );
+        return _pState->_tickScheduler.tickFixedStepGroup( group, context, freeze );
     }
 
     FixedStepTickList& GameObjectManager::getFixedStepTickList()
@@ -925,6 +930,8 @@ namespace sw
         if ( _listFrameSystem.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.frameSystems" );
+        // 시스템은 컴포넌트 날 포인터를 든 채 게임 코드를 부를 수 있다. 그 안의 컴포넌트 제거는 고정 스텝 · 물리 사건과 같이 파괴 단계까지 미룬다.
+        const StructuralFreezeScope freeze = freezeComponentDestroy();
         // 시스템이 시스템을 붙이거나 뗄 수 있다 — 붙인 것은 다음 프레임부터(개수를 먼저 센다), 뗀 것은 빈 칸으로 남았다가 끝에 걷힌다.
         _bRunningFrameSystems = SW_TRUE;
         const size_t count    = _listFrameSystem.size();

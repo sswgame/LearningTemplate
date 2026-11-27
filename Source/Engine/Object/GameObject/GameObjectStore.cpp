@@ -512,8 +512,8 @@ namespace sw
     {
         if ( pComp == nullptr )
             return;
-        // 해체는 틱 밖에서만 한다. 틱 중의 제거와 비우기는 미뤄지고, 틱 뒤의 지연 파괴가 여기로 온다.
-        SW_ASSERT( _pStructuralChangeBuffer->isFrozen() == false );
+        // 해체는 동결 구간(틱 · 콜백) 밖에서만 한다. 구간 안의 제거와 비우기는 미뤄지고, 파괴 단계의 지연 파괴가 여기로 온다.
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
 
         // 버킷에서 먼저 뺀다. 오브젝트 목록에서 빠진 뒤라(`removeComponent`, `clearComponents`) 아래 콜백(onEndPlay, onUnregister) 동안
         // 매니저 순회에도 보이지 않아야 오브젝트 순회와 같은 답이다. 배타 잠금을 새로 잡으므로 순회 콜백 안에서 부르면 멈춘다(단언으로 알린다).
@@ -564,6 +564,8 @@ namespace sw
     {
         // 처리 목록을 돌며 컴포넌트와 오브젝트 소멸자를 부른다. 그 안에서 다시 들어오면 순회 중인 목록을 맞바꿔 버린다.
         SW_ASSERT( _bProcessingDestruction == false );
+        // 동결 구간 안이면 아래 `removeComponent` 가 다시 미루기만 해 아무것도 빠지지 않는다.
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             if ( _listPendingDestroyObject.empty() && _listPendingDestroyComponent.empty() )
@@ -779,9 +781,14 @@ namespace sw
 
     uint32 GameObjectStore::destroyComponentsOfModule( string_view moduleName )
     {
-        SW_ASSERT( _pStructuralChangeBuffer->isFrozen() == false );
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
         // 지연 파괴 목록부터 비운다. 거기 남은 컴포넌트의 소멸자도 모듈 코드이기 때문이다.
         processDeferredDestruction();
+        {
+            // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
+            UniqueLock<shared_mutex> lock{ _mutex };
+            SW_ASSERT( _listStagedObject.empty() );
+        }
 
         const hashed_string     hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
         vector<ComponentHandle> listToDestroy;

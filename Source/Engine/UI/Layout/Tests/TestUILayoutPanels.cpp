@@ -15,6 +15,7 @@
 #include "Engine/UI/Style/UIStyleSet.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
+#include "Engine/UI/WidgetTree/UIPointerState.h"
 
 namespace sw
 {
@@ -463,30 +464,34 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     (void)UITestUtil::addLeaf( scroll, float2{ 50.0f, 300.0f } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
 
+    // 끌기는 잡기라(`Widget::hasPointerCapture`) 포인터 상태를 거쳐 보낸다.
+    UIPointerState pointer;
+
     // 트랙을 누르면 한 화면만큼 옮기고 잡지 않는다.
     UIPointerEvent press;
-    press._kind              = UIPointerEventKind::Down;
-    press._position          = float2{ 97.0f, 80.0f };
-    const UIReply trackReply = scroll.onPointerEvent( press, UIRoutePhase::Tunnel );
-    SW_EXPECT_TRUE( trackReply.isHandled() );
-    SW_EXPECT_TRUE( trackReply._bCapturePointer == SW_FALSE );
+    press._kind     = UIPointerEventKind::Down;
+    press._position = float2{ 97.0f, 80.0f };
+    SW_EXPECT_TRUE( pointer.process( tree, press )._bHandled == SW_TRUE );
+    SW_EXPECT_FALSE( scroll.isDraggingScrollBar() );
     SW_EXPECT_EQUAL( 100.0f, scroll.getScrollOffset()._y );
 
     // 엄지를 끌면 잡고, 빈 트랙 길이에 비례해 옮긴다.
     scroll.setScrollOffset( float2{} );
-    press._position          = float2{ 97.0f, 10.0f };
-    const UIReply thumbReply = scroll.onPointerEvent( press, UIRoutePhase::Tunnel );
-    SW_EXPECT_TRUE( thumbReply._bCapturePointer == SW_TRUE );
+    press._position = float2{ 97.0f, 10.0f };
+    (void)pointer.process( tree, press );
+    SW_EXPECT_TRUE( scroll.isDraggingScrollBar() );
+    SW_EXPECT_TRUE( pointer.getCapturedWidget() == scroll.getID() );
     UIPointerEvent move;
     move._kind     = UIPointerEventKind::Move;
     move._position = float2{ 97.0f, 10.0f + 100.0f / 3.0f };
-    SW_EXPECT_TRUE( scroll.onPointerEvent( move, UIRoutePhase::Tunnel ).isHandled() );
+    SW_EXPECT_TRUE( pointer.process( tree, move )._bHandled == SW_TRUE );
     SW_EXPECT_NEAR( 100.0f, scroll.getScrollOffset()._y, 1e-2f );
     UIPointerEvent release;
-    release._kind         = UIPointerEventKind::Up;
-    const UIReply upReply = scroll.onPointerEvent( release, UIRoutePhase::Bubble );
-    SW_EXPECT_TRUE( upReply._bReleasePointer == SW_TRUE );
-    SW_EXPECT_FALSE( scroll.onPointerEvent( move, UIRoutePhase::Tunnel ).isHandled() );
+    release._kind     = UIPointerEventKind::Up;
+    release._position = move._position;
+    (void)pointer.process( tree, release );
+    SW_EXPECT_FALSE( scroll.isDraggingScrollBar() );
+    SW_EXPECT_FALSE( scroll.onPointerEvent( move, UIRoutePhase::Tunnel ).isHandled() ); // 잡지 않은 이동은 막대를 끌지 않는다
 }
 
 SW_TEST_CASE( UILayoutPanelsTest, ScrollIntoViewMovesOnlyAsMuchAsNeeded )

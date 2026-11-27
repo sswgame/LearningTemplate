@@ -53,7 +53,7 @@ namespace sw
     /**
      * @class ISceneFrameSystem
      * @brief `SceneFrameStepList.xxx` 의 `FrameSystems` 단계(BeginPlay 뒤 · PrePhysics 틱 앞)에서 붙인 순서대로 불리는 시스템의 공통 바탕입니다.
-     * @details 틱 밖이라 구조가 얼어 있지 않습니다. 컴포넌트 틱 그룹으로는 "병렬 틱보다 먼저" 를 말할 수 없어서 있는 자리입니다.
+     * @details 틱 밖이라 구조가 얼어 있지 않습니다. 다만 매니저가 콜백 동결(`StructuralFreezeScope`)을 쥐고 부르므로 컴포넌트 제거는 파괴 단계까지 미뤄집니다. 컴포넌트 틱 그룹으로는 "병렬 틱보다 먼저" 를 말할 수 없어서 있는 자리입니다.
      *          핫 리로드 되는 모듈(게임 · 키트)의 타입은 붙이지 않습니다 — 매니저가 소유한 객체의 vtable 이 모듈과 함께 사라집니다.
      *          엔진 · GameFramework 기반의 것만 붙이고, 그것도 자기 컴포넌트가 모두 빠지면 뗍니다(모듈을 내리면 컴포넌트가 먼저 지워진다).
      *

@@ -48,6 +48,7 @@ namespace sw
     class DevCounter;
     class GameObject;
     class GameObjectManager;
+    class StructuralFreezeScope;
     class IPhysicsDebugRenderer;
     class PhysicsComponent;
     class PhysicsSubsystem;
@@ -327,8 +328,8 @@ namespace sw
         WorkerReadFence<ScenePhysicsSubsystem> makeWriteFence() const;
         /** @brief 3D · 2D 월드를 고정 스텝 하나만큼 돌립니다. 읽는 워커가 없다는 증표가 있어야 부를 수 있다. */
         void stepWorlds( const WorkerReadFence<ScenePhysicsSubsystem>& fence, float32 fixedStep );
-        /** @brief 3D · 2D 이벤트를 두 오브젝트의 켜진 컴포넌트에 나눠 줍니다. */
-        void dispatchEvents( GameObjectManager& manager );
+        /** @brief 3D · 2D 이벤트를 두 오브젝트의 켜진 컴포넌트에 나눠 줍니다. 듣는 쪽 사본이 날 포인터라 콜백 동결 @p freeze 안에서만 부른다. */
+        void dispatchEvents( GameObjectManager& manager, const StructuralFreezeScope& freeze );
         /** @brief 이벤트 하나를 한 쪽(@p selfUserData)에서 본 것으로 그 오브젝트의 컴포넌트에 줍니다. */
         void deliverEvent( GameObjectManager& manager, uint64 selfUserData, uint64 otherUserData, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody,
                            const float3& point, const float3& normal, const hashed_string& otherSurface, float32 impulse, PhysicsContactPhase phase, bool bSelfTrigger,
@@ -360,8 +361,8 @@ namespace sw
          */
         template <typename TDimension>
         void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsBodyScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
-        /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). */
-        void applyPoseWrites();
+        /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). 줄이 쓰는 컴포넌트 날 포인터를 들므로, 쓰기를 올린 고정 스텝과 같은 콜백 동결 @p freeze 안에서 부른다. */
+        void applyPoseWrites( const StructuralFreezeScope& freeze );
         /**
          * @brief 바닥(스트리밍 셀)이 없는 자리의 동적 바디 · 캐릭터를 쥐고, 셀이 오른 자리의 것을 풉니다(`PhysicsComponent::isStreamingHeld`, `SceneStreamingSubsystem::isFloorMissing`).
          *        셀이 내려간 후보만 몸 모양을 아래로 쓸어(`PhysicsSettings::_streamingFloorProbeDistance`, 땅 질의 층) 받쳐 줄 충돌(위를 보는 면)이 있으면 쥐지 않는다.

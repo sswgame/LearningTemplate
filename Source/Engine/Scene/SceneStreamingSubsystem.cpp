@@ -186,6 +186,18 @@ namespace sw
         _bCameraSourceSet = SW_FALSE;
     }
 
+    void SceneStreamingSubsystem::onModuleUnloading( string_view moduleName )
+    {
+        (void)moduleName; // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
+        if ( _pScene == nullptr )
+            return;
+        for ( unique_ptr<CellSlot>& pSlot : _listCell )
+        {
+            if ( pSlot->_state == CellState::Building )
+                unloadCell( *pSlot, false );
+        }
+    }
+
     void SceneStreamingSubsystem::clearSlots()
     {
         ++_floorSerial;

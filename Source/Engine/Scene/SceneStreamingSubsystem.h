@@ -140,6 +140,8 @@ namespace sw
          * @details 씬을 내릴 때는 씬이 먼저 `endWorld` 를 부른다 — 매니저 소멸의 비우기에서는 받은 월드가 없다.
          */
         void onSceneCleared() override;
+        /** @brief 짓던 셀을 버리고 내린 셀로 되돌립니다 — 숨긴 오브젝트 · 배치가 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 읽고 짓는다. */
+        void onModuleUnloading( string_view moduleName ) override;
 
         /** @brief 이번 프레임의 카메라 원점입니다(씬의 로컬 자리 — 월드 원점을 더해 절대로 든다). 바깥 원점(`setExternalSources`)을 쓰는 동안에는 무시합니다. */
         void setCameraSource( const float3& position );

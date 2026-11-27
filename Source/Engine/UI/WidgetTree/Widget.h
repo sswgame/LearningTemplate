@@ -191,6 +191,11 @@ namespace sw
         // --- 스타일 ---------------------------------------------------------------
         /** @brief 포인터가 이 위젯(또는 자손) 위에 있으면 true 입니다(호버 경로, 스타일 `:hover`). */
         bool isHovered() const { return _bHovered; }
+        /**
+         * @brief 이 위젯이 포인터를 잡고 있으면 true 입니다(누름 · 끌기 상태). 포인터 상태(`UIPointerState`)가 잡기와 함께 적고 지우며, 바뀌면 스타일 · 그리기를 무효화합니다.
+         * @details 누름 · 끌기를 위젯 멤버로 따로 들지 않는다 — 잡기를 잃는 길(뗌 · 취소 · 마우스 잠금)마다 그 멤버를 지워야 해서 빠뜨린 위젯이 버튼 없이 커서를 따라갔다(슬레이트 `HasMouseCapture` 와 같은 자리).
+         */
+        bool hasPointerCapture() const { return _bPointerCaptured; }
 
         // --- 툴팁과 커서 -----------------------------------------------------------
         /**
@@ -335,7 +340,8 @@ namespace sw
         UICursorShape _cursorShape;
         PROPERTY( DisplayName = "Enabled" )
         bool _bEnabled;
-        bool _bRightToLeft; ///< 마지막 arrange 에서 해석한 흐름 방향입니다(UILayoutPass 가 기록합니다).
-        bool _bHovered;     ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
+        bool _bRightToLeft;     ///< 마지막 arrange 에서 해석한 흐름 방향입니다(UILayoutPass 가 기록합니다).
+        bool _bHovered;         ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
+        bool _bPointerCaptured; ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).
     };
 } // namespace sw

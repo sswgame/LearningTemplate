@@ -26,6 +26,7 @@ namespace sw
     class PrimitiveRegistry;
     class SceneTransformHierarchy;
     class StructuralChangeBuffer;
+    class StructuralFreezeScope;
 
     /** @class SceneTickScheduler @brief 씬 하나의 컴포넌트 틱 디스패치입니다. 파일 머리말 참고. */
     class SW_API SceneTickScheduler
@@ -58,11 +59,12 @@ namespace sw
         static constexpr const utf8* kComponentTickScopeName = "GT.Scene.tick.components";
         /**
          * @brief 고정 스텝 그룹 @p group 을 돕니다 — 고정 스텝 구성원(`getFixedStepTickList`)을 구간마다 등록한 메서드의 일괄 함수로 부른다.
-         * @details 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 그룹 차례대로 부른다(스텝 그룹은 스텝마다). 프레임 그룹과 달리 병렬 · 동결 · 쓰기 큐가 없다 —
-         *          훅이 물리 씬을 만지므로 게임 스레드에서 차례로 돈다(언리얼 물리 서브스텝 콜백 · 유니티 `FixedUpdate` 와 같다).
+         * @details 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 그룹 차례대로 부른다(스텝 그룹은 스텝마다). 프레임 그룹과 달리 병렬 · 쓰기 큐가 없다 —
+         *          훅이 물리 씬을 만지므로 게임 스레드에서 차례로 돈다(언리얼 물리 서브스텝 콜백 · 유니티 `FixedUpdate` 와 같다). 구간이 날 포인터를 들고 있으므로
+         *          콜백 동결(@p freeze) 안에서만 부른다 — 훅 안의 컴포넌트 제거는 지연 파괴로 간다.
          * @return 부른 구성원 수입니다.
          */
-        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context );
+        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
 
         /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
         TickRegistry& getTickRegistry() { return _tickRegistry; }

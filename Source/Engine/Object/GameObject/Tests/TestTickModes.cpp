@@ -318,6 +318,58 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
 }
 
+namespace
+{
+    /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */
+    class RemovingMainSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        Component* _pTarget{ nullptr };
+        bool       _bDeferredDuringRun{ false };
+        bool       _bRemoved{ false };
+        bool       _bPendingAfterRemove{ false };
+
+        void runMain( GameObjectManager& manager, float32 /*deltaTime*/ ) override
+        {
+            _bDeferredDuringRun = manager.isComponentDestroyDeferred();
+            if ( _pTarget == nullptr )
+                return;
+            _bRemoved            = _pTarget->getOwner()->removeComponent( _pTarget );
+            _bPendingAfterRemove = _pTarget->isPendingDestroy();
+            _pTarget             = nullptr;
+        }
+
+        SceneFrameAccess getFrameAccess() const override
+        {
+            SceneFrameAccess access{};
+            access._writes = { SceneDataKind::Structure };
+            return access;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [TickModesTest] 게임 스레드 프레임 시스템은 콜백 동결 안에서 돈다. 그 안의 컴포넌트 제거는 삭제 대기로 남고, 프레임이 끝나면 동결이 풀린다
+ */
+SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
+{
+    GameObjectManager   manager;
+    auto                pSystem    = make_unique<RemovingMainSystem>();
+    RemovingMainSystem* pSystemRaw = pSystem.get();
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "RemovingMain" ), std::move( pSystem ) ) );
+    GameObject* pObject  = manager.createGameObject( hashed_string( "Target" ) );
+    pSystemRaw->_pTarget = pObject->addComponent<SceneComponent>();
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+
+    SW_EXPECT_TRUE( pSystemRaw->_bDeferredDuringRun );
+    SW_EXPECT_TRUE( pSystemRaw->_bRemoved );
+    SW_EXPECT_TRUE( pSystemRaw->_bPendingAfterRemove );
+    SW_EXPECT_FALSE( manager.isComponentDestroyDeferred() );
+    manager.processDeferredDestruction();
+    SW_EXPECT_TRUE( pObject->getComponent<SceneComponent>() == nullptr );
+}
+
 /**
  * @brief [TickModesTest] 선행 조건 스테이지는 같은 (타입, 서브틱) 이웃을 한 일괄 목록으로 묶고 옛 순서(순서 키, 오브젝트 id, 기준 길)와 같은 상태를 낸다.
  *        전체 재구축 뒤에도, 플레이 중 스폰한 팔로워를 증분으로 끼운 뒤(`flushStageEdits`)에도 같은 규칙이다

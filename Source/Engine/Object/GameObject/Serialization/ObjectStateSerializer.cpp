@@ -611,10 +611,12 @@ namespace sw
     template <typename DeserializeStateFunc>
     bool ObjectStateSerializer::loadStateInPlace( GameObject* pGameObject, const ObjectLoadContext& context, DeserializeStateFunc&& deserializeState )
     {
-        // 제자리 읽기는 컴포넌트를 모두 비우고 다시 만든다. 컴포넌트 틱 중에는 할 수 없다(다른 워커가 그 컴포넌트를 틱한다). 결과를 바로 반환해야
-        // 하므로 미루지 않고 거절한다. 틱 안에서는 `GameObjectManager::executeOrDeferPostTick` 으로 감싸 부를 것.
-        const GameObjectManager* pManager = pGameObject->getManager();
-        if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
+        // 제자리 읽기는 컴포넌트를 모두 비우고 다시 만든다. 동결 구간(틱 · 콜백)에서는 할 수 없다. 비우기가 지연 파괴로 가서 옛 컴포넌트가 같은 id 로
+        // 남는다. 결과를 바로 반환해야 하므로 미루지 않고 거절한다. 그 안에서는 `GameObjectManager::executeOrDeferPostTick` 으로 감싸 부를 것.
+        // 빈 오브젝트(씬 · 셀 짓기가 막 만든 것)는 비울 것이 없어 받는다.
+        const GameObjectManager* pManager       = pGameObject->getManager();
+        const bool               bHasComponents = pGameObject->getComponents().empty() == false;
+        if ( pManager != nullptr && ( pManager->isStructuralMutationFrozen() || ( bHasComponents && pManager->isComponentDestroyDeferred() ) ) )
         {
             SW_LOG_ERROR_ID( "ObjectStateSerializer.StateCannotLoadedDuring", "State of '%#' cannot be loaded during the component tick - defer it (executeOrDeferPostTick)", pGameObject->getName().c_str() );
             return false;

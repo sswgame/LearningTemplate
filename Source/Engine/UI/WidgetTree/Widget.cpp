@@ -48,6 +48,7 @@ namespace sw
         , _bEnabled{ SW_TRUE }
         , _bRightToLeft{ SW_FALSE }
         , _bHovered{ false }
+        , _bPointerCaptured{ false }
     {
     }
 

@@ -355,6 +355,13 @@ namespace sw
          * @details 구조 동결과 트랜스폼 읽기 전용은 같은 구간이라 플래그 하나가 둘 다 답합니다(`StructuralChangeBuffer::isFrozen`).
          */
         bool isStructuralMutationFrozen() const { return _structuralChangeBuffer.isFrozen(); }
+        /** @brief 동결 구간(틱 · 콜백) 안이면 true 입니다. 이때 컴포넌트 제거 · 비우기는 지연 파괴로 갑니다(`StructuralChangeBuffer::isComponentDestroyDeferred`). */
+        bool isComponentDestroyDeferred() const { return _structuralChangeBuffer.isComponentDestroyDeferred(); }
+        /**
+         * @brief 콜백 동결 구간을 엽니다. 날 포인터 목록을 든 채 사용자 콜백(고정 스텝 훅 · 물리 사건 · 애니메이션 알림)을 부르는 자리가 그 동안 쥔다.
+         * @details 구간 안의 컴포넌트 제거는 삭제 대기 표시만 하고 파괴 단계에서 해체한다. 트랜스폼 쓰기 · 컴포넌트 추가는 바로 된다(병렬 틱 동결과 다르다).
+         */
+        [[nodiscard]] StructuralFreezeScope freezeComponentDestroy() { return StructuralFreezeScope{ _structuralChangeBuffer, StructuralFreezeKind::Callback }; }
 
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;
@@ -479,10 +486,10 @@ namespace sw
         /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
         const TickRegistry& getTickRegistry() const;
         /**
-         * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 부른다.
+         * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 `freezeComponentDestroy` 구간 안에서 부른다.
          * @return 부른 구성원 수입니다.
          */
-        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context );
+        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
         /** @brief 고정 스텝 그룹의 구성원 · 구간입니다(`SceneTickScheduler::getFixedStepTickList` — 컴포넌트가 등록 동안 넣고 해제에서 뺀다). 게임 스레드에서만. */
         FixedStepTickList& getFixedStepTickList();
 

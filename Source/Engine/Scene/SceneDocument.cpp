@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetCookPath.h"
@@ -185,6 +186,25 @@ namespace sw
                         return false;
                     }
                     outListNode.push_back( std::move( node ) );
+                }
+                return true;
+            }
+
+            /**
+             * @brief 파일 id 가 0 이거나 겹치는 엔티티가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 엔티티 목록이 함께 쓴다.
+             * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다 — 겹치면 한쪽만 찾아 엉뚱한 엔티티에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
+             */
+            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
+            {
+                unordered_set<uint64> uniqueFileID;
+                uniqueFileID.reserve( listNode.size() );
+                for ( const SceneDocument::SceneObjectNode& node : listNode )
+                {
+                    if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
+                    {
+                        SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
+                        return false;
+                    }
                 }
                 return true;
             }
@@ -492,16 +512,8 @@ namespace sw
         }
         inoutListChain.pop_back();
 
-        unordered_set<uint64> uniqueFileID;
-        uniqueFileID.reserve( listExpanded.size() );
-        for ( const SceneObjectNode& node : listExpanded )
-        {
-            if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
-            {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, sourceName, node._fileID );
-                return false;
-            }
-        }
+        if ( SceneDocumentInternal::validateFileIDs( listExpanded, sourceName ) == false )
+            return false;
         _listSceneObjectNode = std::move( listExpanded );
         return true;
     }
@@ -660,7 +672,7 @@ namespace sw
             return false;
         }
 
-        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false )
+        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false || SceneDocumentInternal::validateFileIDs( _listSceneObjectNode, absPath ) == false )
         {
             *this = {};
             return false;
@@ -694,13 +706,22 @@ namespace sw
                 *this = {};
                 return false;
             }
+            // 빈 경계도 유한한 값(±최대 float)이다 — NaN · 무한은 손댄 파일뿐이다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
+            const StreamingCellBounds& bounds        = cell._contentBounds;
+            const bool                 bFiniteBounds = MathUtil::isFinite( bounds._minX ) && MathUtil::isFinite( bounds._minZ ) && MathUtil::isFinite( bounds._maxX ) && MathUtil::isFinite( bounds._maxZ );
+            if ( bFiniteBounds == false )
+            {
+                SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellBoundsInvalid", "Binary scene cell (%#, %#) has content bounds that are not finite in %#", cell._cell._x, cell._cell._z, absPath );
+                *this = {};
+                return false;
+            }
         }
         arch >> _maxCellFileID;
         // 셀 내용은 머리 바로 뒤부터다 — 구간을 파일 안 절대 위치로 바꾸고 내용 영역을 넘는 구간은 받지 않는다(런타임 읽기가 `OutOfRange` 로 지기 전에 여기서 멈춘다).
         const uint64 contentBase = headSize;
         for ( StreamingCell& cell : _listStreamingCell )
         {
-            const bool bRangeOutside = cell._contentSize == 0 || cell._contentOffset > contentSize || cell._contentSize > contentSize - cell._contentOffset;
+            const bool bRangeOutside = cell._contentSize == 0 || ByteReader::isRangeInside( cell._contentOffset, cell._contentSize, contentSize ) == false;
             if ( bRangeOutside )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellOutside", "Binary scene cell (%#, %#) content lies outside the file in %#", cell._cell._x, cell._cell._z, absPath );
@@ -785,8 +806,9 @@ namespace sw
     bool SceneDocument::readStreamingCellContent( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath )
     {
         outListNode.clear();
-        Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || arch.isError() )
+        Archive    arch( pData, size );
+        const bool bRead = pData != nullptr && SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) && arch.isError() == false;
+        if ( bRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.CellContentCorrupted", "Streaming cell content (%# bytes) could not be read from %#", size, sourcePath );
             outListNode.clear();
@@ -819,7 +841,8 @@ namespace sw
     {
         outListNode.clear();
         Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false )
+        // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
+        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             outListNode.clear();
             return false;

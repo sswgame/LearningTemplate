@@ -68,12 +68,11 @@ namespace sw
          * @details 엄지 길이는 트랙 × 보이는 크기 / 내용 크기(최소 `_minThumbLength`)이고, 위치는 (트랙 − 엄지) × 오프셋 / 최대 오프셋이다.
          */
         [[nodiscard]] bool computeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
-        /** @brief 막대를 드래그하는 중이면 true 입니다. */
-        bool isDraggingScrollBar() const { return _bDraggingBar; }
+        /** @brief 막대를 드래그하는 중이면 true 입니다(막대 엄지를 눌러 포인터를 잡았다 — `hasPointerCapture`). */
+        bool isDraggingScrollBar() const { return hasPointerCapture(); }
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
-        void    onPointerCaptureLost() override;
 
         float32 getNavigationMargin() const { return _navigationMargin; }
         void    setNavigationMargin( float32 navigationMargin ) { _navigationMargin = navigationMargin; }
@@ -106,7 +105,6 @@ namespace sw
         float2        _dragStartLocal;  ///< 막대 드래그를 시작한 로컬 점입니다.
         float32       _dragStartOffset; ///< 막대 드래그를 시작할 때 그 축의 오프셋입니다.
         UIOrientation _dragAxis;        ///< 드래그 중인 막대의 축입니다.
-        bool          _bDraggingBar;    ///< 막대를 드래그하는 중인지 나타냅니다(포인터를 잡은 상태).
         PROPERTY( DisplayName = "Navigation Margin", Tooltip = "Gap kept between a focused child and the viewport edge", Meta = "Units=ui" )
         float32 _navigationMargin;
         PROPERTY( DisplayName = "Wheel Step", Tooltip = "Scroll distance per mouse wheel notch", Min = 0.0, Meta = "Units=ui" )

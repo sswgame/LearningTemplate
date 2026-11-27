@@ -54,9 +54,10 @@ namespace sw
         {
             context.addError( "SceneSettings.SceneStreamsNoBuildBudget", "Scene streams but has no time to add cells to the world (_addToWorldBudgetMicroseconds is 0)" );
         }
-        if ( ( _unloadMargin >= 0.0f ) == false )
+        // 무한 여유는 셀을 영영 내리지 않는다.
+        if ( ( _unloadMargin >= 0.0f ) == false || MathUtil::isFinite( _unloadMargin ) == false )
         {
-            context.addError( "SceneSettings.SceneNegativeUnloadMargin", "Scene has a negative unload margin (%#)", _unloadMargin );
+            context.addError( "SceneSettings.SceneNegativeUnloadMargin", "Scene has an unload margin that is negative or not finite (%#)", _unloadMargin );
         }
     }
 } // namespace sw

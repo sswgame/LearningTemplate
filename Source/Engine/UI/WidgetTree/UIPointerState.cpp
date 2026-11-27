@@ -24,10 +24,7 @@ namespace sw
         UIPointerResult                 result{};
         // 잡은 위젯이 떨어졌으면 잡기를 해제한다.
         if ( _captured != kInvalidWidgetID && ( _pCaptureTree == nullptr || _pCaptureTree->findWidgetByID( _captured ) == nullptr ) )
-        {
-            _captured     = kInvalidWidgetID;
-            _pCaptureTree = nullptr;
-        }
+            (void)setCapture( nullptr, kInvalidWidgetID );
 
         const bool bCapturedHere = _captured != kInvalidWidgetID && _pCaptureTree == &tree;
         if ( bCapturedHere )
@@ -51,15 +48,9 @@ namespace sw
         result._handler      = handler;
         result._focusRequest = reply._focusRequest;
         if ( reply._bCapturePointer == SW_TRUE )
-        {
-            _captured     = handler;
-            _pCaptureTree = &tree;
-        }
+            (void)setCapture( &tree, handler );
         else if ( reply._bReleasePointer == SW_TRUE && _captured == handler )
-        {
-            _captured     = kInvalidWidgetID;
-            _pCaptureTree = nullptr;
-        }
+            (void)setCapture( nullptr, kInvalidWidgetID );
         return result;
     }
 
@@ -72,9 +63,7 @@ namespace sw
     void UIPointerState::cancelCapture()
     {
         WidgetTree* const pTree   = _pCaptureTree;
-        Widget*           pWidget = pTree != nullptr ? pTree->findWidgetByID( _captured ) : nullptr;
-        _pCaptureTree             = nullptr;
-        _captured                 = kInvalidWidgetID;
+        Widget* const     pWidget = setCapture( nullptr, kInvalidWidgetID );
         if ( pWidget == nullptr )
             return;
         const WidgetTree::DispatchScope dispatch{ *pTree };
@@ -89,10 +78,27 @@ namespace sw
             _hoverPath._listWidget.clear();
         }
         if ( _pCaptureTree == &tree )
+            (void)setCapture( nullptr, kInvalidWidgetID );
+    }
+
+    Widget* UIPointerState::setCapture( WidgetTree* pTree, WidgetID widget )
+    {
+        const bool bSame     = _pCaptureTree == pTree && _captured == widget;
+        Widget*    pReleased = bSame == false && _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;
+        if ( pReleased != nullptr )
         {
-            _pCaptureTree = nullptr;
-            _captured     = kInvalidWidgetID;
+            pReleased->_bPointerCaptured = false;
+            pReleased->invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // 누름 · 끌기 모양
         }
+        _pCaptureTree           = widget != kInvalidWidgetID ? pTree : nullptr;
+        _captured               = _pCaptureTree != nullptr ? widget : kInvalidWidgetID;
+        Widget* const pCaptured = _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;
+        if ( pCaptured != nullptr && pCaptured->_bPointerCaptured == false )
+        {
+            pCaptured->_bPointerCaptured = true;
+            pCaptured->invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint );
+        }
+        return pReleased;
     }
 
     void UIPointerState::updateHover( WidgetTree* pTree, const UIWidgetPath& newPath )

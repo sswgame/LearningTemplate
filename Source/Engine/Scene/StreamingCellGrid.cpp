@@ -29,15 +29,15 @@ namespace sw
 
     bool StreamingCellGrid::tryCreate( const StreamingCellGridDef& def, StreamingCellGrid& outGrid )
     {
-        // 기본값으로 메우지 않는다 — 셀 크기가 없는 월드는 데이터가 빠진 것이다.
-        if ( ( def._cellSize > 0.0f ) == false )
+        // 기본값으로 메우지 않는다 — 셀 크기가 없는 월드는 데이터가 빠진 것이다. 무한 셀 크기는 셀 경계를 0 × 무한 = NaN 으로 만들어 어느 셀도 오르지 않는다.
+        if ( ( def._cellSize > 0.0f ) == false || MathUtil::isFinite( def._cellSize ) == false )
         {
-            SW_LOG_ERROR_ID( "StreamingCellGrid.WorldCellGridCell", "World cell grid: cell size must be positive (got %#)", def._cellSize );
+            SW_LOG_ERROR_ID( "StreamingCellGrid.WorldCellGridCell", "World cell grid: cell size must be positive and finite (got %#)", def._cellSize );
             return false;
         }
-        if ( ( def._loadingRadius >= 0.0f ) == false )
+        if ( ( def._loadingRadius >= 0.0f ) == false || MathUtil::isFinite( def._loadingRadius ) == false )
         {
-            SW_LOG_ERROR_ID( "StreamingCellGrid.WorldCellGridLoading", "World cell grid: loading radius must not be negative (got %#)", def._loadingRadius );
+            SW_LOG_ERROR_ID( "StreamingCellGrid.WorldCellGridLoading", "World cell grid: loading radius must be finite and not negative (got %#)", def._loadingRadius );
             return false;
         }
         outGrid._def = def;

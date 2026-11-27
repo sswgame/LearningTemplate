@@ -153,17 +153,19 @@ namespace sw
             context.addError( "FractureAsset.Invalid", "triangle slots do not match the vertex list" );
             return;
         }
-        uint32 expectedVertex = 0;
+        // 누적은 64 비트이고 조각마다 목록 안인지 본다 — 32 비트 합은 돌아서 42 억 정점짜리 조각이 정점 3 개 목록과 "맞았다".
+        uint64 expectedVertex = 0;
         for ( const FracturePiece& piece : _listPiece )
         {
-            const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0;
+            const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0 ||
+                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _listVertex.size() ) == false;
             if ( bInvalidPieceVertexRange )
             {
                 context.addError( "FractureAsset.Invalid", "piece vertex ranges must be contiguous triangle lists" );
                 return;
             }
             expectedVertex += piece._vertexCount;
-            if ( static_cast<uint64>( piece._firstHullPoint ) + piece._hullPointCount > _listHullPoint.size() || piece._hullPointCount < 3 )
+            if ( ByteReader::isRangeInside( piece._firstHullPoint, piece._hullPointCount, _listHullPoint.size() ) == false || piece._hullPointCount < 3 )
             {
                 context.addError( "FractureAsset.Invalid", "piece hull out of range or too small" );
                 return;

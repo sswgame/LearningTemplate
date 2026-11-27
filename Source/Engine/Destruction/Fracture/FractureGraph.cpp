@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/UnionFind.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -390,7 +391,7 @@ namespace sw
                 context.addError( "FractureGraph.Invalid", "a leaf must hold itself" );
                 return;
             }
-            if ( static_cast<uint64>( node._firstLeaf ) + node._leafCount > _leafCount )
+            if ( ByteReader::isRangeInside( node._firstLeaf, node._leafCount, _leafCount ) == false )
             {
                 context.addError( "FractureGraph.Invalid", "leaf range out of bounds" );
                 return;
@@ -400,7 +401,7 @@ namespace sw
                 context.addError( "FractureGraph.Invalid", "a parent must come after its child" );
                 return;
             }
-            if ( static_cast<uint64>( node._firstChild ) + node._childCount > _listChildNode.size() )
+            if ( ByteReader::isRangeInside( node._firstChild, node._childCount, _listChildNode.size() ) == false )
             {
                 context.addError( "FractureGraph.Invalid", "child range out of bounds" );
                 return;
