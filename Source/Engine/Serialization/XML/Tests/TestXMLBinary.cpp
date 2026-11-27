@@ -7,6 +7,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -73,7 +74,9 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     SW_EXPECT_EQUAL( string( "spring" ), string( root.getAttributeText( "season" ) ) );
     const XMLNode first = root.findChild( "Crop" );
     SW_EXPECT_EQUAL( string( "turnip" ), string( first.getAttributeText( "id" ) ) );
-    SW_EXPECT_EQUAL( 4, first.readRequiredAttribute<int32>( "days" ).value_or( 0 ) );
+    ValidationContext context( "cooked" );
+    SW_EXPECT_EQUAL( 4, first.readRequiredAttribute<int32>( "days", context ).value_or( 0 ) );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
     SW_EXPECT_EQUAL( string( "a <b> & c" ), string( first.findChildText( "Note" ) ) );
     const XMLNode second = first.findNextSibling( "Crop" );
     SW_EXPECT_EQUAL( string( "potato" ), string( second.getAttributeText( "id" ) ) );
