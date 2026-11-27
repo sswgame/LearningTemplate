@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="5be9fd51f3ee43389429099557b6b62c"?>
+<!--
+  사각형 면광원의 디퍼드 경로(deferred_lighting.hlsl — 포워드와 같은 lighting.hlsli 고리). rectlight 시나리오와 같은 무대로 켬 · 끔 · 넓힘을 견준다.
+  실행: ctest -R Scenario.game.playground.rectlight_deferred
+-->
+<Scenario name="game.playground.rectlight_deferred" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/rectlight_off.scene.xml"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<DevCommand line="camera.cut"/> <!-- 세 사진을 같은 조건(컷 뒤 같은 TAA 기록)으로 찍는다 -->
+	<Screenshot file="rectlight_deferred_off.ppm"/>
+	<LoadScene path="guid:7d0892dbb3d548d6a8ee0b8a39c88ef2" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="rectlight_deferred_on.ppm"/>
+	<LoadScene path="guid:7d455afe2b76443fbe535bfce7485e46" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="rectlight_deferred_wide.ppm"/>
+	<ExpectImagesDiffer first="rectlight_deferred_off.ppm" second="rectlight_deferred_on.ppm" region="0,0,1,1" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="rectlight_deferred_on.ppm" second="rectlight_deferred_wide.ppm" region="0,0.5,1,1" minDiffering="0.01"/>
+	<Pass/>
+</Scenario>

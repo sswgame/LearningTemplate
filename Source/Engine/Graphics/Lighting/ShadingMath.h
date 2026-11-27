@@ -36,6 +36,7 @@ namespace sw::shadermath
         return value - std::floor( value );
     }
     using std::abs;
+    using std::acos;
     using std::cos;
     using std::exp2;
     using std::floor;

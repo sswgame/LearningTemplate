@@ -144,7 +144,11 @@ namespace sw
         inline constexpr uint32 kLightTypePoint2D     = SW_LIGHT_TYPE_POINT2D;
         inline constexpr uint32 kLightTypeGlobal2D    = SW_LIGHT_TYPE_GLOBAL2D;
         inline constexpr uint32 kLightTypeFreeform2D  = SW_LIGHT_TYPE_FREEFORM2D;
+        inline constexpr uint32 kLightTypeRect        = SW_LIGHT_TYPE_RECT;
         inline constexpr uint32 kLightTypeCount       = SW_LIGHT_TYPE_COUNT;
+        /// @brief 면광원 LTC 표의 한 변 칸 수와 칸 하나의 원소(float4) 수입니다(binding_slots.hlsli 8 절, `LTCTable`).
+        inline constexpr uint32 kLTCTableSize     = SW_LTC_TABLE_SIZE;
+        inline constexpr uint32 kLTCFloat4PerCell = SW_LTC_FLOAT4_PER_CELL;
         /// @brief 자유 모양 2D 빛의 변 원소 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖입니다.
         inline constexpr uint32 kLightTypeFreeform2DEdge = SW_LIGHT_TYPE_FREEFORM2D_EDGE;
         /// @brief 자유 모양 2D 빛 하나의 변 수 상한입니다(셰이더 루프의 끝).
@@ -173,8 +177,8 @@ namespace sw
         inline constexpr uint32 kLightTypeReflectionProbe = SW_LIGHT_TYPE_REFLECTION_PROBE;
         /// @brief 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입)입니다. CPU · GPU 생산자가 이 하나를 봅니다.
         inline constexpr uint32 kLightGridLocalTypeMask = SW_LIGHT_GRID_LOCAL_TYPE_MASK;
-        static_assert( kLightGridLocalTypeMask == ( ( 1u << SW_LIGHT_TYPE_POINT ) | ( 1u << SW_LIGHT_TYPE_SPOT ) | ( 1u << SW_LIGHT_TYPE_REFLECTION_PROBE ) |
-                                                    ( 1u << SW_LIGHT_TYPE_PROBE_VOLUME ) ),
+        static_assert( kLightGridLocalTypeMask == ( ( 1u << SW_LIGHT_TYPE_POINT ) | ( 1u << SW_LIGHT_TYPE_SPOT ) | ( 1u << SW_LIGHT_TYPE_RECT ) |
+                                                    ( 1u << SW_LIGHT_TYPE_REFLECTION_PROBE ) | ( 1u << SW_LIGHT_TYPE_PROBE_VOLUME ) ),
                        "라이트 그리드의 지역 타입 비트가 타입 값과 맞지 않는다 (binding_slots.hlsli SW_LIGHT_GRID_LOCAL_TYPE_MASK)" );
         /// @brief 한 프레임에 GPU 로 보내는 라이트 수의 상한입니다. 넘으면 엔진이 잘라서 보내고 경고합니다.
         inline constexpr uint32 kMaxFrameLight = SW_MAX_FRAME_LIGHT;
@@ -498,7 +502,7 @@ namespace sw
         static_assert( kPrevInstanceWorldBuffer == kSkinResultOffsetBuffer + 1 && kPrevInstanceWorldBuffer + 1 == kSRVSlotCount, "지난 월드 행렬은 스킨 칸 표 다음이고 SRV 슬롯의 마지막이다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
-                           kLightTypeFreeform2D < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
+                           kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
                            kLightTypeProbeVolume != kLightTypeShadow2D && kLightTypeReflectionProbe >= kLightTypeCount && kLightTypeReflectionProbe != kLightTypeShadow2D &&
                            kLightTypeReflectionProbe != kLightTypeProbeVolume && kLightTypeFreeform2DEdge >= kLightTypeCount &&
                            kLightTypeFreeform2DEdge != kLightTypeShadow2D && kLightTypeFreeform2DEdge != kLightTypeProbeVolume &&

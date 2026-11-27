@@ -30,11 +30,12 @@ namespace sw
         Point2D,
         Global2D,
         Freeform2D,
+        Rect,
     };
 
     /**
      * @class LightComponent
-     * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
+     * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트 · 면광원)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
      * @details 언리얼 `ULightComponent` 의 자리입니다. 색 · 세기의 세터 · 등록과 해제 · 위치 · 방향 함수는 여기 하나입니다. 새 종류는 파생
      *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나입니다. 수집(`collectSceneLights`)은 종류를 모릅니다.
      *

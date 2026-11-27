@@ -317,7 +317,15 @@
 #define SW_LIGHT_TYPE_POINT2D    3 // 점 · 스폿(원뿔) 2D 빛 — 안 · 바깥 반경, 감쇠 지수, 노멀 맵 높이
 #define SW_LIGHT_TYPE_GLOBAL2D   4 // 전역 2D 빛 — 빛 받는 스프라이트의 바탕 밝기
 #define SW_LIGHT_TYPE_FREEFORM2D 5 // 자유 모양 2D 빛 — 다각형 안은 1, 밖은 감쇠 거리까지 줄어든다. 변은 바로 뒤의 FREEFORM2D_EDGE 원소들이다
-#define SW_LIGHT_TYPE_COUNT      6
+// 사각형 면광원(언리얼 Rect Light). 조명 식이 LTC 로 적분한다(lighting.hlsli LightData::evaluateRectLight). 그림자는 아직 없다(_params.x 는 늘 0).
+// 원소: positionRadius = (사각형 중심 xyz, 경계 구 반경 = 감쇠 반경 + 반 대각선) · colorIntensity = (색 rgb, 세기) · directionType = (빛이 나가는 면 노멀 xyz, 이 타입) ·
+//       params = (0, 반 높이 m, 양면이면 1, LTC 표의 첫 원소 — 프로브 버퍼 t13, 없으면 -1) · extra = (너비 축 단위 벡터 xyz, 반 너비 m). 높이 축은 cross( 노멀, 너비 축 )이다.
+#define SW_LIGHT_TYPE_RECT  6
+#define SW_LIGHT_TYPE_COUNT 7
+// LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
+// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
+#define SW_LTC_TABLE_SIZE      64u
+#define SW_LTC_FLOAT4_PER_CELL 2u
 // 빛이 아니라 자유 모양 2D 빛의 변 하나(그 빛 원소 바로 뒤에 extra.z 개가 붙는다). 등록부의 빛 종류가 아니라 COUNT 밖이다.
 #define SW_LIGHT_TYPE_FREEFORM2D_EDGE 12
 // 자유 모양 2D 빛 하나의 변 수 상한 — 셰이더 루프의 끝이다. C++ FreeformLight2DComponent::setPoints 가 넘는 다각형을 받지 않는다.
@@ -361,9 +369,9 @@
 //       g_SkyLight = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수 — 0 이면 스카이 라이트 없음, 첫 원소 번호, 0).
 //       첫 원소부터 텍셀(반사 프로브와 같은 차례 · 같은 거칠기 식), 그 뒤(첫 원소 + 단계 수 × 변 × 변)에 SH9 원소 SW_LIGHT_PROBE_FLOAT4_COUNT 개(확산).
 //       읽는 함수는 lighting.hlsli SkyLight 하나다. 쓰는 쪽은 C++ LightProbeElementBuilder::appendSkyLight.
-// 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입) — 점광 1 · 스폿 2 · 반사 프로브 13 · 프로브 볼륨 14. 생산자 둘(C++ LightGrid · light_grid.hlsl)이
+// 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입) — 점광 1 · 스폿 2 · 면광원 6 · 반사 프로브 13 · 프로브 볼륨 14. 생산자 둘(C++ LightGrid · light_grid.hlsl)이
 // 이 하나를 본다(타입을 더할 때 두 곳을 고치지 않는다). 값이 위 타입과 맞는지는 ShaderBindingSlots.h 가 확인한다.
-#define SW_LIGHT_GRID_LOCAL_TYPE_MASK 0x6006u
+#define SW_LIGHT_GRID_LOCAL_TYPE_MASK 0x6046u
 
 // 한 프레임에 GPU 로 보내는 라이트 수 상한(2D 그림자 토막 포함). 넘으면 엔진이 잘라 보내고 경고한다 —
 // 셰이더 루프가 이 수를 넘게 도는 일은 없다(g_SwLightCount 가 이 값으로 클램프된다).
