@@ -111,7 +111,11 @@
 					                         _pauseAction="Pause"
 					                         _fasterAction="Faster"
 					                         _slowerAction="Slower"
-					                         _statusAction="Status" />
+					                         _statusAction="Status"
+					                         _selectSound="CitySelect"
+					                         _builtSound="CityBuilt"
+					                         _blockedSound="CityBlocked"
+					                         _evolvedSound="CityEvolved" />
 					<CityViewComponent _localID="8729144825244003241" _componentName="CityViewComponent"
 					                   _bActive="true"
 					                   _buildingViewPath="guid:19e9eb9b00c34ed88428b1e975dff82b"

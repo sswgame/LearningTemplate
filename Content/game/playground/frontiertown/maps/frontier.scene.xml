@@ -117,7 +117,12 @@
 					<RTSBattlefieldViewComponent _localID="12821698634257031784" _componentName="RTSBattlefieldViewComponent"
 					                             _bActive="true"
 					                             _unitModelPath="guid:59476f5f8088b5bec3b4317a83b9829e"
-					                             _unitPrefab="guid:d0d09e1d9a299bbd2113797b98e0be4a">
+					                             _unitPrefab="guid:d0d09e1d9a299bbd2113797b98e0be4a"
+					                             _playerZeroColor="0.25,0.45,0.95,1"
+					                             _playerOneColor="0.9,0.25,0.2,1"
+					                             _neutralColor="0.7,0.7,0.7,1"
+					                             _mineralColor="0.35,0.85,1,1"
+					                             _gasColor="0.3,0.8,0.4,1">
 						<_unitPool _maxIdleCount="8" />
 					</RTSBattlefieldViewComponent>
 				</_listComponent>

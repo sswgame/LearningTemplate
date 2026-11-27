@@ -155,7 +155,12 @@
 					                          _moveAction="Move"
 					                          _useAction="Velmora.Use"
 					                          _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
-					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
+					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                          _borderColor="0.75,0.8,0.7,1"
+					                          _litBeaconColor="1,0.62,0.18,1"
+					                          _unlitBeaconColor="0.35,0.35,0.4,1"
+					                          _campColor="0.95,0.4,0.1,1"
+					                          _playerColor="0.2,0.6,1,1" />
 					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"

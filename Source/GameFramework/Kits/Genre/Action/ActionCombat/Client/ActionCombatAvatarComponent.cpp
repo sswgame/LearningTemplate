@@ -71,9 +71,9 @@ namespace sw
         float32 _playerRadius;
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
-        PROPERTY( Category = "View", DisplayName = "Invulnerable Color", Tooltip = "Player color while a dash makes it invulnerable" )
+        PROPERTY( Required, Category = "View", DisplayName = "Invulnerable Color", Tooltip = "Player color while a dash makes it invulnerable" )
         float4 _invulnerableColor;
 
         SW_TRANSIENT PrefabViewBatch _sphereViews;
@@ -92,8 +92,8 @@ namespace sw
         , _roomLook{}
         , _playerRadius{ 0.28f }
         , _playerHeight{ 0.5f }
-        , _playerColor{ 0.2f, 0.6f, 1.0f, 1.0f }
-        , _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f }
+        , _playerColor{}
+        , _invulnerableColor{}
         , _sphereViews{}
         , _bViewReset{ SW_FALSE }
         , _bPlayerViewMissing{ SW_FALSE }

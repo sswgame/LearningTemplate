@@ -85,15 +85,15 @@ namespace sw
         AssetRef<PrefabAsset> _unitPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool;
-        PROPERTY( Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)" )
         float4 _playerZeroColor;
-        PROPERTY( Category = "Look", DisplayName = "Player 1 Color" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Player 1 Color" )
         float4 _playerOneColor;
-        PROPERTY( Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
         float4 _neutralColor;
-        PROPERTY( Category = "Look", DisplayName = "Mineral Color" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Mineral Color" )
         float4 _mineralColor;
-        PROPERTY( Category = "Look", DisplayName = "Gas Color" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Gas Color" )
         float4 _gasColor;
 
         SharedAssetRef<RuleViewCatalog>   _pUnitModelCatalog;

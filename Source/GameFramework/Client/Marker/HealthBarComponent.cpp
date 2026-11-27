@@ -34,9 +34,9 @@ namespace sw
         , _remainRatio{ 0.0f }
         , _targetRatio{ 0.0f }
         , _lerpSpeed{ 5.0f }
-        , _fillColor{ 0.25f, 0.85f, 0.3f, 1.0f }
-        , _trailColor{ 0.95f, 0.8f, 0.25f, 1.0f }
-        , _backgroundColor{ 0.08f, 0.08f, 0.1f, 0.8f }
+        , _fillColor{}
+        , _trailColor{}
+        , _backgroundColor{}
         , _bVisible{ false }
         , _bShowWhenHurt{ false }
         , _bHideWhenDead{ false }

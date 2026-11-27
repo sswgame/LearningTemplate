@@ -45,15 +45,15 @@ namespace sw
         , _cubePrefab{}
         , _spherePrefab{}
         , _tileHalfExtent{ 0.48f, 0.05f, 0.48f }
-        , _tileColor{ 0.3f, 0.35f, 0.3f, 1.0f }
+        , _tileColor{}
         , _unitRadius{ 0.35f }
         , _unitHeight{ 0.4f }
-        , _playerColor{ 0.2f, 0.6f, 1.0f, 1.0f }
-        , _selectedColor{ 0.6f, 0.9f, 1.0f, 1.0f }
-        , _enemyColor{ 1.0f, 0.3f, 0.2f, 1.0f }
+        , _playerColor{}
+        , _selectedColor{}
+        , _enemyColor{}
         , _cursorHalfExtent{ 0.5f, 0.02f, 0.5f }
         , _cursorHeight{ 0.05f }
-        , _cursorColor{ 1.0f, 0.95f, 0.3f, 1.0f }
+        , _cursorColor{}
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}

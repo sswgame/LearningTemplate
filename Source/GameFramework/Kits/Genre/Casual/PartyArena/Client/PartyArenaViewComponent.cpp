@@ -71,13 +71,13 @@ namespace sw
         AssetRef<PrefabAsset> _playerPrefab;
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required )
         AssetRef<PrefabAsset> _itemPrefab;
-        PROPERTY( Category = "View", DisplayName = "Floor Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Floor Color" )
         float4 _floorColor;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
-        PROPERTY( Category = "View", DisplayName = "Opponent Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
         float4 _opponentColor;
-        PROPERTY( Category = "View", DisplayName = "Item Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
         float4 _itemColor;
 
         SW_TRANSIENT PrefabViewBatch _floorViews;
@@ -103,10 +103,10 @@ namespace sw
         , _floorPrefab{}
         , _playerPrefab{}
         , _itemPrefab{}
-        , _floorColor{ 0.3f, 0.55f, 0.85f, 1.0f }
-        , _playerColor{ 0.25f, 1.0f, 0.45f, 1.0f }
-        , _opponentColor{ 1.0f, 0.4f, 0.3f, 1.0f }
-        , _itemColor{ 1.0f, 0.85f, 0.2f, 1.0f }
+        , _floorColor{}
+        , _playerColor{}
+        , _opponentColor{}
+        , _itemColor{}
         , _floorViews{}
         , _playerViews{}
         , _itemViews{}

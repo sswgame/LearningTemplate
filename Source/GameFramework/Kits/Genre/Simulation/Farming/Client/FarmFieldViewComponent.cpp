@@ -31,10 +31,10 @@ namespace sw
         : GameModeViewComponent( GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
         , _soilPrefab{}
         , _cropPrefab{}
-        , _grassSoilColor{ 0.40f, 0.62f, 0.28f, 1.0f }
-        , _tilledSoilColor{ 0.58f, 0.40f, 0.24f, 1.0f }
-        , _wateredSoilColor{ 0.33f, 0.22f, 0.13f, 1.0f }
-        , _witheredCropColor{ 0.55f, 0.40f, 0.22f, 1.0f }
+        , _grassSoilColor{}
+        , _tilledSoilColor{}
+        , _wateredSoilColor{}
+        , _witheredCropColor{}
         , _cameraRig{}
         , _cameraFollow{ 0.4f }
         , _listCropModel{}

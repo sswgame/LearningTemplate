@@ -34,9 +34,6 @@ namespace sw
 
         struct ParkViewComponentInternal
         {
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
-            static constexpr const utf8* kEventSelect = "ParkSelect";
-
             static constexpr float32 kHappyThreshold    = 0.6f;
             static constexpr float32 kContentThreshold  = 0.35f;
             static constexpr float32 kPieceOverlap      = 1.05f; ///< 레일 · 승강장 조각이 이웃과 겹치는 비율(틈이 보이지 않게)
@@ -75,9 +72,9 @@ namespace sw
         , _rideEntrancePrefab{}
         , _pathPrefab{}
         , _flatRidePrefab{}
-        , _happyColor{ 0.3f, 0.85f, 0.35f, 1.0f }
-        , _contentColor{ 0.95f, 0.85f, 0.25f, 1.0f }
-        , _unhappyColor{ 0.9f, 0.25f, 0.2f, 1.0f }
+        , _happyColor{}
+        , _contentColor{}
+        , _unhappyColor{}
         , _cameraRig{}
         , _nextRideAction{}
         , _toggleOpenAction{}
@@ -102,6 +99,7 @@ namespace sw
         , _railTopDepth{ 0.7f }
         , _railBottomDepth{ 1.0f }
         , _selectedPlacement{ 0 }
+        , _selectSound{}
         , _listViewObject{}
         , _listRideShown{}
         , _tintCache{}
@@ -193,7 +191,7 @@ namespace sw
     {
         const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
         _selectedPlacement                                                = ( _selectedPlacement + 1 ) % static_cast<int32>( listPlacement.size() );
-        (void)GameSound::postEvent( hashed_string( ParkViewComponentInternal::kEventSelect ) ); // 소리 번호는 쓰지 않는다
+        (void)GameSound::postEvent( _selectSound ); // 소리 번호는 쓰지 않는다
         [[maybe_unused]] const ParkGameModeComponent::RidePlacement& placement = listPlacement[static_cast<size_t>( _selectedPlacement )];
         SW_LOG_INFO_ID( "ParkView.Selected", "[Park] selected %# (%#)", placement._ride._name.c_str(), placement._rideIndex >= 0 ? "built" : "not built - build it first" );
     }
