@@ -52,6 +52,11 @@ MIN_LENGTH = 6
 MIN_MEMBER_LENGTH = 4
 WORD_SPLIT = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+ANGLE_INCLUDE = re.compile(r"#[ \t]*include[ \t]*<[^>\n]*>")   # <…> include 는 서드파티 · 시스템 헤더다(`<Jolt/Physics/PhysicsSystem.h>`)
+#: 바깥 라이브러리 이름공간 — 이것으로 한정한 이름(`JPH::PhysicsSystem`)은 우리 이름과 철자가 같아도 바깥 이름이다
+EXTERNAL_NAMESPACES = ("JPH", "std", "ImGui", "Microsoft", "WRL", "nlohmann", "wgpu")
+EXTERNAL_QUALIFIER = re.compile(r"(?<![\w:])(?:" + "|".join(EXTERNAL_NAMESPACES) + r")::(?:\w+::)*$")
+THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — 그 밖의 파일은 남의 코드다
 URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소는 바깥 철자다(`docs.vulkan.org/spec/…` 의 spec 은 지역 변수 spec 이 아니다)
 
 # C 계열 소스의 문자열 · 문자 리터럴과 주석. 문자열 안은 기본으로 건너뛴다 — 약어 일괄 변경(1dafbae0c9)이 그 안까지 바꿔 .ogg 디코드 · 구매 응답 ·
@@ -99,6 +104,8 @@ def is_cmake_file(path: Path) -> bool:
 
 
 def is_in_scope(path: Path, relative: str, pair: dict) -> bool:
+    if relative.startswith(THIRD_PARTY_ROOT) and not is_cmake_file(path):
+        return False
     if (list_scope := pair.get("paths")) and not any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in list_scope):
         return False
     return pair.get("scope") != CMAKE_SCOPE or is_cmake_file(path)
@@ -154,13 +161,13 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
         return text, 0
     if is_rename_table(relative):
         return rewrite_rename_target(relative, text, lambda part: replace_word(part, old, new)[0]), 0
-    list_marked = sorted(find_marked_spans(text) + [match.span() for match in URL.finditer(text)])
+    list_marked = sorted(find_marked_spans(text) + [match.span() for match in (*URL.finditer(text), *ANGLE_INCLUDE.finditer(text))])
     list_literal = [] if include_strings else sorted(find_literal_spans(path, text))
     skipped = 0
 
     def replace(match: re.Match[str]) -> str:
         nonlocal skipped
-        if is_inside(list_marked, match.start()):
+        if is_inside(list_marked, match.start()) or EXTERNAL_QUALIFIER.search(text, max(0, match.start() - 80), match.start()):
             return match.group(0)
         if is_inside(list_literal, match.start()):
             skipped += 1
