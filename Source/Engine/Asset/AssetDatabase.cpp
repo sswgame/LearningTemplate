@@ -14,9 +14,8 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 namespace sw
@@ -27,19 +26,6 @@ namespace sw
         {
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
             static string_view toSourceID( string_view sidecarID ) { return sidecarID.substr( 0, sidecarID.size() - AssetMeta::kExtension.size() ); }
-
-            static bool hasNoEmptyText( const vector<string>& listText, const utf8* pField, string_view path )
-            {
-                for ( const string& text : listText )
-                {
-                    if ( text.empty() )
-                    {
-                        SW_LOG_ERROR_ID( "AssetIdentityRules.EmptyEntry", "%# has an empty entry in %#", path, pField );
-                        return false;
-                    }
-                }
-                return true;
-            }
 
             /** @brief @p guid 를 @p assetID 로 올립니다. 이미 있으면 겹침을 결함으로 남기고 올리지 않습니다. */
             static void registerGUID( unordered_map<AssetGUID, string>& inoutMapGUIDToPath, unordered_map<AssetIDKey, AssetGUID>& inoutMapPathToGUID, const AssetGUID& guid,
@@ -84,40 +70,38 @@ namespace sw
 
     bool AssetIdentityRules::load( const AbsolutePath& projectRoot )
     {
-        const AbsolutePath path = projectRoot.join( kConfigFile );
-        JSONDocument       document;
-        if ( document.loadFromFile( path ) == false )
-        {
-            SW_LOG_ERROR_ID( "AssetIdentityRules.ConfigUnreadable", "Asset identity rules %# could not be read", path.str() );
-            return false;
-        }
-        AssetIdentityRules loaded;
-        // 구조체 목록 칸은 `JSONFields` 가 직렬화기로 넘겨 C++ 칸 이름을 키로 기대한다 — 이 파일은 칸 이름 규칙이라 원소마다 읽는다.
-        bool            bValid   = JSONFields::readProperties( document.getRoot(), loaded, path.str(), { "_comment", "listImportedFolder" } );
-        const JSONValue imported = document.getRoot().get( "listImportedFolder" );
-        if ( imported.isArray() == false || imported.size() == 0 )
-        {
-            SW_LOG_ERROR_ID( "AssetIdentityRules.NoImportedFolder", "Asset identity rules %# need listImportedFolder", path.str() );
-            bValid = false;
-        }
-        for ( size_t index = 0; imported.isArray() && index < imported.size(); ++index )
-        {
-            AssetImportedFolder folder;
-            bValid = JSONFields::readProperties( imported.at( index ), folder, path.str() ) && bValid;
-            bValid = AssetDatabaseInternal::hasNoEmptyText( folder._listSourceExtension, "listSourceExtension", path.str() ) && bValid;
-            bValid = AssetDatabaseInternal::hasNoEmptyText( folder._listOutputSuffix, "listOutputSuffix", path.str() ) && bValid;
-            loaded._listImportedFolder.push_back( std::move( folder ) );
-        }
-        bValid = AssetDatabaseInternal::hasNoEmptyText( loaded._listHeaderSuffix, "listHeaderSuffix", path.str() ) && bValid;
-        bValid = AssetDatabaseInternal::hasNoEmptyText( loaded._listSkipPattern, "listSkipPattern", path.str() ) && bValid;
-        bValid = AssetDatabaseInternal::hasNoEmptyText( loaded._listKeptDerived, "listKeptDerived", path.str() ) && bValid;
-        if ( bValid == false )
-            return false;
-        _listHeaderSuffix   = std::move( loaded._listHeaderSuffix );
-        _listSkipPattern    = std::move( loaded._listSkipPattern );
-        _listKeptDerived    = std::move( loaded._listKeptDerived );
-        _listImportedFolder = std::move( loaded._listImportedFolder );
+        const AbsolutePath     path = projectRoot.join( kConfigFile );
+        AssetIdentityRules     loaded;
+        const ConfigReadResult read = ConfigSubsystem::readConfigFile( loaded, path );
+        if ( read == ConfigReadResult::Missing )
+            SW_LOG_ERROR_ID( "AssetIdentityRules.ConfigMissing", "Asset identity rules %# are missing", path.str() );
+        if ( read != ConfigReadResult::Loaded )
+            return false; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
+        *this = std::move( loaded );
         return true;
+    }
+
+    void AssetIdentityRules::validate( ValidationContext& context ) const
+    {
+        const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
+        {
+            if ( VectorUtil::containsIf( listText, []( const string& text )
+            { return text.empty(); } ) )
+                context.addError( "AssetIdentityRules.EmptyEntry", "'%#' has an empty entry", pKey );
+        };
+        validateTexts( _listHeaderSuffix, "_listHeaderSuffix" );
+        validateTexts( _listSkipPattern, "_listSkipPattern" );
+        validateTexts( _listKeptDerived, "_listKeptDerived" );
+        validateTexts( _listPackDomain, "_listPackDomain" );
+        if ( _listImportedFolder.empty() )
+            context.addError( "AssetIdentityRules.NoImportedFolder", "'_listImportedFolder' is empty" );
+        for ( const AssetImportedFolder& folder : _listImportedFolder )
+        {
+            if ( folder._folder.empty() || folder._sourceFolder.empty() )
+                context.addError( "AssetIdentityRules.EmptyEntry", "an '_listImportedFolder' entry has an empty folder name" );
+            validateTexts( folder._listSourceExtension, "_listImportedFolder._listSourceExtension" );
+            validateTexts( folder._listOutputSuffix, "_listImportedFolder._listOutputSuffix" );
+        }
     }
 
     const AssetIdentityRules& AssetIdentityRules::getProjectRules()

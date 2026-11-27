@@ -1,7 +1,7 @@
 {
-    "listDomain": [ "engine", "common", "game", "editor", "scratch" ],
-    "listUncheckedDomain": [ "scratch" ],
-    "listTextExtension": [ ".xml", ".json", ".material" ],
-    "listCMakeFile": [ "IntegrationTests/CMakeLists.txt", "IntegrationTests/Scenario/CMakeLists.txt" ],
-    "listCMakeArgument": [ "--render-portraits", "-scenario" ]
+    "_listDomain": [ "engine", "common", "game", "editor", "scratch" ],
+    "_listUncheckedDomain": [ "scratch" ],
+    "_listTextExtension": [ ".xml", ".json", ".material" ],
+    "_listCMakeFile": [ "IntegrationTests/CMakeLists.txt", "IntegrationTests/Scenario/CMakeLists.txt" ],
+    "_listCMakeArgument": [ "--render-portraits", "-scenario" ]
 }

@@ -27,6 +27,8 @@
 
 namespace sw
 {
+    class ValidationContext;
+
     /** @brief 참조를 담는 글의 문법입니다. 파일 종류로 고른다(`.json` → JSON, 테스트 CMake → CMake, 나머지 글 에셋 → XML). */
     enum class AssetReferenceSyntax : uint8
     {
@@ -72,11 +74,14 @@ namespace sw
         unordered_set<string> _setFolder;
     };
 
-    /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
+    /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
     REFLECT()
     struct AssetReferenceFieldsConfig
     {
         REFLECT_BODY();
+
+        /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        void validate( ValidationContext& context ) const;
 
         PROPERTY( Required )
         vector<string> _listDomain;
@@ -110,7 +115,7 @@ namespace sw
         /** @brief 참조를 훑는 글 에셋이면 true 입니다(에셋 id — 확장자, 검사하지 않는 도메인 밖, 임포터가 쓴 산출물 밖). */
         bool isReferrer( string_view assetID ) const;
         /**
-         * @brief 글 에셋 확장자(`listTextExtension`)면 true 입니다 — 참조를 담을 수 있는 파일입니다.
+         * @brief 글 에셋 확장자(`_listTextExtension`)면 true 입니다 — 참조를 담을 수 있는 파일입니다.
          * @details `isReferrer` 와 달리 임포트 산출물(머티리얼 · 애니메이션 셋)도 받는다. 팩 쿠킹은 그 안의 참조(머티리얼 → 텍스처, 셋 → 클립)를 따라가야 한다 — 검사는 임포터의 몫이어도 담기는 그렇지 않다.
          */
         bool isTextAsset( string_view assetID ) const;

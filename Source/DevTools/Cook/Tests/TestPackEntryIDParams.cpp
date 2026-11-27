@@ -8,21 +8,49 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/Pack/PackConfig.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 using namespace sw;
 
+namespace sw
+{
+    /** @brief 항목 id 칸 예외 한 줄입니다 — 값이 우연히 항목 id 와 같은 칸과 그 이유. */
+    REFLECT()
+    struct PackEntryIDFieldExemption
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _field;
+        PROPERTY( Required )
+        string _reason;
+    };
+
+    /** @brief 항목 id 칸 예외 표입니다. 이 테스트만 읽는다. */
+    REFLECT()
+    struct PackEntryIDFieldExemptionTable
+    {
+        REFLECT_BODY();
+
+        static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Config/Dev/EntryIDFieldExemptions.json" };
+
+        PROPERTY( Required )
+        vector<PackEntryIDFieldExemption> _listExempt;
+    };
+} // namespace sw
+
 namespace
 {
     struct PackEntryIDPropertiesTestUtil
     {
-        static constexpr const utf8* kExemptionPath = "Config/Dev/EntryIDFieldExemptions.json"; ///< 값이 우연히 항목 id 와 같은 칸(이유와 함께)
+        static constexpr const utf8* kExemptionPath = PackEntryIDFieldExemptionTable::kConfigFile.getPath(); ///< 값이 우연히 항목 id 와 같은 칸(이유와 함께)
 
         /** @brief 저장소 데이터의 모든 항목 id 와 카탈로그 파일입니다. */
         struct Catalogs
@@ -138,12 +166,8 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     }
     const PackCookRules& rules = config._cookRules;
 
-    string exemptionText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( Util::kExemptionPath ), exemptionText ).has_value() );
-    JSONDocument exemptionDoc;
-    SW_REQUIRE_TRUE( exemptionDoc.parse( exemptionText, Util::kExemptionPath ) );
-    const JSONValue listExempt = exemptionDoc.getRoot().get( "listExempt" );
-    SW_REQUIRE_TRUE( listExempt.isArray() );
+    const expected<PackEntryIDFieldExemptionTable> exemptions = ConfigSubsystem::readConfig( PackEntryIDFieldExemptionTable::kConfigFile );
+    SW_REQUIRE_TRUE( exemptions.has_value() );
 
     const AbsolutePath   contentRoot = ProcessRoots::get()._content;
     vector<AbsolutePath> listFile;
@@ -193,10 +217,10 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         { return rule._kind == field._kind; } ),
                             text );
     }
-    for ( size_t index = 0; index < listExempt.size(); ++index )
+    for ( const PackEntryIDFieldExemption& exemption : exemptions->_listExempt )
     {
-        SW_EXPECT_FALSE( listExempt.at( index ).get( "reason" ).asString().empty() ); // 예외는 이유와 함께다
-        scan._setAllowed.insert( listExempt.at( index ).get( "field" ).asString() );
+        SW_EXPECT_FALSE( exemption._reason.empty() ); // 예외는 이유와 함께다
+        scan._setAllowed.insert( exemption._field );
     }
 
     // 쿠킹하는 데이터의 모든 칸을 본다.
@@ -224,3 +248,5 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     formatstring( scannedText.data(), scannedText.capacity(), "only %# data files were read - the content root is wrong and this test saw nothing", scannedCount );
     SW_EXPECT_TRUE_MSG( scannedCount > 100u, scannedText );
 }
+
+#include "TestPackEntryIDParams.cpp.gen.inl"

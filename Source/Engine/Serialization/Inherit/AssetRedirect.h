@@ -24,7 +24,7 @@ namespace sw
 
         /**
          * @brief 에셋 id @p assetID 가 속한 도메인의 표 id(`<도메인>/redirects.xml`)입니다. 도메인은 첫 마디이고, 첫 마디가 @p listPackDomain(팩 · 묶음 뿌리 — `game/<팩>` · `dlc/<묶음>`)이면 두 마디다.
-         * @details 그 뿌리 목록은 정책 표(`Config/Dev/AssetIdentity.json` 의 `listPackDomain` → `AssetIdentityRules::_listPackDomain`)가 정한다 — 파이썬 `make_redirect_table_id` 도 같은 칸을 읽는다.
+         * @details 그 뿌리 목록은 정책 표(`Config/Dev/AssetIdentity.json` 의 `_listPackDomain`)가 정한다 — 파이썬 `make_redirect_table_id` 도 같은 칸을 읽는다.
          */
         static string makeTableID( string_view assetID, const vector<string>& listPackDomain );
         /** @brief @p assetID 가 표 파일이면 true 입니다 — 표는 지운 에셋의 GUID 를 적는 글이라 참조 검사 · 옮기기의 참조 고침이 훑지 않는다. */
