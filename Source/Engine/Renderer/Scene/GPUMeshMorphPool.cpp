@@ -243,8 +243,11 @@ namespace sw
 
     void GPUMeshMorphPool::appendSkinSourceData( const SkinSource& source )
     {
-        const Mesh&      mesh    = *source._pMesh;
-        constexpr uint32 kStride = static_cast<uint32>( sizeof( GPUMorphVertex ) );
+        const Mesh& mesh = *source._pMesh;
+        // 구간은 그 버퍼의 원소 보폭으로 잰다 — 레스트 · 차이는 모프 정점, 가중치는 정점마다 float4 `kSkinFloat4PerVertex` 개(버퍼 크기 `repackSkinSources` · 셰이더 mesh_skin.hlsl 와 같은 상수).
+        constexpr uint32 kStride       = static_cast<uint32>( sizeof( GPUMorphVertex ) );
+        constexpr uint32 kWeightStride = shaderslot::kSkinFloat4PerVertex * static_cast<uint32>( sizeof( float4 ) );
+        static_assert( shaderslot::kSkinFloat4PerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
         // 레스트 구간: LOD 0 뒤에 낮은 상세 단계 정점이 이어진다(그릴 정점 흐름과 같은 순서라 단계의 범위가 그대로 변형 결과의 범위다).
         RHIBufferCopyRegion restRegion{};
         restRegion._srcOffset = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
@@ -306,8 +309,8 @@ namespace sw
         // 가중치 구간 — 본 번호는 원본 스켈레톤의 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다).
         RHIBufferCopyRegion weightRegion{};
         weightRegion._srcOffset = static_cast<uint32>( _listScratchSkinWeight.size() * sizeof( float4 ) );
-        weightRegion._dstOffset = source._weightBase * kStride;
-        weightRegion._sizeBytes = source._restCount * kStride;
+        weightRegion._dstOffset = source._weightBase * kWeightStride;
+        weightRegion._sizeBytes = source._restCount * kWeightStride;
         _listScratchSkinWeightRegion.push_back( weightRegion );
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
