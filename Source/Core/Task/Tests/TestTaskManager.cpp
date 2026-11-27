@@ -474,6 +474,42 @@ SW_TEST_CASE( TaskManagerTest, FinishedTaskIsNotAddedToAStage )
 }
 
 /**
+ * @brief 제출했지만 선행을 기다려 아직 큐에 없는 태스크도 스테이지에 넣지 않고, 두 번째 제출은 선행보다 먼저 돌게 하지 않는다
+ */
+SW_TEST_CASE( TaskManagerTest, SubmittedTaskWaitingOnAPrerequisiteIsNotAddedOrSubmittedAgain )
+{
+    sw::TaskManager manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::atomic<bool> bPrerequisiteDone{ false };
+    sw::atomic<bool> bRanBeforePrerequisite{ false };
+    sw::TaskHandle   prerequisite = manager.emplaceTask( "Prerequisite", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bPrerequisiteDone]()
+      { bPrerequisiteDone.store( true ); } ) );
+    sw::TaskHandle   follower     = manager.emplaceTask( "Follower", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+          { bRanBeforePrerequisite.store( bPrerequisiteDone.load() == false ); } ) );
+    SW_REQUIRE_TRUE( prerequisite.runBefore( follower ) );
+    follower.submit(); // 선행이 남아 큐에 들어가지 않는다
+
+    sw::TaskStageHandle stage = manager.createStage();
+    {
+        SW_EXPECT_LOG( "Task.StageAfterSchedule" );
+        stage.addTask( follower );
+    }
+    SW_EXPECT_EQUAL( 0u, manager.getStagePendingCount( stage ) );
+    {
+        SW_EXPECT_LOG( "Task.SubmittedTwice" );
+        follower.submit(); // 풀었다면 선행 몫까지 내려 지금 돈다
+    }
+    SW_EXPECT_FALSE( follower.isCompleted() );
+
+    prerequisite.submit();
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_TRUE( follower.isCompleted() );
+    SW_EXPECT_FALSE( bRanBeforePrerequisite.load() );
+    manager.shutdown();
+}
+
+/**
  * @brief 멈추는 중이거나 초기화 전의 매니저에서 whenAny 는 빈 핸들을 돌려준다(후속 노드가 없는데 의존 수를 적지 않는다)
  */
 SW_TEST_CASE( TaskManagerTest, WhenAnyOnAStoppedManagerReturnsAnEmptyHandle )

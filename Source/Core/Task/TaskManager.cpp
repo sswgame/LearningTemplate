@@ -576,9 +576,8 @@ namespace sw
             return nextTask; // 초기화 전이거나 멈추는 중이다(`createTaskNode` 가 알렸다) — 노드가 없으니 아래 의존 수를 적을 곳도 없다
         shared_ptr<atomic<bool>> firedFlag = sw::make_shared<atomic<bool>>( false );
 
-        // 사용자의 submit() 분 1, 선행 태스크 완료 트리거 분 1
-        nextTask.getNode()->_unresolvedDependencies.store( 2, std::memory_order_relaxed );
-
+        // 의존 수는 사용자의 submit() 분 1(만들 때 값)에, 트리거 분 1 을 첫 트리거를 만든 때에만 더한다. 트리거를 하나도 못 만들면(멈추는 중) 더할 몫이 없어 제출만 기다린다.
+        bool bTriggerCreated = false;
         for ( const TaskHandle& task : listTask )
         {
             if ( task.isValid() )
@@ -594,6 +593,9 @@ namespace sw
                 // 트리거 → 후속은 목록 간선이 아니다(후속을 한 번만 풀어야 한다). 사이클 검사가 보도록 숨은 후속 칸에 적는다 — 아래 `runBefore` 의 잠금이 공개한다.
                 if ( triggerTask.isValid() )
                 {
+                    if ( bTriggerCreated == false )
+                        nextTask.getNode()->_unresolvedDependencies.fetch_add( 1, std::memory_order_relaxed ); // 트리거 제출(아래)보다 먼저다. 후속은 아직 아무도 모른다
+                    bTriggerCreated = true;
                     nextTask.getNode()->retain();
                     triggerTask.getNode()->_pAnyOfSuccessor = nextTask.getNode();
                 }
@@ -604,7 +606,6 @@ namespace sw
                 triggerTask.submit();
             }
         }
-
         return nextTask;
     }
 
@@ -636,7 +637,21 @@ namespace sw
 
     void TaskManager::submit( const TaskHandle& handle )
     {
-        resolveDependency( handle.getNode(), true );
+        (void)releaseBuilderDependency( handle.getNode(), true );
+    }
+
+    bool TaskManager::releaseBuilderDependency( TaskNode* pNode, bool bWakeWorker )
+    {
+        if ( pNode == nullptr )
+            return false;
+        // 제출은 노드마다 한 번이다. 두 번 내리면 선행 몫까지 내려 선행보다 먼저 돈다. 스테이지 넣기(`addTask`)도 이 표시로 제출 뒤를 가린다.
+        if ( pNode->_bSubmitted.exchange( true, std::memory_order_acq_rel ) )
+        {
+            SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->getName() );
+            return false;
+        }
+        resolveDependency( pNode, bWakeWorker );
+        return true;
     }
 
     // ------------------------------------------------------------------------------

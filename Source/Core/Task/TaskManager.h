@@ -412,8 +412,8 @@ namespace sw
             /** @brief 태스크를 깨우지 않고 제출합니다(`TaskManager::submit` 과 같은 계약). */
             void submit( const TaskHandle& handle )
             {
-                _manager.resolveDependency( handle.getNode(), false );
-                ++_submittedCount;
+                if ( _manager.releaseBuilderDependency( handle.getNode(), false ) )
+                    ++_submittedCount;
             }
 
         private:
@@ -536,6 +536,8 @@ namespace sw
         TaskNode* createTaskNode( string_view name, TaskThreadAffinity affinity );
         /** @brief 의존성 하나를 풉니다. 마지막이었으면 큐에 넣습니다(`submit` · 선행 태스크 완료 · 병렬 그룹 완료가 모두 이 함수를 거칩니다). */
         void resolveDependency( TaskNode* pNode, bool bWakeWorker );
+        /** @brief 제출(`submit` · `SubmitBatch::submit`)이 빌더 의존 하나를 풉니다. 이미 제출한 노드면 오류를 남기고 false 입니다. */
+        bool releaseBuilderDependency( TaskNode* pNode, bool bWakeWorker );
         /**
          * @brief 의존성이 모두 풀린 태스크 노드를 우선순위 큐(High · 로컬 데크 · Normal 전역 · Low · 메인)에 넣습니다.
          * @param bWakeWorker false 면 잠든 워커를 깨우지 않습니다(`SubmitBatch`).
