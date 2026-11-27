@@ -7,6 +7,8 @@
 
 #include "Engine/Observability/MetricRegistry.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -132,4 +134,21 @@ SW_TEST_CASE( MetricRegistryTest, ScopedTimerObservesOnce )
     }
     SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 1 ) );
     SW_EXPECT_TRUE( pHistogram->getSum() >= 0.0 );
+}
+
+/** @brief [MetricRegistryTest] NaN 더하기 · 관측은 버린다(결함: 합이 영영 NaN 이 되고 첫 칸이 늘었다) */
+SW_TEST_CASE( MetricRegistryTest, NotANumberIsDropped )
+{
+    MetricRegistry   registry;
+    MetricGauge*     pGauge     = registry.registerGauge( "nan_gauge", "G" );
+    MetricHistogram* pHistogram = registry.registerHistogram( "nan_seconds", "H", { 0.5, 1.0 } );
+    SW_REQUIRE_TRUE( pGauge != nullptr && pHistogram != nullptr );
+    const float64 notANumber = std::numeric_limits<float64>::quiet_NaN();
+    pGauge->add( 2.0 );
+    pGauge->add( notANumber );
+    SW_EXPECT_EQUAL( 2.0, pGauge->getValue() );
+    pHistogram->observe( 0.25 );
+    pHistogram->observe( notANumber );
+    SW_EXPECT_EQUAL( 0.25, pHistogram->getSum() );
+    SW_EXPECT_EQUAL( uint64( 1 ), pHistogram->getBucketValue( 0 ) );
 }

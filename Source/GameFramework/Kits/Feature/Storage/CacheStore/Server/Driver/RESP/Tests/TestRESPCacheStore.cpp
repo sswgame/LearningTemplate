@@ -164,7 +164,7 @@ namespace
             (void)_store.submit( request );
             vector<CacheReply> listReply = poll();
             SW_EXPECT_EQUAL( listReply.size(), size_t{ 1 } );
-            return listReply.empty() ? CacheReply{} : listReply.back();
+            return listReply.empty() ? CacheReply{} : std::move( listReply.back() );
         }
 
         [[nodiscard]] static string join( const vector<string>& listArgument )

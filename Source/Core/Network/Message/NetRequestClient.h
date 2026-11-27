@@ -10,6 +10,7 @@
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
@@ -266,7 +267,7 @@ namespace sw
         };
         struct IdempotencyEntry
         {
-            vector<uint8>           _body{};
+            SecretBuffer            _body{};       ///< 기억한 응답(로그인 답의 토큰이 실린다). 내보낼 때 지운다
             vector<NetRequestToken> _listWaiter{}; ///< 처리 중에 같은 키로 온 요청. 첫 응답을 함께 받는다.
             int64                   _expireNanoseconds{ 0 };
             NetRequestStatus        _status{ NetRequestStatus::Ok };
@@ -296,7 +297,7 @@ namespace sw
                 Closed        ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
             };
             NetRequestContext  _context{};
-            vector<uint8>      _replyBytes{};
+            SecretBuffer       _replyBytes{};
             NetRequestFunction _function{};
             NetRequestStatus   _replyStatus{ NetRequestStatus::Ok };
             Action             _action{ Action::Dispatch };

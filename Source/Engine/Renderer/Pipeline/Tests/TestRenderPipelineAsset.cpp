@@ -526,6 +526,22 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] froxel 패스의 출력이 셰이더 격자(SW_FOG_VOLUME_DIM_*) 크기가 아니면 로드 오류다. 격자 크기로 둔 엔진 파이프라인은 읽힌다
+ * @details 변이: 로드 검증을 빼면 화면 크기 첨부에 쓰는 froxel 패스가 읽혀 마지막 단언이 진다(실행은 크기를 다시 보지 않는다).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, FogVolumeOutputsMatchTheFroxelGrid )
+{
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.loadFromXMLFile( AssetID{ "engine/pipeline/forwardpipeline.xml" } ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassFogVolumeExtent" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset screenSized;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( screenSized, RenderPipelineTestUtil::makeXML( "_type=\"VolumetricFog\"" ) ) );
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 패스가 그릴 머티리얼(필수 · 제외 define)은 패스 서술이 덮고, 비운 칸은 표의 기본값이다 — 유니티 Pass Tag LightMode 자리
  * @details 변이: 서술 칸을 풀지 않으면(표만 보면) 포워드 패스의 필수 define 이 비어 첫 묶음이 진다. 씬 메시 패스가 아닌 패스의 거르기를 받으면 마지막 단언이 진다.
  */

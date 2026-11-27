@@ -233,7 +233,7 @@ namespace sw
          * @details 실패가 예상된 정리에만 씁니다(아직 매핑된 모듈 DLL 의 그림자 사본 — 다음 시작 · 종료의 정리가 지운다). 그 밖은 `removeFile`.
          */
         [[nodiscard]] static bool tryRemoveFile( const AbsolutePath& path );
-        /** @brief 디렉터리를 재귀적으로 삭제합니다. 없었거나 삭제했으면 true 입니다. */
+        /** @brief 디렉터리를 재귀적으로 삭제합니다. 링크(심볼릭 링크 · 정션)는 따라가지 않고 링크만 지운다. 없었거나 삭제했으면 true 입니다. */
         [[nodiscard]] static expected<void> removeDirectory( const AbsolutePath& path );
         /**
          * @brief 파일이나 폴더를 @p to 로 옮깁니다(같은 볼륨이면 이름만 바꿔 곧바로 끝난다). @p to 가 이미 있으면 실패입니다.

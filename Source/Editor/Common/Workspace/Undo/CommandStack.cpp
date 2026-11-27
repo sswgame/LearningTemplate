@@ -127,6 +127,11 @@ namespace sw
         , _empty{}
         , _index{ 0 }
         , _suspendedIndex{ 0 }
+        , _nextVersion{ 1 }
+        , _baseVersion{ 0 }
+        , _savedVersion{ 0 }
+        , _suspendedBaseVersion{ 0 }
+        , _suspendedSavedVersion{ 0 }
         , _transactionDepth{ 0 }
         , _interactionDepth{ 0 }
         , _bIsExecuting{ SW_FALSE }
@@ -201,6 +206,7 @@ namespace sw
             _listCommand.erase( _listCommand.begin() + static_cast<std::ptrdiff_t>( _index ), _listCommand.end() );
 
         _listCommand.push_back( std::move( cmd ) );
+        _listCommand.back()._version = _nextVersion++;
         ++_index;
         evictOverLimit();
     }
@@ -232,6 +238,7 @@ namespace sw
         }
         if ( dropCount == 0 )
             return;
+        _baseVersion = _listCommand[dropCount - 1]._version; // 밀린 명령까지 적용한 상태가 이제 기록의 시작이다
         _listCommand.erase( _listCommand.begin(), _listCommand.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
         _index = _index > dropCount ? _index - dropCount : 0;
     }
@@ -346,7 +353,12 @@ namespace sw
 
     uint32 CommandStack::removeOwnedBy( uint64 ownerID )
     {
-        uint32 droppedCount = dropOwnedBy( _listCommand, _index, ownerID );
+        const bool bWasAtSavePoint = isAtSavePoint();
+        uint32     droppedCount    = dropOwnedBy( _listCommand, _index, ownerID );
+        if ( bWasAtSavePoint )
+            markSavePoint();
+        else if ( isAtSavePoint() )
+            _savedVersion = _nextVersion++; // 빠진 명령의 편집은 상태에 남았다. 아래 명령이 맨 위가 됐다고 저장 지점으로 보면 미저장을 놓친다
         droppedCount += dropOwnedBy( _listSuspendedCommand, _suspendedIndex, ownerID );
         size_t keptPendingCount{ 0 };
         for ( size_t pendingIndex = 0; pendingIndex < _listPendingTransactionCommand.size(); ++pendingIndex )
@@ -465,7 +477,15 @@ namespace sw
             _suspendedIndex = 0;
             return false;
         }
-        _bHistorySuspended = bSuspended;
+        // 판 번호는 쓰지 않는다(이 인스턴스의 것이다). 읽은 명령에 새로 매기고, 저장 지점은 잇지 않는다.
+        for ( vector<Command>* pList : { &_listCommand, &_listSuspendedCommand } )
+        {
+            for ( Command& cmd : *pList )
+                cmd._version = _nextVersion++;
+        }
+        _suspendedBaseVersion  = _nextVersion++;
+        _suspendedSavedVersion = _suspendedBaseVersion;
+        _bHistorySuspended     = bSuspended;
         return true;
     }
 
@@ -483,13 +503,17 @@ namespace sw
         _transactionLabel.clear();
         _index            = 0;
         _transactionDepth = 0;
+        _baseVersion      = _nextVersion++;
+        _savedVersion     = _baseVersion;
     }
 
     void CommandStack::suspendHistory()
     {
-        _listSuspendedCommand = std::move( _listCommand );
-        _suspendedIndex       = _index;
-        _bHistorySuspended    = SW_TRUE;
+        _listSuspendedCommand  = std::move( _listCommand );
+        _suspendedIndex        = _index;
+        _suspendedBaseVersion  = _baseVersion;
+        _suspendedSavedVersion = _savedVersion;
+        _bHistorySuspended     = SW_TRUE;
         clear();
     }
 
@@ -498,8 +522,10 @@ namespace sw
         clear();
         if ( _bHistorySuspended == false )
             return;
-        _listCommand = std::move( _listSuspendedCommand );
-        _index       = _suspendedIndex;
+        _listCommand  = std::move( _listSuspendedCommand );
+        _index        = _suspendedIndex;
+        _baseVersion  = _suspendedBaseVersion;
+        _savedVersion = _suspendedSavedVersion;
         _listSuspendedCommand.clear();
         _suspendedIndex    = 0;
         _bHistorySuspended = SW_FALSE;

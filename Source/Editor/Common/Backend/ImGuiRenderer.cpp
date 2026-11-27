@@ -659,7 +659,7 @@ namespace sw::editor
             upload._mipLevels  = 1;
             upload._arraySlice = 0;
             // 첫 그리기 전에 다 올린다 — 반쯤 올라간 아틀라스로 그린 프레임이 UI 캡처 골든을 흔들지 않게(에디터 전용 · 기동과 아틀라스 확장 때뿐이다).
-            if ( created.ensure( device, desc, "ImGuiTexture" ) == false || RHITransferUtil::uploadTexture2DAndWait( *pFactory, created._texture, upload ) == false )
+            if ( created.ensure( device, desc, "ImGuiTexture" ) == RHITextureEnsureResult::Failed || RHITransferUtil::uploadTexture2DAndWait( *pFactory, created._texture, upload ) == false )
             {
                 SW_LOG_ERROR_ID( "ImGuiRenderer.TextureCreateFailed", "Failed to create an editor UI texture (%#x%#) - its glyphs are not drawn", op._width, op._height );
                 created.release( &device );

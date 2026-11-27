@@ -51,6 +51,7 @@ function(sw_add_fuzz_target FUZZ_NAME)
 		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
 	# PASS_REGULAR_EXPRESSION 이 있으면 ctest 는 종료 코드를 보지 않는다 — 크래시 · 새니타이저 보고는 FAIL 식으로 따로 잡는다.
 	set_tests_properties(Fuzz.${FUZZ_NAME}.Smoke PROPERTIES
+		LABELS nogpu
 		TIMEOUT 300
 		PASS_REGULAR_EXPRESSION "Loaded ([2-9]|[1-9][0-9]+) modules"
 		FAIL_REGULAR_EXPRESSION "ERROR: (AddressSanitizer|LeakSanitizer|libFuzzer)|runtime error:|deadly signal")

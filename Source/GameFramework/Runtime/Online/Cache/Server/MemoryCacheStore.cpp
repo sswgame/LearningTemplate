@@ -234,7 +234,7 @@ namespace sw
                     outReply._result = CacheResult::NotFound;
                     break;
                 }
-                outReply._value = pValue->_bytes;
+                outReply._value.assign( pValue->_bytes.data(), pValue->_bytes.size() );
                 break;
             }
             case CacheOperation::Set:
@@ -427,8 +427,8 @@ namespace sw
             if ( VectorUtil::contains( inbox._listChannel, request._key ) == false )
                 continue;
             CacheMessage& message = inbox._listMessage.emplace_back();
-            message._bytes        = request._value;
-            message._channel      = request._key;
+            message._bytes.assign( request._value.data(), request._value.size() );
+            message._channel = request._key;
             ++receiverCount;
         }
         outReply._integer = receiverCount;

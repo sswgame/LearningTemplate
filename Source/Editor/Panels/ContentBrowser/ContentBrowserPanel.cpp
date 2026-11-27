@@ -398,7 +398,7 @@ namespace sw::editor
     int32 ContentBrowserPanel::getActiveCollectionItemCount() const
     {
         const ContentBrowserCollection* pCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
-        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetIDs().size() ) : -1;
+        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : -1;
     }
 
     void ContentBrowserPanel::saveCollections( bool bShared )
@@ -447,7 +447,7 @@ namespace sw::editor
         {
             const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
-            labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetIDs().size(), collection.isShared() ? "  shared" : "" );
+            labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetCount(), collection.isShared() ? "  shared" : "" );
             const string label{ labelBuilder.view() };
             if ( ImGui::Selectable( label.c_str(), bActive ) )
             {
@@ -573,18 +573,18 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "DeleteCollectionTooltip" ) );
         ImGui::Separator();
-        if ( collection.getAssetIDs().empty() )
+        if ( collection.getAssetCount() == 0 )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "EmptyCollection" ) );
             return;
         }
         string            removeID;
-        EditorVirtualList virtualList( static_cast<int32>( collection.getAssetIDs().size() ) ); // 길이가 묶이지 않는다 — 보이는 줄만 디스크에 있는지 묻고 그린다
+        EditorVirtualList virtualList( static_cast<int32>( collection.getAssetCount() ) ); // 길이가 묶이지 않는다 — 보이는 줄만 디스크에 있는지 묻고 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const string& assetID = collection.getAssetIDs()[static_cast<size_t>( rowIndex )];
+                const string assetID = collection.getAssetID( static_cast<size_t>( rowIndex ) ); // GUID 를 지금 자리로 푼다 — 옮긴 에셋도 이어진다
                 ImGui::PushID( rowIndex );
                 // 옮기거나 지운 에셋은 회색과 이유 글로 남긴다 — 줄을 말없이 지우지 않는다
                 const bool bExists = EditorPaths::getAssetPaths().findLooseFile( assetID ).has_value();

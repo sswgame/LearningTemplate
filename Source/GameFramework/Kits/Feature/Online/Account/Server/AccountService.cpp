@@ -303,7 +303,7 @@ namespace sw
         if ( respondCommonError( callID, completion._result, completion._grant ) )
             return;
 
-        BitWriter body;
+        BitWriter body     = BitWriter::makeSecret(); // 세션 토큰 · 게임 티켓 답
         bool      bWritten = false;
         switch ( completion._operation )
         {

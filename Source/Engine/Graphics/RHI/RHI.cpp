@@ -203,8 +203,8 @@ namespace sw
             info._arrStoreOp[colorIndex]     = pTargets[colorIndex]._storeOp;
             info._arrClearColor[colorIndex]  = pTargets[colorIndex]._clearColor;
         }
-        info.getColorTargetCount() = count;
-        info._bBindColor           = count > 0 ? SW_TRUE : SW_FALSE;
+        info._colorTargetCount = count;
+        info._bBindColor       = count > 0 ? SW_TRUE : SW_FALSE;
         return beginInfo;
     }
 

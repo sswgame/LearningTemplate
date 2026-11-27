@@ -207,9 +207,12 @@ def list_golden_renames(list_index: list[str], rename: PackRename) -> list[tuple
 
 
 def to_asset_id(argument: str) -> str:
+    """인자를 에셋 id(`Content/` 뒤)로 바꾼다. 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 `Content/` 밖을 옮길 수 있으므로 ValueError."""
     normalized = argument.replace("\\", "/").strip("/")
     if normalized.lower().startswith(CONTENT_FOLDER.lower() + "/"):
         normalized = normalized[len(CONTENT_FOLDER) + 1:]
+    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")):
+        raise ValueError(f"'{argument}' 는 Content/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
     return normalized
 
 
@@ -301,10 +304,15 @@ class MoveAssetCommand(Command):
         if len(args.id) % 2 != 0:
             self.parser.error("옛 id 와 새 id 는 짝이다")
 
+        try:
+            list_pair = [(to_asset_id(old_argument), to_asset_id(new_argument)) for old_argument, new_argument in zip(args.id[0::2], args.id[1::2])]
+        except ValueError as error:
+            self.parser.error(str(error))   # 한 쌍이라도 틀리면 아무것도 옮기기 전에 멈춘다
+
         root = context.root
         config = load_config(root)
-        for old_argument, new_argument in zip(args.id[0::2], args.id[1::2]):
-            exit_code = move_one(root, config, to_asset_id(old_argument), to_asset_id(new_argument), args.dry_run, args.resume)
+        for old_id, new_id in list_pair:
+            exit_code = move_one(root, config, old_id, new_id, args.dry_run, args.resume)
             if exit_code != ExitCode.PASSED:
                 return exit_code
         if args.dry_run:

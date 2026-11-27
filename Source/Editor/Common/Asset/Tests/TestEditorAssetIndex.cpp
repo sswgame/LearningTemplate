@@ -292,7 +292,7 @@ namespace
         atomic<uint32> _openCount{ 0 };
 
         void recordDeviceRead( size_t /*byteCount*/ ) override {}
-        void recordFileOpenedForRead( string_view /*filePath*/, size_t /*byteCount*/ ) override { _openCount.fetch_add( 1, std::memory_order_relaxed ); }
+        void recordFileOpenedForRead( const DiskPath& /*filePath*/, size_t /*byteCount*/ ) override { _openCount.fetch_add( 1, std::memory_order_relaxed ); }
     };
 
     /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */

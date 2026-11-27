@@ -350,7 +350,7 @@ namespace sw::editor
         desc._format            = device.getUITargetFormat(); // 에디터 UI PSO 와 같은 포맷이어야 그 PSO 로 그린다
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
-        if ( _texture.ensure( device, desc, "EditorUICaptureSubsystem" ) == false )
+        if ( _texture.ensure( device, desc, "EditorUICaptureSubsystem" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.EditorUICaptureTexture", "Editor UI capture texture (%#x%#) could not be created", clampedWidth, clampedHeight );
     }
 

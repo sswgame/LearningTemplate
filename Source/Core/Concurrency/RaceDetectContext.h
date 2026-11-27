@@ -108,16 +108,13 @@ namespace sw
         /** @brief 레이스 메시지와 콜 스택을 Fatal 로그로 남깁니다. */
         void triggerDataRace( const utf8* pMessage );
 
-        /** @brief 지금 들어와 있는 것이 현재 스레드 자신인지 확인합니다. 그렇다면 재진입이지 레이스가 아닙니다. */
-        bool isOwnedByCurrentThread() const;
-
     private:
         // 하위 16비트: 읽기 수(최대 65535)
         // 상위 16비트: 쓰기 수(최대 65535)
         atomic<uint32> _state{ 0 };
 
         /**
-         * @brief 지금 이 컨텍스트에 처음 들어온 스레드의 id 해시입니다. 아무도 없으면 0 입니다.
+         * @brief 지금 쓰고 있는 스레드의 id 해시입니다. 아무도 없으면 0 입니다.
          *
          * @details 데이터 레이스는 정의상 두 스레드가 있어야 생깁니다. 스레드를 구분하지 않으면 한 스레드가 가드를 잡은 채
          *          같은 객체의 다른 가드 메서드를 부르기만 해도 레이스로 보고합니다. 예를 들어
@@ -129,7 +126,14 @@ namespace sw
          *
          * @note 이것은 오탐만 줄입니다. 다른 스레드가 들어오면 id 가 다르므로 그대로 보고됩니다.
          */
-        atomic<uint64> _ownerThreadID{ 0 };
+        atomic<uint64> _writerThreadID{ 0 };
+
+        /**
+         * @brief 읽기가 모두 한 스레드면 그 스레드의 id 해시, 둘 이상이면 `kSharedReaders`, 없으면 0 입니다.
+         * @details 쓰기 주인과 칸을 나눈 이유: 칸이 하나면 첫 읽기 스레드가 주인으로 남아, 다른 스레드가 함께 읽는 동안
+         *          그 스레드가 쓰기로 들어와도 재진입으로 넘어갑니다.
+         */
+        atomic<uint64> _readerThreadID{ 0 };
 #endif
     };
 } // namespace sw

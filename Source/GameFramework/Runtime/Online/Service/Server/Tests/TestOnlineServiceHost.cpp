@@ -177,7 +177,7 @@ namespace
             _cacheReplyCountAtHostShutdown = static_cast<int32>( _listCacheReply.size() );
         }
 
-        void onCacheReply( const CacheReply& reply ) { _listCacheReply.push_back( reply ); }
+        void onCacheReply( const CacheReply& reply ) { _listCacheReply.push_back( CacheStoreTestAccess::copyReply( reply ) ); }
     };
 
     /** @brief 클라이언트 쪽 가짜 키트 — 알림을 적는다. */

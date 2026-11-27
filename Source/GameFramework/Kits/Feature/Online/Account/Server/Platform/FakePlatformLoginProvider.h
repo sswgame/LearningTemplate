@@ -27,7 +27,7 @@ namespace sw
         explicit FakePlatformLoginProvider( string_view name );
 
         const utf8* getName() const override { return _name.c_str(); }
-        uint64      submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds nowMs ) override;
+        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) override;
         int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void        update( UnixMilliseconds nowMs ) override;
         bool        supportsRevocation() const override { return _bRevocationEnabled == SW_TRUE; }
@@ -37,7 +37,7 @@ namespace sw
         int32 getSubmittedCount() const { return _submittedCount; }
         /** @brief 켜면 티켓이 `subject:<주체>|<서버 nonce>` 이어야 합니다(OIDC 제공자와 같은 nonce 계약). */
         void requireServerNonce() { _bRequireServerNonce = SW_TRUE; }
-        bool findServerNonce( const vector<uint8>& ticketBytes, string& outNonce ) const override;
+        bool findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         /** @brief 연동 비밀 철회를 켭니다. 확인 결과에 `setLinkSecret` 의 글이 실립니다. */
         void enableRevocation() { _bRevocationEnabled = SW_TRUE; }
         void setLinkSecret( string_view linkSecret ) { _linkSecret = string( linkSecret ); }

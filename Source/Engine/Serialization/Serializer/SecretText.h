@@ -113,9 +113,11 @@ namespace sw
 
         /** @brief 값을 꺼냅니다(제공자 확인에 넘길 때만). */
         const vector<uint8>& reveal() const { return _bytes; }
-        bool                 empty() const { return _bytes.empty(); }
-        size_t               size() const { return _bytes.size(); }
-        void                 wipe();
+        /** @brief 값을 글로 봅니다(토큰 글을 읽는 제공자). 사본을 만들지 않는다. */
+        string_view revealText() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+        bool        empty() const { return _bytes.empty(); }
+        size_t      size() const { return _bytes.size(); }
+        void        wipe();
 
     private:
         PROPERTY( MaxCount = SecretBytes::kMaxWireSize, Min = 0, Max = 255 )

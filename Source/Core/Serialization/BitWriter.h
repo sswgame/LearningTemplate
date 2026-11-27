@@ -70,6 +70,19 @@ namespace sw
          *          로 쓰면, 그 슬롯의 버퍼를 돌려 쓸 뿐 새로 할당하지 않는다.
          */
         explicit BitWriter( vector<uint8>&& reuseBuffer );
+        /**
+         * @brief 비밀(비밀번호 · 티켓 · 세션 토큰)이 실리는 본문을 쓰는 쓰개입니다(온라인 서비스 요청 · 응답).
+         * @details 버퍼를 늘릴 때 옛 블록을, 비우거나 되돌리거나 사라질 때 쓴 바이트를 지운다(`SecretBuffer` 와 같은 규칙). 복사본도 같은 규칙을 따른다.
+         *          `releaseBytes` 는 지우지 않는 그릇으로 넘기는 길이라 단언으로 멈춘다. 스냅샷 · 입력처럼 매 프레임 쓰는 쓰개는 이 비용을 내지 않게 보통 생성자를 쓴다.
+         */
+        [[nodiscard]] static BitWriter makeSecret();
+        ~BitWriter();
+
+        BitWriter( const BitWriter& ) = default;
+        BitWriter( BitWriter&& )      = default;
+        // 대입은 받는 쪽이 비밀 쓰개면 옛 바이트를 지운 뒤 받고, 한 번 비밀이면 비밀로 남는다
+        BitWriter& operator=( const BitWriter& other );
+        BitWriter& operator=( BitWriter&& other ) noexcept;
 
         /**
          * @brief @p value 의 낮은 @p bitCount 비트를 씁니다. @p bitCount 는 0 ~ `BitMath::kMaxBitsPerCall` 입니다.
@@ -120,13 +133,21 @@ namespace sw
         bool hasFailed() const { return _bFailed != SW_FALSE; }
         /** @brief 마지막 바이트의 남은 비트는 0 입니다. */
         const vector<uint8>& getBytes() const { return _buffer; }
-        /** @brief 쓴 바이트를 복사 없이 넘겨주고 비웁니다(버퍼째 옮긴다). */
+        /** @brief 쓴 바이트를 복사 없이 넘겨주고 비웁니다(버퍼째 옮긴다). 비밀 쓰개(`makeSecret`)에는 쓸 수 없습니다. */
         [[nodiscard]] vector<uint8> releaseBytes();
+        bool                        isSecret() const { return _bSecret != 0; }
+
+    private:
+        /** @brief 버퍼가 @p byteCount 바이트를 담게 합니다. 비밀 쓰개는 새 블록으로 옮기고 옛 블록을 지운 뒤 놓습니다. */
+        void ensureCapacity( size_t byteCount );
+        /** @brief 비밀 쓰개면 쓴 바이트를 지웁니다. */
+        void wipeIfSecret();
 
     private:
         vector<uint8> _buffer;
         int32         _bitCount;
         uint8         _bFailed;
+        uint8         _bSecret : 1;
     };
 } // namespace sw
 

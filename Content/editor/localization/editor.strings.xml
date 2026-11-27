@@ -1413,6 +1413,11 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.SaveAsTargetExists" source="{path} already exists - open it to edit it, or save to a new path">
+			<origins>
+				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.SaveLayout"
 		       source="Save the current dock layout and panel visibility under this name (Saved/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>

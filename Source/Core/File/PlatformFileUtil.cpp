@@ -376,8 +376,9 @@ namespace sw
             const DWORD writtenLength = GetFullPathNameW( wideTarget.c_str(), fullLength, fullTarget.data(), nullptr );
             fullTarget.resize( static_cast<size_t>( writtenLength ) );
 
+            // 원본이 링크면 링크 자체의 이름을 바꾼다(`rename(2)` · `MoveFileExW` 와 같다). 따라간 핸들은 링크를 두고 대상 파일을 옮겼다.
             HANDLE hSource = CreateFileW( wideSource.c_str(), DELETE | SYNCHRONIZE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr );
+                                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr );
             if ( writtenLength > 0 && hSource != INVALID_HANDLE_VALUE )
             {
                 const size_t  nameBytes = fullTarget.size() * sizeof( utf16 );

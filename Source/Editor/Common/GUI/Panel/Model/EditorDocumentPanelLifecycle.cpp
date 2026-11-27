@@ -116,6 +116,15 @@ namespace sw::editor
         appendFileToSave( _loadedAssetPath, outListPath );
     }
 
+    bool EditorDocumentPanel::validateSaveAsTarget( string_view assetPath ) const
+    {
+        if ( assetPath == string_view( _loadedAssetPath ) )
+            return true;
+        vector<DiskPath> listPath;
+        appendFileToSave( assetPath, listPath );
+        return listPath.empty() || AssetWriter::validateCreate( listPath.front() ); // 풀지 못한 자리는 저장 자신이 이유를 남기고 진다
+    }
+
     void EditorDocumentPanel::appendFileToSave( string_view path, vector<DiskPath>& outListPath )
     {
         if ( path.empty() )
@@ -145,7 +154,8 @@ namespace sw::editor
 
     void EditorDocumentPanel::onDocumentSaved()
     {
-        syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
+        syncDocumentUndoBaseline();       // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
+        _pDocumentStack->markSavePoint(); // 스택으로 미저장을 읽는 파생(미리보기)이 저장 뒤 되돌리기 · 새 편집을 놓치지 않는다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
         _lastCopyTextHash       = 0;

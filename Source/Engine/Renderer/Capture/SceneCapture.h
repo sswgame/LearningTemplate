@@ -62,7 +62,7 @@ namespace sw
          * @details 이 캡처의 씬 렌더러는 첫 `capture` 에서 렌더 스레드가 만들고(`OffscreenSceneRenderers`), `shutdown` 이 내린다.
          */
         [[nodiscard]] bool initialize( RenderThread& renderThread, string_view pipelinePath );
-        /** @brief 출력 타깃을 렌더 스레드에서 놓습니다. */
+        /** @brief 이 캡처의 씬 렌더러와 출력 타깃을 렌더 스레드에서 놓습니다. 출력 타깃이 없어도 씬 렌더러는 내린다. */
         void shutdown();
         /** @brief 렌더 스레드에 붙은 디바이스입니다(초기화 전이면 nullptr). 게임 스레드는 머티리얼 초기화(텍스처 요청)에만 넘긴다. */
         IRHIDevice* getDevice() const;
@@ -90,7 +90,7 @@ namespace sw
 
         /** @brief (렌더 스레드) 일감의 패킷을 출력 타깃에 한 장 그리고, 읽을 곳이 있으면 읽습니다. */
         void renderFrameOnRenderThread( IRHIDevice& device );
-        /** @brief (렌더 스레드) 출력 타깃을 놓습니다. */
+        /** @brief (렌더 스레드) 이 캡처의 씬 렌더러를 내리고 출력 타깃(있으면)을 놓습니다. */
         void releaseOnRenderThread( IRHIDevice& device );
         /** @brief (렌더 스레드) 요청 크기의 출력 타깃(RGBA8)을 갖춥니다. 크기가 다르면 다시 만든다. */
         [[nodiscard]] bool ensureOutputTarget( IRHIDevice& device, uint32 width, uint32 height );

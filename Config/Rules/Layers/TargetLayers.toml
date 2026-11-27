@@ -20,6 +20,8 @@ server = ["App", "Editor", "GameFramework", "Games", "Programs"]
 # 디버그 그리기(`Engine/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewBatch` · `PrefabPool`)으로 보이고,
 # 게임의 개발 전용 `Dev/` 만 아래 `[devallow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
 gameframework = ["DevTools", "Editor", "ModuleManager", "App", "Server", "Games", "Programs", "GameFramework/Kits", "GameFramework/Plugin", "GameFramework/Developer", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw"]
+# 개발 전용 공유 모듈 GameFrameworkDev(`GameFramework/Developer`, 종류 gameframework)는 자기 폴더를 본다 — 나머지는 gameframework 와 같다(`sw_apply_module_layer_guard` 가 모듈 이름의 가드를 고른다).
+gameframeworkdev = ["DevTools", "Editor", "ModuleManager", "App", "Server", "Games", "Programs", "GameFramework/Kits", "GameFramework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw"]
 kit = ["DevTools", "Editor", "ModuleManager", "App", "Server", "Games", "Programs", "GameFramework/Plugin", "GameFramework/Developer", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw"]
 game = ["DevTools", "Editor", "ModuleManager", "App", "Server", "Programs", "GameFramework/Plugin", "GameFramework/Developer", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw"]
 # 에디터 확장(키트의 `Editor/` · `GameFramework/Plugin/Editor`)도 게임 코드 곁이라 GPU 칸을 보지 않는다 — 에디터 본체(`editor`)는 RHI 를 보지만 확장은 에디터 창구
@@ -77,7 +79,8 @@ reflectionparser = [
 ]
 # 렌더 확장 계약(`Engine/Renderer/Extension/IRenderExtension.h` — 모듈이 패스 · 임시 텍스처를 선언한다)이 픽셀 형식(`RHIFormat`)을 받는다. 값 열거뿐인 헤더라 연다(언리얼 EPixelFormat 을 게임 모듈이 쓰는 자리).
 gameframework = ["Engine/Graphics/RHI/RHIFormat.h"]
-kit = ["Engine/Graphics/RHI/RHIFormat.h"]
+gameframeworkdev = ["Engine/Graphics/RHI/RHIFormat.h"]
+kit =["Engine/Graphics/RHI/RHIFormat.h"]
 game = ["Engine/Graphics/RHI/RHIFormat.h"]
 # 에디터 뷰 상태(`EditorRenderViewSubsystem`)가 렌더 타깃 핸들을 든다 — 종류별 값 형식만 담은 헤더라 연다(RHIEnums 와 같은 까닭).
 editorextension = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHIHandle.h"]
