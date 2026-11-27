@@ -1026,7 +1026,7 @@ namespace sw
             UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
             _pDevice->_textureRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { scheduleTextureBindlessIndexFree( index ); } );
-            _pDevice->_uavRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
+            _pDevice->_textureUAVRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { deferFreeBufferIndex( index, true ); } );
         }
 
@@ -1162,7 +1162,7 @@ namespace sw
         {
             UniqueLock<shared_mutex> lock{ pDevice->_bindlessMutex };
             if ( bUAV )
-                pDevice->_uavRegistry.finishRelease( index );
+                pDevice->findUAVRegistry( index ).finishRelease( index );
             else
                 pDevice->_bufferRegistry.finishRelease( index );
         } ) );
@@ -1247,18 +1247,15 @@ namespace sw
         if ( pResolved == nullptr )
             return kInvalidDescriptorIndex;
 
-        // 버퍼 UAV 와 같은 인덱스 공간이다. 인덱스가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다.
+        // 버퍼 UAV 와 같은 번호 공간의 텍스처 구간(RW 텍스처 배열 칸 수 미만)이다. 번호가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
         const ScopedDeferredLog   deferredLog;
         UniqueLock<shared_mutex>  registryLock{ _pDevice->_bindlessMutex };
         VulkanRHIDevice::UAVEntry entry{};
         entry._texture                   = texture;
         VulkanRHIDevice* const   pDevice = _pDevice;
         const VkImageView        view    = pResolved->_imageView;
-        const RHIDescriptorIndex index   = _pDevice->_uavRegistry.allocate( entry, [pDevice, view]( RHIDescriptorIndex slot )
+        const RHIDescriptorIndex index   = _pDevice->_textureUAVRegistry.allocate( entry, [pDevice, view]( RHIDescriptorIndex slot )
           {
-            // 버퍼 UAV 와 같은 번호 공간이라 표 상한은 버퍼 표(`kBindlessBufferCapacity`)이고, RW 텍스처 배열(set 1 binding 3) 크기는 여기서 본다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
-            if ( slot >= VulkanRHIDevice::kBindlessStorageImageCount )
-                return false;
             pDevice->writeBindlessStorageImageSlot( slot, view );
             return true;
         } );
@@ -1268,7 +1265,7 @@ namespace sw
     bool VulkanRHIResourceFactory::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
         UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        if ( _pDevice->_uavRegistry.release( index, RHIBindlessReuse::AfterFence ) == false )
+        if ( _pDevice->findUAVRegistry( index ).release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
         deferFreeBufferIndex( index, true );
         return true;

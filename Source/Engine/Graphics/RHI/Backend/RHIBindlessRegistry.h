@@ -125,13 +125,17 @@ namespace sw
     class RHIBindlessRegistry
     {
     public:
-        /** @brief @p capacity 개까지 번호를 내는 표를 만듭니다(디스크립터 배열 크기 — 없으면 상한 없음). 발급기는 표가 가진다. */
-        explicit RHIBindlessRegistry( uint32 capacity = kInvalidDescriptorIndex )
+        /**
+         * @brief [@p firstIndex, @p capacity) 의 번호를 내는 표를 만듭니다(디스크립터 배열 크기 — 없으면 상한 없음). 발급기는 표가 가진다.
+         * @details @p firstIndex 는 한 번호 공간을 표 둘이 겹치지 않는 구간으로 나눌 때 쓴다(Vulkan UAV: RW 텍스처 배열 칸 수 미만은 텍스처, 그 위는 버퍼).
+         */
+        explicit RHIBindlessRegistry( uint32 capacity = kInvalidDescriptorIndex, uint32 firstIndex = 0 )
             : _listEntry{}
             , _mapBufferIndex{}
             , _mapTextureIndex{}
-            , _ownAllocator{ capacity }
+            , _ownAllocator{ capacity, firstIndex }
             , _pAllocator{ &_ownAllocator }
+            , _firstIndex{ firstIndex }
         {
         }
         /** @brief 다른 표와 번호 공간을 나누는 표입니다. @p sharedAllocator 는 이 표보다 오래 살고, 비우기(`reset`)는 그 주인이 한다. */
@@ -141,6 +145,7 @@ namespace sw
             , _mapTextureIndex{}
             , _ownAllocator{}
             , _pAllocator{ &sharedAllocator }
+            , _firstIndex{ 0 }
         {
         }
         RHIBindlessRegistry( const RHIBindlessRegistry& )            = delete; // 발급기 포인터가 자기 멤버를 가리킨다
@@ -154,7 +159,7 @@ namespace sw
             _mapBufferIndex.clear();
             _mapTextureIndex.clear();
             if ( _pAllocator == &_ownAllocator )
-                _ownAllocator.reset( 0 );
+                _ownAllocator.reset( _firstIndex );
         }
 
         /**
@@ -362,5 +367,6 @@ namespace sw
         OwnerIndexMap<RHITextureHandle> _mapTextureIndex; ///< 텍스처 → 그 텍스처의 산 칸 번호들
         RHIBindlessIndexAllocator       _ownAllocator;
         RHIBindlessIndexAllocator*      _pAllocator; ///< 자기 발급기 또는 다른 표와 나누는 발급기
+        uint32                          _firstIndex; ///< 자기 발급기가 내는 첫 번호(`clear` 가 여기로 되감는다)
     };
 } // namespace sw

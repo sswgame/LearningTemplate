@@ -296,7 +296,8 @@ namespace sw
         , _gpuBuffers{ getHandleReuseCount() }
         , _constantBufferMirror{}
         , _bufferRegistry{ kBindlessBufferCapacity }
-        , _uavRegistry{ kBindlessBufferCapacity }
+        , _uavRegistry{ kBindlessBufferCapacity, kBindlessStorageImageCount }
+        , _textureUAVRegistry{ kBindlessStorageImageCount }
         , _arrBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrUAVBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrBufferReadSlice{ makeFixedCountArray<atomic<uint64>, kBindlessBufferCapacity>() }
@@ -625,6 +626,7 @@ namespace sw
             abandonReleases();
             _bufferRegistry.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
             _uavRegistry.clear();
+            _textureUAVRegistry.clear();
             for ( uint32 index = 0; index < kBindlessBufferCapacity; ++index )
             {
                 publishBufferReadSlot( RHIDescriptorIndex{ index }, false, 0 );
@@ -3846,7 +3848,7 @@ namespace sw
         } );
         _storageRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
-            const UAVEntry* const            pEntry     = _uavRegistry.find( index );
+            const UAVEntry* const            pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
             const VulkanTextureRecord* const pTexture   = pEntry != nullptr && pEntry->_texture != 0 ? resolveTexture( pEntry->_texture ) : nullptr;
             const VkDescriptorSet            textureSet = getTextureSet( slot );
             if ( pTexture == nullptr || pTexture->_imageView == VK_NULL_HANDLE || textureSet == VK_NULL_HANDLE )
@@ -4078,6 +4080,11 @@ namespace sw
             }
             vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &imageBarrier );
         } );
+    }
+
+    RHIBindlessRegistry<VulkanRHIDevice::UAVEntry>& VulkanRHIDevice::findUAVRegistry( RHIDescriptorIndex index )
+    {
+        return index < kBindlessStorageImageCount ? _textureUAVRegistry : _uavRegistry;
     }
 
     void VulkanRHIDevice::recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size )
