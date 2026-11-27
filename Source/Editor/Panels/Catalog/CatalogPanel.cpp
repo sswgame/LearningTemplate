@@ -233,7 +233,7 @@ namespace sw::editor
             {
                 const CatalogFileRow&                   file      = _fileList.getRows()[rowIndex];
                 const bool                              bSelected = file._assetID == _session.getAssetID();
-                const string                            fileName  = FileUtil::getFileNamePart( file._assetID );
+                const string                            fileName  = PathText::getFileNamePart( file._assetID );
                 fixed_string<constant::buffer::kMax512> label;
                 formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
                 if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
@@ -346,7 +346,7 @@ namespace sw::editor
         const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().findLooseFile( assetID ); // 붙인 도메인과 게임 폴더를 거치므로 루트에 직접 붙이지 않는다
         string                   text;
         // 읽지 못하면 고르지 않는다 — 앞 파일의 글을 가진 채 고르면 저장할 때 앞 파일의 내용을 이 파일에 쓴다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ) == false )
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotReadCatalog", "Could not read catalog file '%#'", assetID.c_str() );
             _session.setStatus( "Could not read the file" );

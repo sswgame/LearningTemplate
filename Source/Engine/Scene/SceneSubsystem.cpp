@@ -314,7 +314,7 @@ namespace sw
 
             // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`updateTransitions` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
             // 그 뒤 대기열을 띄운다. 언리얼 `FlushAsyncLoading` 이 아니라 `CancelAsyncLoading` 자리다.
-            if ( FileUtil::isSameDiskPath( _inFlightPath, path ) == false )
+            if ( PathText::isSameDiskPath( _inFlightPath, path ) == false )
                 _asyncLoad->_stop.requestStop();
 
             _queuedPath    = path;
@@ -711,7 +711,7 @@ namespace sw
     void SceneSubsystem::updateChunkWait()
     {
         // 다른 씬이 대기열에 들었으면 기다리던 씬은 버린다(`updateTransitions` 의 대기열 규칙과 같다).
-        if ( _queuedPath.empty() == false && FileUtil::isSameDiskPath( _queuedPath, _chunkWaitPath ) == false )
+        if ( _queuedPath.empty() == false && PathText::isSameDiskPath( _queuedPath, _chunkWaitPath ) == false )
         {
             _chunkWaitPath.clear();
             _asyncLoad->_promise.setValue( SceneHandle{} );
@@ -771,7 +771,7 @@ namespace sw
         const bool bSuspended             = _bRestartLoad == SW_TRUE;
         _bRestartLoad                     = SW_FALSE;
         const string loadedPath           = pendingScene != nullptr ? pendingScene->getSourcePath() : ( bSuspended ? _inFlightPath : string{} );
-        const bool   bQueuedSamePath      = _queuedPath.empty() == false && loadedPath.empty() == false && FileUtil::isSameDiskPath( loadedPath, _queuedPath );
+        const bool   bQueuedSamePath      = _queuedPath.empty() == false && loadedPath.empty() == false && PathText::isSameDiskPath( loadedPath, _queuedPath );
         const bool   bTypeTableChanged    = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
         const bool   bReloadForTypeChange = ( _queuedPath.empty() || bQueuedSamePath ) && ( bSuspended || ( pendingScene != nullptr && bTypeTableChanged ) );
         if ( bReloadForTypeChange )
@@ -788,7 +788,7 @@ namespace sw
         {
             const string nextPath = std::move( _queuedPath );
             _queuedPath.clear();
-            if ( pendingScene != nullptr && FileUtil::isSameDiskPath( pendingScene->getSourcePath(), nextPath ) )
+            if ( pendingScene != nullptr && PathText::isSameDiskPath( pendingScene->getSourcePath(), nextPath ) )
             {
                 // 같은 경로가 이미 로드됐다(대소문자 무관). 아래 스왑에서 대기열 요청자도 같이 채운다.
                 bQueuedSatisfiedByThisLoad = true;
@@ -841,7 +841,7 @@ namespace sw
             ScopedLock<mutex> lock{ _asyncLoad->_mutex }; // 워커는 끝났다(`_bReady`) — 칸만 읽고 훅은 잠금 밖에서 부른다
             pScene = _asyncLoad->_scene.get();
         }
-        const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && FileUtil::isSameDiskPath( pScene->getSourcePath(), _queuedPath ) == false );
+        const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathText::isSameDiskPath( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
         return pScene->processHeldRegistration( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );

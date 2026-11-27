@@ -527,7 +527,7 @@ namespace sw::editor
         const string        assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
         EditorCommandTarget target{};
         target._kind = EditorCommandTargetKind::Asset;
-        if ( assetPath.empty() == false && FileUtil::isAbsolutePath( assetPath ) == false )
+        if ( assetPath.empty() == false && PathText::isAbsolutePath( assetPath ) == false )
         {
             // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다.
             target._hoveredID = EditorWidgets::registerAssetPayload( AssetPaths::normalizeAssetID( assetPath ) );

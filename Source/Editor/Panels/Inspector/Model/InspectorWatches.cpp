@@ -239,7 +239,7 @@ namespace sw::editor
                 const GameObject* pTarget = scene->getObjectManager()->findGameObjectByID( objectID );
                 if ( pTarget == nullptr )
                     break;
-                string text = FileUtil::getFileNamePart( pReference->_targetScene.path() );
+                string text = PathText::getFileNamePart( pReference->_targetScene.path() );
                 text += " / ";
                 text += pTarget->getName().c_str();
                 outValue.setText( text );

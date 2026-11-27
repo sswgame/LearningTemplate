@@ -44,7 +44,7 @@ namespace
             bytes[offset] = expectedByteAt( offset );
         }
         sw::AbsolutePath path = sw::test::makeScratchPath( pName );
-        if ( sw::FileUtil::writeFile( path, bytes.data(), bytes.size() ) == false )
+        if ( sw::FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
             path = {};
         return path.str();
     }
@@ -135,18 +135,18 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         sw::AsyncReadResult wholeResult{};
-        sw::AsyncReadHandle whole = io.readFile( path, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&wholeResult]( sw::AsyncReadResult& result )
+        sw::AsyncReadHandle whole = io.readFile( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&wholeResult]( sw::AsyncReadResult& result )
         {
             wholeResult = std::move( result );
         } ) );
         sw::AsyncReadResult rangeResult{};
-        sw::AsyncReadHandle range = io.readRange( path, 1000, 5000, sw::AsyncIOPriority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
+        sw::AsyncReadHandle range = io.readRange( sw::FileUtil::toDiskPath( path ), 1000, 5000, sw::AsyncIOPriority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
         {
             rangeResult = std::move( result );
         } ) );
         // 끝에 딱 붙은 구간과 끝에서 시작하는 0 바이트 구간은 정상이다.
-        sw::AsyncReadHandle tail  = io.readRange( path, kFileBytes - 16, 16, sw::AsyncIOPriority::Low );
-        sw::AsyncReadHandle empty = io.readRange( path, kFileBytes, 0, sw::AsyncIOPriority::Low );
+        sw::AsyncReadHandle tail  = io.readRange( sw::FileUtil::toDiskPath( path ), kFileBytes - 16, 16, sw::AsyncIOPriority::Low );
+        sw::AsyncReadHandle empty = io.readRange( sw::FileUtil::toDiskPath( path ), kFileBytes, 0, sw::AsyncIOPriority::Low );
 
         SW_REQUIRE_TRUE( whole.waitFor( 10000 ) );
         SW_REQUIRE_TRUE( range.waitFor( 10000 ) );
@@ -187,16 +187,16 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
 
         sw::atomic<uint32>  callbackCount{ 0 };
         sw::AsyncReadResult missingResult{};
-        sw::AsyncReadHandle missingRead  = io.readFile( missing.str(), sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
+        sw::AsyncReadHandle missingRead  = io.readFile( missing, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
          {
             missingResult = std::move( result );
             callbackCount.fetch_add( 1 );
         } ) );
-        sw::AsyncReadHandle crossingEnd  = io.readRange( path, 4000, 200, sw::AsyncIOPriority::Normal );
-        sw::AsyncReadHandle startPastEnd = io.readRange( path, 5000, 1, sw::AsyncIOPriority::Normal );
-        sw::AsyncReadHandle emptyPath    = io.readFile( "", sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle crossingEnd  = io.readRange( sw::FileUtil::toDiskPath( path ), 4000, 200, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle startPastEnd = io.readRange( sw::FileUtil::toDiskPath( path ), 5000, 1, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle emptyPath    = io.readFile( sw::DiskPath{}, sw::AsyncIOPriority::Normal );
         // 파일보다 터무니없이 큰 구간은 버퍼를 잡기 전에 거절한다(잡으려 들면 메모리 부족으로 실패한다).
-        sw::AsyncReadHandle hugeRange = io.readRange( path, 0, uint64{ 1 } << 40, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle hugeRange = io.readRange( sw::FileUtil::toDiskPath( path ), 0, uint64{ 1 } << 40, sw::AsyncIOPriority::Normal );
 
         SW_REQUIRE_TRUE( missingRead.waitFor( 10000 ) );
         SW_REQUIRE_TRUE( crossingEnd.waitFor( 10000 ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         IOLatch       filter;
         CompletionLog log;
         // 핸들은 버린다 — 완료는 콜백이 게이트로 알린다
-        (void)io.readRange( path, 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
+        (void)io.readRange( sw::FileUtil::toDiskPath( path ), 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
         {
             filter.holdInCallback();
         } ) );
@@ -244,7 +244,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         sw::vector<sw::AsyncReadHandle> listHandle;
         for ( int32 tag = 0; tag < 5; ++tag )
         {
-            listHandle.push_back( io.readRange( path, static_cast<uint64>( tag ) * 16, 16, arrPriority[tag],
+            listHandle.push_back( io.readRange( sw::FileUtil::toDiskPath( path ), static_cast<uint64>( tag ) * 16, 16, arrPriority[tag],
                                                 SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&log, tag]( sw::AsyncReadResult& )
             {
                 log.add( tag );
@@ -283,7 +283,7 @@ SW_TEST_CASE( AsyncFileIOTest, CancelingAQueuedRequestCompletesItAsCanceled )
 
         IOLatch filter;
         // 핸들은 버린다 — 완료는 콜백이 게이트로 알린다
-        (void)io.readRange( path, 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
+        (void)io.readRange( sw::FileUtil::toDiskPath( path ), 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
         {
             filter.holdInCallback();
         } ) );
@@ -291,12 +291,12 @@ SW_TEST_CASE( AsyncFileIOTest, CancelingAQueuedRequestCompletesItAsCanceled )
 
         sw::atomic<uint32>  canceledCallbackCount{ 0 };
         sw::AsyncIOStatus   canceledStatus{ sw::AsyncIOStatus::Pending };
-        sw::AsyncReadHandle pendingDelete = io.readRange( path, 64, 64, sw::AsyncIOPriority::Critical, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
+        sw::AsyncReadHandle pendingDelete = io.readRange( sw::FileUtil::toDiskPath( path ), 64, 64, sw::AsyncIOPriority::Critical, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
         {
             canceledStatus = result._status;
             canceledCallbackCount.fetch_add( 1 );
         } ) );
-        sw::AsyncReadHandle kept          = io.readRange( path, 128, 64, sw::AsyncIOPriority::Low );
+        sw::AsyncReadHandle kept          = io.readRange( sw::FileUtil::toDiskPath( path ), 128, 64, sw::AsyncIOPriority::Low );
 
         SW_EXPECT_TRUE( pendingDelete.cancel() );
         SW_EXPECT_FALSE( pendingDelete.cancel() ); // 이미 끝났다
@@ -321,7 +321,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
 
     {
         sw::AsyncFileIOSubsystem notStarted;
-        sw::AsyncReadHandle      early = notStarted.readFile( path, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle      early = notStarted.readFile( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::Normal );
         SW_EXPECT_TRUE( early.isDone() );
         SW_EXPECT_TRUE( early.getStatus() == sw::AsyncIOStatus::ShutDown );
     }
@@ -333,12 +333,12 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
 
         IOLatch filter;
         // 핸들은 버린다 — 완료는 콜백이 게이트로 알린다
-        (void)io.readRange( path, 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
+        (void)io.readRange( sw::FileUtil::toDiskPath( path ), 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
         {
             filter.holdInCallback();
         } ) );
         SW_REQUIRE_TRUE( filter.waitUntilHeld() );
-        sw::AsyncReadHandle backlog = io.readRange( path, 16, 16, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle backlog = io.readRange( sw::FileUtil::toDiskPath( path ), 16, 16, sw::AsyncIOPriority::Normal );
 
         // 내리는 스레드와 붙잡힌 IO 스레드를 함께 풀어 준다 — shutdown 은 걸린 요청(문 안의 것)이 끝나기를 기다린다.
         // 문은 shutdown 이 밀린 요청을 취소한 뒤에 연다(그 사건을 기다린다). 예전에는 20 ms 를 자고 열어, shutdown 이 그보다 늦게 들어가면
@@ -354,7 +354,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
 
         SW_EXPECT_TRUE( backlog.isDone() );
         SW_EXPECT_TRUE_MSG( backlog.getStatus() == sw::AsyncIOStatus::Canceled, sw::AsyncFileIOSubsystem::getStatusName( backlog.getStatus() ) );
-        sw::AsyncReadHandle late = io.readFile( path, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle late = io.readFile( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::Normal );
         SW_EXPECT_TRUE( late.getStatus() == sw::AsyncIOStatus::ShutDown );
     }
 }
@@ -368,7 +368,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
 {
     sw::AsyncFileIOQueue                       queue{ sw::AsyncFileIOConfig{} };
     const sw::shared_ptr<sw::AsyncReadRequest> backlog = sw::make_shared<sw::AsyncReadRequest>();
-    backlog->_path                                     = "never-read.bin";
+    backlog->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_REQUIRE_TRUE( queue.push( backlog ) == sw::AsyncIOStatus::Pending );
 
     queue.stopForBackendFailure();
@@ -377,7 +377,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
     SW_EXPECT_TRUE_MSG( backlogHandle.getStatus() == sw::AsyncIOStatus::ReadFailed, sw::AsyncFileIOSubsystem::getStatusName( backlogHandle.getStatus() ) );
 
     const sw::shared_ptr<sw::AsyncReadRequest> late = sw::make_shared<sw::AsyncReadRequest>();
-    late->_path                                     = "never-read.bin";
+    late->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_EXPECT_TRUE( queue.push( late ) == sw::AsyncIOStatus::ReadFailed );
     SW_EXPECT_EQUAL( 0u, queue.getOutstandingCount() );
 
@@ -396,7 +396,7 @@ SW_TEST_CASE( AsyncFileIOTest, FutureCarriesTheResult )
     sw::AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( io.initialize( sw::AsyncFileIOConfig{} ) );
 
-    sw::TaskFuture<sw::AsyncReadResult> future = io.readFileFuture( path, sw::AsyncIOPriority::Normal );
+    sw::TaskFuture<sw::AsyncReadResult> future = io.readFileFuture( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::Normal );
     sw::TaskFuture<size_t>              sized  = future.then( []( const sw::AsyncReadResult& result )
     {
         return result.isSucceeded() ? result._bytes.size() : size_t{ 0 };
@@ -426,7 +426,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         const auto          onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID, &path]()
                         {
             openThreadID = std::this_thread::get_id();
-            return sw::AsyncFileHandle::open( path );
+            return sw::AsyncFileHandle::open( sw::FileUtil::toDiskPath( path ) );
         } );
         const auto          onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
                     {
@@ -458,7 +458,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
 {
     const sw::string path = writeTestFile( "ranges.bin" );
     SW_REQUIRE_FALSE( path.empty() );
-    const sw::AsyncFileHandle file = sw::AsyncFileHandle::open( path );
+    const sw::AsyncFileHandle file = sw::AsyncFileHandle::open( sw::FileUtil::toDiskPath( path ) );
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( file.getSize(), uint64{ kFileBytes } );
 
@@ -530,12 +530,12 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         SW_REQUIRE_TRUE( startSerialIO( io, kind ) );
 
         IOLatch             filter;
-        sw::AsyncReadHandle held = io.readRange( path, 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
+        sw::AsyncReadHandle held = io.readRange( sw::FileUtil::toDiskPath( path ), 0, 16, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
         {
             filter.holdInCallback();
         } ) );
         SW_REQUIRE_TRUE( filter.waitUntilHeld() );
-        sw::AsyncReadHandle queued = io.readRange( path, 64, 64, sw::AsyncIOPriority::Low );
+        sw::AsyncReadHandle queued = io.readRange( sw::FileUtil::toDiskPath( path ), 64, 64, sw::AsyncIOPriority::Low );
 
         // 문이 닫힌 동안은 둘 다 끝나지 않는다 — 시한이 지나 false 로 돌아온다.
         SW_EXPECT_FALSE( held.waitFor( 30 ) );
@@ -571,7 +571,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         SW_EXPECT_TRUE( held.waitFor( 1 ) ); // 끝난 요청은 바로 돌아온다
 
         // 큐에 들지 않은 요청(빈 경로)은 핸들이 나올 때 이미 끝났다 — 끝없이 기다려도 바로 돌아온다.
-        sw::AsyncReadHandle detached = io.readRange( "", 0, 16, sw::AsyncIOPriority::Normal );
+        sw::AsyncReadHandle detached = io.readRange( sw::DiskPath{}, 0, 16, sw::AsyncIOPriority::Normal );
         SW_EXPECT_TRUE( detached.waitFor( 0 ) );
         SW_EXPECT_TRUE( detached.getStatus() == sw::AsyncIOStatus::FileNotFound );
         io.shutdown();
@@ -609,7 +609,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
                 {
                     const uint64        offset = static_cast<uint64>( ( threadIndex * kRequestPerThread + index ) % ( kFileBytes / kRangeBytes ) ) * kRangeBytes;
                     sw::AsyncReadResult readResult{};
-                    sw::AsyncReadHandle handle = io.readRange( path, offset, kRangeBytes, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&readResult]( sw::AsyncReadResult& result )
+                    sw::AsyncReadHandle handle = io.readRange( sw::FileUtil::toDiskPath( path ), offset, kRangeBytes, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&readResult]( sw::AsyncReadResult& result )
                     {
                         readResult = std::move( result );
                     } ) );
@@ -650,7 +650,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
 
         sw::atomic<bool>    bOnWorker{ false };
         sw::atomic<uint32>  callbackCount{ 0 };
-        sw::AsyncReadHandle handle = io.readFile( path, sw::AsyncIOPriority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
+        sw::AsyncReadHandle handle = io.readFile( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
         {
             bOnWorker.store( taskManager.isWorkerThread() && result.isSucceeded() );
             callbackCount.fetch_add( 1 );
@@ -687,7 +687,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
         sw::TaskHandle   task = taskManager.emplaceTask( "ReadAndWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
           {
             sw::atomic<bool>          bCallback{ false };
-            const sw::AsyncReadHandle handle = io.readFile( path, sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&bCallback]( sw::AsyncReadResult& result )
+            const sw::AsyncReadHandle handle = io.readFile( sw::FileUtil::toDiskPath( path ), sw::AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&bCallback]( sw::AsyncReadResult& result )
               {
                 bCallback.store( result.isSucceeded() );
             } ) );

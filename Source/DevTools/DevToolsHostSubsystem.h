@@ -3,6 +3,7 @@
  * @brief 개발 도구 단위(`DevTools` — 배포 빌드는 짓지 않는다)가 엔진에 붙는 자리입니다: 기동 단계에 서브시스템을 더하고, 프레임마다 그것을 돌립니다.
  */
 #pragma once
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -25,7 +26,7 @@ namespace sw
      * @details 엔진 확장점은 상속하지 않고 델리게이트로 붙는다 —
      *          - 기동 확장(`EngineStartupExtensionDelegate`): 셰이더 라이브 리로드(`ShaderHotReloadSubsystem`, 렌더러가 있을 때)와 설정 파일 리로드(`ConfigHotReloadSubsystem`), 디버그 HUD(`DebugHUDSubsystem`, UI 가 있을 때)를 기동 단계 범위에 더한다.
      *          - 파일 읽기 관찰자(`FileReadDiagnostics`): 만들 때 걸어 기동 첫 읽기부터 디스크 흉내 · 읽기 기록을 한다(호스트 범위 수명).
-     *          - 누수 기준선 질의(`gv_leakWindowFullStacks` — `MemoryProfiler::setLeakBaselineDetailQuery`): 만들 때 걸어 기동 기준선 창의 기록 수준을 답한다.
+     *          - 누수 기준선 질의(`gv_leakWindowFullStacks` — `MemoryProfiler::bindLeakBaselineDetailQuery`): 만들 때 걸어 기동 기준선 창의 기록 수준을 답한다.
      *          - 프레임 훅(`EngineFrameHooks`): 씬 틱 뒤에 HUD 를 돌리고, 프레임 끝에 셰이더 재컴파일을 돌리고(Debug) 강제 리로드 단축키를 읽고, 설정 파일 변화를 반영한다.
      *          언리얼의 개발 모듈(HotReload · DirectoryWatcher · ShaderCompiler 의 재컴파일)이 엔진 바깥에서 엔진 확장점에 붙는 모양과 같다. 게임 스레드에서만 쓴다.
      */
@@ -75,10 +76,11 @@ namespace sw
 
     public:
     private:
-        FileWatchService&                     _fileWatch;
-        unique_ptr<DevConsoleHost>            _pConsole; ///< `startConsole` 이 세운 콘솔(App 만 — 서버는 자기 명령 채널이 있다)
-        unique_ptr<ContentFolderWatchService> _pContentFolderWatch;
-        unique_ptr<FileReadDiagnostics>       _pFileReadDiagnostics; ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
-        FrameHitchInjection                   _frameHitchInjection;  ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
+        FileWatchService&                                   _fileWatch;
+        unique_ptr<DevConsoleHost>                          _pConsole; ///< `startConsole` 이 세운 콘솔(App 만 — 서버는 자기 명령 채널이 있다)
+        unique_ptr<ContentFolderWatchService>               _pContentFolderWatch;
+        unique_ptr<FileReadDiagnostics>                     _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
+        MemoryProfiler::LeakBaselineDetailQuerySubscription _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
+        FrameHitchInjection                                 _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
     };
 } // namespace sw

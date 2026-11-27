@@ -75,7 +75,7 @@ namespace sw::editor
                     return false;
                 }
                 ScenarioRecordOptions options;
-                options._name                       = FileUtil::removeExtension( FileUtil::removeExtension( FileUtil::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
+                options._name                       = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
                 const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
                 options._clientWidth                = pWindow != nullptr ? pWindow->getWidth() : 0;
                 options._clientHeight               = pWindow != nullptr ? pWindow->getHeight() : 0;

@@ -143,8 +143,7 @@ namespace sw
             return;
         }
 
-        string     absPath;
-        const bool bLoaded = _defaultsDoc.loadAsset( AssetID{ _customDefaultsPath }, &absPath );
+        const bool bLoaded = _defaultsDoc.loadAsset( AssetID{ _customDefaultsPath } );
         if ( bLoaded )
             _bDefaultsLoaded.store( true, std::memory_order_release );
         else

@@ -17,7 +17,7 @@ namespace sw
     {
         _listIgnored.clear();
         string content;
-        if ( FileUtil::readTextFile( path, content ) == false )
+        if ( FileUtil::readTextFile( path, content ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ChatTextNormalizer.CannotRead", "Chat ignored-character file '%#' could not be read", path.str() );
             return false;
@@ -200,7 +200,7 @@ namespace sw
     bool ChatWordFilter::loadFromFile( const AbsolutePath& path, ChatFilterMode mode, const ChatTextNormalizer& normalizer )
     {
         string content;
-        if ( FileUtil::readTextFile( path, content ) == false )
+        if ( FileUtil::readTextFile( path, content ).has_value() == false )
         {
             initialize( vector<string>{}, mode, normalizer );
             return false;

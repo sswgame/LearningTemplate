@@ -14,6 +14,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -75,28 +76,15 @@ namespace sw
             IocpOperationKind _kind;
         };
 
-        enum class IocpConnectionState : uint8
-        {
-            Free = 0,
-            Connecting,
-            Open,
-            Closing, ///< 우아한 종료 중이다. 큐를 비우고 FIN 을 보낸 뒤 상대의 FIN 을 기다린다.
-            Closed,  ///< 소켓을 닫았다. 걸린 작업이 돌아오기를 기다린다.
-            Retiring ///< 닫힘 콜백을 내는 중이다(한 번만 낸다).
-        };
-
         struct IocpStreamTransportInternal
         {
-            static constexpr ULONG_PTR kSocketKey                = 1;
-            static constexpr ULONG_PTR kStopKey                  = 2;
-            static constexpr ULONG_PTR kRetireKey                = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
-            static constexpr int32     kAcceptPostCount          = 16;
-            static constexpr int32     kMaxSendSpans             = 16;
-            static constexpr int32     kMaxSendBytes             = 256 * 1024;
-            static constexpr int32     kCompletionBatch          = 64;
-            static constexpr int32     kLoopWaitMilli            = 100;
-            static constexpr int64     kSweepIntervalNanoseconds = 100 * constant::time::kNanosecondsPerMillisecond;
-            static constexpr DWORD     kAcceptAddressBytes       = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
+            static constexpr ULONG_PTR kSocketKey          = 1;
+            static constexpr ULONG_PTR kStopKey            = 2;
+            static constexpr ULONG_PTR kRetireKey          = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
+            static constexpr int32     kAcceptPostCount    = 16;
+            static constexpr int32     kCompletionBatch    = 64;
+            static constexpr int32     kLoopWaitMilli      = 100;
+            static constexpr DWORD     kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
 
             /** @brief 확장 함수(AcceptEx, ConnectEx)를 얻습니다. 함수 포인터 변수에 바로 받으므로 객체와 함수 포인터 사이의 캐스트가 없습니다. */
             template <typename TFunction>
@@ -133,68 +121,41 @@ namespace sw
 
         /**
          * @class IocpConnection
-         * @brief 연결 슬롯 하나와 그 슬롯을 바꾸는 일입니다(열기 · 받기/보내기 걸기 · 완료 반영 · 닫기 · 정리 · 시한). 슬롯 객체는 지워지지 않고 세대 번호로 다시 쓴다.
+         * @brief 연결 슬롯 하나의 IOCP 몫입니다(소켓 · 걸린 작업 수 · 받기/보내기 제출 · 완료 반영). 상태 전이 규칙은 `StreamConnectionState` 가 정한다.
          * @details `…Locked` 멤버는 부르는 쪽이 `getMutex()` 를 잡은 채로 부른다 — 수송 객체가 콜백을 잠금 밖에서 내도록 잠금 범위를 직접 정한다.
-         *          닫힘 · 정리 통지는 완료 포트(@p completionPort)로 I/O 스레드에 넘긴다.
+         *          닫힘 · 정리 통지는 완료 포트(@p completionPort)로 I/O 스레드에 넘긴다. 걸린 작업이 모두 돌아와야 닫힘을 내므로 `Retiring` 을 거친다.
          */
-        class IocpConnection
+        class IocpConnection final : public StreamConnectionState
         {
         public:
             IocpConnection()
-                : _mutex{}
-                , _sendQueue{}
+                : StreamConnectionState{}
+                , _mutex{}
                 , _receiveBuffer{}
                 , _receiveOperation{}
                 , _sendOperation{}
                 , _arrSendBuffer{}
-                , _remote{}
                 , _socket{ INVALID_SOCKET }
-                , _lastReceiveNanoseconds{ 0 }
-                , _deadlineNanoseconds{ 0 }
                 , _pendingOperationCount{ 0 }
-                , _generation{ 1 }
-                , _closeReason{ StreamCloseReason::None }
-                , _state{ IocpConnectionState::Free }
-                , _bAccepted{ SW_FALSE }
                 , _bReceivePosted{ SW_FALSE }
                 , _bSendPosted{ SW_FALSE }
-                , _bReceivePaused{ SW_FALSE }
-                , _bShutdownSent{ SW_FALSE }
-                , _bRemoteFinished{ SW_FALSE }
             {
             }
 
-            mutex&                 getMutex() { return _mutex; }
-            StreamConnectionHandle makeHandle( uint32 index ) const { return StreamConnectionHandle::make( index, _generation ); }
-            const uint8*           getReceiveData() const { return _receiveBuffer.data(); }
-
-            /** @brief 핸들이 지금 이 슬롯의 살아 있는 연결을 가리키는지입니다(잠금 안). */
-            bool isLiveLocked( StreamConnectionHandle handle ) const
-            {
-                return _generation == handle.generation() && _state != IocpConnectionState::Free && _state != IocpConnectionState::Retiring;
-            }
+            mutex&       getMutex() { return _mutex; }
+            const uint8* getReceiveData() const { return _receiveBuffer.data(); }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
-            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, bool bAccepted, IocpConnectionState state, const StreamTransportConfig& settings )
+            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, const StreamTransportConfig& settings )
             {
-                _sendQueue.clear();
-                _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
+                openStateLocked( remote, bAccepted, phase, settings );
                 _receiveBuffer.resize( static_cast<size_t>( settings._receiveChunkBytes ) );
                 _receiveOperation._index = index;
                 _sendOperation._index    = index;
-                _remote                  = remote;
                 _socket                  = socket;
-                _lastReceiveNanoseconds  = MonotonicClock::nowNanoseconds();
-                _deadlineNanoseconds     = _lastReceiveNanoseconds + MonotonicClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
                 _pendingOperationCount   = 1;
-                _closeReason             = StreamCloseReason::None;
-                _state                   = state;
-                _bAccepted               = bAccepted ? SW_TRUE : SW_FALSE;
                 _bReceivePosted          = SW_FALSE;
                 _bSendPosted             = SW_FALSE;
-                _bReceivePaused          = SW_FALSE;
-                _bShutdownSent           = SW_FALSE;
-                _bRemoteFinished         = SW_FALSE;
             }
 
             /** @brief ConnectEx 를 걸 작업 칸을 비워 돌려줍니다(받기 칸을 같이 쓴다 — 받기는 연결이 열린 뒤에 건다). */
@@ -209,23 +170,19 @@ namespace sw
             {
                 if ( _socket == INVALID_SOCKET )
                     return;
-                if ( _closeReason == StreamCloseReason::None )
-                    _closeReason = reason;
                 if ( bAbortive )
                     IocpStreamTransportInternal::closeAbortive( _socket );
                 else
                     closesocket( _socket );
                 _socket = INVALID_SOCKET;
-                _state  = IocpConnectionState::Closed;
-                _sendQueue.clear();
+                markClosedLocked( reason );
                 // 걸린 작업은 취소 완료로 돌아온다. 하나도 없으면 아무것도 오지 않으므로 정리 키를 넣는다. 닫힘 콜백도 I/O 스레드에서 낸다.
                 (void)PostQueuedCompletionStatus( completionPort, _receiveOperation._index, IocpStreamTransportInternal::kRetireKey, nullptr );
             }
 
             void postReceiveLocked( HANDLE completionPort )
             {
-                const bool bReceiving         = _state == IocpConnectionState::Open || _state == IocpConnectionState::Closing;
-                const bool bCannotPostReceive = bReceiving == false || _socket == INVALID_SOCKET || _bReceivePosted == SW_TRUE || _bReceivePaused == SW_TRUE || _bRemoteFinished == SW_TRUE;
+                const bool bCannotPostReceive = canReceiveLocked() == false || isReceivePausedLocked() || _socket == INVALID_SOCKET || _bReceivePosted == SW_TRUE;
                 if ( bCannotPostReceive )
                     return;
                 IocpOperation& operation = _receiveOperation;
@@ -246,24 +203,16 @@ namespace sw
 
             void postSendLocked( HANDLE completionPort )
             {
-                const bool bSending        = _state == IocpConnectionState::Open || _state == IocpConnectionState::Closing;
-                const bool bCannotPostSend = bSending == false || _socket == INVALID_SOCKET || _bSendPosted == SW_TRUE;
+                const bool bCannotPostSend = canSendLocked() == false || _socket == INVALID_SOCKET || _bSendPosted == SW_TRUE;
                 if ( bCannotPostSend )
                     return;
                 if ( _sendQueue.isEmpty() )
                 {
-                    if ( _state == IocpConnectionState::Closing && _bShutdownSent == SW_FALSE )
-                    {
-                        (void)::shutdown( _socket, SD_SEND );
-                        _bShutdownSent = SW_TRUE;
-                    }
-                    // 상대의 FIN 을 이미 받았고 이쪽도 다 보냈으므로 닫는다.
-                    if ( _state == IocpConnectionState::Closing && _bRemoteFinished == SW_TRUE )
-                        closeSocketLocked( _closeReason, false, completionPort );
+                    finishFlushedSendLocked( completionPort );
                     return;
                 }
-                StreamSendSpan arrSpan[IocpStreamTransportInternal::kMaxSendSpans];
-                const int32    spanCount = _sendQueue.collectSpans( arrSpan, IocpStreamTransportInternal::kMaxSendSpans, IocpStreamTransportInternal::kMaxSendBytes );
+                StreamSendSpan arrSpan[kMaxSendSpans];
+                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, kMaxSendBytes );
                 for ( int32 index = 0; index < spanCount; ++index )
                 {
                     _arrSendBuffer[index].len = static_cast<ULONG>( arrSpan[index]._size );
@@ -287,26 +236,14 @@ namespace sw
             /** @brief 소켓이 닫혔고 걸린 작업이 없으면 정리 상태로 바꾸고 true 를 반환합니다. 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 해야 합니다. */
             bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason )
             {
-                if ( _state != IocpConnectionState::Closed || _pendingOperationCount != 0 )
+                if ( _pendingOperationCount != 0 )
                     return false;
-                _state    = IocpConnectionState::Retiring;
-                outHandle = makeHandle( index );
-                outReason = _closeReason;
-                return true;
-            }
-
-            /** @brief 슬롯을 비웁니다(잠금 안). 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
-            void freeLocked()
-            {
-                _generation = SlotHandle::nextGeneration( _generation ); // 핸들 표와 같은 세대 규칙(0 은 건너뛴다)
-                if ( _generation == 0 )
-                    _generation = 1;
-                _state = IocpConnectionState::Free;
+                return StreamConnectionState::takeRetireLocked( index, outHandle, outReason );
             }
 
             /**
              * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveData` 를 넘긴 뒤 받기를 다시 건다.
-             * @details 0 바이트는 상대의 FIN 이다. 이쪽이 닫는 중이 아니었으면 이쪽도 우아하게 닫는다(반쯤 열린 연결은 두지 않는다).
+             * @details 0 바이트는 상대의 FIN 이다(`markRemoteFinishedLocked`).
              */
             bool completeReceiveLocked( bool bSucceeded, DWORD transferred, int64 closeLingerNanoseconds, HANDLE completionPort )
             {
@@ -318,18 +255,12 @@ namespace sw
                 }
                 if ( transferred == 0 )
                 {
-                    _bRemoteFinished = SW_TRUE;
-                    if ( _state == IocpConnectionState::Open )
-                    {
-                        _state               = IocpConnectionState::Closing;
-                        _closeReason         = StreamCloseReason::RemoteClose;
-                        _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
-                    }
+                    markRemoteFinishedLocked( closeLingerNanoseconds );
                     if ( _bSendPosted == SW_FALSE )
                         postSendLocked( completionPort ); // 큐가 비었으면 FIN 을 보내고 닫는다.
                     return false;
                 }
-                _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
+                markReceivedLocked();
                 return true;
             }
 
@@ -344,63 +275,34 @@ namespace sw
                 }
                 const bool bWritable = _sendQueue.consume( static_cast<int32>( transferred ) );
                 postSendLocked( completionPort );
-                return bWritable && _state == IocpConnectionState::Open;
+                return bWritable && getPhaseLocked() == StreamConnectionPhase::Open;
             }
 
             /** @brief 연결 완료를 반영합니다(잠금 안). 열렸으면 true 이고 @p outRemote 에 상대 주소를 담는다. 실패면 소켓을 닫는다. */
             bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote )
             {
-                outRemote                    = _remote;
-                const bool bConnectCompleted = bSucceeded && _socket != INVALID_SOCKET && _state == IocpConnectionState::Connecting;
-                if ( bConnectCompleted == false )
+                outRemote = _remote;
+                if ( bSucceeded == false || _socket == INVALID_SOCKET || markConnectedLocked() == false )
                 {
                     closeSocketLocked( StreamCloseReason::ConnectFailed, true, completionPort );
                     return false;
                 }
                 (void)setsockopt( _socket, SOL_SOCKET, SO_UPDATE_CONNECT_CONTEXT, nullptr, 0 );
                 IocpStreamTransportInternal::setNoDelay( _socket, bTCPNoDelay );
-                _state                  = IocpConnectionState::Open;
-                _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
                 return true;
             }
 
             /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). */
             void closeIfExpiredLocked( int64 now, int64 idleNanoseconds, HANDLE completionPort )
             {
-                switch ( _state )
-                {
-                    case IocpConnectionState::Open:
-                    {
-                        if ( idleNanoseconds > 0 && now - _lastReceiveNanoseconds > idleNanoseconds )
-                            closeSocketLocked( StreamCloseReason::IdleTimeout, true, completionPort );
-                        break;
-                    }
-                    case IocpConnectionState::Connecting:
-                    {
-                        if ( now > _deadlineNanoseconds )
-                            closeSocketLocked( StreamCloseReason::ConnectFailed, true, completionPort );
-                        break;
-                    }
-                    case IocpConnectionState::Closing:
-                    {
-                        if ( now > _deadlineNanoseconds )
-                            closeSocketLocked( _closeReason, true, completionPort );
-                        break;
-                    }
-                    case IocpConnectionState::Free:
-                    case IocpConnectionState::Closed:
-                    case IocpConnectionState::Retiring:
-                    {
-                        break;
-                    }
-                }
+                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleNanoseconds ); reason.has_value() )
+                    closeSocketLocked( *reason, true, completionPort );
             }
 
             /** @brief 보낼 바이트를 큐에 넣고 보내기를 겁니다(잠금 안). 살아 있는 열린 · 연결 중 연결이 아니면 닫힘이다. */
             StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, HANDLE completionPort )
             {
-                const bool bAccepting = _state == IocpConnectionState::Open || _state == IocpConnectionState::Connecting;
-                if ( isLiveLocked( handle ) == false || bAccepting == false )
+                if ( canQueueSendLocked( handle ) == false )
                     return StreamSendResult::Closed;
                 const StreamSendResult result = _sendQueue.append( pData, size );
                 if ( result != StreamSendResult::QueueFull )
@@ -411,55 +313,56 @@ namespace sw
             /** @brief 닫기를 요청합니다(잠금 안). 끊기 · 연결 중이면 바로 닫고, 열려 있으면 큐를 비운 뒤 FIN 을 주고받는 우아한 종료로 간다. */
             void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds, HANDLE completionPort )
             {
-                if ( isLiveLocked( handle ) == false )
-                    return;
-                if ( mode == StreamCloseMode::Abort || _state == IocpConnectionState::Connecting )
+                switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLingerNanoseconds ) )
                 {
-                    closeSocketLocked( StreamCloseReason::LocalClose, true, completionPort );
-                    return;
+                    case CloseRequest::Abort:
+                    {
+                        closeSocketLocked( StreamCloseReason::LocalClose, true, completionPort );
+                        break;
+                    }
+                    case CloseRequest::Graceful:
+                    {
+                        postReceiveLocked( completionPort );
+                        postSendLocked( completionPort );
+                        break;
+                    }
+                    case CloseRequest::Ignore:
+                    {
+                        break;
+                    }
                 }
-                if ( _state != IocpConnectionState::Open )
-                    return;
-                _state               = IocpConnectionState::Closing;
-                _closeReason         = StreamCloseReason::LocalClose;
-                _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
-                _bReceivePaused      = SW_FALSE; // 상대의 FIN 을 받아야 끝난다.
-                postReceiveLocked( completionPort );
-                postSendLocked( completionPort );
             }
 
             void setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused, HANDLE completionPort )
             {
-                if ( isLiveLocked( handle ) == false || _state == IocpConnectionState::Closing )
-                    return;
-                _bReceivePaused = bPaused ? SW_TRUE : SW_FALSE;
-                if ( bPaused == false )
+                if ( StreamConnectionState::setReceivePausedLocked( handle, bPaused ) && bPaused == false )
                     postReceiveLocked( completionPort );
             }
 
-            NetAddress findRemoteLocked( StreamConnectionHandle handle ) const { return isLiveLocked( handle ) ? _remote : NetAddress{}; }
+        private:
+            /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계를 밟습니다 — FIN 을 보내고, 상대 FIN 도 받았으면 닫는다. */
+            void finishFlushedSendLocked( HANDLE completionPort )
+            {
+                StreamConnectionState::SendFlushedStep step = takeSendFlushedStepLocked();
+                if ( step == SendFlushedStep::ShutdownSend )
+                {
+                    (void)::shutdown( _socket, SD_SEND );
+                    step = takeSendFlushedStepLocked();
+                }
+                if ( step == SendFlushedStep::CloseGraceful )
+                    closeSocketLocked( getCloseReasonLocked(), false, completionPort );
+            }
 
         private:
-            mutex               _mutex;
-            StreamSendQueue     _sendQueue;
-            vector<uint8>       _receiveBuffer;
-            IocpOperation       _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
-            IocpOperation       _sendOperation;
-            WSABUF              _arrSendBuffer[IocpStreamTransportInternal::kMaxSendSpans];
-            NetAddress          _remote;
-            SOCKET              _socket;
-            int64               _lastReceiveNanoseconds;
-            int64               _deadlineNanoseconds; ///< 연결 시한과 우아한 종료 상한.
-            int32               _pendingOperationCount;
-            uint32              _generation;
-            StreamCloseReason   _closeReason;
-            IocpConnectionState _state;
-            uint8               _bAccepted       : 1;
-            uint8               _bReceivePosted  : 1;
-            uint8               _bSendPosted     : 1;
-            uint8               _bReceivePaused  : 1;
-            uint8               _bShutdownSent   : 1;
-            uint8               _bRemoteFinished : 1;
+            mutex         _mutex;
+            vector<uint8> _receiveBuffer;
+            IocpOperation _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
+            IocpOperation _sendOperation;
+            WSABUF        _arrSendBuffer[kMaxSendSpans];
+            SOCKET        _socket;
+            int32         _pendingOperationCount;
+            uint8         _bReceivePosted : 1;
+            uint8         _bSendPosted    : 1;
         };
 
         struct IocpAcceptSlot
@@ -506,7 +409,7 @@ namespace sw
 
         // ---- 슬롯 ----
 
-        StreamConnectionHandle allocateConnection( SOCKET socket, const NetAddress& remote, bool bAccepted, IocpConnectionState state, IocpConnection*& pOutConnection )
+        StreamConnectionHandle allocateConnection( SOCKET socket, const NetAddress& remote, bool bAccepted, StreamConnectionPhase state, IocpConnection*& pOutConnection )
         {
             ScopedLock<mutex> lock{ _tableMutex };
             uint32            index = 0;
@@ -680,7 +583,7 @@ namespace sw
                     Internal::setNoDelay( accepted, _settings->_bTCPNoDelay == SW_TRUE );
                     IocpConnection*              pConnection = nullptr;
                     const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                    const StreamConnectionHandle handle      = allocateConnection( accepted, address, true, IocpConnectionState::Open, pConnection );
+                    const StreamConnectionHandle handle      = allocateConnection( accepted, address, true, StreamConnectionPhase::Open, pConnection );
                     _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
                     _pHandler->onStreamOpened( handle, address, true ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
                     {
@@ -717,7 +620,7 @@ namespace sw
         {
             const int64 now      = MonotonicClock::nowNanoseconds();
             int64       expected = _nextSweepNanoseconds.load( std::memory_order_relaxed );
-            if ( now < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, now + Internal::kSweepIntervalNanoseconds ) == false )
+            if ( now < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, now + StreamConnectionState::kSweepIntervalNanoseconds ) == false )
                 return;
             vector<IocpConnection*> listConnection;
             {
@@ -954,7 +857,7 @@ namespace sw
             state._pConnectEx.store( pConnectEx, std::memory_order_release );
         }
         IocpConnection*              pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( socket, remote, false, IocpConnectionState::Connecting, pConnection );
+        const StreamConnectionHandle handle      = state.allocateConnection( socket, remote, false, StreamConnectionPhase::Connecting, pConnection );
         ScopedLock<mutex>            lock{ pConnection->getMutex() };
         IocpOperation&               operation = pConnection->beginConnectOperationLocked();
         const NativeSocketAddress    native    = NativeSocketAddress::toNative( remote );

@@ -214,9 +214,9 @@ namespace sw
         for ( const auto& [key, source] : _mapSource )
         {
             (void)key;
-            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && FileUtil::isSameDiskPath( source._resolvedOverridePath.str(), changedPath ) ) ||
-                                          ( source._resolvedQualityPath.empty() == false && FileUtil::isSameDiskPath( source._resolvedQualityPath.str(), changedPath ) );
-            if ( source._pReload != nullptr && ( FileUtil::isSameDiskPath( source._resolvedPath.str(), changedPath ) || bOverrideChanged ) )
+            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( source._resolvedOverridePath.str(), changedPath ) ) ||
+                                          ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( source._resolvedQualityPath.str(), changedPath ) );
+            if ( source._pReload != nullptr && ( PathText::isSameDiskPath( source._resolvedPath.str(), changedPath ) || bOverrideChanged ) )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
         return ReloadResult::NotTracked;

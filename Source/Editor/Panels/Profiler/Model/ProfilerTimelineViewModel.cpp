@@ -177,7 +177,7 @@ namespace sw::editor
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
         StringBuilder<constant::buffer::kMax256> traceStatusBuilder;
-        traceStatusBuilder.appendFormat( "Loaded %# (%# threads, %# scopes)", FileUtil::getFileNamePart( path.str() ), _loadedTrace._listThread.size(), _loadedTrace._listSlotName.size() );
+        traceStatusBuilder.appendFormat( "Loaded %# (%# threads, %# scopes)", PathText::getFileNamePart( path.str() ), _loadedTrace._listThread.size(), _loadedTrace._listSlotName.size() );
         _traceStatus = string( traceStatusBuilder.view() );
         SW_LOG_INFO_ID( "ProfilerTimelineViewModel.TraceLoaded", "Trace loaded: %#", _traceStatus );
         return true;

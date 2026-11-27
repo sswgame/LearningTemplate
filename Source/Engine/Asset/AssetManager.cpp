@@ -176,7 +176,7 @@ namespace sw
         }
 
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
-        if ( _pPackManager->scanAndMountPacks( ProcessRoots::get()._packs.str() ) == false )
+        if ( _pPackManager->scanAndMountPacks( ProcessRoots::get()._packs ) == false )
             return false;
         _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource() );
         return true;
@@ -443,7 +443,7 @@ namespace sw
         {
             for ( const string& domain : listDomain )
             {
-                const string indexID = FileUtil::joinPath( domain, AssetPackIndex::kFileName );
+                const string indexID = PathText::joinPath( domain, AssetPackIndex::kFileName );
                 string       text;
                 if ( _pPackManager->readTextFile( indexID, text ) == false )
                 {
@@ -461,7 +461,7 @@ namespace sw
                 layer._listEntry.reserve( index->_listEntry.size() );
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, FileUtil::joinPath( domain, entry._path ) } );
+                    layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, PathText::joinPath( domain, entry._path ) } );
                 }
                 outListLayer.push_back( std::move( layer ) );
             }

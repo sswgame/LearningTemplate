@@ -114,7 +114,7 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                     return false;
-                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( FileUtil::normalizePath( listArgument[0] ).str() );
+                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isDirectory( folderAbs ) == false )
                     return false;
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );

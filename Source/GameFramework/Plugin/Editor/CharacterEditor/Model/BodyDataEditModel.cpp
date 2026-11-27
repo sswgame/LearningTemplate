@@ -44,7 +44,7 @@ namespace sw::editor
         if ( isOpen() && _diskPath == diskPath && isDirty() == false )
             return true;
         string text;
-        if ( FileUtil::readTextFile( diskPath, text ) == false )
+        if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "%#: cannot read the file", diskPath.str() );

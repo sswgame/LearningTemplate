@@ -57,9 +57,9 @@ namespace sw
                     const Entry& entry = listEntry[index];
                     if ( nowTicks - entry._writeTicks < minAgeTicks )
                         continue;
-                    if ( inoutMoved == 0 && FileUtil::ensureDirectoryExists( trash ) == false )
+                    if ( inoutMoved == 0 && FileUtil::ensureDirectoryExists( trash ).has_value() == false )
                         return;
-                    if ( FileUtil::renamePath( entry._path, trash.join( to_string( inoutMoved ) ) ) ) // 다른 폴더의 같은 이름과 겹치지 않게 번호로
+                    if ( FileUtil::renamePath( entry._path, trash.join( to_string( inoutMoved ) ) ).has_value() ) // 다른 폴더의 같은 이름과 겹치지 않게 번호로
                         ++inoutMoved;
                 }
             }
@@ -111,7 +111,7 @@ namespace sw
             }
             for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
-                if ( child._bDirectory && VectorUtil::contains( rule._listSkipChild, FileUtil::getFileNamePart( child._path.str() ) ) == false )
+                if ( child._bDirectory && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
                     SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, trash, moved, stopToken );
             }
         }
@@ -127,13 +127,13 @@ namespace sw
         {
             if ( stopToken.isStopRequested() )
                 return;
-            const bool bClaimedRecently = StringUtil::startsWith( FileUtil::getFileNamePart( pile._path.str() ), SavedCleanupSubsystemInternal::kClaimPrefix ) && nowTicks - pile._writeTicks < minAgeTicks;
+            const bool bClaimedRecently = StringUtil::startsWith( PathText::getFileNamePart( pile._path.str() ), SavedCleanupSubsystemInternal::kClaimPrefix ) && nowTicks - pile._writeTicks < minAgeTicks;
             if ( bClaimedRecently )
                 continue;
             fixed_string<constant::buffer::kMax128> claimedName;
             formatstring( claimedName.data(), claimedName.capacity(), "%#%#", claimPrefix.view(), claimCount++ );
             const AbsolutePath claimedPath = trashRoot.join( claimedName.view() );
-            if ( FileUtil::renamePath( pile._path, claimedPath ) == false )
+            if ( FileUtil::renamePath( pile._path, claimedPath ).has_value() == false )
                 continue; // 다른 프로세스가 먼저 차지했다(또는 아직 채우는 중이다) — 그쪽이 지운다
             (void)FileUtil::removeDirectory( claimedPath );
         }

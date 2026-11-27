@@ -45,7 +45,7 @@ namespace sw::editor
             static bool readMetaText( string_view assetID, string& outText )
             {
                 const DiskPath metaPath = findMetaPath( assetID );
-                return metaPath.empty() == false && FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, outText );
+                return metaPath.empty() == false && FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, outText ).has_value();
             }
 
             /** @brief 서술 글이 @p expectedText 그대로면 @p text 로 쓰고 그 원본을 다시 임포트합니다(원본 해시에 해석한 규칙이 들어 예외가 바뀐 원본만 다시 임포트된다). */

@@ -12,6 +12,7 @@
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -273,12 +274,12 @@ namespace sw
     {
         *this       = {};
         _sourcePath = assetID.str();
-        AssetLoadScope loadScope( "Scene", assetID.view() );
-        XMLDocument    doc;
-        string         absPath;
-        string         baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
-        const bool     bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &absPath, &baseID );
-        return readXMLSource( doc, bRead, absPath, baseID, loadScope, inoutListChain );
+        AssetLoadScope  loadScope( "Scene", assetID.view() );
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
+        const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
+        return readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
     }
 
     bool SceneDocument::loadXMLFromDiskFile( const AbsolutePath& diskPath )
@@ -292,11 +293,12 @@ namespace sw
         string         baseID;
         const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
         vector<string> listChain;
-        return readXMLSource( doc, bRead, string( diskPath.str() ), baseID, loadScope, listChain );
+        return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
     }
 
-    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const string& absPath, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain )
+    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain )
     {
+        const string sourceName = origin.toString();
         if ( bRead == false )
         {
             // 없는 파일과 깨진 파일을 가른다(구문 오류를 "File not found" 로 알리지 않는다).
@@ -311,7 +313,7 @@ namespace sw
         XMLNode root = doc.getRoot( SceneDocumentInternal::kRoot );
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.MissingRootScene", "Missing root <Scene>: %#", absPath );
+            SW_LOG_ERROR_ID( "SceneDocument.MissingRootScene", "Missing root <Scene>: %#", sourceName );
             return false;
         }
 
@@ -320,20 +322,20 @@ namespace sw
 
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.FormatVersionMismatch", "formatVersion mismatch: %#", absPath );
+            SW_LOG_ERROR_ID( "SceneDocument.FormatVersionMismatch", "formatVersion mismatch: %#", sourceName );
             return false;
         }
 
         // 씬 · 엔티티의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
         SceneRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, absPath, { "formatVersion" } ) == false )
+        if ( XMLFields::readProperties( root, rootParams, sourceName, { "formatVersion" } ) == false )
         {
             *this = {};
             return false;
         }
-        _name = rootParams._name.empty() ? FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) ) : rootParams._name;
+        _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 
-        if ( SceneDocumentInternal::readSceneSettings( root, _name, absPath, _sceneSettings ) == false )
+        if ( SceneDocumentInternal::readSceneSettings( root, _name, sourceName, _sceneSettings ) == false )
         {
             *this = {};
             return false;
@@ -346,7 +348,7 @@ namespace sw
                   sceneObjectNode         = sceneObjectNode.findNextSibling( SceneDocumentInternal::kEntity ) )
             {
                 SceneObjectNode node{};
-                if ( SceneDocumentInternal::readEntityNode( sceneObjectNode, absPath, node ) == false )
+                if ( SceneDocumentInternal::readEntityNode( sceneObjectNode, sourceName, node ) == false )
                 {
                     *this = {};
                     return false;
@@ -355,7 +357,7 @@ namespace sw
             }
         }
 
-        if ( expandSceneInstances( absPath, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, absPath ) == false )
+        if ( expandSceneInstances( sourceName, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )
         {
             *this = {};
             return false;
@@ -364,7 +366,7 @@ namespace sw
         _bValid = true;
         loadScope.setSucceeded();
         SW_LOG_INFO_ID( "SceneDocument.LoadedEntities", "Loaded '%#' (%# entities) from %#",
-                        _name, static_cast<uint32>( _listSceneObjectNode.size() ), absPath );
+                        _name, static_cast<uint32>( _listSceneObjectNode.size() ), sourceName );
         return true;
     }
 
@@ -394,7 +396,7 @@ namespace sw
         return outAnchorFileID != 0 && outRelativePath.empty() == false;
     }
 
-    bool SceneDocument::expandSceneInstances( string_view absPath, vector<string>& inoutListChain )
+    bool SceneDocument::expandSceneInstances( string_view sourceName, vector<string>& inoutListChain )
     {
         bool bHasAnchor = false;
         for ( const SceneObjectNode& node : _listSceneObjectNode )
@@ -405,17 +407,17 @@ namespace sw
             return true;
 
         // 자기 포함은 사슬로 잡는다. 디스크 입구로 연 맨 위 씬은 경로 모양이 달라 한 겹 더 돈 뒤에 잡힌다.
-        inoutListChain.push_back( FileUtil::normalizePath( _sourcePath ).str() );
+        inoutListChain.push_back( PathText::normalizePath( _sourcePath ).str() );
         // 깊이 상한은 엔진의 사본이다(씬 로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
         const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
-            DataInheritance::reportNoDepthLimit( absPath );
+            DataInheritance::reportNoDepthLimit( sourceName );
             return false;
         }
         if ( inoutListChain.size() > *maxDepth )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.InstanceTooDeep", "Scene instances in %# nest deeper than %# levels - the scene is not loaded", absPath, *maxDepth );
+            SW_LOG_ERROR_ID( "SceneDocument.InstanceTooDeep", "Scene instances in %# nest deeper than %# levels - the scene is not loaded", sourceName, *maxDepth );
             return false;
         }
 
@@ -429,18 +431,18 @@ namespace sw
                 continue;
             SceneObjectNode& expandedAnchor = listExpanded.back();
 
-            const string instancePath = FileUtil::normalizePath( anchor._sceneInstance ).str();
+            const string instancePath = PathText::normalizePath( anchor._sceneInstance ).str();
             for ( const string& chainPath : inoutListChain )
             {
                 if ( chainPath != instancePath )
                     continue;
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceCycle", "Scene instance '%#' in %# includes '%#', which already includes this scene - the scene is not loaded", anchor._name, absPath, anchor._sceneInstance );
+                SW_LOG_ERROR_ID( "SceneDocument.InstanceCycle", "Scene instance '%#' in %# includes '%#', which already includes this scene - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
             }
             SceneDocument inner{};
             if ( inner.loadXMLChained( AssetID{ anchor._sceneInstance }, inoutListChain ) == false )
             {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, absPath, anchor._sceneInstance );
+                SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
             }
             if ( PrefabOverrides::collectPartOverrides( anchor._prefabOverrideXML, listPart ) == false )
@@ -495,7 +497,7 @@ namespace sw
         {
             if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
             {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
+                SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, sourceName, node._fileID );
                 return false;
             }
         }

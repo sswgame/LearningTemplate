@@ -158,7 +158,7 @@ namespace sw::editor
         const vector<string_view> listExtension = splitExtensions( filter );
         for ( const string_view extension : listExtension )
         {
-            if ( FileUtil::hasExtension( path, extension ) )
+            if ( PathText::hasExtension( path, extension ) )
                 return true;
         }
         return listExtension.empty();
@@ -880,7 +880,7 @@ namespace sw::editor
     uint64 EditorWidgets::registerAssetPayload( string_view assetID )
     {
         // 한 에셋은 한 id — 디스크 경로를 올리면 같은 에셋이 다른 id 가 된다.
-        SW_ASSERT( FileUtil::isAbsolutePath( assetID ) == false );
+        SW_ASSERT( PathText::isAbsolutePath( assetID ) == false );
         return EditorInputGUI::registerPayloadName( EditorPayloadKind::Asset, assetID );
     }
 

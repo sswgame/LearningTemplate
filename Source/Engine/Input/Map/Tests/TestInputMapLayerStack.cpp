@@ -99,7 +99,7 @@ SW_TEST_CASE( InputMapLayerStackTest, EntriesSurviveReload )
 SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.input.xml" ), R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.input.xml" ), R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)" ).has_value() );
     InputSubsystem      input;
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );

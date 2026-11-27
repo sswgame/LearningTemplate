@@ -103,7 +103,7 @@ namespace sw
 
         struct DevToolsHostSubsystemInternal
         {
-            /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::setLeakBaselineDetailQuery`). */
+            /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::bindLeakBaselineDetailQuery`). */
             static LeakWindowDetail queryLeakBaselineDetail() { return gv_leakWindowFullStacks ? LeakWindowDetail::FullStacks : LeakWindowDetail::TagTotals; }
 
             /** @brief `-gv_dumpReflection` 요청이 있으면 그 이름들의 등록 내용을 로그로 남기고 요청을 비웁니다. */
@@ -133,15 +133,12 @@ namespace sw
         , _pConsole{}
         , _pContentFolderWatch{ make_unique<ContentFolderWatchService>( fileWatch ) }
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
+        , _leakBaselineDetailQuery{ MemoryProfiler::bindLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}
     {
-        MemoryProfiler::setLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ); // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
     }
 
-    DevToolsHostSubsystem::~DevToolsHostSubsystem()
-    {
-        MemoryProfiler::setLeakBaselineDetailQuery( nullptr ); // 기본 `TagTotals` 로 돌아간다
-    }
+    DevToolsHostSubsystem::~DevToolsHostSubsystem() = default; // 질의 토큰이 걷혀 기본 `TagTotals` 로 돌아간다
 
     EngineStartupExtensionDelegate DevToolsHostSubsystem::makeStartupExtension()
     {

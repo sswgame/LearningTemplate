@@ -59,7 +59,7 @@ namespace
 
         static bool writeText( const AbsolutePath& path, string_view text )
         {
-            return FileUtil::writeTextFile( path, text );
+            return FileUtil::writeTextFile( path, text ).has_value();
         }
 
         /** @brief 설치 폴더에 매니페스트를 씁니다(덮어쓰기는 기본 에셋 하나). */
@@ -143,7 +143,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         sourceHash = session.getDigest()._configHash;
     }
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, modDir.join( ModPackBuilder::kPackFileName ), Internal::makeSettings(), Internal::makeStorage() ) );
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( source ) );
+    SW_REQUIRE_TRUE( FileUtil::removeDirectory( source ).has_value() );
 
     ModAllowList allowList;
     {
@@ -228,9 +228,10 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 
     // 매니페스트 id 와 폴더 이름이 다르다(다른 모드를 흉내 낸다).
     SW_REQUIRE_TRUE( Internal::writeManifest( installFolder, "real" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( installFolder.join( "fake" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( installFolder.join( "fake" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( installFolder.join( "real" ).join( ModManifest::kFileName ),
-                                         installFolder.join( "fake" ).join( ModManifest::kFileName ) ) );
+                                         installFolder.join( "fake" ).join( ModManifest::kFileName ) )
+                         .has_value() );
     SW_EXPECT_LOG( "ModSession.IDMismatch" );
     SW_EXPECT_FALSE( tryApply( { "fake" } ) );
 
@@ -403,7 +404,7 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, packPath, Internal::makeSettings(), Internal::makeStorage() ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     PackFileEntry texture;
     PackFileEntry data;
     SW_REQUIRE_TRUE( reader.getFileEntry( texturePath, texture ) );
@@ -411,5 +412,5 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_EXPECT_TRUE( texture._storage == PackEntryStorage::Stored );
     SW_EXPECT_TRUE( data._storage == PackEntryStorage::Blocks );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

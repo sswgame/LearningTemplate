@@ -194,7 +194,7 @@ namespace sw::editor
     {
         if ( pComp == nullptr )
             return {};
-        const string                            fileName = FileUtil::getFileNamePart( presetFilePath );
+        const string                            fileName = PathText::getFileNamePart( presetFilePath );
         fixed_string<constant::buffer::kMax128> prefix;
         formatstring( prefix.data(), prefix.capacity(), "%#_", pComp->getTypeName().c_str() );
         const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, true ) == false ||
@@ -238,7 +238,7 @@ namespace sw::editor
             return false;
 
         string xmlData;
-        if ( FileUtil::readTextFile( presetFilePath, xmlData ) == false )
+        if ( FileUtil::readTextFile( presetFilePath, xmlData ).has_value() == false )
             return false;
 
         return EditorTransformCommandsInternal::applyComponentXML( pComp, xmlData, "Apply Component Preset" );

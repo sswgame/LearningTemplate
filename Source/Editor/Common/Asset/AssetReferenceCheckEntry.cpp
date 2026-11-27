@@ -90,9 +90,9 @@ namespace sw::editor
                 for ( const AbsolutePath& filePath : listFile )
                 {
                     string assetID;
-                    if ( FileUtil::makeRelativePath( contentRoot.str(), filePath.str(), assetID ) == false )
+                    if ( FileUtil::makeRelativePath( contentRoot, filePath, assetID ) == false )
                         continue;
-                    assetID = FileUtil::normalizeSeparators( assetID );
+                    assetID = PathText::normalizeSeparators( assetID );
                     assets.addFile( assetID );
                     if ( params.isReferrer( assetID ) )
                         listReferrer.emplace_back( filePath, assetID );
@@ -102,7 +102,7 @@ namespace sw::editor
                 for ( const auto& [filePath, assetID] : listReferrer )
                 {
                     string text;
-                    if ( FileUtil::readTextFile( filePath, text ) == false )
+                    if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                         return -1; // 이유는 FileUtil 이 남겼다
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     labelBuilder.appendFormat( "Content/%#", assetID );
@@ -112,7 +112,7 @@ namespace sw::editor
                 for ( const string& cmakeFile : params.getCMakeFiles() )
                 {
                     string text;
-                    if ( FileUtil::readTextFile( projectRoot.join( cmakeFile ), text ) == false )
+                    if ( FileUtil::readTextFile( projectRoot.join( cmakeFile ), text ).has_value() == false )
                         return -1; // 칸 목록이 적은 파일이 없으면 목록이 틀린 것이다
                     problemCount += validateFile( params, assets, cmakeFile, text, AssetReferenceSyntax::CMake );
                     ++scannedCount;

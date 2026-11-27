@@ -233,10 +233,10 @@ namespace sw
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = FileUtil::getFileNamePart( filePath.str() );
+                    const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
-                    if ( FileUtil::removeFile( filePath ) )
+                    if ( FileUtil::removeFile( filePath ).has_value() )
                     {
                         ++ioRemovedCount;
                         SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", filePath.str() );
@@ -283,7 +283,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = FileUtil::getFileNamePart( filePath.str() );
+                    const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );
@@ -778,7 +778,7 @@ namespace sw
             if ( slot.has_value() == false )
                 continue;
             // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다 — 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
-            vector<vector<string>>& listOrigin = outMapBinaryOrigin[FileUtil::normalizePath( FileUtil::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
+            vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
             listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
         }
         return true;

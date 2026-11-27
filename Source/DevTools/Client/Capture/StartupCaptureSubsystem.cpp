@@ -214,7 +214,7 @@ namespace sw
         if ( shotTotal > 1u )
         {
             StringBuilder<constant::buffer::kMax1024> numbered;
-            numbered.appendFormat( "%#_%03u%#", FileUtil::removeExtension( path ), _shotCount, FileUtil::getExtension( path ) );
+            numbered.appendFormat( "%#_%03u%#", PathText::removeExtension( path ), _shotCount, PathText::getExtension( path ) );
             path = string( numbered.view() );
         }
         ++_shotCount;

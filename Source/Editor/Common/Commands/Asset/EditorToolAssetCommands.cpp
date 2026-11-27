@@ -88,7 +88,7 @@ namespace sw::editor
                 if ( path.empty() )
                     return {};
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( FileUtil::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
                 const AssetPaths&        paths    = editor::getSubsystem<AssetPaths>();
                 const optional<DiskPath> diskPath = use == DocumentUse::Read ? paths.findLooseFile( path ) : paths.toDiskPath( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
@@ -126,7 +126,7 @@ namespace sw::editor
             {
                 string       text;
                 TileSetAsset asset;
-                if ( FileUtil::readTextFile( resolved, text ) == false || asset.loadFromXMLText( text, resolved.str() ) == false )
+                if ( FileUtil::readTextFile( resolved, text ).has_value() == false || asset.loadFromXMLText( text, resolved.str() ) == false )
                     return false;
                 outData = asset.getContent();
                 return true;
@@ -134,7 +134,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool writeDocument( const TileSetContent& data, const AbsolutePath& resolved )
             {
-                return FileUtil::writeTextFile( resolved, data.saveToXMLText() );
+                return FileUtil::writeTextFile( resolved, data.saveToXMLText() ).has_value();
             }
 
             [[nodiscard]] static bool writeDocument( const TileMapXMLData& data, const AbsolutePath& resolved )

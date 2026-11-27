@@ -74,11 +74,11 @@ namespace sw
         string_view  domain     = assetID.substr( 0, firstSlash );
         if ( firstSlash != string_view::npos && ( domain == "game" || domain == "dlc" ) )
             domain = assetID.substr( 0, assetID.find( '/', firstSlash + 1 ) ); // 팩 도메인은 두 마디다(`game/<팩>`) — 검색 순서의 "game" 이 활성 팩 뿌리다
-        return FileUtil::joinPath( domain, kFileName );
+        return PathText::joinPath( domain, kFileName );
     }
 
     bool AssetRedirect::isTable( string_view assetID )
     {
-        return FileUtil::getFileNamePart( assetID ) == kFileName;
+        return PathText::getFileNamePart( assetID ) == kFileName;
     }
 } // namespace sw

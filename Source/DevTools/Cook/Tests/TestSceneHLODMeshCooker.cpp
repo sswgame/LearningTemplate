@@ -56,7 +56,7 @@ namespace
                 scene.append( entity );
             }
             scene.append( "</entities></Scene>" );
-            return FileUtil::writeTextFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene.view() ) && outDoc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
+            return FileUtil::writeTextFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene.view() ).has_value() && outDoc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }
     };
@@ -94,7 +94,7 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     StringBuilder<constant::buffer::kMax256> meshIDBuilder;
     meshIDBuilder.appendFormat( "%#/hlodmesh.hlod.mesh", test::ScopedScratchDomain::kDomain );
     const string meshID( meshIDBuilder.view() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.hlod.mesh" ), bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.hlod.mesh" ), bytes.data(), bytes.size() ).has_value() );
     const shared_ptr<Mesh> mesh = MeshCache::acquire( meshID, MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh != nullptr );
     const optional<uint32> replaced = SceneHLODMeshCooker::replaceMergedProxies( doc, meshID );

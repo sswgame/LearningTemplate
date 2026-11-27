@@ -45,7 +45,7 @@ namespace sw
             static bool hasParentSegment( string_view path )
             {
                 StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", FileUtil::normalizeSeparators( path ) );
+                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 return wrapped.view().find( "/../" ) != string_view::npos;
             }
 
@@ -122,7 +122,7 @@ namespace sw
         if ( Internal::hasParentSegment( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
-        if ( FileUtil::isPathUnderRoot( baseFolder, root ) == false )
+        if ( PathText::isPathUnderRoot( baseFolder, root ) == false )
             return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
@@ -135,7 +135,7 @@ namespace sw
         for ( const string& gameFolder : listGameFolder )
         {
             if ( gameFolder.empty() == false )
-                listFolder.push_back( FileUtil::getDirectoryPart( gameFolder ) );
+                listFolder.push_back( PathText::getDirectoryPart( gameFolder ) );
         }
         return listFolder;
     }
@@ -144,7 +144,7 @@ namespace sw
     {
         for ( const string& folder : listPersonFolder )
         {
-            if ( FileUtil::isPathAtOrUnderRoot( folder, path ) )
+            if ( PathText::isPathAtOrUnderRoot( folder, path ) )
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );

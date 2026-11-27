@@ -652,7 +652,7 @@ namespace sw
     {
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( FileUtil::normalizeSeparators( _mixerPath ), FileUtil::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
         hashed_string libraryName;
         hashed_string graphPath;
         const bool    bLibrary = _pEngine->findEventLibraryName( assetPath, libraryName );
@@ -671,7 +671,7 @@ namespace sw
         const string_view assetPath = assetID.view();
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( FileUtil::normalizeSeparators( _mixerPath ), FileUtil::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
         hashed_string graphPath;
         if ( findLoadedGraphPath( assetPath, graphPath ) )
         {

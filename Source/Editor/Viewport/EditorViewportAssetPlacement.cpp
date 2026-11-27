@@ -102,7 +102,7 @@ namespace sw::editor
         using Internal                = EditorViewportAssetPlacementInternal;
         const ImVec2 mousePos         = ImGui::GetMousePos();
         const ImVec2 labelPos{ mousePos.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePos.y + 16.0f * EditorThemeUtil::getDPIScale() };
-        const string fileName = FileUtil::getFileNamePart( assetPath );
+        const string fileName = PathText::getFileNamePart( assetPath );
         EditorSelfTestMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )

@@ -57,7 +57,7 @@ namespace sw
             static DiskPath resolveAbsolutePath( string_view path )
             {
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( FileUtil::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
             }
@@ -411,11 +411,11 @@ namespace sw
             {
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
-                const string   self = FileUtil::normalizeSeparators( resolveAbsolutePath( projectPath ).str() );
+                const string   self = PathText::normalizeSeparators( resolveAbsolutePath( projectPath ).str() );
                 vector<string> listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( StringUtil::equals( FileUtil::normalizeSeparators( otherPath ), self, true ) )
+                    if ( StringUtil::equals( PathText::normalizeSeparators( otherPath ), self, true ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
@@ -424,8 +424,8 @@ namespace sw
                     {
                         for ( const string& ownRoot : project._listCodeRoot )
                         {
-                            if ( otherRoot.size() > ownRoot.size() && isUnderRoot( FileUtil::normalizeSeparators( otherRoot ), FileUtil::normalizeSeparators( ownRoot ) ) )
-                                listNested.push_back( FileUtil::normalizeSeparators( otherRoot ) );
+                            if ( otherRoot.size() > ownRoot.size() && isUnderRoot( PathText::normalizeSeparators( otherRoot ), PathText::normalizeSeparators( ownRoot ) ) )
+                                listNested.push_back( PathText::normalizeSeparators( otherRoot ) );
                         }
                     }
                 }
@@ -448,19 +448,19 @@ namespace sw
                     for ( const DiskPath& filePath : listFile )
                     {
                         // 테스트 소스는 배포 문구가 아니다(빌드도 `/Tests/` 를 개발 전용으로 뺀다 — SW_DEV_ONLY_SOURCE_PATTERNS). 테스트가 쓰는 키가 엔진 표에 오르지 않게 한다.
-                        if ( StringUtil::contains( FileUtil::normalizeSeparators( filePath.str() ), "/Tests/" ) )
+                        if ( StringUtil::contains( PathText::normalizeSeparators( filePath.str() ), "/Tests/" ) )
                             continue;
                         string relative;
-                        if ( FileUtil::makeRelativePath( repositoryRoot.str(), filePath.str(), relative ) == false )
+                        if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
-                        relative = FileUtil::normalizeSeparators( relative );
+                        relative = PathText::normalizeSeparators( relative );
                         bool bNested{ false };
                         for ( const string& nestedRoot : listNestedRoot )
                         {
                             bNested = bNested || isUnderRoot( relative, nestedRoot );
                         }
                         string text;
-                        if ( bNested || FileUtil::readTextFile( filePath, text ) == false )
+                        if ( bNested || FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
                         gatherer.gatherCodeText( text, relative );
                         gatherer.countFile();
@@ -488,9 +488,9 @@ namespace sw
                     for ( const DiskPath& filePath : listFile )
                     {
                         string text; // 대화 그래프(`.dialogue.xml`)도 XML 이다
-                        if ( FileUtil::readTextFile( filePath, text ) == false )
+                        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
-                        LocalizationTools::gatherAssetFile( project, gatherer, FileUtil::skipUTF8Bom( text ), editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
+                        LocalizationTools::gatherAssetFile( project, gatherer, StringUtil::skipUTF8Bom( text ), editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
                         gatherer.countFile();
                     }
                 }
@@ -513,13 +513,13 @@ namespace sw
             outListProjectPath.push_back( engineProject.str() );
             // 키트 프로젝트(엔진 현지화 폴더 아래 `kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 수집은 엔진 프로젝트와 함께 모은다.
             vector<AbsolutePath> listNested;
-            if ( editor::EditorContentScan::collectFiles( FileUtil::toDiskPath( FileUtil::getDirectoryPart( engineProject.str() ) ), ".xml", listNested, true ) )
+            if ( editor::EditorContentScan::collectFiles( FileUtil::toDiskPath( PathText::getDirectoryPart( engineProject.str() ) ), ".xml", listNested, true ) )
             {
                 VectorUtil::sort( listNested );
                 for ( const AbsolutePath& nestedPath : listNested )
                 {
                     if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, true ) && nestedPath.str() != engineProject.str() )
-                        outListProjectPath.push_back( FileUtil::normalizeSeparators( nestedPath.str() ) );
+                        outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
                 }
             }
         }
@@ -532,7 +532,7 @@ namespace sw
         else
             SW_LOG_ERROR_ID( "LocalizationTools.EditorDefaultAssetsNot", "Editor default assets are not loaded - the editor localization project is left out" );
 
-        const string     localizationFolder = FileUtil::joinPath( constant::path::kDataFolder, constant::path::kLocalizationFolder );
+        const string     localizationFolder = PathText::joinPath( constant::path::kDataFolder, constant::path::kLocalizationFolder );
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {
@@ -540,11 +540,11 @@ namespace sw
             (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // 다 읽지 못하면 이유를 남겼다
             for ( const string& packDomain : listPackDomain )
             {
-                listGameFolder.push_back( editor::EditorPaths::findContentFolder( FileUtil::joinPath( packDomain, localizationFolder ) ) );
+                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( packDomain, localizationFolder ) ) );
             }
         }
         else
-            listGameFolder.push_back( editor::EditorPaths::findContentFolder( FileUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), localizationFolder ) ) );
+            listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), localizationFolder ) ) );
 
         for ( const DiskPath& gameFolder : listGameFolder )
         {
@@ -555,7 +555,7 @@ namespace sw
             for ( const DiskPath& filePath : listFile )
             {
                 if ( StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, true ) )
-                    outListProjectPath.push_back( FileUtil::normalizeSeparators( filePath.str() ) );
+                    outListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
             }
         }
     }
@@ -844,7 +844,7 @@ namespace sw
 
         string             text;
         PortableObjectFile file;
-        if ( FileUtil::readTextFile( poPath, text ) == false )
+        if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
             return false;
@@ -957,7 +957,7 @@ namespace sw
             // PO 헤더의 프로젝트 이름으로 기본 대상 중에서 고른다.
             string             text;
             PortableObjectFile file;
-            if ( FileUtil::readTextFile( poPath, text ) == false )
+            if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
                 return false;

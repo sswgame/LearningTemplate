@@ -117,7 +117,7 @@ namespace sw
                     return;
                 }
                 const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
-                const string normPath        = FileUtil::normalizeSeparators( shaderPath );
+                const string normPath        = PathText::normalizeSeparators( shaderPath );
                 const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
                 const auto   indexIt         = outListRequest._mapIndex.find( requestKey );
                 if ( indexIt != outListRequest._mapIndex.end() )
@@ -198,13 +198,13 @@ namespace sw
             {
                 const string contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
                 string       relativePath;
-                if ( FileUtil::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
+                if ( PathText::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
                 {
                     // 훑기(`collectContentFiles`)가 콘텐츠 루트 아래에서 낸 파일이라 오지 않는 자리다 — 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
-                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot );
-                    return FileUtil::normalizePath( absPath ).str();
+                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the resource root '%#' - its requests have no asset origin", absPath, contentRoot );
+                    return PathText::normalizePath( absPath ).str();
                 }
-                return FileUtil::normalizePath( relativePath ).str();
+                return PathText::normalizePath( relativePath ).str();
             }
 
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
@@ -258,7 +258,7 @@ namespace sw
                     return false;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
                 {
-                    const string normXML = FileUtil::normalizeSeparators( xmlPath.str() );
+                    const string normXML = PathText::normalizeSeparators( xmlPath.str() );
                     if ( normXML.find( "pipeline/" ) == string::npos && normXML.find( "pipeline.xml" ) == string::npos )
                         continue;
 

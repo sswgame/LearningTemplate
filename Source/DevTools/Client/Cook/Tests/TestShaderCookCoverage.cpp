@@ -59,7 +59,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EveryEngineShaderFieldIsCooked )
         ++shaderFieldCount;
         const DataPath* pPath = property.getValuePtr<DataPath>( static_cast<const void*>( pAssets.get() ) );
         SW_REQUIRE_NOT_NULL( pPath );
-        const string normPath = FileUtil::normalizeSeparators( pPath->get() );
+        const string normPath = PathText::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;
         for ( const ShaderCookRequest& request : listRequest )
         {

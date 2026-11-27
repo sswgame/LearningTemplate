@@ -205,7 +205,8 @@ SW_TEST_CASE( AudioDataVariantTest, MusicVariantMergesSegmentsByName )
             <AudioMusicSegmentDef _name="Explore" _bars="8"><_listLayer><AudioMusicLayerDef _path="explore.ogg" /></_listLayer></AudioMusicSegmentDef>
             <AudioMusicSegmentDef _name="Combat" _bars="4"><_listLayer><AudioMusicLayerDef _path="combat.ogg" /></_listLayer></AudioMusicSegmentDef>
         </_listSegment>
-    </AudioMusicDef>)" ) );
+    </AudioMusicDef>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.music.xml" ).str();
     AudioMusicDef                            music;
     StringBuilder<constant::buffer::kMax512> childXML;
@@ -233,7 +234,8 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     }
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.audiograph.xml" ),
-                                              R"(<AudioGraphDef _output="Osc" _durationSeconds="1"><_listNode><AudioGraphNodeDef _name="Osc" _type="Sine" /></_listNode></AudioGraphDef>)" ) );
+                                              R"(<AudioGraphDef _output="Osc" _durationSeconds="1"><_listNode><AudioGraphNodeDef _name="Osc" _type="Sine" /></_listNode></AudioGraphDef>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.audiograph.xml" ).str();
     AudioGraphDef                            graph;
     StringBuilder<constant::buffer::kMax256> childXML;
@@ -247,7 +249,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( childPath.has_value() );
     SW_REQUIRE_TRUE( graph.saveToAsset( *childPath ) );
     string saved;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
     SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( saved.find( "Sine" ) == string::npos ); // 물려받은 노드는 적지 않는다
 

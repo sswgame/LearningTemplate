@@ -1455,4 +1455,39 @@ namespace sw
     {
         escapeJSON( text, &StringUtilJSONInternal::appendToString, &inoutText );
     }
+
+    namespace
+    {
+        struct StringUtilBomInternal
+        {
+            /** @brief UTF-8 BOM 세 바이트입니다. */
+            static constexpr uint8  kUTF8BomByte0 = 0xEF;
+            static constexpr uint8  kUTF8BomByte1 = 0xBB;
+            static constexpr uint8  kUTF8BomByte2 = 0xBF;
+            static constexpr size_t kUTF8BomSize  = 3;
+
+            /** @brief @p pData 의 앞 @p size 바이트가 BOM 으로 시작하는지 봅니다. */
+            static bool hasUTF8Bom( const uint8* pData, size_t size )
+            {
+                return pData != nullptr && size >= kUTF8BomSize && pData[0] == kUTF8BomByte0 && pData[1] == kUTF8BomByte1 && pData[2] == kUTF8BomByte2;
+            }
+        };
+    } // namespace
+
+    string_view StringUtil::skipUTF8Bom( string_view text )
+    {
+        if ( StringUtilBomInternal::hasUTF8Bom( reinterpret_cast<const uint8*>( text.data() ), text.size() ) )
+            return text.substr( StringUtilBomInternal::kUTF8BomSize );
+        return text;
+    }
+
+    void StringUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
+    {
+        if ( StringUtilBomInternal::hasUTF8Bom( pData, size ) )
+        {
+            pData += StringUtilBomInternal::kUTF8BomSize;
+            size -= StringUtilBomInternal::kUTF8BomSize;
+        }
+    }
+
 } // namespace sw

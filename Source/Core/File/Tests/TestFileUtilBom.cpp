@@ -8,7 +8,7 @@
 using namespace sw;
 
 /**
- * @brief [FileUtilBomTest] FileUtil::skipUTF8Bom 및 BOM 포함 텍스트 파일 읽기 검증
+ * @brief [FileUtilBomTest] StringUtil::skipUTF8Bom 및 BOM 포함 텍스트 파일 읽기 검증
  */
 SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsBytesAndTextFiles )
 {
@@ -16,21 +16,21 @@ SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsBytesAndTextFiles )
     const utf8* pWithBom    = "\xEF\xBB\xBFHello UTF-8 BOM!";
     const utf8* pWithoutBom = "Hello Without BOM!";
 
-    SW_EXPECT_EQUAL( std::string_view( "Hello UTF-8 BOM!" ), sw::FileUtil::skipUTF8Bom( pWithBom ) );
-    SW_EXPECT_EQUAL( std::string_view( pWithoutBom ), sw::FileUtil::skipUTF8Bom( pWithoutBom ) );
+    SW_EXPECT_EQUAL( std::string_view( "Hello UTF-8 BOM!" ), sw::StringUtil::skipUTF8Bom( pWithBom ) );
+    SW_EXPECT_EQUAL( std::string_view( pWithoutBom ), sw::StringUtil::skipUTF8Bom( pWithoutBom ) );
 
     // 2) 포인터 및 크기 기반 BOM 스킵 검증
     const uint8* pBytes = reinterpret_cast<const uint8*>( pWithBom );
     size_t       size   = sw::StringUtil::strlen( pWithBom );
-    sw::FileUtil::skipUTF8Bom( pBytes, size );
+    sw::StringUtil::skipUTF8Bom( pBytes, size );
     SW_EXPECT_EQUAL( size_t{ sw::StringUtil::strlen( "Hello UTF-8 BOM!" ) }, size );
     SW_EXPECT_EQUAL( 'H', static_cast<utf8>( pBytes[0] ) );
 
     // 3) 파일 I/O 자동 BOM 제거 검증
     const sw::AbsolutePath bomFilePath = test::makeScratchPath( "test_bom.txt" );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( bomFilePath, reinterpret_cast<const uint8*>( pWithBom ), sw::StringUtil::strlen( pWithBom ) ) );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( bomFilePath, reinterpret_cast<const uint8*>( pWithBom ), sw::StringUtil::strlen( pWithBom ) ).has_value() );
 
     sw::string readText;
-    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( bomFilePath, readText ) );
+    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( bomFilePath, readText ).has_value() );
     SW_EXPECT_EQUAL( sw::string_view( "Hello UTF-8 BOM!" ), sw::string_view( readText.c_str() ) );
 }

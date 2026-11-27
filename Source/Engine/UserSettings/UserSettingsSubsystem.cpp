@@ -210,12 +210,12 @@ namespace sw
         // 오류를 남긴다 — 다음 저장이 새 파일을 만들고, 사용자는 치운 파일로 무엇이 있었는지 볼 수 있다.
         // 새 빌드가 쓴 파일(어느 주인의 판이 이 빌드보다 큼)도 `.newer` 로 옮긴다 — 읽은 값을 옛 판 번호로 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
         string                           text;
-        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ) ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
+        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
         if ( result == UserSettingsFileReadResult::Read )
             return true;
         const bool                               bNewer      = result == UserSettingsFileReadResult::NewerThanBuild;
         const AbsolutePath                       asidePath   = filePath.appendSuffix( bNewer ? ".newer" : ".corrupt" );
-        const bool                               bMovedAside = FileUtil::copyFile( filePath, asidePath ) && FileUtil::removeFile( filePath );
+        const bool                               bMovedAside = FileUtil::copyFile( filePath, asidePath ).has_value() && FileUtil::removeFile( filePath ).has_value();
         StringBuilder<constant::buffer::kMax512> movedText;
         if ( bMovedAside )
             movedText.appendFormat( "moved to '%#'", asidePath.str() );
@@ -313,9 +313,9 @@ namespace sw
         const bool bWritten = [&]()
         {
             if ( engine::areEngineSubsystemsBound() == false )
-                return FileUtil::writeTextFileDurable( filePath, *text );
+                return FileUtil::writeTextFileDurable( filePath, *text ).has_value();
             SW_PROFILE_SCOPE( "GT.Settings.save" );
-            return FileUtil::writeTextFileDurable( filePath, *text );
+            return FileUtil::writeTextFileDurable( filePath, *text ).has_value();
         }();
         if ( bWritten == false )
         {
@@ -1217,7 +1217,7 @@ namespace sw
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
-            const string gameName = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+            const string gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
             // 실행마다 새 폴더의 빈 자리다(`reserveUniquePath`) - 프로세스 id 파일을 그대로 쓰면 Windows 가 다시 쓴 id 의 옛 실행 설정을 읽었다.
             if ( bAutomatedRun )
             {

@@ -24,7 +24,8 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.rig.xml" ), R"(<RigAsset><targets><item name="Grip" bone="hand.r" /></targets><nodes>
         <item type="TwoBoneIK" name="Arm" weight="0.5" root="upperarm.l" mid="lowerarm.l" end="hand.l" target="Grip" />
         <item type="Position" name="Follow" bone="weapon" target="Grip" />
-    </nodes></RigAsset>)" ) );
+    </nodes></RigAsset>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.rig.xml" ).str();
     StringBuilder<constant::buffer::kMax256> childTextBuilder;
     childTextBuilder.appendFormat( "<RigAsset _base=\"%#\"><nodes><item name=\"Arm\" weight=\"0.25\" /></nodes></RigAsset>", baseID );

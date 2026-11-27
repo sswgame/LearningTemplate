@@ -31,18 +31,18 @@ namespace sw::editor
             {
                 EditorFolderListingEntry item;
                 item._absolutePath = path;
-                item._name         = FileUtil::getFileNamePart( item._absolutePath.str() );
+                item._name         = PathText::getFileNamePart( item._absolutePath.str() );
                 item._bIsDirectory = bIsDirectory;
                 if ( item._bIsDirectory == false )
                 {
-                    item._extension = FileUtil::getExtension( item._name );
+                    item._extension = PathText::getExtension( item._name );
                     item._bReadOnly = FileUtil::isReadOnlyFile( item._absolutePath );
                 }
 
                 // 에셋 id(소문자) — 콘텐츠 루트 아래와 작업 도메인(실행 뿌리 아래 `scratch/`)을 한 규칙으로 푼다(`AssetPaths::toAssetID`, 대소문자는 OS 규칙).
                 item._relativePath = assetPaths.toAssetID( item._absolutePath );
                 if ( item._relativePath.empty() )
-                    item._relativePath = FileUtil::normalizePath( item._name ).str();
+                    item._relativePath = PathText::normalizePath( item._name ).str();
 
                 outList.push_back( std::move( item ) );
             }
@@ -87,10 +87,10 @@ namespace sw::editor
         unordered_set<string> uniqueCompanion; // 파일마다 곁 파일 목록을 훑지 않는다(폴더 파일 수 × 곁 파일 후보 수)
         for ( const string& companion : listCompanion )
         {
-            uniqueCompanion.insert( FileUtil::normalizePath( companion ).str() );
+            uniqueCompanion.insert( PathText::normalizePath( companion ).str() );
         }
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
-        { return entry._bIsDirectory == false && uniqueCompanion.contains( FileUtil::normalizePath( entry._relativePath ).str() ); } );
+        { return entry._bIsDirectory == false && uniqueCompanion.contains( PathText::normalizePath( entry._relativePath ).str() ); } );
     }
 
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )

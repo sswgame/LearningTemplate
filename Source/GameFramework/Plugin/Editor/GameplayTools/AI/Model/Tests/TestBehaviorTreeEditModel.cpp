@@ -28,7 +28,8 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, VariantSavesOnlyItsDifference )
       <Action id="rest" task="flag.set" flag="rested"/>
     </Sequence>
   </Selector>
-</BehaviorTree>)XML" ) );
+</BehaviorTree>)XML" )
+                         .has_value() );
     const string baseID = test::ScopedScratchDomain::makeID( "base.bt.xml" ).str();
 
     BehaviorTreeEditModel                    model;

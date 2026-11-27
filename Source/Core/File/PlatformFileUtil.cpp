@@ -231,7 +231,7 @@ namespace sw
             pObserver->recordDeviceRead( byteCount );
     }
 
-    void PlatformFileUtil::recordFileOpenedForRead( string_view filePath, size_t byteCount )
+    void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
         if ( IFileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
@@ -248,7 +248,7 @@ namespace sw
         return ReadObserverSuspension{ PlatformFileUtilInternal::s_readObserverSlot };
     }
 
-    void PlatformFileUtil::recordFileWritten( string_view filePath )
+    void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
         if ( IFileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
             pObserver->recordFileWritten( filePath );
@@ -301,13 +301,10 @@ namespace sw
         return PlatformFileUtilInternal::s_fileOpenCount.load( std::memory_order_relaxed );
     }
 
-    FILE* PlatformFileUtil::openFile( const utf8* pFilePath, const utf8* pMode )
+    FILE* PlatformFileUtil::openFile( const DiskPath& filePath, const utf8* pMode )
     {
-        if ( pFilePath == nullptr || pMode == nullptr )
-            return nullptr;
-
-        if ( canAcceptPathInput( pFilePath ) == false )
-            return nullptr;
+        if ( filePath.empty() || pMode == nullptr )
+            return nullptr; // 형식이 엄격한 절대 경로를 보장한다 — 빈 경로(거절된 글)만 남는다
         FILE* pFile{ nullptr };
 #if defined( SW_PLATFORM_WINDOWS )
         // 모드는 ASCII 몇 글자다("rb" · "wb" · "a+" ...). 그대로 넓힌다.
@@ -318,28 +315,26 @@ namespace sw
             arrWideMode[modeLength] = static_cast<utf16>( static_cast<uint8>( pMode[modeLength] ) );
             ++modeLength;
         }
-        const wstring widePath = toWindowsFilePath( pFilePath );
+        const wstring widePath = toWindowsFilePath( filePath.str() );
         // 공유를 막지 않는다(`_SH_DENYNO`) — POSIX `fopen` 과 같다. `_wfopen_s` 는 배타적으로 열어, 엔진이 쓰는 동안 그 로그 파일을
         // 다른 프로그램(편집기 · tail · 테스트)이 열지 못한다.
         pFile = _wfsopen( widePath.c_str(), arrWideMode, _SH_DENYNO );
 #elif defined( SW_PLATFORM_POSIX )
-        pFile = fopen( pFilePath, pMode );
+        pFile = fopen( filePath.c_str(), pMode );
 #else
     #error "Unsupported platform"
 #endif
         return pFile;
     }
 
-    bool PlatformFileUtil::replaceFile( const utf8* pSourcePath, const utf8* pTargetPath )
+    bool PlatformFileUtil::replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath )
     {
-        if ( pSourcePath == nullptr || pTargetPath == nullptr )
-            return false;
-        if ( canAcceptPathInput( pSourcePath ) == false || canAcceptPathInput( pTargetPath ) == false )
+        if ( sourcePath.empty() || targetPath.empty() )
             return false;
 
 #if defined( SW_PLATFORM_WINDOWS )
-        const wstring wideSource = toWindowsFilePath( pSourcePath );
-        const wstring wideTarget = toWindowsFilePath( pTargetPath );
+        const wstring wideSource = toWindowsFilePath( sourcePath.str() );
+        const wstring wideTarget = toWindowsFilePath( targetPath.str() );
 
         // 1) POSIX 방식 이름 바꾸기(Windows 10 1709+, NTFS). 대상 파일을 누가 열고 있어도 바꿔 끼운다 — 연 쪽은 옛 파일을 끝까지 읽는다.
         //    `MoveFileExW` 는 대상을 연 핸들이 하나라도 있으면(삭제 공유로 열었어도) 실패해서, 에디터 · 파일 감시가 자주 읽는 파일은 저장이
@@ -376,7 +371,7 @@ namespace sw
         // 2) POSIX 방식을 모르는 파일 시스템(FAT · exFAT · 일부 네트워크 드라이브) · 오래된 Windows.
         return MoveFileExW( wideSource.c_str(), wideTarget.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) != FALSE;
 #elif defined( SW_PLATFORM_POSIX )
-        return std::rename( pSourcePath, pTargetPath ) == 0;
+        return std::rename( sourcePath.c_str(), targetPath.c_str() ) == 0;
 #else
     #error "Unsupported platform"
 #endif
@@ -395,14 +390,14 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::flushDirectoryToStorage( const utf8* pDirectoryPath )
+    bool PlatformFileUtil::flushDirectoryToStorage( const DiskPath& directoryPath )
     {
-        if ( pDirectoryPath == nullptr )
+        if ( directoryPath.empty() )
             return false;
 #if defined( SW_PLATFORM_WINDOWS )
         return true;
 #elif defined( SW_PLATFORM_POSIX )
-        const int32 directoryFd = ::open( pDirectoryPath[0] == '\0' ? "." : pDirectoryPath, O_RDONLY | O_DIRECTORY | O_CLOEXEC );
+        const int32 directoryFd = ::open( directoryPath.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC );
         if ( directoryFd < 0 )
             return false;
         const bool bSynced = ::fsync( directoryFd ) == 0;
@@ -426,14 +421,14 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::moveToRecycleBin( const vector<string>& listPath )
+    bool PlatformFileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
     {
         if ( listPath.empty() )
             return true;
 #if defined( SW_PLATFORM_WINDOWS )
         // 셸 파일 작업의 경로 목록은 경로마다 널 하나, 끝에 널 하나 더다. 셸은 `/` 를 구분자로 받지 않아 `\` 로 바꾼다.
         vector<utf16> listWideChar;
-        for ( const string& path : listPath )
+        for ( const AbsolutePath& path : listPath )
         {
             const wstring widePath = StringUtil::utf8ToUTF16( path.c_str() );
             for ( const utf16 ch : widePath )
@@ -453,10 +448,10 @@ namespace sw
         const string homeTrash = PlatformFileUtilInternal::findTrashFolder();
         if ( homeTrash.empty() || PlatformFileUtilInternal::ensureTrashFolder( homeTrash ) == false )
             return false;
-        for ( const string& path : listPath )
+        for ( const AbsolutePath& path : listPath )
         {
-            const string trashFolder = PlatformFileUtilInternal::findTrashFolderFor( path, homeTrash );
-            if ( trashFolder.empty() || PlatformFileUtilInternal::moveToTrash( path, trashFolder ) == false )
+            const string trashFolder = PlatformFileUtilInternal::findTrashFolderFor( path.str(), homeTrash );
+            if ( trashFolder.empty() || PlatformFileUtilInternal::moveToTrash( path.str(), trashFolder ) == false )
                 return false;
         }
         return true;
@@ -528,14 +523,12 @@ namespace sw
         return size;
     }
 
-    NativeFileHandle PlatformFileUtil::openNativeFileForRead( const utf8* pFilePath )
+    NativeFileHandle PlatformFileUtil::openNativeFileForRead( const DiskPath& filePath )
     {
-        if ( pFilePath == nullptr || pFilePath[0] == '\0' )
-            return kInvalidNativeFileHandle;
-        if ( canAcceptPathInput( pFilePath ) == false )
+        if ( filePath.empty() )
             return kInvalidNativeFileHandle;
 #if defined( SW_PLATFORM_WINDOWS )
-        const wstring widePath = toWindowsFilePath( pFilePath );
+        const wstring widePath = toWindowsFilePath( filePath.str() );
         const HANDLE  hFile    = CreateFileW( widePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                               FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED, nullptr );
         if ( hFile == INVALID_HANDLE_VALUE )
@@ -545,7 +538,7 @@ namespace sw
         int32 fileDescriptor{ -1 };
         do
         {
-            fileDescriptor = ::open( pFilePath, O_RDONLY | O_CLOEXEC );
+            fileDescriptor = ::open( filePath.c_str(), O_RDONLY | O_CLOEXEC );
         } while ( fileDescriptor < 0 && errno == EINTR );
         if ( fileDescriptor < 0 )
             return kInvalidNativeFileHandle;

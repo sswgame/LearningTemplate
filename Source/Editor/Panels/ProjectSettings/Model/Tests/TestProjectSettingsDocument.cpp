@@ -40,16 +40,16 @@ namespace
             OverriddenProject  project;
             project._basePath     = root.join( "Config/Engine/EngineConfig.json" );
             project._overridePath = root.join( PlatformConfigOverride::makeEngineConfigPath( "Test" ) );
-            SW_EXPECT_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), project._baseText ) );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._basePath, project._baseText ) );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._overridePath, kOverrideText ) );
+            SW_EXPECT_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), project._baseText ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._basePath, project._baseText ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._overridePath, kOverrideText ).has_value() );
             return project;
         }
 
         static EngineConfig readEngineConfig( const AbsolutePath& path )
         {
             string text;
-            SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ) );
+            SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ).has_value() );
             EngineConfig config;
             SW_EXPECT_TRUE( ConfigSubsystem::readConfigJSON( config, text, path.c_str() ) );
             return config;
@@ -69,9 +69,9 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
     for ( const AbsolutePath& sourcePath : listPath )
     {
         string text;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( sourcePath, text ) );
-        const AbsolutePath copyPath = root.join( FileUtil::getFileNamePart( sourcePath.str() ) );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( copyPath, text ) );
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( sourcePath, text ).has_value() );
+        const AbsolutePath copyPath = root.join( PathText::getFileNamePart( sourcePath.str() ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( copyPath, text ).has_value() );
 
         ProjectSettingsDocument document;
         SW_REQUIRE_TRUE( document.open( *GameConfig::StaticType(), copyPath ) == ConfigReadResult::Loaded );
@@ -151,7 +151,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     SW_EXPECT_EQUAL( editedDepth, baseAfter._dataInheritanceMaxDepth );
     SW_EXPECT_EQUAL( baseStep, baseAfter._maxFixedStepPerFrame );
     string overrideAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._overridePath, overrideAfter ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._overridePath, overrideAfter ).has_value() );
     SW_EXPECT_EQUAL( string( Util::kOverrideText ), overrideAfter );
 }
 
@@ -173,9 +173,9 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     SW_REQUIRE_TRUE( table.saveDocument( writer ) );
 
     string overrideAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._overridePath, overrideAfter ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._overridePath, overrideAfter ).has_value() );
     SW_EXPECT_EQUAL( string( "{\n    \"_maxFixedStepPerFrame\": 3\n}\n" ), overrideAfter );
     string baseAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._basePath, baseAfter ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( project._basePath, baseAfter ).has_value() );
     SW_EXPECT_TRUE( baseAfter == project._baseText );
 }

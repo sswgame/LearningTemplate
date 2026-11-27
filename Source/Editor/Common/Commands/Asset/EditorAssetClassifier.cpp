@@ -26,7 +26,7 @@ namespace sw::editor
 
         outEntry._kind     = pInfo->getType();
         outEntry._category = pInfo->_pDisplayName;
-        outEntry._title    = FileUtil::getFileNamePart( filePath.str() );
+        outEntry._title    = PathText::getFileNamePart( filePath.str() );
         outEntry._detail   = assetID;
         outEntry._path     = assetID;
         return true;

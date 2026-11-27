@@ -448,7 +448,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
     };
     for ( const utf8* pText : arrBad )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, pText ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, pText ).has_value() );
         SW_EXPECT_FALSE( history.loadFromFile( path ) );
     }
     (void)FileUtil::removeFile( path );
@@ -463,7 +463,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturingAfterALoadStartsANewRecording )
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     const uint32                       slot      = pProfiler->registerScope( "Live" );
     const AbsolutePath                 path      = Util::makeTempPath( "SwProfilerResume.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "SWProfilerCapture 0\nwindow 3\ncaptured 3\n0\tOldRun\t7.0,7.0,7.0\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "SWProfilerCapture 0\nwindow 3\ncaptured 3\n0\tOldRun\t7.0,7.0,7.0\n" ).has_value() );
     ProfilerScopeHistory history( 3 );
     SW_REQUIRE_TRUE( history.loadFromFile( path ) );
     (void)FileUtil::removeFile( path );

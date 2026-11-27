@@ -31,7 +31,7 @@ SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "appearance", appearanceFolder ) );
     for ( const sw::PackEntryCatalog& entry : config._cookRules._listEntryCatalog )
     {
-        const sw::string                                 entryPath = sw::FileUtil::joinPath( "common", entry._path );
+        const sw::string                                 entryPath = sw::PathText::joinPath( "common", entry._path );
         sw::StringBuilder<sw::constant::buffer::kMax256> prefixBuilder;
         prefixBuilder.appendFormat( "%#/", appearanceFolder );
         const sw::string_view                           prefix  = prefixBuilder.view();

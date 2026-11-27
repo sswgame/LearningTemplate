@@ -21,6 +21,7 @@ namespace sw
 {
     enum class AsyncIOPriority : uint8;
 
+    class AssetReadOrigin;
     class AsyncReadHandle;
 
     /** @brief 에셋 폴더 나열(`AssetIO::collectAssets`)의 결과입니다. 폴더가 없는 것과 나열에 실패한 것을 가릅니다. */
@@ -59,10 +60,10 @@ namespace sw
          *        `readTextFile` 로, 루트 밖 폴더를 에셋으로 읽으려면 `AssetPaths::mountDiskDomain` 으로 붙여 id 로 읽습니다.
          * @param id 에셋 id. 풀지 못하면 false 입니다(작업 폴더 기준 경로로 다시 열어 보지 않는다)
          * @param outText 읽은 UTF-8 본문
-         * @param pOutAbsPath 실제로 쓴 절대 경로(nullptr 가능)
+         * @param pOutOrigin 실제로 읽은 자리(낱개 파일 · 팩 항목, nullptr 가능)
          * @return 파일을 읽었으면 true 입니다.
          */
-        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, string* pOutAbsPath = nullptr );
+        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr );
         /**
          * @brief 디스크 경로(절대 경로 또는 작업 폴더 기준)의 파일을 텍스트로 읽습니다. 에셋 id 로 풀지 않습니다.
          * @details 경로로 읽는 문서 로더(`XMLDocument::loadFromFile` · `JSONDocument::loadFromFile`)가 쓴다. 쿠킹 작업 안이면 그 작업의 입력으로 기록하고,

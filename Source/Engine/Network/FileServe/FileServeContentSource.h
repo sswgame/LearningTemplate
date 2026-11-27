@@ -46,19 +46,19 @@ namespace sw
          * @param mountRoot 엔진이 묻는 폴더 경로(`ProcessRoots::_packs`)입니다.
          * @param mirrorRoot 받은 파일을 둘 쓰기 가능한 폴더(앱 전용 폴더 아래)입니다.
          */
-        FileServeContentSource( IHTTPClient& client, string_view baseURL, string_view mountRoot, const AbsolutePath& mirrorRoot );
+        FileServeContentSource( IHTTPClient& client, string_view baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot );
 
         /** @brief 질의 값 글자를 퍼센트 인코딩합니다(RFC 3986 의 예약하지 않은 글자와 `/` 는 그대로). */
         static string encodeQueryValue( string_view text );
 
-        AsyncFileHandle open( string_view path ) const override;
-        bool            isFile( string_view path ) const override;
-        bool            isFolder( string_view path ) const override;
-        bool            collectFiles( string_view folder, vector<string>& outListPath ) const override;
-        bool            readFile( string_view path, vector<uint8>& outBytes ) const override;
-        bool            readTextFile( string_view path, string& outText ) const override;
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncFileHandle open( const DiskPath& path ) const override;
+        bool            isFile( const DiskPath& path ) const override;
+        bool            isFolder( const DiskPath& path ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
+        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override;
+        bool            readTextFile( const DiskPath& path, string& outText ) const override;
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override;
 
         /** @brief 이 소스가 받은 구간 수입니다(진단 · 테스트 — 도장이 맞으면 늘지 않는다). */
@@ -99,7 +99,7 @@ namespace sw
     private:
         IHTTPClient&                                   _client;
         string                                         _baseURL;
-        string                                         _mountRoot;  ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
+        DiskPath                                       _mountRoot;  ///< 엔진이 묻는 폴더(`ProcessRoots::_packs`)
         AbsolutePath                                   _mirrorRoot; ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
         DiskContentFileSource                          _disk;
         mutable mutex                                  _mutex;

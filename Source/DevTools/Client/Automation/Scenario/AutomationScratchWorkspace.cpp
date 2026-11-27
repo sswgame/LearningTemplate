@@ -63,9 +63,9 @@ namespace sw
                 for ( const AbsolutePath& sourceFile : listSourceFile )
                 {
                     string relative;
-                    if ( FileUtil::makeRelativePath( sourceDir.str(), sourceFile.str(), relative ) == false )
+                    if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
                         continue; // 복사가 그 파일에서 오류로 멈춘다
-                    const string              sourceID = FileUtil::joinPath( folder._sourceID, FileUtil::normalizeSeparators( relative ) );
+                    const string              sourceID = PathText::joinPath( folder._sourceID, PathText::normalizeSeparators( relative ) );
                     const optional<AssetGUID> guid     = rules.readIdentity( sourceFile, sourceID );
                     if ( guid.has_value() == false )
                         continue;
@@ -74,7 +74,7 @@ namespace sw
                     // 원본이면 그 `.meta` 의 산출물 표 줄도 — 사본 `.meta` 를 다시 쓰는 표에 든다(산출물 사본은 디스크에서 이 줄을 읽는다).
                     string    metaText;
                     AssetMeta meta;
-                    if ( rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ) &&
+                    if ( rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ).has_value() &&
                          meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value() )
                     {
                         for ( const AssetImportOutput& output : meta._listOutput )
@@ -84,7 +84,7 @@ namespace sw
                                 outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outListIdentity.push_back( CopiedIdentity{ copy, FileUtil::joinPath( folder._scratchID, FileUtil::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( CopiedIdentity{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
                 }
             }
 
@@ -100,7 +100,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path is not absolute - a scenario writes under {out} or a <Scratch> folder" } );
                 // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
                 StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", FileUtil::normalizeSeparators( path ) );
+                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 if ( wrapped.view().find( "/../" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
                 // 포함 판정은 OS 대소문자 규칙이다(`isPathAtOrUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
@@ -109,20 +109,20 @@ namespace sw
                 // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다.
                 for ( const string_view folder : kTrackedFolders )
                 {
-                    if ( FileUtil::isPathAtOrUnderRoot( projectRoot.join( folder ).str(), path ) == false )
+                    if ( PathText::isPathAtOrUnderRoot( projectRoot.join( folder ).str(), path ) == false )
                         continue;
                     const bool bAllowed = std::any_of( std::begin( kAllowedConfigWrites ), std::end( kAllowedConfigWrites ), [&]( string_view allowed )
                     {
-                        return FileUtil::isPathAtOrUnderRoot( projectRoot.join( allowed ).str(), path );
+                        return PathText::isPathAtOrUnderRoot( projectRoot.join( allowed ).str(), path );
                     } );
                     if ( bAllowed )
                         return {};
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
-                if ( FileUtil::isPathUnderRoot( rootPath.str(), path ) == false )
+                if ( PathText::isPathUnderRoot( rootPath.str(), path ) == false )
                     return {};
-                const string target = FileUtil::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
+                const string target = PathText::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
                 // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.
                 // 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다. 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 폴더 이름은 판정이 쓰는 것과 같은 상수다.
                 bool bUpdateGolden        = false;
@@ -133,7 +133,7 @@ namespace sw
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
                 }
-                const bool bGoldenFolder = FileUtil::getFileNamePart( FileUtil::getDirectoryPart( target ) ) == kAutomationGoldenFolder;
+                const bool bGoldenFolder = PathText::getFileNamePart( PathText::getDirectoryPart( target ) ) == kAutomationGoldenFolder;
                 if ( ( bUpdateGolden || bRecordMissingGolden ) && bGoldenFolder && target.find( "/automation/" ) != string::npos )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );
@@ -144,7 +144,7 @@ namespace sw
     bool AutomationScratchWorkspace::discard( const AutomationScratchFolder& folder )
     {
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
-        return scratchDir.empty() == false && FileUtil::removeDirectory( scratchDir ); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
+        return scratchDir.empty() == false && FileUtil::removeDirectory( scratchDir ).has_value(); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
     }
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
@@ -161,7 +161,7 @@ namespace sw
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
-        if ( FileUtil::removeDirectory( scratchDir ) == false || FileUtil::ensureDirectoryExists( scratchDir ) == false )
+        if ( FileUtil::removeDirectory( scratchDir ).has_value() == false || FileUtil::ensureDirectoryExists( scratchDir ).has_value() == false )
         {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
         }
@@ -179,13 +179,13 @@ namespace sw
         for ( const AbsolutePath& sourceFile : listSourceFile )
         {
             string relative;
-            if ( FileUtil::makeRelativePath( sourceDir.str(), sourceFile.str(), relative ) == false )
+            if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not place a source file under the scratch source folder", sourceFile.str() } );
             }
             const AbsolutePath targetFile = scratchDir.join( relative );
             vector<uint8>      bytes;
-            if ( FileUtil::readFile( sourceFile, bytes ) == false )
+            if ( FileUtil::readFile( sourceFile, bytes ).has_value() == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
             }
@@ -193,7 +193,7 @@ namespace sw
             const bool bBinary = std::find( bytes.begin(), bytes.end(), uint8{ 0 } ) != bytes.end();
             if ( bBinary )
             {
-                if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ) == false )
+                if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ).has_value() == false )
                 {
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
                 }
@@ -202,7 +202,7 @@ namespace sw
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tilesetedit · uiaudit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
-            if ( FileUtil::writeTextFile( targetFile, text ) == false )
+            if ( FileUtil::writeTextFile( targetFile, text ).has_value() == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
             }

@@ -15,7 +15,7 @@ namespace sw
 {
     bool PackEngineSettings::loadFromPack( const DataPath& packRoot )
     {
-        const string path = FileUtil::joinPath( FileUtil::trimTrailingSlashes( packRoot.get() ), kPackRelativePath );
+        const string path = PathText::joinPath( PathText::trimTrailingSlashes( packRoot.get() ), kPackRelativePath );
         string       text;
         if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
         {

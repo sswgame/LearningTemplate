@@ -126,7 +126,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
 {
     const AbsolutePath path = test::makeScratchPath( "ReloadEngineConfig.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeEngineConfigJSON( 800, 600 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfig<EngineConfig>( path.str() ) );
@@ -142,7 +142,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
         notifiedType = typeName;
     } ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeEngineConfigJSON( 1024, 768 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeEngineConfigJSON( 1024, 768 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_TRUE_MSG( manager.getConfig<EngineConfig>() == pBefore, "the reload replaced the config object (a kept pointer dangles)" );
     SW_EXPECT_EQUAL( 1024u, pBefore->_window._width );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     // 모르는 경로는 아무것도 하지 않는다.
     SW_EXPECT_TRUE( manager.reloadConfigFile( test::makeScratchPath( "Other.json" ).str() ) == ReloadResult::NotTracked );
     // 깨진 JSON 은 이전 값을 지킨다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "{ \"_window\": { \"_width\": " ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "{ \"_window\": { \"_width\": " ).has_value() );
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_LOG( "Serialization.NotRead" );
     SW_EXPECT_LOG( "Config.ReloadInvalid" );
@@ -191,7 +191,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
     const AbsolutePath     path = test::makeScratchPath( "InvalidEngineConfig.json" );
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, *text ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, *text ).has_value() );
 
     SW_EXPECT_LOG( param._pExpectedID );
     ConfigSubsystem manager;
@@ -236,7 +236,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
 
     SW_EXPECT_LOG( "Config.OverrideNotObject" );
     SW_EXPECT_FALSE( PlatformConfigOverride::apply( R"({"_a":1})", "[1]", "test override", merged ) );
-    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == FileUtil::joinPath( FileUtil::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
+    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathText::joinPath( PathText::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
 }
 
 /**
@@ -247,7 +247,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 {
     const AbsolutePath basePath     = test::makeScratchPath( "LayeredEngineConfig.json" );
     const AbsolutePath overridePath = test::makeScratchPath( "LayeredEngineConfig.Platform.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     // 1) 덮어쓰기 파일이 없으면 바탕만 읽는다(선택 층).
     {
@@ -257,7 +257,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     }
 
     // 2) 덮어쓰기는 적은 키만 바꾸고, 덮어쓰기 파일이 바뀌면 다시 읽는다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1280 } })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1280 } })" ).has_value() );
     {
         ConfigSubsystem manager;
         SW_REQUIRE_TRUE( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ) ) != nullptr );
@@ -265,7 +265,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
         SW_EXPECT_EQUAL( 1280u, pConfig->_window._width );
         SW_EXPECT_EQUAL( 600u, pConfig->_window._height );
 
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1920 } })" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1920 } })" ).has_value() );
         SW_EXPECT_TRUE( manager.reloadConfigFile( overridePath.str() ) == ReloadResult::Reloaded );
         SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pConfig );
         SW_EXPECT_EQUAL( 1920u, pConfig->_window._width );
@@ -282,7 +282,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     }
 
     // 4) 덮어쓰기의 모르는 키는 바탕과 같은 엄격 읽기에서 진다 — 기본값으로 떨어지지 않는다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_windw": { "_width": 1280 } })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_windw": { "_width": 1280 } })" ).has_value() );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     {
         ConfigSubsystem manager;
@@ -290,7 +290,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     }
 
     // 5) 구조체 칸 안의 모르는 키도 모르는 키 하나로 끝난다 — 읽지 못한 `_render` 를 읽기 전 값(새 객체의 0, 범위 밖)으로 되돌리는 길이 범위 검사로 덧나지 않는다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_render": { "_shadowCullSlots": 4 } })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_render": { "_shadowCullSlots": 4 } })" ).has_value() );
     {
         ConfigSubsystem manager;
         SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ) ) );
@@ -307,9 +307,9 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     const AbsolutePath basePath     = test::makeScratchPath( "QualityEngineConfig.json" );
     const AbsolutePath overridePath = test::makeScratchPath( "QualityEngineConfig.Platform.json" );
     const AbsolutePath qualityPath  = test::makeScratchPath( "QualityRenderQuality.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1280 }, "_render": { "_shadowLocalCullSlotLimit": 10, "_maxExtraViewCount": 5 } })" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( overridePath, R"({ "_window": { "_width": 1280 }, "_render": { "_shadowLocalCullSlotLimit": 10, "_maxExtraViewCount": 5 } })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ).has_value() );
 
     ConfigSubsystem baseOnly;
     SW_REQUIRE_TRUE( baseOnly.loadConfigFile<EngineConfig>( basePath.str() ) == ConfigReadResult::Loaded );
@@ -331,12 +331,12 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         manager.forEachFileSource( [&]( const hashed_string&, string_view resolvedPath )
         {
             ++sourceCount;
-            SW_EXPECT_TRUE( FileUtil::isSameDiskPath( resolvedPath, basePath.str() ) );
+            SW_EXPECT_TRUE( PathText::isSameDiskPath( resolvedPath, basePath.str() ) );
         } );
         SW_EXPECT_EQUAL( 1u, sourceCount );
 
         // 2) 단계 표가 바뀌면 제자리에서 다시 읽는다.
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 2 }, "high": {} })" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 2 }, "high": {} })" ).has_value() );
         SW_EXPECT_TRUE( manager.reloadConfigFile( qualityPath.str() ) == ReloadResult::Reloaded );
         SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pConfig );
         SW_EXPECT_EQUAL( 2u, pConfig->_render._shadowLocalCullSlotLimit );
@@ -378,7 +378,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
 {
     const AbsolutePath basePath    = test::makeScratchPath( "QualityRejectEngineConfig.json" );
     const AbsolutePath qualityPath = test::makeScratchPath( "QualityRejectRenderQuality.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     // 1) 표가 없다.
     SW_EXPECT_LOG( "Config.RenderQualityMissing" );
@@ -388,7 +388,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     }
 
     // 2) 없는 단계 이름.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": {}, "high": {} })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": {}, "high": {} })" ).has_value() );
     SW_EXPECT_LOG( "Config.RenderQualityUnknownTier" );
     {
         ConfigSubsystem manager;
@@ -399,13 +399,13 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     for ( const utf8* pTiers : { R"({ "low": { "_shadowCullSlots": 4 } })", R"({ "low": { "_window": { "_width": 1 } } })" } )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, pTiers ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, pTiers ).has_value() );
         ConfigSubsystem manager;
         SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
     }
 
     // 4) 단계가 객체가 아니다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": 1 })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": 1 })" ).has_value() );
     SW_EXPECT_LOG( "Config.RenderQualityTierNotObject" );
     {
         ConfigSubsystem manager;
@@ -453,8 +453,8 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
 {
     const AbsolutePath basePath    = test::makeScratchPath( "QualityApplyEngineConfig.json" );
     const AbsolutePath qualityPath = test::makeScratchPath( "QualityApplyRenderQuality.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem manager;
     SW_EXPECT_LOG( "ConfigSubsystem.RenderQualityBeforeLoad" );
@@ -483,7 +483,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     SW_EXPECT_EQUAL( 1u, notifyCount );
 
     // 3) 바탕 파일을 다시 읽어도 고른 단계(low)가 위에 선다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 1024, 600 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( basePath.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( 1024u, pConfig->_window._width );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
@@ -501,8 +501,8 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
 {
     const AbsolutePath basePath    = test::makeScratchPath( "FenceEngineConfig.json" );
     const AbsolutePath qualityPath = test::makeScratchPath( "FenceRenderQuality.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem manager;
     uint32          fenceCount   = 0;
@@ -534,7 +534,7 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     SW_EXPECT_EQUAL( 1u, fenceCount );
 
     // 4) 파일 다시 읽기도 같은 울타리를 지난다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 1024, 600 ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( basePath.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( 2u, fenceCount );
     SW_EXPECT_EQUAL( 800u, widthAtFence );

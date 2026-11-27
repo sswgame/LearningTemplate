@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class AssetReadOrigin;
     class XMLDocument;
     class XMLNode;
 
@@ -53,10 +54,10 @@ namespace sw
         /**
          * @brief 경로(에셋 상대 또는 절대)의 문서를 읽고 루트 원소를 찾습니다.
          * @param pRootName 루트 원소 이름입니다(철자 그대로).
-         * @param pOutAbsPath 있으면 실제로 읽은 경로를 받습니다(`XMLDocument::loadAsset`).
+         * @param pOutOrigin 있으면 실제로 읽은 자리를 받습니다(`XMLDocument::loadAsset`).
          */
         [[nodiscard]] static XMLRootStatus loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot,
-                                                     string* pOutAbsPath = nullptr );
+                                                     AssetReadOrigin* pOutOrigin = nullptr );
         /** @brief 텍스트를 파싱하고 루트 원소를 찾습니다. @p sourceName 은 구문 오류에 적는 이름입니다. */
         [[nodiscard]] static XMLRootStatus parseRoot( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName,
                                                       XMLNode& outRoot );

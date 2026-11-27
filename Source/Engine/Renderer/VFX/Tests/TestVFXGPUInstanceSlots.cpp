@@ -23,7 +23,7 @@ namespace
             const AbsolutePath projectRoot = ProcessRoots::get()._project;
             string             text;
             if ( projectRoot.empty() == false )
-                std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( pFileName ), text );
+                std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( pFileName ), text ).has_value();
             return text;
         }
 

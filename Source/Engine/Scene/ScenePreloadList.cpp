@@ -26,7 +26,7 @@ namespace sw
             static bool isPreloadable( string_view path )
             {
                 string_view extension;
-                FileUtil::getExtension( path, extension );
+                PathText::getExtension( path, extension );
                 if ( extension.empty() )
                     return false;
                 return StringUtil::endsWith( path, kSceneXML, true ) == false && StringUtil::endsWith( path, kSceneBin, true ) == false;
@@ -61,7 +61,7 @@ namespace sw
                 {
                     const string_view path = value.getPath();
                     if ( ScenePreloadListInternal::isPreloadable( path ) )
-                        outListPath.push_back( FileUtil::normalizeSeparators( path ) );
+                        outListPath.push_back( PathText::normalizeSeparators( path ) );
                 } ) );
             }
         } );

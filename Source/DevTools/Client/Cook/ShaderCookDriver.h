@@ -115,7 +115,7 @@ namespace sw
          */
         static void verifyCookedShaders( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>* pReachedAsset, vector<string>& outListProblem );
         /**
-         * @brief 이 콘텐츠 트리의 요청이 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, `FileUtil::normalizePath`)와 그 출처 묶음을 모읍니다.
+         * @brief 이 콘텐츠 트리의 요청이 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, `PathText::normalizePath`)와 그 출처 묶음을 모읍니다.
          * @details 팩 쿠커가 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가른다(`PackCookParams::_mapRequestedShaderBinary`). 요청을 모으지 못하면 false 입니다.
          */
         [[nodiscard]] static bool collectRequestedBinaries( ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin );

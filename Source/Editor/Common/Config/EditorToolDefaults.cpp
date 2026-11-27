@@ -66,7 +66,7 @@ namespace sw::editor
             return false;
         }
         string jsonText;
-        if ( FileUtil::readTextFile( absPath, jsonText ) == false )
+        if ( FileUtil::readTextFile( absPath, jsonText ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorToolDefaults.EditorToolDefaultsCould", "Editor tool defaults %# could not be read", absPath.str() );
             return false;

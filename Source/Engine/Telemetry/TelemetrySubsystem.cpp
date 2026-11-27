@@ -45,7 +45,7 @@ namespace sw
 
             static bool isSpoolFile( string_view path )
             {
-                const string name = FileUtil::getFileNamePart( path );
+                const string name = PathText::getFileNamePart( path );
                 return StringUtil::startsWith( name, TelemetrySubsystem::kSpoolFilePrefix ) && StringUtil::endsWith( name, TelemetrySubsystem::kSpoolExtension );
             }
 
@@ -317,7 +317,7 @@ namespace sw
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
         context._buildID     = ModuleBuildID::find( nullptr )._id;
-        context._game        = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        context._game        = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
         // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 
@@ -766,7 +766,7 @@ namespace sw
     {
         if ( job._listLine.empty() )
             return;
-        if ( FileUtil::ensureDirectoryExists( _spoolFolder.get() ) == false )
+        if ( FileUtil::ensureDirectoryExists( _spoolFolder.get() ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFolderCannot", "Telemetry spool folder '%#' cannot be created - %# events dropped", _spoolFolder.get().c_str(), static_cast<uint32>( job._listLine.size() ) );
             return;
@@ -780,7 +780,7 @@ namespace sw
             if ( bFull )
             {
                 // 이 줄을 넣으면 상한을 넘는다 — 모은 것을 쓰고 파일을 닫은 뒤 새 파일로.
-                if ( chunk.empty() == false && FileUtil::appendTextFile( _currentFile, chunk ) )
+                if ( chunk.empty() == false && FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
                     _currentFileBytes += chunk.size();
                 chunk.clear();
                 closeCurrentFileSpoolLocked();
@@ -801,7 +801,7 @@ namespace sw
         }
         if ( chunk.empty() == false )
         {
-            if ( FileUtil::appendTextFile( _currentFile, chunk ) )
+            if ( FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
                 _currentFileBytes += chunk.size();
             else
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
@@ -861,7 +861,7 @@ namespace sw
             }
             // 잠금 밖 — 파일 읽기와 보내기. 끝점이 느려도 게임 스레드는 기다리지 않는다(목록을 바꾸는 것은 이 스레드뿐이라 맨 앞 파일은 그대로다).
             batch._sessionID             = _context->_sessionID;
-            const bool            bRead  = FileUtil::readTextFile( batch._filePath, batch._content );
+            const bool            bRead  = FileUtil::readTextFile( batch._filePath, batch._content ).has_value();
             TelemetryUploadResult result = TelemetryUploadResult::Kept;
             if ( bRead )
             {
@@ -911,7 +911,7 @@ namespace sw
             listFile.push_back( _currentFile );
         for ( const AbsolutePath& path : listFile )
         {
-            if ( FileUtil::exists( path ) && FileUtil::removeFile( path ) )
+            if ( FileUtil::exists( path ) && FileUtil::removeFile( path ).has_value() )
                 ++_spoolStats._purgedFiles;
         }
         _listClosedFile.clear();

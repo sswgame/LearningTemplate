@@ -36,7 +36,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditableAssetPath.NotAssetPathDomain", "'%#' is not an asset path (domain/folder/file) - keeping '%#'", rejected.c_str(), _committed.c_str() );
             return false;
         }
-        const string path = FileUtil::normalizeSeparators( StringUtil::trim( text ) );
+        const string path = PathText::normalizeSeparators( StringUtil::trim( text ) );
         _draft            = path;
         if ( path == _committed )
             return false;
@@ -47,6 +47,6 @@ namespace sw::editor
     bool EditableAssetPath::isAssetID( string_view text )
     {
         const string_view trimmed = StringUtil::trim( text );
-        return trimmed.empty() == false && FileUtil::isAbsolutePath( trimmed ) == false;
+        return trimmed.empty() == false && PathText::isAbsolutePath( trimmed ) == false;
     }
 } // namespace sw::editor

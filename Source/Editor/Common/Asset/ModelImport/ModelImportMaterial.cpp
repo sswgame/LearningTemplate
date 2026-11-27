@@ -409,7 +409,7 @@ namespace sw::editor
         }
         // 원본이 가리키는 바깥 파일을 못 읽으면 흰 텍스처로 임포트하지 않고 실패한다(빠진 파일이 결과에 말없이 묻힌다).
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
-        outTexture._extension        = FileUtil::getExtension( imagePath.str() );
+        outTexture._extension        = PathText::getExtension( imagePath.str() );
         outTexture._sourcePath       = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
@@ -662,7 +662,7 @@ namespace sw::editor
         const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
         string             text;
         XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ) == false || document.parse( text ) == false )
+        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
             return {};
         return string( document.getRoot( "MaterialDef" ).getAttributeText( "_base" ) );
     }
@@ -676,6 +676,6 @@ namespace sw::editor
         if ( at == string::npos )
             return {};
         const AbsolutePath domain = FileUtil::toDiskPath( string_view( normalized ).substr( 0, at ) );
-        return domain.join( TextureImporter::kRawFolder ).join( FileUtil::removeExtension( string_view( normalized ).substr( at + marker.size() ) ) );
+        return domain.join( TextureImporter::kRawFolder ).join( PathText::removeExtension( string_view( normalized ).substr( at + marker.size() ) ) );
     }
 } // namespace sw::editor

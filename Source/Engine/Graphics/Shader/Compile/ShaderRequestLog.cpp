@@ -173,7 +173,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             string text;
-            if ( FileUtil::readTextFile( path, text ) == false )
+            if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
             expected<void> merged = requestLog.mergeText( text );
             if ( merged.has_value() == false )

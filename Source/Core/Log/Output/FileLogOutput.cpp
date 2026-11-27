@@ -63,9 +63,9 @@ namespace sw
             fixedAbsPath  = _fixedFilePath; // `-log-file` 은 명령줄이 받을 때 절대화했다(CommandLineDiskPath)
             logFolderPath = fixedAbsPath.getParent();
         }
-        // 로그는 `PlatformFileUtil::openFile` 로 스스로 연다(쓰기 입구 `isWriteAllowed` 는 거절을 로그로 남겨 이 장치로 되돌아온다). 기본 자리는 Saved 아래라 버전 관리 트리 밖이고,
+        // 로그는 `PlatformFileUtil::openFile` 로 스스로 연다(쓰기 입구 `requireWriteAllowed` 는 거절을 로그로 남겨 이 장치로 되돌아온다). 기본 자리는 Saved 아래라 버전 관리 트리 밖이고,
         // `-log-file` 로 받은 자리는 체크아웃하지 않은 파일(`findNotOpenForEdit`)이면 열지 않는다 — 락 밖이라 이유를 남겨도 된다.
-        SW_ASSERT( fixedAbsPath.empty() == false || FileUtil::isPathAtOrUnderRoot( ProcessRoots::get()._content.str(), logFolderPath.str() ) == false );
+        SW_ASSERT( fixedAbsPath.empty() == false || PathText::isPathAtOrUnderRoot( ProcessRoots::get()._content.str(), logFolderPath.str() ) == false );
         if ( fixedAbsPath.empty() == false )
         {
             if ( const optional<AbsolutePath> lockedPath = FileWritePolicy::findNotOpenForEdit( fixedAbsPath ); lockedPath.has_value() )
@@ -74,7 +74,7 @@ namespace sw
                 return false;
             }
         }
-        const bool bFolderReady = FileUtil::ensureDirectoryExists( logFolderPath );
+        const bool bFolderReady = FileUtil::ensureDirectoryExists( logFolderPath ).has_value();
 
         ScopedLock<mutex> lock{ _mutex };
         if ( _bOpened )
@@ -125,7 +125,7 @@ namespace sw
             // 고정 경로는 시간으로 나누지 않는다. 앞선 실행의 글은 처음 열 때 한 번만 지운다(닫고 다시 열면 이어 쓴다).
             if ( _pFile == nullptr )
             {
-                _pFile             = PlatformFileUtil::openFile( _currentLogFileName.c_str(), _bFixedFileStarted ? "a" : "w" );
+                _pFile             = PlatformFileUtil::openFile( FileUtil::toDiskPath( _currentLogFileName ), _bFixedFileStarted ? "a" : "w" );
                 _bFixedFileStarted = true;
             }
         }
@@ -143,7 +143,7 @@ namespace sw
                           record._year, record._month, record._day, record._hour, Process::getSessionID() );
             _currentLogFileName = expectedFileName.c_str();
 
-            _pFile = PlatformFileUtil::openFile( _logFolderPath.join( _currentLogFileName ).c_str(), "a" );
+            _pFile = PlatformFileUtil::openFile( _logFolderPath.join( _currentLogFileName ), "a" );
         }
 
         if ( _pFile == nullptr )

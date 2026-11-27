@@ -243,7 +243,7 @@ namespace sw::editor
         if ( isSourceIndexValid( sourceIndex ) == false )
             return false;
         string text;
-        if ( FileUtil::readTextFile( path, text ) == false )
+        if ( FileUtil::readTextFile( path, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not read %#", path.str() );
@@ -260,7 +260,7 @@ namespace sw::editor
             return false;
         string text;
         StateHashHistorySubsystem::writeReport( _arrSource[sourceIndex]._listSample, text );
-        return FileUtil::writeTextFile( path, text );
+        return FileUtil::writeTextFile( path, text ).has_value();
     }
 
     void EditorStateHashCompare::clearSource( int32 sourceIndex )

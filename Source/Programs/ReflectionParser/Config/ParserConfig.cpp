@@ -26,7 +26,7 @@ namespace sw
              */
             static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
             {
-                return defaultsPath.getParent().join( FileUtil::getFileNamePart( pConfigRelPath ) );
+                return defaultsPath.getParent().join( PathText::getFileNamePart( pConfigRelPath ) );
             }
 
             /**
@@ -47,7 +47,7 @@ namespace sw
                     return true;
 
                 string text;
-                if ( FileUtil::readTextFile( path, text ) == false )
+                if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileExists", "Parser setting file '%#' exists but cannot be read", path.str() );
                     return false;

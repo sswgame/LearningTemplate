@@ -65,13 +65,13 @@ namespace sw
         {
             // 하나라도 못 읽으면 그 템플릿의 출력이 조용히 빈다 - 읽지 않는다.
             string content;
-            if ( FileUtil::readTextFile( filePath, content ) == false )
+            if ( FileUtil::readTextFile( filePath, content ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "EmitTemplateStore.EmitTemplateCouldNot", "Emit template '%#' could not be read", filePath.str() );
                 return false;
             }
 
-            const string name  = FileUtil::removeExtension( FileUtil::getFileNamePart( filePath.str() ) );
+            const string name  = PathText::removeExtension( PathText::getFileNamePart( filePath.str() ) );
             size_t       index = 0;
             while ( index < SW_COUNT_OF( kArrEmitTemplateName ) && name != kArrEmitTemplateName[index] )
             {

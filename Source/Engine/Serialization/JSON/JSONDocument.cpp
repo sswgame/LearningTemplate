@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
 
 #include <nlohmann/json.hpp>
 
@@ -735,7 +736,7 @@ namespace sw
         return parse( text, absPath.str() );
     }
 
-    bool JSONDocument::loadAsset( const AssetID& assetID, string* pOutAbsPath )
+    bool JSONDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
@@ -743,18 +744,18 @@ namespace sw
             _lastError = "empty path";
             return false;
         }
-        string text;
-        string absPath;
-        if ( AssetIO::readTextAsset( assetID, text, &absPath ) == false )
+        string          text;
+        AssetReadOrigin origin;
+        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
             _lastError = string( error.view() );
             return false;
         }
-        if ( pOutAbsPath != nullptr )
-            *pOutAbsPath = absPath;
-        return parse( text, absPath );
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = origin;
+        return parse( text, origin.toString() );
     }
 
     JSONValue JSONDocument::getRoot() const
@@ -804,7 +805,7 @@ namespace sw
                              text.error().message(), text.error().detail() );
             return false;
         }
-        return FileUtil::writeTextFile( absPath, *text );
+        return FileUtil::writeTextFile( absPath, *text ).has_value();
     }
 
     string JSONDocument::unescapeString( string_view value )

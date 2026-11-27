@@ -24,7 +24,7 @@ namespace sw
             {
                 const string& assetID = id.str();
                 string_view   folder;
-                FileUtil::getDirectoryPart( assetID, folder );
+                PathText::getDirectoryPart( assetID, folder );
                 if ( folder.empty() )
                     return false;
                 SQLDriverRegistry::getDriverNames( outListDriverName );

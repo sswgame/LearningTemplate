@@ -257,7 +257,7 @@ namespace sw::editor
         _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
         _pDocument->clear();
         string text;
-        if ( diskPath.has_value() && FileUtil::readTextFile( *diskPath, text ) )
+        if ( diskPath.has_value() && FileUtil::readTextFile( *diskPath, text ).has_value() )
         {
             const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), text, assetPath );
             if ( opened.has_value() == false )

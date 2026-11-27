@@ -30,7 +30,7 @@ SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheContentTree )
     const optional<DiskPath> path       = assetPaths.toDiskPath( "engine/Write_ID_Test_Not_Yet/MixedCase.XML" );
     SW_REQUIRE_TRUE( domainRoot.has_value() && path.has_value() );
     string relative;
-    SW_REQUIRE_TRUE( FileUtil::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
+    SW_REQUIRE_TRUE( PathText::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
     SW_EXPECT_EQUAL( string( "write_id_test_not_yet/mixedcase.xml" ), relative ); // 원래 철자를 돌려주는 판정이라 대소문자가 그대로 보인다
     SW_EXPECT_EQUAL( string( "engine/write_id_test_not_yet/mixedcase.xml" ), assetPaths.toAssetID( *path ) );
 }
@@ -57,7 +57,7 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     upperFileBuilder.appendFormat( "%#/scratch/write_id_test_not_yet/Upper.txt", content.str() );
     const AbsolutePath upperFile = FileUtil::toDiskPath( upperFileBuilder.view() );
     SW_EXPECT_LOG( "File.CreateRefused" );
-    SW_EXPECT_FALSE( FileUtil::writeTextFile( upperFile, "x" ) );
+    SW_EXPECT_FALSE( FileUtil::writeTextFile( upperFile, "x" ).has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( upperFile ) );
 
     // 폴더를 만드는 입구도 같은 규칙이다 — 대문자 이름의 빈 폴더가 생기지 않는다. 소문자 폴더는 만든다.
@@ -65,11 +65,11 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     upperFolderBuilder.appendFormat( "%#/scratch/write_id_test_not_yet/UpperFolder", content.str() );
     const AbsolutePath upperFolder = FileUtil::toDiskPath( upperFolderBuilder.view() );
     SW_EXPECT_LOG( "File.CreateRefused" );
-    SW_EXPECT_FALSE( FileUtil::ensureDirectoryExists( upperFolder ) );
+    SW_EXPECT_FALSE( FileUtil::ensureDirectoryExists( upperFolder ).has_value() );
     SW_EXPECT_FALSE( FileUtil::isDirectory( upperFolder ) );
     StringBuilder<constant::buffer::kMax512> lowerFolder;
     lowerFolder.appendFormat( "%#/scratch/write_id_test_not_yet/lower_folder", content.str() );
-    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( lowerFolder.view() ) ) );
+    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( lowerFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> testFolder;
     testFolder.appendFormat( "%#/scratch/write_id_test_not_yet", content.str() );
     (void)FileUtil::removeDirectory( FileUtil::toDiskPath( testFolder.view() ) ); // 못 지우면 경고만 남는다 — 다음 실행이 같은 이름을 다시 쓴다

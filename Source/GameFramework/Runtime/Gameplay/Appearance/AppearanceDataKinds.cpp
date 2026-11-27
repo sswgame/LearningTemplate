@@ -17,8 +17,8 @@ namespace sw
         [[nodiscard]] bool loadAppearanceData( const AssetID& id, AppearanceDatabase& outDatabase )
         {
             const string& assetID   = id.str();
-            const string  folder    = FileUtil::getDirectoryPart( assetID );
-            const string  itemsPath = FileUtil::joinPath( FileUtil::getDirectoryPart( FileUtil::trimTrailingSlashes( folder ) ), "items.xml" );
+            const string  folder    = PathText::getDirectoryPart( assetID );
+            const string  itemsPath = PathText::joinPath( PathText::getDirectoryPart( PathText::trimTrailingSlashes( folder ) ), "items.xml" );
             // 아이템은 공유 캐시의 한 벌이다 — 게임이 쥔 카탈로그와 같은 객체를 대조한다.
             const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( itemsPath ).snapshot();
             if ( pItems == nullptr )

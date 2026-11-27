@@ -278,7 +278,7 @@ namespace sw::editor
             return _readResult;
         }
         string fileText;
-        if ( FileUtil::readTextFile( _path, fileText ) == false )
+        if ( FileUtil::readTextFile( _path, fileText ).has_value() == false )
         {
             _readResult = ConfigReadResult::Invalid;
             return _readResult;

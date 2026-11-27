@@ -145,7 +145,7 @@ namespace sw
 
                 // 소스는 엔진 파일 입구로 읽는다(`D3DCompileFromFile` 은 자기 파일 API 다). 실패 로그는 readFile 이 남긴다.
                 const bool bPreprocessed = step == ShaderBackendStep::CompilePreprocessed;
-                if ( bPreprocessed == false && FileUtil::readFile( call._input._source, inoutText ) == false )
+                if ( bPreprocessed == false && FileUtil::readFile( call._input._source, inoutText ).has_value() == false )
                     return ShaderBackendRunResult::NoOutput;
 
                 vector<D3D_SHADER_MACRO> listMacro;
@@ -404,7 +404,7 @@ namespace sw
                 if ( spirvPath.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempDirectory().str() } );
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
-                if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ) == false )
+                if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string                toolOutput;
                 const auto            onOutput = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
@@ -414,7 +414,7 @@ namespace sw
                 } );
                 const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, { "--format", "wgsl", "--allow-non-uniform-derivatives", "true", "-o", wgslPath.str(), spirvPath.str() } ), {}, onOutput );
                 vector<uint8>         wgslBytes;
-                const bool            bRead = exitCode.has_value() && *exitCode == 0 && FileUtil::readFile( wgslPath, wgslBytes );
+                const bool            bRead = exitCode.has_value() && *exitCode == 0 && FileUtil::readFile( wgslPath, wgslBytes ).has_value();
                 (void)FileUtil::removeFile( spirvPath );
                 (void)FileUtil::removeFile( wgslPath );
                 if ( exitCode.has_value() == false )
@@ -520,7 +520,7 @@ namespace sw
                 // 소스는 엔진 파일 입구로 읽는다(DXC `LoadFile` 은 자기 파일 API 다). 실패 로그는 readFile 이 남긴다.
                 const wstring wPath         = StringUtil::utf8ToUTF16( input._source.c_str() );
                 const bool    bPreprocessed = step == ShaderBackendStep::CompilePreprocessed;
-                if ( bPreprocessed == false && FileUtil::readFile( input._source, inoutText ) == false )
+                if ( bPreprocessed == false && FileUtil::readFile( input._source, inoutText ).has_value() == false )
                     return ShaderBackendRunResult::NoOutput;
 
                 wstring wEntryPoint = StringUtil::utf8ToUTF16( desc._entryPoint.c_str() );
@@ -654,7 +654,7 @@ namespace sw
             utf16         arrPath[MAX_PATH]{};
             const DWORD   length = hModule != nullptr ? ::GetModuleFileNameW( hModule, arrPath, MAX_PATH ) : 0;
             vector<uint8> bytes;
-            const bool    bRead = length > 0 && length < MAX_PATH && FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( arrPath ) ), bytes ) && bytes.empty() == false;
+            const bool    bRead = length > 0 && length < MAX_PATH && FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( arrPath ) ), bytes ).has_value() && bytes.empty() == false;
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );

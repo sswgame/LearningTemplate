@@ -115,14 +115,14 @@ namespace sw::editor
             static string makeTreePath( string_view diskPath )
             {
                 string relative;
-                if ( FileUtil::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), diskPath, relative ) )
+                if ( PathText::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), diskPath, relative ) )
                 {
                     StringBuilder<constant::buffer::kMax256> idBuilder;
                     idBuilder.appendFormat( "%#/%#", AssetPaths::kScratchDomain, relative );
                     return string( idBuilder.view() );
                 }
-                if ( FileUtil::tryMakePathUnderRoot( editor::getSubsystem<AssetPaths>().getRootFolderPath().str(), diskPath, relative ) == false ||
-                     FileUtil::startsWithPathComponent( FileUtil::normalizePath( relative ), AssetPaths::kScratchDomain ) )
+                if ( PathText::tryMakePathUnderRoot( editor::getSubsystem<AssetPaths>().getRootFolderPath().str(), diskPath, relative ) == false ||
+                     PathText::normalizePath( relative ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) )
                     return {};
                 return relative;
             }
@@ -132,7 +132,7 @@ namespace sw::editor
             {
                 // 작업 도메인 아래 부분은 원래 표기 그대로 잇는다(접은 키로 자르면 리눅스에서 다른 파일이 된다).
                 string rest;
-                if ( treePath == AssetPaths::kScratchDomain || FileUtil::tryMakePathUnderRoot( AssetPaths::kScratchDomain, treePath, rest ) )
+                if ( treePath == AssetPaths::kScratchDomain || PathText::tryMakePathUnderRoot( AssetPaths::kScratchDomain, treePath, rest ) )
                     return AssetPaths::getScratchFolderPath().join( rest );
                 return editor::getSubsystem<AssetPaths>().getRootFolderPath().join( treePath );
             }
@@ -150,8 +150,8 @@ namespace sw::editor
             static bool isFenceMarkerEvent( const FileChangeEvent& changeEvent )
             {
                 string_view leafName{};
-                FileUtil::getFileNamePart( changeEvent._filename, leafName );
-                return leafName == kFenceFileName && FileUtil::isSameDiskPath( changeEvent.makePath().str(), makeFenceMarkerPath().str() );
+                PathText::getFileNamePart( changeEvent._filename, leafName );
+                return leafName == kFenceFileName && PathText::isSameDiskPath( changeEvent.makePath().str(), makeFenceMarkerPath().str() );
             }
 
             /** @brief 시작 차단 조건 — 시나리오 사본 폴더를 새로 만든 뒤 파일 감시가 그 쓰기를 알릴 때까지 진행 중입니다. 에디터가 없으면 해당 없음입니다. */
@@ -258,7 +258,7 @@ namespace sw::editor
         _contentWatch = fileWatch.watch( rootFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
         // 작업 도메인(시나리오 사본 · 가져오기 · 미리보기)은 콘텐츠 루트 밖, 실행 뿌리 아래라 따로 건다. 못 걸면 작업 도메인의 바깥 변경만 다시 읽지 않는다.
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::ensureDirectoryExists( scratchFolder ) )
+        if ( FileUtil::ensureDirectoryExists( scratchFolder ).has_value() )
         {
             _scratchAssetWatch   = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
@@ -381,14 +381,14 @@ namespace sw::editor
         if ( _bChangedPathsUnknown )
             return;
         // 확장자가 없는 이름은 폴더로 본다. 폴더의 내용 변경(Modified)은 안의 파일 사건이 따로 오므로 버리고, 폴더가 생기거나 사라지거나 이름이 바뀌면 안의 파일을 모르므로 전체를 다시 읽는다.
-        const string_view extension = FileUtil::getExtension( changeEvent._filename );
+        const string_view extension = PathText::getExtension( changeEvent._filename );
         if ( extension.empty() )
         {
             if ( changeEvent._action != FileWatcherAction::Modified )
                 _bChangedPathsUnknown = SW_TRUE;
             return;
         }
-        const string assetID = FileUtil::normalizePath( treePath ).str();
+        const string assetID = PathText::normalizePath( treePath ).str();
         if ( _listChangedPath.size() >= kMaxTrackedChangedPaths )
         {
             _bChangedPathsUnknown = SW_TRUE;
@@ -447,7 +447,7 @@ namespace sw::editor
             // 사본을 새로 만들었다 — 감시 트리에 표지를 쓰고 그 사건이 오기를 기다린다.
             _fenceArmedCount = prepareCount;
             _bFenceSeen      = SW_FALSE;
-            if ( FileUtil::writeTextFile( markerPath, "fence" ) == false )
+            if ( FileUtil::writeTextFile( markerPath, "fence" ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.CouldNotWriteFence", "[ContentWatchFence] could not write the fence marker %# - the content index may be read before the file watch reports the scratch copy", markerPath.str() );
                 _fencePrepareCount = prepareCount;
@@ -554,13 +554,13 @@ namespace sw::editor
         }
         const uint64 contentHash = ContentHash::computeFile( *diskPath );
         if ( contentHash != 0 )
-            _mapAppliedContentHash[FileUtil::normalizePath( relativePath ).str()] = contentHash;
+            _mapAppliedContentHash[PathText::normalizePath( relativePath ).str()] = contentHash;
         applyChangedFile( relativePath );
     }
 
     bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath )
     {
-        const auto itApplied = _mapAppliedContentHash.find( FileUtil::normalizePath( relativePath ).str() );
+        const auto itApplied = _mapAppliedContentHash.find( PathText::normalizePath( relativePath ).str() );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
         const bool bSame = ContentHash::computeFile( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == itApplied->second;
@@ -571,7 +571,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::reloadDependents( const string& relativePath )
     {
-        const string assetID = FileUtil::normalizePath( relativePath ).str();
+        const string assetID = PathText::normalizePath( relativePath ).str();
         // 펼쳐 넣는 종류면 바뀐 파일의 참조를 먼저 맞춘다 — 부모를 바꿨으면 새 사슬로 순환을 본다(감시가 올린 번호의 증분 갱신은 다음 `update` 라 늦다).
         // 그 파일의 줄만 고치므로(`EditorAssetIndex::applyChanges`) 체크아웃 한 번에 수천 개여도 표 전체를 정렬하지 않는다. 새 파일도 넣어도 된다 — 대상의 있음은 물을 때 본다.
         if ( shouldInlineReferences( assetID ) )
@@ -622,7 +622,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport )
     {
-        const string path = FileUtil::normalizeSeparators( relativePath );
+        const string path = PathText::normalizeSeparators( relativePath );
         // 같은 원본인지는 구분자를 맞추고 대소문자를 무시한 키로 해시 집합에서 본다. 체크아웃 한 번에 원본이 수천 개 올라오므로 목록을 훑으면 O(N^2) 이다.
         const string key = StringUtil::toLower( path.c_str() );
 
@@ -845,7 +845,7 @@ namespace sw::editor
 
     uint32 AssetHotReloadSubsystem::notifyAssetUsers( GameObjectManager& objects, string_view relativePath )
     {
-        const string reloaded = FileUtil::normalizeSeparators( relativePath );
+        const string reloaded = PathText::normalizeSeparators( relativePath );
         uint32       notified = 0;
         objects.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&reloaded, &notified]( GameObject* pObject )
         {
@@ -856,7 +856,7 @@ namespace sw::editor
                 ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, &reloaded, &notified]( const AssetPathValue& value )
                 {
                     const string_view path = value.getPath();
-                    if ( path.empty() || StringUtil::equals( FileUtil::normalizeSeparators( path ), reloaded, true ) == false )
+                    if ( path.empty() || StringUtil::equals( PathText::normalizeSeparators( path ), reloaded, true ) == false )
                         return;
                     pComponent->onPropertyChanged( value._pTopProperty->_name ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
                     ++notified;

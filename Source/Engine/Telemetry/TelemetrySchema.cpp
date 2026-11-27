@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -69,13 +70,13 @@ namespace sw
     {
         const string_view path = assetID.view();
         XMLDocument       doc;
-        string            sourceName( path );
-        if ( doc.loadAsset( assetID, &sourceName ) == false )
+        AssetReadOrigin   origin;
+        if ( doc.loadAsset( assetID, &origin ) == false )
         {
             SW_LOG_WARNING_ID( "TelemetrySchema.FailedReadTelemetrySchema", "Failed to read telemetry schema %#", path );
             return false;
         }
-        return loadRoot( doc.getRoot( TelemetrySchemaInternal::kRootName ), sourceName );
+        return loadRoot( doc.getRoot( TelemetrySchemaInternal::kRootName ), origin.toString() );
     }
 
     bool TelemetrySchema::loadFromXMLText( string_view xmlText, string_view sourceName )

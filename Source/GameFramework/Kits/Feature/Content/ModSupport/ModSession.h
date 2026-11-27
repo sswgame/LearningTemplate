@@ -107,7 +107,7 @@ namespace sw
 
     private:
         AssetManager&          _assets;
-        vector<string>         _listMountedPackPath;   ///< 이 세션이 올린 팩(마운트 순서)
+        vector<DiskPath>       _listMountedPackPath;   ///< 이 세션이 올린 팩(마운트 순서)
         vector<AbsolutePath>   _listBuiltPackPath;     ///< 이 세션이 소스 모드에서 묶은 팩 파일(내린 뒤 지운다)
         vector<string>         _listOverridePath;      ///< 켠 모드가 덮어쓴 기본 에셋 id
         vector<string>         _listLayerPath;         ///< 켠 모드가 층을 얹은 기본 에셋 id

@@ -60,7 +60,7 @@ namespace sw::editor
     bool SocketEditModel::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "SocketEditModel.SocketFileCouldNot", "Socket file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;

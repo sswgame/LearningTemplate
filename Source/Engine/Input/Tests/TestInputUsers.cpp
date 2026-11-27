@@ -39,7 +39,8 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "users.input.xml" ),
-                                              "<InputMap defaultLayer=\"Game\"><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" ) );
+                                              "<InputMap defaultLayer=\"Game\"><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
+                         .has_value() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
@@ -85,7 +86,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
 SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );

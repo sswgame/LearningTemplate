@@ -47,7 +47,7 @@ namespace sw::editor
     ToolAssetLoadResult CollisionResponseEditModel::loadDocument( const DiskPath& diskPath )
     {
         string text;
-        if ( FileUtil::readTextFile( diskPath, text ) == false )
+        if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )
         {
             _status = "The physics settings file could not be read";
             return ToolAssetLoadResult::Missing;

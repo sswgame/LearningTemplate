@@ -2,8 +2,8 @@
 
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 
-#include "Core/Algorithm/UnionFindUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -166,11 +166,7 @@ namespace sw
                         }
                     }
                 }
-                vector<uint32> listParent( listBuild.size() );
-                for ( uint32 index = 0; index < static_cast<uint32>( listParent.size() ); ++index )
-                {
-                    listParent[index] = index;
-                }
+                UnionFind ownerSets( static_cast<uint32>( listBuild.size() ) );
                 for ( const FractureLink& link : listLink )
                 {
                     const uint32 ownerA          = listOwner[link._leafA];
@@ -179,7 +175,7 @@ namespace sw
                     if ( bSkipLinkOwners )
                         continue;
                     if ( getListGroupOf[ownerA] == getListGroupOf[ownerB] )
-                        UnionFindUtil::unite( listParent, ownerA, ownerB );
+                        ownerSets.unite( ownerA, ownerB );
                 }
                 vector<vector<uint32>> listSplit;
                 for ( const vector<uint32>& group : inoutListGroup )
@@ -188,7 +184,7 @@ namespace sw
                     vector<vector<uint32>> listPart;
                     for ( const uint32 node : group )
                     {
-                        const uint32 root = UnionFindUtil::findRoot( listParent, node );
+                        const uint32 root = ownerSets.findRoot( node );
                         size_t       part = 0;
                         while ( part < listRootSeen.size() && listRootSeen[part] != root )
                         {

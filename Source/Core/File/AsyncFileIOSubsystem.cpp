@@ -5,6 +5,7 @@
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/IAsyncFileIOBackend.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -102,18 +103,17 @@ namespace sw
     {
     }
 
-    AsyncFileHandle AsyncFileHandle::open( string_view filePath )
+    AsyncFileHandle AsyncFileHandle::open( const DiskPath& filePath )
     {
         AsyncFileHandle handle;
         if ( filePath.empty() )
             return handle;
 
-        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath );
-        const string           pathText( filePath );
-        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( pathText.c_str() );
+        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath.str() );
+        const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( filePath );
         if ( nativeHandle == kInvalidNativeFileHandle )
             return handle;
-        PlatformFileUtil::recordFileOpenedForRead( pathText, 0 ); // 핸들만 연다 - 바이트는 뒤의 위치 지정 읽기가 읽는다
+        PlatformFileUtil::recordFileOpenedForRead( filePath, 0 ); // 핸들만 연다 - 바이트는 뒤의 위치 지정 읽기가 읽는다
 
         const int64 size = PlatformFileUtil::getNativeFileSize( nativeHandle );
         if ( size < 0 )
@@ -121,7 +121,7 @@ namespace sw
             PlatformFileUtil::closeNativeFile( nativeHandle );
             return handle;
         }
-        handle._pOpenFile = sw::make_shared<AsyncOpenFile>( nativeHandle, 0u, static_cast<uint64>( size ), pathText );
+        handle._pOpenFile = sw::make_shared<AsyncOpenFile>( nativeHandle, 0u, static_cast<uint64>( size ), filePath.str() );
         return handle;
     }
 
@@ -767,15 +767,15 @@ namespace sw
         return _backend != nullptr ? _backend->getKind() : AsyncIOBackendKind::Auto;
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::readFile( string_view filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::readFile( const DiskPath& filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         return readRange( filePath, 0, kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::readRange( string_view filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::readRange( const DiskPath& filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
-        pRequest->_path                       = string( filePath );
+        pRequest->_path                       = filePath;
         pRequest->_offset                     = offset;
         pRequest->_size                       = size;
         pRequest->_priority                   = priority;
@@ -819,7 +819,7 @@ namespace sw
         return submit( pRequest );
     }
 
-    TaskFuture<AsyncReadResult> AsyncFileIOSubsystem::readFileFuture( string_view filePath, AsyncIOPriority priority )
+    TaskFuture<AsyncReadResult> AsyncFileIOSubsystem::readFileFuture( const DiskPath& filePath, AsyncIOPriority priority )
     {
         shared_ptr<TaskPromise<AsyncReadResult>> pPromise = sw::make_shared<TaskPromise<AsyncReadResult>>();
         TaskFuture<AsyncReadResult>              future   = pPromise->getFuture();

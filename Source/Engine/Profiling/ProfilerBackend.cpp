@@ -26,8 +26,8 @@ namespace sw
     {
         struct ProfilerBackendInternal
         {
-            /** @brief 활성 출력입니다. 계측 지점마다 relaxed 읽기 하나입니다. */
-            static atomic<IProfilerBackend*> s_pActive;
+            /** @brief 활성 출력 칸입니다(`startBackend` 가 걸고 `shutdown` 이 토큰을 놓는다). 계측 지점마다 acquire 읽기 하나입니다. */
+            static ObserverSlot<IProfilerBackend> s_activeSlot;
             /** @brief 지점 등록 · 이름 복사를 지킵니다. 지점마다 한 번뿐이라 잠금이 비용이 되지 않습니다. */
             static mutex           s_siteMutex;
             static ProfileZoneSite s_arrSite[ProfilerBackend::kMaxZoneSite];
@@ -82,14 +82,14 @@ namespace sw
             /** @brief Core 할당 관찰 → 활성 출력. 받는 쪽은 할당하지 않는다(Tracy 는 자기 할당기를 쓴다). */
             static void onAllocateObserved( const void* pPtr, size_t size, MemoryTag tag )
             {
-                IProfilerBackend* pBackend = s_pActive.load( std::memory_order_acquire );
+                IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
                     pBackend->onAllocate( pPtr, size, MemoryProfiler::getMemoryTagName( tag ) );
             }
 
             static void onFreeObserved( const void* pPtr, MemoryTag tag )
             {
-                IProfilerBackend* pBackend = s_pActive.load( std::memory_order_acquire );
+                IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
                     pBackend->onFree( pPtr, MemoryProfiler::getMemoryTagName( tag ) );
             }
@@ -132,7 +132,7 @@ namespace sw
             /** @brief 활성 출력에 태스크 · 스테이지 구간을 엽니다. 출력이 없거나 지점 저장소가 찼으면 열지 않습니다. */
             static TaskProfileZone beginTaskZone( const utf8* pName, TaskProfileZoneKind kind )
             {
-                IProfilerBackend* pBackend = s_pActive.load( std::memory_order_acquire );
+                IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend == nullptr )
                     return {};
                 const ProfileZoneSite* pSite = findTaskZoneSite( pName, kind );
@@ -152,15 +152,17 @@ namespace sw
             static inline Subscription s_taskProfileHookBinding{};
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
             static inline Memory::AllocationObserverSubscription s_allocationObserverRegistration{};
+            /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */
+            static inline ObserverSlot<IProfilerBackend>::Subscription s_activeBackendRegistration{};
 #endif
         };
 
-        atomic<IProfilerBackend*> ProfilerBackendInternal::s_pActive{ nullptr };
-        mutex                     ProfilerBackendInternal::s_siteMutex{};
-        ProfileZoneSite           ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
-        uint32                    ProfilerBackendInternal::s_siteCount{ 0 };
-        utf8                      ProfilerBackendInternal::s_arrNameArena[ProfilerBackend::kNameArenaBytes]{};
-        uint32                    ProfilerBackendInternal::s_nameArenaUsed{ 0 };
+        ObserverSlot<IProfilerBackend> ProfilerBackendInternal::s_activeSlot{};
+        mutex                          ProfilerBackendInternal::s_siteMutex{};
+        ProfileZoneSite                ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
+        uint32                         ProfilerBackendInternal::s_siteCount{ 0 };
+        utf8                           ProfilerBackendInternal::s_arrNameArena[ProfilerBackend::kNameArenaBytes]{};
+        uint32                         ProfilerBackendInternal::s_nameArenaUsed{ 0 };
     } // namespace
 
     void ProfilerBackend::shutdown()
@@ -169,8 +171,8 @@ namespace sw
 #if SW_PROFILER_BACKEND_COMPILED
         ProfilerBackendInternal::s_allocationObserverRegistration.reset();
         ProfilerBackendInternal::s_taskProfileHookBinding.reset();
+        ProfilerBackendInternal::s_activeBackendRegistration.reset();
 #endif
-        setActiveBackend( nullptr );
     }
 
     bool ProfilerBackend::startBackend( [[maybe_unused]] IProfilerBackend& backend, [[maybe_unused]] bool bObserveAllocations )
@@ -178,7 +180,10 @@ namespace sw
 #if SW_PROFILER_BACKEND_COMPILED
         if ( getActiveBackend() == &backend )
             return true;
-        setActiveBackend( &backend );
+        // 출력은 하나다 — 다른 출력이 걸려 있으면 이중 등록 단언이고 덮지 않는다(예전 setter 는 말없이 바꿔 그 출력으로 열린 구간이 다른 출력으로 닫혔다).
+        ProfilerBackendInternal::s_activeBackendRegistration = ProfilerBackendInternal::s_activeSlot.bind( &backend );
+        if ( ProfilerBackendInternal::s_activeBackendRegistration.isActive() == false )
+            return false;
         // 태스크 · 스테이지 이름이 구간이 된다(Core 는 프로파일러를 모르므로 여기서 꽂는다).
         ProfilerBackendInternal::s_taskProfileHookBinding = TaskProfileHook::bind( &ProfilerBackendInternal::kTaskProfileHook );
         if ( bObserveAllocations )
@@ -201,12 +206,12 @@ namespace sw
 
     IProfilerBackend* ProfilerBackend::getActiveBackend()
     {
-        return ProfilerBackendInternal::s_pActive.load( std::memory_order_acquire );
+        return ProfilerBackendInternal::s_activeSlot.get();
     }
 
-    void ProfilerBackend::setActiveBackend( IProfilerBackend* pBackend )
+    ProfilerBackend::ActiveBackendSuspension ProfilerBackend::suspendActiveBackend()
     {
-        ProfilerBackendInternal::s_pActive.store( pBackend, std::memory_order_release );
+        return ActiveBackendSuspension{ ProfilerBackendInternal::s_activeSlot };
     }
 
     const ProfileZoneSite* ProfilerBackend::registerZoneSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )

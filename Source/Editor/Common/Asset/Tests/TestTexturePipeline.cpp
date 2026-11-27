@@ -24,7 +24,7 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorTexturePipelineTest, DDSFormatFileMatchesTheImportTable )
 {
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Editor/DdsFormats.json" ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Editor/DdsFormats.json" ), text ).has_value() );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( text, "DdsFormats.json" ) );
     const JSONValue formats = document.getRoot().get( "dxgi_formats" );
@@ -94,12 +94,12 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     const AbsolutePath root       = test::makeScratchPath( "TextureBlockAlign" );
     const AbsolutePath sourcePath = root.join( "textures_raw/odd.tga" );
     const AbsolutePath outputPath = root.join( "textures/odd.dds" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
     TextureImportResult result{};
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, outputPath, TextureImportRule{}, &result ) ); // 기본 규칙은 BC7 · 밉
     SW_EXPECT_EQUAL( 8u, result._width );
     SW_EXPECT_EQUAL( 8u, result._height );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

@@ -88,7 +88,7 @@ namespace
                                   sw::FileServeContentSource::kChunkBytes );
         mount._pClient                    = sw::make_unique<sw::PlainHTTPClient>( settings );
         const sw::AbsolutePath mirrorRoot = sw::FileUtil::toDiskPath( pInternalDataPath ).join( kFileServeMirrorFolder ); // OS 가 준 앱 폴더 글이다
-        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, baseURL, sw::ProcessRoots::get()._packs.str(), mirrorRoot );
+        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, baseURL, sw::ProcessRoots::get()._packs, mirrorRoot );
         SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Android: packs come from Fileserve %# (mirror %#/%#)", baseURL, pInternalDataPath, kFileServeMirrorFolder );
         return mount;
     }
@@ -116,7 +116,7 @@ extern "C" void android_main( android_app* pApp )
     if ( pApp->activity->internalDataPath == nullptr || setenv( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath, 1 ) != 0 )
         sw::reportFatalError( "AndroidMain: the activity has no internal data path - the process roots cannot be set" );
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
-    const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs.str(), sw::constant::path::kPacksFolder };
+    const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };
     const sw::IContentFileSource*      pPackSource = &packSource;
     #if !defined( SW_SHIPPING )
     const FileServeMount fileServe = mountFileServe( listArgumentPointer, pApp->activity->internalDataPath );

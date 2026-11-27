@@ -3838,6 +3838,17 @@
     "LogicCircuitGraphSelfTestInternal": "LogicCircuitGraphSelfTestsInternal — 등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다(2026-11-27)",
     "ParkLayoutContextMenuInternal": "ParkLayoutContextCommandsInternal — SW_EDITOR_CONTEXT_COMMAND 등록 파일을 표 끝말 Commands 로 옮겼다(2026-11-27)",
     "ObjectActionsInternal": "ObjectGameActionsInternal — SW_GAME_ACTION 등록 파일을 표 끝말 GameActions 로 옮겼다(2026-11-27)",
-    "UIDemoScreenInternal": "UIDemoScreenSwitchInternal — SW_UI_SCREEN_SWITCH 등록 파일을 표 끝말 ScreenSwitch 로 옮겼다(2026-11-27)"
+    "UIDemoScreenInternal": "UIDemoScreenSwitchInternal — SW_UI_SCREEN_SWITCH 등록 파일을 표 끝말 ScreenSwitch 로 옮겼다(2026-11-27)",
+    "UnionFindUtil": "UnionFind(Core/Container) — 부모 배열을 형식이 소유한다(2026-11-27)",
+    "setLeakBaselineDetailQuery": "MemoryProfiler::bindLeakBaselineDetailQuery — 질의 하나, 둘째 등록은 단언, 토큰이 걷는다(2026-11-27)",
+    "setActiveBackend": "ProfilerBackend::startBackend 가 토큰을 쥔다, 테스트는 suspendActiveBackend(2026-11-27)",
+    "IocpConnectionState": "StreamConnectionPhase — IOCP · epoll 공통 연결 상태기계(StreamConnectionState)(2026-11-27)",
+    "EpollConnectionState": "StreamConnectionPhase(2026-11-27)",
+    "startsWithPathComponent": "PathKey · ComparableDiskPath::isAtOrUnderComponent — 주인 형식의 멤버(2026-11-27)",
+    "suffixAfterPathComponent": "PathKey::getSuffixAfterComponent(2026-11-27)",
+    "startsWithComponentText": "internal::isPathAtOrUnderComponentText(PathKey.h)(2026-11-27)",
+    "setGlobalBackend": "Logger::bindGlobalBackend — 칸 하나, 토큰이 걷는다, 테스트는 suspendGlobalBackend(2026-11-27)",
+    "registerGlobalBackend": "Logger::bindGlobalBackend(2026-11-27)",
+    "unregisterGlobalBackend": "Logger::bindGlobalBackend 가 돌려준 토큰의 reset(2026-11-27)"
   }
 }

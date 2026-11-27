@@ -25,7 +25,7 @@ namespace sw::editor
             static bool isLeftoverScratch( string_view path )
             {
                 static const AbsolutePath s_leftoverFolder = ProcessRoots::get()._content.join( AssetPaths::kScratchDomain );
-                return FileUtil::isPathAtOrUnderRoot( s_leftoverFolder.str(), path );
+                return PathText::isPathAtOrUnderRoot( s_leftoverFolder.str(), path );
             }
 
             /** @brief 폴더 하나를 하위까지 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
@@ -106,7 +106,7 @@ namespace sw::editor
     {
         for ( const string_view extension : kArrDataXMLExtension )
         {
-            if ( FileUtil::hasExtension( path, extension ) )
+            if ( PathText::hasExtension( path, extension ) )
                 return true;
         }
         return false;

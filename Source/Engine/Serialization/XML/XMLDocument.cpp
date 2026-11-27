@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
 
@@ -1128,12 +1129,12 @@ namespace sw
         return parseComposed( text, absPath.str(), context );
     }
 
-    bool XMLDocument::loadAsset( const AssetID& assetID, string* pOutAbsPath )
+    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
     {
-        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutAbsPath, nullptr );
+        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr );
     }
 
-    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, string* pOutAbsPath, string* pOutBaseID )
+    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
@@ -1142,9 +1143,9 @@ namespace sw
             _bLastErrorNotFound = SW_FALSE;
             return false;
         }
-        string text;
-        string absPath;
-        if ( AssetIO::readTextAsset( assetID, text, &absPath ) == false )
+        string          text;
+        AssetReadOrigin origin;
+        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
@@ -1152,12 +1153,12 @@ namespace sw
             _bLastErrorNotFound = SW_TRUE;
             return false;
         }
-        if ( pOutAbsPath != nullptr )
-            *pOutAbsPath = absPath;
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = origin;
         if ( pOutBaseID != nullptr )
             *pOutBaseID = DataInheritance::findBasePath( text );
         // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposeContext::withAsset`).
-        return parseComposed( text, absPath, context.withAsset( assetID ) );
+        return parseComposed( text, origin.toString(), context.withAsset( assetID ) );
     }
 
     bool XMLDocument::parseAssetText( string_view xmlText, const AssetID& assetID )

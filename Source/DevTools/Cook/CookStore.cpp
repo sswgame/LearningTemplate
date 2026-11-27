@@ -68,7 +68,7 @@ namespace sw
             SW_LOG_WARNING_ID( "CookStore.CookDDCEntryDoes", "Cook: the DDC entry of '%#' does not match its record - cooked again", outputID );
             return false;
         }
-        if ( FileUtil::replaceFile( tempPath, outputPath ) == false )
+        if ( FileUtil::replaceFile( tempPath, outputPath ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "CookStore.CookCouldNotWrite", "Cook: could not write '%#' from the DDC - cooked again", outputPath.str() );
             return false;
@@ -173,7 +173,7 @@ namespace sw
         uint32 removedCount = 0;
         for ( const AbsolutePath& recordPath : listRecord )
         {
-            const string normalized = FileUtil::normalizeSeparators( recordPath.str() );
+            const string normalized = PathText::normalizeSeparators( recordPath.str() );
             if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
                 continue;
             const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
@@ -182,7 +182,7 @@ namespace sw
             const AbsolutePath outputPath = cookedDir.join( outputID );
             if ( FileUtil::isRegularFile( outputPath ) == false ) // 팩 기록처럼 쿠킹 폴더에 출력이 없는 것은 이 정리의 몫이 아니다
                 continue;
-            if ( FileUtil::removeFile( outputPath ) )
+            if ( FileUtil::removeFile( outputPath ).has_value() )
             {
                 SW_LOG_INFO_ID( "CookStore.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", outputID );
                 ++removedCount;

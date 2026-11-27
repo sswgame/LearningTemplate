@@ -25,7 +25,7 @@ namespace sw::editor
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
         string_view sceneName;
-        FileUtil::getFileNamePart( scenePath, sceneName );
+        PathText::getFileNamePart( scenePath, sceneName );
         if ( StringUtil::endsWith( sceneName, kSceneSuffix, true ) )
             sceneName = sceneName.substr( 0, sceneName.size() - string_view{ kSceneSuffix }.size() );
 

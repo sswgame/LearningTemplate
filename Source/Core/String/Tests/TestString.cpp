@@ -1599,13 +1599,13 @@ namespace
     struct ScopedGlobalLogBackendInternal
     {
 
-        sw::ILogBackend* _pPrevious;
+        sw::Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
+        sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 시험 백엔드(먼저 풀린다)
         explicit ScopedGlobalLogBackendInternal( sw::ILogBackend& sink )
-            : _pPrevious{ sw::Logger::getGlobalBackend() }
+            : _suspension{ sw::Logger::suspendGlobalBackend() }
+            , _subscription{ sw::Logger::bindGlobalBackend( &sink ) }
         {
-            sw::Logger::setGlobalBackend( &sink );
         }
-        ~ScopedGlobalLogBackendInternal() { sw::Logger::setGlobalBackend( _pPrevious ); }
         ScopedGlobalLogBackendInternal( const ScopedGlobalLogBackendInternal& )            = delete;
         ScopedGlobalLogBackendInternal& operator=( const ScopedGlobalLogBackendInternal& ) = delete;
     };

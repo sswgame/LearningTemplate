@@ -237,7 +237,7 @@ namespace sw::editor
     {
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            if ( FileUtil::isSameDiskPath( pPage->_absolutePath.str(), absolutePath.str() ) )
+            if ( PathText::isSameDiskPath( pPage->_absolutePath.str(), absolutePath.str() ) )
                 return pPage.get();
         }
         return nullptr;

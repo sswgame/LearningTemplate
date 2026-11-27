@@ -732,8 +732,8 @@ namespace sw
         if ( bWritten )
         {
             const AbsolutePath writableImage = AssetWriteAccess::toWritablePath( *imagePath );
-            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ) &&
-                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) );
+            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ).has_value() &&
+                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {
@@ -810,7 +810,7 @@ namespace sw
         _recordingCommit.clear();
         _goldenPolicy = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         StringBuilder<constant::buffer::kMax1024> goldenFolder;
-        goldenFolder.appendFormat( "%#/%#", FileUtil::getDirectoryPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
+        goldenFolder.appendFormat( "%#/%#", PathText::getDirectoryPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
         _goldenFolderID  = string( goldenFolder.view() );
         _goldenPrefix    = scenario.getName();
         _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)

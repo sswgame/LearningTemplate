@@ -58,7 +58,7 @@ namespace sw::editor
              */
             static vector<string> findAffectedSources( string_view relativePath )
             {
-                const string   stem = FileUtil::removeExtension( relativePath );
+                const string   stem = PathText::removeExtension( relativePath );
                 vector<string> listSource;
                 if ( StringUtil::endsWith( stem, kHoleSuffix, true ) )
                 {
@@ -132,7 +132,7 @@ namespace sw::editor
                 vector<uint16> listSample;
                 int32          width{ 0 };
                 int32          height{ 0 };
-                if ( FileUtil::readFile( holePath, bytes ) == false )
+                if ( FileUtil::readFile( holePath, bytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldHoleMaskCould", "Heightfield hole mask '%#' could not be opened", holePath.c_str() );
                     return false;
@@ -223,7 +223,7 @@ namespace sw::editor
         using Internal = HeightfieldImporterInternal;
         if ( AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) == false )
             return false;
-        const string stem = FileUtil::removeExtension( path );
+        const string stem = PathText::removeExtension( path );
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, true ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, true ) == false &&
                StringUtil::endsWith( stem, Internal::kSplatHighSuffix, true ) == false;
     }
@@ -231,7 +231,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceLayerWeights( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        return FileUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( FileUtil::removeExtension( path ), Internal::kSplatSuffix, true );
+        return PathText::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathText::removeExtension( path ), Internal::kSplatSuffix, true );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& rawPath )
@@ -240,7 +240,7 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        const string                             stem = FileUtil::removeExtension( FileUtil::getFileNamePart( rawPath.str() ) );
+        const string                             stem = PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) );
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
         return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kRawFolder, Internal::kImportedFolder, LayerWeightsAsset::kExtension );
@@ -334,7 +334,7 @@ namespace sw::editor
             // 옆에 둔 레이어 4..7 파일(`x_splat1.png`)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
             vector<uint8>      highBytes;
             const AbsolutePath highPath  = Internal::makeHighSplatPath( sourcePath );
-            const bool         bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
+            const bool         bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
             if ( bHighRead && highBytes.empty() == false )
                 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( highBytes.data() ), highBytes.size(), false, hash );
             return hash;
@@ -344,7 +344,7 @@ namespace sw::editor
         // 옆에 둔 구멍 마스크도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      holeBytes;
         const AbsolutePath holePath  = Internal::makeHolePath( sourcePath );
-        const bool         bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ); // 구멍 마스크도 선택이라 없는 것이 정상이다
+        const bool         bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
         if ( bHoleRead && holeBytes.empty() == false )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( holeBytes.data() ), holeBytes.size(), false, hash );
         return hash;
@@ -360,7 +360,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
             return false;
         }
-        if ( FileUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
+        if ( PathText::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
         {
             if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
                 return false;

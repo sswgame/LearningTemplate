@@ -792,7 +792,7 @@ namespace sw
     expected<ProfilerLoadedTrace> ProfilerTraceExport::loadTraceFile( const AbsolutePath& path )
     {
         string text;
-        if ( FileUtil::readTextFile( path, text ) == false )
+        if ( FileUtil::readTextFile( path, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the trace file", path.str() } );
         expected<ProfilerLoadedTrace> trace = parseTraceJSON( text );
         if ( trace.has_value() )
@@ -810,7 +810,7 @@ namespace sw
         int64        latestTimestamp = -1;
         for ( const AbsolutePath& file : listFile )
         {
-            const string name = FileUtil::getFileNamePart( file.str() );
+            const string name = PathText::getFileNamePart( file.str() );
             if ( name.size() <= 11 || name.find( kFileExtension ) == string::npos )
                 continue;
             // trace_<유닉스 밀리초>.trace.json — 숫자 부분이 가장 큰 것이 최근이다.
@@ -850,7 +850,7 @@ namespace sw
             }
             if ( beginNanos <= endNanos )
                 NetFlowLog::collect( beginNanos, endNanos, metaWithFlow._listFlow );
-            if ( FileUtil::writeTextFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ) == false )
+            if ( FileUtil::writeTextFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot write %#", path.str() );
@@ -1105,7 +1105,7 @@ namespace sw
         for ( const AbsolutePath& path : listInputPath )
         {
             ProfilerTraceMergeInput input;
-            if ( FileUtil::readTextFile( path, input._json ) == false )
+            if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot read %#", path.str() );
@@ -1123,7 +1123,7 @@ namespace sw
         }
         const AbsolutePath                        path( outputPath );
         StringBuilder<constant::buffer::kMax1024> reply;
-        if ( FileUtil::writeTextFile( path, json ) == false )
+        if ( FileUtil::writeTextFile( path, json ).has_value() == false )
         {
             reply.appendFormat( "cannot write %#", path.str() );
             outReply = string( reply.view() );

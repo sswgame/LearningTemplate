@@ -39,7 +39,7 @@ namespace sw
     inline string getAutomationScenarioStem( string_view path )
     {
         string_view fileName;
-        FileUtil::getFileNamePart( path, fileName );
+        PathText::getFileNamePart( path, fileName );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );
     }
 

@@ -118,7 +118,7 @@ namespace sw
 
     bool CSVTable::writeFile( const AbsolutePath& path ) const
     {
-        return FileUtil::writeTextFile( path, writeText() );
+        return FileUtil::writeTextFile( path, writeText() ).has_value();
     }
 
     expected<void> MemorySnapshotPolicy::validate() const

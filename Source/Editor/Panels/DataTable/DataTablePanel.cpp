@@ -286,7 +286,7 @@ namespace sw::editor
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
             const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? FileUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const string          projectLabel         = bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             const bool bProjectOpen = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
@@ -295,7 +295,7 @@ namespace sw::editor
                 for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                 {
                     const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                    const string label     = FileUtil::getFileNamePart( listProject[projectIndex] );
+                    const string label     = PathText::getFileNamePart( listProject[projectIndex] );
                     if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
                         _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                 }
@@ -520,7 +520,7 @@ namespace sw::editor
             const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
             for ( const GameDataFileEntry& entry : listGameDataFile )
             {
-                const bool bSelected = FileUtil::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
+                const bool bSelected = PathText::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
                 const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;                                  // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                 ImGui::BeginDisabled( bBlocked );
                 if ( ImGui::Selectable( entry._fileName.c_str(), bSelected ) && bSelected == false )
@@ -549,7 +549,7 @@ namespace sw::editor
         }
         if ( _model.getGameDataPath().empty() == false )
         {
-            const string fileName = FileUtil::getFileNamePart( _model.getGameDataPath() );
+            const string fileName = PathText::getFileNamePart( _model.getGameDataPath() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveFile" ) ) )

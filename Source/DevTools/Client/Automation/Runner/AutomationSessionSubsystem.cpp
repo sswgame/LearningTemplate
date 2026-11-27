@@ -178,7 +178,7 @@ namespace sw
         if ( _recorder.isRecording() == false )
             return;
         ScenarioRecordOptions settings;
-        settings._name                    = FileUtil::removeExtension( FileUtil::removeExtension( FileUtil::getFileNamePart( _recordPath ) ) ); // a.scenario.xml → a
+        settings._name                    = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _recordPath ) ) ); // a.scenario.xml → a
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
         settings._bIncludeSynthetic       = true;
@@ -202,7 +202,7 @@ namespace sw
         }
         const ScenarioRecordOutput output   = _recorder.stop( settings );
         const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
-        if ( FileUtil::writeTextFile( diskPath, output._xmlText ) == false )
+        if ( FileUtil::writeTextFile( diskPath, output._xmlText ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.CouldNotWrite", "[ScenarioRecord] could not write %#", _recordPath.c_str() );
             return;
@@ -236,7 +236,7 @@ namespace sw
             return false;
         }
         _reportPath    = reportPath;
-        _workingFolder = FileUtil::getCurrentPath().str();
+        _workingFolder = FileUtil::getCurrentPath();
         if ( const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
@@ -281,11 +281,11 @@ namespace sw
         // 앞 단계가 프로세스의 작업 폴더를 옮겼으면(파일 대화상자 같은 것) 상대 경로를 쓰는 다음 단계가 엉뚱한 폴더에 쓴다 — 알리고 처음 폴더로 되돌린다.
         if ( _pChain->getStageIndex() > 0 && _workingFolder.empty() == false )
         {
-            const string currentFolder = FileUtil::getCurrentPath().str();
+            const DiskPath currentFolder = FileUtil::getCurrentPath();
             if ( currentFolder != _workingFolder )
             {
-                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.WorkingFolderChangedDuring", "[Scenario] the working folder changed to '%#' during stage %# - restoring '%#'", currentFolder.c_str(),
-                                   static_cast<uint32>( _pChain->getStageIndex() ), _workingFolder.c_str() );
+                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.WorkingFolderChangedDuring", "[Scenario] the working folder changed to '%#' during stage %# - restoring '%#'", currentFolder.str(),
+                                   static_cast<uint32>( _pChain->getStageIndex() ), _workingFolder.str() );
                 (void)FileUtil::setCurrentPath( _workingFolder );
             }
         }

@@ -34,7 +34,7 @@ namespace sw
             /** @brief 파일의 multipart 필드 이름 — 덤프는 미니덤프 엔드포인트들이 받는 이름이다. */
             static string makeFieldName( string_view fileName )
             {
-                if ( FileUtil::hasExtension( fileName, ".dmp" ) )
+                if ( PathText::hasExtension( fileName, ".dmp" ) )
                     return "upload_file_minidump";
                 string field( "attachment_" );
                 field += fileName;
@@ -74,9 +74,9 @@ namespace sw
         for ( const AbsolutePath& path : bundle._listFilePath )
         {
             vector<uint8> bytes;
-            if ( FileUtil::readFile( path, bytes ) == false )
+            if ( FileUtil::readFile( path, bytes ).has_value() == false )
                 continue;
-            const string fileName = FileUtil::getFileNamePart( path.str() );
+            const string fileName = PathText::getFileNamePart( path.str() );
             Internal::appendPartHeader( request._body, Internal::makeFieldName( fileName ), fileName, "application/octet-stream" );
             request._body.append( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             request._body += "\r\n";

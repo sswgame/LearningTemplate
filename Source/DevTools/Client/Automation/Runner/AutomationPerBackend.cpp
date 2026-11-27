@@ -138,7 +138,7 @@ namespace sw
             [[nodiscard]] static expected<int32> readStageReport( const AbsolutePath& reportPath, vector<string>& outListRecordLine )
             {
                 string text;
-                if ( FileUtil::readTextFile( reportPath, text ) == false )
+                if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "could not read the stage report", reportPath.str() } );
                 JSONDocument document;
                 if ( document.parse( text, reportPath.str() ) == false )
@@ -167,7 +167,7 @@ namespace sw
             [[nodiscard]] static expected<StageReportResult> readStageResult( const AbsolutePath& reportPath )
             {
                 string text;
-                if ( FileUtil::readTextFile( reportPath, text ) == false )
+                if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "could not read the stage report", reportPath.str() } );
                 JSONDocument document;
                 if ( document.parse( text, reportPath.str() ) == false )
@@ -330,7 +330,7 @@ namespace sw
                     writer.valueString( line );
                 writer.endArray();
                 writer.endObject();
-                if ( FileUtil::writeTextFile( options._reportPath, json ) == false )
+                if ( FileUtil::writeTextFile( options._reportPath, json ).has_value() == false )
                     SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", options._reportPath.c_str() );
             }
         };
@@ -485,7 +485,7 @@ namespace sw
     AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )
     {
         StringBuilder<constant::buffer::kMax128> suffixBuilder;
-        suffixBuilder.appendFormat( ".%#%#", backend, FileUtil::getExtension( path.str() ) );
+        suffixBuilder.appendFormat( ".%#%#", backend, PathText::getExtension( path.str() ) );
         return path.removeExtension().appendSuffix( suffixBuilder.view() );
     }
 
@@ -677,7 +677,7 @@ namespace sw
             if ( bOverdue )
             {
                 string where;
-                if ( FileUtil::ensureDirectoryExists( child._runRoot ) == false )
+                if ( FileUtil::ensureDirectoryExists( child._runRoot ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> text;
                     text.appendFormat( "could not create the run root %#", child._runRoot.str() );

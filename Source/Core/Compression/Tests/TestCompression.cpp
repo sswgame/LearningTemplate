@@ -52,13 +52,13 @@ namespace
     struct ScopedActiveRegistry
     {
 
-        sw::CompressionCodecRegistrySubsystem* _pPrevious;
+        sw::CompressionCodecRegistrySubsystem::ActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
+        sw::CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
         explicit ScopedActiveRegistry( sw::CompressionCodecRegistrySubsystem* pRegistry )
-            : _pPrevious{ sw::CompressionCodecRegistrySubsystem::getActive() }
+            : _suspension{ sw::CompressionCodecRegistrySubsystem::suspendActive() }
+            , _subscription{ sw::CompressionCodecRegistrySubsystem::bindActive( pRegistry ) }
         {
-            sw::CompressionCodecRegistrySubsystem::setActive( pRegistry );
         }
-        ~ScopedActiveRegistry() { sw::CompressionCodecRegistrySubsystem::setActive( _pPrevious ); }
 
         ScopedActiveRegistry( const ScopedActiveRegistry& )            = delete;
         ScopedActiveRegistry& operator=( const ScopedActiveRegistry& ) = delete;

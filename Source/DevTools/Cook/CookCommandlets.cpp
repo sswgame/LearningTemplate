@@ -152,8 +152,8 @@ namespace sw
                 if ( commandLine.isArgumentProvided( CommandLineArgument::GAME ) )
                 {
                     // 팩 폴더 이름은 게임 이름과 다를 수 있어 게임 설정의 팩 루트(`game/<폴더>`)에서 읽는다.
-                    const string packRoot  = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
-                    params._gamePackFolder = FileUtil::getFileNamePart( packRoot );
+                    const string packRoot  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+                    params._gamePackFolder = PathText::getFileNamePart( packRoot );
                 }
                 return params;
             }
@@ -230,7 +230,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - no patch is written" );
                         return false;
                     }
-                    if ( FileUtil::readTextFile( signKeyPath, params._signer._privateKeyPem ) == false || params._signer._privateKeyPem.empty() )
+                    if ( FileUtil::readTextFile( signKeyPath, params._signer._privateKeyPem ).has_value() == false || params._signer._privateKeyPem.empty() )
                     {
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyFile", "-patch-sign-key file '%#' could not be read or is empty - no patch is written", signKeyPath.str() );
                         return false;

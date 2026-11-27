@@ -78,7 +78,7 @@ namespace sw::editor
         const auto mixFile = [&hash]( const AbsolutePath& path )
         {
             vector<uint8> fileBytes;
-            const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes );
+            const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
             if ( bRead && fileBytes.empty() == false )
                 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( fileBytes.data() ), fileBytes.size(), false, hash );
         };

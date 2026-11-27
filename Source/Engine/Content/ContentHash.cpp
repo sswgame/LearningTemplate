@@ -78,7 +78,7 @@ namespace sw
         vector<uint8> chunk;
         for ( uint64 offset = 0; offset < fileSize; offset += kStreamChunkBytes )
         {
-            if ( FileUtil::readFile( absPath, chunk, offset, kStreamChunkBytes ) == false || chunk.empty() )
+            if ( FileUtil::readFile( absPath, chunk, offset, kStreamChunkBytes ).has_value() == false || chunk.empty() )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "file cannot be read for its content hash", absPath.str() } );
             state = appendBytes( state, chunk.data(), chunk.size() );
             if ( pOutByteCount != nullptr )
@@ -105,9 +105,9 @@ namespace sw
     {
     }
 
-    void ContentHashCacheSubsystem::WriteObserver::recordFileWritten( string_view filePath )
+    void ContentHashCacheSubsystem::WriteObserver::recordFileWritten( const AbsolutePath& filePath )
     {
-        _owner.recordOwnWrite( FileUtil::toDiskPath( filePath ) );
+        _owner.recordOwnWrite( filePath );
     }
 
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
@@ -140,7 +140,7 @@ namespace sw
 
     string ContentHashCacheSubsystem::makeKey( string_view path )
     {
-        return FileUtil::normalizeSeparators( path );
+        return PathText::normalizeSeparators( path );
     }
 
     uint64 ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
@@ -203,7 +203,7 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::isRegularFile( cachePath ) == false )
             return {};
-        if ( FileUtil::readFile( cachePath, bytes ) == false )
+        if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "content hash cache cannot be read", cachePath.str() } );
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 magic   = reader.readUint32();
@@ -265,7 +265,7 @@ namespace sw
             }
             writer.writePodAt( countOffset, count );
         }
-        if ( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ) == false )
+        if ( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "content hash cache cannot be written", cachePath.str() } );
         return {};
     }

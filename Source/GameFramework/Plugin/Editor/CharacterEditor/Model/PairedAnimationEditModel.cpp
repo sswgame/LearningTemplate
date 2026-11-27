@@ -61,7 +61,7 @@ namespace sw::editor
     bool PairedAnimationEditModel::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;

@@ -92,7 +92,7 @@ namespace sw::editor
 
     void* EditorThumbnailCache::findTexture( string_view assetID )
     {
-        const string key    = FileUtil::normalizePath( assetID ).str();
+        const string key    = PathText::normalizePath( assetID ).str();
         Entry*       pEntry = _mapEntry.touch( key );
         if ( pEntry != nullptr )
         {

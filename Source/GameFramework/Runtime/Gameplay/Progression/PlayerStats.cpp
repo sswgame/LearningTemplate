@@ -276,13 +276,13 @@ namespace sw
     {
         Archive archive;
         writeState( archive );
-        return FileUtil::writeFile( absPath, archive.getData(), archive.getSize() );
+        return FileUtil::writeFile( absPath, archive.getData(), archive.getSize() ).has_value();
     }
 
     bool PlayerStats::loadFromFile( const AbsolutePath& path )
     {
         vector<uint8> bytes;
-        if ( FileUtil::exists( path ) == false || FileUtil::readFile( path, bytes ) == false )
+        if ( FileUtil::exists( path ) == false || FileUtil::readFile( path, bytes ).has_value() == false )
             return false;
         Archive archive( bytes.data(), bytes.size() );
         return readState( archive );

@@ -37,7 +37,7 @@ namespace sw
         // 순서를 정한다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지가 실행마다 같아야 한다.
         VectorUtil::sort( listFile );
 
-        const string root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( sourceRoot.str() ) );
+        const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
 
         unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listFile` 가 정한다
         CookStats             stats;

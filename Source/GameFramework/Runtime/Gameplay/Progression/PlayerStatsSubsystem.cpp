@@ -83,7 +83,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string                      gameName = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
+        const string                      gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
         const AbsolutePath                folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
         unique_ptr<LocalPlatformServices> pLocal   = make_unique<LocalPlatformServices>( folder );
         _pLocalPlatform                            = pLocal.get();

@@ -104,8 +104,8 @@ namespace sw
                     path              = clang_getCString( fileName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( fileName ) ) : nullopt;
                     clang_disposeString( fileName );
                 }
-                const bool bSkipPath = path.has_value() == false || FileUtil::isPathUnderRoot( collector._outputDirPrefix, path->str() ) ||
-                                       ( collector._outputDirRealPrefix.empty() == false && FileUtil::isPathUnderRoot( collector._outputDirRealPrefix, path->str() ) );
+                const bool bSkipPath = path.has_value() == false || PathText::isPathUnderRoot( collector._outputDirPrefix, path->str() ) ||
+                                       ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str() ) );
                 if ( bSkipPath )
                     return;
                 const uint64 writeTime = GeneratedFileUtil::getWriteTime( *path );
@@ -287,7 +287,7 @@ namespace sw
             // 시각을 읽기 전에 측정한다. 읽은 뒤에 저장한 편집은 이 값과 달라 다음 실행이 다시 파싱한다(`GeneratedManifest::write` 설명).
             const uint64 inputWriteTime = GeneratedFileUtil::getWriteTime( inputFile );
             string       content;
-            if ( FileUtil::readTextFile( inputFile, content ) == false )
+            if ( FileUtil::readTextFile( inputFile, content ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ReflectionPipeline.FailedReadInput", "Failed to read input: %#", inputFile.str() );
                 ++errorCount;
@@ -339,7 +339,7 @@ namespace sw
             errorCount += parseEachInParallel( listPendingSource, pPch );
         }
         // PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
-        if ( bPchBaked && FileUtil::removeFile( pch._pchPath ) == false )
+        if ( bPchBaked && FileUtil::removeFile( pch._pchPath ).has_value() == false )
             SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePchNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
         logEmitBytes();
         static_cast<void>( phaseTimer.lapSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
@@ -499,7 +499,7 @@ namespace sw
         if ( paths.isInline() && bHasReflection && ReflectionPipelineInternal::includesFile( context.getTranslationUnit(), paths._cppPath ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.InlineNotIncluded", "%# has reflected types but does not include \"%#\" - add that include at the end of the file, at global scope (the registrars are generated there)",
-                             inputFile.str(), FileUtil::getFileNamePart( paths._cppPath.str() ) );
+                             inputFile.str(), PathText::getFileNamePart( paths._cppPath.str() ) );
             return false;
         }
 
@@ -588,7 +588,7 @@ namespace sw
         {
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
             const AbsolutePath& recordedSource = record._manifest._sourcePath;
-            const bool          bOtherOwner    = recordedSource.empty() == false && FileUtil::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
+            const bool          bOtherOwner    = recordedSource.empty() == false && PathText::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
                                      FileUtil::exists( recordedSource );
             if ( bOtherOwner )
             {
@@ -858,7 +858,7 @@ namespace sw
                 continue;
 
             bAnyFlags = true;
-            emit.linef( "#include \"%#\"", FileUtil::getFileNamePart( record._paths._headerPath.str() ) );
+            emit.linef( "#include \"%#\"", PathText::getFileNamePart( record._paths._headerPath.str() ) );
         }
 
         if ( bAnyFlags == false )

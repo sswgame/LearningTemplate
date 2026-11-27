@@ -120,12 +120,12 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 {
     SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
-    SW_EXPECT_TRUE( FileUtil::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyDirectory().str() ) );
+    SW_EXPECT_TRUE( PathText::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyDirectory().str() ) );
 
     const AbsolutePath directory = test::makeScratchPath( "ShadowCopies" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( directory.join( "SWGame_1" ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "SWGame_1/SWGame.g1.dll" ), "copy" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "SWGame_2.so" ), "copy" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( directory.join( "SWGame_1" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "SWGame_1/SWGame.g1.dll" ), "copy" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "SWGame_2.so" ), "copy" ).has_value() );
     SW_EXPECT_EQUAL( 2u, ModuleShadowCopy::removeCopies( directory ) );
     vector<AbsolutePath> listLeft;
     SW_EXPECT_TRUE( FileUtil::collectFiles( directory, "", listLeft, true ) );
@@ -154,7 +154,7 @@ namespace
         static AbsolutePath makeShadowFile( string_view name )
         {
             const AbsolutePath path = test::makeScratchPath( name );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, "shadow" ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, "shadow" ).has_value() );
             return path;
         }
     };
@@ -214,7 +214,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_LOG( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent" );
     const AbsolutePath original = test::makeScratchPath( "NotAModule.bin" );
     const string_view  content  = "no digest in here";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( original, content ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( original, content ).has_value() );
 
     ShadowCopyParams params{};
     params._moduleName         = "NotAModule";

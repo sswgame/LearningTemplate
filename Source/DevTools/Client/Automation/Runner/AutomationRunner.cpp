@@ -363,7 +363,7 @@ namespace sw
     {
         for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
         {
-            if ( FileUtil::isSameDiskPath( entry.first.str(), absolutePath.str() ) )
+            if ( PathText::isSameDiskPath( entry.first.str(), absolutePath.str() ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
         }
         _listFileRestore.emplace_back( absolutePath, std::move( originalText ) );
@@ -374,7 +374,7 @@ namespace sw
         bool bAllWritten = true;
         for ( auto it = _listFileRestore.rbegin(); it != _listFileRestore.rend(); ++it )
         {
-            if ( FileUtil::writeTextFile( it->first, it->second ) == false )
+            if ( FileUtil::writeTextFile( it->first, it->second ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Automation.RestoreFileFailed", "[Scenario] could not restore %# - restore it by hand (git checkout or rebuild)", it->first.c_str() );
                 bAllWritten = false;
@@ -1168,7 +1168,7 @@ namespace sw
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
     {
-        return FileUtil::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputDirectory.join( file );
+        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputDirectory.join( file );
     }
 
     void AutomationRunner::endRun()

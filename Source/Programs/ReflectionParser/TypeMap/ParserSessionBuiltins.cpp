@@ -99,7 +99,7 @@ namespace sw
             [[nodiscard]] static bool readRows( const AbsolutePath& absPath, vector<BuiltinRow>& outListRow )
             {
                 string text;
-                if ( FileUtil::readTextFile( absPath, text ) == false )
+                if ( FileUtil::readTextFile( absPath, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.FailedReadBuiltins", "Failed to read builtins: %#", absPath.str() );
                     return false;

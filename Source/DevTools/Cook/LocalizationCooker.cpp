@@ -34,7 +34,7 @@ namespace sw
         }
         VectorUtil::sort( listFile ); // 출력 순서가 실행마다 같다
 
-        const string      root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( sourceRoot.str() ) );
+        const string      root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
         const CookJobDesc desc = makeCookJobDesc();
         CookStats         stats;
         for ( const AbsolutePath& filePath : listFile )
@@ -61,7 +61,7 @@ namespace sw
                     vector<uint8> bytes;
                     if ( cookCulture( AssetID{ projectID }, culture, bytes ) == false )
                         return CookStep::Failed;
-                    const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() );
+                    const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() ).has_value();
                     if ( bWritten == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );

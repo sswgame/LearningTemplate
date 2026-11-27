@@ -142,13 +142,13 @@ namespace sw
             }
         }
 
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     bool InputReplay::loadFromFile( const DiskPath& filePath )
     {
         vector<uint8> bytes;
-        if ( FileUtil::readFile( filePath, bytes ) == false )
+        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
             return false;
 
         ByteReader reader{ bytes.data(), bytes.size() };

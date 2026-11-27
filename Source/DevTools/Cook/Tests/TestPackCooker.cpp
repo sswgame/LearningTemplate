@@ -282,10 +282,10 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
     const AbsolutePath content    = root.join( "Content" );
     const AbsolutePath packFolder = root.join( "Packs" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( content.join( "game/playground" ) ) && FileUtil::ensureDirectoryExists( packFolder ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureDirectoryExists( packFolder ).has_value() );
     for ( const utf8* pName : { "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( packFolder.join( pName ), "x" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( packFolder.join( pName ), "x" ).has_value() );
     }
     unordered_set<string> setLedger{ "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
     SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( content, packFolder, setLedger ) );
@@ -296,5 +296,5 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_playground.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

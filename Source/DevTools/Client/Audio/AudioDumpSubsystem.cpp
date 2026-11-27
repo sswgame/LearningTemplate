@@ -64,7 +64,7 @@ namespace sw
                 AudioWAVEncoder::encodeFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
                                                 audio::getChannelMask( layout ), audio::kSampleRate, bytes );
                 listSample.clear();
-                if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ) == false )
+                if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "AudioSubsystem.CouldNotWriteAudio", "Could not write the audio dump '%#'", path.str() );
                     return;

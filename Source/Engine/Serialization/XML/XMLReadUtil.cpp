@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -64,9 +65,9 @@ namespace sw
 
 namespace sw
 {
-    XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string* pOutAbsPath )
+    XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
     {
-        if ( outDocument.loadAsset( assetID, pOutAbsPath ) == false )
+        if ( outDocument.loadAsset( assetID, pOutOrigin ) == false )
             return XMLRootStatus::NotLoaded;
         outRoot = outDocument.getRoot( pRootName );
         return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
@@ -155,9 +156,11 @@ namespace sw
 
     bool XMLReadUtil::loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string& outSourceName )
     {
-        const string_view path = assetID.view();
-        outSourceName          = string( path );
-        switch ( loadRoot( outDocument, assetID, pRootName, outRoot, &outSourceName ) )
+        const string_view   path = assetID.view();
+        AssetReadOrigin     origin;
+        const XMLRootStatus status = loadRoot( outDocument, assetID, pRootName, outRoot, &origin );
+        outSourceName              = origin.empty() ? string( path ) : origin.toString();
+        switch ( status )
         {
             case XMLRootStatus::Found:
             {

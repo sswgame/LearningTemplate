@@ -30,7 +30,7 @@
     "Source/Core/Encoding/HexUtil.h": {"integer": 1},
     "Source/Core/Event/EventBase.h": {"integer": 2},
     "Source/Core/Event/EventDispatcherSubsystem.cpp": {"integer": 1},
-    "Source/Core/File/FileUtil.cpp": {"integer": 1, "hex": 6},
+    "Source/Core/File/FileUtil.cpp": {"integer": 1},
     "Source/Core/File/FileUtil.h": {"integer": 1},
     "Source/Core/File/PlatformFileUtil.cpp": {"minus-one": 1, "integer": 5, "hex": 1},
     "Source/Core/File/Posix/PosixPlatformFileSystem.cpp": {"integer": 9},

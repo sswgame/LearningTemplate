@@ -153,7 +153,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
     {
         PackReader      reader;
         const Stopwatch watch;
-        SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+        SW_REQUIRE_TRUE( reader.open( packPath ) );
         listMountNanos.push_back( watch.getElapsedNanoseconds() );
     }
     VectorUtil::sort( listMountNanos );
@@ -161,7 +161,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
 
     const uint64 liveBefore = Internal::readLiveBytes();
     PackReader   reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     const uint64 liveAfter = Internal::readLiveBytes();
     SW_EXPECT_EQUAL( reader.getFileCount(), Internal::kIndexEntryCount );
 
@@ -189,7 +189,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
                     liveAfter );
     SW_LOG_INFO_ID( "Pack.Scale.lookupNs", "Pack.Scale.lookupNs %# (%# hasFile, %# hits)", lookupNanos / Internal::kLookupCount, Internal::kLookupCount, hitCount );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
 /**
@@ -212,11 +212,11 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     if ( pProvider != nullptr )
     {
         const PackIndexTrust trust{ pProvider, *written->_indexDigest };
-        SW_REQUIRE_TRUE( reader.open( packPath.str(), &trust ) );
+        SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     }
     else
     {
-        SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+        SW_REQUIRE_TRUE( reader.open( packPath ) );
     }
     const int64 verifyNanos = watch.getElapsedNanoseconds();
 
@@ -224,5 +224,5 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     SW_LOG_INFO_ID( "Pack.Scale.patchVerifyMs", "Pack.Scale.patchVerifyMs %# (%# B pack, index %# B%#)", verifyNanos / 1000000, written->_fileSize, written->_fileSize - written->_indexOffset,
                     pProvider != nullptr ? " + SHA-256" : ", no security provider - opened without a digest" );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }

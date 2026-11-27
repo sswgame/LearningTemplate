@@ -103,7 +103,7 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     const test::ScopedScratchDomain domain;
     const string                    id         = test::ScopedScratchDomain::makeID( "reload.views.xml" ).str();
     const auto                      writeViews = [&domain]( string_view xml )
-    { return FileUtil::writeTextFile( domain.makeDiskPath( "reload.views.xml" ), xml ); };
+    { return FileUtil::writeTextFile( domain.makeDiskPath( "reload.views.xml" ), xml ).has_value(); };
     SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="marine" mesh="game/x/a.mesh" width="3"/></RuleViewCatalog>)" ) );
 
     GameObjectManager      manager;

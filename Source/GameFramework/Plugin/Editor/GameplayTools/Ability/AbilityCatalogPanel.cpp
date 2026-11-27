@@ -261,7 +261,7 @@ namespace sw::editor
     bool AbilityCatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         string_view fileName;
-        FileUtil::getFileNamePart( assetPath, fileName );
+        PathText::getFileNamePart( assetPath, fileName );
         return fileName == AbilityCatalogPanelInternal::kFileName;
     }
 
@@ -274,7 +274,7 @@ namespace sw::editor
         const optional<DiskPath> absolutePath = getDocumentDiskPath();
         string                   text;
         // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ) == false )
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "Could not read '%#'", path );

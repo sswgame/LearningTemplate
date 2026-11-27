@@ -63,17 +63,17 @@ namespace sw::editor
                     // 추적하지 않는 작업 도메인(scratch)에 쓴다 - 예전에는 활성 게임 팩(추적 원본) 아래에 써, 시나리오의 쓰기 게이트가 거절했고 죽은 실행은 저장소에 폴더를 남겼다.
                     // 작업 도메인은 이 프로세스의 실행 뿌리 아래라(`AssetPaths::getScratchFolderPath`) 백엔드마다 나란히 도는 실행이 서로의 폴더를 지우지 않는다.
                     _folderAbs = AssetPaths::getScratchFolderPath().getParent().join( kProbeFolderID ); // id 는 작업 도메인(`scratch/…`)이다
-                    if ( FileUtil::removeDirectory( _folderAbs ) == false )                             // 앞 실행이 남긴 폴더다
+                    if ( FileUtil::removeDirectory( _folderAbs ).has_value() == false )                 // 앞 실행이 남긴 폴더다
                         return false;
-                    if ( FileUtil::ensureDirectoryExists( _folderAbs ) == false )
+                    if ( FileUtil::ensureDirectoryExists( _folderAbs ).has_value() == false )
                         return false;
-                    return FileUtil::writeTextFile( _folderAbs.join( pFileName ), "editor self test" );
+                    return FileUtil::writeTextFile( _folderAbs.join( pFileName ), "editor self test" ).has_value();
                 }
                 /** @brief 테스트 폴더를 지우고 상태를 비웁니다. */
                 void removeProbeFolder( EditorSelfTestContext& context )
                 {
                     if ( _folderAbs.empty() == false )
-                        (void)context.expect( FileUtil::removeDirectory( _folderAbs ), "could not remove the self test folder" );
+                        (void)context.expect( FileUtil::removeDirectory( _folderAbs ).has_value(), "could not remove the self test folder" );
                     *this = ContentBrowserTestState{};
                 }
                 /** @brief 다음 단계로 넘어갑니다. 기다림 한도는 새 단계의 시작부터 셉니다. */
@@ -150,7 +150,7 @@ namespace sw::editor
                                 return EditorSelfTestStep::Continue;
                             }
                             // 에디터 밖(탐색기, git)의 변경을 흉내 낸다. 패널을 건드리지 않고 파일만 쓴다.
-                            (void)context.expect( FileUtil::writeTextFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ),
+                            (void)context.expect( FileUtil::writeTextFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
                                                   "could not write the added file" );
                             probe.enterPhase( kPhaseWaitAdded, stepIndex );
                             return EditorSelfTestStep::Continue;

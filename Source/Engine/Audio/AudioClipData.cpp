@@ -261,11 +261,11 @@ namespace sw
 
     bool AudioClipCache::findReadyPath( string_view path, hashed_string& outPath ) const
     {
-        const string      wanted = FileUtil::normalizeSeparators( path );
+        const string      wanted = PathText::normalizeSeparators( path );
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AssetLoadState::Ready && StringUtil::equals( FileUtil::normalizeSeparators( entry._key.view() ), wanted, true );
+            const bool bSamePath = entry._value._status == AssetLoadState::Ready && StringUtil::equals( PathText::normalizeSeparators( entry._key.view() ), wanted, true );
             if ( bSamePath )
             {
                 outPath = entry._key;

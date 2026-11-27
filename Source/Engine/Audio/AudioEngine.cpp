@@ -397,11 +397,11 @@ namespace sw
 
     bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
-        const string      wanted = FileUtil::normalizeSeparators( libraryName );
+        const string      wanted = PathText::normalizeSeparators( libraryName );
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( StringUtil::equals( FileUtil::normalizeSeparators( entry.first.view() ), wanted, true ) )
+            if ( StringUtil::equals( PathText::normalizeSeparators( entry.first.view() ), wanted, true ) )
             {
                 outLibraryName = entry.first;
                 return true;

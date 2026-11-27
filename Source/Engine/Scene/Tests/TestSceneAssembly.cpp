@@ -58,7 +58,7 @@ namespace
 
         static void write( const test::ScopedScratchDomain& domain, const utf8* pFile, const string& text )
         {
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFile ), text ) );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFile ), text ).has_value() );
         }
 
         static string instanceAttribute( const utf8* pFile )
@@ -146,7 +146,7 @@ SW_TEST_CASE( SceneAssemblyTest, PartOverridesApplyAndSaveAsDifference )
     const AbsolutePath savedPath = domain.makeDiskPath( "saved.scene.xml" );
     SW_REQUIRE_TRUE( written.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
     string savedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
     SW_EXPECT_TRUE( savedText.find( "<Part path=\"1\"" ) != string::npos );
     SW_EXPECT_TRUE( savedText.find( "path=\"2\"" ) == string::npos ); // 고치지 않은 Lid 는 적지 않는다(부착 · 이름은 차이가 아니다)
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( SceneAssemblyTest, BaseSceneMergesAndSavesAsDelta )
     SW_REQUIRE_TRUE( written.saveXMLDelta( Util::makeAbsolute( savedPath.str() ), parent ) );
 
     string savedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
     SW_EXPECT_TRUE( savedText.find( "_base=" ) != string::npos );
     SW_EXPECT_TRUE( savedText.find( "name=\"Keep\"" ) == string::npos ); // 부모와 같은 엔티티는 적지 않는다
 

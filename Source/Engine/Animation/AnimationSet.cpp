@@ -216,9 +216,9 @@ namespace sw
 
     string AnimationSet::makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath )
     {
-        string profileName = FileUtil::getFileNamePart( profilePath );
+        string profileName = PathText::getFileNamePart( profilePath );
         profileName        = profileName.substr( 0, profileName.find( '.' ) ); // `kaykit_to_ubc.retarget.xml` → `kaykit_to_ubc`
-        return FileUtil::joinPath( FileUtil::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), FileUtil::getFileNamePart( sourceClipPath ) );
+        return PathText::joinPath( PathText::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathText::getFileNamePart( sourceClipPath ) );
     }
 
 } // namespace sw

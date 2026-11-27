@@ -14,6 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -66,24 +67,13 @@ namespace sw
 {
     namespace
     {
-        enum class EpollConnectionState : uint8
-        {
-            Free = 0,
-            Connecting,
-            Open,
-            Closing,
-            Closed
-        };
 
         struct EpollStreamTransportInternal
         {
-            static constexpr int32  kMaxSendSpans             = 16;
-            static constexpr int32  kMaxSendBytes             = 256 * 1024;
-            static constexpr int32  kEventBatch               = 64;
-            static constexpr int32  kLoopWaitMilli            = 100;
-            static constexpr int64  kSweepIntervalNanoseconds = 100 * constant::time::kNanosecondsPerMillisecond;
-            static constexpr uint64 kListenTag                = ~0ull;      ///< epoll 데이터. 리슨 소켓이다(연결은 핸들 packed 값이며, 세대가 0xFFFFFFFF 에 닿기 전에는 겹치지 않는다).
-            static constexpr uint64 kWakeTag                  = ~0ull - 1u; ///< epoll 데이터. eventfd 이다.
+            static constexpr int32  kEventBatch    = 64;
+            static constexpr int32  kLoopWaitMilli = 100;
+            static constexpr uint64 kListenTag     = ~0ull;      ///< epoll 데이터. 리슨 소켓이다(연결은 핸들 packed 값이며, 세대가 0xFFFFFFFF 에 닿기 전에는 겹치지 않는다).
+            static constexpr uint64 kWakeTag       = ~0ull - 1u; ///< epoll 데이터. eventfd 이다.
 
             static void setNoDelay( int32 fd, bool bTCPNoDelay )
             {
@@ -103,11 +93,11 @@ namespace sw
 
         /**
          * @class EpollConnection
-         * @brief 연결 슬롯 하나와 그 슬롯을 바꾸는 일입니다(열기 · 읽기 차례 · 보내기 비우기 · 닫기 · 정리 · 시한 · 요청 반영). 슬롯 객체는 지워지지 않고 세대 번호로 다시 쓴다.
+         * @brief 연결 슬롯 하나의 epoll 몫입니다(fd · 루프 번호 · 읽기 차례 · 보내기 비우기 · 다른 스레드가 맡긴 할 일). 상태 전이 규칙은 `StreamConnectionState` 가 정한다.
          * @details `…Locked` 멤버는 부르는 쪽이 `getMutex()` 를 잡은 채로 부른다 — 수송 객체가 콜백 · recv 를 잠금 밖에서 하도록 잠금 범위를 직접 정한다.
-         *          루프 번호는 열 때 정하고 슬롯이 비기 전에는 바뀌지 않아 잠금 없이 읽는다(`getLoopIndex`).
+         *          루프 번호는 열 때 정하고 슬롯이 비기 전에는 바뀌지 않아 잠금 없이 읽는다(`getLoopIndex`). 준비 통지라 걸린 작업이 없어 `Retiring` 을 거치지 않는다.
          */
-        class EpollConnection
+        class EpollConnection final : public StreamConnectionState
         {
         public:
             /** @brief 보내기를 비운 결과입니다. 통계는 수송 객체가 더한다. */
@@ -119,57 +109,34 @@ namespace sw
             };
 
             EpollConnection()
-                : _mutex{}
-                , _sendQueue{}
-                , _remote{}
-                , _lastReceiveNanoseconds{ 0 }
-                , _deadlineNanoseconds{ 0 }
+                : StreamConnectionState{}
+                , _mutex{}
                 , _fd{ -1 }
                 , _loopIndex{ 0 }
-                , _generation{ 1 }
-                , _closeReason{ StreamCloseReason::None }
-                , _state{ EpollConnectionState::Free }
-                , _bAccepted{ SW_FALSE }
-                , _bReceivePaused{ SW_FALSE }
-                , _bShutdownSent{ SW_FALSE }
-                , _bRemoteFinished{ SW_FALSE }
                 , _bReadPending{ SW_FALSE }
                 , _bAbortRequested{ SW_FALSE }
                 , _bOpenPending{ SW_FALSE }
             {
             }
 
-            mutex&                 getMutex() { return _mutex; }
-            int32                  getLoopIndex() const { return _loopIndex; }
-            StreamConnectionHandle makeHandleLocked( uint32 index ) const { return StreamConnectionHandle::make( index, _generation ); }
-            bool                   hasSocketLocked() const { return _fd >= 0; }
-            bool                   isClosedLocked() const { return _state == EpollConnectionState::Closed; }
-            bool                   isConnectingLocked() const { return _state == EpollConnectionState::Connecting; }
+            mutex& getMutex() { return _mutex; }
+            int32  getLoopIndex() const { return _loopIndex; }
+            bool   hasSocketLocked() const { return _fd >= 0; }
+            bool   isClosedLocked() const { return getPhaseLocked() == StreamConnectionPhase::Closed; }
+            bool   isConnectingLocked() const { return getPhaseLocked() == StreamConnectionPhase::Connecting; }
 
-            /** @brief 핸들이 지금 이 슬롯의 살아 있는 연결을 가리키는지입니다(잠금 안). */
-            bool isLiveLocked( StreamConnectionHandle handle ) const { return _generation == handle.generation() && _state != EpollConnectionState::Free; }
             /** @brief 사건 @p eventHandle 이 지금 이 슬롯(같은 세대 · 같은 루프)의 것인지입니다 — 같은 배치의 앞에서 닫혀 슬롯이 다른 연결로 다시 쓰였으면 옛 fd 의 사건이다. */
-            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return _generation == eventHandle.generation() && _loopIndex == loopIndex; }
+            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && _loopIndex == loopIndex; }
 
             /** @brief 빈 슬롯을 fd @p fd 의 연결로 엽니다(잠금 안). */
-            void openLocked( int32 fd, const NetAddress& remote, bool bAccepted, EpollConnectionState state, int32 loopIndex, const StreamTransportConfig& settings )
+            void openLocked( int32 fd, const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportConfig& settings )
             {
-                _sendQueue.clear();
-                _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
-                _remote                 = remote;
-                _fd                     = fd;
-                _loopIndex              = loopIndex;
-                _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
-                _deadlineNanoseconds    = _lastReceiveNanoseconds + MonotonicClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
-                _closeReason            = StreamCloseReason::None;
-                _state                  = state;
-                _bAccepted              = bAccepted ? SW_TRUE : SW_FALSE;
-                _bReceivePaused         = SW_FALSE;
-                _bShutdownSent          = SW_FALSE;
-                _bRemoteFinished        = SW_FALSE;
-                _bReadPending           = SW_FALSE;
-                _bAbortRequested        = SW_FALSE;
-                _bOpenPending           = SW_FALSE;
+                openStateLocked( remote, bAccepted, phase, settings );
+                _fd              = fd;
+                _loopIndex       = loopIndex;
+                _bReadPending    = SW_FALSE;
+                _bAbortRequested = SW_FALSE;
+                _bOpenPending    = SW_FALSE;
             }
 
             /** @brief 바로 연결됐음을 적습니다(잠금 안). 열림은 루프에서 처리한다. */
@@ -179,15 +146,12 @@ namespace sw
             {
                 if ( _fd < 0 )
                     return;
-                if ( _closeReason == StreamCloseReason::None )
-                    _closeReason = reason;
                 if ( bAbortive )
                     EpollStreamTransportInternal::closeAbortive( _fd ); // close 가 epoll 등록도 지운다(dup 하지 않았다).
                 else
                     ::close( _fd );
-                _fd    = -1;
-                _state = EpollConnectionState::Closed;
-                _sendQueue.clear();
+                _fd = -1;
+                markClosedLocked( reason );
             }
 
             /** @brief 큐를 EAGAIN 까지 보냅니다(잠금 안). 닫는 중이고 큐가 비면 FIN 을 보내고, 상대의 FIN 도 받았으면 닫는다. */
@@ -197,9 +161,9 @@ namespace sw
                 bool        bWritable = false;
                 while ( _fd >= 0 && _sendQueue.isEmpty() == false )
                 {
-                    StreamSendSpan arrSpan[EpollStreamTransportInternal::kMaxSendSpans];
-                    iovec          arrVector[EpollStreamTransportInternal::kMaxSendSpans];
-                    const int32    spanCount = _sendQueue.collectSpans( arrSpan, EpollStreamTransportInternal::kMaxSendSpans, EpollStreamTransportInternal::kMaxSendBytes );
+                    StreamSendSpan arrSpan[kMaxSendSpans];
+                    iovec          arrVector[kMaxSendSpans];
+                    const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, kMaxSendBytes );
                     for ( int32 index = 0; index < spanCount; ++index )
                     {
                         arrVector[index].iov_base = const_cast<uint8*>( arrSpan[index]._pData );
@@ -219,73 +183,55 @@ namespace sw
                     result._sentBytes += static_cast<uint64>( sent );
                     ++result._sendCallCount;
                 }
-                const bool bClosingQueueEmpty = _fd >= 0 && _sendQueue.isEmpty() && _state == EpollConnectionState::Closing;
-                if ( bClosingQueueEmpty )
+                if ( _fd >= 0 )
                 {
-                    if ( _bShutdownSent == SW_FALSE )
+                    SendFlushedStep step = takeSendFlushedStepLocked();
+                    if ( step == SendFlushedStep::ShutdownSend )
                     {
                         (void)::shutdown( _fd, SHUT_WR );
-                        _bShutdownSent = SW_TRUE;
+                        step = takeSendFlushedStepLocked();
                     }
-                    if ( _bRemoteFinished == SW_TRUE )
-                        closeFdLocked( _closeReason, false );
+                    if ( step == SendFlushedStep::CloseGraceful )
+                        closeFdLocked( getCloseReasonLocked(), false );
                 }
-                result._bWritable = ( bWritable && _state == EpollConnectionState::Open ) ? SW_TRUE : SW_FALSE;
+                result._bWritable = ( bWritable && getPhaseLocked() == StreamConnectionPhase::Open ) ? SW_TRUE : SW_FALSE;
                 return result;
             }
 
             /** @brief 닫혔으면 정리할 핸들 · 이유를 담고 true 입니다(잠금 안). 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 한다. */
             bool findClosedLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) const
             {
-                if ( _state != EpollConnectionState::Closed )
+                if ( isClosedLocked() == false )
                     return false;
-                outHandle = makeHandleLocked( index );
-                outReason = _closeReason;
+                outHandle = makeHandle( index );
+                outReason = getCloseReasonLocked();
                 return true;
-            }
-
-            /** @brief 슬롯을 비웁니다(잠금 안). 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
-            void freeLocked()
-            {
-                _generation = SlotHandle::nextGeneration( _generation ); // 핸들 표와 같은 세대 규칙(0 은 건너뛴다)
-                if ( _generation == 0 )
-                    _generation = 1;
-                _state = EpollConnectionState::Free;
             }
 
             /** @brief 읽을 차례인지 봅니다(잠금 안). 읽을 차례면 fd · 핸들을 담고 true 다. 멈춰 있으면 다음 재개 때 읽도록 적어 둔다. */
             bool beginReadLocked( uint32 index, int32& outFd, StreamConnectionHandle& outHandle )
             {
-                const bool bReading = _state == EpollConnectionState::Open || _state == EpollConnectionState::Closing;
-                if ( bReading == false || _bRemoteFinished == SW_TRUE )
+                if ( canReceiveLocked() == false )
                     return false;
-                if ( _bReceivePaused == SW_TRUE )
+                if ( isReceivePausedLocked() )
                 {
                     _bReadPending = SW_TRUE;
                     return false;
                 }
                 outFd     = _fd;
-                outHandle = makeHandleLocked( index );
+                outHandle = makeHandle( index );
                 return true;
             }
 
-            void markReceivedLocked() { _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds(); }
-
             /**
              * @brief 받은 바이트가 없던 recv 의 결과를 반영합니다(잠금 안). 다시 읽어야 하면(EINTR) true 다.
-             * @details 0 은 상대의 FIN 이다 — 이쪽이 닫는 중이 아니었으면 이쪽도 우아하게 닫는다. EAGAIN 이면 다음 에지를 기다린다. 그 밖의 오류는 끊는다.
+             * @details 0 은 상대의 FIN 이다(`markRemoteFinishedLocked`). EAGAIN 이면 다음 에지를 기다린다. 그 밖의 오류는 끊는다.
              */
             bool finishReadLocked( ssize_t received, int32 error, int64 closeLingerNanoseconds, FlushResult& outFlush )
             {
                 if ( received == 0 )
                 {
-                    _bRemoteFinished = SW_TRUE;
-                    if ( _state == EpollConnectionState::Open )
-                    {
-                        _state               = EpollConnectionState::Closing;
-                        _closeReason         = StreamCloseReason::RemoteClose;
-                        _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
-                    }
+                    markRemoteFinishedLocked( closeLingerNanoseconds );
                     outFlush = flushLocked();
                     return false;
                 }
@@ -302,7 +248,7 @@ namespace sw
             /** @brief 연결 중이던 fd 의 결과를 반영합니다(잠금 안). 열렸으면 핸들 · 상대 주소를 담고 true, 실패면 닫는다. */
             bool completeConnectLocked( uint32 index, bool bTCPNoDelay, StreamConnectionHandle& outHandle, NetAddress& outRemote )
             {
-                if ( _state != EpollConnectionState::Connecting )
+                if ( isConnectingLocked() == false )
                     return false;
                 int32     error  = 0;
                 socklen_t length = sizeof( error );
@@ -313,10 +259,9 @@ namespace sw
                     return false;
                 }
                 EpollStreamTransportInternal::setNoDelay( _fd, bTCPNoDelay );
-                _state                  = EpollConnectionState::Open;
-                _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
-                outHandle               = makeHandleLocked( index );
-                outRemote               = _remote;
+                (void)markConnectedLocked(); // 위에서 연결 중임을 봤다
+                outHandle = makeHandle( index );
+                outRemote = _remote;
                 return true;
             }
 
@@ -329,13 +274,13 @@ namespace sw
                     _bAbortRequested = SW_FALSE;
                     closeFdLocked( StreamCloseReason::LocalClose, true );
                 }
-                else if ( _state == EpollConnectionState::Closing )
+                else if ( getPhaseLocked() == StreamConnectionPhase::Closing )
                 {
                     flush = flushLocked();
                 }
                 outbOpen      = _bOpenPending == SW_TRUE;
                 _bOpenPending = SW_FALSE;
-                outbRead      = _bReadPending == SW_TRUE && _bReceivePaused == SW_FALSE;
+                outbRead      = _bReadPending == SW_TRUE && isReceivePausedLocked() == false;
                 if ( outbRead )
                     _bReadPending = SW_FALSE;
                 return flush;
@@ -344,41 +289,17 @@ namespace sw
             /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). 멈추는 중이면 살아 있는 연결을 닫는다(shutdown 이 테이블을 훑은 뒤에 받은 연결이다). */
             void closeIfExpiredLocked( int64 now, int64 idleNanoseconds, bool bStopping )
             {
-                const bool bLive = _state != EpollConnectionState::Free && _state != EpollConnectionState::Closed;
+                const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                switch ( _state )
-                {
-                    case EpollConnectionState::Open:
-                    {
-                        if ( idleNanoseconds > 0 && now - _lastReceiveNanoseconds > idleNanoseconds )
-                            closeFdLocked( StreamCloseReason::IdleTimeout, true );
-                        break;
-                    }
-                    case EpollConnectionState::Connecting:
-                    {
-                        if ( now > _deadlineNanoseconds )
-                            closeFdLocked( StreamCloseReason::ConnectFailed, true );
-                        break;
-                    }
-                    case EpollConnectionState::Closing:
-                    {
-                        if ( now > _deadlineNanoseconds )
-                            closeFdLocked( _closeReason, true );
-                        break;
-                    }
-                    case EpollConnectionState::Free:
-                    case EpollConnectionState::Closed:
-                    {
-                        break;
-                    }
-                }
+                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleNanoseconds ); reason.has_value() )
+                    closeFdLocked( *reason, true );
             }
 
             /** @brief 수송을 닫을 때 살아 있는 연결을 끊습니다(잠금 안). 끊었으면 루프가 닫힘을 내도록 true 다. */
             bool closeForShutdownLocked()
             {
-                if ( _state == EpollConnectionState::Free )
+                if ( getPhaseLocked() == StreamConnectionPhase::Free )
                     return false;
                 closeFdLocked( StreamCloseReason::Shutdown, true );
                 return true;
@@ -390,12 +311,11 @@ namespace sw
              */
             StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, FlushResult& outFlush )
             {
-                const bool bAccepting = _state == EpollConnectionState::Open || _state == EpollConnectionState::Connecting;
-                if ( isLiveLocked( handle ) == false || bAccepting == false )
+                if ( canQueueSendLocked( handle ) == false )
                     return StreamSendResult::Closed;
                 const bool             bWasEmpty       = _sendQueue.isEmpty();
                 const StreamSendResult result          = _sendQueue.append( pData, size );
-                const bool             bShouldFlushNow = result != StreamSendResult::QueueFull && bWasEmpty && _state == EpollConnectionState::Open;
+                const bool             bShouldFlushNow = result != StreamSendResult::QueueFull && bWasEmpty && getPhaseLocked() == StreamConnectionPhase::Open;
                 if ( bShouldFlushNow )
                     outFlush = flushLocked();
                 return result;
@@ -404,52 +324,22 @@ namespace sw
             /** @brief 닫기를 요청합니다(잠금 안). 루프에 맡길 일이 생겼으면 true 다 — 끊기는 루프가, 우아한 종료는 큐를 비운 뒤 상대의 FIN 을 읽어 끝낸다. */
             bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds )
             {
-                if ( isLiveLocked( handle ) == false || _state == EpollConnectionState::Closed )
-                    return false;
-                if ( mode == StreamCloseMode::Abort || _state == EpollConnectionState::Connecting )
-                {
+                const CloseRequest request = StreamConnectionState::requestCloseLocked( handle, mode, closeLingerNanoseconds );
+                if ( request == CloseRequest::Abort )
                     _bAbortRequested = SW_TRUE;
-                }
-                else if ( _state == EpollConnectionState::Open )
-                {
-                    _state               = EpollConnectionState::Closing;
-                    _closeReason         = StreamCloseReason::LocalClose;
-                    _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
-                    _bReceivePaused      = SW_FALSE;
-                    _bReadPending        = SW_TRUE; // 상대의 FIN 을 읽어야 끝난다.
-                }
-                return true;
+                else if ( request == CloseRequest::Graceful )
+                    _bReadPending = SW_TRUE; // 상대의 FIN 을 읽어야 끝난다.
+                // 이미 우아한 종료 중이면 할 일은 없지만 루프가 큐를 한 번 더 비운다.
+                return request != CloseRequest::Ignore || ( isLiveLocked( handle ) && getPhaseLocked() == StreamConnectionPhase::Closing );
             }
-
-            /** @brief 받기 쉼을 바꿉니다(잠금 안). 받아들였으면 true 다. */
-            bool setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused )
-            {
-                if ( isLiveLocked( handle ) == false || _state == EpollConnectionState::Closing )
-                    return false;
-                _bReceivePaused = bPaused ? SW_TRUE : SW_FALSE;
-                return true;
-            }
-
-            NetAddress findRemoteLocked( StreamConnectionHandle handle ) const { return isLiveLocked( handle ) ? _remote : NetAddress{}; }
 
         private:
-            mutex                _mutex;
-            StreamSendQueue      _sendQueue;
-            NetAddress           _remote;
-            int64                _lastReceiveNanoseconds;
-            int64                _deadlineNanoseconds;
-            int32                _fd;
-            int32                _loopIndex;
-            uint32               _generation;
-            StreamCloseReason    _closeReason;
-            EpollConnectionState _state;
-            uint8                _bAccepted       : 1;
-            uint8                _bReceivePaused  : 1;
-            uint8                _bShutdownSent   : 1;
-            uint8                _bRemoteFinished : 1;
-            uint8                _bReadPending    : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
-            uint8                _bAbortRequested : 1;
-            uint8                _bOpenPending    : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
+            mutex _mutex;
+            int32 _fd;
+            int32 _loopIndex;
+            uint8 _bReadPending    : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
+            uint8 _bAbortRequested : 1;
+            uint8 _bOpenPending    : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
         };
 
         struct EpollLoop
@@ -514,7 +404,7 @@ namespace sw
             return _listConnection[handle.index()].get();
         }
 
-        StreamConnectionHandle allocateConnection( int32 fd, const NetAddress& remote, bool bAccepted, EpollConnectionState state, EpollConnection*& pOutConnection )
+        StreamConnectionHandle allocateConnection( int32 fd, const NetAddress& remote, bool bAccepted, StreamConnectionPhase state, EpollConnection*& pOutConnection )
         {
             ScopedLock<mutex> lock{ _tableMutex };
             uint32            index = 0;
@@ -529,7 +419,7 @@ namespace sw
             connection.openLocked( fd, remote, bAccepted, state, loopIndex, _settings.get() );
             _openCount.fetch_add( 1, std::memory_order_relaxed );
             pOutConnection = &connection;
-            return connection.makeHandleLocked( index );
+            return connection.makeHandle( index );
         }
 
         bool registerFd( int32 loopIndex, int32 fd, uint64 tag )
@@ -680,7 +570,7 @@ namespace sw
                     {
                         ScopedLock<mutex> lock{ connection.getMutex() };
                         flush  = connection.flushLocked();
-                        handle = connection.makeHandleLocked( index );
+                        handle = connection.makeHandle( index );
                     }
                     if ( addFlushStats( flush ) )
                         _pHandler->onStreamWritable( handle );
@@ -728,7 +618,7 @@ namespace sw
                 Internal::setNoDelay( fd, _settings->_bTCPNoDelay == SW_TRUE );
                 EpollConnection*             pConnection = nullptr;
                 const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                const StreamConnectionHandle handle      = allocateConnection( fd, address, true, EpollConnectionState::Open, pConnection );
+                const StreamConnectionHandle handle      = allocateConnection( fd, address, true, StreamConnectionPhase::Open, pConnection );
                 _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
                 _pHandler->onStreamOpened( handle, address, true ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
                 if ( registerFd( pConnection->getLoopIndex(), fd, handle.packed() ) == false )
@@ -799,7 +689,7 @@ namespace sw
             const int64 now = MonotonicClock::nowNanoseconds();
             if ( now >= inoutNextSweep )
             {
-                inoutNextSweep = now + Internal::kSweepIntervalNanoseconds;
+                inoutNextSweep = now + StreamConnectionState::kSweepIntervalNanoseconds;
                 sweepLoop( loopIndex, now );
             }
             return handled;
@@ -984,7 +874,7 @@ namespace sw
         if ( fd < 0 )
             return StreamConnectionHandle{};
         EpollConnection*             pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( fd, remote, false, EpollConnectionState::Connecting, pConnection );
+        const StreamConnectionHandle handle      = state.allocateConnection( fd, remote, false, StreamConnectionPhase::Connecting, pConnection );
         const NativeSocketAddress    native      = NativeSocketAddress::toNative( remote );
         const int32                  result      = ::connect( fd, native.get(), static_cast<socklen_t>( native._length ) );
         const int32                  error       = errno;

@@ -50,8 +50,8 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "ghosthunt/data" ); // 폴더만 만든다
-            return FileUtil::writeTextFile( _domain.makeDiskPath( "ghosthunt/data/mansion.areas.xml" ), kGhostHuntGameModeAreas ) &&
-                   FileUtil::writeTextFile( _domain.makeDiskPath( "ghosthunt/data/mansion.loot.xml" ), kGhostHuntGameModeLoot ) &&
+            return FileUtil::writeTextFile( _domain.makeDiskPath( "ghosthunt/data/mansion.areas.xml" ), kGhostHuntGameModeAreas ).has_value() &&
+                   FileUtil::writeTextFile( _domain.makeDiskPath( "ghosthunt/data/mansion.loot.xml" ), kGhostHuntGameModeLoot ).has_value() &&
                    _catalog.loadFromXMLText( kGhostHuntGameModeXML, "GhostHuntGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<GhostCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
         }
 

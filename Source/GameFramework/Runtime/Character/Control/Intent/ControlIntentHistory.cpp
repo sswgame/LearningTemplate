@@ -139,13 +139,13 @@ namespace sw
         BitWriter writer;
         if ( write( writer ) == false )
             return false;
-        return FileUtil::writeFile( absPath, writer.getBytes().data(), static_cast<uint64>( writer.getByteCount() ) );
+        return FileUtil::writeFile( absPath, writer.getBytes().data(), static_cast<uint64>( writer.getByteCount() ) ).has_value();
     }
 
     expected<void> ControlIntentHistory::loadFromFile( const AbsolutePath& path )
     {
         vector<uint8> bytes;
-        if ( FileUtil::readFile( path, bytes ) == false )
+        if ( FileUtil::readFile( path, bytes ).has_value() == false )
         {
             reset();
             return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", path.str() } );

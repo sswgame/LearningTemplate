@@ -89,15 +89,15 @@ SW_TEST_CASE( DerivedDataCacheTest, CorruptPayloadIsAMiss )
 
     const AbsolutePath path = cache.makePath( 0, kKey );
     vector<uint8>      entry;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, entry ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, entry ).has_value() );
     entry.back() ^= 0xff; // 본문 마지막 바이트를 뒤집는다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), entry.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), entry.size() ).has_value() );
 
     vector<uint8> bytes;
     SW_EXPECT_FALSE( cache.find( kKey, "job-a", bytes ) );
 
     // 머리가 잘린 항목도 미스다.
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), 5 ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), 5 ).has_value() );
     SW_EXPECT_FALSE( cache.find( kKey, "job-a", bytes ) );
 }
 
@@ -128,7 +128,7 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", kPayload ) );
     const AbsolutePath path     = cache.makePath( 0, kKey );
     const int64        oldTicks = FileUtil::getCurrentFileWriteTime() - 100 * FileUtil::kFileTimeTicksPerSecond; // 다시 쓰면 지금 시각으로 바뀐다
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, oldTicks ) );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, oldTicks ).has_value() );
 
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", kPayload ) );
     int64 ticks = 0;
@@ -160,9 +160,9 @@ SW_TEST_CASE( DerivedDataCacheTest, EvictsUnusedThenOldestOverLimit )
     {
         SW_REQUIRE_TRUE( writer.store( key, "job", kPayload ) );
     }
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyExpired ), now - 10 * kDayTicks ) );
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyOld ), now - 3 * kDayTicks ) );
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyHit ), now - 4 * kDayTicks ) );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyExpired ), now - 10 * kDayTicks ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyOld ), now - 3 * kDayTicks ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyHit ), now - 4 * kDayTicks ).has_value() );
     uint64 entryBytes = 0;
     SW_REQUIRE_TRUE( FileUtil::tryGetFileSize( writer.makePath( 0, keyNew ), entryBytes ) );
 

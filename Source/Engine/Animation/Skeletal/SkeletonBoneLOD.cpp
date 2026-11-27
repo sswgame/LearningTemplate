@@ -301,7 +301,7 @@ namespace sw
             return;
         const string_view stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
         string_view       stem;
-        FileUtil::getFileNamePart( stemPath, stem );
+        PathText::getFileNamePart( stemPath, stem );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
         outImportedPath.assign( importedPath.view() );

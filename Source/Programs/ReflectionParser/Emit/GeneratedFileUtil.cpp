@@ -128,11 +128,11 @@ namespace sw
 
             /**
              * @brief 출력 디렉터리 + 입력 이름(확장자를 뺀 것) + @p extension 으로 헤더 입력의 산출물 경로를 만듭니다.
-             * @note FileUtil::normalizePath 는 Windows 에서 소문자로 바꾸므로, CMake OUTPUT 과 맞추려고 쓰지 않습니다.
+             * @note PathText::normalizePath 는 Windows 에서 소문자로 바꾸므로, CMake OUTPUT 과 맞추려고 쓰지 않습니다.
              */
             static AbsolutePath makeGeneratedPath( const AbsolutePath& outputDir, const AbsolutePath& sourceFilePath, const string_view extension )
             {
-                string fileName = FileUtil::removeExtension( FileUtil::getFileNamePart( sourceFilePath.str() ) );
+                string fileName = PathText::removeExtension( PathText::getFileNamePart( sourceFilePath.str() ) );
                 fileName += extension;
                 return outputDir.join( fileName );
             }
@@ -152,11 +152,11 @@ namespace sw
     GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& inputFile )
     {
         GeneratedPaths paths;
-        if ( FileUtil::hasExtension( inputFile.str(), "cpp" ) )
+        if ( PathText::hasExtension( inputFile.str(), "cpp" ) )
         {
             // 이름에 확장자를 남긴다. `Foo.h` 와 `Foo.cpp` 가 함께 리플렉션 입력일 수 있다(`Foo.gen.cpp` 와 `Foo.cpp.gen.inl`).
             StringBuilder<constant::buffer::kMax256> fileName;
-            fileName.appendFormat( "%#%#", FileUtil::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
+            fileName.appendFormat( "%#%#", PathText::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
             paths._cppPath      = outputDir.join( fileName.view() );
             paths._manifestPath = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
             return paths;
@@ -176,7 +176,7 @@ namespace sw
         if ( bContentUnchanged )
             return true;
 
-        if ( FileUtil::writeTextFile( path, content ) == false )
+        if ( FileUtil::writeTextFile( path, content ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", path.str() );
             return false;
@@ -208,7 +208,7 @@ namespace sw
         {
             manifestText.appendFormat( "%# %# %#\n", GeneratedFilesInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
         }
-        if ( FileUtil::writeTextFile( manifestPath, manifestText.view() ) == false )
+        if ( FileUtil::writeTextFile( manifestPath, manifestText.view() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", manifestPath.str() );
             return false;
@@ -237,7 +237,7 @@ namespace sw
     uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
     {
         const AbsolutePath markerPath = outputDir.join( GeneratedFilesInternal::kRunMarkerName );
-        if ( FileUtil::writeTextFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ) == false )
+        if ( FileUtil::writeTextFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );
     }

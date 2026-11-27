@@ -2,8 +2,8 @@
 
 #include "Engine/Destruction/DestructionState.h"
 
-#include "Core/Algorithm/UnionFindUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
@@ -335,11 +335,7 @@ namespace sw
     {
         outListComponent.clear();
         const FractureGraph& graph = *_pGraph;
-        vector<uint32>       listParent( listNode.size() );
-        for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
-        {
-            listParent[index] = index;
-        }
+        UnionFind            components( static_cast<uint32>( listNode.size() ) );
         for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
         {
             const FractureNode& data = graph._listNode[listNode[index]];
@@ -353,7 +349,7 @@ namespace sw
                     const uint32           other    = linkData._leafA == leaf ? linkData._leafB : linkData._leafA;
                     const optional<uint32> otherAt  = DestructionStateInternal::findSorted( listNode, _listLeafActive[other] );
                     if ( otherAt.has_value() && *otherAt != index )
-                        UnionFindUtil::unite( listParent, index, *otherAt );
+                        components.unite( index, *otherAt );
                 }
             }
         }
@@ -361,7 +357,7 @@ namespace sw
         vector<int32> listComponentOfRoot( listNode.size(), -1 );
         for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
         {
-            const uint32 root = UnionFindUtil::findRoot( listParent, index );
+            const uint32 root = components.findRoot( index );
             if ( listComponentOfRoot[root] < 0 )
             {
                 listComponentOfRoot[root] = static_cast<int32>( outListComponent.size() );
