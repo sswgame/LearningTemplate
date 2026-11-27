@@ -200,6 +200,13 @@ namespace sw
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
                     case RenderPassKind::VolumetricClouds:
                         return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE; // 하늘 패스와 같은 판정 — 값 보기는 하늘을 그리지 않는다
+                    case RenderPassKind::SkyTransmittanceLUT:
+                    case RenderPassKind::SkyMultiScatteringLUT:
+                    case RenderPassKind::SkyViewLUT:
+                    case RenderPassKind::SkyAerialPerspective:
+                        return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE; // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다
+                    case RenderPassKind::CloudShadow:
+                        return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE && frameSettings._bCloudShadows != SW_FALSE;
                     case RenderPassKind::Decal:
                         return bShowsScene && sceneState._bDecals == SW_TRUE; // 값 보기는 데칼을 덮지 않는다 — 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다
                     default:

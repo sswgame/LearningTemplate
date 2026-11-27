@@ -1417,6 +1417,14 @@ namespace sw
                 return names._dbufferC;
             case RenderPassInputRole::SkyClouds:
                 return names._skyClouds;
+            case RenderPassInputRole::SkyTransmittance:
+                return names._skyTransmittance;
+            case RenderPassInputRole::SkyView:
+                return names._skyView;
+            case RenderPassInputRole::SkyAerialPerspective:
+                return names._skyAerialPerspective;
+            case RenderPassInputRole::CloudShadow:
+                return names._cloudShadow;
             case RenderPassInputRole::Invalid:
             case RenderPassInputRole::Count:
                 return names._sourceColor;

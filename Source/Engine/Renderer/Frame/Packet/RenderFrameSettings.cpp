@@ -40,6 +40,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
         /** @brief `-gv_upscalerSharpness=<단계>`: FSR 1 RCAS 의 선명도를 줄이는 단계입니다(0 = 가장 선명, 1 단계마다 절반 — AMD FSRRcasCon 의 sharpness). AMD 예제 기본값은 0.2 다. */
         SW_GLOBAL_VARIABLE( float32, gv_upscalerSharpness, kDefaultSettings._upscalerSharpness, "FSR 1 선명화(RCAS) 를 줄이는 단계 — 0 가장 선명, 1 마다 절반 (graphics.upscaler 가 spatial 일 때)" );
+        /** @brief `-gv_cloudShadows=0`: 볼륨 구름의 그림자 맵(CloudShadow 패스)을 끕니다 — 지면이 구름 그늘을 받지 않는다(언리얼 `r.VolumetricCloud.ShadowMap` 자리, 품질 설정이라 배포에도 있다). */
+        SW_GLOBAL_VARIABLE( bool, gv_cloudShadows, kDefaultSettings._bCloudShadows != SW_FALSE, "볼륨 구름의 그림자 맵 — 끄면 지면 · 볼륨 안개가 구름 그늘을 받지 않는다 (CloudShadow 패스)" );
 
         // --- 사용자 설정(Config 의 사용자 설정 스키마가 이름으로 쓴다 — `UserSettingsVariables.h` 의 다른 사용자 설정과 같은 값 경로) ---
 
@@ -94,6 +96,7 @@ namespace sw
         settings._bShadowCache                    = Internal::toFlag( gv_shadowCache );
         settings._bShadowCascadeCulling           = Internal::toFlag( gv_shadowCascadeCulling );
         settings._bMotionBlur                     = Internal::toFlag( gv_motionBlur );
+        settings._bCloudShadows                   = Internal::toFlag( gv_cloudShadows );
         // 배포에는 덮는 쪽이 없다 — 진단 값은 늘 기본값(배포 동작)이다.
         if constexpr ( build::kShipping == false )
         {

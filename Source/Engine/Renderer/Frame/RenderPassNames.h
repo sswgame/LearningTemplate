@@ -62,6 +62,11 @@ namespace sw
         hashed_string _dbufferC{ "DBufferC" };
         /// 볼륨 구름(VolumetricClouds 패스의 저해상도 출력) — 스카이 패스가 선언한 입력을 역할로 건다(`g_SkyCloudsIndex`).
         hashed_string _skyClouds{ "SkyClouds" };
+        /// 대기 LUT(전달률 · 하늘 보기 · 공중 원근)와 구름 그림자 맵 — 읽는 패스가 선언한 입력을 역할로 건다(`g_SkyTransmittanceIndex` · `g_SkyViewIndex` · `g_SkyAerialPerspectiveIndex` · `g_CloudShadowIndex`).
+        hashed_string _skyTransmittance{ "SkyTransmittance" };
+        hashed_string _skyView{ "SkyView" };
+        hashed_string _skyAerialPerspective{ "SkyAerialPerspective" };
+        hashed_string _cloudShadow{ "CloudShadow" };
         /// 화면 왜곡 오프셋(SceneDistortion, 왜곡 누적 패스의 출력). 왜곡 적용 패스가 선언한 입력을 역할로 건다(`g_DistortionIndex`).
         hashed_string _distortion{ "Distortion" };
         /// 접촉 그림자 마스크(ContactShadow 패스의 출력, 채널 넷) — 조명 · 포워드 불투명 패스가 선언한 입력을 역할로 건다(`g_ContactShadowIndex`).

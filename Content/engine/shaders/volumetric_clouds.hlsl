@@ -15,6 +15,7 @@
  *     해 투과율(g_SkyCloudSun) · 하늘빛(g_SkyCloudAmbient) · 땅 반사(g_SkyCloudGround)는 C++ 가 프레임에 한 번 구한다(`SkyGradient::computeCloudLighting`).
  * 누적: 층을 무한히 먼 것으로 보고 시선 방향만 지난 뷰-투영으로 옮긴다(카메라를 따라오는 층이라 이동은 시차가 없다). 프레임마다 텍셀 안 자리와 걸음 시작을 비켜 기록이 모은다.
  * 하늘이 보이지 않는 텍셀은 걷지 않는다 — 불투명도에 작은 음수를 적어 다음 프레임이 기록으로 쓰지 않는다.
+ * 같은 파일의 `SW_PASS_CLOUD_SHADOW` 퍼뮤테이션이 같은 밀도로 구름 그림자 맵을 굽는다(파일 끝).
  */
 
 static const float kCloudHorizonFadeStart   = 0.02f; // sky.hlsl 과 같다 — 이 y 아래는 구름이 없다
@@ -261,6 +262,37 @@ static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeig
     return sum / max( weightSum, 1.0e-4f );
 }
 
+#if defined( SW_PASS_CLOUD_SHADOW )
+/**
+ * 구름 그림자 맵 굽기(RenderPassKind::CloudShadow — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 텍셀 하나가 눈을 가운데 둔 층 가운데 평면의 자리(반폭 kCloudShadowHalfExtentKm)이고,
+ * 그 자리를 지나는 해 쪽 직선이 층 바닥에서 꼭대기까지 지나는 광학 두께로 전달률을 낸다(밀도는 레이마치와 같은 computeDensity — 가장자리 깎기 없이). 최대 불투명도만큼만 가린다.
+ * 읽는 쪽은 PassTexture::sampleCloudShadow(같은 평면 · 같은 UV 식)다. 해가 너무 낮으면 1 이다(읽는 쪽도 읽지 않는다).
+ */
+static const uint  kCloudShadowStepCount = 16u;
+static const float kCloudShadowMaxPathKm = 12.0f; // 낮은 해에서 층을 비스듬히 지나는 길이의 상한
+
+float4 PSMain( PSInput input ) : SV_TARGET
+{
+    const float3 lightTravel   = g_KeyLightDirIntensity.xyz;
+    const float  travelLength  = length( lightTravel );
+    const float3 toSun         = travelLength > 1.0e-6f ? -lightTravel / travelLength : float3( 0.0f, 1.0f, 0.0f );
+    float        transmittance = 1.0f;
+    SW_BRANCH if ( toSun.y >= kCloudShadowMinSunY )
+    {
+        const float2 planeKm    = ( input._uv * 2.0f - 1.0f ) * kCloudShadowHalfExtentKm;
+        const float3 middle     = float3( planeKm.x, g_SkyCloudShape.y + g_SkyCloudVolume.x * 0.5f, planeKm.y );
+        const float  halfPath   = min( g_SkyCloudVolume.x * 0.5f / toSun.y, kCloudShadowMaxPathKm * 0.5f );
+        const float  stepLength = 2.0f * halfPath / (float)kCloudShadowStepCount;
+        float        density    = 0.0f;
+        SW_LOOP for ( uint step = 0u; step < kCloudShadowStepCount; ++step )
+        {
+            density += VolumetricClouds::computeDensity( middle + toSun * ( ( (float)step + 0.5f ) * stepLength - halfPath ), false );
+        }
+        transmittance = lerp( 1.0f, exp( -density * stepLength * g_SkyCloudVolume.y ), g_SkyCloudShape.w );
+    }
+    return float4( transmittance, 0.0f, 0.0f, 1.0f );
+}
+#else
 float4 PSMain( PSInput input ) : SV_TARGET
 {
     // 저해상도 텍셀 하나의 UV 크기 — 흐름 갈래 밖에서 잰다(미분).
@@ -284,3 +316,4 @@ float4 PSMain( PSInput input ) : SV_TARGET
     }
     return result;
 }
+#endif

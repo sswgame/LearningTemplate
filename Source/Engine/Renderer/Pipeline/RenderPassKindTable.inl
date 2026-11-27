@@ -102,11 +102,12 @@ namespace sw
                 case RenderPassKind::ForwardOpaque:
                 {
                     info._scope = Scope::View;
-                    // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스)이고 모두 선택이다
-                    // — 접촉 그림자 · DBuffer 는 꺼지면 출력이 없다.
+                    // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵이고 모두 선택이다
+                    // — 접촉 그림자 · DBuffer · 구름 그림자는 꺼지면 출력이 없다.
                     info._pDefaultShader = &EngineDefaultAssets::_shaderForwardLit;
-                    info._inputContract  = makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC } );
-                    info._flags          = Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | Flag::kHasInputContract | kSceneColorPassFlags;
+                    info._inputContract =
+                        makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow } );
+                    info._flags = Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | Flag::kHasInputContract | kSceneColorPassFlags;
                     break;
                 }
                 case RenderPassKind::GBuffer:
@@ -127,7 +128,8 @@ namespace sw
                     info._scope          = Scope::View;
                     info._pDefaultShader = &EngineDefaultAssets::_shaderDeferredLighting;
                     // AO 는 조명의 입력이다 — 앰비언트 · 프로브 빛에만 곱한다(deferred_lighting.hlsl). 후처리(Bloom · Present)는 AO 를 받지 않는다(최종 색 전체에 곱하면 자체 발광 · 반투명까지 어두워진다).
-                    info._inputContract = makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion } );
+                    info._inputContract = makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth },
+                                                        { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion, Role::CloudShadow } );
                     info._flags         = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract;
                     break;
                 }
@@ -236,8 +238,8 @@ namespace sw
                     // 하늘 — 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual)로 그려 빈 곳만 칠한다. 깊이는 쓰지 않는다(전용 실행: 하늘이 없거나 표면 값 보기면 건너뛴다).
                     // 하늘 값은 패스 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
                     info._pDefaultShader = &EngineDefaultAssets::_shaderSky;
-                    // 볼륨 구름(VolumetricClouds 출력)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
-                    info._inputContract = makeContract( {}, { Role::SourceColor, Role::SceneDepth, Role::SkyClouds } );
+                    // 볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
+                    info._inputContract = makeContract( {}, { Role::SourceColor, Role::SceneDepth, Role::SkyClouds, Role::SkyTransmittance, Role::SkyView } );
                     info._flags         = Flag::kDepthTest | Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
                     break;
                 }
@@ -293,9 +295,9 @@ namespace sw
                 {
                     info._scope = Scope::View;
                     // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
-                    // 색 첨부를 읽지 않으므로 입력은 장면 깊이뿐이다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개가 없거나 후처리를 끈 뷰는 그리지 않는다).
+                    // 색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개도 공중 원근도 없는 뷰 · 표면 값 보기는 그리지 않는다).
                     info._pDefaultShader = &EngineDefaultAssets::_shaderFog;
-                    info._inputContract  = makeContract( { Role::SceneDepth }, {} );
+                    info._inputContract  = makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective } );
                     info._blend          = RenderPassBlend::Premultiplied;
                     info._flags          = Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
                     break;
@@ -427,6 +429,48 @@ namespace sw
                     info._inputContract      = makeContract( { Role::SceneDepth }, {} );
                     info._defaultHistoryRole = Role::GBufferAlbedo; // TAA 와 같은 기록 칸
                     info._flags              = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                // 대기 LUT 넷은 하늘 셰이더의 퍼뮤테이션이고 고정 크기 첨부에 쓰는 일반 풀스크린 패스다. 컴퓨트가 아닌 까닭: 텍셀마다 따로 적분해 그룹 공유가 얻을 것이 없고,
+                // 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못해 앞 LUT 를 읽는 셋이 돌 수 없다 — 픽셀 패스는 다섯 백엔드 · 웹에서 같은 길이다.
+                // 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(kCullWhenUnconsumed 고르기 — FrameViewResources 의 isPassEnabledInView).
+                case RenderPassKind::SkyTransmittanceLUT:
+                {
+                    info._scope          = Scope::View;
+                    info._pDefaultShader = &EngineDefaultAssets::_shaderSky;
+                    info._pPassDefine    = kPassSkyTransmittanceLUTDefine;
+                    info._inputContract  = makeContract( {}, {} );
+                    info._flags          = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                case RenderPassKind::SkyMultiScatteringLUT:
+                {
+                    info._scope          = Scope::View;
+                    info._pDefaultShader = &EngineDefaultAssets::_shaderSky;
+                    info._pPassDefine    = kPassSkyMultiScatteringLUTDefine;
+                    info._inputContract  = makeContract( { Role::SkyTransmittance }, {} );
+                    info._flags          = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                case RenderPassKind::SkyViewLUT:
+                case RenderPassKind::SkyAerialPerspective:
+                {
+                    info._scope = Scope::View;
+                    // 다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다 — LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다.
+                    info._pDefaultShader = &EngineDefaultAssets::_shaderSky;
+                    info._pPassDefine    = type == RenderPassKind::SkyViewLUT ? kPassSkyViewLUTDefine : kPassSkyAerialPerspectiveDefine;
+                    info._inputContract  = makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} );
+                    info._flags          = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
+                    break;
+                }
+                case RenderPassKind::CloudShadow:
+                {
+                    info._scope = Scope::View;
+                    // 볼륨 구름 셰이더의 퍼뮤테이션 — 입력 없이 구름 상수(g_SkyCloud*)로 굽는다. 볼륨 구름이 없거나 gv_cloudShadows 가 끈 뷰는 기록하지 않고 출력이 없다(읽는 조명은 1).
+                    info._pDefaultShader = &EngineDefaultAssets::_shaderVolumetricClouds;
+                    info._pPassDefine    = kPassCloudShadowDefine;
+                    info._inputContract  = makeContract( {}, {} );
+                    info._flags          = Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed;
                     break;
                 }
                 case RenderPassKind::LateOcclusion:

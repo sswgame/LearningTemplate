@@ -16,9 +16,9 @@ namespace sw
          */
         struct SkyGradientInternal
         {
-            /// 행성 표면 위의 점이 제 구에 걸리지 않게 띄우는 거리(km)입니다.
-            static constexpr float32 kSurfaceEpsilonKm = 1.0e-3f;
-            static constexpr float32 kInvFourPi        = 1.0f / ( 4.0f * MathUtil::kPi );
+            /// 이보다 작은 소멸(1/km)은 구간 적분을 S · 길이로 센다 — 1 − T 가 float 자리 수를 잃는다(sky.hlsl kMinExtinctionPerKm).
+            static constexpr float32 kMinExtinctionPerKm = 1.0e-6f;
+            static constexpr float32 kInvFourPi          = 1.0f / ( 4.0f * MathUtil::kPi );
 
             /** @brief 높이 하나의 매질 — 레일리 산란(rgb) · 미 산란 · 소멸(레일리 + 미 소멸 + 오존 흡수)입니다. */
             struct Medium
@@ -42,11 +42,11 @@ namespace sw
 
             static float3 expNegative( const float3& depth ) { return float3{ MathUtil::exp( -depth._x ), MathUtil::exp( -depth._y ), MathUtil::exp( -depth._z ) }; }
 
-            /** @brief 구간 하나를 지나며 쌓이는 빛 — 구간 안의 감쇠까지 적분한 꼴(Hillaire 2015, (S − S·T) / σt)이다. 소멸이 0 인 성분은 S · 길이다. */
+            /** @brief 구간 하나를 지나며 쌓이는 빛 — 구간 안의 감쇠까지 적분한 꼴(Hillaire 2015, (S − S·T) / σt)이다. 소멸이 아주 작은 성분은 S · 길이다. */
             static float3 integrateStep( const float3& source, const float3& extinction, const float3& stepTransmittance, float32 stepLength )
             {
                 const auto integrate = []( float32 value, float32 extinctionValue, float32 transmit, float32 length )
-                { return extinctionValue > 0.0f ? ( value - value * transmit ) / extinctionValue : value * length; };
+                { return extinctionValue >= kMinExtinctionPerKm ? ( value - value * transmit ) / extinctionValue : value * length; };
                 return float3{ integrate( source._x, extinction._x, stepTransmittance._x, stepLength ), integrate( source._y, extinction._y, stepTransmittance._y, stepLength ),
                                integrate( source._z, extinction._z, stepTransmittance._z, stepLength ) };
             }

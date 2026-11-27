@@ -1,0 +1,63 @@
+<?asset guid="f333ea0ee2e2d9842ea2da383df2da80"?>
+<Scene formatVersion="0" name="SkySunset">
+	<!-- 해 질 녘 대기 하늘(automation/skysunset)의 무대 — skyshowcase 와 같은 대기에 해만 수평선 위 약 4.6°(피치 0.08 rad)로 눕히고, 카메라가 해 쪽 지평선을 본다.
+	     다중 산란 LUT 가 해 반대쪽 · 위쪽 하늘을 밝히는 자리다(단일 산란만이면 검붉게 어둡다 — SkyTest.MultiScatteringBrightensTheSunsetSky). 구름은 없다(대기만 본다). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,0"
+					                 _localRotation="-0.2,1.0576,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="51.5662"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.08,-2.084012,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9"
+					                           _intensity="1"
+					                           _ambient="0.2"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Sky">
+			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
+				<_listComponent>
+					<SkyComponent _localID="14376368575749838118" _intensity="1"
+					              _groundColor="0.3,0.27,0.24"
+					              _mode="Atmosphere"
+					              _rayleighScale="1"
+					              _mieScale="1"
+					              _mieAnisotropy="0.76"
+					              _sunIntensity="20"
+					              _observerAltitudeKm="0"
+					              _sunDiscAngle="1.71887335"
+					              _planetRadiusKm="6360"
+					              _atmosphereHeightKm="60"
+					              _cloudMode="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

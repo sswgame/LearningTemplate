@@ -54,9 +54,13 @@ namespace sw
          * 언리얼 DBufferA 와 같은 자리다. 데칼이 없는 뷰는 출력이 없어 걸지 않는다 — 셰이더의 기본값 (0, 0, 0, 1)이 곧 "덮지 않음" 이다.
          */
         DBufferA,
-        DBufferB,  ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5 의 합, a 남은 비율 — 언리얼 DBufferB). `g_DBufferBIndex`
-        DBufferC,  ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값의 합, a 남은 비율 — 언리얼 DBufferC). `g_DBufferCIndex`
-        SkyClouds, ///< 볼륨 구름(VolumetricClouds 패스의 저해상도 출력: 산란 rgb, 불투명도 a). 스카이 패스가 하늘 위에 얹는다(`g_SkyCloudsIndex`). 없으면 구름이 없다
+        DBufferB,             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5 의 합, a 남은 비율 — 언리얼 DBufferB). `g_DBufferBIndex`
+        DBufferC,             ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값의 합, a 남은 비율 — 언리얼 DBufferC). `g_DBufferCIndex`
+        SkyClouds,            ///< 볼륨 구름(VolumetricClouds 패스의 저해상도 출력: 산란 rgb, 불투명도 a). 스카이 패스가 하늘 위에 얹는다(`g_SkyCloudsIndex`). 없으면 구름이 없다
+        SkyTransmittance,     ///< 대기 전달률 LUT(SkyTransmittanceLUT 패스 출력, 첨부 SkyTransmittanceLUT). 대기 LUT 패스 · 스카이 패스가 읽는다(`g_SkyTransmittanceIndex`)
+        SkyView,              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 첨부 SkyViewLUT). 스카이 패스가 읽는다(`g_SkyViewIndex`). 다중 산란 LUT 는 LUT 패스끼리만 읽어 원본(SourceColor) 역할로 건다
+        SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 첨부 SkyAerialPerspectiveLUT). 안개 패스가 장면 위에 덮는다(`g_SkyAerialPerspectiveIndex`). 없으면 공중 원근이 없다
+        CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 첨부 CloudShadowMap). 조명이 방향광에 곱한다(`g_CloudShadowIndex`). 없으면 1(그늘 없음)
         Count,
     };
 
@@ -85,7 +89,7 @@ namespace sw
      */
     struct SW_API RenderPassInputSignature
     {
-        static constexpr uint32 kMaxRole = 6; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽는다(G버퍼 판 3)
+        static constexpr uint32 kMaxRole = 7; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 일곱(그림자 둘 · 접촉 그림자 · DBuffer 셋 · 구름 그림자)을 읽는다
 
         RenderPassInputRole _arrRequired[kMaxRole]{};
         uint32              _requiredCount{ 0 };

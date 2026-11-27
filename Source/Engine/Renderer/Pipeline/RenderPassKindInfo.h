@@ -70,6 +70,14 @@ namespace sw
     /** @brief 컴퓨트 구현(`RenderPassExecutionMode::Compute`)이 패스 셰이더에 추가하는 define 입니다. 같은 파일의 `CSMain` 이 이 define 아래에 있다. */
     inline constexpr const utf8* kPassComputeImplementationDefine = "SW_PASS_COMPUTE=1";
 
+    /// @brief 하늘 셰이더(sky.hlsl)를 대기 LUT 패스로 만드는 define 입니다(전달률 · 다중 산란 · 하늘 보기 · 공중 원근). 없으면 같은 파일이 스카이 패스다.
+    inline constexpr const utf8* kPassSkyTransmittanceLUTDefine   = "SW_PASS_SKY_TRANSMITTANCE_LUT=1";
+    inline constexpr const utf8* kPassSkyMultiScatteringLUTDefine = "SW_PASS_SKY_MULTI_SCATTERING_LUT=1";
+    inline constexpr const utf8* kPassSkyViewLUTDefine            = "SW_PASS_SKY_VIEW_LUT=1";
+    inline constexpr const utf8* kPassSkyAerialPerspectiveDefine  = "SW_PASS_SKY_AERIAL_PERSPECTIVE=1";
+    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudShadow`).
+    inline constexpr const utf8* kPassCloudShadowDefine = "SW_PASS_CLOUD_SHADOW=1";
+
     /** @brief FSR 1 의 RCAS 단계가 fsr1.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 EASU 단계입니다. */
     inline constexpr const utf8* kPassFSRRcasDefine = "SW_PASS_FSR_RCAS=1";
     /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 개수 되돌리기 커널로 만든다(`RenderPassKind::IndirectArgsReset`).

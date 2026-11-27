@@ -376,6 +376,10 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
         const float  strength = ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? g_ShadowParams.y : 1.0f;
         shadow                = min( shadow, lerp( 1.0f - strength, 1.0f, contact ) );
     }
+    // 구름 그림자 — 맵은 키 라이트(해) 방향으로 구웠으므로 그 방향의 방향광만 받는다(언리얼 Volumetric Cloud 의 Cloud Shadow on Atmosphere Sun Light). 패스가 걸지 않았으면 1 이다.
+    const bool bKeyDirectional = lightType == SW_LIGHT_TYPE_DIRECTIONAL && dot( _directionType.xyz, g_KeyLightDirIntensity.xyz ) > 0.999f * length( g_KeyLightDirIntensity.xyz );
+    if ( bKeyDirectional )
+        shadow *= PassTexture::sampleCloudShadow( worldPosition, -_directionType.xyz );
     return shadow;
 }
 

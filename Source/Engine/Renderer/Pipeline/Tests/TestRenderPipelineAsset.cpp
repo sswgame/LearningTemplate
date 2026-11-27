@@ -12,6 +12,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
@@ -1407,6 +1408,51 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
     SW_REQUIRE_TRUE( flat.loadFromXMLFile( AssetID{ "engine/pipeline/forward2dpipeline.xml" } ) );
     for ( const RenderGraphPassDesc& pass : flat.getGraphPass() )
         SW_EXPECT_TRUE( pass._type != RenderPassKind::VolumetricClouds );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 대기 LUT 넷은 하늘 · 안개 앞에서 고정 크기 첨부에 쓰고, 전달률 · 다중 산란 첨부 크기는 CPU 거울(`SkyAtmosphereTables`)의 상수와 같다
+ * @details 변이: XML 의 LUT 크기를 바꾸면 크기 단언이, LUT 패스를 하늘 뒤로 옮기면 차례 단언이, 안개 패스의 공중 원근 입력을 지우면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
+{
+    for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ) } )
+    {
+        RenderPipelineAsset engine;
+        SW_REQUIRE_TRUE( engine.loadFromXMLFile( AssetID{ path } ) );
+        const auto findSize = [&engine]( string_view name ) -> const RenderPassAttachment*
+        { return VectorUtil::findIf( engine.getDesc()._listAttachment, [name]( const RenderPassAttachment& attachment )
+          { return attachment._name == name; } ); };
+        const RenderPassAttachment* pTransmittance = findSize( "SkyTransmittanceLUT" );
+        const RenderPassAttachment* pMultiple      = findSize( "SkyMultiScatteringLUT" );
+        SW_REQUIRE_TRUE( pTransmittance != nullptr && pMultiple != nullptr );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kTransmittanceWidth, pTransmittance->_width );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kTransmittanceHeight, pTransmittance->_height );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kMultiScatteringSize, pMultiple->_width );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kMultiScatteringSize, pMultiple->_height );
+
+        const vector<RenderGraphPassDesc>& listPass    = engine.getGraphPass();
+        size_t                             viewIndex   = listPass.size();
+        size_t                             aerialIndex = listPass.size();
+        size_t                             skyIndex    = listPass.size();
+        size_t                             fogIndex    = listPass.size();
+        for ( size_t index = 0; index < listPass.size(); ++index )
+        {
+            viewIndex   = listPass[index]._type == RenderPassKind::SkyViewLUT ? index : viewIndex;
+            aerialIndex = listPass[index]._type == RenderPassKind::SkyAerialPerspective ? index : aerialIndex;
+            skyIndex    = listPass[index]._type == RenderPassKind::Sky ? index : skyIndex;
+            fogIndex    = listPass[index]._type == RenderPassKind::Fog ? index : fogIndex;
+        }
+        SW_REQUIRE_TRUE( viewIndex < skyIndex && aerialIndex < fogIndex && fogIndex < listPass.size() );
+        bool bSkyReadsView = false;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
+            bSkyReadsView = bSkyReadsView || input._role == static_cast<uint8>( RenderPassInputRole::SkyView );
+        SW_EXPECT_TRUE( bSkyReadsView );
+        bool bFogReadsAerial = false;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[fogIndex]._listResolvedInput )
+            bFogReadsAerial = bFogReadsAerial || input._role == static_cast<uint8>( RenderPassInputRole::SkyAerialPerspective );
+        SW_EXPECT_TRUE( bFogReadsAerial );
+    }
 }
 
 /**
