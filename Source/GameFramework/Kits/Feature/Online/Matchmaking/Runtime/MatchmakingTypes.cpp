@@ -4,19 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+
 namespace sw
 {
     bool isValidMatchModeID( string_view modeID )
     {
-        if ( modeID.empty() || modeID.size() > static_cast<size_t>( MatchmakingLimit::kMaxIDSize ) )
-            return false;
-        for ( const utf8 ch : modeID )
-        {
-            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_';
-            if ( bAllowed == false )
-                return false;
-        }
-        return true;
+        return ServiceKeyUtil::isTokenText( modeID, MatchmakingLimit::kMaxIDSize, "_" );
     }
 
     bool PartySnapshot::hasMember( AccountID accountID ) const
