@@ -8,7 +8,7 @@
  *          - unorm(8 · 16 · RGB10A2): [0, 1] 로 자르고 가장 가까운 단계, 가운데는 위로(0 에서 먼 쪽). NaN 은 0, 음의 0 은 0.
  *          - snorm(8 · 16): [-1, 1] 로 자르고 가장 가까운 단계, 가운데는 0 에서 먼 쪽. NaN 은 0, 음의 0 은 0. 정수 최솟값은 만들지 않고 풀면 -1.
  *          - half: IEEE 754 binary16, 가장 가까운 값이고 가운데는 짝수 쪽. 65520 이상은 무한대, 2^-25 이하는 0(부호 유지 — 음의 0 은 0x8000),
- *            그 사이는 비정규수, NaN 은 조용한 NaN(`Half.h`). 셰이더도 f32tof16 이 아니라 같은 비트 연산이라 비트까지 같습니다.
+ *            그 사이는 비정규수, NaN 은 조용한 NaN(`PackedValues.h` 의 `half`). 셰이더도 f32tof16 이 아니라 같은 비트 연산이라 비트까지 같습니다.
  *          - RGB9E5: 음수는 0, 65408 위는 65408 로 자릅니다. NaN 입력은 정의하지 않습니다(부르는 쪽이 거릅니다). 담기는 CPU 만, 풀기는 양쪽입니다.
  *          - 담기(실수 → 정수)는 같은 입력이면 셰이더와 비트까지 같고, 풀기(정수 → 실수)는 같은 식(정수 / 최댓값)이지만 GPU 나눗셈은 2.5 ulp 까지 허용되어
  *            ulp 안에서 다를 수 있습니다.
@@ -16,10 +16,8 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
-#include "Core/Math/RGB10A2.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

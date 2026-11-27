@@ -5,7 +5,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 
 namespace sw
 {

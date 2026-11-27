@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/Half.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 

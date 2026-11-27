@@ -3,7 +3,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OctahedralNormal.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"

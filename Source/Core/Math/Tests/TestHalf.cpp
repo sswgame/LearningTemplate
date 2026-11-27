@@ -2,8 +2,8 @@
 
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
@@ -250,3 +250,6 @@ SW_TEST_CASE( HalfTest, LargeValuesLoseSubUnitPrecision )
     SW_EXPECT_EQUAL( 1500.0f, sw::half::fromFloat( 1500.4f ).toFloat() ); // 0.4 m 이동이 사라진다
     SW_EXPECT_EQUAL( 1501.0f, sw::half::fromFloat( 1500.6f ).toFloat() ); // 다음 값은 1 m 뒤다
 }
+
+// 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
+static_assert( sw::half::fromFloat( 1.0f ).getBits() == 0x3C00u && sw::half::fromBits( 0x3C00u ).toFloat() == 1.0f, "half 1.0 은 0x3C00 이다" );

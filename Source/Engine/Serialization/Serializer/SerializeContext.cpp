@@ -6,7 +6,7 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValues.h"
+#include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/TagID.h"

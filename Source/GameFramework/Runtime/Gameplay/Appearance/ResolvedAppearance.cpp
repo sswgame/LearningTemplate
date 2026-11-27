@@ -7,7 +7,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/formatString.h"
 

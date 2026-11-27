@@ -3,8 +3,7 @@
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/Half.h"
-#include "Core/Math/OctahedralNormal.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"

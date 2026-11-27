@@ -2,8 +2,8 @@
 
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
 
-#include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Foundation/EngineSubsystems.h"

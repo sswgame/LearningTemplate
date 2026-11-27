@@ -4,7 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/NormalizedInt.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"

@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 
 #include "Core/Container/EnumArray.h"
-#include "Core/Math/OctahedralNormal.h"
+#include "Core/Math/PackedValues.h"
 
 namespace sw
 {

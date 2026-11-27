@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Math/PackedValues.h"
+#include "Core/Math/PackedValueTraits.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
