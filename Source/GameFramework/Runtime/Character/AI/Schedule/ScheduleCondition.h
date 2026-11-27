@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -86,8 +87,8 @@ namespace sw
         uint16 _failedMask{ 0 };
 
         bool isPassed() const { return _failedMask == 0; }
-        bool hasChecked( ScheduleConditionClause clause ) const { return ( _checkedMask & ( 1u << static_cast<uint32>( clause ) ) ) != 0; }
-        bool hasFailed( ScheduleConditionClause clause ) const { return ( _failedMask & ( 1u << static_cast<uint32>( clause ) ) ) != 0; }
+        bool hasChecked( ScheduleConditionClause clause ) const { return ( _checkedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
+        bool hasFailed( ScheduleConditionClause clause ) const { return ( _failedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
     };
 } // namespace sw
 

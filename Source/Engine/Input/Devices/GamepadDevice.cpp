@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
@@ -213,19 +214,19 @@ namespace sw
 
     bool GamepadDevice::isButtonDown( GamepadButton button ) const
     {
-        const uint32 bit = 1u << static_cast<uint32>( button );
+        const uint32 bit = EnumUtil::bit<uint32>( button );
         return ( _buttonMask & bit ) != 0;
     }
 
     bool GamepadDevice::wasButtonPressed( GamepadButton button ) const
     {
-        const uint32 bit = 1u << static_cast<uint32>( button );
+        const uint32 bit = EnumUtil::bit<uint32>( button );
         return ( ( _buttonMask & bit ) != 0 ) && ( ( _prevButtonMask & bit ) == 0 );
     }
 
     bool GamepadDevice::wasButtonReleased( GamepadButton button ) const
     {
-        const uint32 bit = 1u << static_cast<uint32>( button );
+        const uint32 bit = EnumUtil::bit<uint32>( button );
         return ( ( _buttonMask & bit ) == 0 ) && ( ( _prevButtonMask & bit ) != 0 );
     }
 

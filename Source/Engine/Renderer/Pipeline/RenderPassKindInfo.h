@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/BitUtil.h"
@@ -457,6 +458,7 @@ namespace sw
          */
         constexpr bool isRepeatableViewPass() const { return _scope == RenderPassScope::RepeatableView; }
         /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
+<<<<<<< HEAD
         constexpr bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & ( 1u << static_cast<uint32>( resource ) ) ) != 0; }
         /**
          * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
@@ -464,6 +466,10 @@ namespace sw
          *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
          *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다. 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).
          */
+=======
+        constexpr bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & EnumUtil::bit<uint32>( resource ) ) != 0; }
+        /** @brief 프레임 그래프(`_listFramePass`)에 적는 종류인지 반환합니다. */
+>>>>>>> b61f461e77 (식으로만 쓰던 열거자 비트를 EnumUtil::bit 로 바꾸고 벡터 보간 차이 꼴을 이름으로 고른다)
         constexpr bool isFramePass() const { return _scope == RenderPassScope::Frame; }
         /** @brief 파이프라인 XML 의 `_type` 으로 쓸 수 있는 종류인지 반환합니다(뷰 패스 또는 프레임 패스. 내부 슬롯과 Invalid 는 제외합니다). */
         constexpr bool isPipelinePass() const { return isViewPass() || isFramePass(); }

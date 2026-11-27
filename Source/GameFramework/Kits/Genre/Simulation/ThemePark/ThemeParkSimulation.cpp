@@ -29,11 +29,6 @@ namespace sw
             static constexpr int32   kWanderSearchRadius = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
             static constexpr float32 kMinWalkSpeed       = 0.1f;    ///< 설정의 걷기 속도가 0 이어도 걷는 시간이 무한이 되지 않게 하는 하한(m/s)
 
-            static float3 lerpPosition( const float3& from, const float3& to, float32 alpha )
-            {
-                return from + ( to - from ) * MathUtil::clamp( alpha, 0.0f, 1.0f );
-            }
-
             /**
              * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
              * @details 손님은 id 오름차순이다(`findGuest` 가 이분 탐색을 쓴다). @p inoutListListed 는 손님마다 목록에 있는지를 쌓는다.
@@ -415,7 +410,7 @@ namespace sw
                 {
                     guest._walkTimer -= deltaTime;
                     const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration );
-                    guest._position        = ThemeParkInternal::lerpPosition( guest._walkFrom, guest._walkTo, progress );
+                    guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
                     if ( guest._walkTimer > 0.0f )
                         break;
                     guest._position = guest._walkTo;

@@ -29,7 +29,7 @@ namespace sw
             static Vec     add( Vec a, Vec b ) { return Vec{ a._x + b._x, a._y + b._y }; }
             static Vec     sub( Vec a, Vec b ) { return Vec{ a._x - b._x, a._y - b._y }; }
             static Vec     scale( Vec a, float64 s ) { return Vec{ a._x * s, a._y * s }; }
-            static Vec     lerp( Vec a, Vec b, float64 t ) { return Vec{ a._x + ( b._x - a._x ) * t, a._y + ( b._y - a._y ) * t }; }
+            static Vec     lerp( Vec a, Vec b, float64 t ) { return Vec{ MathUtil::lerpDelta( a._x, b._x, t ), MathUtil::lerpDelta( a._y, b._y, t ) }; }
             static float64 dot( Vec a, Vec b ) { return a._x * b._x + a._y * b._y; }
             static float64 cross( Vec a, Vec b ) { return a._x * b._y - a._y * b._x; }
             static float64 length( Vec a ) { return MathUtil::sqrt( dot( a, a ) ); }

@@ -2,6 +2,7 @@
 
 #include "Engine/Input/InputSubsystem.h"
 
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -1277,7 +1278,7 @@ namespace sw
         const bool bIgnoreLockClick = bWasActive || isMouseLockActive() == false || button >= MouseButton::Count;
         if ( bIgnoreLockClick )
             return false;
-        _consumedButtonMask = static_cast<uint8>( _consumedButtonMask | ( 1u << static_cast<uint32>( button ) ) );
+        _consumedButtonMask = static_cast<uint8>( _consumedButtonMask | EnumUtil::bit<uint32>( button ) );
         return true;
     }
 
@@ -1285,13 +1286,13 @@ namespace sw
     {
         if ( isMouseButtonConsumed( button ) == false )
             return false;
-        _consumedButtonMask = static_cast<uint8>( _consumedButtonMask & ~( 1u << static_cast<uint32>( button ) ) );
+        _consumedButtonMask = static_cast<uint8>( _consumedButtonMask & ~EnumUtil::bit<uint32>( button ) );
         return true;
     }
 
     bool InputSubsystem::isMouseButtonConsumed( MouseButton button ) const
     {
-        return button < MouseButton::Count && ( _consumedButtonMask & ( 1u << static_cast<uint32>( button ) ) ) != 0;
+        return button < MouseButton::Count && ( _consumedButtonMask & EnumUtil::bit<uint32>( button ) ) != 0;
     }
 
     void InputSubsystem::onPlatformAltChanged( bool bHeld )

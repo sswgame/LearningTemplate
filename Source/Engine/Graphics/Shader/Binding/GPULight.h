@@ -85,7 +85,7 @@ namespace sw
             for ( const LightKind kind : EnumRange<LightKind>{} )
             {
                 if ( hasAbility( kind, ability ) )
-                    mask |= 1u << static_cast<uint32>( kind );
+                    mask |= EnumUtil::bit<uint32>( kind );
             }
             return mask;
         }
