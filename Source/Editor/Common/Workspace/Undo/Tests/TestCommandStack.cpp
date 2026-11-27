@@ -160,3 +160,31 @@ SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
     SW_EXPECT_FALSE( orphan.isOpen() );
     orphan.reset(); // 사라진 스택을 부르지 않는다 — 터지지 않으면 통과다
 }
+
+namespace
+{
+    struct UndoStepRegistryTestInternal
+    {
+        static constexpr uint64 kSharedHash = 0x7E57'0000'0000'0001ull; ///< 두 모듈이 같은 헤더 함수를 올린 것처럼 쓰는 해시
+        static bool             invokeFromFirstModule( sw::Archive&, sw::editor::UndoStepContext& ) { return true; }
+        static bool             invokeFromSecondModule( sw::Archive&, sw::editor::UndoStepContext& ) { return false; }
+    };
+} // namespace
+
+/**
+ * @brief [CommandStackTest] 같은 해시를 두 모듈이 올리면 둘 다 남고, 먼저 올린 모듈이 내려가도 뒤 모듈의 줄이 찾힌다
+ * @details 해시는 함수의 정규 이름이라 두 줄은 같은 함수다. 두 번째를 거절하면 첫 모듈(DLL)이 내려간 뒤 그 단계를 실행할 처리기가 없어진다.
+ */
+SW_TEST_CASE( CommandStackTest, UndoStepHandlerOfTheSameHashSurvivesTheFirstModuleUnloading )
+{
+    using Internal = UndoStepRegistryTestInternal;
+    const sw::editor::UndoStepHandler firstHandler{ Internal::kSharedHash, &Internal::invokeFromFirstModule };
+    const sw::editor::UndoStepHandler secondHandler{ Internal::kSharedHash, &Internal::invokeFromSecondModule };
+    SW_REQUIRE_TRUE( sw::editor::UndoStepRegistry::add( &firstHandler ) );
+    SW_REQUIRE_TRUE( sw::editor::UndoStepRegistry::add( &secondHandler ) );
+    SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == &Internal::invokeFromFirstModule );
+    sw::editor::UndoStepRegistry::remove( &firstHandler ); // 첫 모듈이 내려갔다
+    SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == &Internal::invokeFromSecondModule );
+    sw::editor::UndoStepRegistry::remove( &secondHandler );
+    SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == nullptr );
+}
