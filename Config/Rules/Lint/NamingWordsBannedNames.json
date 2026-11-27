@@ -3608,6 +3608,8 @@
     "_listResourceFolder": "_listAssetFolder — findLooseFile 이 차례로 찾는 에셋 검색 루트 목록 — 콘텐츠는 Asset(2026-11-28)",
     "buildResourceFolders": "buildAssetFolders — 검색 우선순위로 에셋 검색 루트 목록을 만든다 — 콘텐츠는 Asset(2026-11-28)",
     "_listResourcePriority": "_listAssetSearchPriority — EngineConfig 의 에셋 검색 루트 우선순위(JSON 키) — 콘텐츠는 Asset(2026-11-28)",
+    "kArrDomainPrefix": "AssetReferenceFields::getDomains — 에셋 도메인 목록의 정본은 Config/Dev/AssetReferenceFields.json 의 _listDomain 하나다(2026-11-28)",
+    "startsWithMountedDomain": "startsWithDomain — 프로젝트 도메인과 붙인 디스크 도메인을 같은 함수가 본다(EditorAssetIndex, 2026-11-28)",
     "validateLowercaseResourceName": "validateLowercaseAssetName — Content/ 아래 새 파일 이름이 소문자인지 본다 — 콘텐츠는 Asset(2026-11-28)",
     "readResourceCommon": "readAssetCommon — AssetIO 읽기 입구들이 함께 쓰는 에셋 읽기 — 콘텐츠는 Asset(2026-11-28)",
     "EditorResourceCatalogCount": "EditorAssetKindCount — 에셋 종류 하나와 그 파일 수 — Catalog 는 Def 여러 개를 담은 파일이다(N5 EditorAssetClassifier)(2026-11-28)",

@@ -9,6 +9,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
@@ -46,6 +47,38 @@ namespace sw
                         return true;
                 }
                 return false;
+            }
+
+            /**
+             * @brief 엔진 설정의 `_listAssetSearchPriority` 가 모두 @p listDomain 안에 있으면 true 입니다. 아니거나 읽지 못하면 오류를 남기고 false 입니다.
+             * @details 우선순위는 도메인 목록의 부분집합이라 따로 적는다(순서가 정보다). 어긋나면 검색은 찾는데 참조 검사는 경로로 보지 않는 도메인이 생긴다.
+             */
+            static bool isSearchPriorityInDomains( const AbsolutePath& projectRoot, const vector<string>& listDomain )
+            {
+                const AbsolutePath path = projectRoot.join( AssetReferenceFields::kEngineConfigFile );
+                JSONDocument       document;
+                if ( document.loadFromFile( path ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetReferenceFields.EngineConfigUnreadable", "Engine config %# could not be read", path.str() );
+                    return false;
+                }
+                const JSONValue priority = document.getRoot().get( "_listAssetSearchPriority" );
+                if ( priority.isArray() == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetReferenceFields.NoSearchPriority", "Engine config %# needs _listAssetSearchPriority", path.str() );
+                    return false;
+                }
+                bool bValid = true;
+                for ( size_t index = 0; index < priority.size(); ++index )
+                {
+                    const auto domain = priority.at( index ).read<string>();
+                    if ( domain.has_value() && VectorUtil::contains( listDomain, *domain ) )
+                        continue;
+                    SW_LOG_ERROR_ID( "AssetReferenceFields.PriorityNotDomain", "Engine config %#: _listAssetSearchPriority entry %# is not in _listDomain of %#", path.str(),
+                                     static_cast<uint32>( index ), AssetReferenceFields::kConfigFile );
+                    bValid = false;
+                }
+                return bValid;
             }
 
             static vector<size_t> makeLineStarts( string_view text )
@@ -147,6 +180,8 @@ namespace sw
         const bool bValid = _identityRules.load( projectRoot ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
+        if ( AssetReferenceFieldsInternal::isSearchPriorityInDomains( projectRoot, config._listDomain ) == false )
+            return false;
         _listDomain          = std::move( config._listDomain );
         _listUncheckedDomain = std::move( config._listUncheckedDomain );
         _listTextExtension   = std::move( config._listTextExtension );
@@ -154,6 +189,19 @@ namespace sw
         _listCMakeArgument   = std::move( config._listCMakeArgument );
         _setField.clear();
         return loadGeneratedProperties( projectRoot );
+    }
+
+    const AssetReferenceFields& AssetReferenceFields::getProjectRules()
+    {
+        const auto loadOrStop = []()
+        {
+            AssetReferenceFields loaded;
+            if ( loaded.load( ProcessRoots::get()._project ) == false )
+                reportFatalError( "Asset reference fields %# could not be loaded (see the log)", kConfigFile );
+            return loaded;
+        };
+        static const AssetReferenceFields s_loaded = loadOrStop(); // 스레드 안전 초기화
+        return s_loaded;
     }
 
     bool AssetReferenceFields::loadGeneratedProperties( const AbsolutePath& projectRoot )
