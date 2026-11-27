@@ -27,7 +27,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
 namespace sw
 {

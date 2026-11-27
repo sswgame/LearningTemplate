@@ -18,7 +18,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/AssetID.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/ReferencePoseOverride.h"
 
 namespace sw::editor

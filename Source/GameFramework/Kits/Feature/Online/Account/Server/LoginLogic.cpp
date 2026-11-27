@@ -1132,9 +1132,9 @@ namespace sw
         const bool bMinimum     = _pRemoteConfig->findText( LoginLogicInternal::makeConfigKey( LoginLogicInternal::kMinimumBuildKey, clientInfo._platform ), minimumBuild );
         const bool bRecommended = _pRemoteConfig->findText( LoginLogicInternal::makeConfigKey( LoginLogicInternal::kRecommendedBuildKey, clientInfo._platform ),
                                                             recommendedBuild );
-        if ( bMinimum && AccountUtil::compareBuild( clientInfo._build, minimumBuild ) < 0 )
+        if ( bMinimum && clientInfo.compareBuildTo( minimumBuild ) < 0 )
             return LoginServiceResult::fail( OnlineError::kUpdateRequired );
-        if ( bRecommended && AccountUtil::compareBuild( clientInfo._build, recommendedBuild ) < 0 )
+        if ( bRecommended && clientInfo.compareBuildTo( recommendedBuild ) < 0 )
             outGrant._bUpdateRecommended = SW_TRUE;
         else
             outGrant._storeURL.clear();

@@ -1,5 +1,5 @@
 /**
- * @file CharacterMirrorUtil.h
+ * @file MirrorNameRules.h
  * @brief 좌우 대칭 편집 도우미입니다. 이름 규칙 표로 반대편 이름을 찾고, 위치 · 회전을 대칭 축 기준으로 뒤집습니다.
  * @details 짝은 이름 규칙으로만 찾는다(`_L`/`_R`, `Left`/`Right` 등). 위치로 짝을 찾으면 비대칭 리그에서 틀린다(설계 문서 "결정과 위험").
  *          토큰은 이름의 앞이나 뒤에 붙었거나, 양쪽이 구분자(`_` `.` `-` 공백)나 이름 끝일 때만 짝으로 본다 — `Shoulder_Pad` 의 `r_` 을 우측 표시로 읽지 않기 위해서다.
@@ -79,14 +79,10 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 위치 · 회전을 대칭 평면 기준으로 뒤집는 함수 모음입니다(전부 static). */
-    struct CharacterMirrorUtil
-    {
-        /** @brief 위치를 평면 법선 성분만 부호를 뒤집어 반환합니다. */
-        static float3 mirrorTranslation( const float3& translation, MirrorAxis axis );
-        /**
-         * @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다.
-         */
-        static quaternion mirrorRotation( const quaternion& rotation, MirrorAxis axis );
-    };
+    // 주인이 열거형(`MirrorAxis`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(CppStyle Helpers 1).
+
+    /** @brief 위치를 평면 @p axis 법선 성분만 부호를 뒤집어 반환합니다. */
+    [[nodiscard]] float3 mirrorTranslation( const float3& translation, MirrorAxis axis );
+    /** @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다. */
+    [[nodiscard]] quaternion mirrorRotation( const quaternion& rotation, MirrorAxis axis );
 } // namespace sw::editor

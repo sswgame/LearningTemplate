@@ -173,13 +173,19 @@ namespace sw
 {
     /** @brief 로그인, 게스트 로그인, 재접속 요청에 싣는 클라이언트 정보입니다. 서버가 원격 설정의 최소 빌드와 권장 빌드와 비교합니다. 상한은 `LoginConstant` 와 같은 값입니다. */
     REFLECT()
-    struct AccountClientInfo
+    struct SW_KIT_API AccountClientInfo
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LoginConstant::kMaxBuildTextSize )
         string _build{}; ///< 게임 빌드 버전이다(예: "1.4.2"). 점으로 나눈 정수열이다
         PROPERTY( MaxCount = LoginConstant::kMaxPlatformTextSize )
         string _platform{}; ///< `[a-z0-9_]` 형식이다(예: "windows", "linux", "android", "ios")
+
+        /**
+         * @brief 이 빌드(`_build`)를 @p otherBuild 와 점으로 나눈 정수열로 비교합니다("1.10.0" > "1.9.9"). 빈 항목은 0으로 보고, 숫자가 아닌 글자가 있으면 그 항목부터 0으로 봅니다.
+         * @return 이 빌드가 작으면 음수, 같으면 0, 크면 양수입니다.
+         */
+        [[nodiscard]] int32 compareBuildTo( string_view otherBuild ) const;
     };
 } // namespace sw
 
@@ -221,11 +227,6 @@ namespace sw
     /** @brief 계정 키트의 보조 함수 모음입니다. */
     struct SW_KIT_API AccountUtil
     {
-        /**
-         * @brief 점으로 나눈 정수열 버전을 비교합니다("1.10.0" > "1.9.9"). 빈 항목은 0으로 보고, 숫자가 아닌 글자가 있으면 그 항목부터 0으로 봅니다.
-         * @return 왼쪽이 작으면 음수, 같으면 0, 크면 양수를 반환합니다.
-         */
-        static int32 compareBuild( string_view left, string_view right );
         /** @brief 제공자나 플랫폼 이름 규칙(`[a-z0-9_]`, 1~@p maxSize 자)에 맞으면 true 입니다. */
         static bool isValidLowerToken( string_view text, int32 maxSize );
     };

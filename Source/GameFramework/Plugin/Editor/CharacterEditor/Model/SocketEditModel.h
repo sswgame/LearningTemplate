@@ -20,7 +20,7 @@
 
 #include "Engine/Character/Socket/SocketSet.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
 namespace sw::editor
 {
