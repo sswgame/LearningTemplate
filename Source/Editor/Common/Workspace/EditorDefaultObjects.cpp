@@ -5,19 +5,35 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 namespace sw::editor
 {
+    /** @brief 프리팹 하나의 씬 밖 원형입니다. 에셋이 바뀌면(다시 읽음) 매니저째 새로 짓는다. */
+    struct EditorDefaultObjects::PrefabDefault
+    {
+        string                        _prefabPath;
+        shared_ptr<const PrefabAsset> _pAsset;
+        unique_ptr<GameObjectManager> _pManager;
+        GameObject*                   _pRoot{ nullptr }; ///< 펼치기에 실패했으면 nullptr(같은 에셋으로 다시 시도하지 않는다)
+    };
+
     EditorDefaultObjects::EditorDefaultObjects()
         : _pManager{}
         , _listType{}
         , _listDefault{}
+        , _listPrefabDefault{}
     {
     }
 
@@ -44,11 +60,46 @@ namespace sw::editor
         return pComponent;
     }
 
+    const Component* EditorDefaultObjects::findPrefabDefault( const Component& component, string_view prefabPath )
+    {
+        if ( prefabPath.empty() )
+            return nullptr;
+        const shared_ptr<const PrefabAsset> pAsset = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
+        if ( pAsset == nullptr || pAsset->isValid() == false )
+            return nullptr;
+        PrefabDefault* pEntry = nullptr;
+        for ( const unique_ptr<PrefabDefault>& pCandidate : _listPrefabDefault )
+        {
+            if ( pCandidate->_prefabPath == prefabPath )
+                pEntry = pCandidate.get();
+        }
+        if ( pEntry == nullptr )
+        {
+            _listPrefabDefault.push_back( make_unique<PrefabDefault>() );
+            pEntry              = _listPrefabDefault.back().get();
+            pEntry->_prefabPath = string( prefabPath );
+        }
+        if ( pEntry->_pAsset != pAsset )
+        {
+            // 원형은 씬 밖 매니저에 펼친다(언리얼 CDO 처럼 월드에 들지 않아 틱 · 계층 · 저장에 보이지 않는다).
+            pEntry->_pAsset   = pAsset;
+            pEntry->_pManager = make_unique<GameObjectManager>();
+            pEntry->_pRoot    = pEntry->_pManager->createGameObject( hashed_string( "__PrefabDefault" ) );
+            if ( pEntry->_pRoot != nullptr && pAsset->applyStateTo( pEntry->_pRoot ) == false )
+                pEntry->_pRoot = nullptr;
+        }
+        if ( pEntry->_pRoot == nullptr )
+            return nullptr;
+        const Component* pMatch = ComponentStableKey::findComponent( pEntry->_pRoot, ComponentStableKey::makeKey( &component ) );
+        return pMatch != nullptr && pMatch->getTypeInfo() == component.getTypeInfo() ? pMatch : nullptr;
+    }
+
     void EditorDefaultObjects::clear()
     {
         _listType.clear();
         _listDefault.clear();
         _pManager.reset();
+        _listPrefabDefault.clear();
     }
 
     bool EditorDefaultObjects::isDefaultValue( const PropertyInfo& prop, const ObjectAddress instance, const ObjectAddress defaultInstance )

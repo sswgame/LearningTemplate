@@ -464,7 +464,7 @@ namespace sw::editor
 
         drawPropertyRowMenu( row );
 
-        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 컴포넌트의 기본 인스턴스(CDO)이고, 없으면 메타 텍스트다.
+        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
         if ( row._bModified != SW_FALSE )
         {
             if ( EditorCompactControls::drawResetButton( "##reset", SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) ) )
