@@ -1,20 +1,23 @@
 /**
  * @file SplineRoadComponent.h
- * @brief 같은 오브젝트의 스플라인(`SplineComponent`)을 따라 길 메시를 짓는 컴포넌트입니다. 단면(포장 폭 · 갓길 · 경계석), 뱅크 조절점, 호 길이 기준 UV, 구간마다 머티리얼 슬롯을 둡니다.
+ * @brief 같은 오브젝트의 스플라인(`SplineComponent`)을 따라 놓는 길의 정의입니다. 단면(포장 폭 · 갓길 · 경계석), 뱅크 조절점, 호 길이 기준 UV, 구간마다 머티리얼 슬롯을 둡니다.
  * @details 언리얼 Landscape Spline 의 세그먼트 메시 · Spline Mesh, Godot Path3D + CSGPolygon3D(Path 모드)와 같은 자리다. 다른 점은 단면을 메시 에셋이 아니라
  *          데이터(`SplineRoadProfile`)로 두는 것이다. 카트 트랙(`KartGameModeComponent` 의 Scene Spline)이 같은 폭과 구간을 읽어 그린 길과 달리는 길이 같다.
- *          메시는 스플라인이나 이 칸이 바뀔 때만 다시 짓고(`getPathRevision` 비교), 같은 오브젝트의 `MeshComponent` 마다 건다. 머티리얼 슬롯 k 는 구간 이름 `slot<k>` 이고,
- *          그 이름을 `_sectionName` 으로 가진 메시 컴포넌트가 자기 머티리얼로 그린다.
- *          지형 깎기는 지형의 높이 레이어 하나(`TerrainHeightLayer`, `buildTerrainLayer`)다. 지형은 원본만 저장하고 이 레이어는 저장된 스플라인 · 단면에서 다시 짓는다.
- *          그래서 저장 · 다시 열기 · 스플라인 이동에서 옛 자리는 원래 땅으로 돌아간다.
+ *          메시 짓기는 도구의 일이라 개발 전용 모듈(GameFrameworkDev 의 `SplineRoadBuilder`)에 있고 배포 구성에 없다. 런타임은 둘 중 하나다.
+ *          - 쿠킹본: 쿠킹 변환이 씬의 길을 구운 메시(`_bakedMesh` 의 구간 `_bakedSection`)와 삼각 메시 충돌로 바꿔 두었다. 시작할 때 같은 오브젝트의 `MeshComponent` 에 그 메시를 건다.
+ *          - 소스 실행 · 에디터: 미리보기 창구(`ISplineRoadPreview`, 개발 모듈이 건다)가 짓는다. 머티리얼 슬롯 k 는 구간 이름 `slot<k>` 이고,
+ *            그 이름을 `_sectionName` 으로 가진 메시 컴포넌트가 자기 머티리얼로 그린다. 지형 깎기도 미리보기의 몫이다(지형의 높이 레이어 — 지형 쿠킹은 아직 없다).
+ *          구운 메시도 창구도 없으면(배포의 쿠킹하지 않은 길) 오류를 남기고 짓지 않는다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -22,11 +25,8 @@
 
 namespace sw
 {
-    class SplinePath;
-    struct MeshAssetData;
+    struct MeshAssetFormat;
     class TerrainComponent;
-    class TerrainHeightfield;
-    struct TerrainHeightLayer;
 
     /** @brief 길 단면입니다. 가운데부터 바깥으로 포장, 갓길, 경계석 순서이고 좌우가 같습니다. */
     REFLECT()
@@ -79,9 +79,6 @@ namespace sw
         float32 _to{ 1.0f };
         PROPERTY( Max = 7, Tooltip = "Mesh section slot<N> drawn by the MeshComponent whose section name is slot<N>" )
         uint32 _materialSlot{ 0 };
-
-        /** @brief 비율 @p fraction 이 이 구간 안이면 true 입니다(감김을 허용합니다). */
-        bool contains( float32 fraction ) const;
     };
 } // namespace sw
 
@@ -107,19 +104,65 @@ namespace sw
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Texture repeats once per this length, along and across the road" )
         float32 _uvTileLength{ 4.0f };
 
-        /** @brief 뱅크 조절점이 비율 오름차순이면 true 입니다. 메시 짓기 · 깎기가 어긋난 순서를 거절한다(조용히 정렬하지 않는다). */
-        bool hasOrderedBankPoints() const;
-        /** @brief 곡선 비율 @p fraction 의 뱅크 각(라디안)입니다. 조절점이 없으면 0, 하나면 그 값이고, 닫힌 곡선이면 끝과 처음 사이도 섞습니다. */
-        float32 computeBankAngle( float32 fraction, bool bClosed ) const;
-        /** @brief 곡선 비율 @p fraction 의 머티리얼 슬롯입니다. 덮는 구간이 없으면 0, 겹치면 앞의 구간입니다. */
-        uint32 findMaterialSlot( float32 fraction ) const;
-        /** @brief id 가 @p id 인 구간입니다. 없으면 nullptr 입니다. */
+        /** @brief id 가 @p id 인 구간입니다. 없으면 nullptr 입니다. 카트 표면 구간이 읽는다(배포에도 있다). */
         const SplineRoadSection* findSection( hashed_string id ) const;
     };
 } // namespace sw
 
 namespace sw
 {
+    class SplineRoadComponent;
+
+    /**
+     * @class ISplineRoadPreview
+     * @brief 구운 메시가 없는 길을 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드 · 씬 로드 워커에서 부릅니다.
+     * @details 구현은 개발 전용 모듈 GameFrameworkDev(`GameFramework/Developer/World/Spline/SplineRoadBuilder.cpp`)가 정적 등록으로 하나 건다. 배포는 그 소스를 짓지 않아 창구가 없다
+     *          (`IGameSettingsOverride` 와 같은 갈림). GameFramework 는 리로드하지 않는 공유 모듈이라 등록은 이미지 수명 동안 하나다.
+     */
+    class SW_GF_API ISplineRoadPreview
+    {
+    public:
+        virtual ~ISplineRoadPreview() = default;
+
+        /** @brief 같은 오브젝트의 스플라인으로 메시를 지어 같은 오브젝트의 메시 컴포넌트에 걸고, 지형 깎기를 켰으면 지형 레이어를 넣습니다(바꿉니다). */
+        virtual void rebuild( SplineRoadComponent& road ) = 0;
+        /** @brief 스플라인 곡선 · 덮는 지형이 바뀌었으면 틱 뒤에 다시 짓습니다(편집 중 끌기). 바뀌지 않았으면 비교뿐입니다. */
+        virtual void onTick( SplineRoadComponent& road, TickContext& context ) = 0;
+        /** @brief 길이 사라질 때 덮던 지형에서 이 길의 레이어를 뺍니다. */
+        virtual void release( SplineRoadComponent& road, GameObjectManager& manager ) = 0;
+
+        /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
+        [[nodiscard]] static ISplineRoadPreview* find();
+        /** @brief 창구를 겁니다(정적 등록자가 부른다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 false 입니다. */
+        [[nodiscard]] static bool attach( ISplineRoadPreview* pPreview );
+        /** @brief 걸린 창구를 뗍니다(건 이미지가 내려갈 때). */
+        static void detach( ISplineRoadPreview* pPreview );
+
+        /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        struct Registrar final : StaticRegistrar<ISplineRoadPreview*>
+        {
+            explicit Registrar( ISplineRoadPreview& preview )
+                : StaticRegistrar{ &preview, &ISplineRoadPreview::attach, &ISplineRoadPreview::detach }
+            {
+            }
+        };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 미리보기가 길마다 쥐는 일시 상태입니다. 길이 들고 미리보기(`ISplineRoadPreview`)만 읽고 쓴다.
+     * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 16 바이트다.
+     */
+    struct SplineRoadPreviewState
+    {
+        uint32                  _lastRevision{ 0 };           ///< 마지막으로 지은 스플라인 곡선 번호
+        const TerrainComponent* _pLayerTerrain{ nullptr };    ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
+        uint32                  _layerTerrainGeneration{ 0 }; ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
+        bool                    _bReportedMissing{ false };   ///< 짓지 못한 까닭을 한 번 알렸다
+    };
+
     /**
      * @class SplineRoadComponent
      * @brief 파일 머리말 참고. 같은 오브젝트에 `SplineComponent` 가 있어야 합니다.
@@ -131,44 +174,33 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SplineRoadComponent );
 
-        /** @brief 단면 한 장의 정점 수입니다. 단면은 꺾인 선분 아홉이고 선분마다 두 정점이라 면마다 노멀이 따로다. */
-        static constexpr uint32 kProfileVertexCount = 18;
-
+        /** @brief 틱은 미리보기가 있을 때만 켠다(배포 · 쿠킹본은 틱하지 않는다). */
         SplineRoadComponent();
-        virtual ~SplineRoadComponent() override = default;
+        virtual ~SplineRoadComponent() override;
 
         void onPostLoad() override;
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 스플라인 곡선 번호가 바뀌었으면 메시를 다시 짓습니다(편집 중 끌기). 바뀌지 않았으면 비교 하나뿐입니다. */
+        /** @brief 구운 메시를 같은 오브젝트의 메시 컴포넌트에 겁니다. 쿠킹이 씬을 지을 때는 시작하지 않으므로 아직 없는 구운 파일을 읽지 않는다. */
+        void onBeginPlay() override;
+        /** @brief 구운 메시가 없으면 미리보기의 틱입니다(스플라인 곡선 번호 비교). */
         void onTick( TickContext& context ) override;
-
-        /**
-         * @brief @p path(메시 로컬)를 따라 길 메시를 @p outData 에 짓습니다. 단면 간격으로 고리를 놓고, 닫힌 곡선은 처음 고리를 끝 거리에 한 번 더 놓아 UV 가 이어집니다.
-         * @details v 는 호 길이 ÷ 타일 길이, u 는 단면을 따라 잰 길이 ÷ 타일 길이다(경계석 옆면도 늘어나지 않는다). 구간은 머티리얼 슬롯마다 하나(`slot<k>`)이고 쓰는 슬롯만 넣는다.
-         * @return 곡선이 비었거나 간격 · 폭이 0 이하면 false 이고 @p outData 는 비어 있습니다.
-         */
-        [[nodiscard]] static bool buildMesh( const SplinePath& path, const SplineRoadShape& shape, MeshAssetData& outData );
-        /**
-         * @brief 길 아래를 길 높이로 덮는 지형 높이 레이어(`TerrainHeightBlend::Replace`)를 @p heightfield 의 배치로 짓습니다. 길 위는 마스크 1, 경계 바깥 @p falloffWidth(m) 안은 1 에서 0 으로 섞입니다.
-         * @details 월드 곡선 @p worldPath 의 호 길이 표 구간마다 닿는 샘플만 돌며 수평으로 가장 가까운 구간(`SplinePath::projectFlatOnSpan`)을 고르고, 옆 거리와 뱅크로 길 높이를 구한다
-         *          (비용은 길 둘레 넓이에 비례한다). 열린 곡선의 끝 너머는 덮지 않는다. `_pSource` 는 부른 쪽이 채운다.
-         * @return 높이장이 없거나 곡선이 비었거나 뱅크 조절점 순서가 어긋나면 false 입니다.
-         */
-        [[nodiscard]] static bool buildTerrainLayer( const SplinePath& worldPath, const SplineRoadShape& shape, float32 falloffWidth, const TerrainHeightfield& heightfield, TerrainHeightLayer& outLayer );
-        /** @brief 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
+        /** @brief 미리보기가 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
         void onUnregister( GameObjectManager& manager ) override;
 
         const SplineRoadShape& getShape() const { return _shape; }
         void                   setShape( const SplineRoadShape& shape );
+        bool                   isTerrainFlattened() const { return _bFlattenTerrain; }
         float32                getTerrainFalloff() const { return _terrainFalloff; }
+        /** @brief 쿠킹이 구운 메시입니다(씬마다 파일 하나). 비었으면 쿠킹하지 않은 길입니다. */
+        const AssetRef<MeshAssetFormat>& getBakedMesh() const { return _bakedMesh; }
+        /** @brief 구운 메시에서 이 길의 구간 이름 앞말입니다. 길 전체는 이 이름, 슬롯 k 는 `<앞말>_slot<k>` 입니다. */
+        const hashed_string& getBakedSection() const { return _bakedSection; }
+        /** @brief 미리보기의 일시 상태입니다(`ISplineRoadPreview` 구현만 쓴다). */
+        SplineRoadPreviewState& getPreviewState() { return _previewState; }
 
     private:
-        /** @brief 같은 오브젝트의 스플라인 로컬 곡선으로 메시를 짓고 같은 오브젝트의 메시 컴포넌트에 겁니다. 스플라인이 없으면 오류를 한 번 남깁니다. */
-        void rebuildMesh();
-        /** @brief 지형 깎기를 켰으면 길 아래 지형에 이 길의 높이 레이어를 넣고(바꾸고), 껐으면 뺍니다. 지형의 원본 높이는 건드리지 않습니다. */
-        void flattenTerrain();
-        /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
-        TerrainComponent* findTerrain() const;
+        /** @brief 구운 메시가 없으면 미리보기로 짓고, 미리보기도 없으면(배포) 오류를 한 번 남깁니다. 구운 메시가 있으면 시작할 때 건다. */
+        void refreshPreview();
 
     private:
         PROPERTY( Category = "Road", DisplayName = "Shape", Tooltip = "Profile, banking, material spans and UV tiling" )
@@ -177,10 +209,12 @@ namespace sw
         bool _bFlattenTerrain;
         PROPERTY( Category = "Terrain", DisplayName = "Falloff", Min = 0.0, Units = m, Tooltip = "Width outside the curb over which the carve blends back to the terrain" )
         float32 _terrainFalloff;
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Mesh", Tooltip = "Mesh the cook baked for this road (written by the cook, empty in source scenes)" )
+        AssetRef<MeshAssetFormat> _bakedMesh;
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section name prefix of this road in the baked mesh (written by the cook)" )
+        hashed_string _bakedSection;
 
-        SW_TRANSIENT uint32                  _lastRevision;           ///< 마지막으로 지은 스플라인 곡선 번호
-        SW_TRANSIENT const TerrainComponent* _pLayerTerrain;          ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
-        SW_TRANSIENT uint32                  _layerTerrainGeneration; ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
-        SW_TRANSIENT bool                    _bReportedMissing;
+        SW_TRANSIENT SplineRoadPreviewState _previewState;
+        SW_TRANSIENT bool                   _bReportedBakeMissing; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw
