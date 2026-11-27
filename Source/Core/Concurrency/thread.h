@@ -48,7 +48,7 @@ namespace sw
     class AlsaAudioBackend;             // ALSA 쓰기가 장치 버퍼가 빌 때까지 막는다
     class AudioRenderThread;            // 오디오 믹스 — 장치 콜백(XAudio2 · AAudio)이 링에서 꺼내기만 하게 앞서 렌더하고, 링이 찰 때까지 막는다
     class WebAudioBackend;              // 믹서 스레드(웹 오디오 워클릿에 고정 간격으로 넣는다)
-    class Box2DWorkerPool;              // Box2D 솔버가 공유 풀에서 교착한다(파일 머리말)
+    struct PhysicsBackend;              // 물리 백엔드가 씬마다 띄우는 솔버 워커 — 2D 솔버가 공유 풀에서 교착한다. 씬 · 워커에 열쇠를 넘긴다
     class RenderThread;                 // 렌더 스레드 — 게임 스레드와 한 프레임 겹쳐 도는 고정 스레드(언리얼 RenderThread)
     class SQLConnectionPool;            // DB 드라이버 호출이 망을 막고 기다린다 — 연결 하나가 스레드 하나
     class MaterialPSOBuilder;           // PSO 생성 — 드라이버가 직렬이라 하나가 워커를 수 ms 막는다(DedicatedWorker)
@@ -97,7 +97,7 @@ namespace sw
         friend class AlsaAudioBackend;
         friend class AudioRenderThread;
         friend class WebAudioBackend;
-        friend class Box2DWorkerPool;
+        friend struct PhysicsBackend;
         friend class RenderThread;
         friend class SQLConnectionPool;
         friend class MaterialPSOBuilder;

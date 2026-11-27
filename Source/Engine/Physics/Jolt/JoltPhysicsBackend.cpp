@@ -57,7 +57,7 @@ namespace sw
                 va_start( arguments, pFormat );
                 ::vsnprintf( arrMessage, sizeof( arrMessage ), pFormat, arguments );
                 va_end( arguments );
-                SW_LOG_INFO_ID( "JoltPhysicsBackend.Trace", "%#", arrMessage );
+                SW_LOG_INFO_ID( "PhysicsBackend.Trace", "%#", arrMessage );
             }
 
 #ifdef JPH_ENABLE_ASSERTS
@@ -69,7 +69,7 @@ namespace sw
                 const string_view expression{ pExpression != nullptr ? pExpression : "" };
                 if ( StringUtil::endsWith( file, "Vec3.inl", true ) && expression.find( "mF32)[2] == " ) != string_view::npos )
                     return false;
-                SW_LOG_ERROR_ID( "JoltPhysicsBackend.JoltAssert", "Jolt assert %# (%#) at %#:%#", pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
+                SW_LOG_ERROR_ID( "PhysicsBackend.LibraryAssert", "Jolt assert %# (%#) at %#:%#", pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
                 return false; // 중단점을 걸지 않는다. 엔진 로그가 [Error] 로 남긴다.
             }
 #endif
@@ -132,7 +132,7 @@ namespace sw
         uint64 libraryVersionID = 0;
         if ( JoltPhysicsBackendInternal::findLibraryVersionID( libraryVersionID ) == false )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsBackend.JoltHeadersJoltLibrary", "Jolt headers and the Jolt library were built with different settings (JPH_VERSION_ID mismatch)" );
+            SW_LOG_ERROR_ID( "PhysicsBackend.HeaderLibraryMismatch", "Jolt headers and the Jolt library were built with different settings (JPH_VERSION_ID mismatch)" );
             return false;
         }
 
@@ -142,7 +142,7 @@ namespace sw
         JPH::RegisterTypesInternal( libraryVersionID );
         JoltPhysicsBackendInternal::s_pJobSystem = JoltUtil::createObject<JoltJobManager>( JoltPhysicsBackendInternal::kMaxJobCount, JoltPhysicsBackendInternal::kMaxBarrierCount );
         JoltPhysicsBackendInternal::s_bInitialized.store( true );
-        SW_LOG_INFO_ID( "JoltPhysicsBackend.JoltInitializedJobConcurrency", "Jolt %#.%#.%# initialized (job concurrency %#)", JPH_VERSION_MAJOR, JPH_VERSION_MINOR, JPH_VERSION_PATCH,
+        SW_LOG_INFO_ID( "PhysicsBackend.Initialized", "Jolt %#.%#.%# initialized (job concurrency %#)", JPH_VERSION_MAJOR, JPH_VERSION_MINOR, JPH_VERSION_PATCH,
                         JoltPhysicsBackendInternal::s_pJobSystem->GetMaxConcurrency() );
         return true;
     }
@@ -164,7 +164,7 @@ namespace sw
     {
         if ( JoltPhysicsBackendInternal::s_bInitialized.load() == false )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsBackend.CreateSceneJoltBackendNot", "createScene: the Jolt backend is not initialized (PhysicsSubsystem::initialize)" );
+            SW_LOG_ERROR_ID( "PhysicsBackend.CreateSceneNotInitialized", "createScene: the Jolt backend is not initialized (PhysicsSubsystem::initialize)" );
             return nullptr;
         }
         return make_unique<JoltPhysicsScene>( settings, JoltPhysicsBackendInternal::s_pJobSystem );

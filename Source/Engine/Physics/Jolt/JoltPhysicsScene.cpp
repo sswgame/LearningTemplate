@@ -328,7 +328,7 @@ namespace sw
                 const JPH::Shape::ShapeResult result = offset.Create();
                 if ( result.HasError() )
                 {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateCharacter", "createCharacter: %#", result.GetError().c_str() );
+                    SW_LOG_ERROR_ID( "PhysicsScene.CreateCharacter", "createCharacter: %#", result.GetError().c_str() );
                     return pResult;
                 }
                 pResult = result.Get();
@@ -432,7 +432,7 @@ namespace sw
         {
             const JPH::EPhysicsUpdateError error = _system.Update( fixedDeltaTime, 1, &_tempAllocator, _pJobSystem );
             if ( error != JPH::EPhysicsUpdateError::None )
-                SW_LOG_WARNING_ID( "JoltPhysicsScene.JoltStepReportedOverflow", "Jolt step reported overflow flags 0x%# - raise the body pair / contact limits", static_cast<uint32>( error ) );
+                SW_LOG_WARNING_ID( "PhysicsScene.StepReportedOverflow", "Jolt step reported overflow flags 0x%# - raise the body pair / contact limits", static_cast<uint32>( error ) );
         }
         appendActiveBodies();
         VectorUtil::sortUnique( _listMovedBody );
@@ -457,7 +457,7 @@ namespace sw
         if ( fallbackCount + chunkFallbackCount == 0 || _bTempFallbackWarned )
             return;
         _bTempFallbackWarned = SW_TRUE; // 씬마다 한 번 — 이어지는 스텝은 카운터로 본다
-        SW_LOG_WARNING_ID( "JoltPhysicsScene.TempAllocatorFallback",
+        SW_LOG_WARNING_ID( "PhysicsScene.TempAllocatorFallback",
                            "Jolt temp blocks overflowed this step - scene block (%# bytes) %# times, character chunk blocks (%# bytes) %# times - fell back to the heap; raise PhysicsSettings::_tempAllocatorBytes / _characterChunkTempBytes",
                            _tempAllocator.getByteSize(), fallbackCount, _settings._characterChunkTempBytes, chunkFallbackCount );
     }
@@ -538,7 +538,7 @@ namespace sw
             return &_settings._listMaterial.front(); // 이름을 적지 않은 것은 "첫 재질" 이라는 선언이다
         const PhysicsMaterialDef* pMaterial = _settings.findMaterial( wanted );
         if ( pMaterial == nullptr )
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape or body is not created", wanted.c_str() ); // 적은 이름이 틀리면 다른 재질로 만들지 않는다
+            SW_LOG_ERROR_ID( "PhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape or body is not created", wanted.c_str() ); // 적은 이름이 틀리면 다른 재질로 만들지 않는다
         return pMaterial;
     }
 
@@ -622,7 +622,7 @@ namespace sw
         }
         if ( result.HasError() )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.JoltRejectedShape", "Jolt rejected a %# shape: %#", static_cast<uint32>( shape._type ), result.GetError().c_str() );
+            SW_LOG_ERROR_ID( "PhysicsScene.RejectedShape", "Jolt rejected a %# shape: %#", static_cast<uint32>( shape._type ), result.GetError().c_str() );
             return nullptr;
         }
         return result.Get();
@@ -630,19 +630,14 @@ namespace sw
 
     JPH::RefConst<JPH::Shape> JoltPhysicsScene::createJoltShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& defaultMaterial, bool bAllowMesh ) const
     {
-        JPH::RefConst<JPH::Shape> pResult;
-        if ( listShape.empty() )
-        {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
-            return pResult;
-        }
+        JPH::RefConst<JPH::Shape>        pResult; // 빈 목록은 공통 입구(`PhysicsBodyDesc::validateShapes`)가 거절했다
         JPH::StaticCompoundShapeSettings compound;
         compound.SetEmbedded();
         for ( const PhysicsShapeDesc3D& shape : listShape )
         {
-            if ( shape._type == PhysicsShapeType3D::TriangleMesh && bAllowMesh == false )
+            if ( shape._type == PhysicsShapeType3D::TriangleMesh && bAllowMesh == false ) // 새 바디는 공통 입구가 봤다 — 남는 것은 이미 있는 동적 바디의 `setBodyShape`
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
+                SW_LOG_ERROR_ID( "PhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
                 return pResult;
             }
             const PhysicsMaterialDef* pMaterial = resolveMaterial( shape._material, defaultMaterial );
@@ -664,7 +659,7 @@ namespace sw
                 JPH::Shape::ShapeResult result = offset.Create();
                 if ( result.HasError() )
                 {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.JoltRejectedShapeOffset", "Jolt rejected a shape offset: %#", result.GetError().c_str() );
+                    SW_LOG_ERROR_ID( "PhysicsScene.RejectedShapeOffset", "Jolt rejected a shape offset: %#", result.GetError().c_str() );
                     return pResult;
                 }
                 pResult = result.Get();
@@ -675,14 +670,14 @@ namespace sw
         JPH::Shape::ShapeResult result = compound.Create();
         if ( result.HasError() )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.JoltRejectedCompoundShape", "Jolt rejected a compound shape: %#", result.GetError().c_str() );
+            SW_LOG_ERROR_ID( "PhysicsScene.RejectedCompoundShape", "Jolt rejected a compound shape: %#", result.GetError().c_str() );
             return pResult;
         }
         pResult = result.Get();
         return pResult;
     }
 
-    PhysicsShapeHandle JoltPhysicsScene::createShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material )
+    PhysicsShapeHandle JoltPhysicsScene::createValidShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material )
     {
         ShapeRecord record;
         record._pShape = createJoltShape( listShape, material, true );
@@ -692,13 +687,8 @@ namespace sw
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
-    PhysicsShapeHandle JoltPhysicsScene::createCompoundShape( span<const PhysicsShapeHandle> listChild )
+    PhysicsShapeHandle JoltPhysicsScene::createValidCompoundShape( span<const PhysicsShapeHandle> listChild )
     {
-        if ( listChild.empty() )
-        {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateCompoundShapeNoChildShapes", "createCompoundShape: no child shapes" );
-            return PhysicsShapeHandle{};
-        }
         JPH::StaticCompoundShapeSettings compound;
         compound.SetEmbedded();
         ShapeDescList listDesc; // 선 그리기용이다. 자식 서술자를 이어 붙인다.
@@ -707,7 +697,7 @@ namespace sw
             const ShapeRecord* pChild = _shapes.get( child.getSlot() );
             if ( pChild == nullptr )
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateCompoundShapeChildShapeHandle", "createCompoundShape: a child shape handle is stale" );
+                SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeChildShapeHandle", "createCompoundShape: a child shape handle is stale" );
                 return PhysicsShapeHandle{};
             }
             compound.AddShape( JPH::Vec3::sZero(), JPH::Quat::sIdentity(), pChild->_pShape.GetPtr() );
@@ -717,7 +707,7 @@ namespace sw
         JPH::Shape::ShapeResult result = compound.Create();
         if ( result.HasError() )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.JoltRejectedCompoundShape", "Jolt rejected a compound shape: %#", result.GetError().c_str() );
+            SW_LOG_ERROR_ID( "PhysicsScene.RejectedCompoundShape", "Jolt rejected a compound shape: %#", result.GetError().c_str() );
             return PhysicsShapeHandle{};
         }
         ShapeRecord record;
@@ -770,7 +760,7 @@ namespace sw
             const ShapeRecord* pShapeRecord = _shapes.get( desc._sharedShape.getSlot() );
             if ( pShapeRecord == nullptr )
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateBodySharedShapeHandle", "createBody: the shared shape handle is stale" );
+                SW_LOG_ERROR_ID( "PhysicsScene.CreateBodySharedShapeHandle", "createBody: the shared shape handle is stale" );
                 return handle;
             }
             pShape             = pShapeRecord->_pShape;
@@ -785,7 +775,7 @@ namespace sw
         }
         if ( desc._type == PhysicsBodyType::Dynamic && pShape->MustBeStatic() )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateBodyDynamicBodyCannot", "createBody: a Dynamic body cannot use a triangle mesh shape" );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateBodyDynamicBodyCannot", "createBody: a Dynamic body cannot use a triangle mesh shape" );
             return handle;
         }
 
@@ -824,7 +814,7 @@ namespace sw
         JPH::Body* pBody = _system.GetBodyInterface().CreateBody( settings );
         if ( pBody == nullptr )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateBodyJoltOutBodies", "createBody: Jolt is out of bodies (limit %# - raise PhysicsSettings::_maxBodyCount)", _settings._maxBodyCount );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateBodyOutOfBodies", "createBody: Jolt is out of bodies (limit %# - raise PhysicsSettings::_maxBodyCount)", _settings._maxBodyCount );
             return handle;
         }
         record._bodyID   = pBody->GetID();
@@ -840,7 +830,7 @@ namespace sw
         return handle;
     }
 
-    PhysicsBodyHandle JoltPhysicsScene::createBody( const PhysicsBodyDesc3D& desc )
+    PhysicsBodyHandle JoltPhysicsScene::createValidBody( const PhysicsBodyDesc3D& desc )
     {
         PhysicsBodyHandle handle  = createBodyUnadded( desc );
         const BodyRecord* pRecord = findBody( handle );
@@ -854,7 +844,7 @@ namespace sw
         return handle;
     }
 
-    void JoltPhysicsScene::createBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody )
+    void JoltPhysicsScene::createValidBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // 넓은 단계 트리를 한 번에 고치려고, 움직이는 것과 정적인 것을 따로 모아 배치로 넣는다.
         vector<JPH::BodyID> listMovingID;
@@ -885,12 +875,12 @@ namespace sw
         }
     }
 
-    bool JoltPhysicsScene::setBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass )
+    bool JoltPhysicsScene::setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass )
     {
         BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
+            SW_LOG_ERROR_ID( "PhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
             return false;
         }
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
@@ -965,7 +955,7 @@ namespace sw
             const BodyRecord* pRecord = findBody( body );
             if ( pRecord != nullptr && pRecord->_bCharacterInner )
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.DestroyBodyBodyCharacterInner", "destroyBody: this body is a character's inner body - destroy the character instead" );
+                SW_LOG_ERROR_ID( "PhysicsScene.DestroyBodyBodyCharacterInner", "destroyBody: this body is a character's inner body - destroy the character instead" );
                 continue;
             }
             BodyRecord record;
@@ -1169,7 +1159,7 @@ namespace sw
             const JPH::BodyLockRead lock{ _system.GetBodyLockInterface(), pRecord->_bodyID };
             if ( lock.Succeeded() && lock.GetBody().GetMotionPropertiesUnchecked() == nullptr )
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.SetBodyTypeBodyCreatedStatic", "setBodyType: the body was created Static without _bAllowTypeChange" );
+                SW_LOG_ERROR_ID( "PhysicsScene.SetBodyTypeBodyCreatedStatic", "setBodyType: the body was created Static without _bAllowTypeChange" );
                 return;
             }
         }
@@ -1611,12 +1601,12 @@ namespace sw
         return bodies.IsActive( pRecordA->_bodyID ) == false && bodies.IsActive( pRecordB->_bodyID ) == false;
     }
 
-    PhysicsVehicleHandle JoltPhysicsScene::createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
+    PhysicsVehicleHandle JoltPhysicsScene::createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
     {
         const BodyRecord* pChassis = findBody( chassis );
         if ( pChassis == nullptr || pChassis->_type != PhysicsBodyType::Dynamic )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.WheeledVehicleNeedsDynamic", "Wheeled vehicle needs a dynamic chassis body, wheels and driven axle pairs" );
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsDynamic", "Wheeled vehicle needs a dynamic chassis body" );
             return PhysicsVehicleHandle{};
         }
         return _vehicles.create( chassis, pChassis->_bodyID, JoltLayerUtil::makeObjectLayer( pChassis->_layer, true ), desc );
@@ -1642,7 +1632,7 @@ namespace sw
         return _vehicles.getState( vehicle, outState );
     }
 
-    PhysicsSoftBodyHandle JoltPhysicsScene::createSoftBody( const PhysicsSoftBodyDesc& desc )
+    PhysicsSoftBodyHandle JoltPhysicsScene::createValidSoftBody( const PhysicsSoftBodyDesc& desc )
     {
         return _softBodies.create( desc );
     }
@@ -1688,13 +1678,13 @@ namespace sw
 {
     // --- 관절 -------------------------------------------------------------------------------------------------------------
 
-    PhysicsJointHandle JoltPhysicsScene::createJoint( const PhysicsJointDesc3D& desc )
+    PhysicsJointHandle JoltPhysicsScene::createValidJoint( const PhysicsJointDesc3D& desc )
     {
         const BodyRecord* pRecordA = findBody( desc._bodyA );
         const BodyRecord* pRecordB = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
         if ( pRecordA == nullptr || ( desc._bodyB.isValid() && pRecordB == nullptr ) )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
         const JPH::BodyID       bodyIDA       = pRecordA->_bodyID;
@@ -1703,7 +1693,7 @@ namespace sw
         JPH::TwoBodyConstraint* pConstraint   = JoltPhysicsSceneInternal::createConstraint( bodyInterface, desc, bodyIDA, bodyIDB );
         if ( pConstraint == nullptr )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateJointJoltCouldNot", "createJoint: Jolt could not create the joint" );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointCouldNot", "createJoint: Jolt could not create the joint" );
             return PhysicsJointHandle{};
         }
 
@@ -1774,7 +1764,7 @@ namespace sw
             return;
         if ( pRecord->_type != PhysicsJointType::Cone )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.DriveJointToRotationDrivesConeJoints", "driveJointToRotation drives Cone joints only - this joint is not one" );
+            SW_LOG_ERROR_ID( "PhysicsScene.DriveJointToRotationDrivesConeJoints", "driveJointToRotation drives Cone joints only - this joint is not one" );
             return;
         }
         JPH::SwingTwistConstraint& constraint = *static_cast<JPH::SwingTwistConstraint*>( pRecord->_pConstraint.GetPtr() );
@@ -1844,7 +1834,7 @@ namespace sw
         return capsuleDesc;
     }
 
-    PhysicsCharacterHandle JoltPhysicsScene::createCharacter( const PhysicsCharacterDesc3D& desc )
+    PhysicsCharacterHandle JoltPhysicsScene::createValidCharacter( const PhysicsCharacterDesc3D& desc )
     {
         const JPH::RefConst<JPH::Shape> pShape = JoltPhysicsSceneInternal::createCharacterShape( desc._radius, desc._halfHeight );
         if ( pShape == nullptr )
@@ -1877,7 +1867,7 @@ namespace sw
             const JPH::BodyID innerBodyID = record._pCharacter->GetInnerBodyID();
             if ( innerBodyID.IsInvalid() )
             {
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateCharacterJoltOutBodies", "createCharacter: Jolt is out of bodies for the inner body" );
+                SW_LOG_ERROR_ID( "PhysicsScene.CreateCharacterOutOfBodies", "createCharacter: Jolt is out of bodies for the inner body" );
                 return PhysicsCharacterHandle{};
             }
             BodyRecord inner;
@@ -2048,7 +2038,7 @@ namespace sw
             if ( pRecord->_moveSequence == _characterMoveSequence )
             {
                 // 두 청크가 한 캐릭터를 함께 옮기면 경합이다 — 두 번째 칸은 버린다.
-                SW_LOG_ERROR_ID( "JoltPhysicsScene.MoveCharactersDuplicate", "moveCharacters: the same character is listed twice in one batch - the later entry is skipped" );
+                SW_LOG_ERROR_ID( "PhysicsScene.MoveCharactersDuplicate", "moveCharacters: the same character is listed twice in one batch - the later entry is skipped" );
                 continue;
             }
             pRecord->_moveSequence = _characterMoveSequence;
@@ -2092,12 +2082,12 @@ namespace sw
         }
     }
 
-    bool JoltPhysicsScene::setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+    bool JoltPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
         CharacterRecord* pRecord = _characters.get( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.SetCharacterSizeStaleCharacter", "setCharacterSize: the character handle is stale" );
+            SW_LOG_ERROR_ID( "PhysicsScene.SetCharacterSizeStaleCharacter", "setCharacterSize: the character handle is stale" );
             return false;
         }
         const JPH::RefConst<JPH::Shape> pShape = JoltPhysicsSceneInternal::createCharacterShape( radius, halfHeight );

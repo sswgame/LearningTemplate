@@ -1,6 +1,6 @@
 /**
  * @file CharacterController2DComponent.h
- * @brief 캐릭터 컨트롤러(2D) — 선 캡슐 하나를 Box2D 무버(`b2World_CastMover` · `b2SolvePlanes`)로 움직입니다.
+ * @brief 캐릭터 컨트롤러(2D) — 선 캡슐 하나를 2D 씬의 캐릭터 무버(쓸기 · 닿은 평면 풀기)로 움직입니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"

@@ -10,12 +10,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
-
-namespace sw
-{
-    struct PhysicsSoftBodyDesc;
-} // namespace sw
 
 namespace sw
 {
@@ -25,10 +21,13 @@ namespace sw
     public:
         virtual ~IPhysicsSoftBodyScene() = default;
 
-        /** @brief 소프트 바디를 만듭니다. 정점이 없거나 삼각형 인덱스가 셋의 배수가 아니거나 범위를 넘으면 오류를 남기고 무효 핸들을 반환합니다. */
-        virtual PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc )       = 0;
-        virtual void                  destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
-        virtual bool                  isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
+        /**
+         * @brief 소프트 바디를 만듭니다. 서술이 틀리면(`PhysicsSoftBodyDesc::validate`) 오류를 남기고 무효 핸들을 반환합니다.
+         * @details 검증은 여기 한 곳에서 하고 백엔드는 통과한 서술만 받는다 — 백엔드를 바꿔도 거절 규칙 · 로그 id 가 같다.
+         */
+        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) { return desc.validate() ? createValidSoftBody( desc ) : PhysicsSoftBodyHandle{}; }
+        virtual void          destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
+        virtual bool          isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
         /** @brief 정점의 지금 월드 위치를 만든 순서대로 채웁니다(비우고 채웁니다). 무효 핸들이면 false 입니다. */
         virtual bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
         /**
@@ -38,13 +37,13 @@ namespace sw
         virtual void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) = 0;
         /**
          * @brief 스킨 구속 정점(`PhysicsSoftBodyDesc::_listSkinnedVertex`)이 따를 뼈 자세를 줍니다. @p listJointWorld 는 뼈마다 월드 행렬이고 `_listInverseBind` 와 같은 순서 · 수입니다.
-         * @details 다음 스텝이 정점을 스킨 위치(뼈 가중 합)에서 정점마다의 최대 거리 안으로 끌어당긴다(Jolt `SoftBodyMotionProperties::SkinVertices`).
+         * @details 다음 스텝이 정점을 스킨 위치(뼈 가중 합)에서 정점마다의 최대 거리 안으로 끌어당긴다.
          *          @p bHardSkinAll 이면 모든 스킨 정점을 스킨 위치에 바로 둔다(순간이동 · 처음 프레임). 수가 다르면 오류를 남기고 아무것도 하지 않는다. 자는 바디는 깨운다.
          */
         virtual void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) = 0;
         /**
          * @brief 스텝마다 구속을 푸는 반복 수를 바꿉니다(천 LOD). 1 이상이어야 합니다 — 0 이거나 무효 핸들이면 오류를 남기고 아무것도 하지 않습니다.
-         * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다(Jolt `SoftBodyMotionProperties::SetNumIterations`). 다시 만들지 않으므로 튀지 않는다.
+         * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다. 다시 만들지 않으므로 튀지 않는다.
          */
         virtual void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) = 0;
         /**
@@ -54,6 +53,10 @@ namespace sw
          * @param dragDensity 공기 밀도 × 항력 계수(kg/m³)입니다.
          */
         virtual void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) = 0;
+
+    private:
+        /** @brief `validate` 를 통과한 서술로 소프트 바디를 만듭니다. 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
     };
 } // namespace sw
 

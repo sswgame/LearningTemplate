@@ -113,8 +113,8 @@ namespace sw
     /**
      * @class PhysicsReadScope
      * @brief 물리 씬을 워커가 함께 읽는 구간의 표입니다(이동 전용) — 스텝 밖에서만 열리고, 열린 동안 씬은 질의 창(`const IPhysicsQueryScene*`)으로만 보인다.
-     * @details 씬 하나는 한 스레드가 다룬다는 계약(`IPhysicsScene.h`)에 읽기 구간을 더한다: Box2D 3.1.1 은 스텝 밖 읽기 전용 질의를 여러 스레드에서 불러도 되고
-     *          (스텝 중 읽기는 단언으로 막는다 — `b2World_CastRay`), Jolt 는 잠금 있는 인터페이스(`GetNarrowPhaseQuery`)만 쓴다. 가림 · 시야 · 발자국 질의를 워커에 넘길 때
+     * @details 씬 하나는 한 스레드가 다룬다는 계약(`IPhysicsScene.h`)에 읽기 구간을 더한다: 두 백엔드 모두 스텝 밖 읽기 전용 질의를 여러 스레드에서 불러도 된다
+     *          (2D 는 스텝 중 읽기를 단언으로 막고, 3D 는 잠금 있는 질의 인터페이스만 쓴다). 가림 · 시야 · 발자국 질의를 워커에 넘길 때
      *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerReadFence<ScenePhysicsSubsystem>`)가 있어야
      *          씬을 고치는 길(스텝)이 돈다 — 경로 줄의 `Fence` 와 같은 형식이다. 닫지 않고 버리면 검사 구성에서 멈춘다.
      *          유니티 `RaycastCommand`(잡 질의) · 언리얼 물리 씬 읽기 잠금 자리이고, 일괄 질의 API 는 쓰는 곳이 늘면 그 위에 얹는다.

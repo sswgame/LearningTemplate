@@ -37,8 +37,9 @@ namespace sw
 
         virtual ~IPhysicsCharacterScene() = default;
 
-        virtual PhysicsCharacterHandle createCharacter( const CharacterDesc& desc )         = 0;
-        virtual void                   destroyCharacter( PhysicsCharacterHandle character ) = 0;
+        /** @brief 캐릭터를 만듭니다. 캡슐을 지을 수 없으면(`PhysicsCharacterDesc::validate`) 오류를 남기고 무효 핸들입니다. */
+        PhysicsCharacterHandle createCharacter( const CharacterDesc& desc ) { return desc.validate() ? createValidCharacter( desc ) : PhysicsCharacterHandle{}; }
+        virtual void           destroyCharacter( PhysicsCharacterHandle character ) = 0;
         /**
          * @brief 캐릭터를 @p velocity 로 @p deltaTime 만큼 움직입니다. 벽에서 미끄러지고, 턱(`_stepHeight`)을 오르고, 가파른 비탈(`_maxSlopeAngle`)은
          *        벽처럼 막습니다. 중력은 넣지 않으므로 호출하는 쪽이 속도에 더해야 합니다. 스텝을 기다리지 않고 바로 움직입니다.
@@ -70,8 +71,16 @@ namespace sw
          *          언리얼 `UCapsuleComponent::SetCapsuleSize`, 유니티 `CharacterController.radius` · `height`, Jolt `CharacterVirtual::SetShape` 자리다.
          *          지을 수 없는 크기(0 이하)거나 없는 캐릭터면 오류를 남기고 false — 부르는 쪽이 캐릭터를 놓는다.
          */
-        [[nodiscard]] virtual bool setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) = 0;
-        virtual bool               getCharacterState( PhysicsCharacterHandle character, CharacterState& outState ) const    = 0;
+        [[nodiscard]] bool setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+        {
+            return CharacterDesc::validateCapsule( radius, halfHeight ) && setValidCharacterSize( character, radius, halfHeight );
+        }
+        virtual bool getCharacterState( PhysicsCharacterHandle character, CharacterState& outState ) const = 0;
+
+    private:
+        // 공통 입구가 캡슐 검증을 마친 뒤에만 부른다. 없는 캐릭터 · 백엔드 고유 실패만 오류를 남기고 무효(false)다.
+        virtual PhysicsCharacterHandle createValidCharacter( const CharacterDesc& desc )                                             = 0;
+        virtual bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) = 0;
     };
 
     using IPhysicsCharacterScene3D = IPhysicsCharacterScene<PhysicsDimension3D>;

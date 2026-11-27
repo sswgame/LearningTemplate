@@ -37,7 +37,7 @@ namespace sw
         JoltVehicleSet& operator=( const JoltVehicleSet& ) = delete;
 
         /**
-         * @brief 차를 만듭니다. 차체는 씬이 검증한 동적 바디입니다.
+         * @brief 차를 만듭니다. 차체는 씬이 검증한 동적 바디이고, 서술은 `PhysicsWheeledVehicleDesc::validate` 를 통과한 것입니다.
          * @param testerLayer 바퀴 충돌이 쓰는 차체의 오브젝트 레이어입니다.
          * @return 서술이 틀렸거나(바퀴 · 구동 차축) 차체를 잠그지 못하면 오류를 남기고 무효 핸들입니다.
          */

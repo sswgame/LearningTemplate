@@ -1,4 +1,4 @@
-// Box2DWorkerCountTest — 2D 씬을 전용 워커(`Box2DWorkerPool`)로 나눠 돌려도 결과가 한 스레드와 비트까지 같은지. 워커 대기열 잠금(스핀)을
+// PhysicsWorkerCount2DTest — 2D 씬을 전용 워커(`PhysicsSettings::_workerCount2D`)로 나눠 돌려도 결과가 한 스레드와 비트까지 같은지. 워커 대기열 잠금(스핀)을
 // 일꾼 넷이 함께 두드리는 유일한 단위 테스트다(설정 기본값은 일꾼 하나라 다른 테스트는 워커를 띄우지 않는다). 디바이스 없음(nogpu).
 #include "pch.h"
 
@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestBox2DWorkerCountInternal
+    struct TestPhysicsWorkerCount2DInternal
     {
         static constexpr float32 kStep      = 1.0f / 60.0f;
         static constexpr uint32  kStepCount = 120;
@@ -95,10 +95,10 @@ namespace
     };
 } // namespace
 
-/** @brief [Box2DWorkerCountTest] 일꾼 넷으로 돌린 상자 더미가 한 스레드로 돌린 것과 비트까지 같다(Box2D v3 의 결정성 + 워커 대기열이 조각을 잃거나 두 번 내지 않음) */
-SW_TEST_CASE( Box2DWorkerCountTest, StepIsDeterministicAcrossWorkerCounts )
+/** @brief [PhysicsWorkerCount2DTest] 일꾼 넷으로 돌린 상자 더미가 한 스레드로 돌린 것과 비트까지 같다(2D 백엔드의 결정성 + 워커 대기열이 조각을 잃거나 두 번 내지 않음) */
+SW_TEST_CASE( PhysicsWorkerCount2DTest, StepIsDeterministicAcrossWorkerCounts )
 {
-    using Internal                     = TestBox2DWorkerCountInternal;
+    using Internal                     = TestPhysicsWorkerCount2DInternal;
     const vector<float32> listSingle   = Internal::simulatePile( 1 );
     const vector<float32> listParallel = Internal::simulatePile( 4 );
     SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kColumn * Internal::kRow * 3 ), listSingle.size() );

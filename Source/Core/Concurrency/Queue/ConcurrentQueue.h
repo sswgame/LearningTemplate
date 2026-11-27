@@ -7,7 +7,7 @@
  *          `ConcurrentQueue<T, kRuntimeQueueCapacity>` 를 만들 때 개수를 넘긴다(버퍼는 sw 할당자, 2 의 거듭제곱으로 올림). 알고리즘은 같다.
  *          주의(Vyukov 링의 성질): 꺼내는 쪽이 칸을 예약하고 시퀀스를 되돌리기 전에 선점되면, 그 칸을 다시 쓰려는 `enqueue` 는 남은 수가
  *          용량보다 적어도 false 이고, 앞 칸을 예약만 한 생산자가 있으면 `dequeue` 는 뒤 칸이 차 있어도 false 다 — 둘 다 잠깐이다.
- *          "가득 참이 생길 수 없는" 자리는 `size() < capacity()` 인 false 를 잠깐으로 보고 다시 시도한다(`JoltJobManager`).
+ *          "가득 참이 생길 수 없는" 자리는 `size() < capacity()` 인 false 를 잠깐으로 보고 다시 시도한다(물리 백엔드의 잡 대기열).
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"

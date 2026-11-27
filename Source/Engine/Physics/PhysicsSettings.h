@@ -144,17 +144,17 @@ namespace sw
         /** @brief 엔진 고정 스텝(`EngineConfig::_fixedDeltaTime`) 하나에 도는 물리 스텝 수입니다. 물리 스텝 = 고정 스텝 / 이 값, 프레임당 상한도 이 배수다. */
         PROPERTY( Min = 1, Max = 16, Tooltip = "Physics steps per engine fixed step (the step length comes from EngineConfig)" )
         uint32 _subStepCount{ 1 };
-        PROPERTY( Min = 1, Tooltip = "Box2D sub-steps per step" )
+        PROPERTY( Min = 1, Tooltip = "2D solver sub-steps per step" )
         uint32 _subStepCount2D{ 4 };
         /**
-         * @brief 2D 씬 하나가 스텝에 쓰는 일꾼 수(스텝 스레드 포함)입니다. 1 이면 한 스레드이고, 2 이상이면 씬마다 전용 워커를 그만큼 하나 적게 띄웁니다(`Box2DWorkerPool`).
-         * @details 바디가 수천일 때만 이득이다 — 측정하는 법은 `PhysicsBenchTest.Box2DStepByWorkerCount`. 결과는 워커 수와 관계없이 같다.
+         * @brief 2D 씬 하나가 스텝에 쓰는 일꾼 수(스텝 스레드 포함)입니다. 1 이면 한 스레드이고, 2 이상이면 씬마다 전용 워커를 그만큼 하나 적게 띄웁니다.
+         * @details 바디가 수천일 때만 이득이다. 결과는 워커 수와 관계없이 같다(`PhysicsWorkerCount2DTest`).
          */
-        PROPERTY( Min = 1, Max = kMaxWorkerCount2D, Tooltip = "Threads a 2D scene steps with (1 = single thread; more starts dedicated Box2D workers per scene)" )
+        PROPERTY( Min = 1, Max = kMaxWorkerCount2D, Tooltip = "Threads a 2D scene steps with (1 = single thread; more starts dedicated workers per scene)" )
         uint32 _workerCount2D{ 1 };
         /**
-         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다(Jolt `PhysicsSubsystem::Init`). 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
-         * @details 쌍 · 접촉이 넘치면 그 스텝의 접촉 일부를 버리고 경고한다(`JoltPhysicsScene.JoltStepReportedOverflow`). 언리얼 `MaxBodies` · Jolt 샘플 `cMaxBodies` 자리.
+         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다. 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
+         * @details 쌍 · 접촉이 넘치면 그 스텝의 접촉 일부를 버리고 경고한다(`PhysicsScene.StepReportedOverflow`). 언리얼 `MaxBodies` 자리.
          */
         PROPERTY( Min = 1, Tooltip = "Most bodies one 3D scene holds" )
         uint32 _maxBodyCount{ 0 };
@@ -164,8 +164,8 @@ namespace sw
         uint32 _maxContactCount{ 0 };
         /**
          * @brief 3D 씬 하나의 임시 할당 블록 크기(바이트)입니다 — 스텝 · 캐릭터 이동 · 소프트 바디가 나눠 쓴다. 0 이면 `validate` 가 오류다.
-         * @details 넘치면 멈추지 않고 힙에서 받는다(`JoltTempAllocator`, Jolt `TempAllocatorImplWithMallocFallback` 과 같은 길) — 그 스텝을 카운터
-         *          (`Physics.TempAllocator.fallbacks`)와 씬마다 한 번의 경고로 알린다. 경고가 나면 이 값을 `Physics.TempAllocator.peakBytes` 보다 크게 올린다.
+         * @details 넘치면 멈추지 않고 힙에서 받는다 — 그 스텝을 카운터(`Physics.TempAllocator.fallbacks`)와 씬마다 한 번의 경고(`PhysicsScene.TempAllocatorFallback`)로
+         *          알린다. 경고가 나면 이 값을 `Physics.TempAllocator.peakBytes` 보다 크게 올린다.
          */
         PROPERTY( Min = 1, Tooltip = "Bytes of the per-scene temporary block (step, character moves, soft bodies); overflow falls back to the heap with a warning" )
         uint32 _tempAllocatorBytes{ 0 };
@@ -177,7 +177,7 @@ namespace sw
          */
         PROPERTY( Min = 1, Max = kMaxCharacterChunkCount, Tooltip = "Chunks a 3D scene splits a character batch move into; each chunk owns a temporary block" )
         uint32 _characterChunkCount{ 16 };
-        /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다(`JoltTempAllocator`). */
+        /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다. */
         PROPERTY( Min = 1, Tooltip = "Bytes of each character-move chunk's temporary block; overflow falls back to the heap with a warning" )
         uint32 _characterChunkTempBytes{ 262144 };
         /** @brief 한 씬의 모든 파괴 오브젝트가 함께 드는 떨어진 덩어리 바디의 상한입니다. 넘으면 씬 전체에서 작은 것 · 오래된 것부터 사라진다(`DebrisBudget`). 0 이면 `validate` 가 오류다. */

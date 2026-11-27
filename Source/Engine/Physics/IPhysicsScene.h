@@ -2,8 +2,8 @@
  * @file IPhysicsScene.h
  * @brief 물리 씬 인터페이스입니다. 월드(고정 스텝, 중력, 레이어, 접촉 이벤트)와 관절을 다루고, 역할별 인터페이스(바디 · 캐릭터 · 질의 · 바퀴 차 · 소프트 바디 · 부력)를 모두 상속합니다
  *        (`IPhysicsScene3D`, `IPhysicsScene2D`).
- * @details 엔진 코드는 이 인터페이스들만 본다. 구현(Jolt, Box2D)은 백엔드 폴더(`Physics/Jolt`, `Physics/Box2D`) 안에 있고, 라이브러리 헤더는 거기서만
- *          include 한다. 백엔드를 바꾸려면 이 인터페이스를 구현한 씬 하나를 만들고 `PhysicsBackend` 를 정의하는 .cpp 를 그 백엔드 것으로 바꾼다
+ * @details 엔진 코드는 이 인터페이스들만 본다. 구현은 백엔드 폴더(`Physics/<백엔드>`) 안에 있고, 라이브러리 헤더는 거기서만
+ *          include 한다(어느 백엔드인지는 아래 `PhysicsBackend` 설명 한 곳에만 적는다). 백엔드를 바꾸려면 이 인터페이스를 구현한 씬 하나를 만들고 `PhysicsBackend` 를 정의하는 .cpp 를 그 백엔드 것으로 바꾼다
  *          (`PhysicsSubsystem` 은 백엔드 이름을 모른다 — `NavMeshBackend` 와 같은 모양).
  *          Godot 의 PhysicsServer3D 에 해당한다.
  *
@@ -51,14 +51,14 @@ namespace sw
     class CollisionLayers;
     class IPhysicsDebugRenderer;
 
-    /** @brief 물리 장면 구현이 요구하는 정렬(Jolt 장면의 SIMD 수학 칸 — 16 바이트)입니다. 기반 `IPhysicsScene` 이 선언한다(아래 주석). */
+    /** @brief 물리 장면 구현이 요구하는 정렬(3D 백엔드 장면의 SIMD 수학 칸 — 16 바이트)입니다. 기반 `IPhysicsScene` 이 선언한다(아래 주석). */
     inline constexpr size_t kPhysicsSceneAlignment = 16;
 
     /**
      * @brief 물리 씬 하나입니다. 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)만 다르고 함수는 같습니다.
      * @details 바퀴 차 · 소프트 바디는 차원 트레이트의 `kSupportsVehicle` · `kSupportsSoftBody` 가 참일 때만 상속한다(2D 는 빈 `PhysicsNoVehicleScene` · `PhysicsNoSoftBodyScene`).
      *          역할 인터페이스의 타입 이름(`Vector`, `CastHit` …)은 여러 바탕 클래스에 있어 그대로면 모호하므로 여기서 다시 선언해 가린다.
-     *          `alignas( 16 )`: 구현(Jolt 장면 — SIMD 수학 칸)이 16 바이트 정렬이다. 기반 포인터(`unique_ptr<IPhysicsScene3D>`)로 지우므로 기반이 같은 정렬을 선언해야
+     *          `alignas( 16 )`: 구현(3D 백엔드 장면 — SIMD 수학 칸)이 16 바이트 정렬이다. 기반 포인터(`unique_ptr<IPhysicsScene3D>`)로 지우므로 기반이 같은 정렬을 선언해야
      *          할당 · 해제가 같은 기준(`kUsesAlignedAllocation`)을 본다 — wasm32 는 기본 new 정렬이 16 보다 작아 그렇지 않으면 정렬 할당 블록을 일반 해제로 풀었다.
      */
     template <typename TDimension>
@@ -114,10 +114,10 @@ namespace sw
          * @details `createJoint` 의 계약이다. 구현은 이 질의가 참인 종류를 모두 만들어야 하고, 거짓인 종류만 거절할 수 있다.
          */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return TDimension::supportsJoint( type ); }
-        /** @brief 관절을 만듭니다. 바디가 무효이거나 `supportsJoint` 가 거짓인 종류면 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsJointHandle createJoint( const JointDesc& desc )           = 0;
-        virtual void               destroyJoint( PhysicsJointHandle joint )       = 0;
-        virtual bool               isJointValid( PhysicsJointHandle joint ) const = 0;
+        /** @brief 관절을 만듭니다. `supportsJoint` 가 거짓인 종류(`PhysicsJointDesc::validate`)거나 바디가 무효면 오류를 남기고 무효 핸들입니다. */
+        PhysicsJointHandle createJoint( const JointDesc& desc ) { return desc.validate() ? createValidJoint( desc ) : PhysicsJointHandle{}; }
+        virtual void       destroyJoint( PhysicsJointHandle joint )       = 0;
+        virtual bool       isJointValid( PhysicsJointHandle joint ) const = 0;
         /** @brief 모터를 바꿉니다(Hinge, Slider, Distance). */
         virtual void setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) = 0;
         /** @brief Hinge 면 현재 각(라디안), Slider 면 현재 거리, Distance 면 현재 길이를 반환합니다. 나머지는 0 입니다. */
@@ -128,6 +128,10 @@ namespace sw
          *          @p maxTorque(뉴턴미터)가 0 이하면 모터를 끈다(축 늘어진 래그돌). Cone 이 아닌 관절이면 오류를 남기고 아무것도 하지 않는다(2D 에는 Cone 이 없다).
          */
         virtual void driveJointToRotation( PhysicsJointHandle joint, const Rotation& targetRotationA, const Rotation& targetRotationB, float32 maxTorque ) = 0;
+
+    private:
+        /** @brief `validate` 를 통과한 서술로 관절을 만듭니다. 바디 핸들이 무효이거나 백엔드가 만들지 못하면 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsJointHandle createValidJoint( const JointDesc& desc ) = 0;
     };
 } // namespace sw
 
