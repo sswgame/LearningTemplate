@@ -7,6 +7,7 @@
 
 #include "Engine/Foundation/DeterministicRun.h"
 #include "Engine/Localization/LocText.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -283,21 +284,28 @@ namespace sw
     bool LoadingScreenController::loadTipsFromResource( const AssetID& assetID, vector<string>& outListTip )
     {
         outListTip.clear();
-        XMLDocument doc;
-        XMLNode     root;
-        string      sourceName;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, sourceName ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) == false )
+        {
+            (void)context.report();
             return false;
-        return readTips( root, sourceName, outListTip );
+        }
+        return readTips( root, context.getSourceLabel(), outListTip );
     }
 
     bool LoadingScreenController::loadTipsFromXMLText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, "LoadingTips", root ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         return readTips( root, sourceName, outListTip );
     }
 
