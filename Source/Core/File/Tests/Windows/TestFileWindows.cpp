@@ -4,9 +4,143 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include <winioctl.h>
+
 // Windows 전용 파일 케이스 — 플랫폼 폴더(`Windows/`)라 Windows 에서만 짓는다(파일 안 `#if` 를 두지 않는다).
+
+namespace
+{
+    struct TestFileWindowsInternal
+    {
+        /** @brief 마운트 지점 재분석 버퍼의 머리입니다(`REPARSE_DATA_BUFFER` 의 `MountPointReparseBuffer` 갈래, ntifs.h 에만 있어 여기 적는다). */
+        struct MountPointHeader
+        {
+            DWORD _reparseTag;
+            WORD  _reparseDataLength;
+            WORD  _reserved;
+            WORD  _substituteNameOffset;
+            WORD  _substituteNameLength;
+            WORD  _printNameOffset;
+            WORD  _printNameLength;
+        };
+
+        /** @brief @p link 에 @p target 을 가리키는 정션을 만듭니다(`mklink /J` 와 같은 `FSCTL_SET_REPARSE_POINT`, 관리자 권한이 필요 없다). */
+        static bool makeMountPoint( const sw::AbsolutePath& link, const sw::AbsolutePath& target )
+        {
+            if ( sw::FileUtil::ensureDirectoryExists( link ).has_value() == false )
+                return false;
+            sw::string targetText = target.str();
+            sw::StringUtil::replaceChar( targetText, '/', '\\' );
+            sw::wstring substitute = L"\\??\\"; // NT 경로 접두
+            substitute.append( sw::StringUtil::utf8ToUTF16( targetText.c_str() ) );
+            const size_t substituteBytes = substitute.size() * sizeof( wchar_t );
+            // 대체 이름 + 끝 0, 빈 표시 이름 + 끝 0
+            sw::vector<uint8> buffer( sizeof( MountPointHeader ) + substituteBytes + 2 * sizeof( wchar_t ), 0 );
+            MountPointHeader  header{};
+            header._reparseTag           = IO_REPARSE_TAG_MOUNT_POINT;
+            header._reparseDataLength    = static_cast<WORD>( buffer.size() - offsetof( MountPointHeader, _substituteNameOffset ) );
+            header._substituteNameLength = static_cast<WORD>( substituteBytes );
+            header._printNameOffset      = static_cast<WORD>( substituteBytes + sizeof( wchar_t ) );
+            std::memcpy( buffer.data(), &header, sizeof( header ) );
+            std::memcpy( buffer.data() + sizeof( header ), substitute.c_str(), substituteBytes );
+
+            const HANDLE handle = CreateFileW( sw::PlatformFileUtil::toWindowsFilePath( link.str() ).c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                                               FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr );
+            if ( handle == INVALID_HANDLE_VALUE )
+                return false;
+            DWORD      returned = 0;
+            const BOOL bSet     = DeviceIoControl( handle, FSCTL_SET_REPARSE_POINT, buffer.data(), static_cast<DWORD>( buffer.size() ), nullptr, 0, &returned, nullptr );
+            CloseHandle( handle );
+            return bSet != FALSE;
+        }
+
+        /** @brief 개발자 모드가 아니면 권한이 없어 실패한다 — 부른 쪽이 건너뛴다. */
+        static bool makeSymlink( const sw::AbsolutePath& link, const sw::AbsolutePath& target, const bool bDirectory )
+        {
+            const DWORD flags = SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE | ( bDirectory ? SYMBOLIC_LINK_FLAG_DIRECTORY : 0 );
+            return CreateSymbolicLinkW( sw::PlatformFileUtil::toWindowsFilePath( link.str() ).c_str(), sw::PlatformFileUtil::toWindowsFilePath( target.str() ).c_str(), flags ) != FALSE;
+        }
+
+        /** @brief 링크 항목 자체가 남았는지입니다(끊어진 링크도 본다 — `FileUtil::exists` 는 끊어진 링크를 없는 것으로 답한다). */
+        static bool hasEntry( const sw::AbsolutePath& path ) { return GetFileAttributesW( sw::PlatformFileUtil::toWindowsFilePath( path.str() ).c_str() ) != INVALID_FILE_ATTRIBUTES; }
+
+        /**
+         * @brief 폴더 링크 @p link(→ @p target) 를 지워도 대상 안은 남는다 — 링크를 바로 지울 때와 링크를 품은 폴더를 지울 때 모두. 정규 경로는 링크를 푼다.
+         * @details 변이: 경로 질의의 링크 판정을 따라간 핸들의 태그로 되돌리면 정션 · 폴더 심볼릭 링크가 폴더로 보여 `keep.txt` 가 지워져 진다.
+         */
+        static void expectRemovingLinkKeepsTarget( const sw::AbsolutePath& root, const sw::AbsolutePath& link, const sw::AbsolutePath& target )
+        {
+            const sw::AbsolutePath keep = target.join( "keep.txt" );
+            SW_EXPECT_TRUE( sw::FileUtil::isDirectory( link ) ); // 종류는 따라간 쪽이다
+            SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( link.join( "keep.txt" ) ) );
+            const sw::optional<sw::AbsolutePath> canonicalLink   = sw::FileUtil::makeCanonicalPath( link );
+            const sw::optional<sw::AbsolutePath> canonicalTarget = sw::FileUtil::makeCanonicalPath( target );
+            SW_REQUIRE_TRUE( canonicalLink.has_value() && canonicalTarget.has_value() );
+            SW_EXPECT_EQUAL( canonicalTarget->str(), canonicalLink->str() );
+
+            SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( link ).has_value() );
+            SW_EXPECT_FALSE( hasEntry( link ) );
+            SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
+
+            // 링크를 품은 폴더를 지울 때는 나열이 링크를 가린다
+            const sw::AbsolutePath holder = root.join( "holder" );
+            SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( holder ).has_value() );
+            SW_REQUIRE_TRUE( makeMountPoint( holder.join( "inner" ), target ) );
+            SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( holder ).has_value() );
+            SW_EXPECT_FALSE( hasEntry( holder ) );
+            SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
+        }
+    };
+} // namespace
+
+/** @brief [FileTest] 정션은 링크다 — 지우면 정션만 사라지고 대상 폴더 안은 남는다. 대상이 없어진 정션도 지워진다. */
+SW_TEST_CASE( FileTest, RemovingAJunctionKeepsTheTarget )
+{
+    const sw::AbsolutePath root   = sw::test::makeScratchPath( "junction" );
+    const sw::AbsolutePath target = root.join( "target" );
+    const sw::AbsolutePath link   = root.join( "link" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( target.join( "keep.txt" ), "keep" ).has_value() );
+    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, target ) );
+    TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
+
+    const sw::AbsolutePath goneTarget = root.join( "gone" );
+    const sw::AbsolutePath brokenLink = root.join( "brokenLink" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( goneTarget ).has_value() );
+    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( brokenLink, goneTarget ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeDirectory( goneTarget ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( brokenLink ).has_value() );
+    SW_EXPECT_FALSE( TestFileWindowsInternal::hasEntry( brokenLink ) );
+}
+
+/**
+ * @brief [FileTest] 폴더 심볼릭 링크도 링크만 지운다. 파일 심볼릭 링크의 이름 바꾸기는 링크 자체를 옮기고 대상 파일은 제자리다.
+ * @details 심볼릭 링크는 개발자 모드나 권한이 있어야 만들어진다 — 없으면 건너뛴다(정션 케이스는 권한 없이 돈다).
+ */
+SW_TEST_CASE( FileTest, RemovingADirectorySymlinkKeepsTheTarget )
+{
+    const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
+    const sw::AbsolutePath target = root.join( "target" );
+    const sw::AbsolutePath link   = root.join( "link" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( target.join( "keep.txt" ), "keep" ).has_value() );
+    if ( TestFileWindowsInternal::makeSymlink( link, target, true ) == false )
+        SW_TEST_SKIP( "creating a symbolic link needs Developer Mode or SeCreateSymbolicLinkPrivilege" );
+    TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
+
+    const sw::AbsolutePath fileLink = root.join( "file-link.txt" );
+    const sw::AbsolutePath moved    = root.join( "moved-link.txt" );
+    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeSymlink( fileLink, target.join( "keep.txt" ), false ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::renamePath( fileLink, moved ).has_value() );
+    SW_EXPECT_FALSE( TestFileWindowsInternal::hasEntry( fileLink ) );
+    SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( target.join( "keep.txt" ) ) );
+    sw::string text;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( moved, text ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "keep" ), text );
+}
 
 /**
  * @brief [FileTest] 이 프로세스의 ANSI 코드 페이지는 UTF-8 이다(실행 파일 매니페스트 activeCodePage).

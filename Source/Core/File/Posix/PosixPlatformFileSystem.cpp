@@ -47,6 +47,13 @@ namespace sw
                 return separated;
             }
 
+            /** @brief @p dirFd 기준의 @p pName 자체가 심볼릭 링크인지입니다(따라가지 않는다, `lstat`). 경로로 묻는 링크 판정은 이 함수 하나다. */
+            static bool isLinkAt( const int dirFd, const utf8* pName )
+            {
+                struct stat info;
+                return fstatat( dirFd, pName, &info, AT_SYMLINK_NOFOLLOW ) == 0 && S_ISLNK( info.st_mode );
+            }
+
             static int64 toTicks( const timespec& time ) { return static_cast<int64>( time.tv_sec ) * 10'000'000 + time.tv_nsec / 100 + kUnixEpochTicks; }
 
             static timespec fromTicks( const int64 ticks )
@@ -76,8 +83,7 @@ namespace sw
             return false;
         const string native = PosixFileSystemInternal::toNative( path );
         struct stat  info;
-        struct stat  linkInfo;
-        outStatus._bLink = lstat( native.c_str(), &linkInfo ) == 0 && S_ISLNK( linkInfo.st_mode );
+        outStatus._bLink = PosixFileSystemInternal::isLinkAt( AT_FDCWD, native.c_str() );
         if ( stat( native.c_str(), &info ) != 0 ) // 링크는 따라간다
             return false;
         outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Directory : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
@@ -314,7 +320,7 @@ namespace sw
             {
                 struct stat info;
                 if ( pEntry->d_type == DT_UNKNOWN )
-                    status._bLink = fstatat( dirfd( pDir ), pName, &info, AT_SYMLINK_NOFOLLOW ) == 0 && S_ISLNK( info.st_mode );
+                    status._bLink = PosixFileSystemInternal::isLinkAt( dirfd( pDir ), pName );
                 if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
                 {
                     status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Directory : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
