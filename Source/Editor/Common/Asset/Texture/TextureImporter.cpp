@@ -464,12 +464,12 @@ namespace sw::editor
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( sourcePath ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
-                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 어긋남으로 잡히고 임포트도 같은 오류로 멈춘다
-                return TextureImporter::computeSourceHash( sourcePath, rule, outListInput );
+                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
+                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -534,9 +534,9 @@ namespace sw::editor
             string_view  getStampFileName() const override { return _stampFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
-                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outListInput );
+                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
                 if ( sourceHash == 0 )
                     return 0;
                 // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.

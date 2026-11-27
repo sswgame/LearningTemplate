@@ -24,8 +24,10 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 
 namespace sw::editor
@@ -49,18 +51,25 @@ namespace sw::editor
             /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
             static constexpr string_view kInputLinePrefix = "@ ";
 
-            /** @brief @p file 의 입력 @p listInput 을 원본과 같은 뿌리 기준 경로로 바꿉니다. 그 뿌리 밖의 입력은 적을 수 없어 뺀다(대조는 해시가 한다). */
-            static vector<string> makeInputPaths( const AbsolutePath& sourcePath, string_view assetPath, const vector<AbsolutePath>& listInput )
+            /**
+             * @brief 원본의 입력 @p input 을 기록 줄의 글로 바꿉니다. 파일은 원본과 같은 뿌리 기준 경로이고 그 뿌리 밖의 파일은 적을 수 없어 뺀다(대조는 해시가 한다). 에셋 참조는 그대로다.
+             */
+            static vector<string> makeInputPaths( const AbsolutePath& sourcePath, string_view assetPath, const AssetImportInputList& input )
             {
                 vector<string> listPath;
-                if ( listInput.empty() || sourcePath.str().size() < assetPath.size() )
-                    return listPath;
-                const string rootPrefix = StringUtil::toLower( FileUtil::normalizeSeparators( string_view( sourcePath.str() ).substr( 0, sourcePath.str().size() - assetPath.size() ) ).c_str() );
-                for ( const AbsolutePath& input : listInput )
+                for ( const string& reference : input._listAssetID )
                 {
-                    const string normalized = StringUtil::toLower( FileUtil::normalizeSeparators( input.str() ).c_str() );
-                    if ( StringUtil::startsWith( normalized, rootPrefix ) && normalized.size() > rootPrefix.size() )
-                        listPath.push_back( normalized.substr( rootPrefix.size() ) );
+                    listPath.push_back( StringUtil::toLower( FileUtil::normalizeSeparators( reference ).c_str() ) );
+                }
+                if ( input._listFile.empty() == false && sourcePath.str().size() >= assetPath.size() )
+                {
+                    const string rootPrefix = StringUtil::toLower( FileUtil::normalizeSeparators( string_view( sourcePath.str() ).substr( 0, sourcePath.str().size() - assetPath.size() ) ).c_str() );
+                    for ( const AbsolutePath& file : input._listFile )
+                    {
+                        const string normalized = StringUtil::toLower( FileUtil::normalizeSeparators( file.str() ).c_str() );
+                        if ( StringUtil::startsWith( normalized, rootPrefix ) && normalized.size() > rootPrefix.size() )
+                            listPath.push_back( normalized.substr( rootPrefix.size() ) );
+                    }
                 }
                 VectorUtil::sortUnique( listPath );
                 return listPath;
@@ -450,10 +459,18 @@ namespace sw::editor
                     }
 
                     StampEntry           current;
-                    vector<AbsolutePath> listInput;
-                    current._sourceHash   = _pImporter->computeSourceHash( file._sourcePath, file._assetPath, listInput );
+                    AssetImportInputList input;
+                    current._sourceHash = _pImporter->computeSourceHash( file._sourcePath, file._assetPath, input );
+                    if ( current._sourceHash == 0 )
+                    {
+                        // 해시를 못 만든 원본(읽기 · 규칙 · 입력 실패)은 임포트하지 않는다 — 임포트하면 해시 0 이 스탬프에 남아 실행마다 다시 임포트하고 입력도 기록되지 않는다. 까닭은 임포터가 로그로 남겼다.
+                        StringBuilder<constant::buffer::kMax512> problemBuilder;
+                        problemBuilder.appendFormat( "%#: %#", file._assetPath, findDriftReason( nullptr, current, _pImporter->getImportedLabel() ) );
+                        outResult._problem = string( problemBuilder.view() );
+                        return;
+                    }
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
-                    current._listInput    = makeInputPaths( file._sourcePath, file._assetPath, listInput );
+                    current._listInput    = makeInputPaths( file._sourcePath, file._assetPath, input );
 
                     const map<string, StampEntry>& mapStamped = ( *_pListFolder )[file._folderIndex]._mapStamped;
                     const auto                     itStamped  = mapStamped.find( file._relativePath );
@@ -499,8 +516,8 @@ namespace sw::editor
                         }
                         // 임포트하는 동안 원본이 바뀌었으면 이 결과는 앞 원본 해시의 것이 아니다 — 적으면 스탬프 · DDC 가 앞 내용의 자리에 새 내용의 결과를 남겨,
                         // 원본을 되돌렸을 때 다른 결과를 "맞다" 로 답한다(유니티도 임포트 뒤 원본 해시를 다시 견준다).
-                        vector<AbsolutePath> listInputAfter;
-                        if ( _pImporter->computeSourceHash( file._sourcePath, file._assetPath, listInputAfter ) != current._sourceHash )
+                        AssetImportInputList inputAfter;
+                        if ( _pImporter->computeSourceHash( file._sourcePath, file._assetPath, inputAfter ) != current._sourceHash )
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
                             problemBuilder.appendFormat( "%#: 임포트하는 동안 원본이 바뀌었습니다 - 다음 임포트가 다시 만듭니다", file._assetPath );
@@ -1154,6 +1171,20 @@ namespace sw::editor
         }
     }
 
+    void AssetImportInputList::addAsset( string_view reference )
+    {
+        if ( reference.empty() )
+            return;
+        if ( AssetRegistry::isReferenceText( reference ) )
+        {
+            _listAssetID.emplace_back( reference );
+            return;
+        }
+        // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋(공유 산출물)만 경로다.
+        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( reference );
+        _listAssetID.push_back( guid.has_value() ? AssetRegistry::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
+    }
+
     // ======================================================================
     // AssetImportInputIndex
     // ======================================================================
@@ -1224,7 +1255,16 @@ namespace sw::editor
 
     void AssetImportInputIndex::findDependents( string_view assetPath, vector<string>& outListSource ) const
     {
-        const auto itDependent = _mapDependent.find( StringUtil::toLower( FileUtil::normalizeSeparators( assetPath ).c_str() ) );
+        appendDependents( StringUtil::toLower( FileUtil::normalizeSeparators( assetPath ).c_str() ), outListSource );
+        // GUID 로 적힌 입력(다른 에셋)은 바뀐 파일의 정체성으로 찾는다 — 그 에셋을 옮겼어도 같은 GUID 다.
+        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( assetPath );
+        if ( guid.has_value() )
+            appendDependents( AssetRegistry::makeReferenceText( *guid ), outListSource );
+    }
+
+    void AssetImportInputIndex::appendDependents( const string& inputKey, vector<string>& outListSource ) const
+    {
+        const auto itDependent = _mapDependent.find( inputKey );
         if ( itDependent == _mapDependent.end() )
             return;
         for ( const string& source : itDependent->second )

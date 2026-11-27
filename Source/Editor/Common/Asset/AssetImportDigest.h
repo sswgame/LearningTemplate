@@ -122,6 +122,20 @@ namespace sw::editor
         size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_listItem` 의 번호
         vector<string> _listSourcePath; ///< 콘텐츠 루트 기준
     };
+
+    /**
+     * @struct AssetImportInputList
+     * @brief 원본 하나가 해시에 섞은 입력입니다(`IRawAssetImporter::computeSourceHash`). 디스크 파일은 경로로, 다른 에셋은 에셋 참조 글로 든다.
+     * @details 에셋은 GUID 참조(`guid:<32자>`)로 적으면 그 에셋을 옮겨도(move-asset) 기록이 깨지지 않는다 — 정체성이 없을 때만 경로 id 다(`addAsset`).
+     */
+    struct AssetImportInputList
+    {
+        vector<AbsolutePath> _listFile;    ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
+        vector<string>       _listAssetID; ///< 에셋 입력의 참조 글(`guid:<32자>` 또는 에셋 id)
+
+        /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetRegistry`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */
+        void addAsset( string_view reference );
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -160,11 +174,11 @@ namespace sw::editor
         /** @brief 원본 경로에 해당하는 결과 경로를 반환합니다. 원본 폴더 구간이 없으면 빈 문자열입니다. */
         virtual AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const = 0;
         /**
-         * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 입니다.
-         * @param outListInput 원본 말고 해시에 바이트를 섞는(섞을 수 있는) 입력 파일을 더합니다(곁 파일 · 팩 입력 · 외부 버퍼). 아직 없는 선택 파일도 그 자리를 적는다 — 새로 만들어도 다시 임포트한다.
-         * @details 일괄 임포트가 이 목록을 스탬프의 그 원본 줄 아래에 적고(`@ <경로>`), 감시 임포트가 입력 → 원본 역참조(`AssetImportInputIndex`)를 그 기록에서 짓는다. 해시에 섞는 것과 적는 것이 한 함수라 어긋나지 않는다.
+         * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 이고, 일괄 임포트는 그 원본을 임포트하지 않고 문제로 알린다.
+         * @param outInput 원본 말고 해시에 바이트를 섞는(섞을 수 있는) 입력을 더합니다(곁 파일 · 팩 입력 · 외부 버퍼 · 다른 에셋). 아직 없는 선택 파일도 그 자리를 적는다 — 새로 만들어도 다시 임포트한다.
+         * @details 일괄 임포트가 이 목록을 스탬프의 그 원본 줄 아래에 적고(`@ <경로>` · `@ guid:<32자>`), 감시 임포트가 입력 → 원본 역참조(`AssetImportInputIndex`)를 그 기록에서 짓는다. 해시에 섞는 것과 적는 것이 한 함수라 어긋나지 않는다.
          */
-        virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const = 0;
+        virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
         /**
          * @brief 임포트 결과의 해시입니다. 결과가 없으면 0 입니다. 기본은 결과 파일 하나의 바이트입니다.
          * @details 결과가 여러 파일인 종류는 그것을 모두 섞어 반환한다. 스킨드 모델은 메시와 옆 폴더의 스켈레톤, 클립이 해당한다. 그래야 옆 파일을 손대거나
@@ -290,7 +304,10 @@ namespace sw::editor
         void refreshRecord( const AssetPaths& assetPaths, const AbsolutePath& digestPath );
         /** @brief @p rawFolderID 폴더의 기록 파일 @p digestPath 를 다시 읽습니다(경로 풀기 뒤 — 테스트가 임시 뿌리로 부른다). */
         void refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID );
-        /** @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다). */
+        /**
+         * @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다).
+         * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetRegistry` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
+         */
         void findDependents( string_view assetPath, vector<string>& outListSource ) const;
         /** @brief `build` 를 한 번 마쳤으면 true 입니다. */
         bool isBuilt() const { return _bBuilt != SW_FALSE; }
@@ -298,6 +315,8 @@ namespace sw::editor
     private:
         /** @brief 기록 파일 @p recordKey 의 짝을 역참조에서 빼고 지웁니다. */
         void removeRecord( const string& recordKey );
+        /** @brief 입력 열쇠 @p inputKey(소문자 경로 · GUID 참조 글)의 원본들을 겹치지 않게 더합니다. */
+        void appendDependents( const string& inputKey, vector<string>& outListSource ) const;
 
     private:
         unordered_map<string, vector<pair<string, string>>> _mapFileRecord; ///< 기록 파일(소문자 디스크 경로) → (원본, 입력) 짝

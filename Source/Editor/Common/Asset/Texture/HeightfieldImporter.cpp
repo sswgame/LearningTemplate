@@ -159,10 +159,10 @@ namespace sw::editor
                     return HeightfieldImporter::makeImportedLayerWeightsPath( sourcePath );
                 return HeightfieldImporter::makeImportedHeightfieldPath( sourcePath );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, vector<AbsolutePath>& outListInput ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 (void)assetPath;
-                return HeightfieldImporter::computeSourceHash( sourcePath, outListInput );
+                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
