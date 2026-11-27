@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Navigation/NavPath.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -105,7 +106,7 @@ namespace sw
      * @details 쿠킹본(`.navmesh`)은 베이크에 들어간 값의 해시(`computeAgentTypeHash`)를 함께 적어 두고, 테이블이 바뀌면 런타임이 다시 베이크한다.
      */
     REFLECT()
-    struct SW_API NavMeshSettings
+    struct SW_API NavMeshSettings : public ReflectedXMLAsset<NavMeshSettings>
     {
         REFLECT_BODY();
 
@@ -123,10 +124,6 @@ namespace sw
         PROPERTY( Required, Min = 1, Tooltip = "Async path requests handed to workers per navigation update; the rest wait for the next update in request order" )
         uint32 _maxPathRequestsPerUpdate{ 0 };
 
-        /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면(파일 없음, 모르는 이름, 겹친 이름, 범위 밖) 오류를 남기고 false 를 반환합니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /** @brief 영역과 에이전트 종류가 하나 이상인지(데이터가 선언한다 — 코드가 채우지 않는다), 이름이 겹치지 않는지, 영역이 16 개 이하인지, 값이 범위 안인지, 기본 종류가 있는 이름인지 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
 

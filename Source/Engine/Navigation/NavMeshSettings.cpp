@@ -34,16 +34,6 @@ namespace sw
 
 namespace sw
 {
-    bool NavMeshSettings::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool NavMeshSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
-    }
-
     void NavMeshSettings::validate( ValidationContext& context ) const
     {
         using Internal = NavMeshSettingsInternal;

@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -271,7 +272,7 @@ namespace sw
      *          루트의 `_base="<부모 믹서>"` 는 그래프를 물려받고 버스 · 감쇠 · 스냅샷을 이름으로 합친다(언리얼 서브믹스 프리셋 자리, `docs/agents/DataInheritance.md`). 검사는 합친 결과에 걸린다.
      */
     REFLECT()
-    struct SW_API AudioMixerDef
+    struct SW_API AudioMixerDef : public ReflectedXMLAsset<AudioMixerDef>
     {
         REFLECT_BODY();
         /** @brief 믹서 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
@@ -305,11 +306,6 @@ namespace sw
         /** @brief 뺏겨 줄어드는 보이스가 쓰는 여분 슬롯 수입니다. 한 페이드 동안 이만큼 더 뺏으면 그다음은 바로 끊긴다. 코드 기본값이 없다. */
         PROPERTY( Required, Tooltip = "Extra slots stolen voices fade out in; steals beyond this within one fade cut at once" )
         uint32 _maxStealFadeVoiceCount{ 0 };
-
-        /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 문자열을 펼쳐(`_base`) 읽고 검사합니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 이름, 루트, 부모, 센드, 고리를 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;

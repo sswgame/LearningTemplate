@@ -11,13 +11,14 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
     class ValidationContext;
     /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나 — 처음 물을 때 읽는다). */
     REFLECT()
-    struct SW_API MeshLODSettings
+    struct SW_API MeshLODSettings : public ReflectedXMLAsset<MeshLODSettings>
     {
         REFLECT_BODY();
 
@@ -30,10 +31,6 @@ namespace sw
         PROPERTY( Min = 1.0, Tooltip = "View height (pixels) _maxErrorPixels is measured in - fixed so dynamic resolution does not move LOD levels" )
         float32 _referenceViewHeight{ 0.0f };
 
-        /** @brief XML 을 읽고 검사합니다. 모르는 키 · 범위 밖 값 · 검사 실패는 오류이고 false 입니다(`ReflectedXMLFile::loadAssetFromDetachedText`). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief 에셋 경로의 파일을 읽습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief `_refineHysteresis` · `_maxErrorPixels` 가 0 보다 크고 `_skinnedBoundsScale` · `_referenceViewHeight` 가 1 이상인지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
         /**
