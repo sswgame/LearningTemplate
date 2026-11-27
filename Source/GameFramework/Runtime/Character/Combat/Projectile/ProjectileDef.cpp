@@ -199,29 +199,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     // ProjectileCatalog
     // ------------------------------------------------------------------------------
-    ProjectileCatalog::ProjectileCatalog()
-        : _listImpact{}
-    {
-    }
-
-    const ProjectileImpactDef* ProjectileCatalog::findImpact( const hashed_string& surface, const TagContainer& projectileTags ) const
-    {
-        GameplayContext context;
-        context.set<SubjectTagsSlot>( &projectileTags );
-        for ( const ProjectileImpactDef& impact : _listImpact )
-        {
-            if ( impact._surface == surface && impact._whenExpr.evaluate( context ) )
-                return &impact;
-        }
-        return nullptr;
-    }
-
     uint32 ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
     {
         using Element                          = XMLCatalogElement<ProjectileCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ProjectileCatalog::loadProjectile>( "Projectile" ),
-            Element::of<&ProjectileCatalog::loadImpact>( "Impact" ).uncounted(),
         };
         return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
     }
@@ -249,24 +231,6 @@ namespace sw
         return add( projectile ) >= 0;
     }
 
-    bool ProjectileCatalog::loadImpact( const XMLNode& node, string_view sourceName )
-    {
-        ProjectileImpactDef impact;
-        if ( XMLFields::readProperties( node, impact, sourceName ) == false )
-            return false;
-        if ( ConditionExpr::compile( impact._when, sourceName, impact._whenExpr, ProjectileDefInternal::kBareTag ) == false )
-            return false;
-        for ( const ProjectileImpactDef& existing : _listImpact )
-        {
-            if ( existing._id == impact._id )
-            {
-                SW_LOG_ERROR_ID( "Projectile.ImpactDuplicateID", "%#: <Impact id=\"%#\"> appears twice", sourceName, impact._id.c_str() );
-                return false;
-            }
-        }
-        _listImpact.push_back( impact );
-        return true;
-    }
 } // namespace sw
 
 namespace sw

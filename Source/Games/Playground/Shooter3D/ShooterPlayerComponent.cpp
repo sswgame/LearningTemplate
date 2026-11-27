@@ -12,6 +12,7 @@
 #include "Engine/Character/Hit/CharacterHit.h"
 #include "Engine/Character/Hit/MeleeHitWindow.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/Environment/Surface/SurfaceKind.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -91,10 +92,6 @@ namespace sw
             static constexpr const utf8* kSoundLand     = "ShooterLand";
             static constexpr const utf8* kSoundHitEnemy = "ShooterHitEnemy";
             static constexpr const utf8* kSoundHitCover = "ShooterHitCover";
-
-            // 맞음 표(projectiles.xml 의 `<Impact surface>`)의 표면 이름이다. 기동할 때 게임이 장전할 수 있는 모든 탄에 두 표면의 줄이 있는지 본다.
-            static constexpr const utf8* kSurfaceBody  = "Body";
-            static constexpr const utf8* kSurfaceCover = "Cover";
 
             /** @brief 같은 오브젝트에서 컴포넌트 이름이 @p pName 인 T 를 반환합니다. 없으면 nullptr 입니다. */
             template <typename T>
@@ -728,9 +725,10 @@ namespace sw
         const bool bHasMask   = Internal::findLayerMask( manager, _hitboxLayer, hitboxMask );
         if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
-        GameObject*              pOwner       = getOwner();
-        const uint64             ownerID      = pOwner != nullptr ? pOwner->getObjectID() : 0;
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        GameObject*                              pOwner        = getOwner();
+        const uint64                             ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;
+        const ProjectileCatalog*                 pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
+        const shared_ptr<const SurfaceKindTable> pSurfaceTable = SurfaceKindTable::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
         // 네트: 서버는 쏜 클라이언트가 보던 시각으로 되감아 정하고(랙 보정), 클라이언트는 탄도선 · 탄착만 예측한다 — 맞음을 전달하지 않는다.
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
@@ -830,15 +828,17 @@ namespace sw
                     _lastTracerWidth      = shot._tracerWidth;
                     _lastTracerStartAhead = ( shot._muzzle - shot._ray._origin ).dot( shot._ray._direction );
                 }
-                // 탄착 효과는 탄과 표면의 조합이다(맞음 표). 표면 이름은 이 게임이 정한다: 적의 몸은 Body, 상자 · 바닥은 Cover.
-                const ProjectileImpactDef* pImpact =
-                    pProjectile != nullptr ? pProjectiles->findImpact( hashed_string( bHitBody ? Internal::kSurfaceBody : Internal::kSurfaceCover ), pProjectile->_tags ) : nullptr;
+                // 탄착 효과는 탄과 표면의 조합이다(표면 종류 표의 탄 맞음 줄). 표면 종류는 이 게임이 정한다: 적의 몸은 Flesh, 상자 · 바닥은 Default.
+                // shortcut: 맞은 콜라이더의 물리 재질(SurfaceSample::resolveHit)이 아니라 몸 · 엄폐 둘로 묻는다 — 아레나 소품마다 재질을 적으면 그 재질로 바꾼다.
+                const SurfaceKindDef* const pSurface =
+                    pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findKind( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
+                const SurfaceReactionDef* const pImpact = pSurface != nullptr ? pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags ) : nullptr;
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;
                     effect._position = end;
-                    effect._size     = pImpact->_size;
-                    effect._color    = pImpact->_color;
+                    effect._size     = pImpact->_effectSize;
+                    effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
                 }

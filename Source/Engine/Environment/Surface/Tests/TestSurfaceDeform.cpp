@@ -38,8 +38,8 @@ namespace
         static SurfaceSample makeSample( const SurfaceKindDef& kind, const float3& point, float32 wetness )
         {
             const shared_ptr<SurfaceKindDef> pSilent = make_shared<SurfaceKindDef>( kind );
-            pSilent->_step._sound                    = hashed_string{};
-            pSilent->_wetStep._sound                 = hashed_string{};
+            for ( SurfaceReactionDef& reaction : pSilent->_listReaction )
+                reaction._sound = hashed_string{};
             SurfaceSample sample;
             sample._pKind    = pSilent;
             sample._material = kind._name;
@@ -259,7 +259,9 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     SW_EXPECT_NEAR( 0.0f, deform.findHeightAt( 0.0f, 2.0f ), 1.0e-6f );
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), 0.0f, 0 );
     SW_EXPECT_EQUAL( 1u, footprints.getPlacedCount() );
-    SW_EXPECT_TRUE( deform.findHeightAt( 0.0f, 2.0f ) < -0.5f * pSnow->_step._footprint._depth );
+    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{} );
+    SW_REQUIRE_NOT_NULL( pSnowStep );
+    SW_EXPECT_TRUE( deform.findHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
     SW_EXPECT_EQUAL( 1u, footprints.getFootstepCount( hashed_string( "Snow" ) ) );
 }
 

@@ -28,9 +28,6 @@ namespace
     <OnHit call="flag.add(burns, 1)"/>
   </Projectile>
   <Projectile id="shell" tags="Ammo.Shell" damage="60" speed="40" range="200"/>
-  <Impact id="body_fire" surface="Body" when="Ammo.Incendiary" size="0.3"/>
-  <Impact id="body" surface="Body" size="0.18"/>
-  <Impact id="cover" surface="Cover" size="0.1"/>
 </ProjectileCatalog>)xml";
 
     /** @brief x 축 위의 점 대상 몇 개와 x = `_wallX` 의 벽입니다. 대상 번호는 목록 인덱스입니다. */
@@ -194,20 +191,6 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
     const ResolvedShot shot = ResolvedShot::resolve( round, {}, { pierce, negative } );
     SW_EXPECT_EQUAL( 2, shot._pierceCount );
     SW_EXPECT_NEAR( 0.0f, shot._damage, kProjectileTolerance );
-}
-
-/** @brief [ProjectileTest] 맞음 효과는 탄과 표면의 조합이다 — 같은 표면도 소이탄이면 위의 특정한 줄이, 아니면 일반 줄이 이긴다. 없는 표면은 없음이다 */
-SW_TEST_CASE( ProjectileTest, ImpactDependsOnSurfaceAndProjectile )
-{
-    ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kProjectileXML, "test" ) );
-    const hashed_string        body( "Body" );
-    const ProjectileImpactDef* pFire  = catalog.findImpact( body, catalog.find( hashed_string( "incendiary" ) )->_tags );
-    const ProjectileImpactDef* pPlain = catalog.findImpact( body, catalog.find( hashed_string( "rifle_round" ) )->_tags );
-    SW_REQUIRE_TRUE( pFire != nullptr && pPlain != nullptr );
-    SW_EXPECT_TRUE( pFire->_id == hashed_string( "body_fire" ) );
-    SW_EXPECT_TRUE( pPlain->_id == hashed_string( "body" ) );
-    SW_EXPECT_TRUE( catalog.findImpact( hashed_string( "Water" ), TagContainer{} ) == nullptr );
 }
 
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */

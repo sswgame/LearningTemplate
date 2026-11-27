@@ -11,6 +11,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Environment/Surface/SurfaceKind.h"
+
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Combat/Weapon/Weapon.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
@@ -19,6 +21,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Games/Playground/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
 namespace sw
 {
@@ -26,10 +29,16 @@ namespace sw
     {
         struct ShooterGameFeatureInternal
         {
-            /** @brief 무기가 받는 탄마다 사격장의 두 표면(적의 몸 `Body`, 상자 · 바닥 `Cover`)의 맞음 표 줄이 있는지 봅니다. 없으면 탄마다 오류를 남기고 false 입니다. */
+            /**
+             * @brief 무기가 받는 탄마다 사격장이 묻는 두 표면 종류(`ShooterPlayerComponent::kSurfaceBody` · `kSurfaceCover`)의 반응 표에 탄 맞음 줄이 있는지 봅니다.
+             *        없으면 탄마다 오류를 남기고 false 입니다. 표면 종류 표를 읽지 못해도 false 입니다(까닭은 `findDefault` 가 남긴다).
+             */
             [[nodiscard]] static bool validateImpacts( const WeaponCatalog& weapons, const ProjectileCatalog& projectiles )
             {
-                const hashed_string arrSurface[] = { hashed_string( "Body" ), hashed_string( "Cover" ) };
+                const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+                if ( pTable == nullptr )
+                    return false;
+                const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
                 bool                bComplete    = true;
                 for ( const ProjectileDef& projectile : projectiles.getAll() )
                 {
@@ -37,9 +46,11 @@ namespace sw
                     { return weapon.canAccept( projectile ); } ); // 무기가 받지 않는 탄(다른 미니게임의 것)은 이 표면을 맞지 않는다
                     for ( const hashed_string& surface : arrSurface )
                     {
-                        if ( bLoaded == false || projectiles.findImpact( surface, projectile._tags ) != nullptr )
+                        const SurfaceKindDef* const pKind = pTable->findKind( surface );
+                        if ( bLoaded == false || ( pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags ) != nullptr ) )
                             continue;
-                        SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no <Impact surface=\"%#\"> row in projectiles.xml", projectile._id.c_str(), surface.c_str() );
+                        SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface kind '%#' (surface kinds layer shooter3d/layers/footsteps)",
+                                         projectile._id.c_str(), surface.c_str() );
                         bComplete = false;
                     }
                 }

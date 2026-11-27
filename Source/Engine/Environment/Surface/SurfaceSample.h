@@ -7,7 +7,7 @@
  *          - 지형 레이어: 맞은 바디가 지형의 오브젝트면 그 점의 레이어 가중치(`TerrainComponent::computeLayerWeightsAt`)에서 가장 무거운 레이어가 재질을 적었으면 그 재질이다.
  *          - 콜라이더: 그 밖에는 맞은 셰이프의 물리 재질이다. 이름이 빈 셰이프는 물리 설정의 첫 재질이다(물리 씬이 만드는 규칙과 같다).
  *          - 젖음: 열린 땅의 젖음(표의 `readGroundWetness` — 지면 머티리얼이 젖는 날씨 값)과 지형 레이어의 늘 젖음(`TerrainLayer::_wetness`) 중 큰 쪽, 물속이면 1 이다
- *            (`terrain.hlsl` 의 `max( weather.x, layerWet )` 와 같은 식). 발걸음 반응이 이 값으로 마른 · 젖은 반응을 고른다(`SurfaceKindDef::selectStep`).
+ *            (`terrain.hlsl` 의 `max( weather.x, layerWet )` 와 같은 식). 발걸음 반응이 이 값으로 마른 · 젖은 줄을 고른다(`SurfaceKindDef::findReaction`).
  *          읽기만 하고 아무것도 바꾸지 않는다 — 발걸음마다 높이장이나 충돌 형상을 다시 만들지 않는다.
  */
 #pragma once

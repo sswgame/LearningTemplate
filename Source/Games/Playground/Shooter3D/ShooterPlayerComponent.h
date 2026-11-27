@@ -77,6 +77,9 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterPlayerComponent );
 
         static constexpr int32 kWeaponCount = 3;
+        /// 탄 맞음 반응을 묻는 표면 종류(표면 종류 표의 `ProjectileHit` 줄)다. 적의 몸은 Flesh, 상자 · 바닥은 Default 다. 기동할 때 장전할 수 있는 모든 탄에 두 종류의 줄이 있는지 본다.
+        static constexpr const utf8* kSurfaceBody  = "Flesh";
+        static constexpr const utf8* kSurfaceCover = "Default";
 
         /**
          * @brief 의도 @p intent(버튼 차례는 폰 @p pawn 의 스키마)가 고른 무기 슬롯입니다 — 버튼 Weapon1..3 은 그 슬롯, SwitchWeapon 은 같은 이름 아날로그의 부호대로 앞 · 뒤로 한 칸(끝에서 돈다).

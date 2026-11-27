@@ -10,7 +10,7 @@
   <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
     <_listAssetLayer>
       <item>game/playground/layers/zones</item>
-      <!-- 발걸음 소리(사격장이 쓰던 층 — 표면 종류마다 소리 이벤트 한 칸만 얹는다) -->
+      <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
       <item>game/playground/shooter3d/layers/footsteps</item>
     </_listAssetLayer>
   </Engine>

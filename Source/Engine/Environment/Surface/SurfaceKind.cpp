@@ -48,8 +48,18 @@ namespace sw
                     bOk = false;
                 }
             }
-            if ( kind._step._footprint.validate( path, kind._name.view() ) == false || kind._wetStep._footprint.validate( path, kind._name.view() ) == false )
-                bOk = false;
+            for ( const SurfaceReactionDef& reaction : kind._listReaction )
+            {
+                if ( reaction._footprint.validate( path, kind._name.view() ) == false )
+                    bOk = false;
+                // 도장 · 발 적시기는 발걸음만 읽는다 — 다른 사건 줄에 적으면 조용히 버려지는 칸이라 오류다.
+                if ( reaction._event != SurfaceEvent::Footstep && ( reaction._footprint.isSet() || reaction._feetWetness > 0.0f ) )
+                {
+                    SW_LOG_ERROR_ID( "Surface.ReactionFootOnlyField", "%#: surface kind '%#' reaction '%#' sets _footprint or _feetWetness, which only footstep rows use", path, kind._name.c_str(),
+                                     reaction._name.c_str() );
+                    bOk = false;
+                }
+            }
         }
         if ( bOk && ( _wetPrintSize._x <= 0.0f || _wetPrintSize._y <= 0.0f ) )
         {
@@ -69,6 +79,24 @@ namespace sw
     const SurfaceKindDef* SurfaceKindTable::findKind( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&SurfaceKindDef::_name>( _listKind, name );
+    }
+
+    bool SurfaceReactionDef::matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    {
+        if ( _event != event || ( _bWet && bGroundWet == false ) )
+            return false;
+        return VectorUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
+        { return tags.hasTag( tag ) == false; } ) == false;
+    }
+
+    const SurfaceReactionDef* SurfaceKindDef::findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    {
+        for ( const SurfaceReactionDef& reaction : _listReaction )
+        {
+            if ( reaction.matches( event, bGroundWet, tags ) )
+                return &reaction;
+        }
+        return nullptr;
     }
 
     const SurfaceKindDef& SurfaceKindTable::getWaterKind() const

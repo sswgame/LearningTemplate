@@ -1,20 +1,34 @@
 <?asset guid="733bde459aac46ecb522d2386485ff2a"?>
 <!--
-	사격장 의 덮어쓰기 층 — 엔진 표면 종류 표(engine/environment/default.surfacekinds.xml)의 발걸음 반응에 소리 이벤트만 얹는다(종류 이름이 열쇠, 적은 칸만 바뀐다).
+	사격장 의 덮어쓰기 층 — 엔진 표면 종류 표(engine/environment/default.surfacekinds.xml)의 반응 표에 소리 이벤트와 탄 맞음 줄을 얹는다(종류 이름 · 줄 이름이 열쇠, 적은 칸만 바뀐다).
 	이벤트 라이브러리(audio/shooter3d.audioevents.xml)가 이 게임 것이라 엔진 표가 아니라 게임 층에 둔다. 효과 · 발자국 · 발 적시기는 엔진 표 그대로다 —
-	반응 한 벌(_step · _wetStep)을 통째로 다시 적으면 엔진 표의 칸이 사라지므로, 여기서는 반응 안의 _sound 한 칸만 적는다.
+	줄(step · wetStep)을 통째로 다시 적지 않고 _sound 한 칸만 적는다. 엔진 표에 없는 줄은 끝에 더해진다(젖은 줄이 먼저인 차례가 그대로다).
+	탄 맞음(ProjectileHit): 적의 몸은 Flesh, 상자 · 바닥은 Default 로 묻는다(ShooterPlayerComponent). 색 · 크기는 맞은 자리의 섬광이다. 소이탄 줄은 태그 줄이라 위에 적는다.
 -->
 <SurfaceKindTable>
 	<_listKind>
-		<SurfaceKindDef _name="Default"><_step _sound="Footstep.Stone" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Stone"><_step _sound="Footstep.Stone" /><_wetStep _sound="Footstep.StoneWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Wood"><_step _sound="Footstep.Wood" /><_wetStep _sound="Footstep.StoneWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Metal"><_step _sound="Footstep.Stone" /><_wetStep _sound="Footstep.StoneWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Dirt"><_step _sound="Footstep.Dirt" /><_wetStep _sound="Footstep.DirtWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Grass"><_step _sound="Footstep.Grass" /><_wetStep _sound="Footstep.DirtWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Snow"><_step _sound="Footstep.Snow" /><_wetStep _sound="Footstep.Mud" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Sand"><_step _sound="Footstep.Sand" /><_wetStep _sound="Footstep.DirtWet" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Mud"><_step _sound="Footstep.Mud" /><_wetStep _sound="Footstep.Mud" /></SurfaceKindDef>
-		<SurfaceKindDef _name="Water"><_step _sound="Footstep.Water" /></SurfaceKindDef>
+		<SurfaceKindDef _name="Default">
+			<_listReaction>
+				<SurfaceReactionDef _name="step" _event="Footstep" _sound="Footstep.Stone" />
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effectColor="0.9,0.85,0.6,1" _effectSize="0.1" />
+			</_listReaction>
+		</SurfaceKindDef>
+		<SurfaceKindDef _name="Flesh">
+			<_listReaction>
+				<SurfaceReactionDef _name="hitIncendiary" _event="ProjectileHit" _effectColor="4,0.8,0.1,1" _effectSize="0.32">
+					<_listRequiredTag><item>Ammo.Incendiary</item></_listRequiredTag>
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effectColor="1,0.45,0.2,1" _effectSize="0.18" />
+			</_listReaction>
+		</SurfaceKindDef>
+		<SurfaceKindDef _name="Stone"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.StoneWet" /><SurfaceReactionDef _name="step" _event="Footstep" _sound="Footstep.Stone" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.StoneWet" /><SurfaceReactionDef _name="step" _event="Footstep" _sound="Footstep.Wood" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Metal"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.StoneWet" /><SurfaceReactionDef _name="step" _event="Footstep" _sound="Footstep.Stone" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Dirt"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.DirtWet" /><SurfaceReactionDef _name="step" _sound="Footstep.Dirt" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Grass"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.DirtWet" /><SurfaceReactionDef _name="step" _sound="Footstep.Grass" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Snow"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.Mud" /><SurfaceReactionDef _name="step" _sound="Footstep.Snow" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Sand"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.DirtWet" /><SurfaceReactionDef _name="step" _sound="Footstep.Sand" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Mud"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.Mud" /><SurfaceReactionDef _name="step" _sound="Footstep.Mud" /></_listReaction></SurfaceKindDef>
+		<SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="step" _sound="Footstep.Water" /></_listReaction></SurfaceKindDef>
 	</_listKind>
 </SurfaceKindTable>

@@ -38,7 +38,7 @@ Stop at the first yes.
 
 ## 전투 · 게임 규칙
 
-- 탄 효과는 탄 × 표면 맞음 표(`ProjectileCatalog::findImpact`)가 정한다 — 탄에 반응 수치를 베끼지 않는다. 무기 호환은 탄 태그 식(`_accepts`).
+- 탄 효과는 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)가 정한다 — 탄에 반응 수치를 베끼지 않는다. 표면 반응(발걸음 · 탄 맞음 · 충돌)은 이 표 하나에 둔다. 무기 호환은 탄 태그 식(`_accepts`).
 - 2D 는 평면 제약 3D — 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectileCargo`)은 서버 권위.
 - 리스폰: `MechArenaSimulation`(비트 동일) · `TrampolineArena` · 카트 관문은 공통 키트로 옮기지 않는다. 목숨 · 시체 · 적 리셋 · 팀 코스트는 장르 규칙, 동료 부활은 `HealthStateMachine`. 클라이언트는 정책 종류 · 지점 id 해시만 보낸다 — 자리 · 비용 · 잔액은 서버가 판정.
 - `GameActionCall` · `ActionRegistry` 와 GAS 형 `Ability` 는 합치지 않는다.
