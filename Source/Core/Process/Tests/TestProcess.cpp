@@ -564,6 +564,28 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
     SW_EXPECT_FALSE( sw::Process::launchDetached( cmd, options ) ); // 분리한 자식은 부모와 묶지 않는다
 }
 
+#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+/**
+ * @brief [ProcessTest] Linux 의 부모 사망 신호는 띄운 스레드를 따르므로, 부모와 함께 끝낼 자식을 주 스레드 밖에서 띄우면 거절한다
+ * @details 짧게 사는 스레드에서 띄운 자식은 그 스레드가 끝날 때 SIGKILL 을 받아, 살아 있는 부모의 자식이 죽었다.
+ */
+SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
+{
+    SW_EXPECT_LOG( "PosixProcess.EndWithParentOffMainThread" );
+    const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
+    sw::ProcessOptions       options;
+    options._bEndWithParent = true;
+    bool        bLaunched   = true;
+    std::thread launchThread{ [&]()
+    {
+        sw::Process proc;
+        bLaunched = proc.launch( cmd, options );
+    } };
+    launchThread.join();
+    SW_EXPECT_FALSE( bLaunched );
+}
+#endif
+
 /** @brief [ProcessTest] 분리 실행의 끝 기다리기: 도는 동안은 시한에 걸리고, 끝나면 참이다(id 는 명령을 실제로 도는 프로세스, POSIX 는 손자) */
 SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
 {

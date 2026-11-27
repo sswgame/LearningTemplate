@@ -309,22 +309,30 @@ namespace sw
 
     void NetRequestServer::initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerConfig& settings )
     {
-        // 끝점 · 설정은 연결을 받기 전에 한 번 정하고 그 뒤로는 잠금 없이 읽는다(OnceInit — 다시 정하려면 shutdown).
+        // 설정은 요청 기록과 같은 잠금, 끝점은 보내기와 같은 잠금 아래에서만 만진다(다시 정하려면 shutdown). 설정이 없으면 꺼진 서버다.
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _settings.set( settings );
+        }
+        ScopedLock<mutex> writerLock{ _writerMutex };
         _pEndpoint.set( pEndpoint );
-        _settings.set( settings );
     }
 
     void NetRequestServer::shutdown()
     {
-        ScopedLock<mutex> lock{ _mutex };
-        _mapInFlight.clear();
-        _mapSerialByRequest.clear();
-        _mapInFlightCount.clear();
-        _mapIdempotency.clear();
-        _idempotencyBodyBytes = 0;
-        _listExpiry.clear();
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _mapInFlight.clear();
+            _mapSerialByRequest.clear();
+            _mapInFlightCount.clear();
+            _mapIdempotency.clear();
+            _idempotencyBodyBytes = 0;
+            _listExpiry.clear();
+            _settings.reset();
+        }
+        // 다른 스레드의 `respond` 가 잠금 밖에서 보내는 중일 수 있다. 보내기가 쥔 잠금을 잡아 그 보내기가 끝난 뒤에 끝점을 놓는다.
+        ScopedLock<mutex> writerLock{ _writerMutex };
         _pEndpoint.reset();
-        _settings.reset();
     }
 
     bool NetRequestServer::registerMethod( uint16 method, const NetRequestFunction& function )
@@ -353,6 +361,8 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _writerMutex };
+        if ( _pEndpoint.isSet() == false )
+            return; // 꺼졌다 — 늦게 끝난 처리기의 응답은 연결이 닫힌 것과 같이 버린다
         _writer.clear();
         _writer.writeVarUint( requestID );
         _writer.writeBits( static_cast<uint32>( status ), 8 );
@@ -403,8 +413,13 @@ namespace sw
     {
         RequestAdmission  admission;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        handlerFound  = _mapHandler.find( header._method );
-        int32&            inFlightCount = _mapInFlightCount[handle.packed()];
+        if ( _settings.isSet() == false )
+        {
+            admission._action = RequestAdmission::Action::Closed; // 설정은 `shutdown` 이 같은 잠금 아래에서 놓는다 — 이 뒤로 설정을 짚지 않는다
+            return admission;
+        }
+        const auto handlerFound  = _mapHandler.find( header._method );
+        int32&     inFlightCount = _mapInFlightCount[handle.packed()];
         if ( handlerFound == _mapHandler.end() || inFlightCount >= _settings->_maxInFlightPerConnection )
         {
             admission._action      = RequestAdmission::Action::Reply;
@@ -489,6 +504,7 @@ namespace sw
                 break;
             }
             case RequestAdmission::Action::Wait:
+            case RequestAdmission::Action::Closed:
             {
                 break;
             }

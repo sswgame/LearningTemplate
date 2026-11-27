@@ -258,6 +258,10 @@ namespace sw
                 const int64 result = _impl->_pfnWritei( _impl->_pPCM, pWrite + static_cast<size_t>( written ) * channelCount, Internal::kWriteFrameCount - written );
                 if ( result < 0 )
                 {
+                    // 정지(`stopOutput`)가 막힌 writei 를 풀려고 버퍼를 버렸다(snd_pcm_drop). 그 오류는 장치 유실이 아니다 — 알리지 않고 끝낸다.
+                    // 알리면 stop → start 로 다시 연 스트림(`setSpeakerMode`)을 다음 갱신이 유실로 닫는다.
+                    if ( stopToken.isStopRequested() )
+                        return;
                     // 언더런 · 일시정지 복귀는 복원하고 이어 쓴다. 복원하지 못하면 장치를 잃은 것이다 — 알리고 스레드를 끝낸다(예전에는 쉬지 않고 다시 렌더 · 쓰기를 돌았다).
                     if ( _impl->_pfnRecover( _impl->_pPCM, static_cast<int32>( result ), 1 ) < 0 )
                     {

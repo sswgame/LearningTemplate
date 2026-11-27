@@ -816,14 +816,22 @@ namespace sw
                         (void)ReadConsoleInputW( hInput, &record, 1, &peeked );
                         continue;
                     }
-                    utf16 arrBuffer[256];
-                    DWORD readCount = 0;
-                    if ( ReadConsoleW( hInput, arrBuffer, SW_COUNT_OF( arrBuffer ) - 1, &readCount, nullptr ) == FALSE )
+                    // 조각마다 따로 바꾸므로 조각 끝에 걸린 서로게이트 쌍의 앞 절반은 다음 조각 앞으로 넘긴다(따로 바꾸면 쌍이 깨진다).
+                    utf16        arrBuffer[256];
+                    const size_t prefixCount = _pendingHighSurrogate != 0 ? 1 : 0;
+                    arrBuffer[0]             = _pendingHighSurrogate;
+                    _pendingHighSurrogate    = 0;
+                    DWORD readCount          = 0;
+                    if ( ReadConsoleW( hInput, arrBuffer + prefixCount, static_cast<DWORD>( SW_COUNT_OF( arrBuffer ) - 1 - prefixCount ), &readCount, nullptr ) == FALSE )
                     {
                         _endOfInput.store( 1 );
                         return false;
                     }
-                    arrBuffer[readCount] = L'\0';
+                    const size_t totalCount    = prefixCount + readCount;
+                    const size_t completeCount = StringUtil::findUTF16CompleteLength( arrBuffer, totalCount );
+                    if ( completeCount < totalCount )
+                        _pendingHighSurrogate = arrBuffer[completeCount];
+                    arrBuffer[completeCount] = L'\0';
                     _partialLine += StringUtil::utf16ToUTF8( arrBuffer );
                     break;
                 }

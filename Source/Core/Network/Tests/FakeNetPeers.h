@@ -34,6 +34,7 @@ namespace sw::test
 
         explicit FakeNetPeers( bool bServer )
             : _listLink{}
+            , _inbound{}
             , _bServer{ static_cast<uint8>( bServer ? SW_TRUE : SW_FALSE ) }
         {
         }
@@ -56,6 +57,12 @@ namespace sw::test
             (void)VectorUtil::removeIf( _listLink, [connectionID]( const Link& link )
             { return link._connectionID == connectionID; } );
             setInWorld( connectionID, false );
+        }
+        /** @brief 상대 @p connectionID 가 보낸 메시지가 왔습니다. 다음 `pollInbound` 가 꺼냅니다. */
+        void receive( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
+        {
+            _inbound._listMessage.push_back( NetInboundMessage{ connectionID, static_cast<int32>( _inbound._bytes.size() ), size, channel } );
+            _inbound._bytes.insert( _inbound._bytes.end(), pData, pData + size );
         }
         /** @brief 쌓인 메시지를 모두 꺼냅니다 — 상대가 받아 확인했다. */
         [[nodiscard]] vector<Sent> takeSent()
@@ -100,7 +107,11 @@ namespace sw::test
             _listDisconnected.push_back( connectionID );
             drop( connectionID );
         }
-        void               pollInbound( NetInbound& ) override {}
+        void pollInbound( NetInbound& outInbound ) override
+        {
+            std::swap( outInbound, _inbound );
+            _inbound.clear();
+        }
         bool               isServer() const override { return _bServer != SW_FALSE; }
         NetConnectionState getConnectionState( int32 connectionID ) const override { return findLink( connectionID ) != nullptr ? NetConnectionState::Connected : NetConnectionState::Disconnected; }
         bool               getConnectionStats( int32, NetConnectionStats& ) const override { return false; }
@@ -154,6 +165,7 @@ namespace sw::test
 
     private:
         vector<Link> _listLink;
+        NetInbound   _inbound; ///< `receive` 로 쌓고 `pollInbound` 가 꺼낸다
         uint8        _bServer;
     };
 } // namespace sw::test

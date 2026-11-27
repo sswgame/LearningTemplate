@@ -23,12 +23,18 @@ namespace sw
          */
         struct RenderResourceRegistry
         {
+            /** @brief 잠금 밖에서 통보받는 리소스 하나와 그것을 통보하는 스레드입니다. */
+            struct NotifiedEntry
+            {
+                RHIRenderResource* _pResource;
+                std::thread::id    _thread;
+            };
+
             /** @brief 목록을 지킵니다. 목록과 같은 까닭으로 소멸자를 부르지 않습니다. */
             mutex                             _mutex;
             unordered_set<RHIRenderResource*> _uniqueSetResource;
-            /// @brief 지금 잠금 밖에서 통보받는 리소스와 통보하는 스레드입니다(`broadcastInternal`). 다른 스레드가 그 리소스를 파괴하면 소멸자가 단언한다(R-17).
-            RHIRenderResource* _pNotifiedResource{ nullptr };
-            std::thread::id    _notifyThread{};
+            /// @brief 지금 잠금 밖에서 통보받는 리소스들입니다(`notifyOneInternal`, 준비는 여러 워커가 함께 돈다). 다른 스레드가 그 리소스를 파괴하면 소멸자가 단언한다(R-17).
+            vector<NotifiedEntry> _listNotified;
         };
 
         /**
@@ -44,46 +50,55 @@ namespace sw
             return s_registry;
         }
 
+        /** @brief 지금 등록된 리소스 주소의 사본을 뜹니다. 사본의 주소는 `notifyOneInternal` 로만 부릅니다. */
+        vector<RHIRenderResource*> copyResourcesInternal()
+        {
+            ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
+            return vector<RHIRenderResource*>( getRegistryInternal()._uniqueSetResource.begin(), getRegistryInternal()._uniqueSetResource.end() );
+        }
+
         /**
-         * @brief 레지스트리 전체에 통보를 밀어 넣습니다. 통보 도중 목록이 바뀌어도 안전합니다.
+         * @brief 사본에서 꺼낸 리소스 하나에 통보를 보냅니다. 리소스의 코드를 부르는 길은 이것 하나이고, 잠금을 쥔 채 부르지 않습니다.
          * @details 사본을 떠서 도는 것만으로는 부족합니다. 머티리얼이 자기 GPU 자원을 놓으면서 빌려 온 텍스처를
          *          돌려주고, 그 참조가 마지막이면 `Texture2D` 가 그 자리에서 파괴됩니다. 사본에 남은 주소는
          *          그 순간 댕글링입니다. 그래서 부르기 직전에 "아직 레지스트리에 있나" 를 잠금 아래에서 다시 묻습니다.
          *          파괴자가 레지스트리에서 자기를 지우므로(같은 잠금), 이 질문은 정확합니다.
+         *          잠금을 쥔 채 통보하면 통보가 리소스를 만들거나 놓을 때(같은 잠금), 또 병렬 실행의 합류 대기가 그런 남의 태스크를 대신 돌 때 교착한다.
          */
+        template <typename FnNotify>
+        void notifyOneInternal( RHIRenderResource* pResource, FnNotify& notify )
+        {
+            if ( pResource == nullptr )
+                return;
+            const std::thread::id thisThread = std::this_thread::get_id();
+            {
+                ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
+                // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
+                if ( getRegistryInternal()._uniqueSetResource.count( pResource ) == 0 )
+                    return;
+                getRegistryInternal()._listNotified.push_back( RenderResourceRegistry::NotifiedEntry{ pResource, thisThread } );
+            }
+            // 통보 중의 리소스를 다른 스레드가 파괴하는 것은 막지 못한다. 통보하는 쪽(백엔드 교체 · 장치 종료)이 에셋 로드 · 해제 워커를 먼저 비워야 한다.
+            // 어기면 소멸자가 단언으로 알린다(파생 소멸자가 이미 돌아 기다려도 늦다).
+            notify( pResource );
+            ScopedLock<mutex>                              lock{ getRegistryInternal()._mutex };
+            vector<RenderResourceRegistry::NotifiedEntry>& listNotified = getRegistryInternal()._listNotified;
+            for ( size_t index = 0; index < listNotified.size(); ++index )
+            {
+                if ( listNotified[index]._pResource != pResource || listNotified[index]._thread != thisThread )
+                    continue;
+                listNotified[index] = listNotified.back();
+                listNotified.pop_back();
+                break;
+            }
+        }
+
+        /** @brief 레지스트리 전체에 통보를 차례로 밀어 넣습니다. 통보 도중 목록이 바뀌어도 안전합니다(`notifyOneInternal`). */
         template <typename FnNotify>
         void broadcastInternal( FnNotify&& notify )
         {
-            vector<RHIRenderResource*> listResource;
-            {
-                ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-                listResource.reserve( getRegistryInternal()._uniqueSetResource.size() );
-                for ( RHIRenderResource* pResource : getRegistryInternal()._uniqueSetResource )
-                {
-                    listResource.push_back( pResource );
-                }
-            }
-
-            for ( RHIRenderResource* pResource : listResource )
-            {
-                if ( pResource == nullptr )
-                    continue;
-                {
-                    ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-                    // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
-                    if ( getRegistryInternal()._uniqueSetResource.count( pResource ) == 0 )
-                        continue;
-                    getRegistryInternal()._pNotifiedResource = pResource;
-                    getRegistryInternal()._notifyThread      = std::this_thread::get_id();
-                }
-                // 통보는 잠금 밖이다(통보가 다른 리소스를 파괴하면 그 소멸자가 같은 잠금을 잡는다). 그래서 통보 중의 리소스를 다른 스레드가 파괴하는 것은 막지 못한다 —
-                // 통보하는 쪽(백엔드 교체 · 장치 종료)이 에셋 로드 · 해제 워커를 먼저 비워야 한다. 어기면 소멸자가 단언으로 알린다(파생 소멸자가 이미 돌아 기다려도 늦다).
-                notify( pResource );
-                {
-                    ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-                    getRegistryInternal()._pNotifiedResource = nullptr;
-                }
-            }
+            for ( RHIRenderResource* pResource : copyResourcesInternal() )
+                notifyOneInternal( pResource, notify );
         }
     } // namespace
 
@@ -95,8 +110,11 @@ namespace sw
 
     RHIRenderResource::~RHIRenderResource()
     {
-        ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
-        const bool        bDestroyedWhileNotified = getRegistryInternal()._pNotifiedResource == this && getRegistryInternal()._notifyThread != std::this_thread::get_id();
+        ScopedLock<mutex>     lock{ getRegistryInternal()._mutex };
+        const std::thread::id thisThread              = std::this_thread::get_id();
+        bool                  bDestroyedWhileNotified = false;
+        for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._listNotified )
+            bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );
         SW_LOG_ASSERT( bDestroyedWhileNotified == false,
                        "A render resource was destroyed on another thread while the device notified it (release · init) - drain asset loading before swapping or shutting down the device" );
         unordered_set<RHIRenderResource*>& registry = getRegistryInternal()._uniqueSetResource;
@@ -142,18 +160,19 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return;
-        // 1) 디바이스 없는 준비(텍스처 파일 읽기 · 해석)를 워커에 나눈다 - 예전에는 아래 통보 안에서 텍스처마다 디스크를 읽어 백엔드 교체가 텍스처 수만큼 직렬이었다.
-        //    잠금을 잡고 도므로 그 사이 리소스가 생기거나 사라지지 않는다(준비는 리소스를 만들지 않는다).
+        // 1) 디바이스 없는 준비(텍스처 파일 읽기 · 해석)를 워커에 나눈다. 통보 안에서 텍스처마다 디스크를 읽으면 백엔드 교체가 텍스처 수만큼 직렬이 된다.
+        //    잠금은 사본을 뜰 때만 쥔다. 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 대신 돌므로, 잠금을 쥔 채 기다리면 같은 잠금에서 교착한다.
         {
-            ScopedLock<mutex>          lock{ getRegistryInternal()._mutex };
-            vector<RHIRenderResource*> listResource( getRegistryInternal()._uniqueSetResource.begin(), getRegistryInternal()._uniqueSetResource.end() );
+            const vector<RHIRenderResource*> listResource = copyResourcesInternal();
             struct PrepareJob
             {
                 RHIRenderResource* const* _pResource{ nullptr };
                 void                      runRange( uint32 start, uint32 end )
                 {
+                    const auto prepare = []( RHIRenderResource* pResource )
+                    { pResource->prepareRHI(); };
                     for ( uint32 index = start; index < end; ++index )
-                        _pResource[index]->prepareRHI();
+                        notifyOneInternal( _pResource[index], prepare );
                 }
             };
             PrepareJob job{ listResource.data() };

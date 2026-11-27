@@ -7,9 +7,11 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Concurrency/ThreadName.h"
+    #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
+    #include "Core/Time/MonotonicClock.h"
 
     #include <thread>
 
@@ -25,6 +27,8 @@ namespace sw
             static constexpr ULONG_PTR kReadKey = 2;
             /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
             static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
+            /** @brief 포트가 실패한 뒤 취소한 읽기가 끝나기를 기다리며 경고하는 간격(밀리초)입니다. 끝날 때까지 기다린다 — OS 가 아직 버퍼에 쓸 수 있다. */
+            static constexpr int64 kCancelWaitReportMilli = 5000;
         };
 
         /** @brief OS 에 걸린 읽기 하나 — OVERLAPPED 가 맨 앞이라 완료 패킷의 포인터에서 바로 찾는다. */
@@ -32,6 +36,7 @@ namespace sw
         {
             OVERLAPPED                   _overlapped;
             shared_ptr<AsyncReadRequest> _pRequest;
+            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`IocpAsyncFileIOBackend::_listOperation`)
         };
     } // namespace
 } // namespace sw
@@ -51,6 +56,7 @@ namespace sw
             : _thread{}
             , _pQueue{ &queue }
             , _hPort{ nullptr }
+            , _listOperation{}
         {
         }
 
@@ -109,11 +115,11 @@ namespace sw
                 const BOOL  bDequeued = GetQueuedCompletionStatus( _hPort, &transferredBytes, &completionKey, &pOverlapped, INFINITE );
                 if ( pOverlapped == nullptr )
                 {
-                    // 깨우기 패킷이거나 포트 자체의 실패다. 실패면 이 스레드가 할 수 있는 일이 없다 — 큐를 실패로 멈춰 밀린 요청 · 새 요청이 바로 끝나게 한다.
+                    // 깨우기 패킷이거나 포트 자체의 실패다. 실패면 맡은 요청을 모두 끝낸 뒤에야 나간다.
                     if ( bDequeued == FALSE )
                     {
                         SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.GetQueuedCompletionStatusFailedError", "GetQueuedCompletionStatus failed (error %#)", static_cast<uint32>( GetLastError() ) );
-                        _pQueue->stopForBackendFailure();
+                        failPort();
                         return;
                     }
                     continue;
@@ -121,6 +127,56 @@ namespace sw
                 const DWORD errorCode = bDequeued != FALSE ? ERROR_SUCCESS : GetLastError();
                 onReadCompleted( reinterpret_cast<IocpReadOperation*>( pOverlapped ), transferredBytes, errorCode );
             }
+        }
+
+        /**
+         * @brief 포트를 다시 쓸 수 없게 됐습니다. 이 스레드가 맡은 요청을 모두 끝낸 뒤에야 돌아온다(큐에 남은 것 · OS 에 걸린 것 모두).
+         * @details 걸린 읽기의 완료 패킷은 실패한 포트로 오므로 받을 수 없다. 읽기마다 `CancelIoEx` 를 걸고 OS 가 OVERLAPPED 를 놓을 때(`HasOverlappedIoCompleted`)까지
+         *          기다린 뒤 실패로 끝낸다. 그 전에 끝내면 OS 가 아직 쓰는 버퍼를 놓는다. io_uring 백엔드의 `failRing` 과 같은 규칙이다.
+         */
+        void failPort()
+        {
+            _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
+            if ( _listOperation.empty() )
+                return;
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IocpAbandonedReads", "The IO completion port failed with %# read(s) still in the OS - canceling and failing them", _listOperation.size() );
+            for ( IocpReadOperation* pOperation : _listOperation )
+            {
+                const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
+                (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다 — 아래 확인이 같게 다룬다
+            }
+            Deadline reportDeadline = Deadline::afterMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
+            while ( _listOperation.empty() == false )
+            {
+                for ( size_t index = _listOperation.size(); index-- > 0; )
+                {
+                    if ( HasOverlappedIoCompleted( &_listOperation[index]->_overlapped ) )
+                        finishOperation( _listOperation[index], AsyncIOStatus::ReadFailed );
+                }
+                if ( _listOperation.empty() )
+                    return;
+                if ( reportDeadline.isExpired() )
+                {
+                    SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IocpCancelStillPending", "%# canceled read(s) still held by the OS - waiting", _listOperation.size() );
+                    reportDeadline = Deadline::afterMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
+                }
+                ThreadUtil::sleepForMilliseconds( 1 );
+            }
+        }
+
+        /** @brief 걸린 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
+        void finishOperation( IocpReadOperation* pOperation, AsyncIOStatus status )
+        {
+            const size_t index = pOperation->_listIndex;
+            if ( index + 1 != _listOperation.size() )
+            {
+                _listOperation[index]             = _listOperation.back();
+                _listOperation[index]->_listIndex = index;
+            }
+            _listOperation.pop_back();
+            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
+            sw_delete( pOperation );
+            _pQueue->finish( pRequest, status );
         }
 
         /** @brief 상한까지 큐에서 꺼내 겁니다. */
@@ -159,9 +215,11 @@ namespace sw
                 return;
             }
 
-            // 완료 패킷이 올 때까지 OS 가 `OVERLAPPED` 를 쥔다 — 소유를 놓고 완료 처리(`onReadCompleted`)가 `sw_delete` 로 푼다.
+            // 완료 패킷이 올 때까지 OS 가 `OVERLAPPED` 를 쥔다 — 백엔드 목록이 소유를 맡고 완료 처리(`finishOperation`)가 `sw_delete` 로 푼다.
             IocpReadOperation* pOperation = make_unique<IocpReadOperation>().release();
             pOperation->_pRequest         = pRequest;
+            pOperation->_listIndex        = _listOperation.size();
+            _listOperation.push_back( pOperation );
             issueRead( pOperation );
         }
 
@@ -209,9 +267,7 @@ namespace sw
             else
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.ReadFileFailedError", "ReadFile failed on '%#' (error %#)", request._pFile != nullptr ? request._pFile->_path.c_str() : "", static_cast<uint32>( errorCode ) );
 
-            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
-            sw_delete( pOperation );
-            _pQueue->finish( pRequest, status );
+            finishOperation( pOperation, status );
         }
 
         /**
@@ -237,9 +293,10 @@ namespace sw
         }
 
     private:
-        sw::thread        _thread;
-        AsyncFileIOQueue* _pQueue;
-        HANDLE            _hPort;
+        sw::thread                 _thread;
+        AsyncFileIOQueue*          _pQueue;
+        HANDLE                     _hPort;
+        vector<IocpReadOperation*> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
 } // namespace sw
 

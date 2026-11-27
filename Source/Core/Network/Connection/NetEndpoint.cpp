@@ -1220,10 +1220,20 @@ namespace sw
             return; // 거절은 그 함수 안에서 이미 보냈다.
         NetEndpointSlot& slot = _slotTable.get( freeIndex );
         slot                  = NetEndpointSlot{};
+        slot._clientSalt      = packet._valueA;
+        slot._serverSalt      = packet._valueB;
+        // 연결 값(아래 32 비트)이 살아 있는 다른 연결과 겹치면 열지 않는다. 열면 주소가 바뀐 이 연결의 패킷을 옛 연결의 슬롯이 받아 버린다.
+        // 클라이언트는 다시 접속할 때 새 솔트를 고르므로 거절이 끝난 연결을 되살리지 않는다.
+        if ( _slotTable.bindToken( freeIndex ) == false )
+        {
+            slot = NetEndpointSlot{};
+            StringBuilder<constant::buffer::kMax512> text;
+            text.appendFormat( "NetEndpoint: refused a connection from %# — its connection token collides with a live connection", packet._reply.getAddress().toString().c_str() );
+            _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
+            replyDenied( packet._reply, NetDisconnectReason::Rejected, packet._valueA );
+            return;
+        }
         _slotTable.bindAddress( freeIndex, packet._reply.getAddress() );
-        slot._clientSalt = packet._valueA;
-        slot._serverSalt = packet._valueB;
-        _slotTable.bindToken( freeIndex );
         _slotTable.open( freeIndex, NetConnectionState::Connected );
         slot._lastReceiveTime = packet._nowSeconds;
         slot._lastSendTime    = -1.0;

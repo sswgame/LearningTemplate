@@ -7,9 +7,11 @@
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Concurrency/ThreadName.h"
+    #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
+    #include "Core/Time/MonotonicClock.h"
 
     #include <cerrno>
     #include <sys/syscall.h>
@@ -62,6 +64,7 @@ namespace sw
         {
             iovec                        _iov;
             shared_ptr<AsyncReadRequest> _pRequest;
+            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`IOUringAsyncFileIOBackend::_listOperation`)
         };
     } // namespace
 } // namespace sw
@@ -103,6 +106,8 @@ namespace sw
             , _maxInFlightCount{ maxInFlightCount > 0 ? maxInFlightCount : 1 }
             , _ringFd{ -1 }
             , _eventFd{ -1 }
+            , _listOperation{}
+            , _bRingFailed{ SW_FALSE }
         {
         }
 
@@ -222,10 +227,16 @@ namespace sw
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
             ThreadCrashStack::initializeCurrentThread();
             ThreadName::setCurrentThreadName( "IO.Uring" );
-            armWakeRead();
+            if ( armWakeRead() == false )
+            {
+                failRing();
+                return;
+            }
             while ( true )
             {
                 submitPending();
+                if ( _bRingFailed )
+                    break;
                 if ( _pQueue->isStopping() && _pQueue->getInFlightCount() == 0 )
                     return;
 
@@ -237,13 +248,51 @@ namespace sw
                     if ( bRetryableError )
                         continue;
                     SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringEnterFailed", "io_uring_enter failed (errno %#)", errno );
-                    _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
-                    return;
+                    break;
                 }
                 // 커널이 받은 SQE 만큼 줄인다(EINTR 로 일부만 받았으면 남은 것은 다음 enter 가 낸다).
                 _pendingSubmitCount -= static_cast<uint32>( result ) < submitCount ? static_cast<uint32>( result ) : submitCount;
                 reapCompletions();
             }
+            failRing();
+        }
+
+        /**
+         * @brief 링이 다시 쓸 수 없게 됐습니다. 이 스레드가 맡은 요청을 모두 끝낸 뒤에야 돌아온다(큐에 남은 것 · 커널에 걸린 것 모두).
+         * @details 걸린 읽기는 커널이 아직 버퍼에 쓸 수 있어 바로 실패로 끝내지 않는다. 시스템 호출 없이 완료 링을 거두며 기다리고, 시한이 지나면
+         *          링을 닫아 커널이 취소하게 한 뒤 남은 것을 실패로 끝낸다(잃은 완료 — EBADR — 는 영영 오지 않는다).
+         */
+        void failRing()
+        {
+            _bRingFailed = SW_TRUE;
+            _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
+            const Deadline deadline = Deadline::afterMilliseconds( kFailureReapMilli );
+            while ( _listOperation.empty() == false && deadline.isExpired() == false )
+            {
+                reapCompletions();
+                ThreadUtil::sleepForMilliseconds( 1 );
+            }
+            if ( _listOperation.empty() )
+                return;
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringAbandonedReads", "io_uring failed with %# read(s) still in the kernel - closing the ring and failing them", _listOperation.size() );
+            releaseRing();
+            while ( _listOperation.empty() == false )
+                finishOperation( _listOperation.back(), AsyncIOStatus::ReadFailed );
+        }
+
+        /** @brief 걸린 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
+        void finishOperation( IOUringReadOperation* pOperation, AsyncIOStatus status )
+        {
+            const size_t index = pOperation->_listIndex;
+            if ( index + 1 != _listOperation.size() )
+            {
+                _listOperation[index]             = _listOperation.back();
+                _listOperation[index]->_listIndex = index;
+            }
+            _listOperation.pop_back();
+            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
+            sw_delete( pOperation );
+            _pQueue->finish( pRequest, status );
         }
 
         /** @brief 상한까지 큐에서 꺼내 SQE 를 채웁니다. */
@@ -266,15 +315,18 @@ namespace sw
                     _pQueue->finish( pRequest, AsyncIOStatus::Succeeded );
                     continue;
                 }
-                // 완료 항목이 올 때까지 커널이 연산을 쥔다 — 소유를 놓고 완료 처리(`onReadCompleted`)가 `sw_delete` 로 푼다.
+                // 완료 항목이 올 때까지 커널이 연산을 쥔다 — 백엔드 목록이 소유를 맡고 완료 처리(`finishOperation`)가 `sw_delete` 로 푼다.
                 IOUringReadOperation* pOperation = make_unique<IOUringReadOperation>().release();
                 pOperation->_pRequest            = std::move( pRequest );
-                pushReadSqe( pOperation );
+                pOperation->_listIndex           = _listOperation.size();
+                _listOperation.push_back( pOperation );
+                if ( pushReadSqe( pOperation ) == false )
+                    return;
             }
         }
 
-        /** @brief 남은 구간의 다음 조각을 SQE 로 채웁니다(제출은 다음 enter). */
-        void pushReadSqe( IOUringReadOperation* pOperation )
+        /** @brief 남은 구간의 다음 조각을 SQE 로 채웁니다(제출은 다음 enter). 칸을 얻지 못하면 그 요청을 실패로 끝내고 링을 실패로 둔 뒤 false 입니다. */
+        [[nodiscard]] bool pushReadSqe( IOUringReadOperation* pOperation )
         {
             AsyncReadRequest& request    = *pOperation->_pRequest;
             const uint64      remaining  = request._size - request._bytesDone;
@@ -283,36 +335,48 @@ namespace sw
             pOperation->_iov.iov_len     = static_cast<size_t>( chunkBytes );
 
             io_uring_sqe* pSqe = acquireSqe();
-            pSqe->opcode       = IORING_OP_READV;
-            pSqe->fd           = static_cast<int32>( request._pFile->_handle );
-            pSqe->off          = request._offset + request._bytesDone;
-            pSqe->addr         = reinterpret_cast<uint64>( &pOperation->_iov );
-            pSqe->len          = 1;
-            pSqe->user_data    = reinterpret_cast<uint64>( pOperation );
+            if ( pSqe == nullptr )
+            {
+                finishOperation( pOperation, AsyncIOStatus::ReadFailed );
+                return false;
+            }
+            pSqe->opcode    = IORING_OP_READV;
+            pSqe->fd        = static_cast<int32>( request._pFile->_handle );
+            pSqe->off       = request._offset + request._bytesDone;
+            pSqe->addr      = reinterpret_cast<uint64>( &pOperation->_iov );
+            pSqe->len       = 1;
+            pSqe->user_data = reinterpret_cast<uint64>( pOperation );
             commitSqe();
+            return true;
         }
 
-        /** @brief eventfd 8 바이트 읽기를 걸어 둡니다. 다른 스레드가 `wake` 하면 이것이 끝나 enter 가 돌아온다. */
-        void armWakeRead()
+        /** @brief eventfd 8 바이트 읽기를 걸어 둡니다. 다른 스레드가 `wake` 하면 이것이 끝나 enter 가 돌아온다. 칸을 얻지 못하면 false 입니다(링 실패). */
+        [[nodiscard]] bool armWakeRead()
         {
             io_uring_sqe* pSqe = acquireSqe();
-            pSqe->opcode       = IORING_OP_READV;
-            pSqe->fd           = _eventFd;
-            pSqe->off          = 0;
-            _wakeIov.iov_base  = &_wakeValue;
-            _wakeIov.iov_len   = sizeof( _wakeValue );
-            pSqe->addr         = reinterpret_cast<uint64>( &_wakeIov );
-            pSqe->len          = 1;
-            pSqe->user_data    = LinuxAsyncFileIOBackendInternal::kWakeUserData;
+            if ( pSqe == nullptr )
+                return false;
+            pSqe->opcode      = IORING_OP_READV;
+            pSqe->fd          = _eventFd;
+            pSqe->off         = 0;
+            _wakeIov.iov_base = &_wakeValue;
+            _wakeIov.iov_len  = sizeof( _wakeValue );
+            pSqe->addr        = reinterpret_cast<uint64>( &_wakeIov );
+            pSqe->len         = 1;
+            pSqe->user_data   = LinuxAsyncFileIOBackendInternal::kWakeUserData;
             commitSqe();
+            return true;
         }
 
         /**
-         * @brief 다음 빈 SQE 를 0 으로 비워 돌려줍니다(링은 이 스레드만 쓴다).
+         * @brief 다음 빈 SQE 를 0 으로 비워 돌려줍니다(링은 이 스레드만 쓴다). 링이 실패했으면 nullptr 이고 `_bRingFailed` 가 선다.
          * @details 큐가 제출한 수를 상한으로 제한해 SQ 는 차지 않는다. 그래도 찼으면(짧은 읽기의 이어 읽기가 몰린 경우) 쌓인 것을 먼저 제출해 슬롯을 낸다.
+         *          제출이 다시 할 수 없는 오류를 내면 칸을 덮어쓰지 않는다 — 아직 제출하지 않은 SQE 를 덮으면 그 읽기의 완료가 오지 않는다.
          */
-        io_uring_sqe* acquireSqe()
+        [[nodiscard]] io_uring_sqe* acquireSqe()
         {
+            if ( _bRingFailed )
+                return nullptr;
             while ( *_pSqTail - __atomic_load_n( _pSqHead, __ATOMIC_ACQUIRE ) >= _sqEntryCount )
             {
                 const int32 result       = LinuxAsyncFileIOBackendInternal::enterRing( _ringFd, _pendingSubmitCount, 0, 0 );
@@ -320,7 +384,11 @@ namespace sw
                 if ( result > 0 )
                     _pendingSubmitCount -= static_cast<uint32>( result ) < _pendingSubmitCount ? static_cast<uint32>( result ) : _pendingSubmitCount;
                 else if ( bEnterFailed )
-                    break;
+                {
+                    SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringEnterFailed", "io_uring_enter failed while the submission ring was full (errno %#)", errno );
+                    _bRingFailed = SW_TRUE;
+                    return nullptr;
+                }
             }
             const uint32  tail = *_pSqTail;
             io_uring_sqe* pSqe = &_pSqeArray[tail & _sqMask];
@@ -352,7 +420,8 @@ namespace sw
 
                 if ( userData == LinuxAsyncFileIOBackendInternal::kWakeUserData )
                 {
-                    armWakeRead();
+                    if ( _bRingFailed == false && armWakeRead() == false )
+                        _bRingFailed = SW_TRUE;
                     continue;
                 }
                 onReadCompleted( reinterpret_cast<IOUringReadOperation*>( userData ), result );
@@ -375,17 +444,19 @@ namespace sw
             {
                 request._bytesDone += static_cast<uint64>( result );
                 const bool bMoreToRead = result > 0 && request._bytesDone < request._size;
+                if ( bMoreToRead && _bRingFailed )
+                {
+                    finishOperation( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
+                    return;
+                }
                 if ( bMoreToRead && request._bCancelRequested.load( std::memory_order_acquire ) == false )
                 {
-                    pushReadSqe( pOperation );
+                    (void)pushReadSqe( pOperation ); // 실패하면 그 안에서 요청을 끝냈다
                     return;
                 }
                 status = IAsyncFileIOBackend::classifyReadResult( true, request._bytesDone, request._size );
             }
-
-            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
-            sw_delete( pOperation );
-            _pQueue->finish( pRequest, status );
+            finishOperation( pOperation, status );
         }
 
         /** @brief 매핑과 서술자를 놓습니다. */
@@ -432,6 +503,12 @@ namespace sw
         uint32            _maxInFlightCount;
         int32             _ringFd;
         int32             _eventFd;
+        /// @brief 커널에 건 읽기 연산(소유). 링이 실패하면 이 목록을 모두 끝내야 스레드가 빠져나간다(`failRing`).
+        vector<IOUringReadOperation*> _listOperation;
+        uint8                         _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
+
+        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한(ms)입니다. 지나면 링을 닫아 커널이 취소하게 한다.
+        static constexpr int64 kFailureReapMilli = 5000;
     };
 } // namespace sw
     #endif // SW_HAS_IO_URING

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogContext.h"
@@ -8,7 +9,10 @@
 #include "Core/Network/Message/Tests/StreamEndpointPair.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestWait.h"
 #include "Core/Time/IClock.h"
+
+#include <thread>
 
 // 서비스 요청-응답 — 응답 · 모르는 메서드, 시한(늦은 응답은 무시), 취소, 재접속 뒤 같은 멱등 키는 한 번만 처리, 처리 중인 같은 키는 첫 응답을 같이,
 // 연결별 처리 중 상한(Overloaded) · 연결 끊김(ConnectionLost), 요청 머리의 추적 id 와 처리기의 로그 문맥. 루프백 위의 두 엔드포인트를 한 스레드로 돈다.
@@ -326,4 +330,42 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 끝난 결과는 기억한 답이다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._listBody.size() ) );
     SW_EXPECT_TRUE( replayLog._listBody[0] == ( vector<uint8>{ 2 } ) );
+}
+
+/**
+ * @brief [NetRequestTest] 다른 스레드가 맡은 처리의 응답을 보내는 동안 서버를 꺼도, 응답은 끝점이 살아 있을 때 보내거나 버려진다(꺼진 끝점을 짚지 않는다)
+ * @details 응답은 잠금 밖에서 보낸다. 끄기가 그 보내기를 기다리지 않으면 놓은 끝점을 짚는다. 겹치는 순간은 실행마다 달라 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다.
+ */
+SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
+{
+    constexpr int32 kRequestCount = 32;
+    RequestFixture  rig;
+    ResponseLog     log;
+    for ( int32 index = 0; index < kRequestCount; ++index )
+    {
+        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestOptions{}, log ) != 0 );
+    }
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._listDeferred.size() ) );
+
+    sw::atomic<bool> bStarted{ false };
+    std::thread      responder{ [&rig, &bStarted]()
+    {
+        for ( const NetRequestToken& token : rig._echo._listDeferred )
+        {
+            bStarted.store( true );
+            (void)rig._serverSide._server.respond( token, NetRequestStatus::Ok, nullptr, 0 ); // 꺼진 뒤면 false 다
+        }
+    } };
+    SW_REQUIRE_TRUE( test::waitUntil( [&bStarted]()
+    { return bStarted.load(); } ) );
+    rig._serverSide._server.shutdown();
+    responder.join();
+    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) );
+
+    // 꺼진 서버에 온 요청은 처리기에 가지 않고 버려진다(설정 · 끝점을 짚지 않는다).
+    const int32 callCountBefore = rig._echo._callCount;
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestOptions{}, log ) != 0 );
+    rig._pair.step( 4 );
+    SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount );
 }

@@ -31,9 +31,16 @@ namespace sw
         uint64 offset      = info._dataOffset;
         for ( uint32 mip = 0; mip < info._mipCount; ++mip )
         {
+            // 밉 범위의 크기 칸은 32 비트다. 넘는 밉을 잘라 적으면 범위가 실제 바이트보다 짧아진다.
+            const uint64 mipBytes = info.computeMipBytes( mip );
+            if ( mipBytes > std::numeric_limits<uint32>::max() )
+            {
+                SW_LOG_ERROR_ID( "TextureMipLayout.MipTooLarge", "DDS mip %# is %# bytes, larger than a mip range can hold", mip, mipBytes );
+                return unexpected( Error{ ErrorKind::Unsupported, "DDS mip is larger than 4 GiB" } );
+            }
             MipRange entry;
             entry._offset = offset;
-            entry._size   = static_cast<uint32>( info.computeMipBytes( mip ) );
+            entry._size   = static_cast<uint32>( mipBytes );
             entry._width  = MathUtil::max( info._width >> mip, 1u );
             entry._height = MathUtil::max( info._height >> mip, 1u );
             offset += entry._size;

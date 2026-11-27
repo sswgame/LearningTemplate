@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Content/AssetIO.h"
@@ -176,7 +177,17 @@ namespace sw
                 return mipCount;
             }
 
-            /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). */
+            /**
+             * @brief 머리가 적을 수 있는 크기의 상한입니다. D3D11 · D3D12 하드웨어 한도(2D 변 16384, 3D 변 2048, 배열 층 2048)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
+             * @details 이보다 큰 머리는 깨진 파일이다. 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
+             */
+            static constexpr uint32 kMaxExtent2D   = 16384;
+            static constexpr uint32 kMaxExtent3D   = 2048;
+            static constexpr uint32 kMaxLayerCount = 2048;
+            /// @brief 셀 수 없는(64 비트를 넘는) 바이트 수입니다. 어떤 버퍼 길이와도 같지 않아 크기 견주기가 거절한다.
+            static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
+
+            /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). 넘치면 `kOverflowBytes` 입니다. */
             static uint64 computeLayerBytes( const DDSFormatSize& size, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
             {
                 uint64 total = 0;
@@ -187,7 +198,10 @@ namespace sw
                     const uint64 mipDepth  = ( depth >> mip ) > 0 ? ( depth >> mip ) : 1;
                     const uint64 blocksX   = ( mipWidth + size._blockWidth - 1 ) / size._blockWidth;
                     const uint64 blocksY   = ( mipHeight + size._blockHeight - 1 ) / size._blockHeight;
-                    total += blocksX * blocksY * size._blockBytes * mipDepth;
+                    uint64       mipBytes  = 0;
+                    if ( ByteReader::tryMultiplyCounts( { blocksX, blocksY, size._blockBytes, mipDepth }, mipBytes ) == false || mipBytes > kOverflowBytes - total )
+                        return kOverflowBytes;
+                    total += mipBytes;
                 }
                 return total;
             }
@@ -288,10 +302,17 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
 
-        image._width    = pHeader->_width;
-        image._height   = pHeader->_height;
-        image._depth    = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
-        image._mipCount = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
+        image._width           = pHeader->_width;
+        image._height          = pHeader->_height;
+        image._depth           = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
+        image._mipCount        = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
+        const bool   bVolume   = image._depth > 1;
+        const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : DDSLoaderInternal::kMaxExtent2D;
+        if ( image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D )
+        {
+            SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+        }
 
         size_t dataOffset = sizeof( uint32 ) + sizeof( DDSFileHeader );
 
@@ -309,8 +330,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header has an array size of 0." );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
             }
+            // 큐브 면을 곱한 층 수는 64 비트로 셈한다. 32 비트로 곱하면 배열 크기 0x2AAAAAAB 가 층 둘로 감긴다.
+            const uint64 layerCount = uint64{ pDxt10->_arraySize } * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
+            if ( layerCount > DDSLoaderInternal::kMaxLayerCount )
+            {
+                SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, DDSLoaderInternal::kMaxLayerCount );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            }
             image._dxgiFormat = pDxt10->_dxgiFormat;
-            image._layerCount = pDxt10->_arraySize * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
+            image._layerCount = static_cast<uint32>( layerCount );
             dataOffset += sizeof( DDSHeaderDxt10 );
         }
         else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0 )
@@ -371,7 +399,10 @@ namespace sw
 
     uint64 DDSHeaderInfo::computePayloadBytes() const
     {
-        return DDSLoaderInternal::computeLayerBytes( _formatSize, _width, _height, _depth, _mipCount ) * _layerCount;
+        uint64 payloadBytes = 0;
+        if ( ByteReader::tryMultiplyCounts( { DDSLoaderInternal::computeLayerBytes( _formatSize, _width, _height, _depth, _mipCount ), _layerCount }, payloadBytes ) == false )
+            return DDSLoaderInternal::kOverflowBytes;
+        return payloadBytes;
     }
 
     vector<DDSLegacyFourCC> DDSLoader::getLegacyFourCCTable()

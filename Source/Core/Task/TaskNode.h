@@ -367,6 +367,8 @@ namespace sw
          *          `_pendingChildren` 으로 답합니다).
          */
         atomic<bool> _bScheduled{ false };
+        /** @brief `submit` 으로 빌더 의존을 풀었는지입니다. 선행을 기다리느라 아직 큐에 없는 노드도 참이다(`_bScheduled` 는 거짓). */
+        atomic<bool> _bSubmitted{ false };
         atomic<bool> _bCancelled{ false };
         /**
          * @brief `_callable` 이 `ParallelGroupLaunch` 인 부모인지입니다. 시작 조건을 채운 스레드가 꺼내며 내린다.

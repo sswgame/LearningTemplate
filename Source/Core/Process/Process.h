@@ -108,7 +108,8 @@ namespace sw
         /**
          * @brief 자식 트리가 이 프로세스(부모)와 함께 끝나게 합니다 — 부모가 비정상 종료해도 자식이 고아로 남지 않는다(감사 E-15: 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 남았다).
          * @details Windows 는 자식을 묶는 Job 에 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 를 걸어 마지막 핸들이 닫힐 때(이 `Process` 를 놓거나 부모가 죽을 때) 트리째 끝낸다.
-         *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다
+         *          Linux · Android 는 자식이 `PR_SET_PDEATHSIG`(SIGKILL)을 걸고, 이 `Process` 를 놓을 때도 그룹에 SIGKILL 을 보낸다 — 두 구현이 같은 뜻이다.
+         *          그 신호는 띄운 스레드를 따르므로 Linux · Android 는 주 스레드에서만 띄울 수 있고, 다른 스레드에서 띄우면 `launch` 가 오류로 거절한다
          *          (그 밖의 POSIX 는 부모 사망 신호가 없어 놓을 때만 끝낸다). `launch` 만 받는다. `launchDetached` 는 켜면 거절한다(분리한 자식은 부모와 묶지 않는다).
          *          언리얼 `FPlatformProcess::CreateProc` 의 `bLaunchDetached=false` 자식이 에디터 Job 에 묶이는 것과 같은 자리다.
          */

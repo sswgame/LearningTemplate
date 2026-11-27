@@ -452,6 +452,118 @@ SW_TEST_CASE( TaskManagerTest, TaskReportsToOneStageOnly )
 }
 
 /**
+ * @brief 이미 끝난 태스크는 스테이지에 넣지 않는다 — 넣으면 남은 수가 내려가지 않아 그 스테이지 대기가 끝나지 않는다
+ */
+SW_TEST_CASE( TaskManagerTest, FinishedTaskIsNotAddedToAStage )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::TaskHandle job = manager.emplaceTask( "FinishedJob", sw::TaskDelegate{} );
+    job.submit();
+    manager.waitAll( "TaskManagerTest" );
+
+    sw::TaskStageHandle stage = manager.createStage();
+    {
+        SW_EXPECT_LOG( "Task.StageAfterSchedule" );
+        stage.addTask( job );
+    }
+    SW_EXPECT_EQUAL( 0u, manager.getStagePendingCount( stage ) );
+    manager.waitStage( stage, "TaskManagerTest" ); // 넣었다면 여기서 끝나지 않는다
+    manager.shutdown();
+}
+
+/**
+ * @brief 제출했지만 선행을 기다려 아직 큐에 없는 태스크도 스테이지에 넣지 않고, 두 번째 제출은 선행보다 먼저 돌게 하지 않는다
+ */
+SW_TEST_CASE( TaskManagerTest, SubmittedTaskWaitingOnAPrerequisiteIsNotAddedOrSubmittedAgain )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::atomic<bool> bPrerequisiteDone{ false };
+    sw::atomic<bool> bRanBeforePrerequisite{ false };
+    sw::TaskHandle   prerequisite = manager.emplaceTask( "Prerequisite", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bPrerequisiteDone]()
+      { bPrerequisiteDone.store( true ); } ) );
+    sw::TaskHandle   follower     = manager.emplaceTask( "Follower", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+          { bRanBeforePrerequisite.store( bPrerequisiteDone.load() == false ); } ) );
+    SW_REQUIRE_TRUE( prerequisite.runBefore( follower ) );
+    follower.submit(); // 선행이 남아 큐에 들어가지 않는다
+
+    sw::TaskStageHandle stage = manager.createStage();
+    {
+        SW_EXPECT_LOG( "Task.StageAfterSchedule" );
+        stage.addTask( follower );
+    }
+    SW_EXPECT_EQUAL( 0u, manager.getStagePendingCount( stage ) );
+    {
+        SW_EXPECT_LOG( "Task.SubmittedTwice" );
+        follower.submit(); // 풀었다면 선행 몫까지 내려 지금 돈다
+    }
+    SW_EXPECT_FALSE( follower.isCompleted() );
+
+    prerequisite.submit();
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_TRUE( follower.isCompleted() );
+    SW_EXPECT_FALSE( bRanBeforePrerequisite.load() );
+    manager.shutdown();
+}
+
+/**
+ * @brief 멈추는 중이거나 초기화 전의 매니저에서 whenAny 는 빈 핸들을 돌려준다(후속 노드가 없는데 의존 수를 적지 않는다)
+ */
+SW_TEST_CASE( TaskManagerTest, WhenAnyOnAStoppedManagerReturnsAnEmptyHandle )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    sw::TaskHandle input = manager.emplaceTask( "WhenAnyInput", sw::TaskDelegate{} );
+
+    SW_EXPECT_LOG( "Task.EmplaceRefused" );
+    sw::TaskSubsystem                idleManager; // 초기화하지 않았다 — 노드를 만들지 못한다
+    const sw::vector<sw::TaskHandle> listInput{ input };
+    const sw::TaskHandle             next = idleManager.whenAny( listInput, sw::TaskDelegate{} );
+    SW_EXPECT_FALSE( next.isValid() );
+
+    input.submit();
+    manager.waitAll( "TaskManagerTest" );
+    manager.shutdown();
+}
+
+/**
+ * @brief 워커가 태스크 안에서 waitStage( owner ) 로 잠든 뒤 밖에서 그 스테이지의 일을 넣으면 워커가 곧 깨어 그 일을 돕는다
+ * @details 브로드캐스트로 잠든 워커는 유휴 비트를 올리지 않아, 워커 하나 구성에서 넣은 일이 진단 간격(10 초)이 지나야 돌았다. 메인은 매니저 대기를 쓰지 않는다(쓰면 메인이 그 일을 돕는다).
+ *          워커가 잠들기 전에 일이 들어가면 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다.
+ */
+SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
+{
+    constexpr float64 kFinishSeconds = 5.0; // 진단 간격(10 초)보다 짧다
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    sw::TaskStageHandle stage = manager.createStage();
+    sw::TaskHandle      inner = manager.emplaceTask( "StageInner", sw::TaskDelegate{} );
+    stage.addTask( inner );
+    sw::atomic<bool> bWaiting{ false };
+    sw::atomic<bool> bOuterDone{ false };
+    sw::TaskHandle   outer = manager.emplaceTask( "StageOuter", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+      {
+        bWaiting.store( true );
+        manager.waitStage( stage, "TaskManagerTest" );
+        bOuterDone.store( true );
+    } ) );
+    outer.submit();
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bWaiting]()
+    { return bWaiting.load(); } ) );
+    sw::ThreadUtil::sleepForMilliseconds( 100 ); // 스핀 예산을 지나 잠들게 둔다
+    inner.submit();
+    SW_EXPECT_TRUE( sw::test::waitUntil( [&bOuterDone]()
+    { return bOuterDone.load(); }, kFinishSeconds ) );
+
+    manager.waitAll( "TaskManagerTest" );
+    manager.shutdown();
+}
+
+/**
  * @brief 메인 스레드 친화도 작업은 메인 스레드에서만, dispatch 로만 돈다
  * @details 워커가 집어가면 그 작업이 기대한 스레드 규약(렌더 컨텍스트 · UI 등)이 깨진다.
  *          dispatch 를 부르기 전에는 돌지 않아야 하고, 돈 스레드가 메인이어야 한다.

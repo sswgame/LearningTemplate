@@ -8,6 +8,7 @@
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Asset/Image/TextureMipLayout.h"
 
 using namespace sw;
 
@@ -340,4 +341,73 @@ SW_TEST_CASE( DDSLoaderTest, UnknownFormatsFail )
         SW_EXPECT_FALSE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
         SW_EXPECT_FALSE( image.isValid() );
     }
+}
+
+namespace
+{
+    // 머리 안 자리(매직 포함, 바이트). DX10 머리는 매직 + 머리(124) 뒤에 온다.
+    constexpr size_t kHeightOffset    = 12;
+    constexpr size_t kWidthOffset     = 16;
+    constexpr size_t kDepthOffset     = 24;
+    constexpr size_t kArraySizeOffset = 140;
+
+    /** @brief 꾸민 머리를 만들려고 @p offset 자리의 32 비트 값을 바꿉니다(작은 끝). */
+    void patchUint32( vector<uint8>& bytes, size_t offset, uint32 value )
+    {
+        for ( size_t index = 0; index < sizeof( uint32 ); ++index )
+            bytes[offset + index] = static_cast<uint8>( value >> ( index * 8u ) );
+    }
+} // namespace
+
+/**
+ * @brief [DDSLoaderTest] 하드웨어 한도(2D 변 16384, 3D 변 2048, 층 2048)를 넘는 머리는 깨진 머리다. 바이트 셈이 감겨 작은 픽셀 바이트와 맞아떨어지는 꾸민 머리도 거절한다
+ * @details 너비 · 높이를 2^30 으로 적은 BC7 머리는 바이트 셈이 2^64 을 넘겨 0 으로 감긴다. 배열 크기 0x2AAAAAAB 에 큐브 깃발을 켜면 32 비트 층 수가 2 로 감긴다.
+ */
+SW_TEST_CASE( DDSLoaderTest, OversizedHeadersFail )
+{
+    SW_EXPECT_LOG( "DDS.CorruptHeader" );
+    constexpr uint32 kBC7Unorm = 98;
+    DDSImageData     image;
+
+    vector<uint8> wrapped = makeDx10DDS( kBC7Unorm, 0 );
+    patchUint32( wrapped, kWidthOffset, 1u << 30 );
+    patchUint32( wrapped, kHeightOffset, 1u << 30 );
+    wrapped.push_back( 0 ); // 픽셀 바이트가 있어야 크기 견주기까지 간다
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( wrapped.data(), wrapped.size() ).has_value() );
+    SW_EXPECT_FALSE( DDSLoader::loadFromMemory( wrapped.data(), wrapped.size(), image ) );
+
+    vector<uint8> wideRow = makeDx10DDS( 28, 0 );
+    patchUint32( wideRow, kWidthOffset, 16385 );
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( wideRow.data(), wideRow.size() ).has_value() );
+    patchUint32( wideRow, kWidthOffset, 16384 );
+    SW_EXPECT_TRUE( DDSLoader::parseHeader( wideRow.data(), wideRow.size() ).has_value() );
+
+    vector<uint8> deepVolume = makeDx10DDS( 28, 0 );
+    patchUint32( deepVolume, kDepthOffset, 2049 );
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( deepVolume.data(), deepVolume.size() ).has_value() );
+    patchUint32( deepVolume, kDepthOffset, 2 );
+    patchUint32( deepVolume, kWidthOffset, 4096 ); // 3D 는 변마다 2048 까지
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( deepVolume.data(), deepVolume.size() ).has_value() );
+
+    vector<uint8> wrappedCube = makeDx10DDS( 28, size_t( 32 ) * 2, 1, DDSFormat::kDx10MiscTextureCubeFlag );
+    patchUint32( wrappedCube, kArraySizeOffset, 0x2AAAAAABu );
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( wrappedCube.data(), wrappedCube.size() ).has_value() );
+    const vector<uint8> manyLayers = makeDx10DDS( 28, 0, 2049 );
+    SW_EXPECT_FALSE( DDSLoader::parseHeader( manyLayers.data(), manyLayers.size() ).has_value() );
+    SW_EXPECT_FALSE( image.isValid() );
+}
+
+/**
+ * @brief [DDSLoaderTest] 밉 하나가 4 GiB 를 넘으면 밉 범위(32 비트 크기 칸)를 만들지 않는다. 잘라 적으면 범위가 실제 바이트보다 짧다
+ */
+SW_TEST_CASE( DDSLoaderTest, MipLayoutRejectsMipsLargerThanItsRange )
+{
+    SW_EXPECT_LOG( "TextureMipLayout.MipTooLarge" );
+    constexpr uint32 kR32G32B32A32Float = 2; // 화소 16 B — 16384 × 16384 한 밉이 정확히 4 GiB 다
+    vector<uint8>    header             = makeDx10DDS( kR32G32B32A32Float, 0 );
+    patchUint32( header, kWidthOffset, 16384 );
+    patchUint32( header, kHeightOffset, 16384 );
+    const uint64                     fileSize = uint64{ header.size() } + ( uint64{ 1 } << 32 );
+    const expected<TextureMipLayout> layout   = TextureMipLayout::parse( header.data(), header.size(), fileSize );
+    SW_EXPECT_FALSE( layout.has_value() );
 }

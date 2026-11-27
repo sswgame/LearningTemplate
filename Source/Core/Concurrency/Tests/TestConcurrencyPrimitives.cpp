@@ -358,6 +358,26 @@ SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryKindOfLock )
     SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
 }
 
+#if defined( SW_DO_CHECKS )
+// 테스트 실행 파일이 세운 재진입 가드를 Engine 이미지의 `getHeldLockDepth` 가 본다. 표시가 이미지마다 따로면 훅 안의 잠금 수가 0 이 아니다.
+SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
+{
+    mutex             plain;
+    ScopedLock<mutex> guard{ plain };
+    SW_REQUIRE_TRUE( mutex::getHeldLockDepth() > 0u );
+    {
+        const MutexReentryGuard outer;
+        SW_EXPECT_TRUE( static_cast<bool>( outer ) );
+        SW_EXPECT_TRUE( MutexReentryGuard::isInHook() );
+        SW_EXPECT_EQUAL( 0u, mutex::getHeldLockDepth() );
+        const MutexReentryGuard inner;
+        SW_EXPECT_FALSE( static_cast<bool>( inner ) ); // 바깥 가드가 섰다. 관찰자를 다시 부르지 않는다
+    }
+    SW_EXPECT_FALSE( MutexReentryGuard::isInHook() );
+    SW_EXPECT_TRUE( mutex::getHeldLockDepth() > 0u );
+}
+#endif
+
 // 공유끼리는 함께 쥐고, 독점은 혼자 쥔다. 시도는 다른 스레드에서 한다(같은 스레드의 재잠금은 정의되지 않았다).
 SW_TEST_CASE( MutexTest, SharedLocksCoexistExclusiveDoesNot )
 {

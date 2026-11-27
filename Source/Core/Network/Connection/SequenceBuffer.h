@@ -144,10 +144,13 @@ namespace sw
         }
         const T* find( uint16 sequence ) const { return const_cast<SequenceBuffer*>( this )->find( sequence ); }
         bool     exists( uint16 sequence ) const { return find( sequence ) != nullptr; }
-        /** @brief 넣으려 해도 너무 낡아(가장 새 것보다 크기만큼 넘게 뒤) `insert` 가 거절할 시퀀스면 true 입니다. */
+        /**
+         * @brief 넣으려 해도 너무 낡아(가장 새 것보다 크기 이상 뒤) `insert` 가 거절할 시퀀스면 true 입니다.
+         * @details 창은 (가장 새 것 - 크기, 가장 새 것] 이다. 딱 크기만큼 뒤인 번호는 가장 새 것과 같은 슬롯이라 받으면 가장 새 슬롯을 덮는다.
+         */
         bool isStale( uint16 sequence ) const
         {
-            return _bHasNewest && NetSequence::isLess( sequence, static_cast<uint16>( _newest - static_cast<uint16>( kSize ) ) );
+            return _bHasNewest && NetSequence::isGreater( sequence, static_cast<uint16>( _newest - static_cast<uint16>( kSize ) ) ) == false;
         }
         void remove( uint16 sequence )
         {

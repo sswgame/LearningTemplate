@@ -27,6 +27,22 @@ using namespace sw;
 /**
  * @brief [StringTest] PascalCase 를 밑줄 낱말로 — 소문자 뒤 대문자, 대문자 줄 끝의 새 낱말(HTTPMethod), 약어만인 이름(UI)
  */
+/**
+ * @brief [StringTest] UTF-16 조각 끝에 걸린 상위 서로게이트는 빼고 다음 조각과 이어 바꾼다 — 따로 바꾸면 쌍이 깨진다(Windows 콘솔 입력 조각)
+ */
+SW_TEST_CASE( StringTest, UTF16ChunkKeepsSurrogatePairsWhole )
+{
+    const utf16 arrUnit[] = { static_cast<utf16>( 'a' ), static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ) }; // a, U+1F600
+    SW_EXPECT_EQUAL( size_t{ 2 }, StringUtil::findUTF16CompleteLength( arrUnit, 2 ) );                                 // 쌍의 앞 절반에서 잘렸다 — 그 하나를 뺀다
+    SW_EXPECT_EQUAL( size_t{ 3 }, StringUtil::findUTF16CompleteLength( arrUnit, 3 ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( arrUnit, 1 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, StringUtil::findUTF16CompleteLength( arrUnit, 0 ) );
+
+    const utf16  arrJoined[] = { static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ), 0 };
+    const string joined      = StringUtil::utf16ToUTF8( arrJoined );
+    SW_EXPECT_EQUAL( size_t{ 4 }, joined.size() ); // U+1F600 은 UTF-8 4 바이트다
+}
+
 SW_TEST_CASE( StringTest, SnakeCaseSplitsPascalWords )
 {
     SW_EXPECT_EQUAL( sw::string_view( sw::StringUtil::toSnakeCase( "NotSignedIn", false ).c_str() ), sw::string_view( "not_signed_in" ) );
