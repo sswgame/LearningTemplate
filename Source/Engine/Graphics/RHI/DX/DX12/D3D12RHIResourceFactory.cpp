@@ -16,6 +16,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -96,20 +97,27 @@ namespace sw
         return handle;
     }
 
-    void D3D12RHIResourceFactory::writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void D3D12RHIResourceFactory::writeConstantBuffer( const RHICheckedBufferWrite& write )
     {
-        if ( buffer == 0 || pData == nullptr )
-            return;
-
+        const RHIBufferHandle buffer = write.getBuffer();
         // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
         // 세 프레임 중 두 프레임을 옛 값으로 그리지 않게). 레코드는 등록표 잠금 없이 찾고, 부수기와는 미러의 칸 잠금이 가른다(`destroyBufferNative`).
         const D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( buffer );
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _pDevice->_constantBufferMirror.write( buffer, 0, _pDevice->_frameRing.currentIndex(), pData, size,
+        _pDevice->_constantBufferMirror.write( buffer, 0, _pDevice->_frameRing.currentIndex(), write.getData(), write.getSize(),
                                                [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { _pDevice->writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
+    }
+
+    uint64 D3D12RHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
+    {
+        // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(리소스 폭은 칸 × 프레임 수).
+        const D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( buffer );
+        if ( pRecord == nullptr || pRecord->_resource == nullptr )
+            return 0;
+        return pRecord->_pConstantMapped != nullptr ? pRecord->_constantAlignedSize : pRecord->_resource->GetDesc().Width;
     }
 
     RHIBufferHandle D3D12RHIResourceFactory::createConstantBufferPageNative( uint32 size )
@@ -118,16 +126,14 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void D3D12RHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    void D3D12RHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        if ( slice._buffer == 0 || pData == nullptr )
-            return;
         // 버퍼 갱신과 같은 길이되 이번 프레임 칸의 구간 오프셋에 쓴다(나머지 칸은 미러가 같은 오프셋에 채운다).
-        const D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( slice._buffer );
+        const D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _pDevice->_constantBufferMirror.write( slice._buffer, slice._offset, _pDevice->_frameRing.currentIndex(), pData, MathUtil::min( size, slice._size ),
+        _pDevice->_constantBufferMirror.write( write.getBuffer(), write.getOffset(), _pDevice->_frameRing.currentIndex(), write.getData(), write.getSize(),
                                                [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { _pDevice->writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
@@ -292,20 +298,19 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                       const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D12RHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        recordBufferCopies( buffer, pBaseSource, pRegions, regionCount, _pDevice->isRecordingFrameOnThisThread() ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
+        recordBufferCopies( regions, _pDevice->isRecordingFrameOnThisThread() ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
     }
 
-    void D3D12RHIResourceFactory::recordBufferCopies( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount, UploadOrder order )
+    void D3D12RHIResourceFactory::recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order )
     {
-        const bool bInvalidBufferRegionUpload = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 ||
-                                                _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr;
-        if ( bInvalidBufferRegionUpload )
+        if ( _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr )
             return;
 
-        ID3D12Resource* pDest = _pDevice->resolveBuffer( buffer );
+        const RHIBufferHandle buffer      = regions.getBuffer();
+        const uint32          regionCount = regions.getRegionCount();
+        ID3D12Resource*       pDest       = _pDevice->resolveBuffer( buffer );
         if ( pDest == nullptr )
             return;
         // 프레임 스트림의 복사는 패스 밖이다(위 판정이 렌더 스레드의 위반을 알리고 닫았다 — 렌더 스레드가 없는 실행은 여기서 닫는다).
@@ -321,7 +326,7 @@ namespace sw
         uint32           totalSize      = 0;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            totalSize += MathUtil::align( pRegions[regionIndex]._sizeBytes, kCopyAlignment );
+            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
         }
         if ( totalSize == 0 )
             return;
@@ -332,14 +337,13 @@ namespace sw
         if ( acquireUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
             return;
 
-        const uint8* pBase = static_cast<const uint8*>( pBaseSource );
-        uint64       cursor{ stagingOffset };
+        uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            Memory::copy( static_cast<uint8*>( pMapped ) + cursor, pBase + region._srcOffset, region._sizeBytes );
+            Memory::copy( static_cast<uint8*>( pMapped ) + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
             cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
         }
 
@@ -379,7 +383,7 @@ namespace sw
         cursor = stagingOffset;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
             pList->CopyBufferRegion( pDest, region._dstOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
@@ -751,8 +755,10 @@ namespace sw
         if ( D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( handle ) )
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
-        const RHIBufferCopyRegion region{ 0, 0, sizeBytes };
-        recordBufferCopies( handle, pData, &region, 1, UploadOrder::BeforeFrame );
+        const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
+        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, &region, 1, "createVertexBuffer · createIndexBuffer" );
+        if ( regions.isEmpty() == false )
+            recordBufferCopies( regions, UploadOrder::BeforeFrame );
         return handle;
     }
 
@@ -771,27 +777,11 @@ namespace sw
         return handle;
     }
 
-    void D3D12RHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D12RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidVertexRegionUpdate = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0;
-        if ( bInvalidVertexRegionUpdate )
-            return;
         // 정점 · 인덱스 버퍼는 default 힙이다(정적 자원을 시스템 메모리에서 그리지 않는다) — 스테이징 복사로 쓴다. 복사는 기록한 자리에서 실행되고
-        // 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다(IRHIResourceFactory::updateGeometryBufferRegions). 범위는 여기서 본다.
-        ID3D12Resource* pDest = _pDevice->resolveBuffer( buffer );
-        if ( pDest == nullptr )
-            return;
-        const uint64 bufferBytes = pDest->GetDesc().Width;
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > bufferBytes )
-            {
-                SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes, bufferBytes );
-                continue;
-            }
-            updateStructuredBufferRegionsNative( buffer, pBaseSource, &region, 1 );
-        }
+        // 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다(IRHIResourceFactory::updateGeometryBufferRegions).
+        updateStructuredBufferRegionsNative( regions );
     }
 
     RHIBufferHandle D3D12RHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
@@ -854,12 +844,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
             return false;
         }
-        const bool bTooLarge = static_cast<uint64>( sizeBytes ) > pResource->GetDesc().Width;
-        if ( bTooLarge )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.ReadReadbackBufferBytesPastEnd", "readReadbackBuffer: %# bytes is past the end of the readback buffer", sizeBytes );
-            return false;
-        }
+        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         void*             pMapped{ nullptr };
         const D3D12_RANGE readRange{ 0, sizeBytes };
         if ( isHrSuccess( pResource->Map( 0, &readRange, &pMapped ), "ID3D12Resource::Map (readback buffer)" ) == false || pMapped == nullptr )

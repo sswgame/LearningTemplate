@@ -11,6 +11,7 @@
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
 
@@ -61,13 +62,17 @@ namespace
             _listEvent.push_back( FactoryEvent{ 'U', index.getValue() } );
             return true;
         }
-        void writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void*, uint32 ) override { _listWritten.push_back( slice ); }
+        uint64 findBufferAccessBytesNative( RHIBufferHandle ) const override { return _pageBytes; }
+        void   writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
+        {
+            _listWritten.push_back( RHIBufferSlice{ write.getBuffer(), write.getOffset(), static_cast<uint32>( write.getCapacity() ) } );
+        }
 
         RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
-        void                   updateGeometryBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
-        void                   updateStructuredBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
+        void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
+        void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
         RHITransferSubmit      submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }

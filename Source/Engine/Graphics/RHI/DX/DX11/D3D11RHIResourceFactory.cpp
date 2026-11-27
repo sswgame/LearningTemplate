@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -65,17 +66,29 @@ namespace sw
         return _pDevice->storeBuffer( std::move( buffer ) );
     }
 
-    void D3D11RHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 D3D11RHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        const bool bInvalidSliceUpdate = slice._buffer == 0 || pData == nullptr || size == 0 || _pDevice->_immediateContext1 == nullptr;
-        if ( bInvalidSliceUpdate )
+        // 상수 버퍼도 칸이 하나다(동적 버퍼의 WRITE_DISCARD 가 프레임 칸을 드라이버에 맡긴다).
+        ID3D11Buffer* const pResource = _pDevice->resolveBuffer( buffer );
+        if ( pResource == nullptr )
+            return 0;
+        D3D11_BUFFER_DESC desc{};
+        pResource->GetDesc( &desc );
+        return desc.ByteWidth;
+    }
+
+    void D3D11RHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
+        if ( _pDevice->_immediateContext1 == nullptr )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( slice._buffer );
+        ID3D11Buffer* pResource = _pDevice->resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
         // 부분 갱신 상자는 16 B 상수 단위다 — 16 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 상수 하나로 쓴다.
         constexpr uint32 kConstantBytes = D3D11RHIDevice::kShaderConstantBytes;
-        const uint32     writeBytes     = MathUtil::min( size, slice._size );
+        const void*      pData          = write.getData();
+        const uint32     offset         = write.getOffset();
+        const uint32     writeBytes     = write.getSize();
         const uint32     bodyBytes      = writeBytes - writeBytes % kConstantBytes;
         const uint32     tailBytes      = writeBytes - bodyBytes;
         uint8            arrTail[kConstantBytes]{};
@@ -87,12 +100,12 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context             = _pDevice->_immediateContext.lock();
         if ( bodyBytes != 0 )
         {
-            const D3D11_BOX box{ slice._offset, 0, 0, slice._offset + bodyBytes, 1, 1 };
+            const D3D11_BOX box{ offset, 0, 0, offset + bodyBytes, 1, 1 };
             _pDevice->_immediateContext1->UpdateSubresource1( pResource, 0, &box, pData, 0, 0, kPartialUpdateFlags );
         }
-        if ( tailBytes != 0 && bodyBytes + kConstantBytes <= slice._size )
+        if ( tailBytes != 0 && bodyBytes + kConstantBytes <= write.getCapacity() )
         {
-            const D3D11_BOX box{ slice._offset + bodyBytes, 0, 0, slice._offset + bodyBytes + kConstantBytes, 1, 1 };
+            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + kConstantBytes, 1, 1 };
             _pDevice->_immediateContext1->UpdateSubresource1( pResource, 0, &box, arrTail, 0, 0, kPartialUpdateFlags );
         }
     }
@@ -162,35 +175,31 @@ namespace sw
         return _pDevice->storeBufferWithSRV( std::move( buffer ), srvDesc );
     }
 
-    void D3D11RHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                       const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D11RHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidBufferRegionUpdate = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 || _pDevice->_immediateContext.isValid() == false;
-        if ( bInvalidBufferRegionUpdate )
+        if ( _pDevice->_immediateContext.isValid() == false )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( buffer );
+        ID3D11Buffer* pResource = _pDevice->resolveBuffer( regions.getBuffer() );
         if ( pResource == nullptr )
             return;
+        D3D11_BUFFER_DESC desc{};
+        pResource->GetDesc( &desc );
 
-        const uint8*                            pBase   = static_cast<const uint8*>( pBaseSource );
         const D3D11ImmediateContext::ScopedLock context = _pDevice->_immediateContext.lock();
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
+            // 원본은 조각마다 한 번 구해 두 분기가 같이 쓴다(전체 덮기 분기가 `_srcOffset` 을 빠뜨려 원본 앞쪽을 올린 적이 있다).
+            const uint8* const pSource = regions.getRegionSource( regionIndex );
 
-            // 상자 없는 UpdateSubresource 는 버퍼 전체(ByteWidth)를 원본에서 읽는다 — 원본이 버퍼보다 짧으면(용량을 남겨 둔 풀이 줄었을 때)
-            // 원본 뒤를 넘어 읽어 드라이버 안에서 죽는다. 버퍼 전체를 덮는 조각일 때만 상자를 뺀다.
-            if ( region._dstOffset == 0 && regionCount == 1 )
+            // 상자 없는 UpdateSubresource 는 버퍼 전체(ByteWidth)를 원본에서 읽는다. 원본이 버퍼보다 짧으면 원본 뒤를 넘어 읽으므로 버퍼 전체를 덮는 조각일 때만 상자를 뺀다
+            // (범위는 입구가 봤으니 크기가 같다는 뜻이다).
+            if ( region._dstOffset == 0 && region._sizeBytes == desc.ByteWidth )
             {
-                D3D11_BUFFER_DESC desc{};
-                pResource->GetDesc( &desc );
-                if ( region._sizeBytes >= desc.ByteWidth )
-                {
-                    context->UpdateSubresource( pResource, 0, nullptr, pBase, region._sizeBytes, 0 );
-                    continue;
-                }
+                context->UpdateSubresource( pResource, 0, nullptr, pSource, region._sizeBytes, 0 );
+                continue;
             }
 
             // 부분 갱신은 상자로 준다. 버퍼는 1차원이므로 x 만 쓰고 y · z 는 1 이다.
@@ -201,7 +210,7 @@ namespace sw
             box.bottom = 1;
             box.front  = 0;
             box.back   = 1;
-            context->UpdateSubresource( pResource, 0, &box, pBase + region._srcOffset, region._sizeBytes, 0 );
+            context->UpdateSubresource( pResource, 0, &box, pSource, region._sizeBytes, 0 );
         }
     }
 
@@ -217,25 +226,10 @@ namespace sw
         return createFilledBuffer( listZero.data(), sizeBytes, D3D11_BIND_VERTEX_BUFFER );
     }
 
-    void D3D11RHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D11RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 정점 버퍼도 DEFAULT 사용 버퍼다(createFilledBuffer) — 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고, 순서는 드라이버가 맞춘다.
-        // 범위는 여기서 본다. 상자가 버퍼를 넘으면 D3D11 은 호출을 조용히 버린다.
-        ID3D11Buffer* pResource = ( buffer != 0 && _pDevice->_immediateContext.isValid() ) ? _pDevice->resolveBuffer( buffer ) : nullptr;
-        if ( pResource == nullptr || pRegions == nullptr )
-            return;
-        D3D11_BUFFER_DESC desc{};
-        pResource->GetDesc( &desc );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > desc.ByteWidth )
-            {
-                SW_LOG_ERROR_ID( "D3D11.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes, desc.ByteWidth );
-                continue;
-            }
-            updateStructuredBufferRegionsNative( buffer, pBaseSource, &region, 1 );
-        }
+        updateStructuredBufferRegionsNative( regions );
     }
 
     RHIBufferHandle D3D11RHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
@@ -306,10 +300,11 @@ namespace sw
             return false;
         D3D11_BUFFER_DESC bufferDesc{};
         pBuffer->GetDesc( &bufferDesc );
-        const bool bNotReadback = bufferDesc.Usage != D3D11_USAGE_STAGING || ( bufferDesc.CPUAccessFlags & D3D11_CPU_ACCESS_READ ) == 0 || sizeBytes > bufferDesc.ByteWidth;
+        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
+        const bool bNotReadback = bufferDesc.Usage != D3D11_USAGE_STAGING || ( bufferDesc.CPUAccessFlags & D3D11_CPU_ACCESS_READ ) == 0;
         if ( bNotReadback )
         {
-            SW_LOG_ERROR_ID( "D3D11.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer of at least %# bytes", readback.getPacked(), sizeBytes );
+            SW_LOG_ERROR_ID( "D3D11.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer (%# bytes asked)", readback.getPacked(), sizeBytes );
             return false;
         }
         // Map 에서 Unmap 까지 한 덩어리로 잠근다. 부르는 쪽 계약이 "GPU 작업이 끝난 뒤" 라서(완료 콜백 안) 기다리는 Map 이다 — `DO_NOT_WAIT` 는 끝난 복사에도

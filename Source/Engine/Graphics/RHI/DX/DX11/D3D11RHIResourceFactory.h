@@ -21,14 +21,14 @@ namespace sw
         [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createConstantBufferNative( uint32 size ) override;
         RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
-        void                            writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size ) override;
+        [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
         RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
-        void                            updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                             const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                            updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;

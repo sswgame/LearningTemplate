@@ -10,6 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -204,17 +205,21 @@ namespace sw
         return _pDevice->storeGlBuffer( ubo, alignedSize );
     }
 
-    void OpenGLRHIResourceFactory::writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void OpenGLRHIResourceFactory::writeConstantBuffer( const RHICheckedBufferWrite& write )
     {
-        if ( buffer == 0 || pData == nullptr )
-            return;
-        GLuint ubo = _pDevice->resolveGlBuffer( buffer );
+        const GLuint ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
         if ( ubo == 0 )
             return;
         ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-        glBufferSubData( GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>( size ), pData );
+        glBufferSubData( GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
         glBindBuffer( GL_UNIFORM_BUFFER, 0 );
+    }
+
+    uint64 OpenGLRHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
+    {
+        // 상수 버퍼도 칸이 하나다(프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다).
+        return _pDevice->resolveGlBufferSize( buffer );
     }
 
     RHIBufferHandle OpenGLRHIResourceFactory::createConstantBufferPageNative( uint32 size )
@@ -223,16 +228,14 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void OpenGLRHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    void OpenGLRHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        if ( slice._buffer == 0 || pData == nullptr )
-            return;
-        const GLuint ubo = _pDevice->resolveGlBuffer( slice._buffer );
+        const GLuint ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
         if ( ubo == 0 )
             return;
         ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-        glBufferSubData( GL_UNIFORM_BUFFER, static_cast<GLintptr>( slice._offset ), static_cast<GLsizeiptr>( MathUtil::min( size, slice._size ) ), pData );
+        glBufferSubData( GL_UNIFORM_BUFFER, static_cast<GLintptr>( write.getOffset() ), static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
         glBindBuffer( GL_UNIFORM_BUFFER, 0 );
     }
 
@@ -246,30 +249,30 @@ namespace sw
         return createBufferNative( desc );
     }
 
-    void OpenGLRHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                        const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void OpenGLRHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidBufferRegionUpdate = _pDevice->_bInitialized == SW_FALSE || buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0;
-        if ( bInvalidBufferRegionUpdate )
-            return;
+        updateBufferRegions( GL_SHADER_STORAGE_BUFFER, regions );
+    }
 
-        GLuint ssbo = _pDevice->resolveGlBuffer( buffer );
-        if ( ssbo == 0 )
+    void OpenGLRHIResourceFactory::updateBufferRegions( uint32 target, const RHICheckedBufferRegions& regions )
+    {
+        if ( _pDevice->_bInitialized == SW_FALSE )
+            return;
+        const GLuint name = _pDevice->resolveGlBuffer( regions.getBuffer() );
+        if ( name == 0 )
             return;
 
         // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. 바인딩만 한 번 하고 돈다.
         ScopedOpenGLContext contextScope( _pDevice );
-        glBindBuffer( GL_SHADER_STORAGE_BUFFER, ssbo );
-        const uint8* pBase = static_cast<const uint8*>( pBaseSource );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+        glBindBuffer( target, name );
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            glBufferSubData( GL_SHADER_STORAGE_BUFFER, static_cast<GLintptr>( region._dstOffset ),
-                             static_cast<GLsizeiptr>( region._sizeBytes ), pBase + region._srcOffset );
+            glBufferSubData( target, static_cast<GLintptr>( region._dstOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
         }
-        glBindBuffer( GL_SHADER_STORAGE_BUFFER, 0 );
+        glBindBuffer( target, 0 );
     }
 
     RHIBufferHandle OpenGLRHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
@@ -335,33 +338,10 @@ namespace sw
         return _pDevice->storeGlBuffer( vbo, sizeBytes );
     }
 
-    void OpenGLRHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void OpenGLRHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidVertexRegionUpdate = _pDevice->_bInitialized == SW_FALSE || buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0;
-        if ( bInvalidVertexRegionUpdate )
-            return;
-        const GLuint vbo = _pDevice->resolveGlBuffer( buffer );
-        if ( vbo == 0 )
-            return;
-
         // glBufferSubData 는 드라이버가 앞 드로우와 순서를 맞춘다. 대상은 GL_COPY_WRITE_BUFFER 다 — GL_ARRAY_BUFFER 바인딩을 건드리지 않는다.
-        ScopedOpenGLContext contextScope( _pDevice );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, vbo );
-        GLint bufferBytes{ 0 };
-        glGetBufferParameteriv( GL_COPY_WRITE_BUFFER, GL_BUFFER_SIZE, &bufferBytes );
-        const uint8* pBase = static_cast<const uint8*>( pBaseSource );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<int64>( region._dstOffset ) + static_cast<int64>( region._sizeBytes ) > static_cast<int64>( bufferBytes ) )
-            {
-                SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes,
-                                 static_cast<int64>( bufferBytes ) );
-                continue;
-            }
-            glBufferSubData( GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( region._dstOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), pBase + region._srcOffset );
-        }
-        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
+        updateBufferRegions( GL_COPY_WRITE_BUFFER, regions );
     }
 
     bool OpenGLRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -421,22 +401,16 @@ namespace sw
             return false;
         ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_COPY_READ_BUFFER, name );
-        GLint bufferBytes{ 0 };
-        glGetBufferParameteriv( GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &bufferBytes );
-        // 읽기 버퍼만 GL_STREAM_READ 로 만든다(createReadbackBuffer). 다른 용도의 버퍼는 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다.
+        // 읽기 버퍼만 GL_STREAM_READ 로 만든다(createReadbackBuffer). 다른 용도의 버퍼는 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다. 크기는 입구가 봤다.
         GLint bufferUsage{ 0 };
         glGetBufferParameteriv( GL_COPY_READ_BUFFER, GL_BUFFER_USAGE, &bufferUsage );
         const bool bIsReadback = bufferUsage == static_cast<GLint>( GL_STREAM_READ );
-        const bool bFits       = static_cast<int64>( sizeBytes ) <= static_cast<int64>( bufferBytes );
-        const bool bReadable   = bIsReadback && bFits;
-        if ( bReadable )
+        if ( bIsReadback )
             glGetBufferSubData( GL_COPY_READ_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
-        else if ( bIsReadback == false )
-            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
         else
-            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.ReadReadbackBufferBytesPastEnd", "readReadbackBuffer: %# bytes is past the end of the %#-byte readback buffer", sizeBytes, static_cast<int64>( bufferBytes ) );
+            SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
         glBindBuffer( GL_COPY_READ_BUFFER, 0 );
-        return bReadable;
+        return bIsReadback;
     }
 
     // 길이를 나누지 않는다: 검사 · 링 복사 · 컨텍스트 빌려 올리기 · 펜스의 순서가 곧 뜻이다(전송 계약 1 · 2 · 4).

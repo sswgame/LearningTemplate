@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -317,25 +318,34 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void WebGPURHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 WebGPURHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( slice._buffer );
-        if ( pRecord == nullptr || pData == nullptr || size == 0 )
+        // 상수 버퍼도 칸이 하나다(기록 중 갱신은 상수 링의 새 칸으로 이름을 바꾼다).
+        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
+        return pRecord != nullptr ? pRecord->_sizeBytes : 0;
+    }
+
+    void WebGPURHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
+        WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( write.getBuffer() );
+        if ( pRecord == nullptr )
             return;
+        const void* const pData  = write.getData();
+        const uint32      offset = write.getOffset();
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 큐 쓰기 크기는 4 의 배수다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 4 B 로 쓴다(구간 오프셋은 256 배수).
         constexpr uint32 kCopyBytes = static_cast<uint32>( WebGPURHIResourceFactoryInternal::kCopyAlignment );
-        const uint32     writeBytes = MathUtil::min( size, slice._size );
+        const uint32     writeBytes = write.getSize();
         const uint32     bodyBytes  = writeBytes - writeBytes % kCopyBytes;
         const uint32     tailBytes  = writeBytes - bodyBytes;
         if ( bodyBytes != 0 )
-            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, slice._offset, pData, bodyBytes );
-        if ( tailBytes != 0 && bodyBytes + kCopyBytes <= slice._size )
+            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, offset, pData, bodyBytes );
+        if ( tailBytes != 0 && bodyBytes + kCopyBytes <= write.getCapacity() )
         {
             uint8 arrTail[kCopyBytes]{};
             Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
-            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, static_cast<uint64>( slice._offset ) + bodyBytes, arrTail, kCopyBytes );
+            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, static_cast<uint64>( offset ) + bodyBytes, arrTail, kCopyBytes );
         }
     }
 
@@ -346,33 +356,31 @@ namespace sw
         return createBufferWithUsage( static_cast<uint64>( elementSize ) * elementCount, elementSize, usage, nullptr, "SW Structured Buffer" );
     }
 
-    void WebGPURHIResourceFactory::writeBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::writeBufferRegions( const RHICheckedBufferRegions& regions )
     {
-        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
-        if ( pRecord == nullptr || pBaseSource == nullptr || pRegions == nullptr )
+        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( regions.getBuffer() );
+        if ( pRecord == nullptr )
             return;
         _pDevice->submitRecordedBeforeQueueWrite();
-        const uint8* const pBase = static_cast<const uint8*>( pBaseSource );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region   = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region   = regions.getRegion( regionIndex );
             const bool                 bAligned = region._dstOffset % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0 && region._sizeBytes % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0;
-            const bool                 bInside  = static_cast<uint64>( region._dstOffset ) + region._sizeBytes <= pRecord->_sizeBytes;
-            if ( bAligned == false || bInside == false )
+            if ( bAligned == false )
             {
                 // 큐 쓰기는 4 바이트 정렬이어야 한다(명세) — 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned or exceeds %# bytes - dropped", region._dstOffset,
-                                 region._sizeBytes, pRecord->_sizeBytes );
+                // 범위는 입구가 봤다(`RHICheckedBufferRegions`).
+                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned - dropped", region._dstOffset, region._sizeBytes );
                 continue;
             }
             if ( region._sizeBytes > 0 )
-                wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, pBase + region._srcOffset, region._sizeBytes );
+                wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
     }
 
-    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        writeBufferRegions( buffer, pBaseSource, pRegions, regionCount );
+        writeBufferRegions( regions );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
@@ -388,9 +396,9 @@ namespace sw
         return createBufferWithUsage( sizeBytes, 0, WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc, nullptr, "SW GPU Vertex Buffer" );
     }
 
-    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        writeBufferRegions( buffer, pBaseSource, pRegions, regionCount );
+        writeBufferRegions( regions );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
@@ -437,11 +445,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.ReadNotReadbackBuffer", "WebGPU: readReadbackBuffer got a handle that is not a readback buffer (%#)", readback.getPacked() );
             return false;
         }
-        if ( sizeBytes > pRecord->_sizeBytes )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.ReadbackTooLarge", "WebGPU: readReadbackBuffer of %# bytes exceeds the %# byte buffer", sizeBytes, pRecord->_sizeBytes );
-            return false;
-        }
+        // 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         if ( pRecord->_bReadbackReady == SW_FALSE )
         {
             // 매핑이 끝나기 전이다 — 복사한 프레임의 완료 콜백 안에서만 부른다는 계약을 어겼다(프레임 완료는 그 프레임의 매핑까지 기다린다).

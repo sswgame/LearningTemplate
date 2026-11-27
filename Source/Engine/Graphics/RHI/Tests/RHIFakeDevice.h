@@ -361,7 +361,7 @@ namespace sw::test
         void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
         void   uavBarrierNative( RHIBufferHandle ) override {}
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   updateConstantBufferNative( RHIBufferHandle, const void*, uint32 ) override {}
+        void   updateConstantBufferNative( const RHICheckedBufferWrite& ) override {}
 
     private:
         FakeRHIDevice* _pDevice; ///< 진단을 든 디바이스
@@ -378,7 +378,10 @@ namespace sw::test
         unordered_set<RHIBufferHandle> _setLiveBuffer;       /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
-        uint32                         _structuredUpdateCount{ 0 };           /**< `updateStructuredBufferRegions` 호출 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        uint32                         _structuredUpdateCount{ 0 };           /**< 백엔드에 닿은 `updateStructuredBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        uint32                         _geometryUpdateCount{ 0 };             /**< 백엔드에 닿은 `updateGeometryBufferRegions` 수 */
+        uint32                         _constantSliceWriteCount{ 0 };         /**< 백엔드에 닿은 `writeConstantBufferSlice` 수 */
+        uint64                         _bufferAccessBytes{ ~uint32{ 0 } };    /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
         uint32                         _structuredCreateCount{ 0 };           /**< `createStructuredBuffer` 호출 수 */
         uint32                         _lastStructuredElementCount{ 0 };      /**< 마지막으로 만든 구조 버퍼의 원소 수 */
         uint32                         _readbackReadCount{ 0 };               /**< `readReadbackBuffer` 호출 수 */
@@ -425,8 +428,9 @@ namespace sw::test
             return makeBuffer();
         }
         RHIBufferHandle createIndexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
-        void            updateGeometryBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
-        void            updateStructuredBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override { ++_structuredUpdateCount; }
+        uint64          findBufferAccessBytesNative( RHIBufferHandle ) const override { return _bufferAccessBytes; }
+        void            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_geometryUpdateCount; }
+        void            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_structuredUpdateCount; }
 
         RHITransferSubmit      submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
@@ -439,7 +443,7 @@ namespace sw::test
         using IRHIResourceFactory::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
         RHIBufferHandle createConstantBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return 0; }
-        void            writeConstantBufferSliceNative( const RHIBufferSlice&, const void*, uint32 ) override {}
+        void            writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override { ++_constantSliceWriteCount; }
         RHIBufferHandle createStructuredBufferNative( uint32, uint32 elementCount ) override
         {
             ++_structuredCreateCount;

@@ -10,6 +10,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -93,20 +94,19 @@ namespace sw
         return _pDevice->createVulkanBuffer( total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, aligned, VulkanBufferMemory::HostWrite, "ConstantBuffer" ); // 링 칸을 CPU 가 매핑해 쓴다
     }
 
-    void VulkanRHIResourceFactory::writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void VulkanRHIResourceFactory::writeConstantBuffer( const RHICheckedBufferWrite& write )
     {
-        const bool bNothingToUpdate = buffer == 0 || pData == nullptr || size == 0;
-        if ( bNothingToUpdate )
-            return;
-
+        const RHIBufferHandle buffer = write.getBuffer();
+        const void* const     pData  = write.getData();
+        const uint32          size   = write.getSize();
         // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
         // 세 프레임 중 두 프레임을 옛 값으로 그리던 것). 링 상수버퍼가 아니면(칸 크기가 없다) 버퍼 앞에 그대로 쓴다.
         // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
         VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
         {
-            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다.
-            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr && size <= pRecord->_sizeBytes;
+            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다. 크기는 입구가 봤다.
+            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr;
             SW_ASSERT( bWritable && "updateConstantBuffer needs a host visible buffer" );
             if ( bWritable )
             {
@@ -127,16 +127,23 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void VulkanRHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 VulkanRHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        if ( slice._buffer == 0 || pData == nullptr || size == 0 )
-            return;
+        // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(버퍼 크기는 칸 × 프레임 수).
+        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
+        if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE )
+            return 0;
+        return pRecord->_cbSlotSize != 0 ? pRecord->_cbSlotSize : pRecord->_sizeBytes;
+    }
+
+    void VulkanRHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
         // 페이지는 링 상수 버퍼다 — 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
-        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( slice._buffer );
+        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _pDevice->_constantBufferMirror.write( slice._buffer, slice._offset, _pDevice->getFrameSlot() % constant::render::kMaxFrameCountInFlight, pData, MathUtil::min( size, slice._size ),
+        _pDevice->_constantBufferMirror.write( write.getBuffer(), write.getOffset(), _pDevice->getFrameSlot() % constant::render::kMaxFrameCountInFlight, write.getData(), write.getSize(),
                                                [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { _pDevice->writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
@@ -208,15 +215,16 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 스테이징 확보 · 복사 · 장벽 · 제출의 순서가 곧 의미라 나누지 않는다.
-    void VulkanRHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                        const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void VulkanRHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 스테이징 슬롯에 쓰고 복사를 프레임 커맨드버퍼에 기록한다. 목적 버퍼를 직접 vkMapMemory 해서 쓰면
         // "GPU 가 직전 프레임을 아직 읽는 중인 메모리를 CPU 가 덮어쓰는" 해저드가 생긴다. 큐 순서가 곧 해저드 해결이고,
-        // "바뀐 게 없으면 업로드 생략" 같은 상위 로직도 단일 목적 버퍼 그대로 유효하다.
+        // "바뀐 게 없으면 업로드 생략" 같은 상위 로직도 단일 목적 버퍼 그대로 유효하다. 조각은 모두 버퍼 안이다(입구가 봤다).
+        const RHIBufferHandle                buffer                     = regions.getBuffer();
+        const uint32                         regionCount                = regions.getRegionCount();
         VulkanRHIDevice::VulkanBufferRecord* pRecord                    = _pDevice->resolveAllocatedBuffer( buffer );
-        const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 ||
-                                                pRecord->_buffer == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE || _pDevice->_graphicsQueue == VK_NULL_HANDLE;
+        const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
+                                                _pDevice->_graphicsQueue == VK_NULL_HANDLE;
         if ( bInvalidBufferRegionUpload )
             return;
 
@@ -229,10 +237,7 @@ namespace sw
         uint32 totalSize = 0;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
-                continue;
-            totalSize += MathUtil::align( region._sizeBytes, kCopyAlignment );
+            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
         }
         if ( totalSize == 0 )
             return;
@@ -241,17 +246,13 @@ namespace sw
         // 다음 그래픽스 제출(세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 그 버퍼를 맨 앞에 둔다(DX12 의 앞세운 복사 리스트와 같은 자리).
         if ( _pDevice->isRecordingFrameOnThisThread() == false )
         {
-            const uint8* pSource = static_cast<const uint8*>( pBaseSource );
             for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
             {
-                const RHIBufferCopyRegion& region = pRegions[regionIndex];
-                if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
+                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+                if ( region._sizeBytes == 0 )
                     continue;
-                uint64 copySize = region._sizeBytes;
-                if ( copySize > pRecord->_sizeBytes - region._dstOffset )
-                    copySize = pRecord->_sizeBytes - region._dstOffset;
-                if ( _pDevice->recordUploadCopy( pSource + region._srcOffset, copySize, buffer, region._dstOffset ) == false )
-                    SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateStructuredBuffer: failed to record a %#-byte upload", copySize );
+                if ( _pDevice->recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._dstOffset ) == false )
+                    SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateStructuredBuffer: failed to record a %#-byte upload", region._sizeBytes );
             }
             return;
         }
@@ -261,26 +262,20 @@ namespace sw
         if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return;
 
-        const uint8*            pBase   = static_cast<const uint8*>( pBaseSource );
         const VulkanAllocation& staging = _pDevice->_arrStructuredUploadSlot[_pDevice->getFrameSlot()]._memory;
         uint64                  cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+            if ( region._sizeBytes == 0 )
                 continue;
 
-            // 클램프는 오프셋을 포함해서 해야 한다(크기만 보면 앞에서부터 쓸 때만 맞는다).
-            uint32 copySize = region._sizeBytes;
-            if ( copySize > pRecord->_sizeBytes - region._dstOffset )
-                copySize = static_cast<uint32>( pRecord->_sizeBytes - region._dstOffset );
-
-            Memory::copy( staging._pMapped + cursor, pBase + region._srcOffset, copySize );
+            Memory::copy( staging._pMapped + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
 
             VkBufferCopy vkRegion{};
             vkRegion.srcOffset = cursor;
             vkRegion.dstOffset = region._dstOffset;
-            vkRegion.size      = copySize;
+            vkRegion.size      = region._sizeBytes;
             listRegion.push_back( vkRegion );
 
             cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
@@ -363,31 +358,21 @@ namespace sw
         return _pDevice->createVulkanBuffer( sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "GPUVertexBuffer" );
     }
 
-    void VulkanRHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void VulkanRHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidVertexRegionUpdate = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 || _pDevice->_device == VK_NULL_HANDLE;
-        if ( bInvalidVertexRegionUpdate )
+        if ( _pDevice->_device == VK_NULL_HANDLE )
             return;
         // 정점 · 인덱스 버퍼만 받는다(IRHIResourceFactory::updateGeometryBufferRegions).
-        constexpr VkBufferUsageFlags         kGeometryUsage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-        VulkanRHIDevice::VulkanBufferRecord* pRecord         = _pDevice->resolveAllocatedBuffer( buffer );
-        const bool                           bGeometryBuffer = pRecord != nullptr && pRecord->_memory.isValid() && ( pRecord->_usage & kGeometryUsage ) != 0;
+        constexpr VkBufferUsageFlags               kGeometryUsage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+        const VulkanRHIDevice::VulkanBufferRecord* pRecord         = _pDevice->resolveAllocatedBuffer( regions.getBuffer() );
+        const bool                                 bGeometryBuffer = pRecord != nullptr && pRecord->_memory.isValid() && ( pRecord->_usage & kGeometryUsage ) != 0;
         if ( bGeometryBuffer == false )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateGeometryBufferRegionsHandleNotGeometry", "updateGeometryBufferRegions: the handle is not a vertex or index buffer" );
             return;
         }
         // 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > pRecord->_sizeBytes )
-            {
-                SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes, pRecord->_sizeBytes );
-                continue;
-            }
-            updateStructuredBufferRegionsNative( buffer, pBaseSource, &region, 1 );
-        }
+        updateStructuredBufferRegionsNative( regions );
     }
 
     bool VulkanRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -899,7 +884,7 @@ namespace sw
     bool VulkanRHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         VulkanRHIDevice::VulkanBufferRecord* pRecord     = _pDevice->resolveAllocatedBuffer( readback );
-        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || sizeBytes > pRecord->_sizeBytes;
+        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE; // 크기는 입구가 봤다
         if ( bUnreadable )
             return false;
         // 읽기 버퍼는 복사 도착지 용도 하나로만 만든다(createReadbackBuffer). 다른 용도의 버퍼는 매핑되더라도 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다.

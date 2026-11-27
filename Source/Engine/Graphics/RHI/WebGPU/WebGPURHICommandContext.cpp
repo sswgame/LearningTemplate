@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 
@@ -271,17 +272,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 슬롯
     // ------------------------------------------------------------------------------
-    void WebGPURHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void WebGPURHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         // 기록 중 갱신은 상수 링의 새 칸으로 이름을 바꾼다 — 같은 버퍼를 한 프레임에 여러 번 갱신해도 앞서 기록한 그리기는 제 칸을 읽는다(DX11 WRITE_DISCARD 와 같은 뜻).
-        WebGPUBufferRecord* const pRecord   = _pDevice != nullptr ? _pDevice->findBuffer( buffer ) : nullptr;
-        const bool                bNoUpdate = pRecord == nullptr || pData == nullptr || size == 0;
-        if ( bNoUpdate )
+        WebGPUBufferRecord* const pRecord = _pDevice != nullptr ? _pDevice->findBuffer( write.getBuffer() ) : nullptr;
+        if ( pRecord == nullptr )
             return;
         WGPUBuffer ringBuffer = nullptr;
         uint64     ringOffset = 0;
         // 묶음은 버퍼 크기만큼 건다(`findBindGroup`) — 일부만 갱신해도 칸은 버퍼 크기를 잡는다. 작게 잡으면 다음 칸을 읽고, 링 끝에서는 범위를 넘어 묶음 생성이 검증 오류다.
-        _pDevice->allocateConstantSlice( pData, size, MathUtil::max( static_cast<uint64>( size ), pRecord->_sizeBytes ), ringBuffer, ringOffset );
+        // 크기는 입구가 버퍼 크기 안으로 봤다.
+        _pDevice->allocateConstantSlice( write.getData(), write.getSize(), pRecord->_sizeBytes, ringBuffer, ringOffset );
         pRecord->_overrideSerial = _pDevice->getFrameSerial();
         pRecord->_overrideBuffer = ringBuffer;
         pRecord->_overrideOffset = ringOffset;

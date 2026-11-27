@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -172,6 +173,13 @@ namespace sw
         if ( pDestination == nullptr || sizeBytes == 0 )
         {
             SW_LOG_ERROR_ID( "RHI.ReadbackDestinationMissing", "readReadbackBuffer: buffer %# needs a destination and a size (%# bytes)", readback.getPacked(), sizeBytes );
+            return false;
+        }
+        // 크기는 다섯 백엔드가 같이 여기서 본다(Vulkan 만 알리지 않고 false 였다). 읽기 버퍼인지는 백엔드가 본다(종류는 네이티브 객체만 안다).
+        const uint64 bufferBytes = findBufferAccessBytesNative( readback );
+        if ( sizeBytes > bufferBytes )
+        {
+            SW_LOG_ERROR_ID( "RHI.ReadbackPastEnd", "readReadbackBuffer: %# bytes is past the end of the %#-byte buffer %# (0 bytes: released handle)", sizeBytes, bufferBytes, readback.getPacked() );
             return false;
         }
         return readReadbackBufferNative( readback, sizeBytes, pDestination );
@@ -376,16 +384,35 @@ namespace sw
         return buffer;
     }
 
+    void IRHIResourceFactory::writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size )
+    {
+        // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
+        const uint64 pageBytes = findBufferAccessBytesNative( slice._buffer );
+        const uint64 sliceEnd  = static_cast<uint64>( slice._offset ) + slice._size;
+        if ( pageBytes != 0 && sliceEnd > pageBytes )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "writeConstantBufferSlice: slice (offset %#, size %#) is outside the %#-byte page; skipped", slice._offset, slice._size, pageBytes );
+            return;
+        }
+        const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( slice._buffer, pageBytes != 0 ? sliceEnd : 0, slice._offset, pData, size, "writeConstantBufferSlice" );
+        if ( write.isEmpty() == false )
+            writeConstantBufferSliceNative( write );
+    }
+
     void IRHIResourceFactory::updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         beginBufferUpload( buffer, "updateStructuredBufferRegions" );
-        updateStructuredBufferRegionsNative( buffer, pBaseSource, pRegions, regionCount );
+        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateStructuredBufferRegions" );
+        if ( regions.isEmpty() == false )
+            updateStructuredBufferRegionsNative( regions );
     }
 
     void IRHIResourceFactory::updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         beginBufferUpload( buffer, "updateGeometryBufferRegions" );
-        updateGeometryBufferRegionsNative( buffer, pBaseSource, pRegions, regionCount );
+        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateGeometryBufferRegions" );
+        if ( regions.isEmpty() == false )
+            updateGeometryBufferRegionsNative( regions );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )

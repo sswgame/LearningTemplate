@@ -597,10 +597,10 @@ namespace sw
         commandListForRecord()->DrawInstanced( vertexCount, instanceCount, startVertex, startInstance );
     }
 
-    void D3D12RHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void D3D12RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( buffer, pData, size );
+            _pDevice->_resourceImpl->writeConstantBuffer( write );
     }
 
     void D3D12RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

@@ -31,15 +31,15 @@ namespace sw
         [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
         /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void                            writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size );
+        void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
         RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
-        void                            writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size ) override;
+        [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void                            updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                             const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                            updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -149,7 +149,7 @@ namespace sw
         };
 
         /** @brief 조각들을 스테이징에 모아 복사와 상태 전이를 @p order 자리에 기록합니다. */
-        void recordBufferCopies( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount, UploadOrder order );
+        void recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order );
         /**
          * @brief 현재 프레임 링 슬롯의 스테이징 힙에서 sizeBytes 를 bump 할당합니다.
          * @details 같은 펜스 구간의 앞선 복사가 GPU 에서 도는 중일 수 있어 구간이 바뀔 때만 되감습니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다.

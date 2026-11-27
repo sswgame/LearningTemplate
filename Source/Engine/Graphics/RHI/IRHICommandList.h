@@ -170,8 +170,8 @@ namespace sw
          *          컴퓨트 CB)는 이 함수를 쓴다. DX11 은 이 리스트의 Deferred Context 에 `Map(WRITE_DISCARD)` 해서 런타임이 리스트 단위로 버퍼를
          *          버저닝하고 WebGPU 는 상수 링의 새 칸을 받지만, DX12, Vulkan, GL 은 버퍼의 이번 프레임 슬롯에 쓴다. 그래서 한 버퍼는 프레임에 한 번만 쓴다
          *          (드로우마다 다른 값이면 슬롯을 나눈다. `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
-         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 는 `createConstantBuffer` 에 준 크기를 넘으면 안 된다. 백엔드가 검사하지 않고 그대로 복사한다
-         *          (GL 만 `glBufferSubData` 가 거절한다).
+         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createConstantBuffer` 크기를 백엔드 정렬로 올린 것)을 넘으면
+         *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIResourceFactory::findBufferAccessBytes`).
          */
         virtual void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
 

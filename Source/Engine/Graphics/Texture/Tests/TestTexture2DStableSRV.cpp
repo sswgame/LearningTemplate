@@ -125,12 +125,13 @@ namespace
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return 0; }
         RHIBufferHandle        createConstantBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle        createConstantBufferPageNative( uint32 ) override { return 0; }
-        void                   writeConstantBufferSliceNative( const RHIBufferSlice&, const void*, uint32 ) override {}
+        uint64                 findBufferAccessBytesNative( RHIBufferHandle ) const override { return 0; }
+        void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
         RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return 0; }
-        void                   updateStructuredBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
+        void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
         RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
-        void                   updateGeometryBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
+        void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }

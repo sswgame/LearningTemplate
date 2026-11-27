@@ -808,10 +808,10 @@ namespace sw
         vkCmdDraw( commandBuffer(), vertexCount, instanceCount, startVertex, startInstance );
     }
 
-    void VulkanRHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void VulkanRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( buffer, pData, size );
+            _pDevice->_resourceImpl->writeConstantBuffer( write );
     }
 
     void VulkanRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

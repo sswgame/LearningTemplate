@@ -10,6 +10,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHICheckedBufferWrite;
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -154,8 +155,8 @@ namespace sw
         virtual void uavBarrierTextureNative( RHITextureHandle texture ) = 0;
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
-        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단은 기반이 이미 했다. */
-        virtual void updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
+        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다. */
+        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
 
         /** @brief 네이티브 기록 스트림을 새로 열었습니다(리스트 시작 · 프레임 스트림의 새 조각) — 걸린 것이 없다. 백엔드가 스트림을 여는 자리에서 부릅니다. */
         void resetBindings();

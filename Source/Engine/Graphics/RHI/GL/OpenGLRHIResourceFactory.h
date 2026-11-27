@@ -17,16 +17,16 @@ namespace sw
         [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
         /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void                            writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size );
+        void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
         RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
-        void                            writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size ) override;
+        [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void                            updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                             const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                            updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -60,7 +60,10 @@ namespace sw
     private:
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
+        /** @brief 검사한 조각들을 @p target(GL 바인드 지점)에 건 버퍼에 `glBufferSubData` 로 씁니다. 구조 버퍼와 정점 · 인덱스 버퍼가 바인드 지점만 달리 쓴다. */
+        void updateBufferRegions( uint32 target, const RHICheckedBufferRegions& regions );
 
+    private:
         OpenGLRHIDevice* _pDevice;
     };
 } // namespace sw

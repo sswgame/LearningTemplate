@@ -10,6 +10,7 @@
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -497,12 +498,14 @@ namespace sw
         { context.DrawInstanced( vertexCount, instanceCount, startVertex, startInstance ); } );
     }
 
-    void D3D11RHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void D3D11RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
-        const bool bInvalidConstantUpdate = _pContext == nullptr || _pDevice == nullptr || buffer == 0 || pData == nullptr;
-        if ( bInvalidConstantUpdate )
+        if ( _pContext == nullptr || _pDevice == nullptr )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( buffer );
+        // 크기는 입구가 ByteWidth 안으로 봤다(`IRHICommandContext::updateConstantBuffer`) — WRITE_DISCARD 매핑은 ByteWidth 만 준다.
+        const void* const   pData     = write.getData();
+        const uint32        size      = write.getSize();
+        ID3D11Buffer* const pResource = _pDevice->resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
         D3D11_MAPPED_SUBRESOURCE mapped{};

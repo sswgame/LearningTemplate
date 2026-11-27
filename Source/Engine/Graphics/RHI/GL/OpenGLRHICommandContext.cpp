@@ -812,10 +812,10 @@ namespace sw
         drawArrays( vertexCount, instanceCount, startVertex );
     }
 
-    void OpenGLRHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( buffer, pData, size );
+            _pDevice->_resourceImpl->writeConstantBuffer( write );
     }
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

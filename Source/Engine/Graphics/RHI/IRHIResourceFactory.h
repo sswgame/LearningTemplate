@@ -17,6 +17,8 @@ namespace sw
 {
     class AsyncBufferReadback;
     class CanvasGlyphAtlasTexture;
+    class RHICheckedBufferRegions;
+    class RHICheckedBufferWrite;
     class ConstantBufferPagePool;
     class IRHIDevice;
     class MeshRenderData;
@@ -131,9 +133,15 @@ namespace sw
          * @brief 새로 받은 페이지 구간 @p slice 에 내용을 씁니다(이번 프레임 칸 — 나머지 칸은 링이 그 칸으로 돌아올 때 같은 오프셋에 채운다, `RHIConstantBufferMirror`).
          * @details 쓴 구간은 놓을 때까지 고치지 않는다 — 값이 바뀌면 새 구간을 받아 쓴다(`ConstantBufferPagePool::write`, 키를 받는 곳이 그 풀이다). 그래서 이미 기록한 드로우 · GPU 가 읽는 중인
          *          구간을 덮지 않고, 쓰기는 기록과 순서를 맞추지 않아도 된다(WebGPU 큐 쓰기 · DX11 `D3D11_COPY_NO_OVERWRITE` 가 이 규칙에 기댄다).
-         * @param size `slice._size` 이하여야 합니다 — 풀이 크기로 구간을 고른다.
+         * @param size `slice._size` 이하여야 합니다(풀이 크기로 구간을 고른다). 넘거나 구간이 페이지 밖이면 쓰지 않고 오류다(`RHICheckedBufferWrite`).
          */
-        void writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size ) { writeConstantBufferSliceNative( slice, pData, size ); }
+        void writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size );
+
+        /**
+         * @brief CPU 접근(구간 갱신 · 상수 버퍼 쓰기 · 되읽기 버퍼 읽기)이 닿을 수 있는 바이트입니다. 상수 버퍼(페이지 포함)는 프레임 칸 하나이고 그 밖은 버퍼 크기다. 모르는(놓은) 핸들이면 0 입니다.
+         * @details 범위 검사가 백엔드마다 갈리지 않게 공용 입구(`updateStructuredBufferRegions` · `readReadbackBuffer` · `IRHICommandContext::updateConstantBuffer` …)가 이 값으로 본다.
+         */
+        [[nodiscard]] uint64 findBufferAccessBytes( RHIBufferHandle buffer ) const { return findBufferAccessBytesNative( buffer ); }
 
         /** @brief 구조화(Structured) 버퍼나 스토리지(Storage) 버퍼를 만듭니다. */
         [[nodiscard]] RHIBufferHandle createStructuredBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount );
@@ -150,8 +158,7 @@ namespace sw
          *          다음 제출의 맨 앞에 실행된다. 패스를 기록하는 동안은 부르지 않는다. 다른 스레드는
          *          그 프레임이 쓰는 버퍼를 갱신하지 않는다(둘 다 `IRHIDevice::beginBufferUpload`).
          *
-         * @warning 크기와 마찬가지로 범위를 백엔드가 검사해 주지 않는다. `byteOffset + size` 가
-         *          버퍼를 넘으면 버퍼 밖까지 쓴다. 호출하는 쪽이 지켜야 한다.
+         *          범위는 이 입구가 본다. 한 조각이라도 버퍼를 넘으면 다섯 백엔드 모두 아무것도 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`RHICheckedBufferRegions`).
          */
         void updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
@@ -185,7 +192,7 @@ namespace sw
          *          복사로 쓰고, DX11 과 GL 은 즉시 컨텍스트의 갱신(UpdateSubresource, glBufferSubData), WebGPU 는 큐 쓰기다. 순서는 `updateStructuredBufferRegions` 와 같다.
          * @warning 아직 끝나지 않은 프레임이 읽는 조각을 쓰면 안 된다. 직접 쓰는 백엔드는 GPU 와 순서를 맞추지 않는다. 그래서 부르는 쪽이
          *          돌려받은 구간을 그 구간을 읽던 프레임의 GPU 펜스가 끝난 뒤에야 다시 쓴다(`RHIFence` 값을 키로 `SpanAllocator::freeDeferred`).
-         *          범위는 백엔드가 검사해 넘는 조각을 버리고 알린다.
+         *          범위는 `updateStructuredBufferRegions` 와 같이 이 입구가 본다.
          */
         void updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
@@ -488,11 +495,14 @@ namespace sw
         [[nodiscard]] virtual bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )                                = 0;
 
         // ------------------------------------------------------------------------------
-        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `update…BufferRegions`)이고, 순서 검사는 거기서 했다
+        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `update…BufferRegions`)이고, 순서 · 범위 검사는 거기서 했다.
+        // 인자는 검사를 지나야만 생기는 형식이라 백엔드는 범위를 다시 보지 않고, 빈 값은 받지 않는다
         // ------------------------------------------------------------------------------
-        virtual void writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )                                                   = 0;
-        virtual void updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) = 0;
-        virtual void updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )   = 0;
+        /** @brief `findBufferAccessBytes` 의 백엔드 몸통입니다. 어느 스레드에서든 불린다(쓰기 입구와 같은 스레드). */
+        [[nodiscard]] virtual uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const                   = 0;
+        virtual void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )          = 0;
+        virtual void                 updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
+        virtual void                 updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )   = 0;
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다
