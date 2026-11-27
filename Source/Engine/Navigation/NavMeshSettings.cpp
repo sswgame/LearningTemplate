@@ -38,9 +38,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool NavMeshSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool NavMeshSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
     bool NavMeshSettings::validate( string_view sourceLabel ) const

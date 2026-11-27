@@ -12,7 +12,7 @@ using namespace sw;
 SW_TEST_CASE( LeaderboardCatalogTest, ReadsSeasonBoardWithRewardTiers )
 {
     LeaderboardCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<LeaderboardCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
   <Board id="arena_kills" order="Descending" update="Best" reset="Season" clientSubmit="false">
     <Season id="1" startMs="1000" endMs="2000">
       <Reward asset="cur.gem" mailTitle="lb.reward.top" amount="100" from="1" to="1"/>
@@ -21,7 +21,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, ReadsSeasonBoardWithRewardTiers )
   </Board>
   <Board id="daily_score" order="Ascending" update="Latest" reset="Daily" resetMinute="90"/>
 </LeaderboardCatalog>)",
-                                              "test" ) );
+                                                   "test" ) );
     const vector<LeaderboardDef>& listBoard = catalog.getBoards();
     SW_REQUIRE_EQUAL( size_t( 2 ), listBoard.size() );
     const LeaderboardDef& arena = listBoard[0];
@@ -44,7 +44,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     LeaderboardCatalog catalog;
-    (void)catalog.loadFromXMLText( R"(<LeaderboardCatalog>
+    (void)catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
   <Board id="reversed" reset="Season">
     <Season id="1"><Reward asset="cur.gem" mailTitle="t" amount="1" from="5" to="2"/></Season>
   </Board>
@@ -53,7 +53,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
   </Board>
   <Board id="good"/>
 </LeaderboardCatalog>)",
-                                   "test" );
+                                        "test" );
     const vector<LeaderboardDef>& listBoard = catalog.getBoards();
     SW_REQUIRE_EQUAL( size_t( 1 ), listBoard.size() );
     SW_EXPECT_EQUAL( string( "good" ), listBoard[0]._boardID );

@@ -70,7 +70,7 @@ namespace sw
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename DescType>
-        [[nodiscard]] static bool loadDescFromText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
+        [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             return parseDesc( sourceName, AssetID{}, string( text ), &outDesc, DescType::StaticType(), options );
         }
@@ -90,10 +90,10 @@ namespace sw
 
         /** @brief `loadAsset` 의 글 판입니다. 에셋 id 가 없어 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAssetFromText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
+        [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDescFromText( text, sourceName, outAsset, options ), sourceName, outAsset );
+            return finishAsset( loadDescFromDetachedText( text, sourceName, outAsset, options ), sourceName, outAsset );
         }
 
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */

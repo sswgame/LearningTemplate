@@ -45,7 +45,7 @@ namespace
 SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
 {
     ScheduleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDebugCatalogXML, "ScheduleDebugViewModelTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDebugCatalogXML, "ScheduleDebugViewModelTest" ) );
     ScheduleSystem system;
     SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSystemSettings{}, 8 * 60 ) );
 

@@ -156,14 +156,14 @@ namespace sw::editor
 
         CoasterLayoutCatalog catalog;
         ParkLayout           layout;
-        if ( catalog.loadFromXMLText( coasterText, coasterPath ) == false )
+        if ( catalog.loadFromDetachedText( coasterText, coasterPath ) == false )
         {
             SW_LOG_WARNING_ID( "ParkLayoutViewModel.CoasterCatalogCouldNot", "The coaster catalog '%#' could not be loaded - the park layout preview is empty", coasterPath );
             clearPreview( ParkLayoutState::Failed );
             _contentHash = contentHash;
             return true;
         }
-        if ( layout.loadFromXMLText( layoutText, catalog, layoutPath ) == false )
+        if ( layout.loadFromDetachedText( layoutText, catalog, layoutPath ) == false )
         {
             SW_LOG_WARNING_ID( "ParkLayoutViewModel.DidNotLoadThrough", "%# did not load through the ThemePark kit - the park layout preview is empty", layoutPath );
             clearPreview( ParkLayoutState::Failed );

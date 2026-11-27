@@ -204,7 +204,7 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 파일이 없거나 모르는 이름이거나 이름이 겹쳐서 실패하면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /**
          * @brief 채널 · 프로필 · 재질이 하나 이상인지, 이름이 겹치지 않는지, 32 개 이하인지, 프로필의 오브젝트 채널이 오브젝트 채널인지, 응답이 가리키는 채널이 있는지 검사합니다.
          *        어긋나면 오류를 남기고 false 를 반환합니다.

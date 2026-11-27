@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    bool VertexAnimationCookList::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool VertexAnimationCookList::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         *this = VertexAnimationCookList{};
         XMLDocument document;
@@ -40,7 +40,7 @@ namespace sw
             *this = VertexAnimationCookList{};
             return false;
         }
-        return loadFromXMLText( text, path );
+        return loadFromDetachedText( text, path );
     }
 
     bool VertexAnimationCookList::parseRoot( const XMLNode& root, string_view sourceLabel )

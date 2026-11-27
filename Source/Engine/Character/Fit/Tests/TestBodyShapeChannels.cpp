@@ -26,7 +26,7 @@ namespace
 SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Heel.Height" ), 0.05f }
     };
@@ -48,7 +48,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
 SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Bust.Compression" ), 0.5f }
     };
@@ -69,7 +69,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
 SW_TEST_CASE( BodyShapeChannelsTest, UnsupportedChannelIsSilentUnknownIsError )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
     const sw::BodyShapeValue        arrDeclared[] = {
@@ -92,5 +92,5 @@ SW_TEST_CASE( BodyShapeChannelsTest, FootLiftAxisMustExist )
 {
     sw::BodyShapeSet shapes;
     SW_EXPECT_LOG( "Character.BodyFootLiftAxisUnknown" );
-    SW_EXPECT_FALSE( shapes.loadFromXMLText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
+    SW_EXPECT_FALSE( shapes.loadFromDetachedText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
 }

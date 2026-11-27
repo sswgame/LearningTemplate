@@ -105,9 +105,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
-    bool AudioGraphDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool AudioGraphDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
     bool AudioGraphDef::validate( string_view sourceName ) const

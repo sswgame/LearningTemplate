@@ -57,7 +57,7 @@ namespace sw
         return bRead && bReferenced;
     }
 
-    bool XMLCatalogLoader::loadFromXMLText( void* pCatalog, ReadRootFunction pReadRoot, string_view xmlText, string_view sourceName, const utf8* pRootName )
+    bool XMLCatalogLoader::loadFromDetachedText( void* pCatalog, ReadRootFunction pReadRoot, string_view xmlText, string_view sourceName, const utf8* pRootName )
     {
         XMLDocument doc;
         XMLNode     root;

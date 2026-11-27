@@ -57,7 +57,7 @@ namespace sw
         return XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, sourceName ) && loadRoot( XMLCatalogRoot{ root }, sourceName );
     }
 
-    bool AIDirectorProfile::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool AIDirectorProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         XMLNode     root;

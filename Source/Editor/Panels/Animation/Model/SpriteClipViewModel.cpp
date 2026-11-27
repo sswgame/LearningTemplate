@@ -138,7 +138,7 @@ namespace sw::editor
     void SpriteClipViewModel::applyText( string_view text )
     {
         SpriteClipAsset restored;
-        if ( text.empty() == false && restored.loadFromXMLText( text ) == false )
+        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
             SW_LOG_WARNING_ID( "SpriteClip.SpriteClipUndoSnapshot", "Sprite clip undo snapshot could not be read - showing an empty clip" );
         applyClip( std::move( restored ) );
     }

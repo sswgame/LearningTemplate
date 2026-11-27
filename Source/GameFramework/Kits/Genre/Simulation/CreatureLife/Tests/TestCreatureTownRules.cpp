@@ -50,7 +50,7 @@ namespace
 
         CreatureTownRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kRulesCatalogXML, "CreatureTownRulesTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesCatalogXML, "CreatureTownRulesTest" ) );
             SW_REQUIRE_TRUE( _town.initialize( _catalog, _reputation, _questLog, _clock, kRulesTownSize, kRulesTownSize ) );
         }
 
@@ -117,7 +117,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
 SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kRulesItemXML, "CreatureTownRulesTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 2 ) );
     SW_REQUIRE_EQUAL( 2, inventory.addItem( kGiftItem, 2 ) );

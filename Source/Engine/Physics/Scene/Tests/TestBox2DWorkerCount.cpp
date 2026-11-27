@@ -49,7 +49,7 @@ namespace
         static vector<float32> simulatePile( uint32 workerCount )
         {
             PhysicsSettings settings;
-            const bool      bLoaded = settings.loadFromXMLText( getSettingsText() );
+            const bool      bLoaded = settings.loadFromDetachedText( getSettingsText() );
             SW_EXPECT_TRUE( bLoaded );
             if ( bLoaded == false )
                 return {};

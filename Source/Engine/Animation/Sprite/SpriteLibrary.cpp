@@ -20,10 +20,10 @@ namespace sw
         return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view() );
     }
 
-    bool SpriteLibrary::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool SpriteLibrary::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         clear();
-        return finishLoad( ReflectedXMLFile::loadDescFromText( xml, sourceLabel, *this ), sourceLabel );
+        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
     }
 
     bool SpriteLibrary::finishLoad( const bool bRead, string_view sourceLabel )

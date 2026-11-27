@@ -565,7 +565,7 @@ namespace sw
         if ( StringUtil::endsWith( origin, DialogueGraphAsset::kExtension, true ) )
         {
             DialogueGraphAsset dialogue;
-            if ( dialogue.loadFromXMLText( fileText ) == false )
+            if ( dialogue.loadFromDetachedText( fileText ) == false )
             {
                 gatherer.addIssue( origin, "dialogue cannot be parsed", true );
                 return;

@@ -40,7 +40,7 @@ namespace
 
         ConquestGameModeTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kConquestXML, "ConquestGameModeTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestGameModeTest" ) );
             SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const ConquestCatalog>( &_catalog ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<ConquestGameModeComponent>();

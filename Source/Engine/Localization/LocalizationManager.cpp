@@ -148,7 +148,7 @@ namespace sw
     bool LocalizationManager::loadCultureTableXML( string_view xmlText )
     {
         CultureTable loaded;
-        if ( const expected<void> read = loaded.loadFromXMLText( xmlText, "<cultures>" ); read.has_value() == false )
+        if ( const expected<void> read = loaded.loadFromDetachedText( xmlText, "<cultures>" ); read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationManager.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
             return false;
@@ -201,7 +201,7 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalizationManager.LocalizationProjectCannotRead", "Localization project '%#' cannot be read", projectPath );
             return false;
         }
-        if ( const expected<void> read = outProject._project.loadFromXMLText( text, projectPath ); read.has_value() == false )
+        if ( const expected<void> read = outProject._project.loadFromDetachedText( text, projectPath ); read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationManager.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", read.error().message(), read.error().detail() );
             return false;
@@ -219,7 +219,7 @@ namespace sw
             outProject._listFilePath.push_back( tablePath );
             SourceStringTable    table;
             const expected<void> read = LocalizationManagerInternal::readLocalizationFile( AssetID{ tablePath }, text )
-                                          ? table.loadFromXMLText( text, tablePath )
+                                          ? table.loadFromDetachedText( text, tablePath )
                                           : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
             {
@@ -252,7 +252,7 @@ namespace sw
                 continue;
             }
             TranslationTable translation;
-            if ( const expected<void> read = translation.loadFromXMLText( text, translationPath ); read.has_value() == false )
+            if ( const expected<void> read = translation.loadFromDetachedText( text, translationPath ); read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Localization.TranslationNotLoaded", "Translation table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
                 bAllRead = false;
@@ -279,7 +279,7 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalizationManager.LocalizationProjectCannotRead", "Localization project '%#' cannot be read", projectPath );
             return false;
         }
-        if ( const expected<void> read = outProject._project.loadFromXMLText( text, projectPath ); read.has_value() == false )
+        if ( const expected<void> read = outProject._project.loadFromDetachedText( text, projectPath ); read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationManager.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", read.error().message(), read.error().detail() );
             return false;
@@ -502,7 +502,7 @@ namespace sw
     bool LocalizationManager::loadLanguageXML( string_view languageCode, string_view xmlText )
     {
         TranslationTable     table;
-        const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the language code is empty" } ) } : table.loadFromXMLText( xmlText, "<memory>" );
+        const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the language code is empty" } ) } : table.loadFromDetachedText( xmlText, "<memory>" );
         if ( read.has_value() == false )
         {
             SW_LOG_WARNING_ID( "LocalizationManager.TranslationXMLNotLoaded", "Translation XML for '%#' is not loaded: %# (%#)", languageCode, read.error().message(), read.error().detail() );

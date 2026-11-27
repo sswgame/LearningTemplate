@@ -74,7 +74,7 @@ namespace
             static const sw::PlatformTileMap s_map = []()
             {
                 sw::PlatformTileMap map;
-                SW_EXPECT_TRUE( map.loadFromXMLText( "   #\n    \n    \n", 1000.0f, sw::float2{ -1500.0f, -1500.0f } ) );
+                SW_EXPECT_TRUE( map.loadFromDetachedText( "   #\n    \n    \n", 1000.0f, sw::float2{ -1500.0f, -1500.0f } ) );
                 return map;
             }();
             return s_map;
@@ -99,9 +99,9 @@ namespace
 SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
     sw::ActionPlatformerCombatSimulation rig;
     SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
 
@@ -142,9 +142,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
 SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
     sw::ActionPlatformerCombatSimulation late; // 8 프레임에서 누르면 기억 3 안에 기술이 끝난다
     SW_REQUIRE_TRUE( late.initialize( catalog, moves, kLong ) );
@@ -183,9 +183,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 {
     SW_EXPECT_LOG( "ActionPlatformerCombatSimulation.ComboMoveUnknown" );
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
     sw::ActionPlatformerCombatSimulation rig;
     SW_EXPECT_FALSE( rig.initialize( catalog, moves, sw::hashed_string( "nothing" ) ) );
@@ -204,9 +204,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
     sw::ActionPlatformerCombatSimulation rig;
     SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
 
@@ -248,9 +248,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
 SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
     sw::ActionPlatformerCombatSimulation rig;
     SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
 
@@ -304,7 +304,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
 SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::ActionPlatformerCombatSimulation rig;
     const sw::MoveCatalog                noMove{};
     SW_EXPECT_FALSE( rig.initialize( catalog, noMove, sw::hashed_string{} ) );
@@ -333,7 +333,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
 
     sw::PlatformTileMap map;
-    SW_REQUIRE_TRUE( map.loadFromXMLText( "    \n  # \n    \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "    \n  # \n    \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     const sw::float2                     start{ 1.5f, 1.5f };
     const sw::float2                     fast{ 60.0f, 0.0f }; // 한 프레임에 한 칸
     sw::ActionPlatformerCombatSimulation walled;
@@ -426,9 +426,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot 
 SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
     sw::ActionPlatformerCombatSimulation original;
     SW_REQUIRE_TRUE( original.initialize( catalog, moves, kSword ) );
@@ -453,7 +453,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     SW_EXPECT_FALSE( noGun.readState( forNoGun ) );
 
     sw::ActionPlatformerCatalog otherCatalog;
-    SW_REQUIRE_TRUE( otherCatalog.loadFromXMLText( R"(<ActionPlatformer><Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "other" ) );
+    SW_REQUIRE_TRUE( otherCatalog.loadFromDetachedText( R"(<ActionPlatformer><Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "other" ) );
     sw::ActionPlatformerCombatSimulation otherCombo;
     SW_EXPECT_FALSE( otherCombo.initialize( otherCatalog, moves, kSword ) );
     SW_REQUIRE_TRUE( otherCombo.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
@@ -490,9 +490,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
 SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
     sw::ActionPlatformerCombatSimulation source;
     SW_REQUIRE_TRUE( source.initialize( catalog, moves, kSword ) );
@@ -546,9 +546,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
 SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
     sw::WeaponDef gun              = ActionCombatSimulationTestUtil::makeShotgun();
     gun._maxSpread                 = sw::Radians::fromRadians( 0.3f );
     gun._spreadPerShot             = sw::Radians::fromRadians( 0.1f );

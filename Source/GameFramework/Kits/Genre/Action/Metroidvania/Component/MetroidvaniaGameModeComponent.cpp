@@ -209,7 +209,7 @@ namespace sw
             text += row;
             text += '\n';
         }
-        if ( _listTerrainRow.empty() || _terrain.loadFromXMLText( text, MetroidvaniaGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f } ) == false )
+        if ( _listTerrainRow.empty() || _terrain.loadFromDetachedText( text, MetroidvaniaGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f } ) == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.TerrainUnreadable", "Metroidvania game mode: the scene has no readable terrain rows - the game does not open" );
             return false;

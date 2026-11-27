@@ -52,7 +52,7 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
 
         KartGameModeTest()
         {
-            SW_REQUIRE_TRUE( _tracks.loadFromXMLText( kKartTrackXML, "KartGameModeTest" ) );
+            SW_REQUIRE_TRUE( _tracks.loadFromDetachedText( kKartTrackXML, "KartGameModeTest" ) );
             SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const KartTrackCatalog>( &_tracks ) );
             SW_REQUIRE_TRUE( FileUtil::writeTextFile( _domain.makeDiskPath( "kart.vehicle.xml" ), kKartVehicleXML ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );

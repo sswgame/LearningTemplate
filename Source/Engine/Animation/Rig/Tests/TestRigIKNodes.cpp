@@ -124,7 +124,7 @@ namespace
             xml.appendFormat( R"(<RigAsset><targets><item name="Goal" bone="goal" /><item name="Pole" bone="pole" /><item name="Anchor" bone="anchor" />%#</targets><nodes>%#</nodes></RigAsset>)", extraTargets,
                               nodeLine );
             shared_ptr<RigAsset> asset = make_shared<RigAsset>();
-            if ( asset->loadFromXMLText( xml.view(), "test.rig.xml" ) == false )
+            if ( asset->loadFromDetachedText( xml.view(), "test.rig.xml" ) == false )
                 return false;
             return _instance.initialize( asset, _skeleton, nullptr, "test" );
         }
@@ -820,7 +820,7 @@ SW_TEST_CASE( RigIKChainTest, InstancesSharingAnAssetKeepTheirOwnState )
     StringBuilder<constant::buffer::kMax512> xml;
     xml.appendFormat( "<RigAsset><nodes>%#</nodes></RigAsset>", makeFootPlacement( R"(interp_speed="5")" ) );
     shared_ptr<RigAsset> asset = make_shared<RigAsset>();
-    SW_REQUIRE_TRUE( asset->loadFromXMLText( xml.view(), "shared.rig.xml" ) );
+    SW_REQUIRE_TRUE( asset->loadFromDetachedText( xml.view(), "shared.rig.xml" ) );
 
     RigIKTest first;
     RigIKTest second;

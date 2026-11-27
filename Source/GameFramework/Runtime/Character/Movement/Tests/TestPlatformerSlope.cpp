@@ -14,13 +14,13 @@ namespace
         static sw::PlatformTileMap makeRamp()
         {
             sw::PlatformTileMap map;
-            const bool          bLoaded = map.loadFromXMLText( "..........\n"
-                                                                        "..........\n"
-                                                                        "..........\n"
-                                                                        "....../###\n"
-                                                                        "...../####\n"
-                                                                        "##########\n",
-                                                               1.0f, sw::float2{ 0.0f, 0.0f } );
+            const bool          bLoaded = map.loadFromDetachedText( "..........\n"
+                                                                             "..........\n"
+                                                                             "..........\n"
+                                                                             "....../###\n"
+                                                                             "...../####\n"
+                                                                             "##########\n",
+                                                                    1.0f, sw::float2{ 0.0f, 0.0f } );
             SW_EXPECT_TRUE( bLoaded );
             return map;
         }

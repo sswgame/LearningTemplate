@@ -368,7 +368,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        const bool              bLoaded = _schema.loadFromXMLText( xmlText, sourceName );
+        const bool              bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
         _listEventOccurrence.resize( _schema.getEvents().size(), 0u );
         return bLoaded;
     }

@@ -45,9 +45,9 @@ namespace sw
         return true;
     }
 
-    bool ParkLayout::loadFromXMLText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName )
+    bool ParkLayout::loadFromDetachedText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName )
     {
-        return GameDataXML::loadFromXMLText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
+        return GameDataXML::loadFromDetachedText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
     }
 
     bool ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, string_view sourceName )

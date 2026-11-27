@@ -21,9 +21,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool FontCatalogDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool FontCatalogDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
     bool FontCatalogDef::validate( string_view sourceLabel ) const

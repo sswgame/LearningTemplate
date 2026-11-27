@@ -55,7 +55,7 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationCrowdSettings::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         XMLDocument document;
         XMLNode     root;

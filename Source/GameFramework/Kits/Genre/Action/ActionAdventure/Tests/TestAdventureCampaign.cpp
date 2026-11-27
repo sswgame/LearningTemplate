@@ -61,7 +61,7 @@ namespace
 SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( regions.loadFromXMLText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, regions.getCount() );
     const AdventureRegionDef* pRidge = regions.find( hashed_string( "ridge" ) );
     SW_REQUIRE_TRUE( pRidge != nullptr );
@@ -74,19 +74,19 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     AdventureRegionCatalog overlapping;
     SW_EXPECT_LOG( "Adventure.RegionOverlap" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
-    SW_EXPECT_TRUE( overlapping.loadFromXMLText( R"(<AdventureRegionCatalog>
+    SW_EXPECT_TRUE( overlapping.loadFromDetachedText( R"(<AdventureRegionCatalog>
       <Region id="a" min="0,0" max="10,10" respawn="1,1"/>
       <Region id="b" min="5,5" max="20,20" respawn="15,15"/>
     </AdventureRegionCatalog>)",
-                                                 "AdventureCampaignTest" ) );
+                                                      "AdventureCampaignTest" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, overlapping.getCount() );
 
     AdventureRegionCatalog outside;
     SW_EXPECT_LOG( "Adventure.RegionPointOutside" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     // 하나도 못 읽은 표는 실패다 — 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(XMLCatalogReadResult::reportIfEmpty)
-    SW_EXPECT_FALSE( outside.loadFromXMLText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
-                                              "AdventureCampaignTest" ) );
+    SW_EXPECT_FALSE( outside.loadFromDetachedText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
+                                                   "AdventureCampaignTest" ) );
 }
 
 /** @brief [AdventureCampaignTest] 진입이 퀘스트를 받고 세고, 봉화 · 클리어가 단계를 넘겨 끝내며, 끝 단계의 보상이 지갑과 하트 그릇으로 간다 */
@@ -94,8 +94,8 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( regions.loadFromXMLText( kRegionXML, "AdventureCampaignTest" ) );
-    SW_REQUIRE_TRUE( quests.loadFromXMLText( kBaseQuestXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log;
     GameFlags flags;
     Wallet    wallet;
@@ -130,8 +130,8 @@ SW_TEST_CASE( AdventureCampaignTest, FlagPrefixSeparatesCampaigns )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( regions.loadFromXMLText( kRegionXML, "AdventureCampaignTest" ) );
-    SW_REQUIRE_TRUE( quests.loadFromXMLText( kBaseQuestXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log;
     GameFlags flags;
     log.initialize( quests );
@@ -154,7 +154,7 @@ SW_TEST_CASE( AdventureCampaignTest, FlagPrefixSeparatesCampaigns )
 SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( regions.loadFromXMLText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ), hashed_string( "velmora" ) ) );
     const int32 fullQuarters = campaign.getVitals().getMaxHealthQuarters();
@@ -189,8 +189,8 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
 {
     QuestCatalog baseQuests;
     QuestCatalog expandedQuests;
-    SW_REQUIRE_TRUE( baseQuests.loadFromXMLText( kBaseQuestXML, "AdventureCampaignTest" ) );
-    SW_REQUIRE_TRUE( expandedQuests.loadFromXMLText( kExpandedQuestXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( baseQuests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( expandedQuests.loadFromDetachedText( kExpandedQuestXML, "AdventureCampaignTest" ) );
 
     QuestLog baseLog;
     baseLog.initialize( baseQuests );

@@ -29,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    bool FitPartDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         CharacterDataReader reader( sourceName );
         XMLDocument         document;

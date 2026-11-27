@@ -277,7 +277,7 @@ namespace sw
     shared_ptr<const VFXEffectDef> VFXEffectDef::makeFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-        return pEffect->finishLoad( ReflectedXMLFile::loadDescFromText( xmlText, sourceLabel, *pEffect ), sourceLabel ) ? pEffect : nullptr;
+        return pEffect->finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xmlText, sourceLabel, *pEffect ), sourceLabel ) ? pEffect : nullptr;
     }
 
     bool VFXEffectDef::finishLoad( bool bRead, string_view sourceLabel )

@@ -91,8 +91,8 @@ namespace
             , _offers{}
             , _lastServiceResult{}
         {
-            SW_EXPECT_TRUE( _currencies.loadFromXMLText( kCurrencyXML, "test" ) );
-            SW_EXPECT_TRUE( _offers.loadFromXMLText( kOfferXML, "test" ) );
+            SW_EXPECT_TRUE( _currencies.loadFromDetachedText( kCurrencyXML, "test" ) );
+            SW_EXPECT_TRUE( _offers.loadFromDetachedText( kOfferXML, "test" ) );
         }
 
         EconomyRedeemReply redeem( AccountID accountID, string_view transactionID = "tx1", ReceiptStatus status = ReceiptStatus::Valid, string_view productID = "com.x.gem100", bool bSandbox = false, bool bAcceptSandbox = false )

@@ -200,7 +200,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // SourceStringTable
     // ------------------------------------------------------------------------------
-    expected<void> SourceStringTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> SourceStringTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         using Internal = LocalizationDocumentsInternal;
         XMLDocument document;
@@ -238,7 +238,7 @@ namespace sw
     {
         string text;
         return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
-        { return loadFromXMLText( text, absolutePath.str() ); } );
+        { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
     string SourceStringTable::saveToXMLText() const
@@ -293,7 +293,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // TranslationTable
     // ------------------------------------------------------------------------------
-    expected<void> TranslationTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> TranslationTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         using Internal = LocalizationDocumentsInternal;
         XMLDocument document;
@@ -330,7 +330,7 @@ namespace sw
     {
         string text;
         return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
-        { return loadFromXMLText( text, absolutePath.str() ); } );
+        { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
     string TranslationTable::saveToXMLText() const
@@ -396,7 +396,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // LocalizationProject
     // ------------------------------------------------------------------------------
-    expected<void> LocalizationProject::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> LocalizationProject::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         using Internal = LocalizationDocumentsInternal;
         XMLDocument document;
@@ -464,7 +464,7 @@ namespace sw
     {
         string text;
         return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
-        { return loadFromXMLText( text, absolutePath.str() ); } );
+        { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
     string LocalizationProject::makeSiblingPath( string_view projectPath, string_view fileName )

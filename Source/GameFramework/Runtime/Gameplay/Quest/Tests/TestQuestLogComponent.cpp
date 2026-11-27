@@ -46,7 +46,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     game::ScopedGameScope scopedScope( scope );
 
     QuestCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kQuestXML, "QuestLogComponentTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
 
     GameObjectManager          manager;
     GameObject*                pController = manager.createGameObject( hashed_string( "Controller" ) );

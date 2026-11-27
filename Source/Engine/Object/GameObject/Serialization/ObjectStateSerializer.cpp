@@ -678,7 +678,7 @@ namespace sw
     }
 
     template <typename TSerializer>
-    bool ObjectStateSerializer::loadFromXMLText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context )
+    bool ObjectStateSerializer::loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context )
     {
         if ( pGameObject == nullptr || text.empty() )
             return false;
@@ -761,12 +761,12 @@ namespace sw
 
     bool ObjectStateSerializer::loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
     {
-        return loadFromXMLText<XMLSerializer>( pGameObject, xmlString, context );
+        return loadFromDetachedText<XMLSerializer>( pGameObject, xmlString, context );
     }
 
     bool ObjectStateSerializer::loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context )
     {
-        return loadFromXMLText<JSONSerializer>( pGameObject, jsonString, context );
+        return loadFromDetachedText<JSONSerializer>( pGameObject, jsonString, context );
     }
 
     ObjectIdentity ObjectStateSerializer::captureIdentity( const GameObject* pGameObject )

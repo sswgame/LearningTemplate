@@ -214,9 +214,9 @@ namespace sw
 
 namespace sw
 {
-    bool LipSyncSettings::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool LipSyncSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, sourceLabel, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool LipSyncSettings::loadFromAsset( const AssetID& assetID )
@@ -310,7 +310,7 @@ namespace sw
         }
     }
 
-    bool VisemeTrack::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         XMLDocument document;
         XMLNode     root;

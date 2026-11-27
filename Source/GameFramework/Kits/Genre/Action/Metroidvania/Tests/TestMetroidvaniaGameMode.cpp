@@ -51,7 +51,7 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML )
         {
-            if ( _catalog.loadFromXMLText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const MetroidvaniaCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const MetroidvaniaCatalog>( &_catalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MetroidvaniaGameModeComponent::StaticType(), pDirectorXML );

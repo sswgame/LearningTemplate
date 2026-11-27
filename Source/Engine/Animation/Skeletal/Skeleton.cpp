@@ -298,7 +298,7 @@ namespace sw
         return bValid;
     }
 
-    bool Skeleton::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool Skeleton::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return loadComposed( xml, sourceLabel, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ) );
     }

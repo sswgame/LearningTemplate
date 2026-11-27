@@ -173,7 +173,7 @@ namespace sw
         return loadRoot( XMLCatalogRoot{ root }, sourceName );
     }
 
-    bool ElementRuleCatalog::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool ElementRuleCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         XMLNode     root;

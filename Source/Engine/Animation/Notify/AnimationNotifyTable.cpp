@@ -137,7 +137,7 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationNotifyTable::loadFromXMLText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistry& registry )
+    bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistry& registry )
     {
         _listEntry.clear();
         _listFootContact.clear();

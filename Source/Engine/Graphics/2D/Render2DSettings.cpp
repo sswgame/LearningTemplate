@@ -41,7 +41,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsNot", "2D render settings '%#' not found", path );
             return false;
         }
-        // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 접속 대조를 받는다(글 입구 `loadFromXMLText` 는 id 가 없다).
+        // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         XMLDocument doc;
         if ( doc.parseAssetText( text, assetID ) == false )
         {
@@ -51,7 +51,7 @@ namespace sw
         return loadFromDocument( doc, path );
     }
 
-    bool Render2DSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool Render2DSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다. 예전의 `parse` 는 조건을 풀지 않았다.
         XMLDocument doc;

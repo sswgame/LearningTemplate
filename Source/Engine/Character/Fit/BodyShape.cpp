@@ -165,7 +165,7 @@ namespace sw
 
 namespace sw
 {
-    bool BodyShapeSet::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool BodyShapeSet::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listAxis.clear();
         _listUnsupported.clear();

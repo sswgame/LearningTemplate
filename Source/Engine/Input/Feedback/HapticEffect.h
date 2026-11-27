@@ -68,7 +68,7 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /** @brief 키가 있고, 시각이 0 부터 늘어나며, 세기가 [0, 1] 인지 봅니다. 고리면 길이가 0 보다 커야 합니다. */
         [[nodiscard]] bool validate( string_view sourceName ) const;
 

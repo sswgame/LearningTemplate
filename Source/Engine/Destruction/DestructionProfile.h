@@ -127,7 +127,7 @@ namespace sw
         /** @brief 깊이의 임계값을 반환합니다. 테이블이 비면 무한(갈라지지 않음)입니다. */
         float32 getStrainThreshold( uint32 depth ) const;
         /** @brief 텍스트에서 읽습니다. 오류는 모아 로그로 남기고 false 를 반환하며, 이때 값은 기본값입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         /** @brief 에셋 경로를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<DestructionProfile>::acquire` 로 한 벌을 쥔다. */

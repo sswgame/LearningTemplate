@@ -128,7 +128,7 @@ namespace
 
         GhostHuntTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kGhostHuntXML, "GhostHuntTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kGhostHuntXML, "GhostHuntTest" ) );
             SW_REQUIRE_TRUE( _encounter.initialize( _catalog, 3u ) );
         }
 
@@ -173,9 +173,9 @@ namespace
 
         GhostHuntRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kGhostHuntXML, "GhostHuntRulesTest" ) );
-            SW_REQUIRE_TRUE( _loot.loadFromXMLText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
-            SW_REQUIRE_TRUE( _graph.loadFromXMLText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kGhostHuntXML, "GhostHuntRulesTest" ) );
+            SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
+            SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open( _mansion, 5u ) );
         }
@@ -281,7 +281,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogEmptyRootFails )
 {
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( "<GhostHunt/>", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( "<GhostHunt/>", "GhostHuntTest" ) );
 }
 
 /**
@@ -291,7 +291,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateRoom )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     GhostCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findRoom( "a" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findRoom( "a" )->_lightFlag == hashed_string( "first" ) );
 }
@@ -303,7 +303,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateFurniture )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     GhostCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<GhostHunt><Furniture id="a" room="first"/><Furniture id="a" room="second"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" room="first"/><Furniture id="a" room="second"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findFurniture( "a" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findFurniture( "a" )->_room == hashed_string( "first" ) );
 }
@@ -315,7 +315,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesRoomWithoutLightFlag )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Room id="a"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findRoom( "a" ) == nullptr );
 }
 
@@ -327,7 +327,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesOutOfRangeGhost )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Ghost id="a" hp="0"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Ghost id="a" hp="0"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findGhost( "a" ) == nullptr );
 }
 
@@ -338,7 +338,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( "<GhostHunt><Poltergeist/></GhostHunt>", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( "<GhostHunt><Poltergeist/></GhostHunt>", "GhostHuntTest" ) );
 }
 
 /**
@@ -348,9 +348,9 @@ SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Room id="a" ghosts="later,nobody" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" ghosts="later,nobody" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
     GhostCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromXMLText( R"(<GhostHunt><Room id="a" ghosts="later" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<GhostHunt><Room id="a" ghosts="later" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
 }
 
 /**
@@ -360,7 +360,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogReportsBooInUnknownFurniture )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Boo id="a" furniture="later"/><Boo id="b" furniture="nothing"/><Furniture id="later"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Boo id="a" furniture="later"/><Boo id="b" furniture="nothing"/><Furniture id="later"/></GhostHunt>)", "GhostHuntTest" ) );
 }
 
 /**
@@ -370,7 +370,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownSearchMode )
 {
     SW_EXPECT_LOG( "GhostCatalog.FurnitureUnknownSearchMode" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Furniture id="a" search="Kick"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" search="Kick"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findFurniture( "a" ) == nullptr );
 }
 
@@ -381,7 +381,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesEmptySearchMode )
 {
     SW_EXPECT_LOG( "GhostCatalog.FurnitureNeedsSearchMode" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Furniture id="a" search=","/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" search=","/></GhostHunt>)", "GhostHuntTest" ) );
 }
 
 /**
@@ -391,7 +391,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesVacuumWithoutStages )
 {
     SW_EXPECT_LOG( "GhostCatalog.VacuumNeedsStages" );
     GhostCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<GhostHunt><Vacuum stages=""/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Vacuum stages=""/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_FALSE( catalog.getVacuum()._listStagePower.empty() );
 }
 

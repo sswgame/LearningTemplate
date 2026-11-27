@@ -146,11 +146,11 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
         /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validate( string_view sourceName ) const;
-        /** @brief 그래프를 읽기와 같은 XML 형식으로 씁니다(`loadFromXMLText` 가 다시 읽는다). */
+        /** @brief 그래프를 읽기와 같은 XML 형식으로 씁니다(`loadFromDetachedText` 가 다시 읽는다). */
         string saveToXMLText() const;
         /**
          * @brief 검사를 통과한 그래프를 에셋 경로의 파일에 씁니다. 에디터의 소리 그래프 창이 저장하는 길이고, 저장한 파일은 핫 리로드가 클립 캐시에 다시 굳힌다.

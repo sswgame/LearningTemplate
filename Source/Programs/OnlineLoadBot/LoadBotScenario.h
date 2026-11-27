@@ -107,6 +107,6 @@ namespace sw
 
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );
-        [[nodiscard]] static expected<LoadBotScenario> loadFromXMLText( string_view jsonText );
+        [[nodiscard]] static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
     };
 } // namespace sw

@@ -170,12 +170,12 @@ SW_TEST_CASE( InputMapBundleTest, VirtualCursorIsCheckedAgainstTheWholeBundle )
 SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadFromXMLText( R"(<InputMap>
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Game.Accept" layer="Gameplay" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
-                                          "InputMapBundleTest" ) );
+                                               "InputMapBundleTest" ) );
     const hashed_string command( "Command" );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
     Subscription pushed = map.pushLayer( command );
@@ -189,11 +189,11 @@ SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
     SW_EXPECT_TRUE( map.canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapBundleTest" ) );
     SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapBundleTest" ) );
 
-    SW_EXPECT_FALSE( map.loadFromXMLText( R"(<InputMap>
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
-                                          "InputMapBundleTest" ) );
+                                               "InputMapBundleTest" ) );
 }
 
 /**

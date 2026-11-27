@@ -239,7 +239,7 @@ SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
 SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromXMLText( R"XML(<CultureTable formatVersion="0">
+    const sw::expected<void>                        loaded = table.loadFromDetachedText( R"XML(<CultureTable formatVersion="0">
   <numberingSystems><numberingSystem id="deva" digits="०१२३४५६७८९" /></numberingSystems>
   <currencies><currency code="INR" symbol="₹" digits="2" /></currencies>
   <CultureInfo _code="hi" _numberingSystem="deva" _nativeName="हिन्दी" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="INR" _currencyPattern="¤#">
@@ -248,7 +248,7 @@ SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
     <_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
   </CultureInfo>
 </CultureTable>)XML",
-                                                                                    "hi.cultures.xml" );
+                                                                                         "hi.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
@@ -268,7 +268,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
     const auto rejects = []( sw::string_view xml, sw::string_view expectedWord )
     {
         sw::CultureTable         table;
-        const sw::expected<void> loaded = table.loadFromXMLText( xml, "bad.cultures.xml" );
+        const sw::expected<void> loaded = table.loadFromDetachedText( xml, "bad.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         sw::fixed_string<sw::constant::buffer::kMax512> error;
         if ( loaded.has_value() == false )
@@ -751,7 +751,7 @@ namespace
 SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromXMLText( kInheritanceTableXML, "inherit.cultures.xml" );
+    const sw::expected<void>                        loaded = table.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
@@ -784,7 +784,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     rootXML.appendFormat( R"(<CultureTable formatVersion="0">%#<CultureInfo _code="xx" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#"><_datePatterns _short="yy" _medium="y" _long="yyyy" /><_timePatterns _short="HH:mm" _medium="HH:mm:ss" /></CultureInfo></CultureTable>)",
                           kLatin );
     sw::CultureTable         rootTable;
-    const sw::expected<void> rootLoaded = rootTable.loadFromXMLText( rootXML.view(), "root.cultures.xml" );
+    const sw::expected<void> rootLoaded = rootTable.loadFromDetachedText( rootXML.view(), "root.cultures.xml" );
     SW_REQUIRE_FALSE( rootLoaded.has_value() );
     sw::fixed_string<sw::constant::buffer::kMax512> error;
     sw::formatstring( error.data(), error.capacity(), "%# (%#)", rootLoaded.error().message(), rootLoaded.error().detail() );
@@ -792,7 +792,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     SW_EXPECT_EQUAL( size_t( 0 ), rootTable.getCultureCount() );
 
     sw::CultureTable childTable;
-    SW_EXPECT_TRUE( childTable.loadFromXMLText( kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
+    SW_EXPECT_TRUE( childTable.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
 }
 
 /**
@@ -807,7 +807,7 @@ SW_TEST_CASE( CultureInfoTest, ParentCycleIsAnError )
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "<CultureTable formatVersion=\"0\">%#%#</CultureTable>", kLatin, cultures );
         sw::CultureTable         table;
-        const sw::expected<void> loaded = table.loadFromXMLText( xml.view(), "cycle.cultures.xml" );
+        const sw::expected<void> loaded = table.loadFromDetachedText( xml.view(), "cycle.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         SW_EXPECT_EQUAL( size_t( 0 ), table.getCultureCount() );
     };
@@ -838,7 +838,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
   </CultureInfo>
 </CultureTable>)XML";
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromXMLText( kTableXML, "base.cultures.xml" );
+    const sw::expected<void>                        loaded = table.loadFromDetachedText( kTableXML, "base.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );

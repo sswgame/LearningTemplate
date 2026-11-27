@@ -65,7 +65,7 @@ namespace
 
         [[nodiscard]] bool setUp()
         {
-            if ( _catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDeathRestTest" ) == false || _loot.loadFromXMLText( kDuelLootXML, "loot" ) == false )
+            if ( _catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDeathRestTest" ) == false || _loot.loadFromDetachedText( kDuelLootXML, "loot" ) == false )
                 return false;
             return _state.initialize( _catalog, _wallet, &_loot ) && _healthMachine.initialize( _catalog.getRules()._health );
         }
@@ -406,7 +406,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, UnopenedDuelistDoesNothing )
 SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     SW_EXPECT_TRUE( duelist.tryAttack() );
@@ -431,7 +431,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
 
@@ -464,7 +464,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
 SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
 
@@ -506,7 +506,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
 SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     duelist.setGuarding( true );
@@ -529,7 +529,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
 SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     duelist.setGuarding( true );
@@ -553,7 +553,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
 SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist attacker;
     SW_REQUIRE_TRUE( attacker.initialize( catalog ) );
     sw::MetroidvaniaDuelist target;
@@ -592,7 +592,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist original;
     SW_REQUIRE_TRUE( original.initialize( catalog ) );
     original.update( sw::GameSeconds{ 1.0f } );
@@ -648,7 +648,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
     const auto setup = [&catalog]( sw::MetroidvaniaDuelist& duelist )
     { return duelist.initialize( catalog ); };
     const auto step = []( sw::MetroidvaniaDuelist& duelist, int32 stepIndex )

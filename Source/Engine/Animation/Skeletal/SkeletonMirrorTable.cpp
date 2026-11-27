@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    bool SkeletonMirrorTable::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool SkeletonMirrorTable::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         _listPair.clear();
         const string label{ sourceLabel };
@@ -42,7 +42,7 @@ namespace sw
         bool   bComposed = false;
         if ( AssetComposer::compose( text, path, AssetComposeContext::forType( *StaticType() ).withAsset( assetID ), flatText, bComposed ) == false )
             return false;
-        return loadFromXMLText( bComposed ? string_view{ flatText } : string_view{ text }, path );
+        return loadFromDetachedText( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }
 
     bool SkeletonMirrorTable::buildBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const

@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    bool ReferencePoseOverride::loadFromXMLText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones )
+    bool ReferencePoseOverride::loadFromDetachedText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones )
     {
         _listOverride.clear();
         _listMirrorPair.clear();

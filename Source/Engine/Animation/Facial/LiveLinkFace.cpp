@@ -122,9 +122,9 @@ namespace sw
 
 namespace sw
 {
-    bool LiveLinkFaceLayout::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool LiveLinkFaceLayout::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, sourceLabel, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool LiveLinkFaceLayout::validate( string_view sourceLabel ) const
@@ -155,10 +155,10 @@ namespace sw
         return VectorUtil::findIndex<uint32>( _listChannel, channel );
     }
 
-    bool LiveLinkFaceMapping::loadFromXMLText( string_view xml, string_view sourceLabel, LiveLinkFaceLayout& outLayout )
+    bool LiveLinkFaceMapping::loadFromDetachedText( string_view xml, string_view sourceLabel, LiveLinkFaceLayout& outLayout )
     {
         *this = LiveLinkFaceMapping{};
-        return bindLayout( ReflectedXMLFile::loadDescFromText( xml, sourceLabel, *this ), sourceLabel, outLayout );
+        return bindLayout( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel, outLayout );
     }
 
     bool LiveLinkFaceMapping::bindLayout( const bool bRead, string_view sourceLabel, LiveLinkFaceLayout& outLayout )
@@ -280,7 +280,7 @@ namespace sw
             input._expression = expression._expression;
             for ( const LiveLinkFaceChannelWeight& channel : expression._listChannel )
             {
-                // 읽기(`LiveLinkFaceMapping::loadFromXMLText`)가 같은 배치로 이미 걸렀다 — 다른 배치와 짝지어 넘기면 그 채널은 알리고 뺀다.
+                // 읽기(`LiveLinkFaceMapping::loadFromDetachedText`)가 같은 배치로 이미 걸렀다 — 다른 배치와 짝지어 넘기면 그 채널은 알리고 뺀다.
                 const optional<uint32> channelIndex = layout.findChannelIndex( channel._channel );
                 if ( channelIndex.has_value() == false )
                 {

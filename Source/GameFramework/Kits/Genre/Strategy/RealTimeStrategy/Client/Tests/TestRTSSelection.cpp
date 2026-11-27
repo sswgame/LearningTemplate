@@ -101,7 +101,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
 SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSelectionTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSelectionTest" ) );
     SelectionWorld match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     RTSSelection selection;

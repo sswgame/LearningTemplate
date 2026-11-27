@@ -143,9 +143,9 @@ namespace sw
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
     }
 
-    bool DialogueGraphAsset::loadFromXMLText( string_view xml )
+    bool DialogueGraphAsset::loadFromDetachedText( string_view xml )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, "<dialogue graph text>", *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<dialogue graph text>", *this );
     }
 
     bool DialogueGraphAsset::validate( string_view sourceLabel ) const

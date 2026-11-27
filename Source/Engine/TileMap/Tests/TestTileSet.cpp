@@ -45,7 +45,7 @@ namespace
 SW_TEST_CASE( TileSetTest, RuleTilesResolveByNeighborsAndFollowPainting )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( tileSet.getBrushes().size() ) );
     const uint16 ground = static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "ground" ) ).value() + 1u );
     const uint16 water  = static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "water" ) ).value() + 1u );
@@ -105,7 +105,7 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
 
     // 타일셋 브러시 번호로 옮긴다 — 맵의 팔레트 순서(ground, water)와 타일셋 순서(ground, water, grass)가 달라도 이름이 같으면 같다.
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
     sw::vector<uint16> listBrushIndex;
     SW_EXPECT_TRUE( reread.mapTileCells( tileSet, listBrushIndex ) );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listBrushIndex.size() ) );
@@ -152,7 +152,7 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
 {
     SW_EXPECT_LOG( param._pExpectedID );
     sw::TileSetAsset tileSet;
-    SW_EXPECT_FALSE_MSG( tileSet.loadFromXMLText( param._pXML, "<bad>" ), param._pXML );
+    SW_EXPECT_FALSE_MSG( tileSet.loadFromDetachedText( param._pXML, "<bad>" ), param._pXML );
 }
 
 /**
@@ -202,10 +202,10 @@ SW_TEST_CASE( TileSetTest, SharedCacheGivesOneObjectAndReloadDetaches )
 SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
 {
     sw::TileSetAsset original;
-    SW_REQUIRE_TRUE( original.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( original.loadFromDetachedText( kTileSetXML, "<test>" ) );
     const sw::string text = original.getContent().saveToXMLText();
     sw::TileSetAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( text, "<saved>" ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( text, "<saved>" ) );
 
     const sw::TileSetContent& before = original.getContent();
     const sw::TileSetContent& after  = reread.getContent();
@@ -241,7 +241,7 @@ SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
 SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
     sw::TileSetContent           content = tileSet.getContent();
     sw::vector<sw::TileSetIssue> listIssue;
     content.collectIssues( listIssue );
@@ -258,5 +258,5 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
 
     SW_EXPECT_LOG( "TileSet.Invalid" );
     sw::TileSetAsset rejected;
-    SW_EXPECT_FALSE( rejected.loadFromXMLText( content.saveToXMLText(), "<bad>" ) );
+    SW_EXPECT_FALSE( rejected.loadFromDetachedText( content.saveToXMLText(), "<bad>" ) );
 }

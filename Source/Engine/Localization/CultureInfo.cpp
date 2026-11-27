@@ -584,7 +584,7 @@ namespace sw
         return string( normalizedCode.substr( 0, separatorPos ) );
     }
 
-    expected<void> CultureTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> CultureTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 문화권의 부모 병합은 카탈로그 항목 상속이다(`datacataloginheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
@@ -648,7 +648,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
             return false;
         }
-        if ( const expected<void> loaded = loadFromXMLText( text, assetPath ); loaded.has_value() == false )
+        if ( const expected<void> loaded = loadFromDetachedText( text, assetPath ); loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", loaded.error().message(), loaded.error().detail() );
             return false;

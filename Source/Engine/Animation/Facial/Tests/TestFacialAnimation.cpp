@@ -19,8 +19,8 @@ using namespace sw;
 SW_TEST_CASE( FacialAnimationTest, RigIsNotBoundBeforeTheMeshArrives )
 {
     shared_ptr<FacialRig> pRig = make_shared<FacialRig>();
-    SW_REQUIRE_TRUE( pRig->loadFromXMLText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
-                                            "FacialAnimationTest" ) );
+    SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
+                                                 "FacialAnimationTest" ) );
     GameObjectManager         manager;
     GameObject*               pHead = manager.createGameObject( hashed_string( "Head" ) );
     SkeletalMeshComponent*    pUnit = pHead->addComponent<SkeletalMeshComponent>();

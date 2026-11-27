@@ -212,7 +212,7 @@ namespace
 
         ConquestRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kConquestXML, "ConquestTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestTest" ) );
             SW_REQUIRE_TRUE( _world.initialize( _catalog ) );
             SW_REQUIRE_TRUE( _world.claimEvents( _lease ) );
         }
@@ -220,7 +220,7 @@ namespace
         /** @brief 다른 데이터로 새 판을 엽니다(케이스마다 한 번). */
         void openOther( const utf8* pXML )
         {
-            SW_REQUIRE_TRUE( _otherCatalog.loadFromXMLText( pXML, "ConquestTest" ) );
+            SW_REQUIRE_TRUE( _otherCatalog.loadFromDetachedText( pXML, "ConquestTest" ) );
             SW_REQUIRE_TRUE( _world.initialize( _otherCatalog ) );
         }
 
@@ -951,7 +951,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
 SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
 {
     sw::ConquestCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ConquestCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Start gold="20" wood="50"/>
   <Rules waveUnit="spear" waveInterval="30" captureTime="2"/>
   <Site id="keep" x="60" kind="Fortress" owner="Enemy" gate="200" wall="300" garrison="spear:3,ram"><Income gold="2"/></Site>
@@ -959,7 +959,7 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
   <Unit id="spear" hp="40" damage="6"><Cost gold="10" iron="2"/></Unit>
   <Unit id="ram" hp="90" siege="Ram"/>
 </ConquestCatalog>)",
-                                              "ConquestTest" ) );
+                                                   "ConquestTest" ) );
     const sw::ConquestRules& rules = catalog.getRules();
     SW_EXPECT_NEAR( 2.0, rules._captureTime, 1.0e-5 );
     SW_EXPECT_NEAR( 20.0, rules._startResources.getValue( "gold" ), 1.0e-5 );
@@ -990,12 +990,12 @@ SW_TEST_CASE( ConquestTest, DuplicateIDKeepsTheFirstDefinition )
 {
     sw::ConquestCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ConquestCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Unit id="u" hp="10"/><Unit id="u" hp="20"/>
   <Building id="b" housing="1"/><Building id="b" housing="2"/>
   <Site id="s" x="1"/><Site id="s" x="2"/>
 </ConquestCatalog>)",
-                                              "ConquestTest" ) );
+                                                   "ConquestTest" ) );
     SW_EXPECT_NEAR( 10.0, catalog.findUnit( "u" )->_health, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, catalog.findBuilding( "b" )->_housing );
     SW_EXPECT_NEAR( 1.0, catalog.findSite( "s" )->_x, 1.0e-5 );
@@ -1015,7 +1015,7 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ConquestCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Unit id="good"/>
   <Start gold="abc"/>
   <Unit id="typo"><Cost gold="1O"/></Unit>
@@ -1030,7 +1030,7 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
   <Unit id="short" range="0.2"/>
   <Rules commanderRange="0.2"/>
 </ConquestCatalog>)",
-                                              "ConquestTest" ) );
+                                                   "ConquestTest" ) );
     SW_EXPECT_TRUE( catalog.findUnit( "good" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findUnit( "typo" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findUnit( "refund" ) == nullptr );
@@ -1047,12 +1047,12 @@ SW_TEST_CASE( ConquestTest, CatalogReportsUnknownReferences )
 {
     sw::ConquestCatalog catalog;
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 반격 병종 · 훈련 병종 · 주둔 병종 셋 — 반격 병종도 같은 참조 표 한 줄이다
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<ConquestCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Rules waveUnit="nope"/>
   <Building id="b" trains="nope"/>
   <Site id="s" owner="Enemy" garrison="nope:2"/>
 </ConquestCatalog>)",
-                                              "ConquestTest" ) );
+                                                   "ConquestTest" ) );
     sw::ConquestSimulation world;
     SW_EXPECT_LOG( "ConquestSimulation.GarrisonUnitMissing" );
     SW_EXPECT_FALSE( world.initialize( catalog ) );

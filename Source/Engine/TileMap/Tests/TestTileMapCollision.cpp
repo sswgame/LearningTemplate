@@ -50,7 +50,7 @@ namespace
             {
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
                 TileMapXMLData           map;
-                if ( pTileSet->loadFromXMLText( kTileSetXML, "<test>" ) == false || map.resetTiles( width, height ) == false )
+                if ( pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( width, height ) == false )
                     return;
                 map._tileSetPath = "<test>";
                 for ( const int32 row : listWallRow )

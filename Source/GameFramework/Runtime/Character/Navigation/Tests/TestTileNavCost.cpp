@@ -15,12 +15,12 @@
 SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( "<TileSet columns=\"2\" rows=\"2\">"
-                                              "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
-                                              "  <Tile name=\"swamp\" cell=\"1\" navCost=\"40\"/>"
-                                              "  <Tile name=\"grass\" cell=\"2\" navCost=\"5\"/>"
-                                              "</TileSet>",
-                                              "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( "<TileSet columns=\"2\" rows=\"2\">"
+                                                   "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
+                                                   "  <Tile name=\"swamp\" cell=\"1\" navCost=\"40\"/>"
+                                                   "  <Tile name=\"grass\" cell=\"2\" navCost=\"5\"/>"
+                                                   "</TileSet>",
+                                                   "<test>" ) );
     constexpr uint16 kWall  = 1;
     constexpr uint16 kSwamp = 2;
     constexpr uint16 kGrass = 3;

@@ -209,9 +209,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
-    bool AudioEventLibrary::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool AudioEventLibrary::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
     bool AudioEventLibrary::validate( string_view sourceName ) const

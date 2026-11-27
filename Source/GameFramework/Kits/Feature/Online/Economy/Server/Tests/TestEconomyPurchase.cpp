@@ -82,8 +82,8 @@ namespace
 
         Fixture()
         {
-            SW_EXPECT_TRUE( currencies.loadFromXMLText( kCurrencyXML, "test" ) );
-            SW_EXPECT_TRUE( offers.loadFromXMLText( kOfferXML, "test" ) );
+            SW_EXPECT_TRUE( currencies.loadFromDetachedText( kCurrencyXML, "test" ) );
+            SW_EXPECT_TRUE( offers.loadFromDetachedText( kOfferXML, "test" ) );
             grant( database, "cur.gem_free", 30 );
             grant( database, "cur.gem_paid", 100 );
         }

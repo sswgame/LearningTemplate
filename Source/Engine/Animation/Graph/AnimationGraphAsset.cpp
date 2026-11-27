@@ -164,7 +164,7 @@ namespace sw
         } );
     }
 
-    bool AnimationGraphAsset::loadFromXMLText( string_view xmlView )
+    bool AnimationGraphAsset::loadFromDetachedText( string_view xmlView )
     {
         clear();
         return parseText( xmlView, "<animation graph text>", AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );

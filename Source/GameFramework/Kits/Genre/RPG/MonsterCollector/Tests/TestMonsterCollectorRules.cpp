@@ -141,7 +141,7 @@ namespace
 
         MonsterCollectorRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kMonsterXML, "MonsterTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterXML, "MonsterTest" ) );
             _chart.addElement( "Normal" );
             _chart.addElement( "Fire" );
             _chart.addElement( "Water" );
@@ -702,7 +702,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DamageFormula )
 
     // 카탈로그의 <Rules> 가 수치를 바꾼다 — 급소 두 배 · 기본 피해 10
     sw::MonsterCollectorCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCollectorCatalog><Rules critPercent="200" damageBase="10" critDivisor="4"/></MonsterCollectorCatalog>)", "MonsterCollectorRulesTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog><Rules critPercent="200" damageBase="10" critDivisor="4"/></MonsterCollectorCatalog>)", "MonsterCollectorRulesTest" ) );
     input._bCritical = true;
     SW_EXPECT_EQUAL( 54, sw::MonsterBattle::computeDamage( catalog.getBattleRules(), input ) ); // (17 + 10) × 2
     SW_EXPECT_EQUAL( 4, sw::MonsterBattle::computeCriticalDivisor( catalog.getBattleRules(), 0 ) );
@@ -1376,7 +1376,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
 SW_TEST_CASE( MonsterCollectorTest, CatalogReadsDefinitions )
 {
     sw::MonsterCollectorCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterXML, "MonsterTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterXML, "MonsterTest" ) );
     const sw::MonsterSpeciesDef* pFlamo = catalog.findSpecies( "flamo" );
     SW_REQUIRE_TRUE( pFlamo != nullptr );
     SW_EXPECT_TRUE( pFlamo->hasType( "Fire" ) );
@@ -1421,7 +1421,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogReadsDefinitions )
 SW_TEST_CASE( MonsterCollectorTest, RollEncounter )
 {
     sw::MonsterCollectorCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMonsterXML, "MonsterTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterXML, "MonsterTest" ) );
     sw::GameRandom random;
     random.setSeed( 5 );
     sw::hashed_string speciesID;
@@ -1448,13 +1448,13 @@ SW_TEST_CASE( MonsterCollectorTest, DuplicateIDKeepsTheFirstDefinition )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCollectorCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
   <Move id="m" name="First" power="1"/><Move id="m" name="Second" power="2"/>
   <Species id="s" name="First" types="Fire" stats="1 1 1 1 1 1"/><Species id="s" name="Second" types="Fire" stats="2 2 2 2 2 2"/>
   <Weather id="w" turns="1"/><Weather id="w" turns="2"/>
   <Nature id="n" up="Speed" upPercent="110" downPercent="90"/><Nature id="n" up="Defense" upPercent="110" downPercent="90"/>
 </MonsterCollectorCatalog>)",
-                                              "MonsterTest" ) );
+                                                   "MonsterTest" ) );
     SW_EXPECT_EQUAL( 1, catalog.findMove( "m" )->_power );
     SW_EXPECT_EQUAL( 1, catalog.findSpecies( "s" )->_arrBaseStat[0] );
     SW_EXPECT_EQUAL( 1, catalog.findWeather( "w" )->_turns );
@@ -1477,7 +1477,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCollectorCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
   <Move id="good" name="Good"/>
   <Species id="typeless" name="T" stats="1 1 1 1 1 1"/>
   <Species id="triple" name="T" types="A,B,C" stats="1 1 1 1 1 1"/>
@@ -1493,7 +1493,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
   <Dragon id="x"/>
   <Move id="wide" name="W" accuracy="101"/>
 </MonsterCollectorCatalog>)",
-                                              "MonsterTest" ) );
+                                                   "MonsterTest" ) );
     SW_EXPECT_TRUE( catalog.findMove( "good" ) != nullptr );
     SW_EXPECT_TRUE( catalog.getSpecies().empty() );
     SW_EXPECT_TRUE( catalog.findMove( "nochance" ) == nullptr );
@@ -1512,12 +1512,12 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogReportsUnknownReferences )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<MonsterCollectorCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
   <Species id="s" name="S" types="A" stats="1 1 1 1 1 1"><Learn move="nope"/><Evolve to="nope"/></Species>
   <Encounter id="e" area="a"><Slot species="nope" min="1" max="1"/></Encounter>
   <Move id="m" name="M" category="Status" weather="nope"/>
 </MonsterCollectorCatalog>)",
-                                              "MonsterTest" ) );
+                                                   "MonsterTest" ) );
 }
 
 /**

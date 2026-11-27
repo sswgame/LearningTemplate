@@ -71,7 +71,7 @@ namespace
 SW_TEST_CASE( AdventureWorldMapTest, TowersRevealTheirRegionOnce )
 {
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     SW_EXPECT_EQUAL( 2, world.getOrbsPerExchange() );
     sw::AreaGraph graph;
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "a", "Plateau" ) );
@@ -97,7 +97,7 @@ SW_TEST_CASE( AdventureWorldMapTest, TowersRevealTheirRegionOnce )
 SW_TEST_CASE( AdventureWorldMapTest, ShrinesGiveOneOrbEach )
 {
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
 
     SW_EXPECT_TRUE( world.discoverShrine( kShrineA ) );
     SW_EXPECT_FALSE( world.discoverShrine( kShrineA ) );
@@ -132,7 +132,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ShrinesGiveOneOrbEach )
 SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
 {
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     sw::AdventureVitalsSettings settings;
     settings._startHeartCount  = 1;
     settings._maxHeartCount    = 2;
@@ -155,7 +155,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
 
     // 다시 모아 최대에 닿은 쪽과 아직 남은 쪽을 나눠 본다.
     sw::AdventureWorldMap second;
-    SW_REQUIRE_TRUE( second.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( second.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     SW_REQUIRE_TRUE( second.completeShrine( kShrineA ) );
     SW_REQUIRE_TRUE( second.completeShrine( kShrineB ) );
     SW_EXPECT_TRUE( second.exchangeOrbs( sw::AdventureOrbReward::HeartContainer, vitals ) == sw::AdventureExchangeResult::AtLimit );
@@ -174,13 +174,13 @@ SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAre
     SW_EXPECT_LOG( "AdventureWorldMap.TowerNeedsRegionRegion" );
 
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromXMLText( R"(<AdventureWorld>
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( R"(<AdventureWorld>
   <Tower id="same" region="Plateau"/>
   <Tower id="noRegion"/>
   <Shrine id="same"/>
   <Shrine id="fine"/>
 </AdventureWorld>)",
-                                            "duplicates" ) );
+                                                 "duplicates" ) );
     const sw::AdventureLandmarkDef* pSame = world.findLandmark( sw::hashed_string( "same" ) );
     SW_REQUIRE_NOT_NULL( pSame );
     SW_EXPECT_TRUE( pSame->_kind == sw::AdventureLandmarkKind::Tower );
@@ -196,11 +196,11 @@ SW_TEST_CASE( AdventureWorldMapTest, ReloadReplacesEverything )
 {
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::AdventureWorldMap world;
-    SW_EXPECT_FALSE( world.loadFromXMLText( R"(<AdventureWorld/>)", "empty" ) );
-    SW_REQUIRE_TRUE( world.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_EXPECT_FALSE( world.loadFromDetachedText( R"(<AdventureWorld/>)", "empty" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     SW_REQUIRE_TRUE( world.completeShrine( kShrineA ) );
 
-    SW_REQUIRE_TRUE( world.loadFromXMLText( R"(<AdventureWorld><Shrine id="other"/></AdventureWorld>)", "other" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( R"(<AdventureWorld><Shrine id="other"/></AdventureWorld>)", "other" ) );
     SW_EXPECT_EQUAL( 0, world.getOrbCount() );
     SW_EXPECT_TRUE( world.findLandmark( kShrineA ) == nullptr );
     SW_EXPECT_EQUAL( 4, world.getOrbsPerExchange() ); // 적지 않으면 기본값이고 앞의 값을 이어받지 않는다
@@ -213,7 +213,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ReloadReplacesEverything )
 SW_TEST_CASE( AdventureWeaponWearTest, WearsWarnsOnceAndBreaksWithBonus )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kWearItemXML, "AdventureWeaponWearTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kWearItemXML, "AdventureWeaponWearTest" ) );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 2 ) );
     SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
@@ -250,7 +250,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, WearsWarnsOnceAndBreaksWithBonus )
 SW_TEST_CASE( AdventureWeaponWearTest, ThrowWearsMoreAndOutOfRangeIsSafe )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kWearItemXML, "AdventureWeaponWearTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kWearItemXML, "AdventureWeaponWearTest" ) );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 2 ) );
     SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
@@ -292,7 +292,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, ThrowWearsMoreAndOutOfRangeIsSafe )
 SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
 {
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     sw::AreaGraph graph;
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "a", "Plateau" ) );
     SW_EXPECT_TRUE( world.activateTower( kTower, graph ).has_value() );
@@ -303,7 +303,7 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
     const sw::vector<uint8> listSaved( writer.getData(), writer.getData() + writer.getSize() );
 
     sw::AdventureWorldMap restored;
-    SW_REQUIRE_TRUE( restored.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( restored.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     sw::Archive reader( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reader ) );
     SW_EXPECT_TRUE( restored.canWarpTo( kTower ) );
@@ -313,7 +313,7 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
     SW_EXPECT_FALSE( restored.completeShrine( kShrineA ) ); // 다시 받지 못한다
 
     sw::AdventureWorldMap fresh;
-    SW_REQUIRE_TRUE( fresh.loadFromXMLText( kWorldXML, "AdventureWorldMapTest" ) );
+    SW_REQUIRE_TRUE( fresh.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     sw::Archive truncated( listSaved.data(), listSaved.size() - 1 );
     SW_EXPECT_FALSE( fresh.readState( truncated ) );
     SW_EXPECT_EQUAL( 0, fresh.getOrbCount() );

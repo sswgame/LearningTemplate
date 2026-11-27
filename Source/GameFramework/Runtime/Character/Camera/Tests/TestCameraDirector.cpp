@@ -80,7 +80,7 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheBlendStack )
 {
     namespace Util = CameraDirectorTestUtil;
     CameraPresetCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( Util::kCatalogXML, "test.cameras.xml" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
 
     CameraTarget target{};
     target._focus = float3{ 1.0f, 0.0f, 2.0f };
@@ -125,7 +125,7 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_EXPECT_LOG( "CameraPreset.CollisionNeedsLayers" );
     SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
     CameraPresetCatalog catalog;
-    (void)catalog.loadFromXMLText( R"(<CameraPresetCatalog>
+    (void)catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="bare">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
         <Collision radius="0.25" minDistance="0.4" recoverTime="0.3"/>
@@ -135,7 +135,7 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
         <Collision radius="0.25" minDistance="0.4" recoverTime="0.3" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
-                                   "test.cameras.xml" );
+                                        "test.cameras.xml" );
     SW_EXPECT_NULL( catalog.find( hashed_string( "bare" ) ) );
     const CameraPresetDef* pLayered = catalog.find( hashed_string( "layered" ) );
     SW_REQUIRE_NOT_NULL( pLayered );
@@ -164,7 +164,7 @@ namespace CameraDirectorTestUtil
 SW_TEST_CASE( CameraContextTest, ResolvesByPriorityAndSelectedPreset )
 {
     CameraPresetCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( CameraDirectorTestUtil::kContextCatalogXML, "test.cameras.xml" ) ); // 상황이 프리셋보다 앞에 적혀도 된다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( CameraDirectorTestUtil::kContextCatalogXML, "test.cameras.xml" ) ); // 상황이 프리셋보다 앞에 적혀도 된다
     const hashed_string orbit( "orbit" );
     const hashed_string follow( "follow" );
     const hashed_string aim( "Aim" );
@@ -190,7 +190,7 @@ SW_TEST_CASE( CameraContextTest, UnknownPresetAndEmptyContextAreErrors )
     SW_EXPECT_LOG( "CameraPreset.ContextNeedsMaps" );
     SW_EXPECT_LOG( "CameraPreset.ContextDefinedTwice" );
     CameraPresetCatalog catalog;
-    (void)catalog.loadFromXMLText( R"(<CameraPresetCatalog>
+    (void)catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
     <Context name="Aim" priority="10">
         <Map from="orbit" to="missing"/>
@@ -199,7 +199,7 @@ SW_TEST_CASE( CameraContextTest, UnknownPresetAndEmptyContextAreErrors )
     <Context name="Aim" priority="5"><Map from="orbit" to="orbit"/></Context>
     <Context name="Empty" priority="1"/>
 </CameraPresetCatalog>)",
-                                   "test.cameras.xml" );
+                                        "test.cameras.xml" );
     const CameraContextDef* pAim = catalog.findContext( hashed_string( "Aim" ) );
     SW_REQUIRE_NOT_NULL( pAim );
     SW_EXPECT_EQUAL( 10, pAim->_priority );
@@ -215,7 +215,7 @@ SW_TEST_CASE( CameraDirectorTest, TeleportedTargetIsNotMotion )
 {
     namespace Util = CameraDirectorTestUtil;
     CameraPresetCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( Util::kCatalogXML, "test.cameras.xml" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
     const CameraPresetDef* pFollow = catalog.find( hashed_string( "follow" ) );
     SW_REQUIRE_NOT_NULL( pFollow );
     CameraPresetDef def              = *pFollow;

@@ -403,7 +403,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ShieldBlocksDashAndPoundOnce )
 {
     _settings._pickupRadius   = 100.0f; // 먼저 보는 0 번이 줍는다
     _settings._poundHitHeight = 100.0f;
-    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromXMLText( kPartyShieldXML, "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromDetachedText( kPartyShieldXML, "PartyArenaTest" ) );
     SW_REQUIRE_TRUE( open() );
     step();
     SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield );
@@ -584,7 +584,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, InputPressesAccumulateAndBitsRoundTrip )
 SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
 {
     _settings._pickupRadius = 100.0f;
-    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromXMLText( R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Item id="spring" effect="SuperBounce"/></PartyItems>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Item id="spring" effect="SuperBounce"/></PartyItems>)", "PartyArenaTest" ) );
     SW_REQUIRE_TRUE( open() );
     step();
     SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bSuperBounce );
@@ -593,7 +593,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
     SW_EXPECT_EQUAL( SW_FALSE, body( 0 )._bSuperBounce );
 
     TrampolineArena heavy;
-    SW_REQUIRE_TRUE( heavy.getItemSpawner().loadFromXMLText( R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Item id="anvil" effect="Heavy" duration="0.1" knockbackTaken="0.5" knockbackDealt="2"/></PartyItems>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( heavy.getItemSpawner().loadFromDetachedText( R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Item id="anvil" effect="Heavy" duration="0.1" knockbackTaken="0.5" knockbackDealt="2"/></PartyItems>)", "PartyArenaTest" ) );
     SW_REQUIRE_TRUE( heavy.initialize( _settings, 2, 0.0f, 0, 5u ) );
     heavy.start();
     heavy.step();
@@ -624,7 +624,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BrokenItemsAreReported )
     for ( const utf8* const pXML : arrXML )
     {
         TrampolineArena arena;
-        SW_REQUIRE_TRUE( arena.getItemSpawner().loadFromXMLText( pXML, "PartyArenaTest" ) );
+        SW_REQUIRE_TRUE( arena.getItemSpawner().loadFromDetachedText( pXML, "PartyArenaTest" ) );
         SW_REQUIRE_TRUE( arena.initialize( _settings, 2, 0.0f, 0, 5u ) );
         arena.start();
         arena.step();
@@ -640,7 +640,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 {
     const auto loadItems = []( TrampolineArena& arena ) -> bool
     {
-        return arena.getItemSpawner().loadFromXMLText( R"(<PartyItems minInterval="0" maxInterval="0.1" lifetime="0" height="50" maxActive="2"><Item id="spring" effect="SuperBounce"/></PartyItems>)", "PartyArenaTest" );
+        return arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minInterval="0" maxInterval="0.1" lifetime="0" height="50" maxActive="2"><Item id="spring" effect="SuperBounce"/></PartyItems>)", "PartyArenaTest" );
     };
     SW_REQUIRE_TRUE( loadItems( _arena ) );
     SW_REQUIRE_TRUE( open() );
@@ -899,13 +899,13 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyItemSpawner spawner;
-    SW_REQUIRE_TRUE( spawner.loadFromXMLText( R"(<PartyItems minInterval="2" maxInterval="3" lifetime="4" radius="5" height="6" maxActive="7">
+    SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minInterval="2" maxInterval="3" lifetime="4" radius="5" height="6" maxActive="7">
   <Item id="anvil" effect="Heavy" weight="2" duration="8" knockbackTaken="0.5"/>
   <Item id="anvil" effect="Other"/>
   <Item id="bad" effect="Heavy" weight="-1"/>
   <Thing id="x"/>
 </PartyItems>)",
-                                              "PartyArenaTest" ) );
+                                                   "PartyArenaTest" ) );
     SW_EXPECT_NEAR( 2.0f, spawner.getSettings()._minInterval, kPartyTolerance );
     SW_EXPECT_EQUAL( 7, spawner.getSettings()._maxActive );
     const PartyItemDef* pDef = spawner.findItem( hashed_string( "anvil" ) );
@@ -916,10 +916,10 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
     SW_EXPECT_NULL( spawner.findItem( hashed_string( "bad" ) ) );
 
     PartyItemSpawner none;
-    SW_EXPECT_FALSE( none.loadFromXMLText( R"(<PartyItems/>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( none.loadFromDetachedText( R"(<PartyItems/>)", "PartyArenaTest" ) );
 
     PartyItemSpawner brokenRoot;
-    SW_EXPECT_FALSE( brokenRoot.loadFromXMLText( R"(<PartyItems maxActive="0"><Item id="a" effect="b"/></PartyItems>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( brokenRoot.loadFromDetachedText( R"(<PartyItems maxActive="0"><Item id="a" effect="b"/></PartyItems>)", "PartyArenaTest" ) );
     SW_EXPECT_NULL( brokenRoot.findItem( hashed_string( "a" ) ) );
 }
 
@@ -1022,7 +1022,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyRoundSeries series;
-    SW_REQUIRE_TRUE( series.loadFromXMLText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" time="60" scoreLimit="5"/><Round id="b"/><Round id="bad" time="-1"/><Thing/></PartySeries>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" time="60" scoreLimit="5"/><Round id="b"/><Round id="bad" time="-1"/><Thing/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
     SW_REQUIRE_EQUAL( size_t( 2 ), series.getPlacementPoints().size() );
     SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
@@ -1030,15 +1030,15 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_NEAR( 60.0f, series.getRounds()[0]._timeLimit, kPartyTolerance );
     SW_EXPECT_EQUAL( 5, series.getRounds()[0]._scoreLimit );
 
-    SW_EXPECT_FALSE( series.loadFromXMLText( R"(<PartySeries winScore="abc"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
-    SW_EXPECT_FALSE( series.loadFromXMLText( R"(<PartySeries winScore="0"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
-    SW_EXPECT_FALSE( series.loadFromXMLText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
-    SW_EXPECT_FALSE( series.loadFromXMLText( R"(<PartySeries winScore="3" placementPoints="7"/>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="abc"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="0"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
+    SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="7"/>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
     SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
     SW_EXPECT_EQUAL( size_t( 2 ), series.getRounds().size() );
 
-    SW_REQUIRE_TRUE( series.loadFromXMLText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), series.getRounds().size() ); // 덧붙지 않는다
     SW_EXPECT_TRUE( series.getRounds()[0]._id == hashed_string( "c" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() ); // 적지 않은 칸은 그대로다
@@ -1054,7 +1054,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ArenaDeterminism )
     {
         const utf8* const pItemXML =
             R"(<PartyItems minInterval="0.2" maxInterval="0.6" lifetime="2" height="0" maxActive="2"><Item id="spring" effect="SuperBounce" weight="2"/><Item id="anvil" effect="Heavy" duration="0.5" knockbackTaken="0.5" knockbackDealt="2"/></PartyItems>)";
-        if ( arena.getItemSpawner().loadFromXMLText( pItemXML, "PartyArenaTest" ) == false || arena.initialize( _settings, 2, 0.0f, 0, 5u ) == false )
+        if ( arena.getItemSpawner().loadFromDetachedText( pItemXML, "PartyArenaTest" ) == false || arena.initialize( _settings, 2, 0.0f, 0, 5u ) == false )
             return false;
         arena.start();
         return true;

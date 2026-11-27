@@ -94,7 +94,7 @@ namespace sw::test
                 entry._source          = value.get( "source" ).asString();
                 entry._context         = value.get( "context" ).asString();
                 entry._comment         = value.get( "comment" ).asString();
-                (void)value.readOptionalInto( "maxLength", entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromXMLText 케이스가 따로 본다
+                (void)value.readOptionalInto( "maxLength", entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromDetachedText 케이스가 따로 본다
                 const JSONValue origins = value.get( "origins" );
                 for ( size_t index = 0; origins.isArray() && index < origins.size(); ++index )
                 {

@@ -37,7 +37,7 @@ namespace sw
 
 namespace sw
 {
-    expected<void> TranslationMemory::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> TranslationMemory::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument document;
         XMLNode     root;
@@ -75,7 +75,7 @@ namespace sw
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
-        return loadFromXMLText( text, absolutePath.str() );
+        return loadFromDetachedText( text, absolutePath.str() );
     }
 
     string TranslationMemory::saveToXMLText() const

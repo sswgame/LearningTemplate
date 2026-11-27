@@ -46,11 +46,11 @@ namespace
             , _database{}
             , _current{}
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( R"(<ItemCatalog>
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helm_visual"/>
                 <Item id="gold_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="gold_visual"/>
             </ItemCatalog>)",
-                                                       "test" ) );
+                                                            "test" ) );
             loadInto( _database, kHeightSlider );
             SW_REQUIRE_TRUE( expandBase( _current ) );
         }

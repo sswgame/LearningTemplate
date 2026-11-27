@@ -29,8 +29,8 @@ namespace sw
          * @brief 표 글을 읽어 지금 표를 바꿉니다. 틀린 글(모르는 원소 · 빠진 칸 · 틀린 조건 · 자기 자신으로 바꾸기 · 바꾼 것을 또 바꾸기)이면 오류를 남기고 false 이며 표는 그대로입니다.
          * @details 사슬(바꾼 id 를 또 바꾸는 줄)을 받지 않는 까닭: 순서에 따라 답이 갈리고 순환을 찾아야 한다. 한 단계면 줄 하나가 곧 답이다.
          */
-        [[nodiscard]] static bool loadFromXMLText( string_view text, string_view sourceName );
-        /** @brief 에셋 @p assetID 의 표를 읽습니다(`loadFromXMLText`). 읽지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool loadFromDetachedText( string_view text, string_view sourceName );
+        /** @brief 에셋 @p assetID 의 표를 읽습니다(`loadFromDetachedText`). 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID );
         /** @brief 표를 비웁니다(엔진 종료 · 테스트). */
         static void clear();

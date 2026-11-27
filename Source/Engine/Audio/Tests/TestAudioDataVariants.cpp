@@ -65,7 +65,7 @@ SW_TEST_CASE( AudioDataVariantTest, LibraryVariantMergesEventsByName )
     SW_REQUIRE_TRUE( DataInheritance::flatten( child, "child", DataInheritanceSchema::makeFromType( *AudioEventLibrary::StaticType() ), source, flat ) );
 
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromXMLText( flat ) );
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( flat ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( library._listEvent.size() ) );
     const AudioEventDef* pStep = library.findEvent( hashed_string( "Step" ) );
     SW_REQUIRE_NOT_NULL( pStep );
@@ -80,7 +80,7 @@ SW_TEST_CASE( AudioDataVariantTest, LibraryVariantMergesEventsByName )
 SW_TEST_CASE( AudioDataVariantTest, PresetInheritsAnotherEvent )
 {
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromXMLText( R"(<AudioEventLibrary><_listEvent>
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( R"(<AudioEventLibrary><_listEvent>
         <AudioEventDef _name="Heavy" _parentEvent="Step" _pitchMax="1" />
         <AudioEventDef _name="Heaviest" _parentEvent="Heavy" _priority="90" />
         <AudioEventDef _name="Step" _bus="sfx" _pitchMax="2" _priority="40"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
@@ -99,8 +99,8 @@ SW_TEST_CASE( AudioDataVariantTest, PresetErrors )
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
     AudioEventLibrary library;
-    SW_EXPECT_FALSE( library.loadFromXMLText( R"(<AudioEventLibrary><_listEvent><AudioEventDef _name="A" _parentEvent="Missing" /></_listEvent></AudioEventLibrary>)" ) );
-    SW_EXPECT_FALSE( library.loadFromXMLText(
+    SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<AudioEventLibrary><_listEvent><AudioEventDef _name="A" _parentEvent="Missing" /></_listEvent></AudioEventLibrary>)" ) );
+    SW_EXPECT_FALSE( library.loadFromDetachedText(
         R"(<AudioEventLibrary><_listEvent><AudioEventDef _name="A" _parentEvent="B" /><AudioEventDef _name="B" _parentEvent="A" /></_listEvent></AudioEventLibrary>)" ) );
 }
 
@@ -120,7 +120,7 @@ SW_TEST_CASE( AudioDataVariantTest, MixerVariantMergesBusesByName )
     SW_REQUIRE_TRUE( DataInheritance::flatten( child, "child", DataInheritanceSchema::makeFromType( *AudioMixerDef::StaticType() ), source, flat ) );
 
     AudioMixerDef mixer;
-    SW_REQUIRE_TRUE( mixer.loadFromXMLText( flat ) );
+    SW_REQUIRE_TRUE( mixer.loadFromDetachedText( flat ) );
     SW_EXPECT_EQUAL( 16u, mixer._maxVoiceCount );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( mixer._listBus.size() ) );
     const AudioBusDef& sfx = mixer._listBus[mixer.findBusIndex( hashed_string( "sfx" ) ).value()];
@@ -133,7 +133,7 @@ SW_TEST_CASE( AudioDataVariantTest, MixerVariantMergesBusesByName )
 SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
 {
     AudioEventLibrary parent;
-    SW_REQUIRE_TRUE( parent.loadFromXMLText( Util::kLibrary ) );
+    SW_REQUIRE_TRUE( parent.loadFromDetachedText( Util::kLibrary ) );
     AudioEventLibrary edited                               = parent;
     edited.findEvent( hashed_string( "Step" ) )->_pitchMax = 7.0f;
 
@@ -147,7 +147,7 @@ SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
     string            flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( delta, "child", schema, source, flat ) );
     AudioEventLibrary reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromXMLText( flat ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( flat ) );
     const AudioEventDef* pStep = reloaded.findEvent( hashed_string( "Step" ) );
     SW_REQUIRE_NOT_NULL( pStep );
     SW_EXPECT_NEAR( 7.0f, pStep->_pitchMax, 0.0f );
@@ -158,7 +158,7 @@ SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
 SW_TEST_CASE( AudioDataVariantTest, PresetSavesOnlyItsDifference )
 {
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromXMLText( R"(<AudioEventLibrary><_listEvent>
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( R"(<AudioEventLibrary><_listEvent>
         <AudioEventDef _name="Heavy" _parentEvent="Step" _pitchMax="1" />
         <AudioEventDef _name="Step" _bus="sfx" _pitchMax="2" _priority="40"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
     </_listEvent></AudioEventLibrary>)" ) );
@@ -174,7 +174,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( saved.find( "a.ogg" ), saved.rfind( "a.ogg" ) );
 
     AudioEventLibrary reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromXMLText( saved ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( saved ) );
     const AudioEventDef* pReloaded = reloaded.findEvent( hashed_string( "Heavy" ) );
     SW_REQUIRE_NOT_NULL( pReloaded );
     SW_EXPECT_NEAR( 3.0f, pReloaded->_pitchMax, 0.0f );
@@ -190,7 +190,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetWithMissingParentIsNotSaved )
     SW_EXPECT_LOG( "AudioEventLibrary.EventPresetParentInvalid" );
     SW_EXPECT_LOG( "AudioEventLibrary.PresetParentMissing" );
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromXMLText( Util::kLibrary ) );
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
     library.findEvent( hashed_string( "Fire" ) )->_parentEvent = hashed_string( "Missing" );
     SW_EXPECT_FALSE( library.validate( "edited" ) );
     SW_EXPECT_TRUE( library.saveToXMLText().empty() );
@@ -212,7 +212,7 @@ SW_TEST_CASE( AudioDataVariantTest, MusicVariantMergesSegmentsByName )
     childXML.appendFormat( "<AudioMusicDef _base=\"%#\" _tempo=\"90\"><_listSegment><AudioMusicSegmentDef _name=\"Combat\" _bars=\"2\" />"
                            "<AudioMusicSegmentDef _name=\"Boss\"><_listLayer><AudioMusicLayerDef _path=\"boss.ogg\" /></_listLayer></AudioMusicSegmentDef></_listSegment></AudioMusicDef>",
                            baseID );
-    SW_REQUIRE_TRUE( music.loadFromXMLText( childXML.view(), "child.music.xml" ) );
+    SW_REQUIRE_TRUE( music.loadFromDetachedText( childXML.view(), "child.music.xml" ) );
     SW_EXPECT_NEAR( 90.0f, music._tempo, 0.0f );
     SW_EXPECT_TRUE( music._bus == hashed_string( "music" ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( music._listSegment.size() ) );
@@ -238,7 +238,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     AudioGraphDef                            graph;
     StringBuilder<constant::buffer::kMax256> childXML;
     childXML.appendFormat( "<AudioGraphDef _base=\"%#\" _durationSeconds=\"2\" />", baseID );
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( childXML.view(), "child.audiograph.xml" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( childXML.view(), "child.audiograph.xml" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._listNode.size() ) );
     SW_EXPECT_EQUAL( baseID, graph._baseID );
     graph._durationSeconds = 3.0f;

@@ -42,10 +42,10 @@ namespace sw
         return GameDataXML::loadFromAsset( *this, &GameSettings::loadRoot, assetID, "GameSettings" );
     }
 
-    bool GameSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool GameSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         *this = GameSettings{};
-        return GameDataXML::loadFromXMLText( *this, &GameSettings::loadRoot, xmlText, sourceName, "GameSettings" );
+        return GameDataXML::loadFromDetachedText( *this, &GameSettings::loadRoot, xmlText, sourceName, "GameSettings" );
     }
 
     namespace

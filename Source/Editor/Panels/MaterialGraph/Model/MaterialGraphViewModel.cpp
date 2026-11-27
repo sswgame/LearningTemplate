@@ -68,7 +68,7 @@ namespace sw::editor
         _bPreviewDirty     = SW_TRUE;
         _previewPath.clear();
         string text;
-        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || _graph.loadFromXMLText( text, path ) == false )
+        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || _graph.loadFromDetachedText( text, path ) == false )
         {
             _graph = MaterialGraphDef{};
             rebuildPins();
@@ -84,7 +84,7 @@ namespace sw::editor
         _selectedNode      = -1;
         _pendingPlacedNode = -1;
         _placingNode       = -1;
-        if ( _graph.loadFromXMLText( xmlText, "<undo>" ) == false )
+        if ( _graph.loadFromDetachedText( xmlText, "<undo>" ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - showing an empty graph" );
             _graph = MaterialGraphDef{};

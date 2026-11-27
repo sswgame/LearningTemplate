@@ -59,9 +59,9 @@ namespace sw
         return GameDataXML::loadFromAsset( *this, &AutosaveSettings::loadRoot, assetID, "Autosave" );
     }
 
-    bool AutosaveSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool AutosaveSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return GameDataXML::loadFromXMLText( *this, &AutosaveSettings::loadRoot, xmlText, sourceName, "Autosave" );
+        return GameDataXML::loadFromDetachedText( *this, &AutosaveSettings::loadRoot, xmlText, sourceName, "Autosave" );
     }
 
     bool AutosaveSettings::loadRoot( const XMLCatalogRoot& root, string_view sourceName )

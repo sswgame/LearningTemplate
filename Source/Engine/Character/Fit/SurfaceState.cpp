@@ -25,7 +25,7 @@ namespace sw
     {
     }
 
-    bool SurfaceChannelTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool SurfaceChannelTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listChannel.clear();
         CharacterDataReader reader( sourceName );

@@ -28,7 +28,7 @@ namespace
 SW_TEST_CASE( InventorySlotUpgradeTest, CurrentRoundTripAndNewerRefused )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCatalogXML, "InventorySlotUpgradeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
     Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 2 ) );
     InventorySlot dyed;
@@ -83,7 +83,7 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
     SW_REQUIRE_TRUE( sword.setCustomization( dyed ) );
 
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCatalogXML, "InventorySlotUpgradeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
     Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 1 ) );
     SW_REQUIRE_TRUE( original.addStack( sword ) );

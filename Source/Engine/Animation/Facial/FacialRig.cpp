@@ -41,10 +41,10 @@ namespace sw
 
 namespace sw
 {
-    bool FacialRig::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool FacialRig::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         *this = FacialRig{};
-        return finishLoad( ReflectedXMLFile::loadDescFromText( xml, sourceLabel, *this ), sourceLabel );
+        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
     }
 
     bool FacialRig::finishLoad( const bool bRead, string_view sourceLabel )

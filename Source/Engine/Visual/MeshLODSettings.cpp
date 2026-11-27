@@ -12,9 +12,9 @@
 
 namespace sw
 {
-    bool MeshLODSettings::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool MeshLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, sourceLabel, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool MeshLODSettings::loadFromAsset( const AssetID& assetID )

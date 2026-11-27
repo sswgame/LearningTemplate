@@ -43,7 +43,7 @@ namespace sw
         _maxLevel     = static_cast<int32>( listXPToNext.size() ) + 1;
     }
 
-    bool ExperienceCurve::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool ExperienceCurve::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         XMLNode     root;

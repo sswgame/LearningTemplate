@@ -49,7 +49,7 @@ namespace
 
     void loadCatalog( sw::ScheduleCatalog& outCatalog )
     {
-        SW_REQUIRE_TRUE( outCatalog.loadFromXMLText( kCatalogXML, "ScheduleSystemTest" ) );
+        SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( kCatalogXML, "ScheduleSystemTest" ) );
         SW_REQUIRE_EQUAL( size_t( 2 ), outCatalog.getNPCs().size() );
     }
 
@@ -86,9 +86,9 @@ namespace
 
     void loadBenchCatalog( sw::ScheduleCatalog& outCatalog )
     {
-        SW_REQUIRE_TRUE( outCatalog.loadFromXMLText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
+        SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
   <Routine id="r"><Block start="9:00" end="12:00" activity="UseObject" objectKind="Bench"/></Routine></NPC></Schedules>)",
-                                                     "BenchCatalog" ) );
+                                                          "BenchCatalog" ) );
     }
 
     int32 countEvents( sw::ScheduleSystem& schedule, sw::ScheduleEvent::Kind kind )
@@ -193,21 +193,21 @@ SW_TEST_CASE( ScheduleSystemTest, BrokenLinksFailTheLoad )
     {
         SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
         sw::ScheduleCatalog catalog;
-        SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" archetype="ghost" speed="10">
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" archetype="ghost" speed="10">
   <Routine id="r"><Block start="9:00" end="10:00" activity="GoTo" place="nowhere"/></Routine></NPC></Schedules>)",
-                                                  "BrokenPlace" ) );
+                                                       "BrokenPlace" ) );
     }
     {
         SW_EXPECT_LOG( "Schedule.BlockActivityUnknown" );
         sw::ScheduleCatalog catalog;
-        SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
   <Routine id="r"><Block start="9:00" end="10:00" activity="Fly" place="home"/></Routine></NPC></Schedules>)",
-                                                  "UnknownActivity" ) );
+                                                       "UnknownActivity" ) );
     }
     sw::ScheduleCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromXMLText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
   <Routine id="r"><Block start="9:00" end="10:00" activity="GoTo" place="home"/></Routine></NPC></Schedules>)",
-                                           "Clean" ) );
+                                                "Clean" ) );
 }
 
 /**
@@ -239,9 +239,9 @@ SW_TEST_CASE( ScheduleSystemTest, NPCObjectIsFoundByItsComponentNotItsName )
 SW_TEST_CASE( ScheduleSystemTest, WidenedReservationHoldsTheWholeWindow )
 {
     sw::ScheduleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/><Spot id="stool" kind="Bench" position="9 0 0"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/><Spot id="stool" kind="Bench" position="9 0 0"/>
   <NPC id="a" home="home" speed="10"/><NPC id="b" home="home" speed="10"/></Schedules>)",
-                                              "WidenedReservation" ) );
+                                                   "WidenedReservation" ) );
     sw::ScheduleSpotLocator locator;
     locator.initialize( catalog );
 

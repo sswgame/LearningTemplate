@@ -33,7 +33,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorIcon.TableCannotRead", "Editor icon table could not be read: %#", assetID.view() );
             return false;
         }
-        if ( loadFromXMLText( text, assetID.view() ) == false )
+        if ( loadFromDetachedText( text, assetID.view() ) == false )
             return false;
         // 코드가 쓰는 이름은 컴파일 때 목록으로 막았다 — 목록과 표가 어긋나면 그리기 전에(기동에서) 멈춘다.
         bool bComplete = true;
@@ -49,7 +49,7 @@ namespace sw::editor
         return bComplete;
     }
 
-    bool EditorIconGlyphTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool EditorIconGlyphTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         *this = EditorIconGlyphTable{};
         if ( XMLSerializer::deserialize( this, *StaticType(), xmlText ) == false )

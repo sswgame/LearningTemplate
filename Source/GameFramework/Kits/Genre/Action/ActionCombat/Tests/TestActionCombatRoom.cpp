@@ -64,7 +64,7 @@ namespace
 
         [[nodiscard]] bool setUp()
         {
-            return _catalog.loadFromXMLText( kRoomMonsterXML, "ActionCombatRoomTest" ) && _projectiles.loadFromXMLText( kRoomProjectileXML, "ActionCombatRoomTest" ) &&
+            return _catalog.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) && _projectiles.loadFromDetachedText( kRoomProjectileXML, "ActionCombatRoomTest" ) &&
                    _scope.bind<sw::MonsterCatalog>( &_catalog ) && _scope.bind<sw::ProjectileCatalog>( &_projectiles );
         }
     };
@@ -454,7 +454,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
     }
 
     sw::MonsterCatalog monsters;
-    SW_REQUIRE_TRUE( monsters.loadFromXMLText( kRoomMonsterXML, "ActionCombatRoomTest" ) );
+    SW_REQUIRE_TRUE( monsters.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) );
     sw::SubsystemScope scope;
     SW_REQUIRE_TRUE( scope.bind<sw::MonsterCatalog>( &monsters ) );
     sw::game::ScopedGameScope scopedScope( scope );
@@ -722,7 +722,7 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
 SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
 {
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="boss" name="Boss" archetype="RangedShooter">
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
     <AI coolTime="1.5" firstDelay="1.25"/>
@@ -732,7 +732,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     <Drop exp="10" souls="3"/>
   </Monster>
 </MonsterCatalog>)",
-                                              "reads" ) );
+                                                   "reads" ) );
     const sw::MonsterDef* pBoss = catalog.findMonster( sw::hashed_string( "boss" ) );
     SW_REQUIRE_NOT_NULL( pBoss );
     SW_EXPECT_TRUE( pBoss->_archetype == sw::MonsterArchetype::RangedShooter );
@@ -769,14 +769,14 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="rapid" name="r"><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
   <Monster id="odd" name="o"><Mystery/></Monster>
   <Monster id="debt" name="d"><Drop gold="-1"/></Monster>
   <Beast/>
   <Monster id="still" name="s"><AI coolTime="0"/></Monster>
 </MonsterCatalog>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "rapid" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "odd" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "debt" ) ) == nullptr );
@@ -792,9 +792,9 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
 
     sw::MonsterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<MonsterCatalog><monster id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<MonsterCatalog/>)", "empty" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><monster id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "one" ) ) != nullptr );
 }
 
@@ -804,7 +804,7 @@ SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
 
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTime="1"/></Monster></MonsterCatalog>)", "dropped" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTime="1"/></Monster></MonsterCatalog>)", "dropped" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "a" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "b" ) ) != nullptr );
 }

@@ -50,13 +50,13 @@ namespace sw
 
 namespace sw
 {
-    bool SkeletonBoneLOD::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         DataInheritanceAssetSource source;
-        return loadFromXMLText( xml, sourceLabel, source );
+        return loadFromDetachedText( xml, sourceLabel, source );
     }
 
-    bool SkeletonBoneLOD::loadFromXMLText( string_view xml, string_view sourceLabel, DataInheritanceSource& source )
+    bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source )
     {
         _listLevel.clear();
         _listCoreBone.clear();
@@ -99,7 +99,7 @@ namespace sw
             _listCoreBone.clear();
             return false;
         }
-        // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromXMLText` 는 id 가 없다).
+        // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         _listLevel.clear();
         _listCoreBone.clear();
         string flatText;

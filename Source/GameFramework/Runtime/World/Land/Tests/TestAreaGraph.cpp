@@ -18,7 +18,7 @@ namespace
 SW_TEST_CASE( AreaGraphTest, WalkEntersAnOpenNeighbour )
 {
     AreaGraph graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kAreaWalkXML, "AreaGraphTest" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     const GameFlags flags;
     const AreaWalk  inside = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_EXPECT_NEAR( 2.0f, inside._position._x, 0.001f );
@@ -33,7 +33,7 @@ SW_TEST_CASE( AreaGraphTest, WalkEntersAnOpenNeighbour )
 SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
 {
     AreaGraph graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kAreaWalkXML, "AreaGraphTest" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     GameFlags      flags;
     const AreaWalk locked = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_REQUIRE_NOT_NULL( locked._pBlocked );

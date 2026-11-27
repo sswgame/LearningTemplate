@@ -19,9 +19,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool PhysicsSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PhysicsSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
     bool PhysicsSettings::validate( string_view sourceLabel ) const

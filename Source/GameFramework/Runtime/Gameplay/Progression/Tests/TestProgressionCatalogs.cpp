@@ -14,7 +14,7 @@ using namespace sw;
 SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
 {
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<StatCatalog><Stat id="kills" kind="Counter" max="9999"/><Stat id="best" name="Best Score" kind="Max"/></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter" max="9999"/><Stat id="best" name="Best Score" kind="Max"/></StatCatalog>)", "stats" ) );
     const StatDef* pKills = catalog.findStat( hashed_string( "kills" ) );
     SW_REQUIRE_NOT_NULL( pKills );
     SW_EXPECT_TRUE( pKills->_name == "kills" );
@@ -29,18 +29,18 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
 SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
 {
     ExperienceCurve formula;
-    SW_REQUIRE_TRUE( formula.loadFromXMLText( R"(<ExperienceCurve maxLevel="10" base="50"/>)", "curve" ) );
+    SW_REQUIRE_TRUE( formula.loadFromDetachedText( R"(<ExperienceCurve maxLevel="10" base="50"/>)", "curve" ) );
     SW_EXPECT_EQUAL( 10, formula.getMaxLevel() );
 
     ExperienceCurve table;
-    SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<ExperienceCurve><Level xp="100"/><Level xp="250"/></ExperienceCurve>)", "table" ) );
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<ExperienceCurve><Level xp="100"/><Level xp="250"/></ExperienceCurve>)", "table" ) );
     SW_EXPECT_EQUAL( 3, table.getMaxLevel() );
     SW_EXPECT_EQUAL( int64( 250 ), table.getXPToNext( 2 ) );
 
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     ExperienceCurve bad;
-    SW_EXPECT_FALSE( bad.loadFromXMLText( R"(<ExperienceCurve><Level xp="0"/></ExperienceCurve>)", "bad" ) );
+    SW_EXPECT_FALSE( bad.loadFromDetachedText( R"(<ExperienceCurve><Level xp="0"/></ExperienceCurve>)", "bad" ) );
 }
 
 /** @brief [ProgressionCatalogsTest] 날씨 — 전환 시간 · 지속 시간을 읽고, 최대가 최소보다 작으면 그 날씨를 넣지 않는다 */
@@ -49,11 +49,11 @@ SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
     WeatherCatalog catalog;
     SW_EXPECT_LOG( "WeatherSystem.WeatherDurationOrder" );
     SW_EXPECT_LOG( "WeatherSystem.WeatherInvalidFieldsSkipped" );
-    (void)catalog.loadFromXMLText( R"(<WeatherCatalog transition="5">
+    (void)catalog.loadFromDetachedText( R"(<WeatherCatalog transition="5">
         <Weather id="Rain" weight="2" minDuration="60" maxDuration="120" seasons="Spring:3,Summer"/>
         <Weather id="Bad" minDuration="300" maxDuration="100"/>
     </WeatherCatalog>)",
-                                   "weather" );
+                                        "weather" );
     SW_EXPECT_NEAR( 5.0f, catalog.getTransitionTime(), 1e-6f );
     const WeatherDef* pRain = catalog.find( hashed_string( "Rain" ) );
     SW_REQUIRE_NOT_NULL( pRain );
@@ -69,11 +69,11 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "Reputation.FactionInvalidFieldsSkipped" );
-    (void)catalog.loadFromXMLText( R"(<ReputationCatalog>
+    (void)catalog.loadFromDetachedText( R"(<ReputationCatalog>
         <Faction id="Town" min="-100" max="100" start="10"><Tier name="Friendly" min="50"/><Link faction="Bandits" ratio="-0.5"/></Faction>
         <Faction id="Bad" min="0" max="10" start="20"/>
     </ReputationCatalog>)",
-                                   "reputation" );
+                                        "reputation" );
     const FactionDef* pTown = catalog.find( hashed_string( "Town" ) );
     SW_REQUIRE_NOT_NULL( pTown );
     SW_EXPECT_EQUAL( 10, pTown->_startValue );

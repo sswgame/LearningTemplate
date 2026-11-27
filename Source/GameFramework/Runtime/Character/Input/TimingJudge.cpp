@@ -41,7 +41,7 @@ namespace sw
         return bValid;
     }
 
-    bool TimingJudge::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool TimingJudge::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         XMLNode     root;

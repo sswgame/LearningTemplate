@@ -31,7 +31,7 @@ namespace
         /** @brief 모델의 글을 런타임 읽기로 다시 읽습니다. 규칙 위반이 있으면 false 입니다. */
         static bool canReread( const TileSetEditModel& model, TileSetAsset& outAsset )
         {
-            return outAsset.loadFromXMLText( model.captureText(), "<model>" );
+            return outAsset.loadFromDetachedText( model.captureText(), "<model>" );
         }
     };
     using Util = TileSetEditModelTestUtil;

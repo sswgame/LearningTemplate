@@ -126,7 +126,7 @@ namespace sw::editor
             {
                 string       text;
                 TileSetAsset asset;
-                if ( FileUtil::readTextFile( resolved, text ) == false || asset.loadFromXMLText( text, resolved.str() ) == false )
+                if ( FileUtil::readTextFile( resolved, text ) == false || asset.loadFromDetachedText( text, resolved.str() ) == false )
                     return false;
                 outData = asset.getContent();
                 return true;

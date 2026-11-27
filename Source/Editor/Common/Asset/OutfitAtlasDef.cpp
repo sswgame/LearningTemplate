@@ -317,7 +317,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool OutfitAtlasDef::loadFromXMLText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
+    bool OutfitAtlasDef::loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
     {
         outDef = OutfitAtlasDef{};
         CharacterDataReader reader( sourceName );

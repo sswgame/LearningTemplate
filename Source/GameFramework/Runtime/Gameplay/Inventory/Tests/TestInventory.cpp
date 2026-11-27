@@ -23,7 +23,7 @@ namespace
 
     void loadCatalog( sw::ItemCatalog& outCatalog )
     {
-        SW_REQUIRE_TRUE( outCatalog.loadFromXMLText( kCatalogXML, "InventoryTest" ) );
+        SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( kCatalogXML, "InventoryTest" ) );
     }
 
     const sw::hashed_string kArrow{ "arrow" };
@@ -181,10 +181,10 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     sw::ItemCatalog catalog;
     loadCatalog( catalog );
     sw::RecipeCatalog recipes;
-    SW_REQUIRE_TRUE( recipes.loadFromXMLText( R"(<RecipeCatalog>
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
         <Recipe id="Reforge" time="5"><In item="sword"/><In item="stone" count="2"/><Out item="arrow" count="5"/></Recipe>
     </RecipeCatalog>)",
-                                              "CraftingTest" ) );
+                                                   "CraftingTest" ) );
     const sw::hashed_string kReforge{ "Reforge" };
 
     sw::Inventory inventory;
@@ -221,12 +221,12 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
 SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
 {
     sw::ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ItemCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="sword" category="Weapon" slot="MainHand" maxStack="1" weight="3" value="40" durability="100"/>
 </ItemCatalog>)",
-                                              "ShopTest" ) );
+                                                   "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromXMLText( R"(<ShopCatalog><Shop id="smith" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory;
@@ -267,12 +267,12 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
 SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
 {
     sw::ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ItemCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="sword" category="Weapon" slot="MainHand" maxStack="1" weight="3" value="40" durability="100"/>
 </ItemCatalog>)",
-                                              "ShopTest" ) );
+                                                   "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromXMLText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory;
@@ -295,7 +295,7 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     sw::ShopCatalog missingLimit;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
-    SW_EXPECT_TRUE( missingLimit.loadFromXMLText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_TRUE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( missingLimit.find( sw::hashed_string{ "smith" } ) != nullptr );
     SW_EXPECT_TRUE( missingLimit.find( sw::hashed_string{ "bare" } ) == nullptr );
 
@@ -313,8 +313,8 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
     SW_EXPECT_LOG( "Shop.SellAboveBuy" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
     sw::ShopCatalog shops;
-    (void)shops.loadFromXMLText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
-                                 "ShopTest" );
+    (void)shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
+                                      "ShopTest" );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "leak" } ) == nullptr );
 }

@@ -54,7 +54,7 @@ namespace sw
 
 namespace sw
 {
-    bool SocketKindTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
@@ -133,7 +133,7 @@ namespace sw
 
 namespace sw
 {
-    bool SocketSet::loadFromXMLText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
+    bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
         clear();
         _baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
@@ -200,7 +200,7 @@ namespace sw
             const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &kinds]( const string& deltaText )
             {
                 SocketSet reread;
-                return reread.loadFromXMLText( deltaText, absPath.str(), kinds ) ? reread.saveToXMLText() : string{};
+                return reread.loadFromDetachedText( deltaText, absPath.str(), kinds ) ? reread.saveToXMLText() : string{};
             } );
             if ( isBackRead.has_value() == false )
             {

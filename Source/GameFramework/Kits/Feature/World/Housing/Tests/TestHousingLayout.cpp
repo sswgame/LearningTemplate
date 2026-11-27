@@ -53,7 +53,7 @@ namespace
 
         explicit HousingFixture( bool bFreePlacement = false, const string& catalogText = HousingCatalogText::make( true, 2, 1, false ) )
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( catalogText, "test" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( catalogText, "test" ) );
             _settings._plotID         = hashed_string( "home" );
             _settings._sizeX          = 6;
             _settings._sizeZ          = 6;
@@ -128,20 +128,20 @@ SW_TEST_CASE( HousingPartCatalogTest, RefusesBadSnapPointsAndVersions )
 {
     HousingPartCatalog outsideSocket;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );
-    SW_EXPECT_FALSE( outsideSocket.loadFromXMLText(
+    SW_EXPECT_FALSE( outsideSocket.loadFromDetachedText(
         R"(<HousingPartCatalog currency="Gold"><Part id="wall" name="Wall" prefab="w.prefab.xml" layer="Structure"><Socket kind="end" position="1.5,0,0"/></Part></HousingPartCatalog>)", "test" ) );
 
     HousingPartCatalog unknownKind;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );
-    SW_EXPECT_FALSE( unknownKind.loadFromXMLText( R"(<HousingPartCatalog currency="Gold"><Part id="door" name="Door" prefab="d.prefab.xml" snapTo="nothing"/></HousingPartCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( unknownKind.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold"><Part id="door" name="Door" prefab="d.prefab.xml" snapTo="nothing"/></HousingPartCatalog>)", "test" ) );
 
     HousingPartCatalog badVersion;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );
-    SW_EXPECT_FALSE( badVersion.loadFromXMLText( R"(<HousingPartCatalog currency="Gold"><Part id="bed" name="Bed" prefab="b.prefab.xml" version="1" minLoadVersion="2"/></HousingPartCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( badVersion.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold"><Part id="bed" name="Bed" prefab="b.prefab.xml" version="1" minLoadVersion="2"/></HousingPartCatalog>)", "test" ) );
 
     HousingPartCatalog stillPresent; // 이어받은 부품이 아직 있다 — 참조 표가 읽기를 막는다
     SW_EXPECT_LOG( "XMLCatalog.RemovedIDStillPresent" );
-    SW_EXPECT_FALSE( stillPresent.loadFromXMLText(
+    SW_EXPECT_FALSE( stillPresent.loadFromDetachedText(
         R"(<HousingPartCatalog currency="Gold"><Part id="bed" name="Bed" prefab="b.prefab.xml" replaces="cot"/><Part id="cot" name="Cot" prefab="c.prefab.xml"/></HousingPartCatalog>)", "test" ) );
 }
 

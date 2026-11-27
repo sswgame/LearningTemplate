@@ -368,7 +368,7 @@ SW_TEST_CASE( EconomyMirrorTest, WalletFollowsTheLedger )
 SW_TEST_CASE( EconomyMirrorTest, InventoryFollowsTheLedger )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( MirrorTestUtil::kCatalogXML, "EconomyMirrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( MirrorTestUtil::kCatalogXML, "EconomyMirrorTest" ) );
     Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 1 ) );
     const hashed_string stone{ "stone" };

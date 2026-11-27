@@ -3,7 +3,7 @@
  * @brief 페어드 애니메이션 에셋(`*.pairedanim.xml`) 편집 모델입니다 — 타임라인 길이, 역할의 시작 · 블렌드 · 정렬 오프셋 · 워프 끝, 공유 알림의 시각 · 역할 ·
  *        추가 · 삭제, 되돌리기, 파일 읽기 · 쓰기와 한 시계 미리보기(스크럽)의 계산. ImGui 와 씬을 모릅니다.
  * @details 편집 대상은 파일 한 장의 내용(`PairedAnimationContentDef`)이다. 쓰기는 `PairedAnimationDef::makeXMLText` 하나로 하고, 규칙 검사는 그 글을
- *          `PairedAnimationDef::loadFromXMLText` 로 다시 읽어 본다 — 런타임과 같은 검사 하나이며 에디터 쪽 사본 규칙을 두지 않는다. 규칙에 어긋난 내용은 저장하지 않는다.
+ *          `PairedAnimationDef::loadFromDetachedText` 로 다시 읽어 본다 — 런타임과 같은 검사 하나이며 에디터 쪽 사본 규칙을 두지 않는다. 규칙에 어긋난 내용은 저장하지 않는다.
  *          편집 하나가 값 하나의 범위(유한, 0 이상)를 먼저 보고, 역할 사이 규칙(앵커 하나, 시작 < 길이, 알림 역할)은 저장 · `isValid` 가 본다.
  *          미리보기 계산은 세션 규칙과 같다: 역할은 공유 시각이 `start` 에 닿으면 들어오고, 클립 시각은 `공유 시각 - start`, 클립이 끝나면 종료 상태로 나간다.
  *          정렬 목표는 `PairedAnimationDef::computeAlignTarget`(세션과 같은 식)이다.
@@ -58,7 +58,7 @@ namespace sw::editor
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
         /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 규칙에 어긋나면 현재 내용을 그대로 두고 false 입니다(이유는 로그). 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 파일이 없거나 읽지 못하면 false 입니다. */
         [[nodiscard]] bool loadFromFile( const DiskPath& absolutePath );
         /** @brief 현재 내용을 파일 형식으로 씁니다. */

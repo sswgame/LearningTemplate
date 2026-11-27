@@ -165,8 +165,8 @@ namespace sw
         RetargetProfile();
 
         /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 비웁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
-        /** @brief 같은 형식의 XML 로 씁니다(`loadFromXMLText` 이 그대로 다시 읽는다 — 에디터 리타깃 창이 저장한다). 기본값인 선택 키는 쓰지 않습니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
+        /** @brief 같은 형식의 XML 로 씁니다(`loadFromDetachedText` 이 그대로 다시 읽는다 — 에디터 리타깃 창이 저장한다). 기본값인 선택 키는 쓰지 않습니다. */
         string toXML() const;
         /**
          * @brief @p absPath 에 씁니다. 부모(`_base`)를 가리키던 글에서 읽었으면 부모와의 차이로 씁니다(`DataInheritance::makeDelta`) — 에디터 리타깃 창이 저장한다.

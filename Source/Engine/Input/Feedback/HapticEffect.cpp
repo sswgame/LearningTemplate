@@ -14,9 +14,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool HapticEffectDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool HapticEffectDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this );
     }
 
     bool HapticEffectDef::validate( string_view sourceName ) const

@@ -94,7 +94,7 @@ namespace sw
         return document.saveToString();
     }
 
-    bool AnimationSet::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool AnimationSet::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         _listEntry.clear();
         if ( parseChained( xml, sourceLabel, 0, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ) ) )

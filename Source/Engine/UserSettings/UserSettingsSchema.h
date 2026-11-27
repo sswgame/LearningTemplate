@@ -371,7 +371,7 @@ namespace sw
         /** @brief 에셋 경로의 스키마 XML 을 읽어 덧붙입니다. 실패하면 아무것도 더하지 않습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 스키마 XML 글을 읽어 덧붙입니다. 실패하면 아무것도 더하지 않습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
         /**
          * @brief 정의 전체를 검사합니다. 범위, 기본값, 선택지, 의존 대상, 품질 번들, 핸들러와 전역 변수 이름을 확인합니다.

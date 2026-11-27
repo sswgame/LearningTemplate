@@ -17,9 +17,9 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
-    bool PhysicsAsset::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PhysicsAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
     bool PhysicsAsset::saveToFile( const AbsolutePath& absPath ) const

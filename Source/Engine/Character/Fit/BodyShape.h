@@ -189,7 +189,7 @@ namespace sw
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "bodyshape", AssetPathRule{ {}, {}, ".bodyshape.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성이나 원소, 겹친 축은 오류입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 이름의 축입니다. 없으면 nullptr 입니다. */
         const BodyShapeAxis* findAxis( const hashed_string& name ) const;
         /** @brief 축들입니다. */

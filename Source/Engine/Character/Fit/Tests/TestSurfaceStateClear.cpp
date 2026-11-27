@@ -15,11 +15,11 @@ namespace
         static SurfaceChannelTable makeTable()
         {
             SurfaceChannelTable table;
-            const bool          bRead = table.loadFromXMLText( R"(<SurfaceChannels>
+            const bool          bRead = table.loadFromDetachedText( R"(<SurfaceChannels>
                 <Channel name="Wet" decayPerSecond="0"/>
                 <Channel name="Blood" decayPerSecond="0" maskResolution="8"/>
             </SurfaceChannels>)",
-                                                               "test.surfacechannels.xml" );
+                                                                    "test.surfacechannels.xml" );
             SW_EXPECT_TRUE( bRead );
             return table;
         }

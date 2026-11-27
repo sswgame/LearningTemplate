@@ -136,8 +136,8 @@ namespace
 
         SurvivalHorrorRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
-            SW_REQUIRE_TRUE( _graph.loadFromXMLText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
+            SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _box.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open() );
         }
@@ -250,7 +250,7 @@ namespace
 SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 {
     SurvivalHorrorCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kSurvivalHorrorXML, "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorTest" ) );
 
     SW_EXPECT_EQUAL( 4, catalog.getRules()._gridWidth );
     SW_REQUIRE_TRUE( catalog.findItem( "herb" ) != nullptr );
@@ -287,7 +287,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDialLock )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1" flag="first"/><DialLock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1" flag="first"/><DialLock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_REQUIRE_TRUE( catalog.findDialLock( "a" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findDialLock( "a" )->_flag == hashed_string( "first" ) );
 }
@@ -299,7 +299,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateSequence )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Sequence id="a" steps="x" flag="first"/><Sequence id="a" steps="y" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" steps="x" flag="first"/><Sequence id="a" steps="y" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findSequence( "a" )->_flag == hashed_string( "first" ) );
 }
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDocument )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Document id="a" clues="x"/><Document id="a" clues="y,z"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Document id="a" clues="x"/><Document id="a" clues="y,z"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, catalog.findDocument( "a" )->_listClue.size() );
 }
 
@@ -321,7 +321,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDeduction )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="first"/><Deduction id="a" answer="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="first"/><Deduction id="a" answer="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findDeduction( "a" )->_answer == hashed_string( "first" ) );
 }
 
@@ -332,7 +332,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findCombine( "x", "y" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findCombine( "p", "q" ) == nullptr );
 }
@@ -344,7 +344,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateItem )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Item id="a" w="2"/><Item id="a" w="3"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Item id="a" w="2"/><Item id="a" w="3"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_EQUAL( 2, catalog.findItem( "a" )->_width );
 }
 
@@ -355,7 +355,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockBadDigit" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findDialLock( "a" ) == nullptr );
 }
 
@@ -366,7 +366,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockNeedsCode" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><DialLock id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -376,7 +376,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutSteps )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.SequenceNeedsStepsB" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Sequence id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -386,7 +386,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesMalformedLink )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionBadLinkExpected" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -396,7 +396,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSelfLink )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionBadLinkExpected" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife-knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife-knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -406,7 +406,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReportsLockWithUnknownKey )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><KeyLock id="a" key="later" flag="f"/><KeyLock id="b" key="nothing" flag="g"/><Item id="later"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><KeyLock id="a" key="later" flag="f"/><KeyLock id="b" key="nothing" flag="g"/><Item id="later"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -416,7 +416,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesUnknownElement )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( "<SurvivalHorrorCatalog><Zombie/></SurvivalHorrorCatalog>", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( "<SurvivalHorrorCatalog><Zombie/></SurvivalHorrorCatalog>", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -427,7 +427,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesOutOfRangeItem )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<SurvivalHorrorCatalog><Item id="a" w="9"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Item id="a" w="9"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 // ── 세션 시작 ─────────────────────────────────────────────────────────

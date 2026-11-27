@@ -46,7 +46,7 @@ namespace sw
     {
     public:
         /** @brief XML 텍스트에서 읽어 현재 테이블에 추가합니다. 모르는 속성이나 원소, 겹친 이름은 오류이며 false 를 반환합니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 리소스 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
@@ -203,7 +203,7 @@ namespace sw
          * @brief XML 텍스트에서 읽습니다(현재 내용은 비웁니다). 모르는 속성이나 원소, 종류(@p kinds 에 없음), 겹친 이름은 오류입니다.
          * @param pBones 있으면 부모 본 이름도 대조합니다(없는 본은 오류입니다).
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
         /** @brief 리소스 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
         /** @brief XML 텍스트로 씁니다(적은 필드만 씁니다). 부모(`_base`)를 펼친 한 벌이며 부모를 적지 않습니다 — 파일 저장은 `saveToFile` 입니다. */

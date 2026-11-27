@@ -156,8 +156,8 @@ namespace
 
         KartRaceTest()
         {
-            SW_REQUIRE_TRUE( _items.loadFromXMLText( kKartItemsXML, "KartTest" ) );
-            SW_REQUIRE_TRUE( _projectiles.loadFromXMLText( kKartProjectileXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kKartProjectileXML, "KartTest" ) );
             _settings._countdownTime = 0.0f;
             _settings._bRubberBand   = false;
         }
@@ -495,7 +495,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
   <Mystery/>
 </KartTrackCatalog>)";
     sw::KartTrackCatalog  catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kTrackXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTrackXML, "KartTest" ) );
     SW_EXPECT_TRUE( catalog.find( "short" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "odd" ) == nullptr );
     const sw::KartTrackDef* pDef = catalog.find( "ring" );
@@ -546,7 +546,7 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
 SW_TEST_CASE( KartItemsTest, RollsByPlace )
 {
     sw::KartItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kKartItemsXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
     sw::GameRandom random;
     random.setSeed( 3 );
     for ( int32 roll = 0; roll < 8; ++roll )
@@ -591,7 +591,7 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
   <Mystery/>
 </KartItemCatalog>)";
     sw::KartItemCatalog   catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrokenXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "KartTest" ) );
     const sw::KartRankTable* pOnly = catalog.findRankTable( 1, 0 ); // 아이템이 뒤에 적혀도 표를 읽는다
     SW_REQUIRE_TRUE( pOnly != nullptr );
     SW_EXPECT_EQUAL( 1, pOnly->_toPlace );
@@ -600,7 +600,7 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::KartItemCatalog   noItems;
     constexpr const utf8* kNoItemsXML = R"(<KartItemCatalog/>)";
-    SW_EXPECT_FALSE( noItems.loadFromXMLText( kNoItemsXML, "KartTest" ) );
+    SW_EXPECT_FALSE( noItems.loadFromDetachedText( kNoItemsXML, "KartTest" ) );
 }
 
 /**
@@ -1222,12 +1222,12 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_EXPECT_LOG( "KartItems.ItemNeedsProjectile" );
     SW_EXPECT_LOG( "KartRace.ItemProjectileMissing" );
     sw::KartItemCatalog broken;
-    SW_REQUIRE_TRUE( broken.loadFromXMLText( R"(<KartItemCatalog>
+    SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<KartItemCatalog>
   <Item id="bare" kind="GreenShell"/>
   <Item id="lost" kind="GreenShell" projectile="ghost_shell"/>
   <Item id="boost" kind="Booster" boost="2"/>
 </KartItemCatalog>)",
-                                             "KartTest" ) );
+                                                  "KartTest" ) );
     SW_EXPECT_TRUE( broken.find( "bare" ) == nullptr );
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     SW_EXPECT_FALSE( _race.initialize( _settings, _track, &broken, &_projectiles ) );

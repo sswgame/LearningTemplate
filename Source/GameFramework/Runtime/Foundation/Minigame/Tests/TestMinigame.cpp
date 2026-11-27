@@ -61,7 +61,7 @@ namespace
 SW_TEST_CASE( MinigameTest, ReadsDefinition )
 {
     MinigameDefinition definition;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", definition ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
     SW_EXPECT_EQUAL( string( "arcade" ), string( definition._name.view() ) );
     SW_EXPECT_EQUAL( string( "testproject/minigame/arcade.scene.xml" ), definition._map.get() );
     SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
@@ -77,12 +77,12 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
 SW_TEST_CASE( MinigameTest, PortalSlotsAreOrderedAndUnique )
 {
     MinigameDefinition plain;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", plain ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", plain ) );
     SW_EXPECT_FALSE( plain.hasPortal() );
     MinigameDefinition second;
     MinigameDefinition first;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", "b.minigame.xml", second ) );
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", "a.minigame.xml", first ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", "b.minigame.xml", second ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", "a.minigame.xml", first ) );
     SW_EXPECT_TRUE( second.hasPortal() );
     vector<MinigameDefinition> listPortal;
     SW_EXPECT_TRUE( MinigameDefinition::insertPortal( listPortal, second ) );
@@ -106,7 +106,7 @@ SW_TEST_CASE( MinigameTest, MissingMapIsReadError )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     MinigameDefinition definition;
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" entry="SceneSwitch"/>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" entry="SceneSwitch"/>)", "x.minigame.xml", definition ) );
 }
 
 /** @brief [MinigameTest] 모르는 속성(옛 이름 kits 포함) · 원소(지운 `<GameMode>` 포함)는 읽기 오류다(오타 · 옛 데이터가 조용히 빠지지 않는다) */
@@ -115,8 +115,8 @@ SW_TEST_CASE( MinigameTest, UnknownNamesAreReadErrors )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MinigameDefinition definition;
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", "x.minigame.xml", definition ) );
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", "x.minigame.xml", definition ) );
 }
 
 /** @brief [MinigameTest] 검사: 등록된 기능 · 있는 맵 · 있는 UI 면 통과하고, 모르는 기능 · 겹친 기능 · 빠진 맵은 진다 */
@@ -133,15 +133,15 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     SW_REQUIRE_TRUE( features.registerEntry( &s_testFeature ) );
 
     MinigameDefinition definition;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", definition ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
     SW_EXPECT_TRUE( definition.validate( features, "arcade.minigame.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDefinition.UnknownFeature" );
     SW_EXPECT_LOG( "MinigameDefinition.DuplicateName" );
     SW_EXPECT_LOG( "MinigameDefinition.MapMissing" );
     MinigameDefinition broken;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
-                                                          "x.minigame.xml", broken ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
+                                                               "x.minigame.xml", broken ) );
     SW_EXPECT_FALSE( broken.validate( features, "x.minigame.xml" ) );
     features.unregisterEntry( &s_testFeature );
 }
@@ -150,12 +150,12 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
 SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
 {
     InputMap inputMap;
-    SW_REQUIRE_TRUE( inputMap.loadFromXMLText( R"(<InputMap>
+    SW_REQUIRE_TRUE( inputMap.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Movement" enabled="1"/><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Walk" layer="Movement"><stick stick="Left" deadzone="0.15"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
-                                               "MinigameTest" ) );
+                                                    "MinigameTest" ) );
     MinigameDefinition definition;
     definition._listInputContext = { hashed_string( "Command" ) };
     SW_EXPECT_TRUE( definition.validateInputLayers( inputMap, "x.minigame.xml" ) );
@@ -233,14 +233,14 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
     const GameFeatureRegistry features;
 
     MinigameDefinition match;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText(
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText(
         R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", "match.minigame.xml", match ) );
     SW_EXPECT_TRUE( match.isMatch() );
     SW_EXPECT_TRUE( match.validate( features, "match.minigame.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDefinition.MatchIncomplete" );
     MinigameDefinition partial;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo"/>)", "match.minigame.xml", partial ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo"/>)", "match.minigame.xml", partial ) );
     SW_EXPECT_FALSE( partial.validate( features, "match.minigame.xml" ) );
 }
 

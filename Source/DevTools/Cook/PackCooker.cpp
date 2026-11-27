@@ -222,7 +222,7 @@ namespace sw
                     const AssetID      settingsID{ FileUtil::joinPath( FileUtil::trimTrailingSlashes( domain ), PackEngineSettings::kPackRelativePath ) };
                     string             text;
                     PackEngineSettings settings;
-                    if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromXMLText( text, settingsID.view() ) == false )
+                    if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromDetachedText( text, settingsID.view() ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the resource layers of '%#' are unknown", settingsID.view(), domain );
                         return false;

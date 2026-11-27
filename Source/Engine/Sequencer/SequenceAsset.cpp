@@ -140,9 +140,9 @@ namespace sw
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
     }
 
-    bool SequenceAsset::loadFromXMLText( string_view xml )
+    bool SequenceAsset::loadFromDetachedText( string_view xml )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, "<sequence text>", *this ) && finishLoad();
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sequence text>", *this ) && finishLoad();
     }
 
     bool SequenceAsset::finishLoad()

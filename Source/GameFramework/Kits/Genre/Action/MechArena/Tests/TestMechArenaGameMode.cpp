@@ -64,8 +64,8 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML )
         {
-            const bool bLoaded = _mechs.loadFromXMLText( kMechDirectorCatalogXML, "MechArenaGameModeTest" ) && _weapons.loadFromXMLText( kMechDirectorWeaponXML, "MechArenaGameModeTest" ) &&
-                                 _projectiles.loadFromXMLText( kMechDirectorProjectileXML, "MechArenaGameModeTest" );
+            const bool bLoaded = _mechs.loadFromDetachedText( kMechDirectorCatalogXML, "MechArenaGameModeTest" ) && _weapons.loadFromDetachedText( kMechDirectorWeaponXML, "MechArenaGameModeTest" ) &&
+                                 _projectiles.loadFromDetachedText( kMechDirectorProjectileXML, "MechArenaGameModeTest" );
             const bool bBound = bLoaded && _scope.bind<const MechCatalog>( &_mechs ) && _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) && _scope.bind<ISoundPlayer>( &_soundPlayer );
             if ( bBound == false )
                 return false;

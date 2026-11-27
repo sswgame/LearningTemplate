@@ -45,7 +45,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     SW_EXPECT_TRUE( written.find( "hand.r" ) == string::npos );
 
     RigAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( written, "child.rig.xml" ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( written, "child.rig.xml" ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( asset.getNodes().size() ) );
     SW_EXPECT_NEAR( 0.25f, asset.getNodes()[0]->getWeight(), 1e-6f );
     SW_EXPECT_NEAR( 0.75f, asset.getNodes()[1]->getWeight(), 1e-6f );

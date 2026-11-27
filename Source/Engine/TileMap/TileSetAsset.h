@@ -151,7 +151,7 @@ namespace sw
 
     /**
      * @struct TileSetContent
-     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromXMLText`)가 채우고 쓰기(`saveToXMLText`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
+     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromDetachedText`)가 채우고 쓰기(`saveToXMLText`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
      * @details 규칙(아틀라스 밖 셀 · 같은 이름 · 규칙 없는 규칙 타일 · fps 없는 애니메이션 · 칸 수)은 `collectIssues` 한 곳이다. 읽기도 이것으로 판정하므로 에디터가 보이는 문제와 로드 오류가 갈리지 않는다.
      */
     struct SW_API TileSetContent
@@ -218,10 +218,10 @@ namespace sw
         static constexpr AssetTypeDef kAssetType{ "TileSetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 본문을 읽습니다. 형식이 틀리거나 규칙 위반(`TileSetContent::collectIssues`)이 있으면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /**
          * @brief 형식만 읽어 @p outContent 를 채웁니다(모르는 요소 · 속성 · 패턴 글자 · 빠진 모습은 오류). 규칙 위반(`collectIssues`)은 보지 않습니다.
-         * @details `loadFromXMLText` 의 앞 절반이다. 에디터의 되돌리기 글은 편집 중의 상태라 위반(밖으로 나간 셀 등)이 든 채로 돌아와야 해 이것으로 읽는다.
+         * @details `loadFromDetachedText` 의 앞 절반이다. 에디터의 되돌리기 글은 편집 중의 상태라 위반(밖으로 나간 셀 등)이 든 채로 돌아와야 해 이것으로 읽는다.
          */
         [[nodiscard]] static bool parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent );
         /** @brief 읽은 문서(조건을 푼 글)를 내용으로 옮깁니다(형식만). 글 입구와 에셋 입구가 함께 쓴다. */

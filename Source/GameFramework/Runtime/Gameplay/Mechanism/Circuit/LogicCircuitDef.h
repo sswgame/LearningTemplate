@@ -116,7 +116,7 @@ namespace sw
         /** @brief 기본 고정 스텝(초)입니다. 60 Hz 입니다. */
 
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
 
         /** @brief 노드를 추가하고 그 인덱스를 반환합니다. */
         LogicCircuitNodeDef& addNode( const hashed_string& id, const hashed_string& kind );

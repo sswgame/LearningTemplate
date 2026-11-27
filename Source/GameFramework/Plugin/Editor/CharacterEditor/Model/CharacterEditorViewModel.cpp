@@ -445,7 +445,7 @@ namespace sw::editor
         const bool bSave = _bSaveAfterRead == SW_TRUE;
         const bool bNone = completion._result == LocalStoreResult::NotFound;
         const bool bRead = completion._result == LocalStoreResult::Ok &&
-                           _presetStore.loadFromXMLText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
+                           _presetStore.loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
         _bSaveAfterRead = SW_FALSE;
         _bPresetsRead   = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
         if ( bNone )

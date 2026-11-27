@@ -393,7 +393,7 @@ namespace sw
          * @details 실패하면 빈 에셋이 남는다. 일부만 비우면 앞 시퀀스의 프레임 범위와 노트가 그대로 남아, 트랙 없는 이전
          *          시퀀스가 새 시퀀스인 척한다.
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xml );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
         /** @brief 프레임 번호의 범위 · 순서와 종류 · 채널 수를 봅니다. 칸 · 바인딩도 본다. 어긋난 곳마다 오류를 남깁니다(로더의 검사). */

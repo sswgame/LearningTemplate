@@ -3444,6 +3444,9 @@
     "getDynamicSymbol": "DynamicLibrary · DynamicLibraryView 의 findSymbol(2026-11-27)",
     "unloadDynamicLibrary": "DynamicLibrary::reset · 소멸자(2026-11-27)",
     "unloadModuleLibrary": "DynamicLibrary::unloadModule — 의존 라이브러리를 고정한 뒤 내린다(2026-11-27)",
-    "pinDynamicLibraryDependencies": "DynamicLibrary::unloadModule 안으로(2026-11-27)"
+    "pinDynamicLibraryDependencies": "DynamicLibrary::unloadModule 안으로(2026-11-27)",
+    "loadFromXMLText": "loadFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
+    "loadAssetFromText": "loadAssetFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)",
+    "loadDescFromText": "loadDescFromDetachedText — 에셋 id · 덮어쓰기 층 없이 글을 읽는 입구임을 이름에 드러낸다 — 에셋 글은 loadFromAsset(2026-11-27)"
   }
 }

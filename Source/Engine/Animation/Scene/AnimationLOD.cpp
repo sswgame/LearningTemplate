@@ -14,9 +14,9 @@
 
 namespace sw
 {
-    bool AnimationLODSettings::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool AnimationLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return ReflectedXMLFile::loadAssetFromText( xml, sourceLabel, *this );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool AnimationLODSettings::loadFromAsset( const AssetID& assetID )

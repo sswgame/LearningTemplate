@@ -152,7 +152,7 @@ namespace sw
 
         /** @brief 파생 클래스가 팩 루트 · 팩 설정을 설정합니다. */
         virtual void configurePackConfig( GamePackConfig& outConfig ) { (void)outConfig; }
-        /** @brief 팩의 gamesettings 를 `_packConfig` 으로 읽습니다. 실패하면 게임 초기화가 실패합니다(기본값으로 서지 않는다). 팩 없이 만드는 테스트만 XML 문자열(`loadFromXMLText`)로 오버라이드합니다. */
+        /** @brief 팩의 gamesettings 를 `_packConfig` 으로 읽습니다. 실패하면 게임 초기화가 실패합니다(기본값으로 서지 않는다). 팩 없이 만드는 테스트만 XML 문자열(`loadFromDetachedText`)로 오버라이드합니다. */
         [[nodiscard]] virtual bool loadGameSettings();
         /**
          * @brief 콘텐츠 구성(켠 모드 등)을 정하는 파생 훅입니다. 네트워크 세션을 열기 전 · 첫 씬과 리소스를 읽기 전에 한 번 부릅니다. 실패하면 게임을 띄우지 않는다.

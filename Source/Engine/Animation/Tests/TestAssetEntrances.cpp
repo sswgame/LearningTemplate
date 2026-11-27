@@ -198,7 +198,7 @@ SW_TEST_CASE( AssetEntranceTest, ReadingTextRecordsNothing )
     PhysicsAsset                             physics;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<PhysicsAsset>%#</PhysicsAsset>", Util::kWhen );
-    SW_REQUIRE_TRUE( physics.loadFromXMLText( xml.view(), "testproject/text-only.physics.xml" ) );
+    SW_REQUIRE_TRUE( physics.loadFromDetachedText( xml.view(), "testproject/text-only.physics.xml" ) );
     SW_EXPECT_FALSE( Util::isRecorded( AssetID{ "testproject/text-only.physics.xml" } ) );
 }
 
@@ -254,7 +254,7 @@ SW_TEST_CASE( AssetEntranceTest, FormatSaveKeepsConditionsInTheFile )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, text ) );
 
     RetargetProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromXMLText( text, path.str() ) );
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( text, path.str() ) );
     const optional<AbsolutePath> absPath = AbsolutePath::tryMake( path.str() );
     SW_REQUIRE_TRUE( absPath.has_value() );
     SW_REQUIRE_TRUE( profile.saveToFile( *absPath ) );
@@ -267,6 +267,6 @@ SW_TEST_CASE( AssetEntranceTest, FormatSaveKeepsConditionsInTheFile )
     SW_EXPECT_TRUE( doc.getRoot().findChild( DataInheritance::kWhenElement ).isValid() );
 
     RetargetProfile reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( saved, path.str() ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( saved, path.str() ) );
     SW_EXPECT_EQUAL( profile.toXML(), reread.toXML() );
 }
