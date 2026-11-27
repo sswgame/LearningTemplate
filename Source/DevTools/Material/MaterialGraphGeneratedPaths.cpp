@@ -117,10 +117,10 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, false ) == false )
                     return;
-                const string currentName = FileUtil::getFileNamePart( currentShaderPath );
+                const string currentName = PathText::getFileNamePart( currentShaderPath );
                 for ( AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = FileUtil::getFileNamePart( filePath.str() );
+                    const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName != currentName && isHashedShaderOfStem( fileName, paths._stem ) )
                         outListFile.push_back( std::move( filePath ) );
                 }
@@ -133,7 +133,7 @@ namespace sw
             [[nodiscard]] static bool ensureShaderIdentity( const optional<AbsolutePath>& shadersFolder, const optional<AbsolutePath>& diskPath, const MaterialGraphGeneratedPaths& paths,
                                                             string_view shaderPath )
             {
-                if ( FileUtil::startsWithPathComponent( FileUtil::normalizePath( shaderPath ), AssetPaths::kScratchDomain ) || AssetRegistry::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
+                if ( PathText::normalizePath( shaderPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) || AssetRegistry::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
                     return true; // 디스크 자리가 없으면 쓰기가 이미 오류를 남겼다
                 vector<AbsolutePath> listStale;
                 collectStaleShaders( shadersFolder, paths, shaderPath, listStale );
@@ -161,7 +161,7 @@ namespace sw
             {
                 vector<AbsolutePath> listStale;
                 collectStaleShaders( shadersFolder, paths, currentShaderPath, listStale );
-                const string currentName = FileUtil::getFileNamePart( currentShaderPath );
+                const string currentName = PathText::getFileNamePart( currentShaderPath );
                 for ( const AbsolutePath& filePath : listStale )
                 {
                     carryStaleMeta( filePath, filePath.getParent().join( currentName ) );
@@ -293,7 +293,7 @@ namespace sw
                 bAllRefreshed = false;
                 continue;
             }
-            bAllRefreshed = refreshGraph( assetPaths, FileUtil::normalizeSeparators( relativePath ), pOutWrittenCount ) && bAllRefreshed;
+            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), pOutWrittenCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }

@@ -43,11 +43,11 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
-        const string normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( resourceRoot.str() ) );
         uint32       writtenCount   = 0;
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = FileUtil::normalizeSeparators( filePath.str() );
+            const string normalized = PathText::normalizeSeparators( filePath.str() );
             const string relative   = normalized.substr( MathUtil::min( normalizedRoot.size() + 1, normalized.size() ) );
             if ( isVoiceAudio( relative ) == false )
                 continue;

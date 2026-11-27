@@ -101,7 +101,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "_name is missing", where } );
                 if ( sourcePath.empty() == false )
                 {
-                    const string                             fileName = FileUtil::getFileNamePart( sourcePath );
+                    const string                             fileName = PathText::getFileNamePart( sourcePath );
                     StringBuilder<constant::buffer::kMax128> expectedFileName;
                     expectedFileName.appendFormat( "%#%#", inoutManifest._name, ModuleCatalog::kManifestExtension );
                     if ( StringUtil::equals( fileName, expectedFileName.view(), false ) == false )

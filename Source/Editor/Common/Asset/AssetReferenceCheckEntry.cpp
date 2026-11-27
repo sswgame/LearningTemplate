@@ -92,7 +92,7 @@ namespace sw::editor
                     string assetID;
                     if ( FileUtil::makeRelativePath( contentRoot.str(), filePath.str(), assetID ) == false )
                         continue;
-                    assetID = FileUtil::normalizeSeparators( assetID );
+                    assetID = PathText::normalizeSeparators( assetID );
                     assets.addFile( assetID );
                     if ( params.isReferrer( assetID ) )
                         listReferrer.emplace_back( filePath, assetID );

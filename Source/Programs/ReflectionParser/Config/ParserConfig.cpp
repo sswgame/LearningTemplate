@@ -28,7 +28,7 @@ namespace sw
              */
             static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
             {
-                return defaultsPath.getParent().join( FileUtil::getFileNamePart( pConfigRelPath ) );
+                return defaultsPath.getParent().join( PathText::getFileNamePart( pConfigRelPath ) );
             }
 
             /**

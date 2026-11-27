@@ -409,7 +409,7 @@ namespace sw
 
     string VisemeTrack::makePathForAudio( string_view audioPath )
     {
-        string path = FileUtil::removeExtension( audioPath );
+        string path = PathText::removeExtension( audioPath );
         path.append( kExtension.data(), kExtension.size() );
         return path;
     }

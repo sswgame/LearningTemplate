@@ -166,8 +166,8 @@ namespace sw
 
     string GamePackConfig::resolve( string_view packRelative ) const
     {
-        const string pack = FileUtil::trimTrailingSlashes( _packRoot.get() );
-        return FileUtil::joinPath( pack, FileUtil::normalizePath( packRelative ).str() );
+        const string pack = PathText::trimTrailingSlashes( _packRoot.get() );
+        return PathText::joinPath( pack, PathText::normalizePath( packRelative ).str() );
     }
 
     expected<void> GamePackConfig::makeRequiredDataPath( string_view kindLabel, string& outPath ) const

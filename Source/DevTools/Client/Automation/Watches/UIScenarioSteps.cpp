@@ -325,7 +325,7 @@ namespace sw
             const string& screen   = params._screen.get();
             const string  active   = Internal::describeActiveScreen( ui );
             const bool    bNone    = screen == Internal::kNone;
-            const bool    bMatches = bNone ? active == Internal::kNone : FileUtil::normalizePath( screen ).str() == active;
+            const bool    bMatches = bNone ? active == Internal::kNone : PathText::normalizePath( screen ).str() == active;
             if ( bMatches == false )
             {
                 StringBuilder<constant::buffer::kMax256> failure;

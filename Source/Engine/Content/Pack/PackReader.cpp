@@ -128,7 +128,7 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const string          normalizedPath = FileUtil::normalizeSeparators( packFilePath );
+        const string          normalizedPath = PathText::normalizeSeparators( packFilePath );
         const AsyncFileHandle file           = IContentFileSource::getCurrent().open( normalizedPath );
         if ( file.isValid() == false )
         {
@@ -528,7 +528,7 @@ namespace sw
         if ( readFile( relativePath, bytes ) == false )
             return false;
 
-        const string_view text = FileUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
+        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
         outText.assign( text.data(), text.size() );
         return true;
     }

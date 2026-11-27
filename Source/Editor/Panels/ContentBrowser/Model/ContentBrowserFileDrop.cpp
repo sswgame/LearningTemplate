@@ -30,7 +30,7 @@ namespace sw::editor
             static bool hasAcceptedExtension( string_view path, const vector<string>& listExtension )
             {
                 return VectorUtil::containsIf( listExtension, [path]( const string& extension )
-                { return FileUtil::hasExtension( path, extension ); } );
+                { return PathText::hasExtension( path, extension ); } );
             }
         };
     } // namespace
@@ -47,7 +47,7 @@ namespace sw::editor
                 continue; // 같은 파일을 두 번 놓았다 — 한 번만 받는다
             ContentBrowserFileDropRejection reason{ ContentBrowserFileDropRejection::NotRegularFile };
             bool                            bRejected = true;
-            if ( FileUtil::isAbsolutePath( file._path ) == false )
+            if ( PathText::isAbsolutePath( file._path ) == false )
                 reason = ContentBrowserFileDropRejection::NotAbsolute;
             else if ( Internal::hasParentReference( file._path ) )
                 reason = ContentBrowserFileDropRejection::ParentReference;
@@ -75,8 +75,8 @@ namespace sw::editor
         for ( const string& path : listPath )
         {
             ContentBrowserDroppedFile file{};
-            file._path         = FileUtil::normalizeSeparators( path );
-            file._bRegularFile = FileUtil::isAbsolutePath( file._path ) && FileUtil::isRegularFile( FileUtil::toDiskPath( file._path ) ) && FileUtil::tryGetFileSize( FileUtil::toDiskPath( file._path ), file._byteSize );
+            file._path         = PathText::normalizeSeparators( path );
+            file._bRegularFile = PathText::isAbsolutePath( file._path ) && FileUtil::isRegularFile( FileUtil::toDiskPath( file._path ) ) && FileUtil::tryGetFileSize( FileUtil::toDiskPath( file._path ), file._byteSize );
             outListFile.push_back( std::move( file ) );
         }
     }

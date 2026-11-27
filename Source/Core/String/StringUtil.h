@@ -259,6 +259,10 @@ namespace sw
 
         /** @brief 문자열이 prefix 로 시작하는지 확인합니다(할당 없음). */
         static bool startsWith( string_view str, string_view prefix, bool bIgnoreCase = false ) noexcept;
+        /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
+        static string_view skipUTF8Bom( string_view text );
+        /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
+        static void skipUTF8Bom( const uint8*& pData, size_t& size );
         /** @brief 문자열이 suffix 로 끝나는지 확인합니다(할당 없음). */
         static bool endsWith( string_view str, string_view suffix, bool bIgnoreCase = false ) noexcept;
         /**

@@ -1217,7 +1217,7 @@ namespace sw
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
-            const string gameName = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+            const string gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
             // 실행마다 새 폴더의 빈 자리다(`reserveUniquePath`) - 프로세스 id 파일을 그대로 쓰면 Windows 가 다시 쓴 id 의 옛 실행 설정을 읽었다.
             if ( bAutomatedRun )
             {

@@ -89,7 +89,7 @@ namespace
         SW_EXPECT_TRUE( bCollected );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const bool bCode = FileUtil::hasExtension( filePath.str(), ".cpp" ) || FileUtil::hasExtension( filePath.str(), ".h" ) || FileUtil::hasExtension( filePath.str(), ".inl" );
+            const bool bCode = PathText::hasExtension( filePath.str(), ".cpp" ) || PathText::hasExtension( filePath.str(), ".h" ) || PathText::hasExtension( filePath.str(), ".inl" );
             string     text;
             if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ) == false )
                 continue;

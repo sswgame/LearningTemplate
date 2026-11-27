@@ -630,7 +630,7 @@ namespace sw::editor
         }
 
         // `.hdr`(Radiance RGBE)은 1 을 넘는 값을 가진다. 8비트 디코더(stb)를 거치지 않고 부동소수점으로 읽어 HDR 포맷으로만 임포트한다.
-        if ( FileUtil::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
+        if ( PathText::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
             return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager, pOutResult );
 
         // 1) RawImageData 로 소스 이미지를 디코딩한다
@@ -711,7 +711,7 @@ namespace sw::editor
         {
             AssetSourceBatchItem& item = batch._listItem[itemIndex];
             item._bRan                 = true;
-            if ( FileUtil::hasExtension( item._relativePath, TextureImporter::kImportedExtension ) )
+            if ( PathText::hasExtension( item._relativePath, TextureImporter::kImportedExtension ) )
                 continue; // 원본이 아니다 — 캐시가 다시 읽는다
             item._bHandled                = true;
             const AbsolutePath sourcePath = batch._pAssetPaths->getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 워커다 — 잡을 올린 에디터 스레드가 넘긴 경로 상태를 쓴다. 작업 도메인 사본은 실행 뿌리 아래다
@@ -767,7 +767,7 @@ namespace sw::editor
 
     string TextureImporter::resolveTextureAsset( string_view path )
     {
-        const string imported = string_view( FileUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
+        const string imported = string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
         return imported.empty() ? string( path ) : imported;
     }
 

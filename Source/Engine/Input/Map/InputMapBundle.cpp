@@ -111,6 +111,6 @@ namespace sw
 
     bool InputMapBundle::validatePack( string_view packRoot )
     {
-        return validateSettings( AssetID{ FileUtil::joinPath( packRoot, constant::path::kGameSettingsFile ) } );
+        return validateSettings( AssetID{ PathText::joinPath( packRoot, constant::path::kGameSettingsFile ) } );
     }
 } // namespace sw

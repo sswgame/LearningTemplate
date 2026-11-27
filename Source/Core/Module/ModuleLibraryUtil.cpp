@@ -158,7 +158,7 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        string            stem   = FileUtil::removeExtension( FileUtil::getFileNamePart( path ) );
+        string            stem   = PathText::removeExtension( PathText::getFileNamePart( path ) );
         const string_view prefix = getSharedLibraryPrefix();
         if ( prefix.empty() == false && StringUtil::startsWith( stem, prefix ) )
             stem.erase( 0, prefix.size() );

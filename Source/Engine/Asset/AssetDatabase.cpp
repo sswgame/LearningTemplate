@@ -142,7 +142,7 @@ namespace sw
     {
         bool bSource = false;
         forEachSourceExtension( sourceFolder, [&bSource, path]( string_view extension )
-        { bSource = bSource || FileUtil::hasExtension( path, extension ); } );
+        { bSource = bSource || PathText::hasExtension( path, extension ); } );
         return bSource;
     }
 
@@ -201,9 +201,9 @@ namespace sw
 
     void AssetIdentityRules::collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const
     {
-        const string lowered = FileUtil::normalizePath( outputID ).str();
+        const string lowered = PathText::normalizePath( outputID ).str();
         string_view  fileName;
-        FileUtil::getFileNamePart( lowered, fileName );
+        PathText::getFileNamePart( lowered, fileName );
         const bool bFile = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
@@ -307,7 +307,7 @@ namespace sw
         SW_ASSERT( address.has_value() ); // 읽은 서술이면 늘 있다(`parseXML`)
         if ( address.has_value() == false )
             return;
-        address->_name = FileUtil::getFileNamePart( sourcePath );
+        address->_name = PathText::getFileNamePart( sourcePath );
         _source        = address->toText();
     }
 
@@ -322,7 +322,7 @@ namespace sw
     {
         AssetMeta meta;
         meta._guid               = guid.toString();
-        meta._source             = FileUtil::getFileNamePart( sourcePath );
+        meta._source             = PathText::getFileNamePart( sourcePath );
         meta._listImportOverride = listOverride;
         meta._listOutput         = listOutput;
         return meta.toXML();
@@ -538,7 +538,7 @@ namespace sw
                         break;
                     }
                     // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
-                    if ( guid.has_value() == false || address->_name != FileUtil::getFileNamePart( sourceID ) || address->isStored() == bBeside )
+                    if ( guid.has_value() == false || address->_name != PathText::getFileNamePart( sourceID ) || address->isStored() == bBeside )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
@@ -592,7 +592,7 @@ namespace sw
             string assetID{ entry._path.substr( rootPath.str().size() + 1 ) };
             // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 머리째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
             // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.assetidentity).
-            if ( FileUtil::startsWithPathComponent( FileUtil::normalizePath( assetID ), AssetPaths::kScratchDomain ) == false )
+            if ( PathText::normalizePath( assetID ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) == false )
                 listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), entry._fileStat } );
             return true;
         };

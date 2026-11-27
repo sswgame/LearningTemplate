@@ -669,7 +669,7 @@ namespace sw::editor
             }
 
             /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
-            static string makeFootprint( string_view path ) { return StringUtil::toLower( FileUtil::normalizeSeparators( FileUtil::removeExtension( path ) ).c_str() ); }
+            static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
 
             /** @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 모읍니다(원본 폴더 `<x>/models_raw/<y>/` 의 모델 파일). */
             static unordered_set<string> collectNestedFootprints( const AbsolutePath& importedMeshPath )
@@ -997,7 +997,7 @@ namespace sw::editor
             return false;
         if ( Internal::writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
             return false;
-        const string stem = FileUtil::removeExtension( FileUtil::getFileNamePart( outputPath.str() ) );
+        const string stem = PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) );
         if ( result._bSkinned == SW_FALSE )
         {
             if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
@@ -1112,7 +1112,7 @@ namespace sw::editor
         }
         for ( const AbsolutePath& setFile : listSetFile )
         {
-            if ( StringUtil::contains( FileUtil::normalizeSeparators( setFile.str() ), "/models/" ) )
+            if ( StringUtil::contains( PathText::normalizeSeparators( setFile.str() ), "/models/" ) )
                 continue;
             AnimationSet set;
             if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )

@@ -65,7 +65,7 @@ namespace sw
                     string relative;
                     if ( FileUtil::makeRelativePath( sourceDir.str(), sourceFile.str(), relative ) == false )
                         continue; // 복사가 그 파일에서 오류로 멈춘다
-                    const string              sourceID = FileUtil::joinPath( folder._sourceID, FileUtil::normalizeSeparators( relative ) );
+                    const string              sourceID = PathText::joinPath( folder._sourceID, PathText::normalizeSeparators( relative ) );
                     const optional<AssetGUID> guid     = rules.readIdentity( sourceFile, sourceID );
                     if ( guid.has_value() == false )
                         continue;
@@ -84,7 +84,7 @@ namespace sw
                                 outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outListIdentity.push_back( CopiedIdentity{ copy, FileUtil::joinPath( folder._scratchID, FileUtil::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( CopiedIdentity{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
                 }
             }
 
@@ -100,7 +100,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path is not absolute - a scenario writes under {out} or a <Scratch> folder" } );
                 // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
                 StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", FileUtil::normalizeSeparators( path ) );
+                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 if ( wrapped.view().find( "/../" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
                 // 포함 판정은 OS 대소문자 규칙이다(`isPathAtOrUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
@@ -109,20 +109,20 @@ namespace sw
                 // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다.
                 for ( const string_view folder : kTrackedFolders )
                 {
-                    if ( FileUtil::isPathAtOrUnderRoot( projectRoot.join( folder ).str(), path ) == false )
+                    if ( PathText::isPathAtOrUnderRoot( projectRoot.join( folder ).str(), path ) == false )
                         continue;
                     const bool bAllowed = std::any_of( std::begin( kAllowedConfigWrites ), std::end( kAllowedConfigWrites ), [&]( string_view allowed )
                     {
-                        return FileUtil::isPathAtOrUnderRoot( projectRoot.join( allowed ).str(), path );
+                        return PathText::isPathAtOrUnderRoot( projectRoot.join( allowed ).str(), path );
                     } );
                     if ( bAllowed )
                         return {};
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
-                if ( FileUtil::isPathUnderRoot( rootPath.str(), path ) == false )
+                if ( PathText::isPathUnderRoot( rootPath.str(), path ) == false )
                     return {};
-                const string target = FileUtil::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
+                const string target = PathText::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
                 // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.
                 // 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다. 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 폴더 이름은 판정이 쓰는 것과 같은 상수다.
                 bool bUpdateGolden        = false;
@@ -133,7 +133,7 @@ namespace sw
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
                 }
-                const bool bGoldenFolder = FileUtil::getFileNamePart( FileUtil::getDirectoryPart( target ) ) == kAutomationGoldenFolder;
+                const bool bGoldenFolder = PathText::getFileNamePart( PathText::getDirectoryPart( target ) ) == kAutomationGoldenFolder;
                 if ( ( bUpdateGolden || bRecordMissingGolden ) && bGoldenFolder && target.find( "/automation/" ) != string::npos )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );

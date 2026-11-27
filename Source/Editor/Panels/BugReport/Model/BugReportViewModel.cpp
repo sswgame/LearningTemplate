@@ -72,7 +72,7 @@ namespace sw::editor
         {
             BugReportRow row{};
             row._directory = folder.str();
-            row._name      = FileUtil::getFileNamePart( folder.str() );
+            row._name      = PathText::getFileNamePart( folder.str() );
             BugReport report;
             if ( BugReport::readInfo( folder, report ) )
                 row._note = report._note;

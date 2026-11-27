@@ -253,7 +253,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     for ( const AbsolutePath& path : listFile )
     {
         string_view fileName;
-        FileUtil::getFileNamePart( path.str(), fileName );
+        PathText::getFileNamePart( path.str(), fileName );
         if ( PackChunkManifest::isFileName( fileName ) == false )
             continue;
         ++manifestCount;

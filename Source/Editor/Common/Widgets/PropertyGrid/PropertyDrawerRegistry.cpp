@@ -229,7 +229,7 @@ namespace sw::editor
                     return;
                 EditorCommandTarget target;
                 target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorWidgets::registerAssetPayload( FileUtil::normalizePath( assetPath ).str() );
+                target._hoveredID = EditorWidgets::registerAssetPayload( PathText::normalizePath( assetPath ).str() );
                 (void)pCommands->execute( editorcommand::kAssetBrowseTo, target ); // 디스크에 없는 에셋이면 명령이 꺼져 있다
             }
 

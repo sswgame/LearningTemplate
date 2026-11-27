@@ -67,7 +67,7 @@ namespace sw
             {
                 // 둘 다 에셋 id 다(파일 감시 · 데이터 표 편집 · 이 매니저) - 정규화한 id 가 같은지만 본다. 예전에는 꼬리 글자로도 같다고 봐(`a/x` 와 `b/a/x`)
                 // 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽게 했다.
-                return lhs.empty() == false && FileUtil::normalizePath( lhs ) == FileUtil::normalizePath( rhs );
+                return lhs.empty() == false && PathText::normalizePath( lhs ) == PathText::normalizePath( rhs );
             }
         };
     } // namespace

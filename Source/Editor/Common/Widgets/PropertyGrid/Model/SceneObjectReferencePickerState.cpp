@@ -92,7 +92,7 @@ namespace sw::editor
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = Internal::findObject( sceneManager, *pValue, resolvedID );
-                formatstring( preview.data(), preview.capacity(), "%# / %#", FileUtil::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                formatstring( preview.data(), preview.capacity(), "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }
@@ -125,7 +125,7 @@ namespace sw::editor
             // 경로가 없는 씬(저장한 적 없음)은 참조를 만들 수 없다 — 제목을 비워 두면 그리는 쪽이 이유를 보인다.
             if ( path.empty() )
                 continue;
-            sceneRow._title = FileUtil::getFileNamePart( path ).c_str();
+            sceneRow._title = PathText::getFileNamePart( path ).c_str();
             // 콜백은 오브젝트 맵의 공유 잠금 안이라 이름과 번호만 모으고, 참조는 잠금 밖에서 만든다.
             vector<SceneObjectReferenceChoice> listCollected;
             scene->getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listCollected]( GameObject* pObject )

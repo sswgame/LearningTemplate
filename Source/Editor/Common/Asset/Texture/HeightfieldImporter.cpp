@@ -58,7 +58,7 @@ namespace sw::editor
              */
             static vector<string> findAffectedSources( string_view relativePath )
             {
-                const string   stem = FileUtil::removeExtension( relativePath );
+                const string   stem = PathText::removeExtension( relativePath );
                 vector<string> listSource;
                 if ( StringUtil::endsWith( stem, kHoleSuffix, true ) )
                 {
@@ -223,7 +223,7 @@ namespace sw::editor
         using Internal = HeightfieldImporterInternal;
         if ( AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) == false )
             return false;
-        const string stem = FileUtil::removeExtension( path );
+        const string stem = PathText::removeExtension( path );
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, true ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, true ) == false &&
                StringUtil::endsWith( stem, Internal::kSplatHighSuffix, true ) == false;
     }
@@ -231,7 +231,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceLayerWeights( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        return FileUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( FileUtil::removeExtension( path ), Internal::kSplatSuffix, true );
+        return PathText::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathText::removeExtension( path ), Internal::kSplatSuffix, true );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& rawPath )
@@ -240,7 +240,7 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        const string                             stem = FileUtil::removeExtension( FileUtil::getFileNamePart( rawPath.str() ) );
+        const string                             stem = PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) );
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
         return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kRawFolder, Internal::kImportedFolder, LayerWeightsAsset::kExtension );
@@ -360,7 +360,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
             return false;
         }
-        if ( FileUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
+        if ( PathText::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
         {
             if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
                 return false;

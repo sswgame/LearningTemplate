@@ -60,13 +60,13 @@ namespace sw::editor
         const AbsolutePath stateDir = EditorPaths::getEditorStateDirectory();
         if ( stateDir.empty() )
             return {};
-        const string packName = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) );
+        const string packName = PathText::getFileNamePart( PathText::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) );
         return stateDir.join( "GlobalVariablePresets" ).join( packName );
     }
 
     DiskPath EditorGlobalVariableCommands::getComponentPresetFolderPath()
     {
-        return EditorPaths::findContentFolder( FileUtil::joinPath( FileUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ), constant::path::kPresetsFolder ) );
+        return EditorPaths::findContentFolder( PathText::joinPath( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ), constant::path::kPresetsFolder ) );
     }
 
     string EditorGlobalVariableCommands::makePresetText( string_view presetName )

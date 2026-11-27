@@ -260,9 +260,9 @@ namespace sw
     string AssetRegistry::toCacheKey( string_view path )
     {
         if ( isReferenceText( path ) == false )
-            return FileUtil::normalizePath( path ).str();
+            return PathText::normalizePath( path ).str();
         const expected<AssetReferenceTarget> target = readReferenceText( path );
-        return FileUtil::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
+        return PathText::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
     }
 } // namespace sw
 

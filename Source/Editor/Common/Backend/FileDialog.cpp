@@ -69,7 +69,7 @@ namespace sw
                 for ( string& path : listResult )
                 {
                     string relative;
-                    if ( FileUtil::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), path, relative ) )
+                    if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), path, relative ) )
                         path = ProcessRoots::get()._content.join( StringUtil::toLower( relative.c_str() ) ).str();
                 }
             }

@@ -203,12 +203,12 @@ namespace sw::editor
                 collectReferences( text, listReference );
                 for ( const string& reference : listReference )
                 {
-                    setReferenced.insert( FileUtil::getFileNamePart( reference ) );
+                    setReferenced.insert( PathText::getFileNamePart( reference ) );
                 }
             }
             for ( const AbsolutePath& stored : listStored )
             {
-                const string fileName = FileUtil::getFileNamePart( FileUtil::normalizeSeparators( stored.str() ) );
+                const string fileName = PathText::getFileNamePart( PathText::normalizeSeparators( stored.str() ) );
                 if ( setReferenced.find( fileName ) != setReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.

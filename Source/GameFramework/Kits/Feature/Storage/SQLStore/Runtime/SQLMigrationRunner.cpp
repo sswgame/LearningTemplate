@@ -109,7 +109,7 @@ namespace sw
              */
             [[nodiscard]] static expected<void> readList( string_view folder, vector<ListEntry>& outListEntry )
             {
-                const string listPath = FileUtil::joinPath( folder, SQLMigrationRunner::kListFileName );
+                const string listPath = PathText::joinPath( folder, SQLMigrationRunner::kListFileName );
                 string       text;
                 if ( AssetIO::readTextAsset( AssetID{ listPath }, text ) == false )
                 {
@@ -184,7 +184,7 @@ namespace sw
                     return result;
                 for ( const AssetID& filePath : listFilePath )
                 {
-                    const string  fileName = FileUtil::getFileNamePart( filePath.view() );
+                    const string  fileName = PathText::getFileNamePart( filePath.view() );
                     MigrationFile file;
                     if ( parseFileName( fileName, file ) == false )
                     {
@@ -237,10 +237,10 @@ namespace sw
             // 방언 분기 파일이 있으면 공통 파일 대신 쓴다. 다른 드라이버의 방언 파일은 읽지 않는다.
             StringBuilder<constant::buffer::kMax256> textBuilder2;
             textBuilder2.appendFormat( "%#.%#.sql", stem, driverName );
-            const string                             driverPath = FileUtil::joinPath( folder, textBuilder2.view() );
+            const string                             driverPath = PathText::joinPath( folder, textBuilder2.view() );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%#.sql", stem );
-            const string commonPath = FileUtil::joinPath( folder, textBuilder.view() );
+            const string commonPath = PathText::joinPath( folder, textBuilder.view() );
             const bool   bHasDriver = AssetIO::hasAsset( AssetID{ driverPath } );
             if ( bHasDriver == false && AssetIO::hasAsset( AssetID{ commonPath } ) == false )
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::NotFound, "the migration has no common file and no file for the driver", file._version, driverName ) );
@@ -268,7 +268,7 @@ namespace sw
         for ( const AssetID& filePath : listFilePath )
         {
             SQLMigrationRunnerInternal::MigrationFile file;
-            if ( SQLMigrationRunnerInternal::parseFileName( FileUtil::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
+            if ( SQLMigrationRunnerInternal::parseFileName( PathText::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
                 continue; // 이름이 틀린 파일은 `loadMigrations` 가 오류로 멈춘다
             VectorUtil::addUnique( inoutListName, file._driverName );
         }

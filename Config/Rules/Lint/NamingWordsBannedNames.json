@@ -3449,6 +3449,9 @@
     "setLeakBaselineDetailQuery": "MemoryProfiler::bindLeakBaselineDetailQuery — 질의 하나, 둘째 등록은 단언, 토큰이 걷는다(2026-11-27)",
     "setActiveBackend": "ProfilerBackend::startBackend 가 토큰을 쥔다, 테스트는 suspendActiveBackend(2026-11-27)",
     "IocpConnectionState": "StreamConnectionPhase — IOCP · epoll 공통 연결 상태기계(StreamConnectionState)(2026-11-27)",
-    "EpollConnectionState": "StreamConnectionPhase(2026-11-27)"
+    "EpollConnectionState": "StreamConnectionPhase(2026-11-27)",
+    "startsWithPathComponent": "PathKey · ComparableDiskPath::isAtOrUnderComponent — 주인 형식의 멤버(2026-11-27)",
+    "suffixAfterPathComponent": "PathKey::getSuffixAfterComponent(2026-11-27)",
+    "startsWithComponentText": "internal::isPathAtOrUnderComponentText(PathKey.h)(2026-11-27)"
   }
 }

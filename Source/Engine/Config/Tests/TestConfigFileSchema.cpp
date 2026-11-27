@@ -214,7 +214,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     uint32 loadedCount{ 0 };
     for ( const sw::AbsolutePath& filePath : listFilePath )
     {
-        const sw::string normalized = sw::FileUtil::normalizeSeparators( filePath.str() );
+        const sw::string normalized = sw::PathText::normalizeSeparators( filePath.str() );
         SW_REQUIRE_TRUE_MSG( sw::StringUtil::startsWith( normalized, projectRoot.str() ), normalized.c_str() );
         sw::string relative = normalized.substr( projectRoot.str().size() );
         while ( relative.empty() == false && relative.front() == '/' )

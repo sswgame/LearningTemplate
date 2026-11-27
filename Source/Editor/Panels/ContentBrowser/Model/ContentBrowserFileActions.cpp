@@ -33,7 +33,7 @@ namespace sw::editor
     {
         for ( Move& move : _listMove )
         {
-            if ( move._bRename == false && FileUtil::isSameDiskPath( move._sourceAbs.str(), sourceAbs.str() ) )
+            if ( move._bRename == false && PathText::isSameDiskPath( move._sourceAbs.str(), sourceAbs.str() ) )
             {
                 move._folderAbs = folderAbs;
                 return;
@@ -91,9 +91,9 @@ namespace sw::editor
     {
         if ( FileUtil::isDirectory( sourceAbs ) )
             return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
-        const AbsolutePath destinationAbs = folderAbs.join( FileUtil::getFileNamePart( sourceAbs.str() ) );
-        if ( FileUtil::isSameDiskPath( destinationAbs.str(), sourceAbs.str() ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", FileUtil::getFileNamePart( sourceAbs.str() ) } );
+        const AbsolutePath destinationAbs = folderAbs.join( PathText::getFileNamePart( sourceAbs.str() ) );
+        if ( PathText::isSameDiskPath( destinationAbs.str(), sourceAbs.str() ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathText::getFileNamePart( sourceAbs.str() ) } );
         return vector<EditorAssetMove>{
             EditorAssetMove{ sourceAbs, destinationAbs }
         };
@@ -126,7 +126,7 @@ namespace sw::editor
         EditorAssetMovePlan            plan;
         if ( EditorAssetFileCommands::applyAssetMoves( listMove, inoutIndex, plan ) == false )
             return false; // 이유와 되돌림은 applyAssetMoves 가 알렸다
-        outDestinationAbs = bFolder ? folderAbs.join( FileUtil::getFileNamePart( sourceAbs.str() ) ) : listMove.front()._destinationAbs;
+        outDestinationAbs = bFolder ? folderAbs.join( PathText::getFileNamePart( sourceAbs.str() ) ) : listMove.front()._destinationAbs;
         if ( bFolder )
         {
             // 파일은 모두 옮겼다 — 빈 폴더 나무만 남았을 때만 지운다(`removeDirectory` 는 재귀라, 그 사이 누가 넣은 파일이 있으면 지우지 않고 둔다)
@@ -134,7 +134,7 @@ namespace sw::editor
             const bool           bListed = FileUtil::collectFiles( sourceAbs, "", listLeftFile, true );
             if ( bListed == false || listLeftFile.empty() == false || FileUtil::removeDirectory( sourceAbs ) == false )
                 SW_LOG_WARNING_ID( "ContentBrowserFileActions.SourceFolderKept", "Moved every file of '%#' but kept the folder (not empty or could not be removed)",
-                                   FileUtil::getFileNamePart( sourceAbs.str() ) );
+                                   PathText::getFileNamePart( sourceAbs.str() ) );
         }
         return true;
     }
@@ -144,7 +144,7 @@ namespace sw::editor
         if ( absolutePath.empty() || FileUtil::isDirectory( absolutePath ) )
             return false;
         string suffix;
-        EditorAssetFileCommands::splitAssetName( FileUtil::getFileNamePart( absolutePath.str() ), outStem, suffix );
+        EditorAssetFileCommands::splitAssetName( PathText::getFileNamePart( absolutePath.str() ), outStem, suffix );
         _renamingAbs = absolutePath;
         return true;
     }
@@ -171,13 +171,13 @@ namespace sw::editor
             return false;
         string stem;
         string suffix;
-        EditorAssetFileCommands::splitAssetName( FileUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
+        EditorAssetFileCommands::splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
         // 확장자는 그대로 둔다. 확장자까지 입력했으면 그것을 쓴다.
-        string fileName = FileUtil::normalizePath( newName ).str();
+        string fileName = PathText::normalizePath( newName ).str();
         if ( suffix.empty() == false && StringUtil::endsWith( fileName, suffix ) == false )
             fileName += suffix;
         outDestinationAbs = sourceAbs.getParent().join( fileName );
-        return FileUtil::isSameDiskPath( outDestinationAbs.str(), sourceAbs.str() ) == false;
+        return PathText::isSameDiskPath( outDestinationAbs.str(), sourceAbs.str() ) == false;
     }
 
     bool ContentBrowserFileActions::confirmDelete()

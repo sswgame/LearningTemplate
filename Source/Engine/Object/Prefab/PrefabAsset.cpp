@@ -619,7 +619,7 @@ namespace sw
         if ( rootParams._name.empty() == false )
             _name = rootParams._name;
         if ( _name.empty() )
-            _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
+            _name = PathText::removeExtension( PathText::getFileNamePart( absPath ) );
 
         vector<PrefabInstanceNode> listNode;
         if ( PrefabAssetInternal::readNodesFromXML( root, -1, listNode, absPath ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
@@ -683,7 +683,7 @@ namespace sw
         if ( root.has( DataInheritance::kBaseAttribute ) )
         {
             if ( _name.empty() )
-                _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
+                _name = PathText::removeExtension( PathText::getFileNamePart( absPath ) );
             const string basePath  = DataInheritance::resolveBaseText( root.get( DataInheritance::kBaseAttribute ).asString() );
             const string overrides = root.get( PrefabAssetInternal::kVariantOverrides ).asString();
             if ( resolveVariant( basePath, overrides, std::move( listNode ), absPath ) == false )
@@ -713,7 +713,7 @@ namespace sw
         _stateData = *stateText;
 
         if ( _name.empty() )
-            _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
+            _name = PathText::removeExtension( PathText::getFileNamePart( absPath ) );
 
         _stateFormat = PrefabStateFormat::JSON;
         _bValid      = SW_TRUE;

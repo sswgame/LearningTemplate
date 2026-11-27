@@ -98,7 +98,7 @@ namespace sw::editor
             ++shownCount;
             if ( ImGui::Selectable( path.c_str(), path == _loadedAssetPath ) )
                 openPath = path;
-            EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, FileUtil::getFileNamePart( path ) );
+            EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
         }
         if ( shownCount == 0 )
         {

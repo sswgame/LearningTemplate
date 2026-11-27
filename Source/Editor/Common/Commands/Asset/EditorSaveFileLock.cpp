@@ -116,7 +116,7 @@ namespace sw::editor
         {
             int32      processID = 0;
             string     ledger;
-            const bool bParsed = StringUtil::parseInt( FileUtil::getFileNamePart( ledgerPath.str() ), processID );
+            const bool bParsed = StringUtil::parseInt( PathText::getFileNamePart( ledgerPath.str() ), processID );
             const bool bStale  = bParsed && ( processID == Process::getCurrentProcessID() || Process::isProcessAlive( processID ) == false );
             if ( bStale == false || FileUtil::readOptionalTextFile( ledgerPath, ledger ) != OptionalFileRead::Read )
                 continue; // 살아 있는 다른 프로세스의 잠금이거나 그사이 지워졌다(못 읽은 것은 읽기가 알렸다)

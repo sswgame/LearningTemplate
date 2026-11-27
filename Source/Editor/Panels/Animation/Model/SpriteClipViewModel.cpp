@@ -78,7 +78,7 @@ namespace sw::editor
         if ( SpriteClipViewModelInternal::isImagePath( path ) == false )
             return string{ path };
         StringBuilder<constant::buffer::kMax256> pathBuilder;
-        pathBuilder.appendFormat( "%#%#", FileUtil::removeExtension( path ), SpriteClipAsset::kExtension );
+        pathBuilder.appendFormat( "%#%#", PathText::removeExtension( path ), SpriteClipAsset::kExtension );
         return string( pathBuilder.view() );
     }
 

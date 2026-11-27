@@ -151,7 +151,7 @@ SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
     string             text     = file.str(); // 글 입구를 본다
     const AbsolutePath diskPath = FileUtil::toDiskPath( text );
     SW_REQUIRE_FALSE( diskPath.empty() );
-    SW_EXPECT_EQUAL( FileUtil::normalizeSeparators( file.str() ), diskPath.str() );
+    SW_EXPECT_EQUAL( PathText::normalizeSeparators( file.str() ), diskPath.str() );
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_EQUAL( string( "C:/a/b" ), FileUtil::toDiskPath( "C:\\a\\b" ).str() );
 #endif

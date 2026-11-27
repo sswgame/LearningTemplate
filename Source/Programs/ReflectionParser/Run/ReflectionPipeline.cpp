@@ -105,8 +105,8 @@ namespace sw
                     path              = clang_getCString( fileName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( fileName ) ) : nullopt;
                     clang_disposeString( fileName );
                 }
-                const bool bSkipPath = path.has_value() == false || FileUtil::isPathUnderRoot( collector._outputDirPrefix, path->str() ) ||
-                                       ( collector._outputDirRealPrefix.empty() == false && FileUtil::isPathUnderRoot( collector._outputDirRealPrefix, path->str() ) );
+                const bool bSkipPath = path.has_value() == false || PathText::isPathUnderRoot( collector._outputDirPrefix, path->str() ) ||
+                                       ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str() ) );
                 if ( bSkipPath )
                     return;
                 const uint64 writeTime = GeneratedFileUtil::getWriteTime( *path );
@@ -500,7 +500,7 @@ namespace sw
         if ( paths.isInline() && bHasReflection && ReflectionPipelineInternal::includesFile( context.getTranslationUnit(), paths._cppPath ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.InlineNotIncluded", "%# has reflected types but does not include \"%#\" - add that include at the end of the file, at global scope (the registrars are generated there)",
-                             inputFile.str(), FileUtil::getFileNamePart( paths._cppPath.str() ) );
+                             inputFile.str(), PathText::getFileNamePart( paths._cppPath.str() ) );
             return false;
         }
 
@@ -589,7 +589,7 @@ namespace sw
         {
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
             const AbsolutePath& recordedSource = record._stamp._sourcePath;
-            const bool          bOtherOwner    = recordedSource.empty() == false && FileUtil::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
+            const bool          bOtherOwner    = recordedSource.empty() == false && PathText::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
                                      FileUtil::exists( recordedSource );
             if ( bOtherOwner )
             {
@@ -859,7 +859,7 @@ namespace sw
                 continue;
 
             bAnyFlags = true;
-            emit.linef( "#include \"%#\"", FileUtil::getFileNamePart( record._paths._headerPath.str() ) );
+            emit.linef( "#include \"%#\"", PathText::getFileNamePart( record._paths._headerPath.str() ) );
         }
 
         if ( bAnyFlags == false )

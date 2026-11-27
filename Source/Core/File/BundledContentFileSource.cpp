@@ -4,20 +4,21 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
     BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, string_view mountRoot, string_view bundledFolder )
         : _reader{ reader }
-        , _mountRoot{ FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( mountRoot ) ) }
-        , _bundledFolder{ FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( bundledFolder ) ) }
+        , _mountRoot{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) ) }
+        , _bundledFolder{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( bundledFolder ) ) }
     {
     }
 
     bool BundledContentFileSource::tryMapToBundledName( string_view path, string_view mountRoot, string_view bundledFolder, string& outBundledName )
     {
-        const string key  = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( path ) );
-        const string root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( mountRoot ) );
+        const string key  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( path ) );
+        const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) );
         if ( root.empty() || key.compare( 0, root.size(), root ) != 0 )
             return false;
         if ( key.size() == root.size() )
@@ -64,7 +65,7 @@ namespace sw
         vector<string> listFileName;
         if ( _reader.collectFileNames( bundledName, listFileName ) == false )
             return false;
-        const string folderKey = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( folder ) );
+        const string folderKey = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
         for ( const string& fileName : listFileName )
         {
             StringBuilder<constant::buffer::kMax1024> pathBuilder;
@@ -92,7 +93,7 @@ namespace sw
         vector<uint8> bytes;
         if ( readFile( path, bytes ) == false )
             return false;
-        const string_view text = FileUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
+        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
         outText.assign( text.data(), text.size() );
         return true;
     }

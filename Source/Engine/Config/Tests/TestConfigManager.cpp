@@ -236,7 +236,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
 
     SW_EXPECT_LOG( "Config.OverrideNotObject" );
     SW_EXPECT_FALSE( PlatformConfigOverride::apply( R"({"_a":1})", "[1]", "test override", merged ) );
-    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == FileUtil::joinPath( FileUtil::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
+    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathText::joinPath( PathText::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
 }
 
 /**
@@ -331,7 +331,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         manager.forEachFileSource( [&]( const hashed_string&, string_view resolvedPath )
         {
             ++sourceCount;
-            SW_EXPECT_TRUE( FileUtil::isSameDiskPath( resolvedPath, basePath.str() ) );
+            SW_EXPECT_TRUE( PathText::isSameDiskPath( resolvedPath, basePath.str() ) );
         } );
         SW_EXPECT_EQUAL( 1u, sourceCount );
 

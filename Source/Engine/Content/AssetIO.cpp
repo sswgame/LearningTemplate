@@ -46,7 +46,7 @@ namespace sw
          */
         bool shouldRejectOSPath( string_view relativePath )
         {
-            if ( FileUtil::isAbsolutePath( relativePath ) == false )
+            if ( PathText::isAbsolutePath( relativePath ) == false )
                 return false;
             SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not a resource id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
                                                        "*FromDiskFile entry, or mount the folder with AssetPaths::mountDiskDomain",
@@ -106,13 +106,13 @@ namespace sw
                 if ( pPackManager != nullptr && pPackManager->hasPatchPacks() )
                 {
                     string       patchedPackPath;
-                    const string patchedKey = FileUtil::normalizePath( relativePath ).str();
+                    const string patchedKey = PathText::normalizePath( relativePath ).str();
                     if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, patchedPackPath ) )
                     {
                         if ( pOutAbsPath != nullptr )
                         {
                             StringBuilder<constant::buffer::kMax512> builder;
-                            builder.appendFormat( "[%#]:%#", FileUtil::getFileNamePart( patchedPackPath ), patchedKey );
+                            builder.appendFormat( "[%#]:%#", PathText::getFileNamePart( patchedPackPath ), patchedKey );
                             pOutAbsPath->assign( builder.view() );
                         }
                         return true;
@@ -131,14 +131,14 @@ namespace sw
                 return false;
 
             // 2. 마운트된 팩에서 O(1) 해시로 찾아 압축을 풀어 읽는다(엔진 밖이면 마운트된 팩이 없다)
-            const string normalizedKey = FileUtil::normalizePath( relativePath ).str();
+            const string normalizedKey = PathText::normalizePath( relativePath ).str();
             string       mountedPackPath;
             if ( pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, mountedPackPath ) )
             {
                 if ( pOutAbsPath != nullptr )
                 {
                     StringBuilder<constant::buffer::kMax512> builder;
-                    builder.appendFormat( "[%#]:%#", FileUtil::getFileNamePart( mountedPackPath ), normalizedKey );
+                    builder.appendFormat( "[%#]:%#", PathText::getFileNamePart( mountedPackPath ), normalizedKey );
                     pOutAbsPath->assign( builder.view() );
                 }
                 return true;
@@ -338,7 +338,7 @@ namespace sw
             if ( absPath.has_value() && IContentFileSource::getCurrent().isFile( absPath->str() ) )
                 return true;
         }
-        const bool bInPack = bDiskDomain == false && pPackManager != nullptr && pPackManager->hasFile( FileUtil::normalizePath( relativePath ).str() );
+        const bool bInPack = bDiskDomain == false && pPackManager != nullptr && pPackManager->hasFile( PathText::normalizePath( relativePath ).str() );
         // "없음" 도 쿠킹의 입력이다(못 찾은 읽기와 같다) — 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 구워야 한다. 있으면 뒤따르는 읽기가 내용을 기록한다.
         if ( bInPack == false )
             CookJob::allowMissingRead( id );
@@ -349,13 +349,13 @@ namespace sw
     {
         const string_view relativeFolder = folderID.view();
         outListID.clear();
-        const bool bNotAssetID = relativeFolder.empty() || FileUtil::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentDirectoryComponent( relativeFolder );
+        const bool bNotAssetID = relativeFolder.empty() || PathText::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentDirectoryComponent( relativeFolder );
         if ( bNotAssetID )
         {
             SW_LOG_ERROR_ID( "AssetIO.CannotListResourceFolder", "Cannot list '%#' - a resource folder is a relative resource id without '..'", relativeFolder );
             return AssetFolderListing::Failed;
         }
-        const string folder = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( relativeFolder ) );
+        const string folder = PathText::trimTrailingSlashes( PathText::normalizeSeparators( relativeFolder ) );
 
         // 찾는 순서는 읽기와 같다 — 낱개 파일을 허용하면 디스크가 먼저(같은 이름이면 그 표기가 남는다), 그다음 우선순위 순서의 팩.
         vector<string>     listCandidate;
@@ -377,7 +377,7 @@ namespace sw
                 bFolderFound = true;
                 for ( const string& filePath : listDiskFile )
                 {
-                    listCandidate.push_back( FileUtil::joinPath( folder, FileUtil::getFileNamePart( filePath ) ) );
+                    listCandidate.push_back( PathText::joinPath( folder, PathText::getFileNamePart( filePath ) ) );
                 }
             }
         }

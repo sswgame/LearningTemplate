@@ -47,7 +47,7 @@ namespace sw
                 vector<AbsolutePath> listForeign;
                 (void)FileUtil::forEachDirectoryEntry( root, false, [&listForeign]( const DirectoryEntry& entry )
                 {
-                    const string name    = FileUtil::getFileNamePart( entry._path );
+                    const string name    = PathText::getFileNamePart( entry._path );
                     bool         bBucket = false;
                     for ( uint32 index = 0; index < static_cast<uint32>( DerivedDataBucket::Count ); ++index )
                         bBucket = bBucket || name == getEnumName( static_cast<DerivedDataBucket>( index ) );

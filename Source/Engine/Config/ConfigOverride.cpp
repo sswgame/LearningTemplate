@@ -34,8 +34,8 @@ namespace sw
 
     string PlatformConfigOverride::makeEngineConfigPath( string_view platformName )
     {
-        const string folder = FileUtil::joinPath( config::kDirRuntimePlatformConfig, platformName );
-        return FileUtil::joinPath( folder, FileUtil::getFileNamePart( config::kFileRuntimeEngineConfig ) );
+        const string folder = PathText::joinPath( config::kDirRuntimePlatformConfig, platformName );
+        return PathText::joinPath( folder, PathText::getFileNamePart( config::kFileRuntimeEngineConfig ) );
     }
 
     string PlatformConfigOverride::makeEngineConfigPath()

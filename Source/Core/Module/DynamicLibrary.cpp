@@ -29,7 +29,7 @@ namespace sw
                     for ( const AbsolutePath& directory : { ProcessRoots::get()._binary, ModuleLibraryUtil::getModuleDirectory() } )
                     {
                         if ( FileUtil::isDirectory( directory ) )
-                            (void)AddDllDirectory( StringUtil::utf8ToUTF16( FileUtil::toNativeSeparators( directory.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
+                            (void)AddDllDirectory( StringUtil::utf8ToUTF16( PathText::toNativeSeparators( directory.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
                     }
                     return true;
                 }();
@@ -147,7 +147,7 @@ namespace sw
         // `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 은 경로의 폴더를 `\` 로 자른다 - `/` 경로면 그 폴더를 못 찾아 의존 DLL 이 ERROR_MOD_NOT_FOUND(126) 가 된다.
         // 경로는 UTF-8 이라 W 판에 넘긴다(A 판은 ANSI 코드 페이지로 읽어 한글 경로가 깨진다).
         DynamicLibraryInternal::addBinarySearchDirectories();
-        const wstring widePath = StringUtil::utf8ToUTF16( FileUtil::toNativeSeparators( libraryPath.str() ).c_str() );
+        const wstring widePath = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( libraryPath.str() ).c_str() );
         const HMODULE hModule  = LoadLibraryExW( widePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
         if ( hModule == nullptr )
             SW_LOG_WARNING_ID( "ModuleLibraryUtil.LoadLibraryFailedWin32Error", "LoadLibrary failed for %# (Win32 error %#)", libraryPath.c_str(), static_cast<uint32>( GetLastError() ) ); // 126 의존 DLL 없음, 1114 DllMain 실패 등

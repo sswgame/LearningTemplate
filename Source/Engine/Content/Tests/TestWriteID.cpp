@@ -30,7 +30,7 @@ SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheResourceTree )
     const optional<DiskPath> path       = assetPaths.toDiskPath( "engine/Write_ID_Test_Not_Yet/MixedCase.XML" );
     SW_REQUIRE_TRUE( domainRoot.has_value() && path.has_value() );
     string relative;
-    SW_REQUIRE_TRUE( FileUtil::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
+    SW_REQUIRE_TRUE( PathText::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
     SW_EXPECT_EQUAL( string( "write_id_test_not_yet/mixedcase.xml" ), relative ); // 원래 철자를 돌려주는 판정이라 대소문자가 그대로 보인다
     SW_EXPECT_EQUAL( string( "engine/write_id_test_not_yet/mixedcase.xml" ), assetPaths.toAssetID( *path ) );
 }

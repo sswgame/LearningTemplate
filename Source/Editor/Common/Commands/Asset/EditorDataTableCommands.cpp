@@ -168,7 +168,7 @@ namespace sw::editor
 
     DiskPath EditorDataTableCommands::getGameDataFolderPath()
     {
-        return EditorPaths::findContentFolder( FileUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ) );
+        return EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ) );
     }
 
     bool EditorDataTableCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
@@ -286,7 +286,7 @@ namespace sw::editor
         for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
-            entry._fileName     = FileUtil::getFileNamePart( file.str() );
+            entry._fileName     = PathText::getFileNamePart( file.str() );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }

@@ -79,7 +79,7 @@ namespace sw
                 if ( scenePath.empty() )
                     return string{};
                 vector<uint8> bytes;
-                const bool    bRead = FileUtil::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
+                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
                 return BugReport::formatHash( HashUtil::appendBytes64( HashUtil::kFNVOffset64, bytes.data(), bytes.size() ) );
@@ -264,7 +264,7 @@ namespace sw
         if ( FileUtil::readOptionalTextFile( directory.join( kInfoFileName ), text ) != OptionalFileRead::Read )
             return false;
         outReport              = BugReport{};
-        const string_view body = FileUtil::skipUTF8Bom( text );
+        const string_view body = StringUtil::skipUTF8Bom( text );
         StringUtil::forEachLine( body, [&]( string_view line )
         {
             string_view key;

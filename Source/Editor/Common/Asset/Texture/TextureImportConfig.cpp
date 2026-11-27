@@ -299,7 +299,7 @@ namespace sw::editor
     string TextureImportConfig::findSharedRuleName( string_view relativePath )
     {
         StringBuilder<constant::buffer::kMax256> normalizedBuilder;
-        normalizedBuilder.appendFormat( "/%#", FileUtil::normalizeSeparators( relativePath ) );
+        normalizedBuilder.appendFormat( "/%#", PathText::normalizeSeparators( relativePath ) );
         const string_view                       normalized = normalizedBuilder.view();
         StringBuilder<constant::buffer::kMax64> marker;
         marker.appendFormat( "/textures_raw/%#/", kSharedFolderName );

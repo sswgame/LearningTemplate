@@ -596,7 +596,7 @@ namespace sw
 {
     bool MeshAssetFormat::isMeshAssetPath( string_view path )
     {
-        return FileUtil::hasExtension( path, kExtension );
+        return PathText::hasExtension( path, kExtension );
     }
 
     void MeshAssetFormat::makeBytes( const MeshAssetData& data, vector<uint8>& outBytes )

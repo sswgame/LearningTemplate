@@ -111,7 +111,7 @@ namespace sw
             }
             for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
-                if ( child._bDirectory && VectorUtil::contains( rule._listSkipChild, FileUtil::getFileNamePart( child._path.str() ) ) == false )
+                if ( child._bDirectory && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
                     SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, trash, moved, stopToken );
             }
         }
@@ -127,7 +127,7 @@ namespace sw
         {
             if ( stopToken.isStopRequested() )
                 return;
-            const bool bClaimedRecently = StringUtil::startsWith( FileUtil::getFileNamePart( pile._path.str() ), SavedCleanupSubsystemInternal::kClaimPrefix ) && nowTicks - pile._writeTicks < minAgeTicks;
+            const bool bClaimedRecently = StringUtil::startsWith( PathText::getFileNamePart( pile._path.str() ), SavedCleanupSubsystemInternal::kClaimPrefix ) && nowTicks - pile._writeTicks < minAgeTicks;
             if ( bClaimedRecently )
                 continue;
             fixed_string<constant::buffer::kMax128> claimedName;

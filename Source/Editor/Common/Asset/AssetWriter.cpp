@@ -47,7 +47,7 @@ namespace sw::editor
         for ( const DiskPath& filePath : listFile )
         {
             if ( FileUtil::isReadOnlyFile( filePath ) )
-                return FileUtil::normalizeSeparators( filePath.str() );
+                return PathText::normalizeSeparators( filePath.str() );
         }
         return nullopt;
     }
@@ -80,7 +80,7 @@ namespace sw::editor
     {
         for ( const Entry& entry : _listEntry )
         {
-            if ( FileUtil::isSameDiskPath( entry._path, path ) )
+            if ( PathText::isSameDiskPath( entry._path, path ) )
                 return &entry;
         }
         return nullptr;

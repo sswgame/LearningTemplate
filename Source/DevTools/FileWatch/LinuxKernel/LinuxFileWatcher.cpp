@@ -324,7 +324,7 @@ namespace sw
         // (감시 루트 기준 상대 경로) 여기서 루트 기준으로 되돌린다.
         const string absoluteFile = absoluteDirectory.join( name ).str();
         string       relative;
-        const bool   bUnderRoot = FileUtil::tryMakePathUnderRoot( _directoryPath.str(), absoluteFile, relative );
+        const bool   bUnderRoot = PathText::tryMakePathUnderRoot( _directoryPath.str(), absoluteFile, relative );
 
         // 상한 · 넘침 표시 · 연속 중복 합치기는 FileWatcher::pushChange 가 한다.
         pushChange( action, _directoryPath.str(), bUnderRoot ? string_view{ relative } : name );

@@ -7,6 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
 
@@ -222,7 +223,7 @@ namespace sw::editor
             return true;
         string                 text;
         const OptionalFileRead read  = FileUtil::readOptionalTextFile( filePath, text );
-        const bool             bRead = read == OptionalFileRead::Missing || ( read == OptionalFileRead::Read && fromText( FileUtil::skipUTF8Bom( text ), bShared ) );
+        const bool             bRead = read == OptionalFileRead::Missing || ( read == OptionalFileRead::Read && fromText( StringUtil::skipUTF8Bom( text ), bShared ) );
         if ( bRead == false )
             SW_LOG_ERROR_ID( "ContentBrowserCollectionStore.NotRead", "Content Browser collections '%#' could not be read completely - it is not written back until it is fixed and the editor is reopened", string( filePath.str() ).c_str() );
         return bRead;

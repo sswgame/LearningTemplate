@@ -88,7 +88,7 @@ namespace sw::editor
                 if ( path.empty() )
                     return {};
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( FileUtil::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
                 const AssetPaths&        paths    = editor::getSubsystem<AssetPaths>();
                 const optional<DiskPath> diskPath = use == DocumentUse::Read ? paths.findLooseFile( path ) : paths.toDiskPath( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};

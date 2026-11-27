@@ -197,7 +197,7 @@ namespace sw
             bool               bFound       = false;
             for ( ModuleManifest& project : listGamePackProject )
             {
-                if ( FileUtil::isSameDiskPath( project._sourcePath, selectedPath.str() ) == false ) // 디스크 경로다(OS 규칙 — 접은 키는 리눅스에서 대소문자를 잃는다)
+                if ( PathText::isSameDiskPath( project._sourcePath, selectedPath.str() ) == false ) // 디스크 경로다(OS 규칙 — 접은 키는 리눅스에서 대소문자를 잃는다)
                     continue;
                 std::swap( project, listManifest[*projectIndex] );
                 bFound = true;

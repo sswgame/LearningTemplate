@@ -80,15 +80,15 @@ namespace sw
             return 0;
         }
         VectorUtil::sort( listFile );
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
-        const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
+        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( resourceRoot.str() ) );
+        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( framesPerSecond );
         CookStats         stats;
         for ( const AbsolutePath& filePath : listFile )
         {
             if ( StringUtil::endsWith( filePath.str(), VertexAnimationCookList::kExtension, true ) == false )
                 continue;
-            const string normalizedFile = FileUtil::normalizeSeparators( filePath.str() );
+            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
             const string relativePath   = normalizedFile.substr( MathUtil::min( normalizedRoot.size() + 1, normalizedFile.size() ) );
             if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) )
                 continue;

@@ -45,7 +45,7 @@ namespace sw
 
             static bool isSpoolFile( string_view path )
             {
-                const string name = FileUtil::getFileNamePart( path );
+                const string name = PathText::getFileNamePart( path );
                 return StringUtil::startsWith( name, TelemetrySubsystem::kSpoolFilePrefix ) && StringUtil::endsWith( name, TelemetrySubsystem::kSpoolExtension );
             }
 
@@ -317,7 +317,7 @@ namespace sw
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
         context._buildID     = ModuleBuildID::find( nullptr )._id;
-        context._game        = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        context._game        = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
         // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 

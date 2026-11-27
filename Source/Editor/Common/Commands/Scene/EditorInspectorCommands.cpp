@@ -194,7 +194,7 @@ namespace sw::editor
                 if ( bNotOtherLiveObject )
                     return;
                 const string_view otherPrefab = workspace.findPrefabPath( pOther );
-                if ( otherPrefab.empty() == false && FileUtil::isSameDiskPath( otherPrefab, prefabPath ) )
+                if ( otherPrefab.empty() == false && PathText::isSameDiskPath( otherPrefab, prefabPath ) )
                     listInstance.push_back( pOther );
             } );
         }

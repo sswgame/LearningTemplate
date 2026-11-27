@@ -35,10 +35,10 @@ namespace sw::editor
         outListBreadcrumb.clear();
         const AbsolutePath root       = ContentBrowserLogicInternal::makeFolderPath( rootAbs );
         const AbsolutePath folder     = ContentBrowserLogicInternal::makeFolderPath( folderAbs );
-        const bool         bUnderRoot = root.empty() == false && FileUtil::isPathAtOrUnderRoot( root.str(), folder.str() );
+        const bool         bUnderRoot = root.empty() == false && PathText::isPathAtOrUnderRoot( root.str(), folder.str() );
         if ( bUnderRoot == false )
         {
-            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ FileUtil::getFileNamePart( folder.str() ), folder } );
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ PathText::getFileNamePart( folder.str() ), folder } );
             return;
         }
 
@@ -59,7 +59,7 @@ namespace sw::editor
     void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb )
     {
         const AbsolutePath child = ContentBrowserLogicInternal::makeFolderPath( childAbs );
-        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ FileUtil::getFileNamePart( child.str() ), child } );
+        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ PathText::getFileNamePart( child.str() ), child } );
     }
 } // namespace sw::editor
 
@@ -73,7 +73,7 @@ namespace sw::editor
 
     const vector<AbsolutePath>& ContentBrowserFolderCache::getOrScanChildFolders( const AbsolutePath& folderAbs )
     {
-        const string key = FileUtil::normalizePath( FileUtil::trimTrailingSlashes( folderAbs.str() ) ).str();
+        const string key = PathText::normalizePath( PathText::trimTrailingSlashes( folderAbs.str() ) ).str();
         const auto   it  = _mapChildFolder.find( key );
         if ( it != _mapChildFolder.end() )
             return *it->second;
@@ -99,7 +99,7 @@ namespace sw::editor
     void ContentBrowserHistory::record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& listBreadcrumb )
     {
         const bool bSameAsCurrent = 0 <= _currentIndex && _currentIndex < static_cast<int32>( _listEntry.size() ) &&
-                                    FileUtil::isSameDiskPath( _listEntry[static_cast<size_t>( _currentIndex )]._folderPathAbs.str(), folderAbs.str() );
+                                    PathText::isSameDiskPath( _listEntry[static_cast<size_t>( _currentIndex )]._folderPathAbs.str(), folderAbs.str() );
         if ( bSameAsCurrent )
             return;
 

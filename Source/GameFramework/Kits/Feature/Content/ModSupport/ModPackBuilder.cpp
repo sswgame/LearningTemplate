@@ -80,7 +80,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
             }
-            relativePath = FileUtil::normalizeSeparators( relativePath );
+            relativePath = PathText::normalizeSeparators( relativePath );
             if ( AssetPaths::normalizeAssetID( relativePath ) != relativePath )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not a resource id in normal form (lowercase, '/', no '..')", relativePath );
@@ -108,7 +108,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", ordered.second.str() );
                 return false;
             }
-            const string normalizedPath = FileUtil::normalizeSeparators( relativePath );
+            const string normalizedPath = PathText::normalizeSeparators( relativePath );
             addIdentity( normalizedPath, bytes, identityIndex );
             if ( addMaterialTags( normalizedPath, bytes, materialIndex ) == false )
                 return false;
@@ -168,7 +168,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", filePath.str() );
                 return false;
             }
-            const string                     entryPath    = FileUtil::normalizeSeparators( relativePath );
+            const string                     entryPath    = PathText::normalizeSeparators( relativePath );
             const expected<PackEntryStorage> entryStorage = PackEntryStorageRule::select( entryPath, storage._listStoredExtension ); // 쿠커와 같은 규칙
             if ( entryStorage.has_value() == false )
                 return false; // 규칙이 이유를 남겼다

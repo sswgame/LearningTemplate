@@ -93,7 +93,7 @@ namespace sw
                     string relative;
                     if ( FileUtil::makeRelativePath( domainFolder.str(), materialFile.str(), relative ) == false )
                         return unexpected( Error{ ErrorKind::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
-                    const AssetID    materialID{ FileUtil::joinPath( domain, FileUtil::normalizeSeparators( relative ) ) };
+                    const AssetID    materialID{ PathText::joinPath( domain, PathText::normalizeSeparators( relative ) ) };
                     expected<string> reference = rules.makeIdentityReference( materialID.view(), rules.readIdentity( materialFile, materialID.view() ) );
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
@@ -184,7 +184,7 @@ namespace sw
                 Internal::mergeEntries( std::move( *listEntry ), index, mapIndex );
                 continue;
             }
-            const string indexID = FileUtil::joinPath( domain, kFileName );
+            const string indexID = PathText::joinPath( domain, kFileName );
             string       text;
             if ( AssetIO::readTextAsset( AssetID{ indexID }, text ) == false )
                 return unexpected( Error{ ErrorKind::NotFound, "a cooked domain has no material index - recook it", indexID } );

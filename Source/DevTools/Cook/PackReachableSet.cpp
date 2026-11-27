@@ -274,7 +274,7 @@ namespace sw
                 {
                     for ( const string& root : _graph.getFiles()._listCodeRoot )
                     {
-                        resolve( FileUtil::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogReach::Whole );
+                        resolve( PathText::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogReach::Whole );
                     }
                     return static_cast<uint32>( _graph.getFiles()._listCodeRoot.size() );
                 }
@@ -315,7 +315,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax512> settingsPath;
                         settingsPath.appendFormat( "%#/%#", gameDomain, _graph.getRules()._gameSettingsPath );
-                        const string settingsID = FileUtil::normalizePath( settingsPath.view() ).str();
+                        const string settingsID = PathText::normalizePath( settingsPath.view() ).str();
                         if ( _graph.getFiles()._setPackable.contains( settingsID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings '%#' - its start map and required data cannot be found", gameDomain, settingsID );
@@ -358,7 +358,7 @@ namespace sw
                     {
                         if ( StringUtil::equals( entry._kind, kind ) == false )
                             continue;
-                        const string path = FileUtil::normalizePath( FileUtil::trimTrailingSlashes( FileUtil::joinPath( pack, entry._path ) ) ).str();
+                        const string path = PathText::normalizePath( PathText::trimTrailingSlashes( PathText::joinPath( pack, entry._path ) ) ).str();
                         resolve( path, settingsID, kRequiredDataElement, PackCatalogReach::Named ); // 데이터를 읽는다는 뜻일 뿐이다 - 어느 항목을 쓰는지는 id 칸이 말한다
                         return 1;
                     }
@@ -538,7 +538,7 @@ namespace sw
         AssetCompanionRule::appendCompanionPaths( assetID, listCompanion );
         for ( const string& companion : listCompanion )
         {
-            string normalized = FileUtil::normalizePath( companion ).str();
+            string normalized = PathText::normalizePath( companion ).str();
             if ( _files._setPackable.contains( normalized ) )
                 outFile._listCompanion.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
         }
@@ -651,7 +651,7 @@ namespace sw
         _mapShaderStem.clear();
         for ( const PackDomainSources& sources : listSources )
         {
-            const string domain = FileUtil::normalizePath( sources._domain ).str();
+            const string domain = PathText::normalizePath( sources._domain ).str();
             for ( const string& assetID : sources._listExistingID )
             {
                 const bool bUsed     = reach._setIncluded.contains( assetID ) || reach._setReferencedExcluded.contains( assetID );
@@ -668,10 +668,10 @@ namespace sw
 
     bool PackStagedSelection::isSelected( string_view domain, string_view relativePath ) const
     {
-        const string assetID = FileUtil::normalizePath( FileUtil::joinPath( domain, relativePath ) ).str();
+        const string assetID = PathText::normalizePath( PathText::joinPath( domain, relativePath ) ).str();
         if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
         {
-            const string      normalizedDomain = FileUtil::normalizePath( domain ).str();
+            const string      normalizedDomain = PathText::normalizePath( domain ).str();
             const string_view fileName         = PackReachabilityInternal::getFileName( assetID );
             // 가장 긴 줄기부터 - `post_bloom_ps` 는 `post` 가 아니라 `post_bloom` 의 것이다.
             for ( size_t underscore = fileName.rfind( '_' ); underscore != string_view::npos && underscore > 0; underscore = fileName.rfind( '_', underscore - 1 ) )

@@ -65,7 +65,7 @@ namespace sw
         }
         // 로그는 `PlatformFileUtil::openFile` 로 스스로 연다(쓰기 입구 `isWriteAllowed` 는 거절을 로그로 남겨 이 장치로 되돌아온다). 기본 자리는 Saved 아래라 버전 관리 트리 밖이고,
         // `-log-file` 로 받은 자리는 체크아웃하지 않은 파일(`findNotOpenForEdit`)이면 열지 않는다 — 락 밖이라 이유를 남겨도 된다.
-        SW_ASSERT( fixedAbsPath.empty() == false || FileUtil::isPathAtOrUnderRoot( ProcessRoots::get()._content.str(), logFolderPath.str() ) == false );
+        SW_ASSERT( fixedAbsPath.empty() == false || PathText::isPathAtOrUnderRoot( ProcessRoots::get()._content.str(), logFolderPath.str() ) == false );
         if ( fixedAbsPath.empty() == false )
         {
             if ( const optional<AbsolutePath> lockedPath = FileWritePolicy::findNotOpenForEdit( fixedAbsPath ); lockedPath.has_value() )

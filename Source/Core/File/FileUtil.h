@@ -1,12 +1,13 @@
 /**
  * @file FileUtil.h
- * @brief 경로 · 파일 I/O 유틸리티입니다. 동적 라이브러리는 `ModuleLibraryUtil`(Core/Module), 파일 대화상자는 `FileDialog`(편집기 빌드만).
+ * @brief 디스크 I/O(존재 · 읽기 · 쓰기 · 지우기 · 순회 · 시각)와 프로세스에 묶인 경로 풀기입니다. 경로 글은 `PathText`, 쓰기 정책은 `FileWritePolicy`, 동적 라이브러리는 `DynamicLibrary`(Core/Module), 파일 대화상자는 `FileDialog`(편집기 빌드만).
  */
 #pragma once
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/PathText.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
@@ -88,63 +89,15 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 2) FileUtil — 경로 분해 · 정규화 · 존재 확인 · I/O
-    //    전부 static. 맵 키에는 normalizePath, 파일 열기에는 normalizeSeparators 를 쓴다
+    // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathText` — `FPaths` 자리)
+    //    전부 static. 맵 키에는 `PathText::normalizePath`, 파일 열기에는 `PathText::normalizeSeparators` 를 쓴다
     // ------------------------------------------------------------------------------
-    /** @brief 경로 · 파일을 다루는 정적 유틸리티입니다. */
+    /** @brief 디스크 I/O 를 하는 정적 함수 묶음입니다. */
     struct SW_API FileUtil
     {
-        /** @brief 전체 경로를 디렉터리와 파일 이름 뷰로 나눕니다(할당 없음). */
-        static void splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName );
-        /** @brief 경로에서 파일 이름만 반환합니다. */
-        static string getFileNamePart( string_view fullPath );
-        /** @brief 경로의 파일 이름 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void getFileNamePart( string_view fullPath, string_view& outFileName );
-        /** @brief 경로에서 디렉터리만 반환합니다. 부모가 루트면 루트를 남기고(`/a` → `/`, `C:/a` → `C:/`), 루트 자신의 부모는 빈 글입니다. */
-        static string getDirectoryPart( string_view fullPath );
-        /** @brief 경로의 디렉터리 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void getDirectoryPart( string_view fullPath, string_view& outDirectoryPath );
-        /** @brief 마지막 확장자(예: ".hlsl")를 점까지 포함해 반환합니다. 없으면 빈 문자열입니다. */
-        static string getExtension( string_view fileName );
-        /** @brief 마지막 확장자를 뷰로 돌려줍니다(할당 없음). */
-        static void getExtension( string_view fileName, string_view& outExtension );
-        /** @brief 경로가 지정한 확장자로 끝나는지 대소문자 구분 없이 확인합니다(앞의 '.' 는 생략해도 됩니다). ".modifiers.json" 같은 두 단계 접미사도 맞춥니다. */
-        static bool hasExtension( string_view fileName, string_view extension );
-        /** @brief 지정한 확장자 중 하나와 대소문자 구분 없이 일치하는지 확인합니다. */
-        static bool hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension );
-        /** @brief 확장자를 바꿉니다. */
-        static string replaceExtension( string_view fileName, string_view extension );
-        /** @brief 확장자를 뗍니다. */
-        static string removeExtension( string_view fileName );
-        /** @brief 확장자를 뗀 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void removeExtension( string_view fileName, string_view& outFileName );
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
         [[nodiscard]] static bool makeRelativePath( string_view rootDir, string_view path, string& outResult );
-        /**
-         * @brief @p path 가 @p root 아래(경로 구간 경계 기준)에 있으면 그 아래 부분을 `/` 구분자로(원래 철자) 돌려주고 true 입니다. 루트 자신이거나 밖이면 false 입니다.
-         * @details 글로만 비교합니다(파일 시스템을 보지 않고 `..` 를 만들지 않습니다). 대소문자는 이 OS 의 규칙입니다(Windows 무시 · POSIX 구별) — 부르는 쪽이 고르던 `bIgnoreCase` 는
-         *          없앴다(리눅스에서도 무시를 고르면 대소문자만 다른 바깥 폴더를 안으로 봤다). `makeRelativePath` 는 절대화한 두 경로를 구간별로 맞대어 루트 밖이면 `../` 를 만듭니다.
-         */
-        [[nodiscard]] static bool tryMakePathUnderRoot( string_view root, string_view path, string& outRelative );
-        /**
-         * @brief @p path 에 `..` 구간이 있으면 true 입니다. 포함 판정(`tryMakePathUnderRoot` · `isPathUnderRoot` · `isPathAtOrUnderRoot`)은 이런 경로를 밖으로 본다 —
-         *        글 접두 비교라 `root/../x` 를 안으로 봤다(감사 C-18, 언리얼은 `FPaths::CollapseRelativeDirectories` 뒤 비교). 풀지 않고 거절한다(심볼릭 링크를 지나면 글로 푼 결과가 틀린다).
-         */
-        [[nodiscard]] static bool hasParentComponent( string_view path );
-        /**
-         * @brief @p path 가 @p root 아래(구간 경계 기준, 루트 자신은 아님)인지를 이 OS 의 대소문자 규칙(Windows 무시 · POSIX 구별)으로 봅니다. 글 연산입니다(`..` 를 풀지 않는다).
-         * @details 비교 · 맵 키용 `normalizePath` 는 POSIX 에서도 소문자로 접어 대소문자만 다른 바깥 폴더를 안으로 본다 — 포함 판정은 이것을 쓴다.
-         */
-        [[nodiscard]] static bool isPathUnderRoot( string_view root, string_view path );
-        /** @brief `isPathUnderRoot` 에 루트 자신도 넣은 판입니다. */
-        [[nodiscard]] static bool isPathAtOrUnderRoot( string_view root, string_view path );
-        /**
-         * @brief 디스크 경로를 이 OS 의 비교용 글로 만듭니다 — 구분자 `/`, 끝 구분자 없음, 대소문자는 Windows 만 소문자로 접는다.
-         * @details 같은 형식끼리 `startsWithPathComponent` · `==` 로 견주면 포함 · 같음 판정이 OS 규칙을 따른다(감시 접두사처럼 미리 만들어 두는 자리). `normalizePath` 는
-         *          에셋 id · 맵 키용(늘 소문자)이라 디스크 경로의 포함 판정에 쓰지 않는다 — 두 결과는 다른 형식이라 섞이지 않는다.
-         */
-        [[nodiscard]] static ComparableDiskPath makeComparableDiskPath( string_view path );
         /**
          * @brief 절대 경로를 만듭니다(상대면 지금 작업 폴더 기준).
          * @details 상대 글을 절대로 올리는 입구라 받는 쪽은 글이다(형식으로 받을 수 없다). 기준 폴더를 부르는 쪽이 정할 수 있으면 `AbsolutePath::tryResolve` 를 쓴다.
@@ -152,8 +105,6 @@ namespace sw
         [[nodiscard]] static bool makeAbsolutePath( string_view path, string& outResult );
         /** @brief 비교 · 맵 키가 아니라 실제 경로를 만듭니다(링크 · `.` · `..` · 8.3 짧은 이름을 풀어서). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
-        /** @brief 경로가 절대 경로인지 확인합니다. */
-        static bool isAbsolutePath( string_view path );
         /**
          * @brief 이미 절대여야 하는 경로 글을 형식(`AbsolutePath`)으로 올립니다. 아니면 OS 경계와 같은 오류(`File.RelativePath`)를 남기고 빈 값입니다.
          * @details 사람이 적은 상대 경로를 푸는 일(`AbsolutePath::tryResolve`)이 아니다 — 앞에서 절대로 정한 글(설정 · 명령줄 · 루트 아래로 이은 경로)을 `save*(AbsolutePath)` 로 넘길 때 쓴다.
@@ -166,44 +117,6 @@ namespace sw
          *          빈 글은 오류 없이 빈 경로다(없는 파일처럼 실패한다 — 예전 빈 글 인자와 같다). 실패를 갈라야 하면 `requireAbsolutePath`(빈 값을 돌려준다)를 쓴다.
          */
         [[nodiscard]] static AbsolutePath toDiskPath( string_view text );
-        /**
-         * @brief 비교 · 맵 키용으로 경로를 접습니다(`\` 를 `/` 로 바꾸고 소문자로).
-         * @details 결과는 `PathKey` 라 어떤 글로도 암시적으로 바뀌지 않는다 — 디스크 판정(`isPathAtOrUnderRoot` · `isSameDiskPath` …)에 그대로 넘어가지 않는다(리눅스에서 대소문자를 잃는다).
-         *          키 · id 로 꺼낼 때는 `str()` · `view()` 를 적는다. Linux 의 파일 I/O 에는 쓰지 않는다(파일을 열 때는 normalizeSeparators 나 실제 파일 시스템 경로).
-         */
-        [[nodiscard]] static PathKey normalizePath( string_view path );
-        /** @brief I/O 용으로 구분자만 정규화합니다(`\` 를 `/` 로). 대소문자는 그대로 둡니다. */
-        static string normalizeSeparators( string_view path );
-        /** @brief OS 고유의 경로 구분자로 바꿉니다(Windows: `\`, POSIX: `/`). */
-        static string toNativeSeparators( string_view path );
-        /**
-         * @brief 두 디스크 경로가 같은지 이 OS 의 규칙(`makeComparableDiskPath` — 구분자 · 끝 구분자 무시, 대소문자는 Windows 만 무시)으로 봅니다.
-         * @details 예전 `pathsEqualNormalized` 는 `normalizePath`(늘 소문자)로 견줘 리눅스에서 대소문자만 다른 두 파일을 같다고 봤다. 에셋 id 끼리는 `normalizePath` 결과를 `==` 로 견준다.
-         */
-        static bool isSameDiskPath( string_view lhs, string_view rhs );
-        /**
-         * @brief 경로 끝의 `/` · `\` 를 모두 뗍니다. 루트 `/` 와 드라이브 루트 `C:/` · `C:\` 는 남깁니다(`C:` 는 그 드라이브의 현재 폴더라 다른 경로다).
-         * @details 끝 구분자 규칙은 이 하나다 — `getDirectoryPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).
-         */
-        static string trimTrailingSlashes( string_view path );
-        /**
-         * @brief 글 경로(에셋 id · 설정이 적는 프로젝트 상대 경로 · 폴더 이름)를 `/` 로 이어 붙입니다.
-         * @details 디스크 경로는 받지 않는다 — 절대 루트면 오류(`File.JoinDiskPath`)를 남기고 빈 글이다. 디스크 경로는 `AbsolutePath::join` 이 잇는다(`..` · 널을 거절하고 형식이 남는다).
-         * @param root 글 루트(끝 슬래시와 구분자는 정규화합니다)
-         * @param relative 루트 아래 상대 경로(앞 슬래시 허용, 비어 있으면 root 만)
-         * @return `root` 또는 `root/relative`. root 가 비어 있거나 디스크 경로면 빈 문자열입니다.
-         */
-        static string joinPath( string_view root, string_view relative );
-        /**
-         * @brief 디스크 경로 @p path 가 @p root 자체이거나 그 아래인지 봅니다(경로 구간 경계 기준 — `games` 와 `gamesfoo` 는 다르다). 둘 다 이 OS 의 규칙으로 접은 형식이다.
-         * @note 접은 글을 `string` 으로 받지 않는다 — 범용 `toLower` 글 · `normalizePath` 키는 리눅스에서 대소문자를 잃어 바깥 폴더를 안으로 본다(컴파일 오류로 막는다).
-         *       형식을 만들어 두지 않은 한 번의 판정은 `isPathAtOrUnderRoot` 를 쓴다.
-         */
-        [[nodiscard]] static bool startsWithPathComponent( const ComparableDiskPath& path, const ComparableDiskPath& root );
-        /** @brief 에셋 id @p path 가 id 구간 @p component(늘 소문자 상수 — `AssetPaths::kScratchDomain` 등) 자체이거나 `component/` 로 시작하는지 봅니다. */
-        [[nodiscard]] static bool startsWithPathComponent( const PathKey& path, string_view component );
-        /** @brief 에셋 id @p path 의 `component/` 뒤 부분입니다(`component` 만 있으면 빈 글). 앞이 `component` 인지는 `startsWithPathComponent` 로 먼저 본다. */
-        static string suffixAfterPathComponent( const PathKey& path, string_view component );
         /**
          * @brief 대상 파일이 들어갈 상위 디렉터리가 있게 합니다(없으면 재귀적으로 만듭니다). 폴더 부분이 없는 이름이면 할 일이 없어 true 입니다.
          * @details `FileUtil` 의 쓰기는 스스로 부른다. 경로를 스스로 여는 쓰기(SQLite · stdio)와 폴더만 필요한 곳(파일 옮기기)이 쓴다.
@@ -371,10 +284,6 @@ namespace sw
         [[nodiscard]] static bool writeCrashFile( const utf8* pPath, const void* pData, size_t size );
         /** @brief UTF-8 텍스트를 파일 끝에 덧붙입니다(없으면 만듭니다). 쓰기 · 닫기 결과를 확인합니다. 원자적이지 않아(덧붙이다 끊기면 마지막 줄이 잘릴 수 있다) 스풀 · 기록 파일에만 씁니다. */
         [[nodiscard]] static bool appendTextFile( const AbsolutePath& fileName, string_view text );
-        /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
-        static string_view skipUTF8Bom( string_view text );
-        /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
-        static void skipUTF8Bom( const uint8*& pData, size_t& size );
 
         /**
          * @brief 디렉터리를 훑으며 항목마다 @p visit 를 부릅니다. 들어갈 수 없는 하위 폴더는 건너뜁니다. 예외를 던지지 않습니다.
@@ -444,8 +353,6 @@ namespace sw
                                                     const StopToken& stopToken );
         template <typename PathType>
         [[nodiscard]] static bool collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, bool bRecursive );
-        /** @brief 글 @p path 가 @p component 자체이거나 `component/` 로 시작하는지 봅니다 — 형식 있는 `startsWithPathComponent` 둘이 함께 쓴다. */
-        static bool startsWithComponentText( string_view path, string_view component );
     };
 } // namespace sw
 

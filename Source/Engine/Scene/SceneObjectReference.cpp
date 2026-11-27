@@ -205,6 +205,6 @@ namespace sw
             return false;
         if ( _targetScene.getGUID().has_value() )
             return AssetRegistry::resolveGUID( path ) == _targetScene.getGUID();
-        return FileUtil::isSameDiskPath( path, _targetScene.path() );
+        return PathText::isSameDiskPath( path, _targetScene.path() );
     }
 } // namespace sw

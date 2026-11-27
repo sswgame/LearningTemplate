@@ -43,7 +43,7 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
     SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot.str(), filePath.str(), relativePath ) );
-    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::FileUtil::normalizeSeparators( relativePath ) );
+    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathText::normalizeSeparators( relativePath ) );
 }
 
 /**

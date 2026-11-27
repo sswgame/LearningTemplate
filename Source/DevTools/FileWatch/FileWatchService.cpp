@@ -46,7 +46,7 @@ namespace sw
         entry._id               = _idAllocator.allocate();
         entry._rootID           = *rootID;
         entry._folder           = normalizedFolder;
-        entry._comparableFolder = FileUtil::makeComparableDiskPath( normalizedFolder.str() );
+        entry._comparableFolder = PathText::makeComparableDiskPath( normalizedFolder.str() );
         entry._depth            = depth;
         entry._listExtension    = listExtension;
         entry._onMatch          = onMatch;
@@ -58,11 +58,11 @@ namespace sw
 
     optional<uint64> FileWatchService::acquireRoot( const DiskPath& folder, FileWatchDepth depth )
     {
-        const ComparableDiskPath comparableFolder = FileUtil::makeComparableDiskPath( folder.str() );
+        const ComparableDiskPath comparableFolder = PathText::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _listRoot )
         {
             const bool bSameFolder = root._comparablePath == comparableFolder && ( root._depth == FileWatchDepth::Tree || depth == FileWatchDepth::Folder );
-            const bool bInsideTree = root._depth == FileWatchDepth::Tree && FileUtil::startsWithPathComponent( comparableFolder, root._comparablePath );
+            const bool bInsideTree = root._depth == FileWatchDepth::Tree && comparableFolder.isAtOrUnderComponent( root._comparablePath );
             if ( bSameFolder || bInsideTree )
                 return root._id;
         }
@@ -149,14 +149,14 @@ namespace sw
         for ( const FileChangeEvent& changeEvent : listEvent )
         {
             const AbsolutePath       fullPath       = changeEvent.makePath();
-            const ComparableDiskPath comparablePath = FileUtil::makeComparableDiskPath( fullPath.str() );
-            const ComparableDiskPath comparableDir  = FileUtil::makeComparableDiskPath( fullPath.getParent().str() );
+            const ComparableDiskPath comparablePath = PathText::makeComparableDiskPath( fullPath.str() );
+            const ComparableDiskPath comparableDir  = PathText::makeComparableDiskPath( fullPath.getParent().str() );
             // 콜백이 감시를 등록 · 해제할 수 있다. 인덱스로 돌면서 델리게이트를 부르기 전에 복사한다(`MulticastDelegate::broadcast` 와 같은 모양). 순회 도중 앞쪽 감시가
             // 빠지면 뒤의 하나가 당겨져 건너뛰어질 수 있는데, 부르는 도중 목록을 바꾼 쪽이 감수한다.
             for ( size_t watchIndex = 0; watchIndex < _listWatch.size(); ++watchIndex )
             {
                 const WatchEntry& entry   = _listWatch[watchIndex];
-                const bool        bInside = entry._depth == FileWatchDepth::Tree ? FileUtil::startsWithPathComponent( comparablePath, entry._comparableFolder )
+                const bool        bInside = entry._depth == FileWatchDepth::Tree ? comparablePath.isAtOrUnderComponent( entry._comparableFolder )
                                                                                  : comparableDir == entry._comparableFolder;
                 if ( entry._rootID != rootID || bInside == false || isExtensionAllowed( entry, changeEvent._filename ) == false )
                     continue;
@@ -200,7 +200,7 @@ namespace sw
         unordered_set<string> uniqueSetEmittedPath;
         for ( const FileChangeEvent& changeEvent : inoutListEvent )
         {
-            uniqueSetEmittedPath.insert( FileUtil::makeComparableDiskPath( changeEvent.makePath().str() ).str() ); // 디스크 경로라 OS 규칙(리눅스는 대소문자를 가른다)
+            uniqueSetEmittedPath.insert( PathText::makeComparableDiskPath( changeEvent.makePath().str() ).str() ); // 디스크 경로라 OS 규칙(리눅스는 대소문자를 가른다)
         }
 
         // 되찾은 개수를 쓰는 곳은 아래 로그뿐이다. SW_LOG_INFO 는 Shipping 에서 통째로 사라지므로
@@ -224,7 +224,7 @@ namespace sw
                 if ( FileUtil::tryGetFileTimestamp( filePath, mtime ) == false || mtime < sinceTimestamp )
                     continue; // 그 사이 지워졌거나 그 뒤로 바뀌지 않았다
 
-                const string normalized = FileUtil::makeComparableDiskPath( filePath.str() ).str(); // 집합 키
+                const string normalized = PathText::makeComparableDiskPath( filePath.str() ).str(); // 집합 키
                 if ( uniqueSetEmittedPath.insert( normalized ).second == false )
                     continue;
 

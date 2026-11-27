@@ -140,7 +140,7 @@ namespace sw
 
     string ContentHashCache::makeKey( string_view path )
     {
-        return FileUtil::normalizeSeparators( path );
+        return PathText::normalizeSeparators( path );
     }
 
     uint64 ContentHashCache::computeFile( const DiskPath& absPath )

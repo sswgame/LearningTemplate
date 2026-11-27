@@ -36,8 +36,8 @@ namespace sw
 
     FileServeContentSource::FileServeContentSource( IHTTPClient& client, string_view baseURL, string_view mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
-        , _baseURL{ FileUtil::trimTrailingSlashes( baseURL ) }
-        , _mountRoot{ FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( mountRoot ) ) }
+        , _baseURL{ PathText::trimTrailingSlashes( baseURL ) }
+        , _mountRoot{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) ) }
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
     {
@@ -217,7 +217,7 @@ namespace sw
         url.appendFormat( "%#/list?path=%#", _baseURL, encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) == false )
             return false;
-        const string              folderKey = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( folder ) );
+        const string              folderKey = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
         const vector<string_view> listName  = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
         vector<string>            listPath;
         for ( const string_view name : listName )

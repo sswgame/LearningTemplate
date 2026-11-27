@@ -43,13 +43,13 @@ namespace sw
              */
             [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& directory, string_view component, string& outName )
             {
-                const PathKey lowerComponent = FileUtil::normalizePath( component );
+                const PathKey lowerComponent = PathText::normalizePath( component );
                 outName.clear();
                 (void)FileUtil::forEachDirectoryEntry( directory, false, [&outName, &lowerComponent]( const DirectoryEntry& entry )
                 {
                     const size_t      nameStart = entry._path.rfind( '/' );
                     const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
-                    if ( FileUtil::normalizePath( name ) == lowerComponent && ( outName.empty() || name < string_view( outName ) ) )
+                    if ( PathText::normalizePath( name ) == lowerComponent && ( outName.empty() || name < string_view( outName ) ) )
                         outName = string( name );
                     return true;
                 } ); // 폴더를 열지 못하면 항목이 없는 것과 같다 — 아래가 outName 이 비었는지로 가른다
@@ -252,7 +252,7 @@ namespace sw
                 PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
 
                 // BOM 판정의 기준은 skipUTF8Bom 이다. 여기서 바이트를 따로 세면 한쪽만 고쳤을 때 읽기 경로와 질의 경로가 서로 다른 답을 준다.
-                const string_view withoutBom = FileUtil::skipUTF8Bom( outText );
+                const string_view withoutBom = StringUtil::skipUTF8Bom( outText );
                 if ( withoutBom.size() != outText.size() )
                     outText.erase( 0, outText.size() - withoutBom.size() );
                 return OptionalFileRead::Read;
@@ -273,21 +273,6 @@ namespace sw
                 vector<string> _listName;
                 vector<uint8>  _listDirectory; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
             };
-
-            /**
-             * @brief 끝의 `/` · `\` 를 뗀 뷰입니다 — 끝 구분자 규칙은 이 하나다(`FileUtil::trimTrailingSlashes` · `getDirectoryPart` · `joinPath` 가 함께 쓴다).
-             * @details 루트는 남긴다: `/` 와 드라이브 루트 `C:/` · `C:\`. 여러 구분자는 모두 뗀다(`a//` → `a`). UNC 는 `//server/share/` → `//server/share`.
-             */
-            static string_view trimTrailingSeparatorView( string_view path )
-            {
-                while ( path.size() > 1 && ( path.back() == '/' || path.back() == '\\' ) )
-                {
-                    if ( path.size() == 3 && path[1] == ':' )
-                        break; // 드라이브 루트다 — `C:` 는 그 드라이브의 현재 폴더라 다른 경로다
-                    path.remove_suffix( 1 );
-                }
-                return path;
-            }
 
             /** @brief 경로를 구간으로 나눕니다(빈 구간 제외). 글을 가리키는 뷰라 @p path 가 살아 있는 동안만 유효합니다. */
             static vector<string_view> splitComponents( const string& path )
@@ -439,361 +424,6 @@ namespace sw
             }
         };
     } // namespace
-
-    void FileUtil::splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName )
-    {
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outDirectoryPath = {};
-            outFileName      = fullPath;
-            return;
-        }
-        outDirectoryPath = fullPath.substr( 0, found + 1 );
-        outFileName      = fullPath.substr( found + 1 );
-    }
-
-    void FileUtil::getFileNamePart( string_view fullPath, string_view& outFileName )
-    {
-        if ( fullPath.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outFileName = fullPath;
-            return;
-        }
-
-        outFileName = fullPath.substr( found + 1 );
-    }
-
-    string FileUtil::getFileNamePart( string_view fullPath )
-    {
-        string_view fileView;
-        getFileNamePart( fullPath, fileView );
-        return string{ fileView };
-    }
-
-    void FileUtil::getDirectoryPart( string_view fullPath, string_view& outDirectoryPath )
-    {
-        if ( fullPath.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const string_view v = FileUtilInternal::trimTrailingSeparatorView( fullPath );
-
-        if ( v.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const size_t found = v.find_last_of( "/\\" );
-        const bool   bRoot = v.size() == 1 || ( v.size() == 3 && v[1] == ':' && found == 2 );
-        if ( found == string_view::npos || bRoot )
-        {
-            outDirectoryPath = {}; // 루트의 부모는 없다 — 위로 오르는 걸음(`createDirectoryTree` …)이 빈 글에서 멈춘다
-            return;
-        }
-
-        // 부모가 루트면 루트 구분자를 남긴다(`/a` → `/`, `C:/a` → `C:/`) — `trimTrailingSlashes` 와 같은 규칙이다
-        const bool bParentIsRoot = found == 0 || ( found == 2 && v[1] == ':' );
-        outDirectoryPath         = v.substr( 0, bParentIsRoot ? found + 1 : found );
-    }
-
-    string FileUtil::getDirectoryPart( string_view fullPath )
-    {
-        string_view dirView;
-        getDirectoryPart( fullPath, dirView );
-        return string{ dirView };
-    }
-
-    void FileUtil::getExtension( string_view fileName, string_view& outExtension )
-    {
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
-        {
-            outExtension = {};
-            return;
-        }
-        outExtension = fileName.substr( dot );
-    }
-
-    string FileUtil::getExtension( string_view fileName )
-    {
-        string_view extView;
-        getExtension( fileName, extView );
-        return string{ extView };
-    }
-
-    bool FileUtil::hasExtension( string_view fileName, string_view extension )
-    {
-        if ( extension.empty() || fileName.empty() )
-            return false;
-
-        string_view expected = extension;
-        if ( expected.front() == '.' )
-            expected.remove_prefix( 1 );
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
-            return false;
-
-        // 두 단계 이상 접미사(".modifiers.json")는 마지막 점 뒤만 보면 영영 안 맞는다 — 파일 이름이 "." + 접미사로 끝나는지 본다.
-        if ( expected.find( '.' ) != string_view::npos )
-        {
-            const string_view name = fileName.substr( start );
-            if ( name.size() <= expected.size() )
-                return false;
-            const string_view tail = name.substr( name.size() - expected.size() - 1 );
-            return tail.front() == '.' && StringUtil::equals( tail.substr( 1 ), expected, true );
-        }
-
-        const string_view actual = fileName.substr( dot + 1 );
-        return StringUtil::equals( actual, expected, true );
-    }
-
-    bool FileUtil::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
-    {
-        for ( string_view extension : listExtension )
-        {
-            if ( hasExtension( fileName, extension ) )
-                return true;
-        }
-        return false;
-    }
-
-    string FileUtil::replaceExtension( string_view fileName, string_view extension )
-    {
-        if ( fileName.empty() )
-            return string( extension );
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        string_view base = fileName;
-        if ( dot != string_view::npos && dot >= start )
-            base = fileName.substr( 0, dot );
-
-        string_view ext = extension;
-        if ( ext.empty() )
-            return string( base );
-
-        StringBuilder<constant::buffer::kMax256> sb;
-        sb.append( base );
-        if ( ext.front() != '.' )
-            sb.append( '.' );
-        sb.append( ext );
-        return string( sb.view() );
-    }
-
-    void FileUtil::removeExtension( string_view fileName, string_view& outFileName )
-    {
-        if ( fileName.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        if ( dot != string_view::npos && dot >= start )
-        {
-            outFileName = fileName.substr( 0, dot );
-            return;
-        }
-
-        outFileName = fileName;
-    }
-
-    string FileUtil::removeExtension( string_view fileName )
-    {
-        string_view stemView;
-        removeExtension( fileName, stemView );
-        return string{ stemView };
-    }
-
-    bool FileUtil::isAbsolutePath( string_view path )
-    {
-        if ( path.empty() )
-            return false;
-
-        const bool bHasDriveLetterPrefix = path.size() >= 2 && ( ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' ) ) && path[1] == ':';
-        if ( bHasDriveLetterPrefix )
-            return true;
-
-        return path[0] == '/' || path[0] == '\\';
-    }
-
-    PathKey FileUtil::normalizePath( string_view path )
-    {
-        string outResult{ path };
-        for ( utf8& ch : outResult )
-        {
-            if ( ch == '\\' )
-                ch = '/';
-            else
-                ch = StringUtil::toLowerChar( ch );
-        }
-        return PathKey{ std::move( outResult ) };
-    }
-
-    string FileUtil::normalizeSeparators( string_view path )
-    {
-        string outResult{ path };
-        StringUtil::replaceChar( outResult, '\\', '/' );
-        return outResult;
-    }
-
-    string FileUtil::toNativeSeparators( string_view path )
-    {
-        string outResult{ path };
-        StringUtil::replaceChar( outResult, PlatformFileSystem::kNativeSeparator == '/' ? '\\' : '/', PlatformFileSystem::kNativeSeparator );
-        return outResult;
-    }
-
-    bool FileUtil::isSameDiskPath( string_view lhs, string_view rhs )
-    {
-        return makeComparableDiskPath( lhs ) == makeComparableDiskPath( rhs );
-    }
-
-    string FileUtil::trimTrailingSlashes( string_view path )
-    {
-        return string{ FileUtilInternal::trimTrailingSeparatorView( path ) };
-    }
-
-    string FileUtil::joinPath( string_view root, string_view relative )
-    {
-        if ( root.empty() )
-            return {};
-        if ( AbsolutePath::isStrictAbsolute( root ) )
-        {
-            SW_LOG_ERROR_ID( "File.JoinDiskPath", "joinPath was given the disk path '%#' - join disk paths with AbsolutePath::join", root );
-            return {};
-        }
-
-        const string_view r = FileUtilInternal::trimTrailingSeparatorView( root );
-
-        if ( relative.empty() )
-            return normalizeSeparators( r );
-
-        string_view rel = relative;
-        while ( rel.empty() == false && ( rel.front() == '/' || rel.front() == '\\' ) )
-        {
-            rel.remove_prefix( 1 );
-        }
-
-        StringBuilder<constant::buffer::kMax512> sb;
-        (void)sb.ensureCapacity( static_cast<uint32>( r.size() + 1 + rel.size() ) ); // 미리 잡기일 뿐이다 — 못 잡으면 append 가 저마다 다시 잡는다
-        for ( const utf8 ch : r )
-        {
-            sb.append( ( ch == '\\' ) ? '/' : ch );
-        }
-
-        if ( rel.empty() == false )
-        {
-            if ( sb.view().empty() == false && sb.view().back() != '/' )
-                sb.append( '/' );
-            for ( const utf8 ch : rel )
-            {
-                sb.append( ( ch == '\\' ) ? '/' : ch );
-            }
-        }
-
-        return string( sb.view() );
-    }
-
-    bool FileUtil::startsWithComponentText( const string_view path, const string_view component )
-    {
-        if ( path.size() < component.size() )
-            return false;
-        if ( path.compare( 0, component.size(), component ) != 0 )
-            return false;
-        return path.size() == component.size() || path[component.size()] == '/' || path[component.size()] == '\\';
-    }
-
-    bool FileUtil::startsWithPathComponent( const ComparableDiskPath& path, const ComparableDiskPath& root )
-    {
-        return startsWithComponentText( path.view(), root.view() );
-    }
-
-    bool FileUtil::startsWithPathComponent( const PathKey& path, const string_view component )
-    {
-        return startsWithComponentText( path.view(), component );
-    }
-
-    string FileUtil::suffixAfterPathComponent( const PathKey& path, const string_view component )
-    {
-        const string_view text = path.view();
-        if ( text.size() <= component.size() )
-            return {};
-        // "component/" 를 건너뛴다
-        return string{ text.substr( component.size() + 1 ) };
-    }
-
-    bool FileUtil::hasParentComponent( string_view path )
-    {
-        size_t start = 0;
-        while ( start <= path.size() )
-        {
-            size_t end = path.find_first_of( "/\\", start );
-            if ( end == string_view::npos )
-                end = path.size();
-            if ( path.substr( start, end - start ) == ".." )
-                return true;
-            start = end + 1;
-        }
-        return false;
-    }
-
-    bool FileUtil::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
-    {
-        if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // 글 비교라 `root/../x` 를 안으로 본다 — 풀지 않고 거절한다(감사 C-18)
-        const string rootText   = trimTrailingSlashes( normalizeSeparators( root ) );
-        const string pathText   = normalizeSeparators( path );
-        const bool   bUnderRoot = rootText.empty() == false && pathText.size() > rootText.size() + 1 && pathText[rootText.size()] == '/' &&
-                                StringUtil::startsWith( pathText, rootText, PlatformFileSystem::kPathsAreCaseInsensitive );
-        if ( bUnderRoot == false )
-            return false;
-        outRelative = pathText.substr( rootText.size() + 1 );
-        return true;
-    }
-
-    bool FileUtil::isPathUnderRoot( string_view root, string_view path )
-    {
-        string relative;
-        return tryMakePathUnderRoot( root, path, relative );
-    }
-
-    bool FileUtil::isPathAtOrUnderRoot( string_view root, string_view path )
-    {
-        if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // `tryMakePathUnderRoot` 와 같다
-        const ComparableDiskPath rootText = makeComparableDiskPath( root );
-        return rootText.empty() == false && startsWithPathComponent( makeComparableDiskPath( path ), rootText );
-    }
-
-    ComparableDiskPath FileUtil::makeComparableDiskPath( string_view path )
-    {
-        string text = trimTrailingSlashes( normalizeSeparators( path ) );
-        if ( PlatformFileSystem::kPathsAreCaseInsensitive )
-            text = StringUtil::toLower( text.c_str() );
-        return ComparableDiskPath{ std::move( text ) };
-    }
 
     bool FileUtil::ensureParentDirectoryExists( const AbsolutePath& filePath )
     {
@@ -964,30 +594,6 @@ namespace sw
         return bMoved;
     }
 
-    string_view FileUtil::skipUTF8Bom( string_view text )
-    {
-        const bool bHasUTF8Bom = text.size() >= 3 &&
-                                 static_cast<uint8>( text[0] ) == 0xEF &&
-                                 static_cast<uint8>( text[1] ) == 0xBB &&
-                                 static_cast<uint8>( text[2] ) == 0xBF;
-        if ( bHasUTF8Bom )
-            return text.substr( 3 );
-        return text;
-    }
-
-    void FileUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
-    {
-        const bool bHasUTF8Bom = pData != nullptr && size >= 3 &&
-                                 pData[0] == 0xEF &&
-                                 pData[1] == 0xBB &&
-                                 pData[2] == 0xBF;
-        if ( bHasUTF8Bom )
-        {
-            pData += 3;
-            size -= 3;
-        }
-    }
-
     AbsolutePath FileUtil::findPathIgnoringCase( const AbsolutePath& root, string_view lowerRelative )
     {
         AbsolutePath current = root.join( {} );
@@ -1046,7 +652,7 @@ namespace sw
         {
             for ( size_t index = 0; index < filterCount; ++index )
             {
-                if ( hasExtension( path, pFilterExtension[index] ) )
+                if ( PathText::hasExtension( path, pFilterExtension[index] ) )
                     return true;
             }
             return filterCount == 0;
@@ -1477,7 +1083,7 @@ namespace sw
         PlatformFileSystem::FileStatus status;
         if ( PlatformFileSystem::queryStatus( path.str(), status ) )
         {
-            const string directory      = trimTrailingSlashes( path.str() );
+            const string directory      = PathText::trimTrailingSlashes( path.str() );
             const bool   bRealDirectory = status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
             const size_t removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
             if ( removedCount > 0 )
@@ -1497,7 +1103,7 @@ namespace sw
         string temp;
         if ( PlatformFileSystem::getTempDirectory( temp ) == false )
             return {};
-        return toDiskPath( trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
+        return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
     bool FileUtil::forEachDirectoryEntry( const DiskPath& directory, const bool bRecursive, const DirectoryEntryVisitFn visit, void* pContext )
@@ -1506,7 +1112,7 @@ namespace sw
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._directory  = trimTrailingSlashes( directory.str() );
+        walk._directory  = PathText::trimTrailingSlashes( directory.str() );
         walk._bRecursive = bRecursive;
         walk._visit      = visit;
         walk._pContext   = pContext;

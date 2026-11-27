@@ -20,7 +20,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> pathBuilder;
             pathBuilder.appendFormat( "%#/%#", test::makeScratchPath( "filedrop" ).str(), fileName );
-            return FileUtil::normalizeSeparators( pathBuilder.view() );
+            return PathText::normalizeSeparators( pathBuilder.view() );
         }
 
         static ContentBrowserDroppedFile makeFile( string path, uint64 byteSize, bool bRegularFile )

@@ -124,17 +124,17 @@ namespace sw::editor
             static string makeDisplayPath( string_view resourceRoot, string_view filePath )
             {
                 string underScratch;
-                if ( FileUtil::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
+                if ( PathText::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
                 {
                     StringBuilder<constant::buffer::kMax256> idBuilder;
                     idBuilder.appendFormat( "%#/%#", AssetPaths::kScratchDomain, underScratch );
                     return string( idBuilder.view() );
                 }
                 string       relativePath;
-                const string rootPath = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot ) );
-                if ( FileUtil::makeRelativePath( rootPath, FileUtil::normalizeSeparators( filePath ), relativePath ) == false )
+                const string rootPath = PathText::trimTrailingSlashes( PathText::normalizeSeparators( resourceRoot ) );
+                if ( FileUtil::makeRelativePath( rootPath, PathText::normalizeSeparators( filePath ), relativePath ) == false )
                     return {};
-                return FileUtil::normalizeSeparators( relativePath );
+                return PathText::normalizeSeparators( relativePath );
             }
 
             /** @brief 표시 경로 @p displayPath 의 디스크 자리입니다(`makeDisplayPath` 의 짝 — 작업 도메인은 실행 뿌리 아래, 나머지는 @p resourceRoot 아래). */
@@ -142,13 +142,13 @@ namespace sw::editor
             {
                 // 작업 도메인 아래 부분은 원래 표기 그대로 잇는다(접은 키로 자르면 리눅스에서 다른 파일이 된다).
                 string rest;
-                if ( displayPath == AssetPaths::kScratchDomain || FileUtil::tryMakePathUnderRoot( AssetPaths::kScratchDomain, displayPath, rest ) )
+                if ( displayPath == AssetPaths::kScratchDomain || PathText::tryMakePathUnderRoot( AssetPaths::kScratchDomain, displayPath, rest ) )
                     return AssetPaths::getScratchFolderPath().join( rest );
                 return resourceRoot.join( displayPath );
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
-            static string makeKey( string_view displayPath ) { return FileUtil::normalizePath( displayPath ).str(); }
+            static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
 
             /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == OptionalFileRead::Read; }
@@ -268,7 +268,7 @@ namespace sw::editor
 
     bool EditorAssetIndex::isTextAsset( string_view path )
     {
-        const string lowerPath = FileUtil::normalizePath( path ).str();
+        const string lowerPath = PathText::normalizePath( path ).str();
         if ( StringUtil::endsWith( lowerPath, EditorAssetIndexInternal::kScenarioSuffix ) )
             return false;
         // 리다이렉트 표는 옛 id 와 새 id 를 적는 글이라 참조자가 아니다(엔진 규칙 `AssetReferenceFields::isReferrer` 와 같다).
@@ -319,7 +319,7 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outListLink.push_back( EditorAssetLink{ FileUtil::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset ) } );
+            outListLink.push_back( EditorAssetLink{ PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset ) } );
             offset = endOffset;
         }
     }
@@ -478,7 +478,7 @@ namespace sw::editor
                 ++outData._scannedFileCount;
             // 읽는 동안 멈춘 스캔의 칸은 비어 있다 — 캐시에 빈 줄을 적지 않는다. 작업 도메인은 실행마다 새 사본이고, 막 쓴 서술은 도장으로 가릴 수 없다(파일 자신의 도장은 `record` 가 본다).
             const bool bNewRow = pCache != nullptr && read._bRead == SW_TRUE && read._bCached == SW_FALSE && ContentHash::isStatStable( file._sidecarStat );
-            if ( bNewRow && FileUtil::startsWithPathComponent( FileUtil::normalizePath( file._displayPath ), AssetPaths::kScratchDomain ) == false )
+            if ( bNewRow && PathText::normalizePath( file._displayPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) == false )
                 pCache->record( file._displayPath, file._fileStat, Internal::encodeContent( file._sidecarStat, read._content ) );
             insertEntry( outData, file._displayPath, file._fileStat, std::move( read._content ) );
         }
@@ -495,7 +495,7 @@ namespace sw::editor
     {
         for ( const string& changed : listChangedID )
         {
-            const string       displayPath = FileUtil::normalizeSeparators( changed );
+            const string       displayPath = PathText::normalizeSeparators( changed );
             const string       assetID     = EditorAssetIndexInternal::makeKey( displayPath );
             const AbsolutePath absPath     = EditorAssetIndexInternal::makeDiskPath( resourceRoot, displayPath );
             if ( FileUtil::isDirectory( absPath ) )
@@ -543,7 +543,7 @@ namespace sw::editor
 
     void EditorAssetIndex::applyText( string_view assetID, string_view text, const FileStat& fileStat )
     {
-        const string displayPath = FileUtil::normalizeSeparators( assetID );
+        const string displayPath = PathText::normalizeSeparators( assetID );
         const string copy{ text };
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> listMountedDomain;
@@ -553,7 +553,7 @@ namespace sw::editor
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const
     {
-        const auto itEntry = _data._mapEntry.find( FileUtil::normalizePath( assetID ).str() );
+        const auto itEntry = _data._mapEntry.find( PathText::normalizePath( assetID ).str() );
         return itEntry == _data._mapEntry.end() ? nullptr : &itEntry->second;
     }
 
@@ -567,7 +567,7 @@ namespace sw::editor
 
     optional<AssetGUID> EditorAssetIndex::findGUID( string_view assetID ) const
     {
-        const auto itGUID = _data._mapPathToGUID.find( FileUtil::normalizePath( assetID ).str() );
+        const auto itGUID = _data._mapPathToGUID.find( PathText::normalizePath( assetID ).str() );
         if ( itGUID == _data._mapPathToGUID.end() )
             return AssetRegistry::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;
@@ -576,7 +576,7 @@ namespace sw::editor
     void EditorAssetIndex::findReferrers( string_view targetPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string targetID = FileUtil::normalizePath( targetPath ).str();
+        const string targetID = PathText::normalizePath( targetPath ).str();
         if ( _data._mapEntry.contains( targetID ) == false )
             return;
         // 경로로 적은 참조와 GUID 로 적은 참조 — 열쇠 둘을 본다.
@@ -607,7 +607,7 @@ namespace sw::editor
     void EditorAssetIndex::findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string referrerID = FileUtil::normalizePath( referrerPath ).str();
+        const string referrerID = PathText::normalizePath( referrerPath ).str();
         const auto   itEntry    = _data._mapEntry.find( referrerID );
         if ( itEntry == _data._mapEntry.end() )
             return;
@@ -694,7 +694,7 @@ namespace sw::editor
     {
         outListOrder.clear();
         // 0 번이 바뀐 에셋이고, 나머지는 그것을 (사슬로) 펼쳐 넣는 참조자다. 방문 집합이 같은 참조자를 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>                listNode{ FileUtil::normalizePath( changedID ).str() };
+        vector<string>                listNode{ PathText::normalizePath( changedID ).str() };
         unordered_map<string, uint32> mapNodeIndex{
             { listNode[0], 0u }
         };

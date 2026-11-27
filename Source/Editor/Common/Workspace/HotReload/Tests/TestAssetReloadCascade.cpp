@@ -113,7 +113,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     sw::vector<sw::string> listOrder;
     SW_REQUIRE_TRUE( index.planDependents( parentID, &shouldInlineMaterial, listOrder ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
-    SW_EXPECT_EQUAL( sw::FileUtil::normalizePath( childID ).str(), listOrder[0] );
+    SW_EXPECT_EQUAL( sw::PathText::normalizePath( childID ).str(), listOrder[0] );
     SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ listOrder[0] } ) );
     SW_EXPECT_EQUAL( sw::string( "0.9" ), readRoughness( *child ) );
 }

@@ -18,7 +18,7 @@ namespace sw
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
             static string makeFolderKey( string_view folder )
             {
-                return FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( folder ) );
+                return PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
             }
 
             /** @brief @p key 가 @p folderKey 아래에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */
@@ -89,19 +89,19 @@ namespace sw
 
     void MemoryContentFileSource::addFile( string_view path, vector<uint8> bytes )
     {
-        _mapFile[FileUtil::normalizeSeparators( path )] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
+        _mapFile[PathText::normalizeSeparators( path )] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
     }
 
     AsyncFileHandle MemoryContentFileSource::open( string_view path ) const
     {
-        const string key = FileUtil::normalizeSeparators( path );
+        const string key = PathText::normalizeSeparators( path );
         const auto   it  = _mapFile.find( key );
         return it != _mapFile.end() ? AsyncFileHandle::openMemory( it->second, key ) : AsyncFileHandle{};
     }
 
     bool MemoryContentFileSource::isFile( string_view path ) const
     {
-        return _mapFile.find( FileUtil::normalizeSeparators( path ) ) != _mapFile.end();
+        return _mapFile.find( PathText::normalizeSeparators( path ) ) != _mapFile.end();
     }
 
     bool MemoryContentFileSource::isFolder( string_view path ) const
@@ -131,7 +131,7 @@ namespace sw
 
     bool MemoryContentFileSource::readFile( string_view path, vector<uint8>& outBytes ) const
     {
-        const auto it = _mapFile.find( FileUtil::normalizeSeparators( path ) );
+        const auto it = _mapFile.find( PathText::normalizeSeparators( path ) );
         if ( it == _mapFile.end() )
             return false;
         outBytes = *it->second;
@@ -140,10 +140,10 @@ namespace sw
 
     bool MemoryContentFileSource::readTextFile( string_view path, string& outText ) const
     {
-        const auto it = _mapFile.find( FileUtil::normalizeSeparators( path ) );
+        const auto it = _mapFile.find( PathText::normalizeSeparators( path ) );
         if ( it == _mapFile.end() )
             return false;
-        const string_view text = FileUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( it->second->data() ), it->second->size() } );
+        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( it->second->data() ), it->second->size() } );
         outText.assign( text.data(), text.size() );
         return true;
     }

@@ -41,7 +41,7 @@ namespace sw
     {
         XMLDocument document;
         XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, FileUtil::skipUTF8Bom( xmlText ), sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
+        if ( XMLReadUtil::parseRoot( document, StringUtil::skipUTF8Bom( xmlText ), sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
         {
             if ( document.getLastError().empty() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );

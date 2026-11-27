@@ -13,9 +13,9 @@ SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnde
 {
     const string dataDirectory   = UserDataPath::getDataDirectory( "Playground" ).str();
     const string configDirectory = UserDataPath::getConfigDirectory( "Playground" ).str();
-    SW_EXPECT_TRUE( FileUtil::getFileNamePart( dataDirectory ) == "playground" );
-    SW_EXPECT_TRUE( FileUtil::getFileNamePart( configDirectory ) == "playground" );
-    SW_EXPECT_TRUE( FileUtil::getFileNamePart( UserDataPath::getDataDirectory( "" ).str() ) == "default" );
+    SW_EXPECT_TRUE( PathText::getFileNamePart( dataDirectory ) == "playground" );
+    SW_EXPECT_TRUE( PathText::getFileNamePart( configDirectory ) == "playground" );
+    SW_EXPECT_TRUE( PathText::getFileNamePart( UserDataPath::getDataDirectory( "" ).str() ) == "default" );
 }
 
 /**

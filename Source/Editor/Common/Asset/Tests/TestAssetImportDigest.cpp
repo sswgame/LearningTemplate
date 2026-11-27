@@ -36,7 +36,7 @@ namespace
         string_view  getRawFolderName() const override { return "things_raw"; }
         string_view  getStampHeader() const override { return "fake-things 1"; }
         string_view  getImportedLabel() const override { return "thing"; }
-        bool         isSourceFile( string_view path ) const override { return FileUtil::hasAnyExtension( path, { ".src", ".alt" } ); }
+        bool         isSourceFile( string_view path ) const override { return PathText::hasAnyExtension( path, { ".src", ".alt" } ); }
         AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "things_raw", "things", ".out" ); }
         uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override
         {
@@ -81,10 +81,10 @@ namespace
     class OrderedThingImporter final : public FakeThingImporter
     {
     public:
-        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( FileUtil::getFileNamePart( sourcePath.str() ), "needs_" ); }
+        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathText::getFileNamePart( sourcePath.str() ), "needs_" ); }
         bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
         {
-            _listOrder.push_back( FileUtil::getFileNamePart( sourcePath.str() ) );
+            _listOrder.push_back( PathText::getFileNamePart( sourcePath.str() ) );
             return FakeThingImporter::importSource( sourcePath, importedPath, assetPath );
         }
         const vector<string>& getOrder() const { return _listOrder; }

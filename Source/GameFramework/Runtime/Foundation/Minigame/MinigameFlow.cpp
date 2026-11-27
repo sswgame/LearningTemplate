@@ -162,7 +162,7 @@ namespace sw
         for ( const AssetID& assetID : listAsset )
         {
             string_view fileName;
-            FileUtil::getFileNamePart( assetID.view(), fileName );
+            PathText::getFileNamePart( assetID.view(), fileName );
             outListName.push_back( string( fileName.substr( 0, fileName.size() - string_view( kMinigameSuffix ).size() ) ) );
         }
     }

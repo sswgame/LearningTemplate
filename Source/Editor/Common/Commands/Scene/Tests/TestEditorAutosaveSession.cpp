@@ -71,7 +71,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DeadSessionIsRecoveredAndRemovedWithRec
     const Session recoveringSession{ Internal::kOtherEditorPID, 4 };
     SW_REQUIRE_TRUE( recoveringSession.open( root, listRecoveredFolder ) );
     SW_REQUIRE_TRUE( listRecoveredFolder.size() == 1 );
-    SW_EXPECT_TRUE( sw::FileUtil::isSameDiskPath( listRecoveredFolder[0].str(), deadSession.makeFolder( root ).str() ) );
+    SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( listRecoveredFolder[0].str(), deadSession.makeFolder( root ).str() ) );
     Session owner{};
     SW_REQUIRE_TRUE( Session::readLock( listRecoveredFolder[0], owner ) );
     SW_EXPECT_TRUE( owner._processID == recoveringSession._processID && owner._startTicks == recoveringSession._startTicks );

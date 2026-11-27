@@ -269,7 +269,7 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_REQUIRE_TRUE( source.collectFiles( mount.str(), listPath ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
     StringBuilder<constant::buffer::kMax512> expectedPath;
-    expectedPath.appendFormat( "%#/a.pack", FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( mount.str() ) ) );
+    expectedPath.appendFormat( "%#/a.pack", PathText::trimTrailingSlashes( PathText::normalizeSeparators( mount.str() ) ) );
     SW_EXPECT_TRUE( string_view( listPath[0] ) == expectedPath.view() );
 
     client._listExtraName.push_back( "../escape.pack" );

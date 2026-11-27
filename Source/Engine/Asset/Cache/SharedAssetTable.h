@@ -178,7 +178,7 @@ namespace sw
          * @brief 표의 키입니다 — 핫 리로드가 같은 칸을 찾도록 구분자를 맞춥니다.
          * @details 참조는 GUID 를 지금 경로로 풀어 온다(`AssetRefBase` · `DataPath`) — 한 에셋의 경로는 하나라 옮긴 에셋이 두 칸에 오르지 않는다.
          */
-        static string makeKey( string_view path ) { return FileUtil::normalizeSeparators( path ); }
+        static string makeKey( string_view path ) { return PathText::normalizeSeparators( path ); }
         /** @brief 캐시 키(획득 · 리로드가 넘긴 경로)를 로더에 넘길 에셋 id 로 바꾸는 한 곳입니다. 공유 캐시의 키는 에셋 id 만 담는다. */
         static AssetID toAssetID( string_view path ) { return AssetID{ path }; }
 

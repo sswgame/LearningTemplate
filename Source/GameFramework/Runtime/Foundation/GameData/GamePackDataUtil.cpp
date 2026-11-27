@@ -15,7 +15,7 @@ namespace sw
         const AssetTypeDef* pKind = AssetTypeRegistry::findType( kindLabel );
         if ( pKind == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", kindLabel } );
-        const string pack = FileUtil::trimTrailingSlashes( packRoot );
+        const string pack = PathText::trimTrailingSlashes( packRoot );
         if ( pack.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind needs a pack root, but the game has none", kindLabel } );
         const AssetPathRule& rule = pKind->_pathRule;
@@ -37,7 +37,7 @@ namespace sw
         if ( bFolderKind )
         {
             StringBuilder<constant::buffer::kMax512> path;
-            path.appendFormat( "%#%#", pack, FileUtil::trimTrailingSlashes( rule._contains ) );
+            path.appendFormat( "%#%#", pack, PathText::trimTrailingSlashes( rule._contains ) );
             outPath = string( path.view() );
             return {};
         }

@@ -93,7 +93,7 @@ namespace sw::editor
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
                 // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다(씬 자동 저장과 같은 규칙) — 사본이 남의 일을 덮지 않게.
-                if ( FileUtil::isSameDiskPath( entry._projectRoot, projectRoot ) == false )
+                if ( PathText::isSameDiskPath( entry._projectRoot, projectRoot ) == false )
                     entry._refusal = "it was written for another project";
                 else if ( document.has_value() == false )
                     entry._refusal = "the original document is gone";
@@ -112,7 +112,7 @@ namespace sw::editor
     string EditorDocumentAutosaveEntry::makeFileID( string_view absolutePath )
     {
         string relative;
-        return FileUtil::tryMakePathUnderRoot( ProcessRoots::get()._project.str(), absolutePath, relative ) ? relative : FileUtil::normalizeSeparators( absolutePath );
+        return PathText::tryMakePathUnderRoot( ProcessRoots::get()._project.str(), absolutePath, relative ) ? relative : PathText::normalizeSeparators( absolutePath );
     }
 
     optional<AbsolutePath> EditorDocumentAutosaveEntry::resolveFileID( string_view fileID )

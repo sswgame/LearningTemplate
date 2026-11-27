@@ -215,12 +215,12 @@ namespace sw
         // 도중에 멈춘 목록의 해시는 믿을 수 없다 — "폴더 없음"(0)으로 돌려 기록과 어긋나게 해 다음 검사가 다시 굽게 한다(경로는 `FileUtil::collectFiles` 가 알린다).
         if ( FileUtil::collectFiles( folderPath, extension, listFile, true ) == false )
             return 0;
-        const string   root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( folderPath.str() ) );
+        const string   root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folderPath.str() ) );
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = FileUtil::normalizeSeparators( filePath.str() );
+            const string normalized = PathText::normalizeSeparators( filePath.str() );
             listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
         VectorUtil::sort( listRelative );

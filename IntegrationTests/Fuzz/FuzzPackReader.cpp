@@ -19,7 +19,7 @@ namespace
         {
             sw::fixed_string<sw::constant::buffer::kMax64> name;
             sw::formatstring( name.data(), name.capacity(), "Fuzz/PackReader.%#.pack", sw::Process::getCurrentProcessID() );
-            return sw::FileUtil::joinPath( sw::ProcessRoots::get()._saved.str(), name.view() );
+            return sw::PathText::joinPath( sw::ProcessRoots::get()._saved.str(), name.view() );
         }();
         return path;
     }

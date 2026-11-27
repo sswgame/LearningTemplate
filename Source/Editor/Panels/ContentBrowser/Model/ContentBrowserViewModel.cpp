@@ -300,8 +300,8 @@ namespace sw::editor
             (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
             for ( const string& packDomain : listPackDomain )
             {
-                const string packName = FileUtil::normalizePath( packDomain ).str();
-                if ( packName != FileUtil::normalizePath( packRoot ).str() )
+                const string packName = PathText::normalizePath( packDomain ).str();
+                if ( packName != PathText::normalizePath( packRoot ).str() )
                     addRoot( packName, findAssetFile( packDomain ) );
             }
         }
@@ -311,12 +311,12 @@ namespace sw::editor
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
-        const ComparableDiskPath selectedFolder       = FileUtil::makeComparableDiskPath( _selectedFolderAbs.str() );
+        const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
         const bool               bSelectedIsUnderRoot = VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-                      { return FileUtil::startsWithPathComponent( selectedFolder, FileUtil::makeComparableDiskPath( root._absolutePath.str() ) ); } );
+                      { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
-            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && FileUtil::startsWithPathComponent( selectedFolder, FileUtil::makeComparableDiskPath( gamePacksFolder ) );
+            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
         if ( ( selectedFolder.empty() || bInHiddenGamePack ) && _listRoot.empty() == false )
             openFolder( _listRoot.front()._absolutePath );
 
@@ -344,7 +344,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
         return VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return FileUtil::normalizePath( root._displayName ) == FileUtil::normalizePath( displayName ); } );
+        { return PathText::normalizePath( root._displayName ) == PathText::normalizePath( displayName ); } );
     }
 
     void ContentBrowserViewModel::refreshCurrentFolder()
@@ -407,7 +407,7 @@ namespace sw::editor
     {
         for ( const ContentBrowserRoot& root : _listRoot )
         {
-            if ( FileUtil::isPathAtOrUnderRoot( root._absolutePath.str(), folderAbs.str() ) )
+            if ( PathText::isPathAtOrUnderRoot( root._absolutePath.str(), folderAbs.str() ) )
             {
                 ContentBrowserBreadcrumb::makeFolderTrail( root._displayName, root._absolutePath, folderAbs, outListBreadcrumb );
                 return;
@@ -463,7 +463,7 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )
     {
-        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( FileUtil::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
+        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
         if ( filePath.has_value() == false )
             return false; // 쿠킹 묶음에만 있는 애셋 — 보일 폴더가 없다
         openFolder( filePath->getParent() );
@@ -477,7 +477,7 @@ namespace sw::editor
     {
         for ( const AssetEntry& entry : _listEntry )
         {
-            if ( FileUtil::isSameDiskPath( entry._absolutePath.str(), absolutePath.str() ) )
+            if ( PathText::isSameDiskPath( entry._absolutePath.str(), absolutePath.str() ) )
             {
                 selectAsset( entry );
                 return;
@@ -502,9 +502,9 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::isSelected( const AssetEntry& entry, bool bFolderToo ) const
     {
-        if ( FileUtil::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
+        if ( PathText::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
             return true;
-        return bFolderToo && entry._bIsDirectory && FileUtil::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
+        return bFolderToo && entry._bIsDirectory && PathText::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
     }
 
     void ContentBrowserViewModel::selectAfterFileChange( const AbsolutePath& absolutePath )
@@ -594,7 +594,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::isRenaming( const AssetEntry& entry ) const
     {
         const AbsolutePath& renamingAbs = _fileActions.getRenamingPath();
-        return renamingAbs.empty() == false && FileUtil::isSameDiskPath( entry._absolutePath.str(), renamingAbs.str() );
+        return renamingAbs.empty() == false && PathText::isSameDiskPath( entry._absolutePath.str(), renamingAbs.str() );
     }
 
     bool ContentBrowserViewModel::moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )

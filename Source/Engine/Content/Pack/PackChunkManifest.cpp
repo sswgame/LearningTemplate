@@ -71,7 +71,7 @@ namespace sw
         for ( XMLNode scene = root.findChild( Internal::kSceneName ); scene.isValid(); scene = scene.findNextSibling( Internal::kSceneName ) )
         {
             PackSceneEntry& entry = outManifest._listScene.emplace_back();
-            entry._sceneID        = FileUtil::normalizePath( scene.getAttributeText( Internal::kIDAttr ) ).str();
+            entry._sceneID        = PathText::normalizePath( scene.getAttributeText( Internal::kIDAttr ) ).str();
             for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
             {
                 entry._listChunk.emplace_back( chunk.getText() ); // 다른 도메인의 청크일 수 있다 — 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`)
@@ -108,7 +108,7 @@ namespace sw
 
     string PackChunkManifest::makeDomainStem( string_view domain )
     {
-        string stem = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( domain ).str() );
+        string stem = PathText::trimTrailingSlashes( PathText::normalizePath( domain ).str() );
         std::replace( stem.begin(), stem.end(), '/', '_' );
         return stem;
     }
@@ -173,7 +173,7 @@ namespace sw
 
     bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<string>& outListPackFileName ) const
     {
-        const string normalized = FileUtil::normalizePath( sceneID ).str();
+        const string normalized = PathText::normalizePath( sceneID ).str();
         for ( const PackSceneEntry& entry : _listScene )
         {
             if ( entry._sceneID != normalized )

@@ -86,7 +86,7 @@ namespace sw::editor
                 if ( DevCommandRegistry::readDiskPathArgument( path, absolutePath, outReply ) == false )
                     return false;
                 const string automationFolder = makeAutomationOutputFolderPath().str();
-                if ( FileUtil::isPathAtOrUnderRoot( automationFolder, absolutePath.str() ) == false )
+                if ( PathText::isPathAtOrUnderRoot( automationFolder, absolutePath.str() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath.str() );
@@ -94,7 +94,7 @@ namespace sw::editor
                     return false;
                 }
                 const string& resourceRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                if ( resourceRoot.empty() == false && FileUtil::isPathAtOrUnderRoot( resourceRoot, absolutePath.str() ) )
+                if ( resourceRoot.empty() == false && PathText::isPathAtOrUnderRoot( resourceRoot, absolutePath.str() ) )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "temp assets must not be in the resource tree: '%#'", absolutePath.str() );
@@ -150,7 +150,7 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( FileUtil::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 const string             absolutePath = scratchPath.has_value() ? scratchPath->str() : string{};
                 if ( absolutePath.empty() )
                 {
@@ -191,8 +191,8 @@ namespace sw::editor
                     return false;
                 }
                 const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
-                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( FileUtil::normalizePath( listArgument[0] ).str() );
-                const optional<DiskPath> targetPath = assetPaths.findLooseFile( FileUtil::normalizePath( listArgument[1] ).str() );
+                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
                 string                   text;
                 if ( sourcePath.has_value() == false || targetPath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ) == false )
                 {
@@ -231,7 +231,7 @@ namespace sw::editor
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one resource id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
-                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( FileUtil::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
@@ -329,7 +329,7 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                if ( editor::getSubsystem<AssetPaths>().findLooseFile( FileUtil::normalizePath( listArgument[0] ).str() ).has_value() )
+                if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() ).has_value() )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "'%#' exists - a save wrote to the old place", listArgument[0] );
@@ -378,8 +378,8 @@ namespace sw::editor
                 { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentDirectoryComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two resource ids under the scratch folder first)", pCommand } );
-                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( FileUtil::normalizePath( listArgument[0] ).str() );
-                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( FileUtil::normalizePath( listArgument[1] ).str() );
+                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathText::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 if ( destinationPath.has_value() == false )
@@ -509,8 +509,8 @@ namespace sw::editor
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
-                const PathKey folderKey        = FileUtil::normalizePath( folderID );
-                const bool    bOutsideTempArea = FileUtil::startsWithPathComponent( folderKey, kImportTempFolder ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
+                const PathKey folderKey        = PathText::normalizePath( folderID );
+                const bool    bOutsideTempArea = folderKey.isAtOrUnderComponent( kImportTempFolder ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
                 if ( bOutsideTempArea )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary resource folder", kImportTempFolder }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
@@ -544,7 +544,7 @@ namespace sw::editor
                     return false;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "imported %# into %#", FileUtil::getFileNamePart( sourcePath.str() ), listArgument[1] );
+                replyBuilder.appendFormat( "imported %# into %#", PathText::getFileNamePart( sourcePath.str() ), listArgument[1] );
                 outReply = string( replyBuilder.view() );
                 return true;
             }
@@ -559,9 +559,9 @@ namespace sw::editor
                 AbsolutePath sourcePath;
                 if ( listArgument.size() != 2 || EditorAssetFileCommands::readSourceFileArgument( listArgument[1], sourcePath, outReply ) == false )
                     return false; // 원본이 없으면 readSourceFileArgument 가 이유를 적었다
-                const PathKey targetKey = FileUtil::normalizePath( listArgument[0] );
+                const PathKey targetKey = PathText::normalizePath( listArgument[0] );
                 const string  targetID  = targetKey.str();
-                if ( FileUtil::startsWithPathComponent( targetKey, kImportTempFolder ) == false || targetID.find( ".." ) != string::npos )
+                if ( targetKey.isAtOrUnderComponent( kImportTempFolder ) == false || targetID.find( ".." ) != string::npos )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "asset.replaceContent takes a target under %#/", kImportTempFolder );
@@ -707,7 +707,7 @@ namespace sw::editor
                     return false;
                 string path = listArgument[0];
                 // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(`Saved/`)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
-                if ( FileUtil::isAbsolutePath( path ) )
+                if ( PathText::isAbsolutePath( path ) )
                 {
                     AbsolutePath absolutePath;
                     if ( resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false )

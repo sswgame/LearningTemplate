@@ -454,8 +454,8 @@ namespace sw
         }
         VectorUtil::sort( listSceneFile );
 
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
-        const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
+        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( resourceRoot.str() ) );
+        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
         const CookJobDesc preloadDesc    = makePreloadCookJobDesc( reflectionDigest );
         const CookJobDesc meshDesc       = makeHLODMeshCookJobDesc( reflectionDigest );
@@ -469,7 +469,7 @@ namespace sw
         {
             if ( StringUtil::endsWith( scenePath.str(), ".scene.xml", true ) == false )
                 continue;
-            const string relativeScene = FileUtil::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
+            const string relativeScene = PathText::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
             if ( SceneCookerInternal::isEditorOnlyScene( relativeScene ) )
                 continue;
 

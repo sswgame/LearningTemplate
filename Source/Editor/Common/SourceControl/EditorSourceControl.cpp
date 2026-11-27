@@ -13,7 +13,7 @@
 namespace sw::editor
 {
     EditorSourceControl::EditorSourceControl( string_view repositoryRoot )
-        : _repositoryRoot{ FileUtil::normalizeSeparators( repositoryRoot ) }
+        : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
         , _pProvider{ make_unique<NullSourceControlProvider>() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
@@ -352,7 +352,7 @@ namespace sw::editor
             return {};
         // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
         string relative;
-        if ( FileUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
+        if ( PathText::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
             return {};
         return relative;
     }

@@ -485,7 +485,7 @@ namespace sw
     AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )
     {
         StringBuilder<constant::buffer::kMax128> suffixBuilder;
-        suffixBuilder.appendFormat( ".%#%#", backend, FileUtil::getExtension( path.str() ) );
+        suffixBuilder.appendFormat( ".%#%#", backend, PathText::getExtension( path.str() ) );
         return path.removeExtension().appendSuffix( suffixBuilder.view() );
     }
 

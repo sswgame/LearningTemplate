@@ -68,10 +68,10 @@ namespace sw
 
     bool AssetCookPath::isInInactiveGamePack( string_view relativePath, string_view activePackRoot )
     {
-        const PathKey key = FileUtil::normalizePath( relativePath ); // 에셋 id 구간 판정 — 팩 뿌리(`game/<팩>`)는 늘 소문자다
-        if ( activePackRoot.empty() || FileUtil::startsWithPathComponent( key, constant::path::kGamePack ) == false )
+        const PathKey key = PathText::normalizePath( relativePath ); // 에셋 id 구간 판정 — 팩 뿌리(`game/<팩>`)는 늘 소문자다
+        if ( activePackRoot.empty() || key.isAtOrUnderComponent( constant::path::kGamePack ) == false )
             return false;
-        return FileUtil::startsWithPathComponent( key, activePackRoot ) == false;
+        return key.isAtOrUnderComponent( activePackRoot ) == false;
     }
 
     string AssetCookPath::toSourcePath( string_view path, const AssetTypeDef& type )

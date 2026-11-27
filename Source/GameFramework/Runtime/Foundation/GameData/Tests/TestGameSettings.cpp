@@ -106,6 +106,6 @@ SW_TEST_CASE( GameSettingsTest, CookRequiredDataPathsMatchTheKindRegistry )
     {
         sw::string kindPath;
         SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", entry._kind, kindPath ) );
-        SW_EXPECT_EQUAL( sw::FileUtil::joinPath( "common", entry._path ), kindPath );
+        SW_EXPECT_EQUAL( sw::PathText::joinPath( "common", entry._path ), kindPath );
     }
 }

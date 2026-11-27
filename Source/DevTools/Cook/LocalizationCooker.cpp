@@ -34,7 +34,7 @@ namespace sw
         }
         VectorUtil::sort( listFile ); // 출력 순서가 실행마다 같다
 
-        const string      root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( sourceRoot.str() ) );
+        const string      root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
         const CookJobDesc desc = makeCookJobDesc();
         CookStats         stats;
         for ( const AbsolutePath& filePath : listFile )

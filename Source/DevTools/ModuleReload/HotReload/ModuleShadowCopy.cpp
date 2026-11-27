@@ -229,7 +229,7 @@ namespace sw
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         const AbsolutePath   directoryPath = shadowPath.getParent();
         vector<AbsolutePath> listLeftFile;
-        if ( FileUtil::isPathUnderRoot( getCopyDirectory().str(), directoryPath.str() ) && FileUtil::collectFiles( directoryPath, "", listLeftFile, false ) && listLeftFile.empty() )
+        if ( PathText::isPathUnderRoot( getCopyDirectory().str(), directoryPath.str() ) && FileUtil::collectFiles( directoryPath, "", listLeftFile, false ) && listLeftFile.empty() )
             (void)FileUtil::removeDirectory( directoryPath );
 #endif
     }
@@ -249,7 +249,7 @@ namespace sw
     {
         const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
         string_view        fileName;
-        FileUtil::getFileNamePart( besideLibrary.str(), fileName );
+        PathText::getFileNamePart( besideLibrary.str(), fileName );
         AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( ModuleLibraryUtil::kSymbolFolder );
         // 옮긴 모듈(게임 팩)은 그 폴더에서 낸 라이브러리일 때만 `Symbols/<폴더>` 다 — 같은 이름의 `Bin/Symbols/SWGame.pdb` 는 활성 게임의 것이다.
         string movedBaseName;
@@ -257,7 +257,7 @@ namespace sw
         if ( ModuleLibraryUtil::getModuleSubdirectory( movedBaseName, movedDirectoryName ) )
         {
             const AbsolutePath movedDirectory = ProcessRoots::get()._binary.join( movedDirectoryName );
-            if ( FileUtil::isSameDiskPath( libraryPath.getParent().str(), movedDirectory.str() ) )
+            if ( PathText::isSameDiskPath( libraryPath.getParent().str(), movedDirectory.str() ) )
                 symbolDirectory = symbolDirectory.join( movedDirectoryName );
         }
         AbsolutePath found = symbolDirectory.join( fileName );

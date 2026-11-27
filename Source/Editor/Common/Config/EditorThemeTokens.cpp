@@ -41,7 +41,7 @@ namespace sw::editor
             static bool addThemeName( void* pContext, const DirectoryEntry& entry )
             {
                 string_view fileName;
-                FileUtil::getFileNamePart( entry._path, fileName );
+                PathText::getFileNamePart( entry._path, fileName );
                 const string_view extension{ EditorThemeTokens::kExtension };
                 if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, true ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
@@ -100,7 +100,7 @@ namespace sw::editor
 {
     DiskPath EditorThemeTokens::getFolderPath()
     {
-        return EditorPaths::findContentFolder( FileUtil::joinPath( constant::path::kEditorPack, kFolderName ) );
+        return EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, kFolderName ) );
     }
 
     void EditorThemeTokens::listThemeNames( vector<string>& outListName )

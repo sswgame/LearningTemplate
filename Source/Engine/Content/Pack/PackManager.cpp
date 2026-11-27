@@ -67,8 +67,8 @@ namespace sw
                 if ( stem.empty() )
                 {
                     string_view fileName;
-                    FileUtil::getFileNamePart( packFileName, fileName );
-                    FileUtil::removeExtension( fileName, stem );
+                    PathText::getFileNamePart( packFileName, fileName );
+                    PathText::removeExtension( fileName, stem );
                 }
                 if ( stem.empty() )
                     return 0;
@@ -158,7 +158,7 @@ namespace sw
             static bool isPatchPackFile( const string& packPath, const unordered_set<string>& uniquePatchFileNameLower )
             {
                 string_view fileName;
-                FileUtil::getFileNamePart( packPath, fileName );
+                PathText::getFileNamePart( packPath, fileName );
                 return uniquePatchFileNameLower.contains( StringUtil::toLower( fileName ) );
             }
 
@@ -287,7 +287,7 @@ namespace sw
                     const string& domain = mounted._domainName;
                     if ( domain.empty() || mounted._pReader == nullptr || VectorUtil::contains( listTriedDomain, domain ) )
                         continue; // 패치 팩(도메인 없음)은 전체 키 찾기에서 본다
-                    string fullKey = FileUtil::joinPath( domain, relativePath );
+                    string fullKey = PathText::joinPath( domain, relativePath );
                     listTriedDomain.push_back( domain );
                     if ( visitPacksWithFullKey( listMountedPack, fullKey, visit ) )
                         return true;
@@ -355,7 +355,7 @@ namespace sw
         for ( const MountedPack& mounted : _listMountedPack )
         {
             // 같은 파일을 다시 붙이는 것은 형제가 아니다(앞 마운트를 바꿔 끼운다).
-            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && FileUtil::isSameDiskPath( mounted._pReader->getPackPath(), packPath ) == false;
+            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && PathText::isSameDiskPath( mounted._pReader->getPackPath(), packPath ) == false;
             if ( bSibling == false )
                 continue;
             for ( const uint64 pathHash : listPathHash )
@@ -393,7 +393,7 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const string normalizedPath = FileUtil::normalizeSeparators( packFilePath );
+        const string normalizedPath = PathText::normalizeSeparators( packFilePath );
 
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
         if ( pReader->open( normalizedPath, pTrust ) == false )
@@ -460,7 +460,7 @@ namespace sw
             // 이미 마운트되어 있으면 이전 팩을 뺀다
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && FileUtil::isSameDiskPath( it->_pReader->getPackPath(), normalizedPath ) )
+                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath(), normalizedPath ) )
                 {
                     _listMountedPack.erase( it );
                     break;
@@ -494,7 +494,7 @@ namespace sw
             ScopedLock<mutex> lock{ _vfsMutex };
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && FileUtil::isSameDiskPath( it->_pReader->getPackPath(), packFilePath ) )
+                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath(), packFilePath ) )
                 {
                     pUnmounted = std::move( it->_pReader );
                     _listMountedPack.erase( it );
@@ -574,7 +574,7 @@ namespace sw
             mounted._pReader->collectFolderEntries( subFolder, listPathInPack );
             for ( const string& pathInPack : listPathInPack )
             {
-                string fullPath = FileUtil::joinPath( queryDomain, pathInPack );
+                string fullPath = PathText::joinPath( queryDomain, pathInPack );
                 if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, HashUtil::computeStringHash64( fullPath ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }
@@ -781,12 +781,12 @@ namespace sw
             return false;
 
         // 청크 목록이 적은 팩(씬 청크 · 공유 청크)은 기동 필수가 아니다 — 씬을 열 때 마운트한다(`PackChunkLoader`). 목록을 못 읽으면 어느 팩이 필수인지 모르므로 아무것도 마운트하지 않는다.
-        _packsDirectory = FileUtil::trimTrailingSlashes( packsDirectory );
+        _packsDirectory = PathText::trimTrailingSlashes( packsDirectory );
         _chunkManifest  = PackChunkManifest{};
         for ( const string& candidate : listCandidateFile )
         {
             string_view fileName;
-            FileUtil::getFileNamePart( candidate, fileName );
+            PathText::getFileNamePart( candidate, fileName );
             if ( PackChunkManifest::isFileName( fileName ) == false )
                 continue;
             // 도메인마다 한 파일이다 — 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
@@ -815,10 +815,10 @@ namespace sw
         vector<string> listMountedPath;
         for ( const string& packPath : listCandidateFile )
         {
-            if ( FileUtil::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
+            if ( PathText::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
                 continue;
             string_view packFileName;
-            FileUtil::getFileNamePart( packPath, packFileName );
+            PathText::getFileNamePart( packPath, packFileName );
             if ( _chunkManifest.isDeferredPack( packFileName ) )
                 continue;
 
