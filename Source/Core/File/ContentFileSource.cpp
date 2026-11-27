@@ -34,46 +34,45 @@ namespace sw
 
 namespace sw
 {
-    AsyncFileHandle DiskContentFileSource::open( string_view path ) const
+    AsyncFileHandle DiskContentFileSource::open( const DiskPath& path ) const
     {
-        return AsyncFileHandle::open( FileUtil::toDiskPath( path ) );
+        return AsyncFileHandle::open( path );
     }
 
-    bool DiskContentFileSource::isFile( string_view path ) const
+    bool DiskContentFileSource::isFile( const DiskPath& path ) const
     {
-        return FileUtil::isRegularFile( FileUtil::toDiskPath( path ) );
+        return FileUtil::isRegularFile( path );
     }
 
-    bool DiskContentFileSource::isFolder( string_view path ) const
+    bool DiskContentFileSource::isFolder( const DiskPath& path ) const
     {
-        return FileUtil::isDirectory( FileUtil::toDiskPath( path ) );
+        return FileUtil::isDirectory( path );
     }
 
-    bool DiskContentFileSource::collectFiles( string_view folder, vector<string>& outListPath ) const
+    bool DiskContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
-        vector<AbsolutePath> listPath;
-        const bool           bWalked = FileUtil::collectFiles( FileUtil::toDiskPath( folder ), {}, listPath, false );
-        for ( const AbsolutePath& path : listPath )
-            outListPath.push_back( path.str() ); // 소스의 열쇠는 글이다(HTTP · 메모리 소스와 같은 자리)
+        vector<DiskPath> listPath;
+        const bool       bWalked = FileUtil::collectFiles( folder, {}, listPath, false );
+        outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
         return bWalked;
     }
 
-    bool DiskContentFileSource::readFile( string_view path, vector<uint8>& outBytes ) const
+    bool DiskContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
     {
-        return FileUtil::readFile( FileUtil::toDiskPath( path ), outBytes ).has_value();
+        return FileUtil::readFile( path, outBytes ).has_value();
     }
 
-    bool DiskContentFileSource::readTextFile( string_view path, string& outText ) const
+    bool DiskContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
     {
-        return FileUtil::readTextFile( FileUtil::toDiskPath( path ), outText ).has_value();
+        return FileUtil::readTextFile( path, outText ).has_value();
     }
 
-    AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readFile( path, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
     }
 
-    AsyncReadHandle DiskContentFileSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle DiskContentFileSource::readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                            const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( path, offset, size, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
@@ -87,60 +86,57 @@ namespace sw
     {
     }
 
-    void MemoryContentFileSource::addFile( string_view path, vector<uint8> bytes )
+    void MemoryContentFileSource::addFile( const DiskPath& path, vector<uint8> bytes )
     {
-        _mapFile[PathText::normalizeSeparators( path )] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
+        _mapFile[path] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
     }
 
-    AsyncFileHandle MemoryContentFileSource::open( string_view path ) const
+    AsyncFileHandle MemoryContentFileSource::open( const DiskPath& path ) const
     {
-        const string key = PathText::normalizeSeparators( path );
-        const auto   it  = _mapFile.find( key );
-        return it != _mapFile.end() ? AsyncFileHandle::openMemory( it->second, key ) : AsyncFileHandle{};
+        const auto it = _mapFile.find( path );
+        return it != _mapFile.end() ? AsyncFileHandle::openMemory( it->second, path.str() ) : AsyncFileHandle{};
     }
 
-    bool MemoryContentFileSource::isFile( string_view path ) const
+    bool MemoryContentFileSource::isFile( const DiskPath& path ) const
     {
-        return _mapFile.find( PathText::normalizeSeparators( path ) ) != _mapFile.end();
+        return _mapFile.find( path ) != _mapFile.end();
     }
 
-    bool MemoryContentFileSource::isFolder( string_view path ) const
+    bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( path );
+        const string folderKey = ContentFileSourceInternal::makeFolderKey( path.str() );
         for ( const auto& [key, pBytes] : _mapFile )
         {
-            if ( ContentFileSourceInternal::findUnderFolder( key, folderKey ).empty() == false )
+            if ( ContentFileSourceInternal::findUnderFolder( key.str(), folderKey ).empty() == false )
                 return true;
         }
         return false;
     }
 
-    bool MemoryContentFileSource::collectFiles( string_view folder, vector<string>& outListPath ) const
+    bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( folder );
+        const string folderKey = ContentFileSourceInternal::makeFolderKey( folder.str() );
         for ( const auto& [key, pBytes] : _mapFile )
         {
-            const string_view rest = ContentFileSourceInternal::findUnderFolder( key, folderKey );
+            const string_view rest = ContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
             if ( rest.empty() == false && rest.find( '/' ) == string_view::npos )
                 outListPath.push_back( key );
         }
-        VectorUtil::stableSort( outListPath, []( const string& lhs, const string& rhs )
-        { return lhs < rhs; } ); // 해시 표 순서가 실행마다 달라도 마운트 순서는 같다
         return true;
     }
 
-    bool MemoryContentFileSource::readFile( string_view path, vector<uint8>& outBytes ) const
+    bool MemoryContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
     {
-        const auto it = _mapFile.find( PathText::normalizeSeparators( path ) );
+        const auto it = _mapFile.find( path );
         if ( it == _mapFile.end() )
             return false;
         outBytes = *it->second;
         return true;
     }
 
-    bool MemoryContentFileSource::readTextFile( string_view path, string& outText ) const
+    bool MemoryContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
     {
-        const auto it = _mapFile.find( PathText::normalizeSeparators( path ) );
+        const auto it = _mapFile.find( path );
         if ( it == _mapFile.end() )
             return false;
         const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( it->second->data() ), it->second->size() } );
@@ -148,12 +144,12 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle MemoryContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle MemoryContentFileSource::readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( open( path ), 0, AsyncFileIO::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle MemoryContentFileSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle MemoryContentFileSource::readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                              const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( open( path ), offset, size, priority, onComplete ); // 메모리 핸들의 구간 복사

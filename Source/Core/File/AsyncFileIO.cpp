@@ -396,7 +396,7 @@ namespace sw
     {
         if ( request._pFile == nullptr )
         {
-            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen() : AsyncFileHandle::open( FileUtil::toDiskPath( request._path ) );
+            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen() : AsyncFileHandle::open( request._path );
             request._onOpen            = {};
             if ( file.isValid() == false )
                 return AsyncIOStatus::FileNotFound;
@@ -767,15 +767,15 @@ namespace sw
         return _backend != nullptr ? _backend->getKind() : AsyncIOBackendKind::Auto;
     }
 
-    AsyncReadHandle AsyncFileIO::readFile( string_view filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIO::readFile( const DiskPath& filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         return readRange( filePath, 0, kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle AsyncFileIO::readRange( string_view filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIO::readRange( const DiskPath& filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
-        pRequest->_path                       = string( filePath );
+        pRequest->_path                       = filePath;
         pRequest->_offset                     = offset;
         pRequest->_size                       = size;
         pRequest->_priority                   = priority;
@@ -819,7 +819,7 @@ namespace sw
         return submit( pRequest );
     }
 
-    TaskFuture<AsyncReadResult> AsyncFileIO::readFileFuture( string_view filePath, AsyncIOPriority priority )
+    TaskFuture<AsyncReadResult> AsyncFileIO::readFileFuture( const DiskPath& filePath, AsyncIOPriority priority )
     {
         shared_ptr<TaskPromise<AsyncReadResult>> pPromise = sw::make_shared<TaskPromise<AsyncReadResult>>();
         TaskFuture<AsyncReadResult>              future   = pPromise->getFuture();

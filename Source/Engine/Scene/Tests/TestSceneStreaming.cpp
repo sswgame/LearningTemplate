@@ -171,20 +171,21 @@ namespace
             Futex::wakeAll( _latch );
         }
 
-        AsyncFileHandle open( string_view path ) const override { return _inner.open( path ); }
-        bool            isFile( string_view path ) const override { return _inner.isFile( path ); }
-        bool            isFolder( string_view path ) const override { return _inner.isFolder( path ); }
-        bool            collectFiles( string_view folder, vector<string>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( string_view path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
-        bool            readTextFile( string_view path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncFileHandle open( const DiskPath& path ) const override { return _inner.open( path ); }
+        bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
+        bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
+        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
+        bool            readTextFile( const DiskPath& path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
+        AsyncReadHandle readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             return _inner.readFileAsync( io, path, priority, onComplete );
         }
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncReadHandle readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override
         {
-            const bool bLatched = path.size() >= _fileName.size() && path.substr( path.size() - _fileName.size() ) == _fileName;
+            const string_view text     = path.str();
+            const bool        bLatched = text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
                 return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
             return _inner.readRangeAsync( io, path, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )

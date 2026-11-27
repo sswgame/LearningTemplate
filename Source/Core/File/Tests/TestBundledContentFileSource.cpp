@@ -19,6 +19,19 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 이 OS 의 뿌리 아래 형식 경로입니다 — 원천은 엄격한 절대 경로만 받으므로 `/packs` 같은 글은 Windows 에서 경로가 아니다. */
+    DiskPath makeRootedPath( string_view rest )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        constexpr const utf8* kRootText = "C:/";
+#elif defined( SW_PLATFORM_POSIX )
+        constexpr const utf8* kRootText = "/";
+#else
+    #error "Unsupported platform"
+#endif
+        return AbsolutePath::tryMake( kRootText ).value_or( AbsolutePath{} ).join( rest );
+    }
+
     /** @brief 묶음 파일 하나에 파일들을 이어 둔 가짜 묶음 읽기입니다. 앞 · 사이에 다른 바이트를 끼워 구간 시작이 0 이 아니게 한다. */
     class FakeBundleReader final : public IBundledFileReader
     {
@@ -109,23 +122,23 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
         {"Packs/sub/skip.pack",                "x"},
         {        "Other/a.txt",                "y"}
     } ) );
-    const BundledContentFileSource source( reader, "/app/Packs", "Packs" );
+    const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
 
-    SW_EXPECT_TRUE( source.isFolder( "/app/Packs" ) );
-    SW_EXPECT_TRUE( source.isFolder( "/app/Packs/sub" ) );
-    SW_EXPECT_FALSE( source.isFolder( "/app/Packs/none" ) );
-    SW_EXPECT_FALSE( source.isFolder( "/app/Saved" ) );
-    SW_EXPECT_TRUE( source.isFile( "/app/Packs/engine.pack" ) );
-    SW_EXPECT_FALSE( source.isFile( "/app/Packs" ) );
-    SW_EXPECT_FALSE( source.isFile( "/app/Other/a.txt" ) ); // 걸린 폴더 밖은 묶음에 있어도 보이지 않는다
+    SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs" ) ) );
+    SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs/sub" ) ) );
+    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Packs/none" ) ) );
+    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Saved" ) ) );
+    SW_EXPECT_TRUE( source.isFile( makeRootedPath( "app/Packs/engine.pack" ) ) );
+    SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Packs" ) ) );
+    SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Other/a.txt" ) ) ); // 걸린 폴더 밖은 묶음에 있어도 보이지 않는다
 
-    vector<string> listPath;
-    SW_REQUIRE_TRUE( source.collectFiles( "/app/Packs/", listPath ) );
+    vector<DiskPath> listPath;
+    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "app/Packs/" ), listPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() ); // 하위 폴더 안은 빠진다
-    SW_EXPECT_TRUE( listPath[0] == "/app/Packs/engine.pack" );
-    SW_EXPECT_TRUE( listPath[1] == "/app/Packs/game.pack" );
+    SW_EXPECT_TRUE( listPath[0] == makeRootedPath( "app/Packs/engine.pack" ) );
+    SW_EXPECT_TRUE( listPath[1] == makeRootedPath( "app/Packs/game.pack" ) );
 
-    const AsyncFileHandle file = source.open( "/app/Packs/engine.pack" );
+    const AsyncFileHandle file = source.open( makeRootedPath( "app/Packs/engine.pack" ) );
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( uint64{ 10 }, file.getSize() );
     utf8 arrByte[3]{};
@@ -134,10 +147,10 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
     SW_EXPECT_FALSE( file.readAt( 8, arrByte, 3 ) ); // 구간 끝을 넘으면 묶음 파일에 바이트가 있어도 실패한다
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( source.readFile( "/app/Packs/engine.pack", bytes ) );
+    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), bytes ) );
     SW_EXPECT_TRUE( bytes == toBytes( "0123456789" ) );
     string text;
-    SW_REQUIRE_TRUE( source.readTextFile( "/app/Packs/game.pack", text ) );
+    SW_REQUIRE_TRUE( source.readTextFile( makeRootedPath( "app/Packs/game.pack" ), text ) );
     SW_EXPECT_TRUE( text == "game" ); // BOM 을 뗀다
 }
 
@@ -149,7 +162,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         { "Packs/first.pack",        "abc"},
         {"Packs/second.pack", "0123456789"}
     } ) );
-    const BundledContentFileSource source( reader, "/app/Packs", "Packs" );
+    const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
         AsyncFileIO       io;
@@ -159,7 +172,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
 
         vector<uint8>   bytes;
         uint64          resultOffset{ 0 };
-        AsyncReadHandle range = io.readRange( source.open( "/app/Packs/second.pack" ), 2, 3, AsyncIOPriority::Normal,
+        AsyncReadHandle range = io.readRange( source.open( makeRootedPath( "app/Packs/second.pack" ) ), 2, 3, AsyncIOPriority::Normal,
                                               SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes, &resultOffset]( AsyncReadResult& result )
         {
             bytes        = std::move( result._bytes );
@@ -170,12 +183,12 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         SW_EXPECT_TRUE( bytes == toBytes( "234" ) );
         SW_EXPECT_EQUAL( uint64{ 2 }, resultOffset ); // 묶음 파일 안 위치가 아니라 파일 기준 위치다
 
-        AsyncReadHandle tooFar = io.readRange( source.open( "/app/Packs/second.pack" ), 8, 3, AsyncIOPriority::Normal );
+        AsyncReadHandle tooFar = io.readRange( source.open( makeRootedPath( "app/Packs/second.pack" ) ), 8, 3, AsyncIOPriority::Normal );
         tooFar.wait();
         SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
 
         vector<uint8>   whole;
-        AsyncReadHandle wholeRead = source.readFileAsync( io, "/app/Packs/first.pack", AsyncIOPriority::High,
+        AsyncReadHandle wholeRead = source.readFileAsync( io, makeRootedPath( "app/Packs/first.pack" ), AsyncIOPriority::High,
                                                           SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
         { whole = std::move( result._bytes ); } ) );
         wholeRead.wait();
@@ -194,19 +207,19 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeReadInBundle )
         { "Packs/first.pack",        "abc"},
         {"Packs/second.pack", "0123456789"}
     } ) );
-    const BundledContentFileSource source( reader, "/app/Packs", "Packs" );
+    const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
     AsyncFileIO                    io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     vector<uint8>   range;
-    AsyncReadHandle rangeRead = source.readRangeAsync( io, "/app/Packs/second.pack", 4, 3, AsyncIOPriority::Normal,
+    AsyncReadHandle rangeRead = source.readRangeAsync( io, makeRootedPath( "app/Packs/second.pack" ), 4, 3, AsyncIOPriority::Normal,
                                                        SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&range]( AsyncReadResult& result )
     { range = std::move( result._bytes ); } ) );
     rangeRead.wait();
     SW_EXPECT_TRUE( rangeRead.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( range == toBytes( "456" ) );
 
-    AsyncReadHandle tooFar = source.readRangeAsync( io, "/app/Packs/second.pack", 9, 2, AsyncIOPriority::Normal, {} );
+    AsyncReadHandle tooFar = source.readRangeAsync( io, makeRootedPath( "app/Packs/second.pack" ), 9, 2, AsyncIOPriority::Normal, {} );
     tooFar.wait();
     SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
     io.shutdown();

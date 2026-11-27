@@ -119,12 +119,11 @@ namespace sw
                     }
                 }
                 const optional<DiskPath> looseFile = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
-                const string             loosePath = looseFile.has_value() ? looseFile->str() : string{};
-                if ( loosePath.empty() == false && IContentFileSource::getCurrent().isFile( loosePath ) )
+                if ( looseFile.has_value() && looseFile->empty() == false && IContentFileSource::getCurrent().isFile( *looseFile ) )
                 {
                     if ( pOutAbsPath != nullptr )
-                        *pOutAbsPath = loosePath;
-                    return readFromDisk( loosePath );
+                        *pOutAbsPath = looseFile->str();
+                    return readFromDisk( *looseFile );
                 }
             }
             if ( bDiskDomain )
@@ -166,7 +165,7 @@ namespace sw
         const string_view relativePath = id.view();
         const bool        bRead        = readResourceCommon(
             relativePath, pOutAbsPath,
-            [&outText]( string_view absPath )
+            [&outText]( const DiskPath& absPath )
         { return IContentFileSource::getCurrent().readTextFile( absPath, outText ); },
             [&outText]( const PackManager& packManager, string_view key, string& outPackPath )
         { return packManager.readTextFile( key, outText, &outPackPath ); } );
@@ -205,7 +204,7 @@ namespace sw
         const string_view relativePath = id.view();
         const bool        bRead        = readResourceCommon(
             relativePath, nullptr,
-            [&outBytes]( string_view absPath )
+            [&outBytes]( const DiskPath& absPath )
         { return IContentFileSource::getCurrent().readFile( absPath, outBytes ); },
             [&outBytes]( const PackManager& packManager, string_view key, string& )
         { return packManager.readFile( key, outBytes ); } );
@@ -228,7 +227,7 @@ namespace sw
         // 찾는 순서는 동기 읽기와 같은 함수 하나다 — 두 벌이면 한쪽만 고쳐 동기와 비동기가 다른 파일을 읽는다.
         (void)readResourceCommon(
             relativePath, nullptr,
-            [&io, &handle, priority, &onComplete]( string_view absPath )
+            [&io, &handle, priority, &onComplete]( const DiskPath& absPath )
         {
             handle = IContentFileSource::getCurrent().readFileAsync( io, absPath, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
             {
@@ -250,7 +249,7 @@ namespace sw
         optional<uint64> size;
         (void)readResourceCommon(
             id.view(), nullptr,
-            [&size]( string_view absPath )
+            [&size]( const DiskPath& absPath )
         {
             const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
             if ( file.isValid() == false )
@@ -276,7 +275,7 @@ namespace sw
         // 찾는 순서는 전체 읽기와 같은 함수 하나다 — 구간 읽기만 다른 파일을 읽는 길이 없다.
         (void)readResourceCommon(
             relativePath, nullptr,
-            [&io, &handle, offset, size, priority, &onComplete]( string_view absPath )
+            [&io, &handle, offset, size, priority, &onComplete]( const DiskPath& absPath )
         {
             handle = IContentFileSource::getCurrent().readRangeAsync( io, absPath, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
             {
@@ -303,7 +302,7 @@ namespace sw
         }
         const bool bRead = readResourceCommon(
             id.view(), nullptr,
-            [&outBytes, offset, size]( string_view absPath )
+            [&outBytes, offset, size]( const DiskPath& absPath )
         {
             const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
             if ( file.isValid() == false || offset > file.getSize() || size > file.getSize() - offset )
@@ -335,7 +334,7 @@ namespace sw
         {
             // 읽기와 같은 판정이다(R7) - 읽기는 파일만 읽으므로 폴더는 "있음" 이 아니다(예전에는 `exists` 라 폴더에도 true 였다).
             const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
-            if ( absPath.has_value() && IContentFileSource::getCurrent().isFile( absPath->str() ) )
+            if ( absPath.has_value() && IContentFileSource::getCurrent().isFile( *absPath ) )
                 return true;
         }
         const bool bInPack = bDiskDomain == false && pPackManager != nullptr && pPackManager->hasFile( PathText::normalizePath( relativePath ).str() );
@@ -368,16 +367,16 @@ namespace sw
             engine::getSubsystem<AssetPaths>().collectLooseFolders( folder, listDiskFolder );
             for ( const DiskPath& diskFolder : listDiskFolder )
             {
-                vector<string> listDiskFile;
-                if ( IContentFileSource::getCurrent().collectFiles( diskFolder.str(), listDiskFile ) == false )
+                vector<DiskPath> listDiskFile;
+                if ( IContentFileSource::getCurrent().collectFiles( diskFolder, listDiskFile ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListResourceFolder2", "Cannot list the resource folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
                 }
                 bFolderFound = true;
-                for ( const string& filePath : listDiskFile )
+                for ( const DiskPath& filePath : listDiskFile )
                 {
-                    listCandidate.push_back( PathText::joinPath( folder, PathText::getFileNamePart( filePath ) ) );
+                    listCandidate.push_back( PathText::joinPath( folder, PathText::getFileNamePart( filePath.str() ) ) );
                 }
             }
         }

@@ -240,9 +240,9 @@ namespace sw
         AsyncIOBackendKind getBackendKind() const;
 
         /** @brief 파일 전체를 읽습니다. */
-        AsyncReadHandle readFile( string_view filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        AsyncReadHandle readFile( const DiskPath& filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
         /** @brief 파일의 [@p offset, @p offset + @p size) 를 읽습니다. @p size 가 `kWholeFile` 이면 끝까지입니다. */
-        AsyncReadHandle readRange( string_view filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        AsyncReadHandle readRange( const DiskPath& filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
         /** @brief 이미 연 파일의 구간을 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */
         AsyncReadHandle readRange( const AsyncFileHandle& file, uint64 offset, uint64 size, AsyncIOPriority priority,
                                    const AsyncReadCompleteDelegate& onComplete = {} );
@@ -252,7 +252,7 @@ namespace sw
          */
         AsyncReadHandle openAndReadRange( const AsyncFileOpenDelegate& onOpen, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
         /** @brief 파일 전체를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
-        TaskFuture<AsyncReadResult> readFileFuture( string_view filePath, AsyncIOPriority priority );
+        TaskFuture<AsyncReadResult> readFileFuture( const DiskPath& filePath, AsyncIOPriority priority );
 
         /** @brief 아직 완료 콜백까지 끝나지 않은 요청 수입니다(큐 · 진행 · 전달 중 모두). */
         uint32 getOutstandingCount() const;

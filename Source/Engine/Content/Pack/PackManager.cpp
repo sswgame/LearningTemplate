@@ -133,15 +133,16 @@ namespace sw
             }
 
             /** @brief 후보 파일 가운데 패치 목록(`*.packpatch.xml`)을 모두 읽습니다. 하나라도 읽지 못하면 이유를 남기고 false 입니다. */
-            [[nodiscard]] static bool collectPatchManifests( const vector<string>& listCandidateFile, vector<PackPatchManifest>& outListManifest )
+            [[nodiscard]] static bool collectPatchManifests( const vector<DiskPath>& listCandidateFile, vector<PackPatchManifest>& outListManifest )
             {
                 outListManifest.clear();
-                for ( const string& candidate : listCandidateFile )
+                for ( const DiskPath& candidatePath : listCandidateFile )
                 {
+                    const string& candidate = candidatePath.str();
                     if ( StringUtil::endsWith( candidate, PackPatchManifest::kManifestExtension, true ) == false )
                         continue;
                     string text;
-                    if ( IContentFileSource::getCurrent().readTextFile( candidate, text ) == false )
+                    if ( IContentFileSource::getCurrent().readTextFile( candidatePath, text ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackManager.PackPatchManifestCould", "Pack patch manifest could not be read: %#", candidate );
                         return false;
@@ -765,12 +766,13 @@ namespace sw
 
     bool PackManager::scanAndMountPacks( string_view packsDirectory )
     {
-        const IContentFileSource& source = IContentFileSource::getCurrent();
-        if ( packsDirectory.empty() || source.isFolder( packsDirectory ) == false )
+        const IContentFileSource& source      = IContentFileSource::getCurrent();
+        const DiskPath            packsFolder = FileUtil::toDiskPath( packsDirectory ); // 팩 폴더는 이 입구에서 한 번 형식 경로가 된다
+        if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
-        vector<string> listCandidateFile;
-        if ( source.collectFiles( packsDirectory, listCandidateFile ) == false )
+        vector<DiskPath> listCandidateFile;
+        if ( source.collectFiles( packsFolder, listCandidateFile ) == false )
         {
             // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다 — 아무것도 마운트하지 않는다.
             SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsDirectory );
@@ -783,16 +785,17 @@ namespace sw
         // 청크 목록이 적은 팩(씬 청크 · 공유 청크)은 기동 필수가 아니다 — 씬을 열 때 마운트한다(`PackChunkLoader`). 목록을 못 읽으면 어느 팩이 필수인지 모르므로 아무것도 마운트하지 않는다.
         _packsDirectory = PathText::trimTrailingSlashes( packsDirectory );
         _chunkManifest  = PackChunkManifest{};
-        for ( const string& candidate : listCandidateFile )
+        for ( const DiskPath& candidatePath : listCandidateFile )
         {
-            string_view fileName;
+            const string& candidate = candidatePath.str();
+            string_view   fileName;
             PathText::getFileNamePart( candidate, fileName );
             if ( PackChunkManifest::isFileName( fileName ) == false )
                 continue;
             // 도메인마다 한 파일이다 — 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
             string            text;
             PackChunkManifest domainManifest;
-            if ( source.readTextFile( candidate, text ) == false || PackChunkManifest::parse( text, candidate, domainManifest ) == false ||
+            if ( source.readTextFile( candidatePath, text ) == false || PackChunkManifest::parse( text, candidate, domainManifest ) == false ||
                  _chunkManifest.merge( domainManifest, candidate ) == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest '%#' could not be read - no pack is mounted", candidate );
@@ -813,8 +816,9 @@ namespace sw
         }
         bool           bAnyMounted = false;
         vector<string> listMountedPath;
-        for ( const string& packPath : listCandidateFile )
+        for ( const DiskPath& candidatePath : listCandidateFile )
         {
+            const string& packPath = candidatePath.str();
             if ( PathText::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
                 continue;
             string_view packFileName;
@@ -908,7 +912,7 @@ namespace sw
     {
         const string recordPath = makePackKey( PackBuildRecord::kFileName );
         string       recordText;
-        if ( IContentFileSource::getCurrent().readTextFile( recordPath, recordText ) == false )
+        if ( IContentFileSource::getCurrent().readTextFile( FileUtil::toDiskPath( recordPath ), recordText ) == false )
         {
             SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", packsDirectory, PackBuildRecord::kFileName );
             return false;
@@ -944,7 +948,7 @@ namespace sw
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
             const string             packPath = makePackKey( manifest._packFileName );
-            if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
+            if ( IContentFileSource::getCurrent().isFile( FileUtil::toDiskPath( packPath ) ) == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, packsDirectory );
                 return false;

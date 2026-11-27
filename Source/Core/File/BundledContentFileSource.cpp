@@ -8,9 +8,9 @@
 
 namespace sw
 {
-    BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, string_view mountRoot, string_view bundledFolder )
+    BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, const DiskPath& mountRoot, string_view bundledFolder )
         : _reader{ reader }
-        , _mountRoot{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) ) }
+        , _mountRoot{ mountRoot }
         , _bundledFolder{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( bundledFolder ) ) }
     {
     }
@@ -33,23 +33,23 @@ namespace sw
         return true;
     }
 
-    AsyncFileHandle BundledContentFileSource::open( string_view path ) const
+    AsyncFileHandle BundledContentFileSource::open( const DiskPath& path ) const
     {
         string bundledName;
-        if ( tryMapToBundledName( path, _mountRoot, _bundledFolder, bundledName ) == false || bundledName == _bundledFolder )
+        if ( tryMapToBundledName( path.str(), _mountRoot.str(), _bundledFolder, bundledName ) == false || bundledName == _bundledFolder )
             return AsyncFileHandle{};
         return _reader.open( bundledName );
     }
 
-    bool BundledContentFileSource::isFile( string_view path ) const
+    bool BundledContentFileSource::isFile( const DiskPath& path ) const
     {
         return open( path ).isValid();
     }
 
-    bool BundledContentFileSource::isFolder( string_view path ) const
+    bool BundledContentFileSource::isFolder( const DiskPath& path ) const
     {
         string bundledName;
-        if ( tryMapToBundledName( path, _mountRoot, _bundledFolder, bundledName ) == false )
+        if ( tryMapToBundledName( path.str(), _mountRoot.str(), _bundledFolder, bundledName ) == false )
             return false;
         if ( bundledName == _bundledFolder )
             return true; // 걸린 폴더 자체 — 묶음에 팩이 없어도 폴더는 있다(빈 목록)
@@ -57,25 +57,22 @@ namespace sw
         return _reader.collectFileNames( bundledName, listFileName ) && listFileName.empty() == false;
     }
 
-    bool BundledContentFileSource::collectFiles( string_view folder, vector<string>& outListPath ) const
+    bool BundledContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
         string bundledName;
-        if ( tryMapToBundledName( folder, _mountRoot, _bundledFolder, bundledName ) == false )
+        if ( tryMapToBundledName( folder.str(), _mountRoot.str(), _bundledFolder, bundledName ) == false )
             return false;
         vector<string> listFileName;
         if ( _reader.collectFileNames( bundledName, listFileName ) == false )
             return false;
-        const string folderKey = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
         for ( const string& fileName : listFileName )
         {
-            StringBuilder<constant::buffer::kMax1024> pathBuilder;
-            pathBuilder.appendFormat( "%#/%#", folderKey, fileName );
-            outListPath.push_back( string( pathBuilder.view() ) );
+            outListPath.push_back( folder.join( fileName ) );
         }
         return true;
     }
 
-    bool BundledContentFileSource::readFile( string_view path, vector<uint8>& outBytes ) const
+    bool BundledContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
     {
         const AsyncFileHandle handle = open( path );
         if ( handle.isValid() == false )
@@ -88,7 +85,7 @@ namespace sw
         return false;
     }
 
-    bool BundledContentFileSource::readTextFile( string_view path, string& outText ) const
+    bool BundledContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
     {
         vector<uint8> bytes;
         if ( readFile( path, bytes ) == false )
@@ -98,12 +95,12 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle BundledContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle BundledContentFileSource::readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( open( path ), 0, AsyncFileIO::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle BundledContentFileSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle BundledContentFileSource::readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                               const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( open( path ), offset, size, priority, onComplete ); // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다)

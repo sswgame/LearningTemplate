@@ -32,29 +32,29 @@ namespace
 
         uint32 getReadCount() const { return _readCount.load(); }
 
-        AsyncFileHandle open( string_view path ) const override { return _inner.open( path ); }
-        bool            isFile( string_view path ) const override { return _inner.isFile( path ); }
-        bool            isFolder( string_view path ) const override { return _inner.isFolder( path ); }
-        bool            collectFiles( string_view folder, vector<string>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( string_view path, vector<uint8>& outBytes ) const override
+        AsyncFileHandle open( const DiskPath& path ) const override { return _inner.open( path ); }
+        bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
+        bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
+        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override
         {
-            count( path );
+            count( path.str() );
             return _inner.readFile( path, outBytes );
         }
-        bool readTextFile( string_view path, string& outText ) const override
+        bool readTextFile( const DiskPath& path, string& outText ) const override
         {
-            count( path );
+            count( path.str() );
             return _inner.readTextFile( path, outText );
         }
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
-            count( path );
+            count( path.str() );
             return _inner.readFileAsync( io, path, priority, onComplete );
         }
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncReadHandle readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override
         {
-            count( path );
+            count( path.str() );
             return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
         }
 

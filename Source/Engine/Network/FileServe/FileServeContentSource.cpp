@@ -34,10 +34,10 @@ namespace sw
         };
     } // namespace
 
-    FileServeContentSource::FileServeContentSource( IHTTPClient& client, string_view baseURL, string_view mountRoot, const AbsolutePath& mirrorRoot )
+    FileServeContentSource::FileServeContentSource( IHTTPClient& client, string_view baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
         , _baseURL{ PathText::trimTrailingSlashes( baseURL ) }
-        , _mountRoot{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) ) }
+        , _mountRoot{ mountRoot }
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
     {
@@ -68,7 +68,7 @@ namespace sw
     bool FileServeContentSource::tryMapToRelative( string_view path, string& outRelative ) const
     {
         // 묶음 폴더 이름을 빈 글로 주면 걸린 폴더 자체는 빈 글, 그 아래는 `/<나머지>` 다 — 앞 구분자를 떼면 서버 상대 경로다.
-        if ( BundledContentFileSource::tryMapToBundledName( path, _mountRoot, string_view{}, outRelative ) == false )
+        if ( BundledContentFileSource::tryMapToBundledName( path, _mountRoot.str(), string_view{}, outRelative ) == false )
             return false;
         if ( outRelative.empty() == false && outRelative.front() == '/' )
             outRelative.erase( 0, 1 );
@@ -188,28 +188,28 @@ namespace sw
         return false;
     }
 
-    AsyncFileHandle FileServeContentSource::open( string_view path ) const
+    AsyncFileHandle FileServeContentSource::open( const DiskPath& path ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) ? _disk.open( mirrorPath.str() ) : AsyncFileHandle{};
+        return ensureMirrored( path.str(), mirrorPath ) ? _disk.open( mirrorPath ) : AsyncFileHandle{};
     }
 
-    bool FileServeContentSource::isFile( string_view path ) const
+    bool FileServeContentSource::isFile( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path, relative ) && relative.empty() == false && requestRemoteStat( relative )._kind == RemoteKind::File;
+        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._kind == RemoteKind::File;
     }
 
-    bool FileServeContentSource::isFolder( string_view path ) const
+    bool FileServeContentSource::isFolder( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path, relative ) && requestRemoteStat( relative )._kind == RemoteKind::Folder;
+        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._kind == RemoteKind::Folder;
     }
 
-    bool FileServeContentSource::collectFiles( string_view folder, vector<string>& outListPath ) const
+    bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
         string relative;
-        if ( tryMapToRelative( folder, relative ) == false )
+        if ( tryMapToRelative( folder.str(), relative ) == false )
             return false;
         vector<uint8>                            body;
         bool                                     bMissing = false;
@@ -217,50 +217,47 @@ namespace sw
         url.appendFormat( "%#/list?path=%#", _baseURL, encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) == false )
             return false;
-        const string              folderKey = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
-        const vector<string_view> listName  = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
-        vector<string>            listPath;
+        const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
+        vector<DiskPath>          listPath;
         for ( const string_view name : listName )
         {
             if ( name.empty() )
                 continue;
             if ( FileServeContentSourceInternal::isPlainFileName( name ) == false )
             {
-                SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folderKey );
+                SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folder.str() );
                 return false;
             }
-            StringBuilder<constant::buffer::kMax512> path;
-            path.appendFormat( "%#/%#", folderKey, name );
-            listPath.emplace_back( path.view() );
+            listPath.push_back( folder.join( name ) );
         }
         outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
         return true;
     }
 
-    bool FileServeContentSource::readFile( string_view path, vector<uint8>& outBytes ) const
+    bool FileServeContentSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) && _disk.readFile( mirrorPath.str(), outBytes );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, outBytes );
     }
 
-    bool FileServeContentSource::readTextFile( string_view path, string& outText ) const
+    bool FileServeContentSource::readTextFile( const DiskPath& path, string& outText ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) && _disk.readTextFile( mirrorPath.str(), outText );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readTextFile( mirrorPath, outText );
     }
 
-    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIO& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         return readRangeAsync( io, path, 0, AsyncFileIO::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIO& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                             const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).
-        const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, pathText = string( path )]()
+        const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
         {
-            return open( pathText );
+            return open( filePath );
         } );
         return io.openAndReadRange( onOpen, offset, size, priority, onComplete );
     }
