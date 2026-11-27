@@ -31,7 +31,7 @@ from common.tool_download import ensure_cached_download, extract_tar_safe, extra
 from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 
 
 PRESET_FILE = Path(__file__).resolve().parents[2] / "CMakePresets.json"
@@ -57,8 +57,12 @@ class PlatformSdk:
     def install_web(self) -> Path:
         root = resolve_tools_subdir("emsdk_tools_subdir", self._search)
         version = self.require("emsdk_version")
+        commit = require_commit_sha(self.require("emsdk_git_commit"), "PlatformSdk")
         if not (root / ".git").is_dir():
-            run_git_or_raise(["clone", "--depth", "1", "--branch", version, self.require("emsdk_git_url"), str(root)])
+            root.mkdir(parents=True, exist_ok=True)
+            run_git_or_raise(["init", "-q", str(root)])
+            run_git_or_raise(["-C", str(root), "remote", "add", "origin", self.require("emsdk_git_url")])
+        checkout_pin_commit(root, commit, shallow=True)
         tool = str(root / ("emsdk.bat" if is_windows_host() else "emsdk"))
         subprocess.run([tool, "install", version], check=True, cwd=root)
         subprocess.run([tool, "activate", version], check=True, cwd=root)

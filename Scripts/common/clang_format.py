@@ -25,7 +25,7 @@ from .tool_download import ensure_cached_download, resolve_tools_subdir, tools_c
 from .toolchain_config import load_search_paths, load_toolchain_config
 from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_CLANG_FORMAT_WHEEL_SHA256, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
 from .paths import normalize_path
-from .host_platform import is_windows_host, platform_key
+from .host_platform import is_windows_host
 from .run_process import run_process
 
 _CLANG_FORMAT_WIN = "clang-format.exe"
@@ -156,7 +156,9 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
     if allow_download:
         dest_bin = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin"
         if url := _resolve_clang_format_wheel_url(version):
-            wheel = ensure_cached_download(url, tools_cache_dir() / Path(url).name, load_search_paths()[KEY_CLANG_FORMAT_WHEEL_SHA256][platform_key()], label="clang-format")
+            wheel_name = Path(url).name   # 해시는 휠 이름마다 있다(같은 OS 라도 x86_64 · aarch64 휠이 다르다). 표에 없는 휠이면 require_sha256 이 멈춘다
+            wheel = ensure_cached_download(url, tools_cache_dir() / wheel_name, load_search_paths()[KEY_CLANG_FORMAT_WHEEL_SHA256].get(wheel_name),
+                                           label=f"clang-format {wheel_name}")
             if _install_clang_format_from_wheel(wheel, dest_bin):
                 if found := find_clang_format_path(llvm_path):
                     return found

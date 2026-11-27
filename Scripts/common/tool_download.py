@@ -162,7 +162,7 @@ def require_sha256(value: Any, label: str) -> str:
 
 def ensure_cached_download(url: str,
                          dest_path: Path,
-                         sha256: str,
+                         sha256: str | None,
                          *,
                          label: str = "Download") -> Path:
     """
