@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Process/Process.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -18,7 +18,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

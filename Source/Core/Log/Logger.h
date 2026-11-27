@@ -16,8 +16,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/SourceLocation.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/formatString.h"
 
 #if !defined( SW_LOG_TAG )

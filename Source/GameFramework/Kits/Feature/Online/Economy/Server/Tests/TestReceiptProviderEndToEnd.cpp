@@ -7,11 +7,11 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTypes.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다

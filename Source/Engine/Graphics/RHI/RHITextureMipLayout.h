@@ -4,7 +4,7 @@
  * @details 포맷 블록 표(`RHIFormatInfo.h`)를 읽으므로 서술체 묶음(`RHITypes.h`)에서 떼었다 — 업로드 · 되읽기를 하는 곳만 포함한다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/RHIEnums.h"

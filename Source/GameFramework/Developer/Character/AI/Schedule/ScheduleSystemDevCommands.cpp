@@ -14,7 +14,7 @@
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivity.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"

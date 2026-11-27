@@ -4,7 +4,7 @@
  * @details 스택 값은 `HistoryViewModel::gather` 가 모으고 명령도 그쪽이 받는다. 이 패널은 그리기만 한다(MVVM 계약).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Scene/Model/HistoryViewModel.h"

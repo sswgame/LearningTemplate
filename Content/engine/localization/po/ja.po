@@ -378,7 +378,7 @@ msgctxt "Enum.SequenceItemField.Text.Tooltip"
 msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
 msgstr "区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
 
-#: Source/Engine/Localization/LocText.cpp
+#: Source/Engine/Localization/LocalizedText.cpp
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "不明"

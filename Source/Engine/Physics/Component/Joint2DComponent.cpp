@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -9,7 +9,7 @@
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsEnums.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

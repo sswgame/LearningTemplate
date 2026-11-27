@@ -3,7 +3,7 @@
  * @brief 선택한 강체의 콜라이더 크기 손잡이 View 입니다(유니티 Box Collider 편집 · 언리얼 브러시 핸들). 물리 셰이프 시각화(Phys)가 켜져 있을 때 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

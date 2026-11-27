@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

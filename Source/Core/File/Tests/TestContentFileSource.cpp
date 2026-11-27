@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/TestFramework/TestFramework.h"
 
 using namespace sw;

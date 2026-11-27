@@ -2,7 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Material/MaterialGraphDef.h"
@@ -23,7 +23,7 @@
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 #include "Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>

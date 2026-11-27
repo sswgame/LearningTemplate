@@ -17,9 +17,9 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequencePlayer.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"

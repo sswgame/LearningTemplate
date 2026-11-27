@@ -5,14 +5,14 @@
 #pragma once
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/Screen/UIScreenTypes.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/Window/CursorShape.h"
 
 namespace sw

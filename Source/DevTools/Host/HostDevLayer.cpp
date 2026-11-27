@@ -13,7 +13,7 @@
 #include "DevTools/Host/DevToolsHostBinding.h"
 #include "DevTools/Host/EditorModuleCommandlets.h"
 
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"

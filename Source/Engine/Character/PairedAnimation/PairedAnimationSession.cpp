@@ -11,7 +11,7 @@
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Notify/AnimationNotifyListener.h"
+#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

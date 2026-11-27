@@ -1,8 +1,8 @@
 #pragma once
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Config/GameCookRules.h"
 #include "Engine/Config/IConfig.h"
-#include "Engine/Config/PackCookRuleTypes.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 

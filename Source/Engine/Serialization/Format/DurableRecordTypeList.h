@@ -5,7 +5,7 @@
  *          모듈이 내려가면 그 형식도 빠진다(정적 소멸). 배포 빌드에는 대조가 없어 오르지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/EngineMinimal.h"
 

@@ -16,7 +16,7 @@
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleSet.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"

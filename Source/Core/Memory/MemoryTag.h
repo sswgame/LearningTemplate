@@ -12,7 +12,7 @@
  */
 #pragma once
 #include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

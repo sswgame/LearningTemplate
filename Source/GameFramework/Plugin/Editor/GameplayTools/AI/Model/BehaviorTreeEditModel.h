@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeParams.h"

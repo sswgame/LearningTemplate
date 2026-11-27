@@ -3,7 +3,7 @@
  * @brief 씬 뷰 캔버스의 애셋 배치 View 입니다 — 끄는 동안 고스트(놓일 자리 · 표면 · 거절 이유)를 그리고, 놓이면 `EditorPlacementDrag`(Model)에 넘깁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"

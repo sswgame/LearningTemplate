@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"

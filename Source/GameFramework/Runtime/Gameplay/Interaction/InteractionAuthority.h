@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Event/EventBase.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"

@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
@@ -20,7 +20,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugViewModel.h"
 

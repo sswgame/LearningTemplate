@@ -10,7 +10,7 @@
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

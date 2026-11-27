@@ -20,8 +20,8 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 

@@ -4,7 +4,7 @@
  * @details 서버 전용 폴더(`Server/`) 밖에 둔다 — 공유 헤더의 인터페이스(`ILedgerPolicy`)도 제공 키트 상수를 들어야 하기 때문이다(이름 상수뿐이라 클라이언트에 새는 것이 없다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

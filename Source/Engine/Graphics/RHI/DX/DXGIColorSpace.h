@@ -5,7 +5,7 @@
  *          그때만 HDR10 · scRGB 를 받는다(`CheckColorSpaceSupport` 가 PRESENT 를 함께 답해야 한다). Microsoft D3D12HDR 예제 · 언리얼 `FD3D12Viewport::CheckHDRSupport` 와 같은 순서다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
@@ -13,7 +13,7 @@
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

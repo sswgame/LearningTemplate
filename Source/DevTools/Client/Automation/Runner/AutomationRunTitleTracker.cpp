@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/EngineHooks.h"
 #include "Engine/Window/IWindowTitleTarget.h"
 

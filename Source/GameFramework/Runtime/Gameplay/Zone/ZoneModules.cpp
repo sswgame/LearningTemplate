@@ -21,7 +21,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/PhysicsField.h"
+#include "Engine/Physics/PhysicsFieldSample.h"
 
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"

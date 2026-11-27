@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

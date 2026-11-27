@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/UI/Screen/UIScreenTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
 
 namespace sw
 {

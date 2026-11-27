@@ -8,7 +8,7 @@
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"

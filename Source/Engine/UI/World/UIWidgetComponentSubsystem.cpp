@@ -15,7 +15,7 @@
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"

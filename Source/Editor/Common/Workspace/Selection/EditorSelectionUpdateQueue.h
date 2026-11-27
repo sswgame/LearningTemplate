@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"

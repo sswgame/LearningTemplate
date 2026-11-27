@@ -5,7 +5,7 @@
  *          캐릭터 컨트롤러를 쓰는 몸은 그쪽이 같은 일을 하므로 쓰지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

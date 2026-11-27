@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -18,7 +18,7 @@
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenMarkers.h"
 #include "Engine/UI/WidgetTree/UIEvents.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 
 // 광선을 World 위젯(입력을 켠 `WidgetComponent`)으로 보내 포인터 이벤트로 바꿉니다(언리얼 `WidgetInteractionComponent` 에 해당).

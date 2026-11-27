@@ -11,7 +11,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

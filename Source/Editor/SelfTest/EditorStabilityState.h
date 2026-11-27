@@ -5,7 +5,7 @@
  *          시나리오 대기와 같은 형식이다(`AutomationReadiness` 의 진척 수 + `AutomationStallClock`) — 예전에는 따로 센 bool 판정(`_idleMovingFrames`)이라 진척을 보고하지 못했다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 

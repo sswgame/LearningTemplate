@@ -14,7 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -23,7 +23,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/IEngineAudioDriver.h"

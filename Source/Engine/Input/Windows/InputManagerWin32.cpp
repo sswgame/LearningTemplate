@@ -13,7 +13,7 @@
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputKeyTable.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Input/Windows/Win32RawMouse.h"
+#include "Engine/Input/Windows/Win32RawMouseUtil.h"
 #include "Engine/Input/Windows/XInputGamepadDevice.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"

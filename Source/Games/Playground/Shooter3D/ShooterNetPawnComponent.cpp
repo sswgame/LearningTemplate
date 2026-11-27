@@ -11,7 +11,7 @@
 #include "Core/Serialization/BitStream.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

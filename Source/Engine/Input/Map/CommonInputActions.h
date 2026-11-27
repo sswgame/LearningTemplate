@@ -6,7 +6,7 @@
  *          상용 엔진: 언리얼의 Native Gameplay Tag(`InputTag_Move`) 표, Godot 의 기본 액션 이름(`ui_accept`)과 같은 자리입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

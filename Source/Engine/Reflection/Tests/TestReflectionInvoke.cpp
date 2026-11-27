@@ -6,7 +6,7 @@
 #include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
 #include "Engine/Reflection/ReflectionMetadata.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

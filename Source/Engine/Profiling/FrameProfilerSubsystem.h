@@ -25,7 +25,7 @@
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"

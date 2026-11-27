@@ -3,7 +3,7 @@
  * @brief ReflectionParser 의 설정 파일 이름 · CLI 플래그 · 설정 JSON 키입니다(cmake/Modules/Build/ReflectionCodeGen.cmake · parser_config.defaults.json 과 맞춘다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "sw/config/ConfigConstants.h"
 

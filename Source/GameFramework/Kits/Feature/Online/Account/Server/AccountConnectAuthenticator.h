@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpointSecurity.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"

@@ -5,7 +5,7 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"

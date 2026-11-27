@@ -16,7 +16,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStyleSet.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"

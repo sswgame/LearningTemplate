@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,11 +20,11 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Text/FontCatalog.h"
+#include "Engine/Text/FontCatalogDef.h"
+#include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/SystemFontLocator.h"
-#include "Engine/Text/TextTypes.h"
 
 namespace sw
 {

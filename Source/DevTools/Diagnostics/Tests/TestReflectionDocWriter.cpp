@@ -6,7 +6,7 @@
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

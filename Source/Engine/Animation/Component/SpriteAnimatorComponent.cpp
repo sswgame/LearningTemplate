@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Animation/Notify/AnimationNotifyListener.h"
+#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"

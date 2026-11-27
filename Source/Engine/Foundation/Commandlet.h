@@ -13,7 +13,7 @@
 #include "Core/Container/span.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 namespace sw

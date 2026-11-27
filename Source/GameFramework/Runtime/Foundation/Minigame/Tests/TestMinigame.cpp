@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubLevelTypes.h"
+#include "Engine/Scene/SceneSubLevelCapture.h"
 
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"

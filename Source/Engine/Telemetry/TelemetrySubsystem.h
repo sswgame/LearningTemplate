@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -25,8 +25,8 @@
 #include "Engine/EngineHooks.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
-#include "Engine/Telemetry/TelemetryUploader.h"
 
 #include <condition_variable>
 

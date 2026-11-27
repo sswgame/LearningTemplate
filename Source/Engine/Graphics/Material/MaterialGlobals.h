@@ -6,7 +6,7 @@
  *          값을 더하려면 이 구조체에 칸, `binding.hlsli` 에 같은 이름의 상수, `PassConstantNames` 에 이름, 파일에서 오는 값이면 `MaterialGlobalSlot` 에 열거자를 더한다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

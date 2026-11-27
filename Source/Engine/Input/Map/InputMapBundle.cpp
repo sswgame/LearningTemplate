@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/Map/InputMap.h"

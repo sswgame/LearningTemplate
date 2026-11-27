@@ -3,7 +3,7 @@
 #include "GameFramework/Client/HUD/HUDControllerComponent.h"
 
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 

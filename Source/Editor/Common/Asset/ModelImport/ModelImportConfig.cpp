@@ -16,7 +16,7 @@
 #include "Engine/Animation/Codec/AnimationCodec.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 

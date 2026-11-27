@@ -11,7 +11,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -20,9 +20,9 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIBindingDef.h"
-#include "Engine/UI/Screen/UIScreenTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
 
 namespace sw
 {

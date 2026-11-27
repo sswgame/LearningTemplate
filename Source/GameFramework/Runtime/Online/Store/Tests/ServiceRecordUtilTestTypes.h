@@ -3,7 +3,7 @@
  * @brief 레코드 판 패치 사슬 단위 테스트(`TestServiceRecordUtil.cpp`)의 레코드 타입입니다 — 판 1 레코드와 판 0 의 옛 모양.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

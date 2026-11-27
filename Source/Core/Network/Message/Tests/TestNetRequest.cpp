@@ -8,7 +8,7 @@
 #include "Core/Network/Message/Tests/StreamEndpointPair.h"
 #include "Core/Network/Tests/LoopbackStreamTransport.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 // 서비스 요청-응답 — 응답 · 모르는 메서드, 시한(늦은 응답은 무시), 취소, 재접속 뒤 같은 멱등 키는 한 번만 처리, 처리 중인 같은 키는 첫 응답을 같이,
 // 연결별 처리 중 상한(Overloaded) · 연결 끊김(ConnectionLost), 요청 머리의 추적 id 와 처리기의 로그 문맥. 루프백 위의 두 엔드포인트를 한 스레드로 돈다.

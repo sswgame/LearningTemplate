@@ -1,6 +1,6 @@
 /**
  * @file WebClipboard.js
- * @brief 웹 클립보드의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Window/Web/WebClipboard.cpp(방식 설명도 거기).
+ * @brief 웹 클립보드의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Window/Web/WebPlatformClipboard.cpp(방식 설명도 거기).
  */
 addToLibrary({
     $swWebClipboard: { text: null, bInstalled: false },

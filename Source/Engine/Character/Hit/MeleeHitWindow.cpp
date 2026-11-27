@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"

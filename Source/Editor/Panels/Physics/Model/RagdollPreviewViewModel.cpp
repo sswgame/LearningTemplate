@@ -30,7 +30,7 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsDebugDraw.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 

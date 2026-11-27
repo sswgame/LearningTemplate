@@ -7,7 +7,7 @@
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 

@@ -3,7 +3,7 @@
  * @brief 코스터 차량 한 칸의 모습 — 디렉터가 돌리는 열차에서 자기 칸의 자리 · 기울기를 읽어 둡니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"

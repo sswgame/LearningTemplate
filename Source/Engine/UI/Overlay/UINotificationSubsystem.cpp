@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"

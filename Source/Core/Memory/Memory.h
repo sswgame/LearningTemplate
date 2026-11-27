@@ -6,7 +6,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
 namespace sw

@@ -117,7 +117,7 @@ class ToolPolicyTest(unittest.TestCase):
                                        ("Edit", {"file_path": r"D:\P\Config\Dev\AssetReferenceFields.generated.json"})],
             "no-hand-edit-lint-baseline": [("Edit", {"file_path": "D:/P/Config/Rules/Lint/MagicLiteralsBaseline.json"}),
                                            ("Write", {"file_path": "D:/P/Config/Rules/Lint/NamingWordsBaseline.json"})],
-            "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],
+            "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioMath.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],
             "no-per-folder-constants-header": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"})],
         }
         self.post("Skill", {"skill": "ponytail"})
@@ -134,7 +134,7 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
                                  ("Write", {"file_path": "D:/P/Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
                                  ("Write", {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "Source", "Core", "Foundation", "Types.h")}),
-                                 ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
+                                 ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioMath.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 
 

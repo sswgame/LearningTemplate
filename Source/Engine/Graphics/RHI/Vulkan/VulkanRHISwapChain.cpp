@@ -6,7 +6,7 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #if defined( SW_PLATFORM_ANDROID )
     #include <android/native_window.h>

@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 namespace sw
 {

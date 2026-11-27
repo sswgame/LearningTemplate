@@ -18,7 +18,7 @@
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

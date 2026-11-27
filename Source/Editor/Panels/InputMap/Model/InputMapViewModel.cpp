@@ -25,7 +25,7 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapBundle.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

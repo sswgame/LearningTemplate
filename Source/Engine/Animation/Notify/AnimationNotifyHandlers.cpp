@@ -9,7 +9,7 @@
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/MeleeHitWindow.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"

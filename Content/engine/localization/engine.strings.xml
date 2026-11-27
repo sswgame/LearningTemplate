@@ -375,7 +375,7 @@
 		</entry>
 		<entry key="Enum.Unknown" source="unknown">
 			<origins>
-				<item>Source/Engine/Localization/LocText.cpp</item>
+				<item>Source/Engine/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">

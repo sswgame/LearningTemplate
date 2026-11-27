@@ -6,7 +6,7 @@
 #include "Core/Network/Tests/LoopbackStreamTransport.h"
 #include "Core/Serialization/ByteStream.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"

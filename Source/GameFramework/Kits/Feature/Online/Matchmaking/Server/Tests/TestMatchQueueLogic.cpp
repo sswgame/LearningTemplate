@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"

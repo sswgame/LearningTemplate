@@ -3,7 +3,7 @@
  * @brief 메시지 첫 바이트(종류)의 영역 나눔을 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -4,7 +4,7 @@
 Scripts/package/pack_index.py
 
 팩(`.pack`)의 항목 경로 목록을 읽는다 — 배포 확인(`shipping-check`)이 "굽은 팩에 이것이 들었는가" 를 본다.
-레이아웃의 원본은 `Source/Engine/Content/Pack/PackTypes.h` 의 `PackHeader`(파일 끝 96 바이트)다. 페이로드는 풀지 않는다(경로 목록은 압축하지 않는다).
+레이아웃의 원본은 `Source/Engine/Content/Pack/PackFormat.h` 의 `PackHeader`(파일 끝 96 바이트)다. 페이로드는 풀지 않는다(경로 목록은 압축하지 않는다).
 """
 
 from __future__ import annotations

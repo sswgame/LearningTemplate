@@ -8,14 +8,14 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 // 문서 속성 값의 바인딩 식(`{bind:_health, mode=TwoWay}`)을 해석한 결과입니다.
 namespace sw

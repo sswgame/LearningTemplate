@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"

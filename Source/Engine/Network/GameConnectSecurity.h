@@ -13,7 +13,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpointSecurity.h"
 
 namespace sw

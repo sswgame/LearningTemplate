@@ -10,8 +10,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationFrameObserver.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/IAnimationFrameObserver.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"

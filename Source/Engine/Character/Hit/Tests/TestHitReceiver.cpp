@@ -5,7 +5,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

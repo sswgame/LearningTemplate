@@ -13,15 +13,15 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationDebugState.h"
-#include "Engine/Animation/Scene/AnimationFrameObserver.h"
 #include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/IAnimationFrameObserver.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 

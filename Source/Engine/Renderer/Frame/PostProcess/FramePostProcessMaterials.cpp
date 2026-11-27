@@ -8,7 +8,7 @@
 
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Renderer/Extension/RenderExtension.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"

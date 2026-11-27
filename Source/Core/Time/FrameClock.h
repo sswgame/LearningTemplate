@@ -10,9 +10,9 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/Clock.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {

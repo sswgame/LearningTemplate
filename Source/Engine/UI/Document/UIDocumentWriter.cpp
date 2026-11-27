@@ -13,7 +13,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/UI/Animation/UIAnimation.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"

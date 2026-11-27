@@ -2,7 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/LogicCircuit/Model/LogicCircuitEditSession.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelection.h"

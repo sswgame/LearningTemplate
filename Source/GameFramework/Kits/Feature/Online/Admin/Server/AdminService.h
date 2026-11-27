@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequest.h"
 #include "Core/Time/TimePoint.h"
 

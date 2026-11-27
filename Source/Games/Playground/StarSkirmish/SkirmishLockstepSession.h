@@ -13,7 +13,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"

@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 

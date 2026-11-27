@@ -7,7 +7,7 @@
  *          인스턴스 배치 항목은 담기 전 값(`InstanceSpriteFrame`)을 들고, 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 `make` 로 담습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/NormalizedInt.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

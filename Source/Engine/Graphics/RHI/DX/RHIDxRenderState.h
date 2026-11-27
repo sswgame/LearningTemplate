@@ -4,7 +4,7 @@
  * @details D3D11 과 D3D12 의 상태 열거는 이름 앞머리만 다르고 값이 같다 — 아래 `static_assert` 가 그것을 확인하고 변환은 한 벌로 둔다. `TDxEnum` 은 그 백엔드의 열거(`D3D11_BLEND` · `D3D12_BLEND` …)다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RenderState/RenderStateEnums.h"

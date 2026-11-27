@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedTypes.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
@@ -33,7 +33,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionMetadata.h"

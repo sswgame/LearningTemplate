@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -15,7 +15,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"

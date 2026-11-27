@@ -8,11 +8,11 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 
 namespace sw
 {

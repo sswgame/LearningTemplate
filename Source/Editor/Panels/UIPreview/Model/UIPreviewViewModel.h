@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,10 +18,10 @@
 
 #include "Engine/Graphics/RHI/RHIHandles.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
-#include "Engine/UI/Screen/UIScreenTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

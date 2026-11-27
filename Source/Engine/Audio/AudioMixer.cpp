@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 
 namespace sw
 {

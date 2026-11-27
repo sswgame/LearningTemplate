@@ -17,7 +17,7 @@
  * @endcode
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetConnection.h"
 
 namespace sw

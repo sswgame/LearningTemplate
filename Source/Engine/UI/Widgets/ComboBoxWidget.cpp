@@ -8,10 +8,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"

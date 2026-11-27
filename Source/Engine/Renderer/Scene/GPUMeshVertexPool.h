@@ -33,7 +33,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"

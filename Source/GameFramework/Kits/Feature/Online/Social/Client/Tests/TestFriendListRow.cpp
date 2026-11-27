@@ -3,8 +3,8 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Localization/LocText.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Client/FriendListScreen.h"

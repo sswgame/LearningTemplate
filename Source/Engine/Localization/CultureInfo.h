@@ -9,12 +9,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Localization/PluralRules.h"
+#include "Engine/Localization/PluralRuleSet.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 /*

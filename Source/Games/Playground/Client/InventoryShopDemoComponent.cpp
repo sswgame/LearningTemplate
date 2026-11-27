@@ -9,7 +9,7 @@
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Inventory/InventoryScreen.h"

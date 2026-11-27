@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Layout/CanvasPanel.h"

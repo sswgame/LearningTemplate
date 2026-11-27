@@ -3,7 +3,7 @@
 #include "Engine/Input/Key.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 namespace sw

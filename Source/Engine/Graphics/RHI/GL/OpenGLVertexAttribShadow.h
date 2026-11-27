@@ -3,7 +3,7 @@
  * @brief GL 메시 VAO 의 정점 속성 상태 사본입니다 — 드로우가 바뀐 속성만 다시 걸게 합니다(GL 호출 없음, 단위 테스트 가능).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIEnums.h"
 #include "Engine/Graphics/RHI/RHIHandles.h"

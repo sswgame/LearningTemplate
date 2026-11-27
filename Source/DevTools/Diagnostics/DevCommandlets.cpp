@@ -12,7 +12,7 @@
 #include "Engine/Animation/Facial/LipSyncImport.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/Commandlet.h"

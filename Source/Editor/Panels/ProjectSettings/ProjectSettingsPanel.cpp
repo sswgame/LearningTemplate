@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 #include "Core/Memory/Memory.h"
@@ -32,7 +32,7 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include <imgui.h>

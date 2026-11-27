@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"

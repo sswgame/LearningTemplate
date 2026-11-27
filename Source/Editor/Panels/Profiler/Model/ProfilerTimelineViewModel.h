@@ -10,7 +10,7 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"

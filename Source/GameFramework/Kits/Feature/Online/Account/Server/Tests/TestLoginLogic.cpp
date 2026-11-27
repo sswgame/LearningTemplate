@@ -6,7 +6,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"

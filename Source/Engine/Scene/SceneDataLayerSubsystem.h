@@ -30,10 +30,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Scene/SceneDataLayerTypes.h"
+#include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSettings.h"
 

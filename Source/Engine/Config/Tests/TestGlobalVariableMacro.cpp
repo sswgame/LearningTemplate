@@ -7,7 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 enum class TestGlobalVariableMode : uint8

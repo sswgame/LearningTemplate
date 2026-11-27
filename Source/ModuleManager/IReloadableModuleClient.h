@@ -6,7 +6,7 @@
  *          호스트는 다중 상속을 하지 않고 이 창구를 구현한 멤버 객체를 건다(`IModuleHotReloadManager::setModuleClient`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 
 namespace sw

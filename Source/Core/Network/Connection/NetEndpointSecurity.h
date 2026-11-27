@@ -7,8 +7,8 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Security/NetSecurityTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Security/NetSecurity.h"
 
 namespace sw
 {

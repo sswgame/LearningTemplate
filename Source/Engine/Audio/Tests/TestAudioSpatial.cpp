@@ -3,9 +3,9 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPanDirection.h"
 #include "Engine/Audio/AudioSpatial.h"
-#include "Engine/Audio/AudioTypes.h"
 
 namespace
 {

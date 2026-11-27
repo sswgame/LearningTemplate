@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Foundation/Commandlet.h"

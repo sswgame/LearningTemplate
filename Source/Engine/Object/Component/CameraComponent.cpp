@@ -8,7 +8,7 @@
 #include "Core/Math/MatrixMath.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/RenderTargetDeclaration.h"
+#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

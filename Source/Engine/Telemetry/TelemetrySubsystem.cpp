@@ -23,8 +23,8 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
+#include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
-#include "Engine/Telemetry/TelemetryUploader.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <algorithm>

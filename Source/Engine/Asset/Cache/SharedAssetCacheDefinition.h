@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"

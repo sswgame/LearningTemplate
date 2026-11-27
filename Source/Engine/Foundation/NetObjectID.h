@@ -4,7 +4,7 @@
  * @note 복제 키트(파괴 · 페어드 애니메이션)의 메시지 헤더가 번호표 전체(`NetObjectTableSubsystem.h`) 없이 형식만 쓰도록 엔진 바닥에 둡니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

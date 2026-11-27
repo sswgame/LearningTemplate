@@ -15,7 +15,7 @@
 #include "Core/Event/EventBase.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

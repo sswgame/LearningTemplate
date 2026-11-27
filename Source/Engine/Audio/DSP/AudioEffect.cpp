@@ -6,9 +6,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioPCM.h"
-#include "Engine/Audio/AudioTypes.h"
 #include "Engine/Audio/DSP/AudioBiquad.h"
 #include "Engine/Audio/DSP/AudioFFT.h"
 #include "Engine/Content/AssetIO.h"

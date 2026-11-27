@@ -2,7 +2,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
@@ -21,7 +21,7 @@
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include "sw/config/ConfigConstants.h"

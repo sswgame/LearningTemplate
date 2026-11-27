@@ -15,7 +15,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorColliderHandleViewModel.h"
 #include "Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

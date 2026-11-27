@@ -3,7 +3,7 @@
  * @brief ReflectBuiltins.xxx 스캔 → TypeNameMap/ContainerTypeMap + TypeRegistrar .gen.cpp emit.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Programs/ReflectionParser/Run/ParserSession.h"

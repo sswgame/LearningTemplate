@@ -4,7 +4,7 @@
 
 #include "Core/Hash/HashUtil.h"
 
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 namespace sw

@@ -8,7 +8,7 @@
  *          이것을 읽고, 이동을 직접 짜는 키트(AbilityArena 처럼 `MoveSpeed` 를 읽는 것)는 같은 함수를 부르면 같은 뜻이 된다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 

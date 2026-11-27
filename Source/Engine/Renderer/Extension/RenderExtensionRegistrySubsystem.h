@@ -16,8 +16,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/TypedID.h"
-#include "Core/Foundation/Types.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -25,7 +25,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Renderer/Extension/RenderExtension.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
 
 namespace sw
 {

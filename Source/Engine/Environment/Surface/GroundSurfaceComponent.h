@@ -7,7 +7,7 @@
  *          같은 프레임에 표본이 먼저 필요한 쪽(지역 접촉)은 `sampleGroundOnce` 로 먼저 읽고, 서비스는 그 프레임에 다시 읽지 않는다. 표면을 읽기만 하고 높이장 · 충돌을 고치지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

@@ -6,17 +6,17 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
-#include "Engine/UI/Screen/UIScreenTypes.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

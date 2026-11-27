@@ -5,7 +5,7 @@
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"

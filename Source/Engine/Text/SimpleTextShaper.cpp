@@ -14,7 +14,7 @@
 #include "Engine/Text/TextItemizer.h"
 
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    #include "Engine/Text/HarfBuzz/ComplexTextShaper.h"
+    #include "Engine/Text/HarfBuzz/ComplexTextShaperUtil.h"
 #endif
 
 namespace sw

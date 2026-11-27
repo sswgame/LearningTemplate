@@ -3,10 +3,10 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Character/Fit/CharacterGeometry.h"
-#include "Engine/Character/Fit/FitOperator.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitSolver.h"
 #include "Engine/Character/Fit/FitTables.h"
+#include "Engine/Character/Fit/IFitOperator.h"
 
 using namespace sw;
 

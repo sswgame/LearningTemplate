@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
-#include "Engine/Serialization/Serializer/Tests/SerializerTestTypes.h"
+#include "Engine/Serialization/Serializer/Tests/SerializerSample.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 using namespace sw;

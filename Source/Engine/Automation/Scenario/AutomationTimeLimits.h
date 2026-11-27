@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "sw/config/TimeLimits.gen.h"
 

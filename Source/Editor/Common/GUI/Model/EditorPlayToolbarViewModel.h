@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h"

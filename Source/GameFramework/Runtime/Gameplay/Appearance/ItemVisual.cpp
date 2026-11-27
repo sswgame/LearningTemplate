@@ -14,7 +14,7 @@
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Character/Socket/SocketSet.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 

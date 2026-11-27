@@ -13,7 +13,7 @@
 #include "Editor/Panels/Profiler/Model/EditorTracyLauncher.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 

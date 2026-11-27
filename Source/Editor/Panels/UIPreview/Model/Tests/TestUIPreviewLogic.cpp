@@ -12,7 +12,7 @@
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
-#include "Engine/UI/Layout/UIScale.h"
+#include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
 
 using namespace sw;

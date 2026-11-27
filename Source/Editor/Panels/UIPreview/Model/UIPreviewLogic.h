@@ -6,13 +6,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/UI/WidgetTree/UIEvents.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

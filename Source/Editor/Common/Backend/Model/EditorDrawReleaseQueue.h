@@ -5,11 +5,11 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/RHIDeviceCallbacks.h"
-#include "Engine/Graphics/RHI/RHITypes.h"
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 
 namespace sw
 {

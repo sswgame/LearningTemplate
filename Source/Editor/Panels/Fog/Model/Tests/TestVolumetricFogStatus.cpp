@@ -4,7 +4,7 @@
 
 #include "Editor/Panels/Fog/Model/VolumetricFogStatus.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 using namespace sw;
 using namespace sw::editor;

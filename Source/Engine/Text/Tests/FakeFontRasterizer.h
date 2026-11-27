@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Text/FontCatalog.h"
+#include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/IFontRasterizer.h"

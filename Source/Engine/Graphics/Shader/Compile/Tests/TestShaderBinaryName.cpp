@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Graphics/Shader/Compile/ShaderBytecodeProvider.h"
+#include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 

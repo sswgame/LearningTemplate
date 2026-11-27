@@ -3,7 +3,7 @@
  * @brief 씬 뷰 오른쪽 위에 디버그 HUD 섹션을 그립니다 — 섹션 줄은 Model(`EditorDebugHUDViewModel`)이 적고, 이 View 는 그 값만 ImGui 로 그립니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 struct ImDrawList;

@@ -8,8 +8,8 @@
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 

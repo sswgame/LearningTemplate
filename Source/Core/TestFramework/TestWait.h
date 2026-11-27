@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw::test

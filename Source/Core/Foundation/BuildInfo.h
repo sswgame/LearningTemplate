@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #if !defined( SW_BUILD_CONFIG_NAME ) || !defined( SW_PLATFORM_NAME ) || !defined( SW_TARGET_NAME )
     #error "SW_BUILD_CONFIG_NAME / SW_PLATFORM_NAME / SW_TARGET_NAME are defined by CMake (sw_global_options / sw_platform_*) - link the target to sw_global_options"

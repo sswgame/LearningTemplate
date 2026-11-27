@@ -13,13 +13,13 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/DedicatedWorker.h"
 
-#include "Engine/Telemetry/CrashReportUploader.h"
-#include "Engine/Telemetry/TelemetryUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
+#include "Engine/Telemetry/ITelemetryUploader.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"

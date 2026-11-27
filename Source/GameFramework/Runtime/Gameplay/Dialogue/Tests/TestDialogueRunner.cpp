@@ -5,8 +5,8 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Localization/LocText.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/ISubtitleSink.h"

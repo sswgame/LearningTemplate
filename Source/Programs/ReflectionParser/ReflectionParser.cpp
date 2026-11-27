@@ -2,7 +2,7 @@
 
 #include "Core/Diagnostics/DataRaceReporter.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"

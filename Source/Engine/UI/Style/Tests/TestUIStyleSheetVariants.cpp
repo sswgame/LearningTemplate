@@ -5,8 +5,8 @@
 
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 using namespace sw;
 

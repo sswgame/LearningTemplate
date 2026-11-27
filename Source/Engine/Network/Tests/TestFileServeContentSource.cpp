@@ -11,7 +11,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Network/FileServe/FileServeContentSource.h"
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 #include <thread>
 

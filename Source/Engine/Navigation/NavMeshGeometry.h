@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Navigation/NavigationTypes.h"
+#include "Engine/Navigation/NavigationQuery.h"
 
 namespace sw
 {

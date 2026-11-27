@@ -30,7 +30,7 @@
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 

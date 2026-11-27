@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViews.h"
 
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 #include "Engine/Renderer/RenderThread.h"
 

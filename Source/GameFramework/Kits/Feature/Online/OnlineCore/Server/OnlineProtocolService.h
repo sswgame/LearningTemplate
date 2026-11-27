@@ -23,7 +23,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequest.h"
 #include "Core/Serialization/BitStream.h"
 

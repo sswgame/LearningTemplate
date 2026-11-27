@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Tests/AssetRefTestTypes.h"
+#include "Engine/Asset/Tests/AssetRefSample.h"
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeInfo.h"

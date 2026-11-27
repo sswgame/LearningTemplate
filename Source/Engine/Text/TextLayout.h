@@ -8,15 +8,15 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/ITextShaper.h"
 #include "Engine/Text/RichTextParser.h"
 #include "Engine/Text/TextMeasureCache.h"
-#include "Engine/Text/TextTypes.h"
 
 namespace sw
 {

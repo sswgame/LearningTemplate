@@ -11,7 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
+#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"

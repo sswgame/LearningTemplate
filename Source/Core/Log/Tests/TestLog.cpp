@@ -10,7 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"

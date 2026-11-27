@@ -10,8 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Security/NetSecurityTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Security/NetSecurity.h"
 
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Reflection/ReflectionMacros.h"

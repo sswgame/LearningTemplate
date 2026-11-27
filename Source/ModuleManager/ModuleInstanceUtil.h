@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 

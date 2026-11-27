@@ -378,7 +378,7 @@ msgctxt "Enum.SequenceItemField.Text.Tooltip"
 msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
 msgstr "구간 동안 보일 자막 줄의 현지화 키(Namespace.Key)입니다."
 
-#: Source/Engine/Localization/LocText.cpp
+#: Source/Engine/Localization/LocalizedText.cpp
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "알 수 없음"

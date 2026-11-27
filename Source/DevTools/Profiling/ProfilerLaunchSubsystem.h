@@ -7,7 +7,7 @@
  *          (언리얼 `-tracehost` · `-trace=` 실행 인자가 Developer 쪽 트레이스 모듈에서 읽히는 자리).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
 namespace sw

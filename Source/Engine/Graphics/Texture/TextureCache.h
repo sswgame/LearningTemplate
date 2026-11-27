@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetHandle.h"
@@ -18,9 +18,9 @@
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 #include "Engine/Foundation/RHIDescriptorIndex.h"
-#include "Engine/Foundation/RenderTargetDeclaration.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
+#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 namespace sw
 {

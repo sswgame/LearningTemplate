@@ -3,7 +3,7 @@
  * @brief 간접 드로우 · 디스패치 인자입니다(GPU 가 읽는 바이트 배치).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

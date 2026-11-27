@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 

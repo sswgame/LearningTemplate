@@ -20,7 +20,7 @@
 #include "Engine/Physics/IPhysicsQueryScene.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"

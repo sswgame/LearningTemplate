@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -17,8 +17,8 @@
 #include "Engine/Presentation/IPlayerNotificationSink.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/Screen/UIScreenTypes.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

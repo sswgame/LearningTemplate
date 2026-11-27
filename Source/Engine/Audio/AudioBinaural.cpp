@@ -4,8 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSpatial.h"
-#include "Engine/Audio/AudioTypes.h"
 
 namespace sw
 {

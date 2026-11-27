@@ -17,7 +17,7 @@
 
 #include "Engine/Config/GameAutoplay.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>

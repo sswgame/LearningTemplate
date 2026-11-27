@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 namespace sw::editor

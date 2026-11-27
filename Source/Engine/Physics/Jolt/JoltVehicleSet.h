@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/span.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Physics/IPhysicsScene.h"
 

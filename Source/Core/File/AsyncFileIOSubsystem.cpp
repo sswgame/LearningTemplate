@@ -5,7 +5,7 @@
 #include "Core/Concurrency/DiskIOScope.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/File/AsyncFileIOBackend.h"
+#include "Core/File/IAsyncFileIOBackend.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"

@@ -26,10 +26,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Content/Pack/PackTypes.h"
+#include "Engine/Content/Pack/PackFormat.h"
 
 namespace sw
 {

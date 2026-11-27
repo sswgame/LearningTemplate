@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"

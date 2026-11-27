@@ -13,7 +13,7 @@
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Animation/Notify/AnimationNotifyListener.h"
+#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"

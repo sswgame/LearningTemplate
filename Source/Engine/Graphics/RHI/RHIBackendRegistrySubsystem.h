@@ -11,12 +11,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/DynamicModules.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 
 namespace sw

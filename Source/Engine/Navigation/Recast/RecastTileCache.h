@@ -10,12 +10,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
-#include "Engine/Navigation/NavigationTypes.h"
+#include "Engine/Navigation/NavigationQuery.h"
 
 struct rcCompactHeightfield;
 struct rcConfig;

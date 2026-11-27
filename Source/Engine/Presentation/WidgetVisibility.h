@@ -1,10 +1,10 @@
 /**
  * @file Engine/Presentation/WidgetVisibility.h
  * @brief 위젯의 보임과 히트 테스트 방식(`WidgetVisibility`)입니다. 게임의 뷰모델이 보임 칸으로 들고 HUD 문서가 `_visibility="{bind:…}"` 로 잇습니다.
- * @details 위젯 트리(`Engine/UI/WidgetTree/WidgetTypes.h`)가 아니라 표현 폴더에 둔다 — 뷰모델을 든 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
+ * @details 위젯 트리(`Engine/UI/WidgetTree/WidgetGeometry.h`)가 아니라 표현 폴더에 둔다 — 뷰모델을 든 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

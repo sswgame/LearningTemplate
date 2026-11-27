@@ -13,7 +13,7 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Telemetry/CrashReportUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 

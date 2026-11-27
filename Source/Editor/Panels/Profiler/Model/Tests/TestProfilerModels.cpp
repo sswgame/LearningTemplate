@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"

@@ -6,7 +6,7 @@
  */
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/Types.h"
+    #include "Core/Foundation/TypeAliases.h"
     #if defined( None )
         #undef None
     #endif

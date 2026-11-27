@@ -8,7 +8,7 @@
 // EXPECT-TYPE: sw::fixture::BatchNestOwner::Inner
 // 형식 안의 중첩 ENUM · REFLECT 는 그 형식 본문 안의 표식으로 짝짓는다 — 표식 인자(Alias)가 바깥이 아니라 중첩 열거형에 붙는다.
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

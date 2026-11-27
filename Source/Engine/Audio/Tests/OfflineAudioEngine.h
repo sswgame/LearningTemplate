@@ -13,8 +13,8 @@
 #include "Engine/Audio/AudioClip.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioTypes.h"
 
 namespace sw::test
 {

@@ -24,7 +24,7 @@
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor

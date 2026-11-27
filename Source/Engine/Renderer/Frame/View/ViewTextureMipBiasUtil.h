@@ -5,7 +5,7 @@
  *          셰이더는 픽셀 단계 머티리얼 샘플에만 더한다(`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw

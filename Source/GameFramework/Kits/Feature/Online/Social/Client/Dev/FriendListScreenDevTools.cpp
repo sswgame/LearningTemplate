@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"

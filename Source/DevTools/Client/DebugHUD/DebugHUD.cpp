@@ -18,7 +18,7 @@
 #include "DevTools/DebugDraw/VisualLogger.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"

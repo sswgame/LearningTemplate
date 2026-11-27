@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Container/span.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
 #include <type_traits>

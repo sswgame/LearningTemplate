@@ -9,14 +9,14 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 

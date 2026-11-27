@@ -3,7 +3,7 @@
  * @brief 와이어 형식의 판 · 프로토콜 ID · 패킷 크기 한도를 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 
 #include <initializer_list>

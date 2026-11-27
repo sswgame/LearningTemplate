@@ -19,7 +19,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/RHI/RHITypes.h"
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include <meshoptimizer.h>

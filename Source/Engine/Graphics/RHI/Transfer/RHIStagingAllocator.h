@@ -8,7 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SpanAllocator.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

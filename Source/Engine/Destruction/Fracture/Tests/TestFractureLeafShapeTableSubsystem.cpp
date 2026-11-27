@@ -7,7 +7,7 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Destruction/Fracture/PolygonFracture.h"
+#include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/IPhysicsScene.h"

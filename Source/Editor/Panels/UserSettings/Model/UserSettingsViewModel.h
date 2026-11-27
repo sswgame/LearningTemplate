@@ -5,7 +5,7 @@
  *          플레이어 옵션은 문서가 아니라 되돌리기에 남지 않는다(적용 · 되돌리기 단추가 그 일을 한다 — 언리얼 Game User Settings 와 같다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

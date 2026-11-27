@@ -58,7 +58,7 @@
         "Source/Engine/Audio/Graph/AudioGraph.h|AudioGraphRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",
         "Source/Engine/Asset/Cache/BuiltInAssetCache.h|BuiltInAssetCacheRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
         "Source/Engine/Animation/Codec/AnimationCodec.h|AnimationCodecRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",
-        "Source/Engine/Animation/Scene/AnimationFrameObserver.h|AnimationFrameObserverRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
+        "Source/Engine/Animation/Scene/IAnimationFrameObserver.h|AnimationFrameObserverRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
         "Source/Editor/Viewport/Model/Gizmo/EditorColliderHandleMath.h|EditorColliderHandleMath": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h|TerrainBrush": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Editor/Common/Commands/EditorCommandRegistry.h|EditorCommandTableUtil": "등록 줄의 형식 도우미다(템플릿 · 글 읽기 · 옮겨 담기). 다루는 값이 등록 틀 전체라 줄 형식 하나의 멤버로 붙일 자리가 없고 목록 · 인스턴스를 들지 않는다(모듈 수명 확인 2026-11-26)",

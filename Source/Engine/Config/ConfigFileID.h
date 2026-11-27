@@ -5,7 +5,7 @@
  *          유니티 `[CreateAssetMenu] ScriptableObject` · Godot `Resource` 처럼 파일이 곧 형식이다. 명령줄 · 서버 배포가 경로를 고르는 설정(`readConfigFileInto`)은 이것이 아니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

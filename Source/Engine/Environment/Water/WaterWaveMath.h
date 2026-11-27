@@ -7,7 +7,7 @@
  *          고정점 반복으로 찾은 뒤의 높이다(`computeSurfaceHeight`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 

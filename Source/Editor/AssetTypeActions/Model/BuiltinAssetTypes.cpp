@@ -31,8 +31,8 @@
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/TileMap/TileMapXML.h"
 #include "Engine/TileMap/TileSetAsset.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 
 namespace sw::editor
 {

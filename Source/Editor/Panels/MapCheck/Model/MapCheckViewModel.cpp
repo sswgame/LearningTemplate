@@ -3,7 +3,7 @@
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -20,7 +20,7 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Scene/EditorSceneViewUtil.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"

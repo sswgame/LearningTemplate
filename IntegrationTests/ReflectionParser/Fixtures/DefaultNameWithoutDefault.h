@@ -1,7 +1,7 @@
 // EXPECT-ERROR: is not a name/path field with a C++ string default in the header
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

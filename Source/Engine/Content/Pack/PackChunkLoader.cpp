@@ -3,8 +3,8 @@
 #include "Engine/Content/Pack/PackChunkLoader.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 

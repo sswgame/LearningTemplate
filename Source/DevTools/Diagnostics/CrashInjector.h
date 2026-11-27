@@ -5,7 +5,7 @@
  *          일부러 죽는 일은 개발 쪽이 맡는다(언리얼 `debug crash` · `debug stackoverflow` 콘솔 명령 자리). 부르는 곳: `-gv_crashTest`(`CrashInjectionSubsystem` — 렌더러가 선 뒤, `DevTools/Client`) · 크래시 보고를 끝까지 태우는 테스트.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

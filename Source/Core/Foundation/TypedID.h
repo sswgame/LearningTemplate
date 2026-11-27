@@ -3,7 +3,7 @@
  * @brief 쓰임(태그)마다 다른 정수 번호 값 형식입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <type_traits>
 

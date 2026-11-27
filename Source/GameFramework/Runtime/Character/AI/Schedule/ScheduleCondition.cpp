@@ -8,7 +8,7 @@
 
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Object/Component/TagSystem.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 

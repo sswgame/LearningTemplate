@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Content/Pack/PackTypes.h"
+#include "Engine/Content/Pack/PackFormat.h"
 
 using namespace sw;
 

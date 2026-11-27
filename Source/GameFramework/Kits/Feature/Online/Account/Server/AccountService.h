@@ -16,8 +16,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Transport/StreamTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

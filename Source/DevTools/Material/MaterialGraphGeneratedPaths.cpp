@@ -19,7 +19,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetWriteAccess.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSourceGenerator.h"
+#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 namespace sw
 {

@@ -7,7 +7,7 @@
 #include "Engine/Serialization/Format/FormatUpgrade.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/Serializer/Tests/StateIOReflectedTestTypes.h"
+#include "Engine/Serialization/Serializer/Tests/StateIOReflectedTestState.h"
 
 #include <cstring>
 

@@ -2,10 +2,10 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSnapshotMixer.h"
-#include "Engine/Audio/AudioTypes.h"
 
 using namespace sw;
 

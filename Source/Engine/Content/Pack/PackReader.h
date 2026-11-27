@@ -6,10 +6,10 @@
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/Pack/PackTypes.h"
+#include "Engine/Content/Pack/PackFormat.h"
 
 namespace sw
 {

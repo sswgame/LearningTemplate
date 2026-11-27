@@ -3,7 +3,7 @@
  * @brief 패스 하나를 기록하는 동안 쓰는 로컬 상태(`FramePassContext`)입니다. 렌더러와 그 협력 객체(패스 실행 · 후처리 · 확장 패스)가 함께 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 

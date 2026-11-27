@@ -24,7 +24,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

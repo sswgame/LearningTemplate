@@ -3,13 +3,13 @@
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSession.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/Model/AdminToolUtil.h"
 

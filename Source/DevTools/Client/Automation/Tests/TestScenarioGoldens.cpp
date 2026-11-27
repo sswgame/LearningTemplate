@@ -9,7 +9,7 @@
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
 
 #include "sw/config/CookContract.gen.h"

@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/IEditor.h"
 
-#include "Engine/Graphics/RHI/RHITypes.h"
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 
 struct ImDrawData;
 

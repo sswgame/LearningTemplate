@@ -13,7 +13,7 @@
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleSet.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
 
 namespace sw

@@ -4,7 +4,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamTransport.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestUtil.h"

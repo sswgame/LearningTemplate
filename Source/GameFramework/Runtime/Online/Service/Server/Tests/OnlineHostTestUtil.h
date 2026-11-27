@@ -17,7 +17,7 @@
 #include "Core/Network/Tests/LoopbackStreamTransport.h"
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"

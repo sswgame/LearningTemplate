@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

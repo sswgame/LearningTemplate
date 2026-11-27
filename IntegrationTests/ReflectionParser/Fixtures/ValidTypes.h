@@ -8,7 +8,7 @@
 // EXPECT-TYPE: sw::fixture::FixtureRecord
 // EXPECT-TYPE: sw::fixture::FixtureKind
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

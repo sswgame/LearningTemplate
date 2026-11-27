@@ -11,7 +11,7 @@
 
 #include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 namespace sw::editor

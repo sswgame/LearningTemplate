@@ -2,7 +2,7 @@
 // 유한 검사, 내장 타입 표의 갈래 · 숫자 읽기 · 쓰기(nogpu). UI 바인딩의 갈래는 `UIBindingValueKindTest` 가 본다.
 #include "pch.h"
 
-#include "Core/Math/PackedTypes.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/XorShift32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"

@@ -5,14 +5,14 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Scene/SceneDataLayerTypes.h"
+#include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneSubLevelTypes.h"
+#include "Engine/Scene/SceneSubLevelCapture.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Config/ConfigSubsystem.h"

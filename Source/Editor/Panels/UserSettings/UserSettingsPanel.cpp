@@ -17,7 +17,7 @@
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Input/InputGlyphStyle.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 

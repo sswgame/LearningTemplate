@@ -3,7 +3,7 @@
  * @brief 날씨가 같은 오브젝트의 물(`WaterBodyComponent`) 파도 진폭을 정합니다 — 폭풍이면 파도가 커지고 그 위의 배가 크게 피칭 · 롤링합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"

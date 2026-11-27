@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <tuple>
 #include <type_traits>

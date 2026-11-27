@@ -1,6 +1,6 @@
 // EXPECT-ERROR: is neither a component nor a type with RuntimeState / SaveGame properties
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

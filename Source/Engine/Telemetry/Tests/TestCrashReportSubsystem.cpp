@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Telemetry/CrashReportUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
 
 using namespace sw;
 

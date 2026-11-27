@@ -11,7 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

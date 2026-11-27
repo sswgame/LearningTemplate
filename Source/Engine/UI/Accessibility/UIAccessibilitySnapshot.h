@@ -11,11 +11,11 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

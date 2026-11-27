@@ -8,7 +8,7 @@
  *          높이장 · 충돌은 고치지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Surface/SurfaceStamp.h"

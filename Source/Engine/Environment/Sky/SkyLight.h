@@ -16,7 +16,7 @@
 #pragma once
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/SphericalHarmonics.h"
 
 #include "Engine/Environment/Sky/SkyGradient.h"

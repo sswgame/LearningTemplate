@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -20,7 +20,7 @@
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 
 #include <imgui.h>

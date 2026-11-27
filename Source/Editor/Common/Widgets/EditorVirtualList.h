@@ -7,7 +7,7 @@
  *          그 둘은 ViewModel 이 잰 높이로 화면 밖 줄을 건너뛴다 — 높이 구간의 이진 탐색을 여기 두면 쓰는 곳이 없다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"

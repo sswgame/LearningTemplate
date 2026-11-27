@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/RenderState/RenderStateEnums.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

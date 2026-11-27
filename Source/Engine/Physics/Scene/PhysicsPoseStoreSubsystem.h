@@ -6,15 +6,15 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Object/Component/ComponentDataStore.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/PhysicsField.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsFieldSample.h"
 
 namespace sw
 {

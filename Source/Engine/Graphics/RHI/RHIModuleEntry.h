@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/DynamicModules.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"

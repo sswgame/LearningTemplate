@@ -22,7 +22,7 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"

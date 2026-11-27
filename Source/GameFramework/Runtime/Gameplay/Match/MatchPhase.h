@@ -6,7 +6,7 @@
  *          값이 상태(세이브 · 넷 스냅샷)에 번호로 저장되므로 뒤에만 추가한다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

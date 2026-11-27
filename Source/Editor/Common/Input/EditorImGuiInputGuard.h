@@ -15,7 +15,7 @@
 
 // imgui.h 끝에서만 뜻이 있다(선언을 다시 하므로). 그 밖에서 읽히면(헤더 단독 검사) · 어댑터 파일이면 아무것도 하지 않는다.
 #if defined( IMGUI_VERSION )
-    #include "Core/Foundation/Types.h"
+    #include "Core/Foundation/TypeAliases.h"
 #endif
 
 #if defined( IMGUI_VERSION ) && SW_EDITOR_INPUT_ADAPTER == 0

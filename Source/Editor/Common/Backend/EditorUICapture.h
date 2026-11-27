@@ -21,14 +21,14 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
-#include "Engine/Graphics/RHI/RHITypes.h"
 
 struct ImDrawData;
 

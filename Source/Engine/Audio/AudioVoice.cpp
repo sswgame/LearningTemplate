@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/AudioVoice.h"
 
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 
 namespace sw

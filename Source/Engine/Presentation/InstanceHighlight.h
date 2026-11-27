@@ -5,7 +5,7 @@
  *          GPU 칸은 프록시가 채우는 갈림과 같다(기억).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

@@ -6,7 +6,7 @@
  *          무작위는 오브젝트마다 씨앗 하나라 실행마다 같은 목적지 열이다. 새 게임을 시작할 때 `StressTestScene.*` 와 함께 지우는 파일이다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/DeterministicRandom.h"
 #include "Core/Math/Math.h"
 

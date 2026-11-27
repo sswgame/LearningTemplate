@@ -8,7 +8,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -17,7 +17,7 @@
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Scene/AnimationLOD.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw

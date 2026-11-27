@@ -6,7 +6,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSourceGenerator.h"
+#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 using namespace sw;
 
