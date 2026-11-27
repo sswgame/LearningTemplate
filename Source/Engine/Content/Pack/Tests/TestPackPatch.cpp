@@ -79,12 +79,12 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     const PackIndexTrust trust{ &provider, *written->_indexDigest };
 
     PackManager packs;
-    SW_REQUIRE_TRUE( packs.mountPatchPack( packPath.str(), 100, {}, &trust ) );
-    SW_EXPECT_TRUE( packs.unmountPack( packPath.str() ) );
+    SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
+    SW_EXPECT_TRUE( packs.unmountPack( packPath ) );
 
     const PackHeader header = Util::readHeader( packPath );
     SW_REQUIRE_TRUE( Util::writeFlippedByte( packPath, header._stringPoolOffset + 1 ) ); // 첫 항목 경로의 첫 글자
-    SW_EXPECT_FALSE( packs.mountPatchPack( packPath.str(), 100, {}, &trust ) );
+    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
 
     // 서명하지 않은 쓰기의 팩(블록 해시 표 없음)은 색인 요약이 맞아도 신뢰로 열지 않는다.
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( packPath, "", {
@@ -96,7 +96,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     PackIndexTrust   unsignedTrust{ &provider, {} };
     test::FakeNetSecurityProvider::computeFakeDigest( fileBytes.data() + unsignedHeader._indexOffset, static_cast<int32>( fileBytes.size() - unsignedHeader._indexOffset ),
                                                       unsignedTrust._indexDigest._arrByte );
-    SW_EXPECT_FALSE( packs.mountPatchPack( packPath.str(), 100, {}, &unsignedTrust ) );
+    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &unsignedTrust ) );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
@@ -114,7 +114,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     // 페이로드는 오프셋 0 부터다 — 그 자리의 항목(경로 해시 순 첫 항목)의 첫 블록을 바꾼다.
     SW_REQUIRE_TRUE( Util::writeFlippedByte( packPath, 0 ) );
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str(), &trust ) );
+    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     string        tamperedPath;
     string        intactPath;
     PackFileEntry entry;
@@ -143,7 +143,7 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
         const auto written = Util::writeSignedPack( packPath, provider );
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ &provider, *written->_indexDigest };
-        SW_REQUIRE_TRUE( packs.mountPatchPack( packPath.str(), 100, {}, &trust ) );
+        SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
         SW_EXPECT_TRUE( packs.readFile( "game/test/data/a.xml", bytes ) );
         provider.retire();
     }
@@ -218,7 +218,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     PackIndexTrust trust{ &provider, {} };
     test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), trust._indexDigest._arrByte );
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str(), &trust ) );
+    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( reader.readFile( entryPath, bytes ) );
     SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) == payload );

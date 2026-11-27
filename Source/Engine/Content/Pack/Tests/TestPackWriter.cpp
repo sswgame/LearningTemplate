@@ -59,7 +59,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
     SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ), listEntry ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), reader.getFileCount() );
     SW_EXPECT_TRUE( reader.getMountDomain() == "game/test" );
     SW_EXPECT_EQUAL( PackTestUtil::kBlockSize, static_cast<uint32>( reader.getHeader()._blockSize ) ); // 묶음 칸은 참조로 넘기지 않는다
@@ -102,7 +102,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     SW_REQUIRE_TRUE( writer.close().has_value() );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     unordered_set<uint64> uniqueOffset;
     for ( const std::pair<string, vector<uint8>>& entry : listEntry )
     {
@@ -211,7 +211,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     {
         PackReader    reader;
         PackFileEntry entry;
-        const bool    bFound = reader.open( packPath.str() ) && reader.getFileEntry( path, entry );
+        const bool    bFound = reader.open( packPath ) && reader.getFileEntry( path, entry );
         outOffset            = entry._dataOffset;
         return bFound;
     };
@@ -239,7 +239,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
     SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), dense->_contentHash );
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( reader.readFile( keptPath, bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>( 3 * kPackSectorAlignment, uint8{ 3 } ) );

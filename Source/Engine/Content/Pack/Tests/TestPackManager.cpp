@@ -47,8 +47,8 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
                                           { { "engine/textures/a.txt", "new" } } ) );
 
     PackManager packs;
-    SW_REQUIRE_TRUE( packs.mountPack( base.str(), 1 ) );
-    SW_REQUIRE_TRUE( packs.mountPatchPack( patch.str(), 100, { "engine/textures/b.txt" } ) );
+    SW_REQUIRE_TRUE( packs.mountPack( base, 1 ) );
+    SW_REQUIRE_TRUE( packs.mountPatchPack( patch, 100, { "engine/textures/b.txt" } ) );
 
     SW_EXPECT_EQUAL( string( "new" ), Internal::read( packs, "engine/textures/a.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Internal::read( packs, "textures/a.txt" ) ); // 도메인 없는 키도 패치를 본다
@@ -68,7 +68,7 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
     } ) );
 
     PackManager packs;
-    SW_REQUIRE_TRUE( packs.mountPack( dlc.str(), 1 ) );
+    SW_REQUIRE_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
 
@@ -89,8 +89,8 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 
     SW_EXPECT_LOG( "Pack.MountDomainMismatch" );
     PackManager packs;
-    SW_EXPECT_FALSE( packs.mountPatchPack( domain.str(), 100, {} ) );
-    SW_EXPECT_FALSE( packs.mountPack( patch.str(), 1 ) );
+    SW_EXPECT_FALSE( packs.mountPatchPack( domain, 100, {} ) );
+    SW_EXPECT_FALSE( packs.mountPack( patch, 1 ) );
 }
 
 // 팩은 콘텐츠 소스로만 읽는다 — 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길로 훑고 마운트하고 읽는다.
@@ -113,7 +113,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     const IContentFileSource* const pPrevious = IContentFileSource::bindCurrent( &memorySource );
     {
         PackManager packs;
-        SW_EXPECT_TRUE( packs.scanAndMountPacks( fetchedFolder.str() ) );
+        SW_EXPECT_TRUE( packs.scanAndMountPacks( fetchedFolder ) );
         SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     }
     (void)IContentFileSource::bindCurrent( pPrevious );
@@ -132,8 +132,8 @@ SW_TEST_CASE( PackManagerTest, PackOutsideTheSearchPriorityNeedsAnExplicitPriori
 
     SW_EXPECT_LOG( "Pack.NoPriority" );
     PackManager packs;
-    SW_EXPECT_FALSE( packs.mountPack( dlc.str() ) );
-    SW_EXPECT_TRUE( packs.mountPack( dlc.str(), 1 ) ); // 밝힌 우선순위로는 붙는다
+    SW_EXPECT_FALSE( packs.mountPack( dlc ) );
+    SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) ); // 밝힌 우선순위로는 붙는다
 }
 
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.
@@ -150,7 +150,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     PackManager packs;
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 0, packs.getTopPriority() );
-    SW_REQUIRE_TRUE( packs.mountPatchPack( mod.str(), 3000, {} ) );
+    SW_REQUIRE_TRUE( packs.mountPatchPack( mod, 3000, {} ) );
     SW_EXPECT_TRUE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 3000, packs.getTopPriority() );
     SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( packs, "mods/lantern/data/lantern.xml" ) );
@@ -161,7 +161,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     packs.collectFolderEntries( "mods/lantern/data", listEntry );
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
 
-    SW_REQUIRE_TRUE( packs.unmountPack( mod.str() ) );
+    SW_REQUIRE_TRUE( packs.unmountPack( mod ) );
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
     SW_EXPECT_FALSE( packs.hasFile( "mods/lantern/data/lantern.xml" ) );
 }
@@ -184,17 +184,17 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
     PackManager packs;
     {
         SW_EXPECT_LOG( "PackManager.NoDLCValidator" );
-        SW_EXPECT_FALSE( packs.mountPack( dlc.str(), 1 ) );
+        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     }
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID != 4242; } ) );
     {
         SW_EXPECT_LOG( "PackManager.AccessDeniedDLCPack" );
-        SW_EXPECT_FALSE( packs.mountPack( dlc.str(), 1 ) );
+        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     }
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID == 4242; } ) );
-    SW_EXPECT_TRUE( packs.mountPack( dlc.str(), 1 ) );
+    SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "gold" ), TestPackManagerInternal::read( packs, "dlc/paid/maps/gold.txt" ) );
 }
 
@@ -221,14 +221,14 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
     } ) );
 
     PackManager packs;
-    SW_REQUIRE_TRUE( packs.mountPack( first.str(), 1 ) );
-    SW_REQUIRE_TRUE( packs.mountPack( second.str(), 1 ) );
+    SW_REQUIRE_TRUE( packs.mountPack( first, 1 ) );
+    SW_REQUIRE_TRUE( packs.mountPack( second, 1 ) );
     SW_EXPECT_EQUAL( string( "a" ), Internal::read( packs, "game/split/maps/a.txt" ) );
     SW_EXPECT_EQUAL( string( "b" ), Internal::read( packs, "game/split/maps/b.txt" ) );
     {
         SW_EXPECT_LOG( "PackManager.SiblingPacksOverlap" );
-        SW_EXPECT_FALSE( packs.mountPack( clash.str(), 1 ) );
+        SW_EXPECT_FALSE( packs.mountPack( clash, 1 ) );
     }
-    SW_EXPECT_TRUE( packs.mountPack( first.str(), 1 ) ); // 같은 파일을 다시 붙인다 — 앞 마운트를 바꿔 끼운다
+    SW_EXPECT_TRUE( packs.mountPack( first, 1 ) ); // 같은 파일을 다시 붙인다 — 앞 마운트를 바꿔 끼운다
     SW_EXPECT_EQUAL( size_t{ 2 }, packs.getMountedPackCount() );
 }

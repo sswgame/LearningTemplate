@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/AsyncFileIO.h"
 #include "Core/File/ContentFileSource.h"
-#include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/HashUtil.h"
@@ -349,14 +349,14 @@ namespace sw
         return *this;
     }
 
-    bool PackManager::findSiblingOverlapLocked( const string& packPath, const string& mountDomain, const vector<uint64>& listPathHash, string& outSiblingPath, uint64& outPathHash ) const
+    bool PackManager::findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& listPathHash, DiskPath& outSiblingPath, uint64& outPathHash ) const
     {
         if ( mountDomain.empty() )
             return false; // 패치 팩은 형제가 아니다 — 뒤가 이긴다
         for ( const MountedPack& mounted : _listMountedPack )
         {
             // 같은 파일을 다시 붙이는 것은 형제가 아니다(앞 마운트를 바꿔 끼운다).
-            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && PathText::isSameDiskPath( mounted._pReader->getPackPath(), packPath ) == false;
+            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && PathText::isSameDiskPath( mounted._pReader->getPackPath().str(), packPath.str() ) == false;
             if ( bSibling == false )
                 continue;
             for ( const uint64 pathHash : listPathHash )
@@ -372,12 +372,12 @@ namespace sw
         return false;
     }
 
-    bool PackManager::mountPack( string_view packFilePath, int32 priority )
+    bool PackManager::mountPack( const DiskPath& packFilePath, int32 priority )
     {
         return mountReader( packFilePath, priority, vector<uint64>{}, false, nullptr );
     }
 
-    bool PackManager::mountPatchPack( string_view packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust )
+    bool PackManager::mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust )
     {
         vector<uint64> listRemovedPathHash;
         listRemovedPathHash.reserve( listRemovedPath.size() );
@@ -389,17 +389,15 @@ namespace sw
         return mountReader( packFilePath, priority, std::move( listRemovedPathHash ), true, pTrust );
     }
 
-    bool PackManager::mountReader( string_view packFilePath, int32 priority, vector<uint64> listRemovedPathHash, const bool bPatch, const PackIndexTrust* pTrust )
+    bool PackManager::mountReader( const DiskPath& packFilePath, int32 priority, vector<uint64> listRemovedPathHash, const bool bPatch, const PackIndexTrust* pTrust )
     {
         if ( packFilePath.empty() )
             return false;
 
-        const string normalizedPath = PathText::normalizeSeparators( packFilePath );
-
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
-        if ( pReader->open( normalizedPath, pTrust ) == false )
+        if ( pReader->open( packFilePath, pTrust ) == false )
         {
-            SW_LOG_ERROR_ID( "PackManager.FailedOpenMountPack", "Failed to open and mount pack: %#", packFilePath );
+            SW_LOG_ERROR_ID( "PackManager.FailedOpenMountPack", "Failed to open and mount pack: %#", packFilePath.str() );
             return false;
         }
         if ( pTrust != nullptr )
@@ -408,18 +406,18 @@ namespace sw
         string mountDomain = pReader->getMountDomain();
         if ( mountDomain.empty() != bPatch )
         {
-            SW_LOG_ERROR_ID( "Pack.MountDomainMismatch", "Pack %# has mount domain '%#' but is mounted as a %# pack - domain packs name their domain, patch packs have none", packFilePath, mountDomain,
+            SW_LOG_ERROR_ID( "Pack.MountDomainMismatch", "Pack %# has mount domain '%#' but is mounted as a %# pack - domain packs name their domain, patch packs have none", packFilePath.str(), mountDomain,
                              bPatch ? "patch" : "domain" );
             return false;
         }
 
         int32 effectivePriority = priority;
         if ( effectivePriority <= 0 )
-            effectivePriority = PackManagerInternal::computePackDefaultPriority( packFilePath, mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
+            effectivePriority = PackManagerInternal::computePackDefaultPriority( packFilePath.str(), mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
         if ( effectivePriority <= 0 )
         {
             SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') matches no token of the resource search priority - add it to EngineConfig._listResourcePriority or mount it with a priority",
-                             packFilePath, mountDomain );
+                             packFilePath.str(), mountDomain );
             return false;
         }
 
@@ -429,12 +427,12 @@ namespace sw
         {
             if ( _dlcValidator.isBound() == false )
             {
-                SW_LOG_ERROR_ID( "PackManager.NoDLCValidator", "DLC pack %# (DLC AppID %#) needs an entitlement validator (setDLCEntitlementValidator) - not mounted", packFilePath, dlcAppID );
+                SW_LOG_ERROR_ID( "PackManager.NoDLCValidator", "DLC pack %# (DLC AppID %#) needs an entitlement validator (setDLCEntitlementValidator) - not mounted", packFilePath.str(), dlcAppID );
                 return false;
             }
             if ( _dlcValidator( dlcAppID ) == false )
             {
-                SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath, dlcAppID );
+                SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
                 return false;
             }
         }
@@ -444,24 +442,24 @@ namespace sw
         vector<uint64> listPathHash;
         if ( mountDomain.empty() == false )
             pReader->collectPathHashes( listPathHash );
-        string overlapSiblingPath;
-        uint64 overlapPathHash = 0;
+        DiskPath overlapSiblingPath;
+        uint64   overlapPathHash = 0;
         {
             UniqueLock<mutex> lock{ _vfsMutex };
-            if ( findSiblingOverlapLocked( normalizedPath, mountDomain, listPathHash, overlapSiblingPath, overlapPathHash ) )
+            if ( findSiblingOverlapLocked( packFilePath, mountDomain, listPathHash, overlapSiblingPath, overlapPathHash ) )
             {
                 lock.unlock();
                 PackFileEntry entry;
                 (void)pReader->getFileEntry( overlapPathHash, entry );
                 SW_LOG_ERROR_ID( "PackManager.SiblingPacksOverlap", "Pack %# and %# both hold '%#' in domain '%#' - sibling packs of a domain must not overlap (cook the packs again)",
-                                 normalizedPath, overlapSiblingPath, entry._relativePath, mountDomain );
+                                 packFilePath.str(), overlapSiblingPath.str(), entry._relativePath, mountDomain );
                 return false;
             }
 
             // 이미 마운트되어 있으면 이전 팩을 뺀다
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath(), normalizedPath ) )
+                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
                 {
                     _listMountedPack.erase( it );
                     break;
@@ -481,11 +479,11 @@ namespace sw
             refreshPatchPackCount();
         }
 
-        SW_LOG_INFO_ID( "PackManager.MountedResourcePackPriority", "Mounted resource pack: %# (Priority: %#)", normalizedPath, effectivePriority );
+        SW_LOG_INFO_ID( "PackManager.MountedResourcePackPriority", "Mounted resource pack: %# (Priority: %#)", packFilePath.str(), effectivePriority );
         return true;
     }
 
-    bool PackManager::unmountPack( string_view packFilePath )
+    bool PackManager::unmountPack( const DiskPath& packFilePath )
     {
         if ( packFilePath.empty() )
             return false;
@@ -495,7 +493,7 @@ namespace sw
             ScopedLock<mutex> lock{ _vfsMutex };
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath(), packFilePath ) )
+                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
                 {
                     pUnmounted = std::move( it->_pReader );
                     _listMountedPack.erase( it );
@@ -508,7 +506,7 @@ namespace sw
             return false;
         // 파일을 닫고 찾기 표(팩 항목 수만큼)를 푸는 일과 로그는 잠금을 놓은 뒤에 한다 — 모든 파일 찾기가 이 잠금을 지난다.
         pUnmounted->close();
-        SW_LOG_INFO_ID( "PackManager.UnmountedResourcePack", "Unmounted resource pack: %#", packFilePath );
+        SW_LOG_INFO_ID( "PackManager.UnmountedResourcePack", "Unmounted resource pack: %#", packFilePath.str() );
         return true;
     }
 
@@ -619,7 +617,7 @@ namespace sw
         if ( pReader == nullptr || pReader->readTextFile( pathInPack, outText ) == false )
             return false;
         if ( pOutMountedPackPath != nullptr )
-            *pOutMountedPackPath = pReader->getPackPath();
+            *pOutMountedPackPath = pReader->getPackPath().str(); // 낱개 파일과 함께 쓰는 출력 글(`AssetIO::readTextAsset`)
         return true;
     }
 
@@ -724,7 +722,7 @@ namespace sw
             if ( pReader->readTextFile( fileName, text ) == false )
                 return false;
             outListText.push_back( std::move( text ) );
-            outListSource.push_back( pReader->getPackPath() );
+            outListSource.push_back( pReader->getPackPath().str() );
         }
         return true;
     }
@@ -764,18 +762,17 @@ namespace sw
         _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
     }
 
-    bool PackManager::scanAndMountPacks( string_view packsDirectory )
+    bool PackManager::scanAndMountPacks( const AbsolutePath& packsDirectory )
     {
-        const IContentFileSource& source      = IContentFileSource::getCurrent();
-        const DiskPath            packsFolder = FileUtil::toDiskPath( packsDirectory ); // 팩 폴더는 이 입구에서 한 번 형식 경로가 된다
-        if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
+        const IContentFileSource& source = IContentFileSource::getCurrent();
+        if ( packsDirectory.empty() || source.isFolder( packsDirectory ) == false )
             return false;
 
         vector<DiskPath> listCandidateFile;
-        if ( source.collectFiles( packsFolder, listCandidateFile ) == false )
+        if ( source.collectFiles( packsDirectory, listCandidateFile ) == false )
         {
             // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다 — 아무것도 마운트하지 않는다.
-            SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsDirectory );
+            SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsDirectory.str() );
             return false;
         }
 
@@ -783,7 +780,7 @@ namespace sw
             return false;
 
         // 청크 목록이 적은 팩(씬 청크 · 공유 청크)은 기동 필수가 아니다 — 씬을 열 때 마운트한다(`PackChunkLoader`). 목록을 못 읽으면 어느 팩이 필수인지 모르므로 아무것도 마운트하지 않는다.
-        _packsDirectory = PathText::trimTrailingSlashes( packsDirectory );
+        _packsDirectory = packsDirectory;
         _chunkManifest  = PackChunkManifest{};
         for ( const DiskPath& candidatePath : listCandidateFile )
         {
@@ -814,8 +811,8 @@ namespace sw
         {
             uniquePatchFileNameLower.insert( StringUtil::toLower( manifest._packFileName.c_str() ) );
         }
-        bool           bAnyMounted = false;
-        vector<string> listMountedPath;
+        bool             bAnyMounted = false;
+        vector<DiskPath> listMountedPath;
         for ( const DiskPath& candidatePath : listCandidateFile )
         {
             const string& packPath = candidatePath.str();
@@ -826,19 +823,19 @@ namespace sw
             if ( _chunkManifest.isDeferredPack( packFileName ) )
                 continue;
 
-            if ( mountPack( packPath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)
+            if ( mountPack( candidatePath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)
             {
                 bAnyMounted = true;
-                listMountedPath.push_back( packPath );
+                listMountedPath.push_back( candidatePath );
             }
         }
         if ( bAnyMounted == false || listManifest.empty() )
             return bAnyMounted;
 
         // 패치를 적용하지 못하면 기본 팩만 마운트된 절반만 패치된 게임이 되므로, 이 호출이 마운트한 팩을 모두 해제하고 실패한다.
-        if ( mountPatchChain( packsDirectory, listManifest, listMountedPath ) == false )
+        if ( mountPatchChain( listManifest, listMountedPath ) == false )
         {
-            for ( const string& mountedPath : listMountedPath )
+            for ( const DiskPath& mountedPath : listMountedPath )
             {
                 (void)unmountPack( mountedPath );
             }
@@ -901,28 +898,21 @@ namespace sw
         return true;
     }
 
-    string PackManager::makePackKey( string_view fileName ) const
+    bool PackManager::mountPatchChain( const vector<PackPatchManifest>& listManifest, vector<DiskPath>& listMountedPath )
     {
-        StringBuilder<constant::buffer::kMax512> key;
-        key.appendFormat( "%#/%#", _packsDirectory, fileName );
-        return string( key.view() );
-    }
-
-    bool PackManager::mountPatchChain( string_view packsDirectory, const vector<PackPatchManifest>& listManifest, vector<string>& listMountedPath )
-    {
-        const string recordPath = makePackKey( PackBuildRecord::kFileName );
-        string       recordText;
-        if ( IContentFileSource::getCurrent().readTextFile( FileUtil::toDiskPath( recordPath ), recordText ) == false )
+        const DiskPath recordPath = makePackPath( PackBuildRecord::kFileName );
+        string         recordText;
+        if ( IContentFileSource::getCurrent().readTextFile( recordPath, recordText ) == false )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", packsDirectory, PackBuildRecord::kFileName );
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", _packsDirectory.str(), PackBuildRecord::kFileName );
             return false;
         }
         PackBuildRecord record;
-        if ( PackBuildRecord::parse( recordText, recordPath, record ) == false )
+        if ( PackBuildRecord::parse( recordText, recordPath.str(), record ) == false )
             return false;
         if ( record._patching == PackPatching::None )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", packsDirectory,
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", _packsDirectory.str(),
                              PackBuildRecord::kFileName );
             return false;
         }
@@ -947,10 +937,10 @@ namespace sw
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
-            const string             packPath = makePackKey( manifest._packFileName );
-            if ( IContentFileSource::getCurrent().isFile( FileUtil::toDiskPath( packPath ) ) == false )
+            const DiskPath           packPath = makePackPath( manifest._packFileName );
+            if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
             {
-                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, packsDirectory );
+                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, _packsDirectory.str() );
                 return false;
             }
             priority += PackManagerInternal::kPriorityStep; // 뒤 패치가 앞 패치를 덮는다

@@ -106,7 +106,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
     PackManager packs;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( packs.scanAndMountPacks( oldFolder.str() ) );
+    SW_REQUIRE_TRUE( packs.scanAndMountPacks( oldFolder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );

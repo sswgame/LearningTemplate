@@ -13,13 +13,13 @@
 namespace
 {
     /** @brief 이 프로세스의 입력 파일 경로입니다 — 여러 퍼저 작업(`-jobs`)이 같은 파일을 쓰지 않게 pid 를 넣는다. */
-    const sw::string& getInputPath()
+    const sw::AbsolutePath& getInputPath()
     {
-        static const sw::string path = []
+        static const sw::AbsolutePath path = []
         {
             sw::fixed_string<sw::constant::buffer::kMax64> name;
             sw::formatstring( name.data(), name.capacity(), "Fuzz/PackReader.%#.pack", sw::Process::getCurrentProcessID() );
-            return sw::PathText::joinPath( sw::ProcessRoots::get()._saved.str(), name.view() );
+            return sw::ProcessRoots::get()._saved.join( name.view() );
         }();
         return path;
     }
@@ -27,8 +27,8 @@ namespace
 
 extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
 {
-    const sw::string& path = getInputPath();
-    if ( sw::FileUtil::writeFile( sw::FileUtil::toDiskPath( path ), pData, size ).has_value() == false )
+    const sw::AbsolutePath& path = getInputPath();
+    if ( sw::FileUtil::writeFile( path, pData, size ).has_value() == false )
         std::abort(); // 입력을 못 쓰면 퍼징이 아무것도 보지 않는다 — 조용히 넘어가지 않는다
     sw::PackReader reader;
     if ( reader.open( path ) == false )

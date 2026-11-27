@@ -108,7 +108,7 @@ namespace
         bool open( const PackImage& image, PackReader& reader ) const
         {
             image.write( _path );
-            return reader.open( _path.str() );
+            return reader.open( _path );
         }
     };
 
@@ -234,8 +234,8 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
 {
     SW_EXPECT_LOG( "PackReader.FailedOpenResourcePack" );
     PackReader reader;
-    SW_EXPECT_FALSE( reader.open( test::makeScratchPath( "SwNoSuchPack.pack" ).str() ) );
-    SW_EXPECT_FALSE( reader.open( "" ) );
+    SW_EXPECT_FALSE( reader.open( test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
+    SW_EXPECT_FALSE( reader.open( DiskPath{} ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 }
 
@@ -272,7 +272,7 @@ SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
     const uint8        arrShort[4] = { 1, 2, 3, 4 };
     SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, arrShort, sizeof( arrShort ) ).has_value() );
     PackReader reader;
-    SW_EXPECT_FALSE( reader.open( file._path.str() ) );
+    SW_EXPECT_FALSE( reader.open( file._path ) );
 }
 
 // 머리가 말하는 크기를 믿고 할당하지 않는다.
@@ -451,7 +451,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ), listEntry ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     const uint64  pathHash = HashUtil::computeStringHash64( string_view( "textures/mips.dds" ) );
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( pathHash, whole ) );
@@ -538,7 +538,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     SW_REQUIRE_TRUE( writer.close().has_value() );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     PackFileEntry entry;
     SW_REQUIRE_TRUE( reader.getFileEntry( storedPath, entry ) );
     SW_EXPECT_TRUE( entry._storage == PackEntryStorage::Stored );

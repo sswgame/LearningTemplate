@@ -7,6 +7,7 @@
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Path/DiskPath.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/PackTypes.h"
@@ -53,7 +54,7 @@ namespace sw
          * @param pTrust 서명 채널이면 믿을 색인 요약. 있으면 색인 구역의 SHA-256 이 같고 블록 해시 표가 있을 때만 열고, 읽을 때 블록 요약을 견준다
          * @return 유효한 SWPK 아카이브이고 인덱스를 읽었으면 true 입니다. FAT 이 경로 해시 오름차순이 아니면(같은 해시 둘 포함) 거절합니다.
          */
-        [[nodiscard]] bool open( string_view packFilePath, const PackIndexTrust* pTrust = nullptr );
+        [[nodiscard]] bool open( const DiskPath& packFilePath, const PackIndexTrust* pTrust = nullptr );
 
         /**
          * @brief 열려 있는 팩 파일을 닫고 인덱스 메모리를 해제합니다. 진행 중인 읽기는 제 파일 핸들 사본으로 끝까지 읽습니다.
@@ -134,7 +135,7 @@ namespace sw
         uint32 getFileCount() const;
 
         /** @brief 연 .pack 파일의 실제 경로의 사본입니다(잠금 아래에서 복사한다). */
-        string getPackPath() const;
+        DiskPath getPackPath() const;
 
         /** @brief 팩이 적은 마운트 도메인의 사본입니다(`engine` · `game/playground` · `dlc/winter`). 패치 팩은 빈 글이다(항목이 전체 경로). */
         string getMountDomain() const;
@@ -226,7 +227,7 @@ namespace sw
     private:
         mutable mutex                           _fileMutex;
         AsyncFileHandle _file                   SW_GUARDED_BY( _fileMutex ); ///< 위치 지정 읽기 핸들(사본을 든 읽기는 닫힌 뒤에도 끝까지 읽는다)
-        string _packFilePath                    SW_GUARDED_BY( _fileMutex );
+        DiskPath _packFilePath                  SW_GUARDED_BY( _fileMutex );
         PackHeader _header                      SW_GUARDED_BY( _fileMutex );
         vector<PackFileEntryOnDisk> _listEntry  SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
         vector<PackBlockEntryOnDisk> _listBlock SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로

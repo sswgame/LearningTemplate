@@ -273,7 +273,7 @@ namespace sw
             return false;
 
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
-        vector<string>         listPackPath;
+        vector<AbsolutePath>   listPackPath;
         vector<ModDigestEntry> listEntry;
         for ( const size_t manifestIndex : listOrder )
         {
@@ -288,7 +288,7 @@ namespace sw
             entry._id      = manifest._id;
             entry._version = manifest._version;
             listEntry.push_back( std::move( entry ) );
-            listPackPath.push_back( packPath.str() );
+            listPackPath.push_back( packPath );
         }
         const ModSetDigest digest = ModSetDigest::make( std::move( listEntry ) );
         if ( request._pAllowList != nullptr && request._pAllowList->validateDigest( digest ) == false )
@@ -304,7 +304,7 @@ namespace sw
             const int32 priority = basePriority + kPriorityStep * static_cast<int32>( orderIndex + 1 );
             if ( packs.mountPatchPack( listPackPath[orderIndex], priority, {} ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex] );
+                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex].str() );
                 release();
                 return false;
             }
@@ -395,7 +395,7 @@ namespace sw
         for ( auto it = _listMountedPackPath.rbegin(); it != _listMountedPackPath.rend(); ++it )
         {
             if ( packs.unmountPack( *it ) == false )
-                SW_LOG_ERROR_ID( "ModSession.UnmountFailed", "Mod pack '%#' was not mounted when the session released it", *it );
+                SW_LOG_ERROR_ID( "ModSession.UnmountFailed", "Mod pack '%#' was not mounted when the session released it", it->str() );
         }
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
@@ -530,7 +530,7 @@ namespace sw
         outContentHash = *packHash;
 
         PackReader reader;
-        if ( reader.open( packPath.str() ) == false )
+        if ( reader.open( packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;
