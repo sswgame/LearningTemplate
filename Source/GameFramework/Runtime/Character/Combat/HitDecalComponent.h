@@ -51,8 +51,6 @@ namespace sw
          * @return 움직이지 않는 면을 찾았으면 true 입니다.
          */
         [[nodiscard]] static bool findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, CharacterRayHit& outSurface );
-        /** @brief 면 위 데칼 상자의 월드 행렬입니다 — 위(+Y)가 법선이고 법선 둘레로 @p angle 만큼 돌며, 가로 · 세로 @p size, 깊이 @p depth 입니다. */
-        static float4x4 computeDecalWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth );
 
     private:
         void handleHit( const HitInfo& hit );

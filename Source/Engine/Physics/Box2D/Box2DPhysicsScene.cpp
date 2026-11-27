@@ -554,7 +554,7 @@ namespace sw
         for ( const b2ShapeId& segment : listSegment )
         {
             record._listShapeID.push_back( segment );
-            _mapShapeToBody[Box2DUtil::makeShapeKey( segment )] = handle;
+            _mapShapeToBody[Box2DUtil::makeShapeKey( segment )] = ShapeOwner{ handle, material._name };
         }
         return true;
     }
@@ -641,7 +641,7 @@ namespace sw
         if ( B2_IS_NULL( shapeID ) )
             return false;
         record._listShapeID.push_back( shapeID );
-        _mapShapeToBody[Box2DUtil::makeShapeKey( shapeID )] = handle;
+        _mapShapeToBody[Box2DUtil::makeShapeKey( shapeID )] = ShapeOwner{ handle, material._name };
         return true;
     }
 
@@ -697,8 +697,14 @@ namespace sw
 
     PhysicsBodyHandle Box2DPhysicsScene::findHandleOfShape( b2ShapeId shapeID ) const
     {
-        const unordered_map<uint64, PhysicsBodyHandle>::const_iterator iter = _mapShapeToBody.find( Box2DUtil::makeShapeKey( shapeID ) );
-        return iter != _mapShapeToBody.end() ? iter->second : PhysicsBodyHandle{};
+        const ShapeOwner* const pOwner = findShapeOwner( shapeID );
+        return pOwner != nullptr ? pOwner->_body : PhysicsBodyHandle{};
+    }
+
+    const Box2DPhysicsScene::ShapeOwner* Box2DPhysicsScene::findShapeOwner( b2ShapeId shapeID ) const
+    {
+        const unordered_map<uint64, ShapeOwner>::const_iterator iter = _mapShapeToBody.find( Box2DUtil::makeShapeKey( shapeID ) );
+        return iter != _mapShapeToBody.end() ? &iter->second : nullptr;
     }
 
     PhysicsBodyHandle Box2DPhysicsScene::createValidBody( const PhysicsBodyDesc2D& desc )
@@ -1129,17 +1135,17 @@ namespace sw
         for ( int32 eventIndex = 0; eventIndex < contactEvents.beginCount; ++eventIndex )
         {
             const b2ContactBeginTouchEvent& event    = contactEvents.beginEvents[eventIndex];
-            const PhysicsBodyHandle         bodyA    = findHandleOfShape( event.shapeIdA );
-            const PhysicsBodyHandle         bodyB    = findHandleOfShape( event.shapeIdB );
-            const BodyRecord*               pRecordA = findBody( bodyA );
-            const BodyRecord*               pRecordB = findBody( bodyB );
+            const ShapeOwner* const         pOwnerA  = findShapeOwner( event.shapeIdA );
+            const ShapeOwner* const         pOwnerB  = findShapeOwner( event.shapeIdB );
+            const BodyRecord*               pRecordA = pOwnerA != nullptr ? findBody( pOwnerA->_body ) : nullptr;
+            const BodyRecord*               pRecordB = pOwnerB != nullptr ? findBody( pOwnerB->_body ) : nullptr;
             if ( pRecordA == nullptr || pRecordB == nullptr )
                 continue;
             float2 point{};
             if ( event.manifold.pointCount > 0 )
                 point = Box2DUtil::toEngine( event.manifold.points[0].point );
-            _contactTracker.beginSubContact( PhysicsContactBody{ bodyA, pRecordA->_userData, false }, PhysicsContactBody{ bodyB, pRecordB->_userData, false }, point,
-                                             Box2DUtil::toEngine( event.manifold.normal ), 0.0f );
+            _contactTracker.beginSubContact( PhysicsContactBody{ pOwnerA->_body, pRecordA->_userData, false, false, pOwnerA->_material },
+                                             PhysicsContactBody{ pOwnerB->_body, pRecordB->_userData, false, false, pOwnerB->_material }, point, Box2DUtil::toEngine( event.manifold.normal ), 0.0f );
         }
         for ( int32 eventIndex = 0; eventIndex < contactEvents.endCount; ++eventIndex )
         {
@@ -1194,6 +1200,36 @@ namespace sw
         {
             if ( event._phase == PhysicsContactPhase::Stay && event.isOverlap() == false )
                 event._impulse = computePairImpulse( event._bodyA, event._bodyB );
+        }
+        fillContactVelocity();
+    }
+
+    void Box2DPhysicsScene::fillContactVelocity()
+    {
+        // 접점 속도 = 선속도 + 각속도 × (접점 − 질량 중심). 2D 의 각속도는 z 축 스칼라라 ω × r = ( −ω r.y, ω r.x ) 다.
+        const auto computePointVelocity = [this]( PhysicsBodyHandle body, const float2& point, float2& outLinear ) -> float2
+        {
+            const BodyRecord* const pRecord = findBody( body );
+            if ( pRecord == nullptr || B2_IS_NULL( pRecord->_bodyID ) )
+            {
+                outLinear = float2{};
+                return float2{};
+            }
+            outLinear             = Box2DUtil::toEngine( b2Body_GetLinearVelocity( pRecord->_bodyID ) );
+            const float32 angular = b2Body_GetAngularVelocity( pRecord->_bodyID );
+            const float2  arm     = point - Box2DUtil::toEngine( b2Body_GetWorldCenterOfMass( pRecord->_bodyID ) );
+            return outLinear + float2{ -angular * arm._y, angular * arm._x };
+        };
+        for ( PhysicsContactEvent2D& event : _listContactEvent )
+        {
+            if ( event.isOverlap() || event._phase == PhysicsContactPhase::End )
+                continue;
+            float2       linearA{};
+            float2       linearB{};
+            const float2 pointA           = computePointVelocity( event._bodyA, event._point, linearA );
+            const float2 pointB           = computePointVelocity( event._bodyB, event._point, linearB );
+            event._relativeVelocity       = pointB - pointA;
+            event._relativeLinearVelocity = linearB - linearA;
         }
     }
 

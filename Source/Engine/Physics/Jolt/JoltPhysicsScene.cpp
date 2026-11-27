@@ -1505,6 +1505,8 @@ namespace sw
         report._bodyB._bTrigger     = bodyB.IsSensor();
         report._bodyA._bOverlapOnly = bOverlapPair; // 이 쌍만의 표시다 — 추적기는 쌍마다 바디 정보를 든다
         report._bodyB._bOverlapOnly = bOverlapPair;
+        report._bodyA._surface      = pMaterialA != nullptr ? pMaterialA->getName() : hashed_string{};
+        report._bodyB._surface      = pMaterialB != nullptr ? pMaterialB->getName() : hashed_string{};
         report._point               = JoltUtil::toEngine( manifold.GetWorldSpaceContactPointOn1( 0 ) );
         report._normal              = JoltUtil::toEngine( manifold.mWorldSpaceNormal );
         report._subShapeA           = manifold.mSubShapeID1.GetValue();
@@ -1593,6 +1595,20 @@ namespace sw
         _contactTracker.resumeSubContacts( [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         { return isPairAsleep( bodyA, bodyB ); } );
         _contactTracker.finishStep( _listContactEvent );
+        // 상대 속도는 스텝 뒤 바디 상태로 채운다 — 2D 백엔드와 같은 때라 두 차원의 강체 반응이 같은 값을 본다. 잠금 없는 바디 창구(스텝 밖)다.
+        const JPH::BodyInterface& bodies = _system.GetBodyInterfaceNoLock();
+        for ( PhysicsContactEvent3D& event : _listContactEvent )
+        {
+            if ( event.isOverlap() || event._phase == PhysicsContactPhase::End )
+                continue;
+            const BodyRecord* const pRecordA = findBody( event._bodyA );
+            const BodyRecord* const pRecordB = findBody( event._bodyB );
+            if ( pRecordA == nullptr || pRecordB == nullptr )
+                continue;
+            const JPH::RVec3 point        = JPH::RVec3( JoltUtil::toJolt( event._point ) );
+            event._relativeVelocity       = JoltUtil::toEngine( bodies.GetPointVelocity( pRecordB->_bodyID, point ) - bodies.GetPointVelocity( pRecordA->_bodyID, point ) );
+            event._relativeLinearVelocity = JoltUtil::toEngine( bodies.GetLinearVelocity( pRecordB->_bodyID ) - bodies.GetLinearVelocity( pRecordA->_bodyID ) );
+        }
     }
 
     bool JoltPhysicsScene::isPairAsleep( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const

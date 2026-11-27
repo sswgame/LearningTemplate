@@ -79,6 +79,7 @@ Telemetry = 8                        # 크래시 · 원격 측정은 엔진 전�
 # 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(Listener)는 애니메이션 단에 있다
 "Animation/Notify" = 9
 "Animation/Notify/AnimationNotifyListener.h" = 7
+"Environment/Reaction" = 9           # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
 # 10 — 렌더러(렌더 스레드 · GPU 파이프라인, 전용 서버는 짓지 않는다)
 Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구

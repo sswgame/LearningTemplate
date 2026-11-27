@@ -12,6 +12,9 @@
 	  _footprint  (발걸음만) 표면 변형 층(SurfaceDeformSystem)에 찍는 도장 — 지면 머티리얼(surface_deform.hlsl · terrain.hlsl)이 꺼져 보이고 _fillSpeed 로 메워진다(눈은 깊고 느리게, 모래는 얕고 빠르게).
 	              높이장 · 충돌은 고치지 않는다. 비가 오면 꺼진 자리에 물이 고인다(셰이더 — 깊이 × 젖음).
 	  _feetWetness (발걸음만) 발을 적시는 정도 — 물 · 젖은 진흙을 밟은 발은 그 뒤 _wetFeetSteps 걸음 동안 마른 땅에 젖은 자국(크기 _wetPrintSize, _wetPrintDrySpeed 로 마름)을 남긴다.
+	  _decal      (탄 맞음 · 충돌만) 면에 세우는 데칼 프리팹, _decalSize 는 한 변. 상한 · 깊이는 EngineConfig _rigidBodyReaction.
+	  Impact · Slide · Roll 은 강체 접촉에서 난다(SurfaceReactionSubsystem — 문턱 · 반복 억제 · 반복 소리 상한도 _rigidBodyReaction). 끌림 · 구름은 RigidBodyReactionComponent 를 단 몸만 내고,
+	              소리 이벤트는 반복이며 파라미터 _speedParameter(접촉 속도 m/s)가 음량 · 음높이를 움직인다.
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/playground/shooter3d/layers/footsteps).
 	땅의 젖음은 지면 머티리얼이 젖는 바로 그 값이다 — 파라미터 묶음 _wetnessCollection 의 _wetnessParameter x(날씨 Weather.x)와 지형 레이어의 늘 젖음 중 큰 쪽.
 	변형 층은 카메라 앞 _deformExtent m 정사각 창을 _deformResolution 칸(640 / 20 m = 3 cm)으로 나누고 _deformDepthRange m 까지 담는다.

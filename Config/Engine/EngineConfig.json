@@ -33,6 +33,18 @@
         "_musicCrossfadeSeconds": 0.25,
         "_occlusionChecksPerFrame": 16
     },
+    "_rigidBodyReaction": {
+        "_impactMinImpulse": 2.0,
+        "_slideMinSpeed": 0.3,
+        "_rollMinSpeed": 0.3,
+        "_rollMaxSlipRatio": 0.2,
+        "_repeatIntervalSeconds": 0.1,
+        "_maxLoopVoices": 8,
+        "_loopFadeSeconds": 0.15,
+        "_speedParameter": "Speed",
+        "_maxDecals": 32,
+        "_decalDepth": 0.2
+    },
     "_terrain": {
         "_maxChunkMeshRebuildsPerFrame": 4
     },

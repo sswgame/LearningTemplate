@@ -24,6 +24,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Hash/HashUtil.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/PhysicsDesc.h"
 #include "Engine/Physics/PhysicsTypes.h"
@@ -35,6 +36,8 @@ namespace sw
      * @details `_impulse` 는 접촉 충격량의 크기(뉴턴초)다. 시작은 부딪힌 충격(다가오던 상대 속도 × 유효 질량 × (1 + 반발). Jolt 는
      *          `EstimateCollisionResponse`, Box2D 는 부딪힘 이벤트)이고, 유지는 그 스텝의 접촉 충격량(가만히 쉬는 상자는 무게 × 스텝)이며, 끝은 0 이다.
      *          트리거가 낀 쌍은 0 이다. 파괴, 피해, 소리 세기가 이 값을 쓴다.
+     *          두 셰이프의 표면 종류와 상대 속도도 싣는다(언리얼 Hit 이벤트의 PhysMaterial · 유니티 Collision.relativeVelocity 자리). 강체 반응(`SurfaceReactionSubsystem`)이 이것으로 반응 표를 고른다.
+     *          두 백엔드가 같은 칸을 채운다. 표면은 시작 알림의 셰이프 재질이고, 속도는 스텝 뒤 바디 상태다.
      */
     template <typename TDimension>
     struct PhysicsContactEvent
@@ -45,9 +48,13 @@ namespace sw
         PhysicsBodyHandle   _bodyB{};
         uint64              _userDataA{ 0 };
         uint64              _userDataB{ 0 };
-        Vector              _point{};         ///< 대표 접촉점이다(월드). 끝 이벤트는 마지막으로 알려진 점이다.
-        Vector              _normal{};        ///< A 에서 B 쪽 법선(월드)
-        float32             _impulse{ 0.0f }; ///< 접촉 충격량 크기(뉴턴초)
+        Vector              _point{};                  ///< 대표 접촉점이다(월드). 끝 이벤트는 마지막으로 알려진 점이다.
+        Vector              _normal{};                 ///< A 에서 B 쪽 법선(월드)
+        Vector              _relativeVelocity{};       ///< 접점에서 B 의 속도 − A 의 속도(각속도 포함, m/s). 미끄러짐 속도다. 고체 시작 · 유지만 채운다
+        Vector              _relativeLinearVelocity{}; ///< B 의 질량 중심 속도 − A 의 것(m/s). 구름 판정(접점은 서고 몸은 간다)에 쓴다. 고체 시작 · 유지만 채운다
+        hashed_string       _surfaceA{};               ///< A 쪽 셰이프의 표면 종류(물리 재질 이름)
+        hashed_string       _surfaceB{};               ///< B 쪽 셰이프의 표면 종류
+        float32             _impulse{ 0.0f };          ///< 접촉 충격량 크기(뉴턴초)
         PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
         uint8               _bTriggerA{ SW_FALSE }; ///< A 가 트리거인지 나타낸다.
         uint8               _bTriggerB{ SW_FALSE }; ///< B 가 트리거인지 나타낸다.
@@ -72,6 +79,7 @@ namespace sw
         uint64            _userData{ 0 };
         bool              _bTrigger{ false };
         bool              _bOverlapOnly{ false }; ///< 막지 않는 겹침 전용 바디다(트리거가 아닌 센서, `PhysicsBodyDesc::_bOverlapOnly`).
+        hashed_string     _surface{};             ///< 닿은 셰이프의 물리 재질 이름(= 표면 종류 이름, 셰이프 서술의 `_material`). 백엔드가 시작 알림에 채운다.
     };
 } // namespace sw
 
@@ -352,6 +360,8 @@ namespace sw
             event._bodyB      = state._second._body;
             event._userDataA  = state._first._userData;
             event._userDataB  = state._second._userData;
+            event._surfaceA   = state._first._surface;
+            event._surfaceB   = state._second._surface;
             event._point      = state._point;
             event._normal     = state._normal;
             event._phase      = phase;

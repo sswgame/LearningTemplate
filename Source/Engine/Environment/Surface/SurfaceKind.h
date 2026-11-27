@@ -36,6 +36,7 @@
  *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Playground: shooter3d/layers/footsteps).
  */
 #pragma once
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
@@ -48,6 +49,7 @@
 #include "Engine/Environment/Surface/SurfaceStamp.h"
 #include "Engine/Environment/Surface/ZoneProfileAssetKind.h"
 #include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -93,6 +95,10 @@ namespace sw
         float4 _effectColor{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Effect size" )
         float32 _effectSize{ 0.1f };
+        PROPERTY( Tooltip = "Decal prefab (its primary component a Decal) stamped on the surface at the point - ProjectileHit and Impact rows only (empty: none)" )
+        AssetRef<PrefabAsset> _decal;
+        PROPERTY( Min = 0.01, Units = m, Tooltip = "Decal side" )
+        float32 _decalSize{ 0.3f };
         PROPERTY( Tooltip = "Stamp the foot leaves on the surface deform layer (no depth and no rim: no footprint)" )
         SurfaceStampDef _footprint;
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How wet the feet come out (water 1, wet mud 0.4); later steps on dry ground leave wet prints" )
@@ -192,6 +198,7 @@ namespace sw
         /** @brief 읽은 표를 검사합니다. 읽기(@p bRead)나 검사가 실패하면 표를 비우고 false 입니다. */
         [[nodiscard]] bool finishLoad( string_view path, bool bRead );
 
+        unordered_map<hashed_string, uint32>            _mapKindIndex{};       ///< 종류 이름 → `_listKind` 칸(`finishLoad` 가 짓는다). 접촉마다 묻는 `findKind` 가 해시 한 번이다
         mutable shared_ptr<MaterialParameterCollection> _pWetnessCollection{}; ///< `readGroundWetness` 가 처음 받은 묶음(게임 스레드만 만진다)
         mutable bool                                    _bWetnessRequested{ false };
     };

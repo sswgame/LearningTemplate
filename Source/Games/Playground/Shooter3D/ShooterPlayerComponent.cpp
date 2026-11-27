@@ -12,6 +12,7 @@
 #include "Engine/Character/Hit/CharacterHit.h"
 #include "Engine/Character/Hit/MeleeHitWindow.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKind.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -841,6 +842,8 @@ namespace sw
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
+                    // 탄흔 데칼은 반응 줄의 칸이다(표면 반응 시스템이 세고 상한을 지킨다). 맞은 면의 법선이 이 자리에 없어 탄이 온 쪽을 면의 밖으로 본다.
+                    manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( *pImpact, end, -shot._ray._direction );
                 }
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );

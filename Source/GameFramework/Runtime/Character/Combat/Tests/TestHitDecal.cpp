@@ -10,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Visual/Component/DecalComponent.h"
 
 #include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
 
@@ -78,7 +79,7 @@ SW_TEST_CASE( HitDecalTest, SurfaceBehindThenBelow )
 SW_TEST_CASE( HitDecalTest, DecalBoxStandsOnTheNormal )
 {
     const float3   normal{ 0.0f, 0.0f, -1.0f };
-    const float4x4 world = HitDecalComponent::computeDecalWorld( float3{ 1.0f, 2.0f, 3.0f }, normal, 0.7f, 2.0f, 0.5f );
+    const float4x4 world = DecalComponent::computeSurfaceWorld( float3{ 1.0f, 2.0f, 3.0f }, normal, 0.7f, 2.0f, 0.5f );
     const float3   right{ world._11, world._12, world._13 };
     const float3   up{ world._21, world._22, world._23 };
     const float3   forward{ world._31, world._32, world._33 };
