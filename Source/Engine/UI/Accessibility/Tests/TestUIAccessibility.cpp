@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
@@ -35,6 +36,27 @@ SW_TEST_CASE( UIAccessibilityTest, SliderRefusesNotANumber )
     SW_EXPECT_EQUAL( 0.5f, slider.getValue() );
     slider.setValueFromUser( std::numeric_limits<float32>::infinity() ); // 무한대는 범위 끝이다
     SW_EXPECT_EQUAL( 1.0f, slider.getValue() );
+}
+
+/** @brief [UIAccessibilityTest] NaN · 무한대 범위는 단언하고 거절한다. 앞 범위와 값이 그대로 남는다(결함: NaN 최소 · 최대를 저장해 값 자르기가 NaN 이 됐다) */
+SW_TEST_CASE( UIAccessibilityTest, SliderRefusesNonFiniteRange )
+{
+    SliderWidget slider;
+    slider.setRange( 0.0f, 1.0f, 0.1f );
+    slider.setValueFromUser( 0.5f );
+    {
+        sw::test::ScopedAssertCapture capture;
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 거절 단언은 이 테스트가 보려는 대상이다
+        slider.setRange( std::numeric_limits<float32>::quiet_NaN(), 1.0f, 0.1f );
+        slider.setRange( 0.0f, std::numeric_limits<float32>::infinity(), 0.1f );
+        if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 2u, capture.getCount() );
+    }
+    SW_EXPECT_EQUAL( 0.5f, slider.getValue() );
+    slider.setValueFromUser( 2.0f ); // 앞 범위(0..1)로 잘린다
+    SW_EXPECT_EQUAL( 1.0f, slider.getValue() );
+    slider.setValueFromUser( -1.0f );
+    SW_EXPECT_EQUAL( 0.0f, slider.getValue() );
 }
 
 /** @brief [UIAccessibilityTest] 알리는 자리는 UI 배율과 게임 뷰의 자리를 옮긴 창 픽셀이다(결함: 리눅스 브리지는 UI 단위를 그대로 알려 배율이 1 이 아니면 강조 상자가 어긋났다) */

@@ -81,6 +81,29 @@ def run_git_or_raise(args: Sequence[str], *, cwd: Path | None = None) -> str:
     return result.stdout
 
 
+def require_commit_sha(value: object, label: str) -> str:
+    """설정의 고정 커밋을 소문자 40 자리 16진수로 돌려준다. 비었거나(태그 · 가지 이름 포함) 꼴이 틀리면 RuntimeError(폴백 없음)."""
+    commit = str(value or "").strip().lower()
+    if len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+        raise RuntimeError(f"[{label}] pinned git commit must be a 40-hex SHA-1 (not a tag or branch): {value!r}")
+    return commit
+
+
+def checkout_pin_commit(repository: Path, commit: str, *, shallow: bool) -> None:
+    """
+    @p repository(`origin` 이 있는 git 트리)를 @p commit 으로 detach 한다. 그 커밋이 없으면 origin 에서 그 커밋만 받는다(@p shallow 면 깊이 1).
+    끝에 `rev-parse HEAD` 가 @p commit 이 아니면 RuntimeError. 태그는 옮겨질 수 있어 커밋으로만 고정한다.
+    """
+    folder = str(repository)
+    if run_git(["-C", folder, "rev-parse", "HEAD"]).stdout.strip() != commit:
+        if run_git(["-C", folder, "checkout", "-q", "--detach", commit]).return_code != 0:
+            run_git_or_raise(["-C", folder, "fetch", "-q", *(["--depth", "1"] if shallow else []), "origin", commit])
+            run_git_or_raise(["-C", folder, "checkout", "-q", "--detach", commit])
+    head = run_git(["-C", folder, "rev-parse", "HEAD"]).stdout.strip()
+    if head != commit:
+        raise RuntimeError(f"[Git] {repository} HEAD is {head or '(none)'}, expected pinned commit {commit}")
+
+
 def get_main_working_tree(project_root: Path) -> Path:
     """메인 작업 폴더(공통 `.git` 의 부모) — 워크트리에서도 빌드 · 검증 기록(`build/`)은 이 폴더 하나에 있다."""
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent

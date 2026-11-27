@@ -238,7 +238,7 @@ namespace sw
         if ( parent.isAutomatedRun() )
         {
             StringBuilder<constant::buffer::kMax64> unattended;
-            unattended.appendFormat( "-%#", getCommandLineArgumentSpelling( CommandLineArgument::UNATTENDED ) );
+            unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
             VectorUtil::addUnique( listArgument, string( unattended.view() ) );
         }
         return at( executablePath, std::move( listArgument ) );

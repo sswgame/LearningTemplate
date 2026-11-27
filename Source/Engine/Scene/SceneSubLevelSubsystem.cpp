@@ -24,7 +24,7 @@
 namespace sw
 {
     // 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 스트리밍 셀 · 데이터 레이어와 같은 자리다. 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
-    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneSubLevelSubsystem::DocumentRead
@@ -100,9 +100,16 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneChanged", "Sub-level '%#' was added to scene '%#' while sub-levels of another scene remain - it is not added", name, scene.getName() );
             return false;
         }
-        if ( name.empty() || findSubLevel( name ) != nullptr )
+        // 빼는 중인 하위 레벨은 이름을 놓았다. 같은 갱신에서 빼기가 짓기보다 먼저 돌아 앵커의 파일 id 가 겹치지 않는다(빼고 바로 다시 더하기).
+        const SubLevel* const pSameName = findSubLevel( name );
+        if ( name.empty() || ( pSameName != nullptr && pSameName->_state != SubLevelState::Removing ) )
         {
             SW_LOG_ERROR_ID( "SceneSubLevels.NameTaken", "Sub-level name '%#' is empty or already used - it is not added", name );
+            return false;
+        }
+        if ( placement.isFinite() == false )
+        {
+            SW_LOG_ERROR_ID( "SceneSubLevels.PlacementInvalid", "Sub-level '%#' has a position or rotation that is not finite - it is not added", name );
             return false;
         }
         _pScene            = &scene;
@@ -191,12 +198,17 @@ namespace sw
 
     const SceneSubLevelSubsystem::SubLevel* SceneSubLevelSubsystem::findSubLevel( string_view name ) const
     {
+        // 빼고 바로 다시 더하면 같은 이름이 둘이다(빼는 중 · 새것). 이름으로 찾는 길은 모두 새것을 본다.
+        const SubLevel* pRemoving = nullptr;
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
-            if ( pSubLevel->_name == name )
+            if ( pSubLevel->_name != name )
+                continue;
+            if ( pSubLevel->_state != SubLevelState::Removing )
                 return pSubLevel.get();
+            pRemoving = pSubLevel.get();
         }
-        return nullptr;
+        return pRemoving;
     }
 
     SceneSubLevelSubsystem::SubLevel& SceneSubLevelSubsystem::pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::SceneObjectNode> listNode )
@@ -402,14 +414,11 @@ namespace sw
 
     bool SceneSubLevelSubsystem::findSubLevelState( string_view name, SubLevelState& outState ) const
     {
-        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
-        {
-            if ( pSubLevel->_name != name )
-                continue;
-            outState = pSubLevel->_state;
-            return true;
-        }
-        return false;
+        const SubLevel* const pSubLevel = findSubLevel( name );
+        if ( pSubLevel == nullptr )
+            return false;
+        outState = pSubLevel->_state;
+        return true;
     }
 
     void SceneSubLevelSubsystem::collectSubLevelNames( vector<string>& outListName ) const
@@ -428,12 +437,8 @@ namespace sw
 
     bool SceneSubLevelSubsystem::isObjectInSubLevel( string_view name, uint64 objectID ) const
     {
-        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
-        {
-            if ( pSubLevel->_name == name )
-                return pSubLevel->_anchorObjectID != 0 && findAnchorObjectID( objectID ) == pSubLevel->_anchorObjectID;
-        }
-        return false;
+        const SubLevel* const pSubLevel = findSubLevel( name );
+        return pSubLevel != nullptr && pSubLevel->_anchorObjectID != 0 && findAnchorObjectID( objectID ) == pSubLevel->_anchorObjectID;
     }
 
     optional<uint64> SceneSubLevelSubsystem::findAnchorObjectID( uint64 objectID ) const
@@ -502,7 +507,8 @@ namespace sw
             const bool    bSection = arch.readSection( bytes );
             arch >> read;
             saved._bRead = read != 0;
-            if ( bSection == false || arch.isError() || saved._name.empty() || scene.has_value() == false ||
+            // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
+            if ( bSection == false || arch.isError() || saved._name.empty() || scene.has_value() == false || saved._placement.isFinite() == false ||
                  SceneDocument::readSavedNodes( bytes.data(), bytes.size(), saved._listNode, "save game (sub-levels)" ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );

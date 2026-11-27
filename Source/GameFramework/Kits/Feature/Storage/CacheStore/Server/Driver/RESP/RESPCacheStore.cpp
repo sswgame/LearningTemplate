@@ -435,7 +435,7 @@ namespace sw
                 else if ( value._type != RespType::BulkString )
                     reply._result = CacheResult::Invalid;
                 else
-                    accessValue( reply ).assign( value._bytes.data(), value._bytes.data() + value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다
+                    accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
                 break;
             }
             case CacheOperation::Set:
@@ -634,7 +634,7 @@ namespace sw
 
     void RESPCacheStore::failOperation( Operation& operation )
     {
-        accessValue( operation._reply ).clear();
+        accessValue( operation._reply ).wipe();
         operation._reply._listMember.clear();
         finishOperation( operation, CacheResult::Unavailable );
         if ( _blockingRequestID == operation._reply._requestID )
@@ -740,7 +740,7 @@ namespace sw
         CacheMessage& message    = _messageBuffer.getLast();
         message._channel         = string( channel.substr( _settings->_keyPrefix.size() ) );
         const SecretBuffer& body = value._listElement[2]._bytes;
-        accessBytes( message ).assign( body.data(), body.data() + body.size() );
+        accessBytes( message ).assign( body.data(), body.size() );
     }
 
     void RESPCacheStore::waitForSubscriptionAck()

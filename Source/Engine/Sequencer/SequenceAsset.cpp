@@ -297,13 +297,13 @@ namespace sw
         {
             BlendCurveDef curveDef{};
             curveDef._curve = _easeInCurve;
-            weight *= evaluateBlendWeight( curveDef, ( frame - static_cast<float32>( _start ) ) / static_cast<float32>( _easeInFrames ) );
+            weight *= curveDef.evaluateWeight( ( frame - static_cast<float32>( _start ) ) / static_cast<float32>( _easeInFrames ) );
         }
         if ( _easeOutFrames > 0 )
         {
             BlendCurveDef curveDef{};
             curveDef._curve = _easeOutCurve;
-            weight *= evaluateBlendWeight( curveDef, ( static_cast<float32>( _end ) - frame ) / static_cast<float32>( _easeOutFrames ) );
+            weight *= curveDef.evaluateWeight( ( static_cast<float32>( _end ) - frame ) / static_cast<float32>( _easeOutFrames ) );
         }
         return weight;
     }

@@ -20,12 +20,13 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
+#include "Engine/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw
 {
     // 셀을 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 이번 프레임에 내린 셀의 오브젝트와 겹치지 않고, 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
-    SW_SCENE_SUBSYSTEM( SceneStreamingSubsystem, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneStreamingSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform } ) )
 
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneStreamingSubsystem::CellContentRead
@@ -301,30 +302,24 @@ namespace sw
         return slot._slotIndex;
     }
 
-    void SceneStreamingSubsystem::setCameraSource( const float3& position )
+    bool SceneStreamingSubsystem::setCameraSource( const float3& position )
     {
-        _cameraSource._position      = toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
-        _cameraSource._loadingRadius = _settings._cellGrid._loadingRadius;
-        _bCameraSourceSet            = SW_TRUE;
+        StreamingSource source{};
+        source._position      = toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
+        source._loadingRadius = _settings._cellGrid._loadingRadius;
+        if ( source.validate() == false )
+            return false;
+        _cameraSource     = source;
+        _bCameraSourceSet = SW_TRUE;
+        return true;
     }
 
     bool SceneStreamingSubsystem::setExternalSources( span<const StreamingSource> listSource )
     {
         for ( const StreamingSource& source : listSource )
         {
-            // NaN · 무한 반경은 모든 셀을 덮거나 아무 셀도 덮지 않는다 — 맞춰 넣지 않고 거절한다.
-            if ( MathUtil::isFinite( source._loadingRadius ) == false || source._loadingRadius < 0.0f )
-            {
-                SW_LOG_ERROR_ID( "SceneStreaming.SourceRadiusInvalid", "Scene streaming: refused sources - a source radius must be finite and not negative (got %#)", source._loadingRadius );
+            if ( source.validate() == false )
                 return false;
-            }
-            // NaN 위치는 어느 셀과도 거리를 잴 수 없다(비교가 모두 거짓 — 내리기 · 정렬이 뒤틀린다).
-            if ( MathUtil::isFinite( source._position._x ) == false || MathUtil::isFinite( source._position._z ) == false )
-            {
-                SW_LOG_ERROR_ID( "SceneStreaming.SourcePositionInvalid", "Scene streaming: refused sources - a source position must be finite (got %#, %#)", source._position._x,
-                                 source._position._z );
-                return false;
-            }
         }
         _listExternalSource.assign( listSource.begin(), listSource.end() );
         _bExternalSources = SW_TRUE;
@@ -727,8 +722,9 @@ namespace sw
         // 원점이 하나도 없으면(관찰자 없는 서버) 스폰을 셀에 넣지 않는다 — "반경 밖" 이 월드 전체가 되어 모든 스폰이 내려간다. 원점이 덮지 않는 셀에서만 내린다.
         const bool                     bStreamSpawns = getActiveSources().empty() == false;
         const NetObjectTableSubsystem& netObjects    = _pScene->getObjectManager()->getSubsystem<NetObjectTableSubsystem>();
+        const SceneSubLevelSubsystem&  subLevels     = _pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
         vector<MoveCandidate>          listMove;
-        _pScene->getObjectManager()->forEachGameObject( SceneIterationKey{}, [this, &listMove, bStreamSpawns, &netObjects]( const GameObject* pObject )
+        _pScene->getObjectManager()->forEachGameObject( SceneIterationKey{}, [this, &listMove, bStreamSpawns, &netObjects, &subLevels]( const GameObject* pObject )
         {
             if ( pObject->getParent() != nullptr || pObject->isTransient() || pObject->isPendingDestroy() )
                 return; // 자식은 루트와 함께 간다 · 파생 오브젝트는 세운 쪽이 다시 세운다
@@ -746,8 +742,9 @@ namespace sw
             // 셀에 들지 않은 루트 — 늘 올라 있는 것 · 레이어 묶음 · 네트워크로 복제하는 스폰(생성 번호, `NetObjectTableSubsystem::registerSpawned`)은 그대로,
             // 그 밖의 런타임 스폰은 반경 밖이면 그 자리 셀에 든다. 복제 스폰은 서버가 매긴 번호 · 엔티티 id 가 클라이언트와 이어져 있어 셀과 함께 지우면 복제가 끊긴다 —
             // 보일지 말지는 복제기의 관심 영역(관찰자 반경)이 정한다(언리얼도 복제 액터의 존재는 서버가, 클라이언트 관련성은 Replication Graph 가 정한다).
+            // 하위 레벨 멤버는 앵커에서 떼어 루트가 되어도 하위 레벨 몫이다. 셀에 넣으면 두 묶음에 들어 셀과 함께 지워지고 세이브에 두 번 실린다(`Scene::collectCellGroup` 과 같은 규칙).
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
-            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findEntityDataLayers( objectID ) != nullptr || bReplicated;
+            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findEntityDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
             if ( bStreamSpawns && bResident == false && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
         } );
@@ -833,6 +830,15 @@ namespace sw
             _mapObjectSlot.erase( objectID );
         }
         _pScene->unloadCell( listGroup );
+        // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 엔티티는 조각이 다 지어져도 서지 않는다.
+        // 끝난 뒤 따로 지으면 같은 배치가 아니다. 지은 것은 드러난 적이 없어 뜰 상태가 없고, 읽은 내용은 그대로 두어 다시 읽지 않는다(`Ready`).
+        if ( to._state == CellState::Building )
+        {
+            to._pBuild.reset();
+            _pScene->unloadCell( to._listObjectID );
+            to._listObjectID.clear();
+            setSlotState( to, CellState::Ready );
+        }
         // 떠 둔 상태를 든 조각이 아직 짓기 전이면 그 상태에, 아니면(쿠킹 내용을 읽는 중 · 짓는 중 · 쿠킹 내용만 듦) 들어온 엔티티로 둔다.
         const bool                              bIntoContent = to._bContentHeld && ( to._state == CellState::Unloaded || to._state == CellState::Ready );
         vector<SceneDocument::SceneObjectNode>& listInto     = bIntoContent ? to._listNode : to._listArrivedNode;

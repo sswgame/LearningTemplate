@@ -55,7 +55,7 @@ namespace sw
              */
             static bool isSelectable( const vector<RenderGraphPassDesc>& listPass, const RenderGraphPassDesc& pass )
             {
-                const RenderPassKindInfo& info        = getRenderPassKindInfo( pass._type );
+                const RenderPassKindInfo& info        = RenderPassKindInfo::find( pass._type );
                 const bool                bEffectType = info.isGenericFullscreen() || info.shouldBypassToSource() ||
                                          info.shouldCullWhenUnconsumed();
                 const bool bWritesHistory = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
@@ -175,10 +175,10 @@ namespace sw
             static bool isPassEnabledInView( const RenderGraphPassDesc& pass, const RenderViewSettings& settings, const RenderFrameSettings& frameSettings, const FrameViewResources::ViewPassSceneState& sceneState,
                                              bool bMotionStill )
             {
-                const RenderPassKindInfo& info = getRenderPassKindInfo( pass._type );
+                const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
                 if ( info.shouldSkipWithoutPostProcess() && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
                     return false;
-                const RenderViewModeInfo& viewModeInfo = getViewModeInfo( settings._viewMode );
+                const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 // 값 보기(노멀 · 깊이 · 오버드로)와 와이어프레임은 장면 색을 덮지 않는다(안개와 같은 판정).
                 const bool bShowsScene = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
                 switch ( pass._type )
@@ -337,11 +337,11 @@ namespace sw
         RHITextureDesc historyDesc{};
         historyDesc._width              = depth._width;
         historyDesc._height             = depth._height;
-        historyDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
+        historyDesc._format             = RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
         historyDesc._bIsRenderTarget    = SW_TRUE;
         historyDesc._bIsShaderResource  = SW_TRUE;
         historyDesc._bIsUnorderedAccess = SW_TRUE;
-        if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == false )
+        if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
     }
 
@@ -611,7 +611,7 @@ namespace sw
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
             const RenderGraphPassDesc& pass         = listPass[passIndex];
-            const RenderPassKindInfo&  info         = getRenderPassKindInfo( pass._type );
+            const RenderPassKindInfo&  info         = RenderPassKindInfo::find( pass._type );
             const bool                 bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
             const bool                 bKindHidden  = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
             const bool                 bTransparent = info.usesTransparentBatch();

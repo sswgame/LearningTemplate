@@ -1,7 +1,7 @@
 /**
  * @file MemorySnapshot.h
  * @brief 한 시점의 메모리 스냅숏(일반 표 여섯)과 두 스냅숏 비교, 원격 전송 글입니다. 개발 도구에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
- * @details 시트(Tags · AllocationSites · Assets · GPUResources · Types · Caches)마다 칸 서술이 표 하나(`getMemorySheetSchema`)에 있고, 줄은 칸마다 글 또는 숫자다.
+ * @details 시트(Tags · AllocationSites · Assets · GPUResources · Types · Caches)마다 칸 서술이 표 하나(`MemorySheetSchema::find`)에 있고, 줄은 칸마다 글 또는 숫자다.
  *          비교 · CSV · 에디터 표 · 원격 글이 시트별 코드를 갖지 않는다 — 시트를 더하면 서술 한 줄과 수집 함수 하나만 는다.
  *          상용 엔진 비교: 유니티 Memory Profiler 의 스냅숏(표 여럿 · 두 스냅숏 비교), 언리얼 `memreport -full` 의 표 묶음(`obj list` · `ListTextures` · `rhi.DumpMemory`).
  */
@@ -56,7 +56,7 @@ namespace sw
     /** @brief "그런 칸 없음" 값입니다(`MemorySheetSchema::_filterColumn`). */
     inline constexpr uint32 kMemoryNoColumn = 0xFFFFFFFFu;
 
-    /** @brief 시트 하나의 서술입니다(`getMemorySheetSchema`). */
+    /** @brief 시트 하나의 서술입니다(`MemorySheetSchema::find`). */
     struct MemorySheetSchema
     {
         const utf8*         _pName;        ///< 시트 이름(CSV 파일 이름 · 탭 이름)
@@ -64,12 +64,12 @@ namespace sw
         uint32              _columnCount;  ///< 칸 수
         uint32              _sizeColumn;   ///< 합 · 비교 · 기본 정렬의 칸(바이트나 수)
         uint32              _filterColumn; ///< 형식 거르기의 칸(글). 없으면 `kMemoryNoColumn`
-    };
 
-    /** @brief 시트 @p kind 의 서술입니다. */
-    SW_DEVTOOLS_API const MemorySheetSchema& getMemorySheetSchema( MemorySheetKind kind );
-    /** @brief 이름이 @p name 인 시트를 @p outKind 에 담습니다(대소문자 구분). 없으면 false 입니다. */
-    [[nodiscard]] SW_DEVTOOLS_API bool findMemorySheetKind( string_view name, MemorySheetKind& outKind );
+        /** @brief 시트 @p kind 의 서술입니다. */
+        [[nodiscard]] SW_DEVTOOLS_API static const MemorySheetSchema& find( MemorySheetKind kind );
+        /** @brief 이름이 @p name 인 시트를 @p outKind 에 담습니다(대소문자 구분). 없으면 false 입니다. */
+        [[nodiscard]] SW_DEVTOOLS_API static bool findKind( string_view name, MemorySheetKind& outKind );
+    };
 
     /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */
     struct MemoryCell

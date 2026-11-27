@@ -45,6 +45,7 @@ namespace sw
         , _uiTarget{}
         , _colorSpace{ RHIColorSpace::SRGBNonLinear }
         , _output{}
+        , _bClearPending{ SW_FALSE }
     {
     }
 
@@ -52,6 +53,7 @@ namespace sw
     {
         _sceneTarget.release( _pDevice );
         _uiTarget.release( _pDevice );
+        _bClearPending = SW_FALSE;
     }
 
     RHIFormat FrameDisplayEncode::getSceneFormat()
@@ -71,12 +73,26 @@ namespace sw
         }
         _colorSpace = colorSpace;
         _output     = output;
-        ensureTarget( _sceneTarget, FrameDisplayEncodeInternal::kSceneFormat, width, height, "DisplaySceneTarget" );
+
+        const RHITextureEnsureResult scene = ensureTarget( _sceneTarget, FrameDisplayEncodeInternal::kSceneFormat, width, height, "DisplaySceneTarget" );
         // UI 는 SDR 화면과 같은 포맷이다(BGRA8 백버퍼면 BGRA8) — 화면에 쓰는 PSO(Canvas · 개발 겹치기 · 렌더 스레드 UI)가 모두 이 포맷으로 만들어져 있다.
-        ensureTarget( _uiTarget, _pDevice->getUITargetFormat(), width, height, "DisplayUITarget" );
+        const RHITextureEnsureResult ui = ensureTarget( _uiTarget, _pDevice->getUITargetFormat(), width, height, "DisplayUITarget" );
+        if ( scene == RHITextureEnsureResult::Created || ui == RHITextureEnsureResult::Created )
+            _bClearPending = SW_TRUE;
     }
 
-    void FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
+    void FrameDisplayEncode::recordPendingClear( IRHICommandList& cmd )
+    {
+        if ( _bClearPending == SW_FALSE )
+            return;
+        _bClearPending = SW_FALSE;
+        cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( getWidth(), getHeight() ) );
+        cmd.prepareTextureForRenderTarget( _uiTarget._texture );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( getWidth(), getHeight() ) );
+    }
+
+    RHITextureEnsureResult FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
     {
         RHITextureDesc desc{};
         desc._width             = width;
@@ -84,8 +100,11 @@ namespace sw
         desc._format            = format;
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
-        if ( target.ensure( *_pDevice, desc, pDebugName ) == false )
+
+        const RHITextureEnsureResult result = target.ensure( *_pDevice, desc, pDebugName );
+        if ( result == RHITextureEnsureResult::Failed )
             reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, RHIFormatUtil::getName( format ) );
+        return result;
     }
 
     float32 FrameDisplayEncode::getToneShoulder() const

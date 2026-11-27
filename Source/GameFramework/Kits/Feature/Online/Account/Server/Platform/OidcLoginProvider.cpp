@@ -22,20 +22,20 @@ namespace sw
     {
     }
 
-    bool OidcLoginProvider::findServerNonce( const vector<uint8>& ticketBytes, string& outNonce ) const
+    bool OidcLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
     {
         if ( _settings._bRequireNonce == SW_FALSE )
             return false;
-        const string_view text( reinterpret_cast<const utf8*>( ticketBytes.data() ), ticketBytes.size() );
-        const size_t      bar = text.find( '|' );
-        outNonce              = bar == string_view::npos ? string{} : string( text.substr( bar + 1 ) ); // 없으면 빈 글 — 로그인 서비스가 거절한다
+        const string_view text = ticketBytes.revealText();
+        const size_t      bar  = text.find( '|' );
+        outNonce               = bar == string_view::npos ? string{} : string( text.substr( bar + 1 ) ); // 없으면 빈 글 — 로그인 서비스가 거절한다
         return true;
     }
 
-    uint64 OidcLoginProvider::submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds nowMs )
+    uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs )
     {
         (void)nowMs;
-        const string_view text( reinterpret_cast<const utf8*>( ticketBytes.data() ), ticketBytes.size() );
+        const string_view text    = ticketBytes.revealText();
         const size_t      bar     = text.find( '|' );
         PendingTicket&    pending = _listPending.emplace_back();
         pending._token            = string( text.substr( 0, bar ) );

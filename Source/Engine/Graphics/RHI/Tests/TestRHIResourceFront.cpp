@@ -34,15 +34,15 @@ namespace
  */
 SW_TEST_CASE( RHIResourceFrontTest, TextureShapeNamesOneMeaningForEveryBackend )
 {
-    SW_EXPECT_TRUE( isRHITextureShapeValid( makeDesc( 64, 16, 7 ) ) );
-    SW_EXPECT_FALSE( isRHITextureShapeValid( makeDesc( 64, 16, 0 ) ) );
-    SW_EXPECT_FALSE( isRHITextureShapeValid( makeDesc( 64, 16, 8 ) ) );
-    SW_EXPECT_FALSE( isRHITextureShapeValid( makeDesc( 0, 16, 1 ) ) );
+    SW_EXPECT_TRUE( makeDesc( 64, 16, 7 ).isShapeValid() );
+    SW_EXPECT_FALSE( makeDesc( 64, 16, 0 ).isShapeValid() );
+    SW_EXPECT_FALSE( makeDesc( 64, 16, 8 ).isShapeValid() );
+    SW_EXPECT_FALSE( makeDesc( 0, 16, 1 ).isShapeValid() );
     RHITextureDesc sliced = makeDesc( 64, 64, 1 );
     sliced._arraySize     = 2;
-    SW_EXPECT_FALSE( isRHITextureShapeValid( sliced ) );
+    SW_EXPECT_FALSE( sliced.isShapeValid() );
     sliced._dimension = RHITextureDimension::Texture2DArray;
-    SW_EXPECT_TRUE( isRHITextureShapeValid( sliced ) );
+    SW_EXPECT_TRUE( sliced.isShapeValid() );
 }
 
 /**
@@ -60,7 +60,7 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     device._pResourceFactory = &factory;
 
     RHITextureSlot slot;
-    SW_EXPECT_FALSE( slot.ensure( device, makeDesc( 8, 8, 0 ), "Slot" ) );
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 8, 8, 0 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_EQUAL( uint64( 1 ), factory._nextTexture );
 
     const uint32      value{ 1 };

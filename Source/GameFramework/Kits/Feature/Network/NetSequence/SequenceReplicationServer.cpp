@@ -18,19 +18,12 @@
 
 namespace sw
 {
-    namespace
+    SequencePlayerComponent* NetSequenceMessage::findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director )
     {
-        /** @brief @p director 오브젝트의 시퀀스 플레이어입니다. 오브젝트나 플레이어가 없으면 nullptr 입니다. */
-        SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director )
-        {
-            GameObject* pDirector = manager.resolveGameObject( director );
-            return pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
-        }
-    } // namespace
-} // namespace sw
+        GameObject* pDirector = manager.resolveGameObject( director );
+        return pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
+    }
 
-namespace sw
-{
     SequenceReplicationServer::SequenceReplicationServer()
         : _listPlay{}
         , _listSeenTrigger{}
@@ -79,7 +72,7 @@ namespace sw
         // 위조 · 늦은 요청(이미 끝난 재생)은 셈만 한다 — 연결마다 로그를 남기면 요청으로 로그를 채울 수 있다.
         const Play*              pPlay   = findPlay( body._playID );
         const bool               bOwner  = pPlay != nullptr && pPlay->_audience == SequenceTriggerAudience::Activator && pPlay->_targetConnection == context._connectionID;
-        SequencePlayerComponent* pPlayer = bOwner && _pManager != nullptr ? findDirectorPlayer( *_pManager, pPlay->_director ) : nullptr;
+        SequencePlayerComponent* pPlayer = bOwner && _pManager != nullptr ? NetSequenceMessage::findDirectorPlayer( *_pManager, pPlay->_director ) : nullptr;
         if ( pPlayer == nullptr || pPlayer->skipToEnd() == false )
         {
             ++_stats._skipRejectedCount;
@@ -141,7 +134,7 @@ namespace sw
 
     bool SequenceReplicationServer::writeStart( const Play& play )
     {
-        const SequencePlayerComponent* pPlayer = findDirectorPlayer( *_pManager, play._director );
+        const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
         if ( pPlayer == nullptr || pPlayer->isPlaying() == false )
             return false;
         SequenceNetStartBody body;
@@ -171,7 +164,7 @@ namespace sw
         for ( size_t index = _listPlay.size(); index > 0; --index )
         {
             const Play&                    play    = _listPlay[index - 1];
-            const SequencePlayerComponent* pPlayer = findDirectorPlayer( *_pManager, play._director );
+            const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
             if ( pPlayer != nullptr && pPlayer->isPlaying() )
                 continue;
             SequenceNetEndBody body;

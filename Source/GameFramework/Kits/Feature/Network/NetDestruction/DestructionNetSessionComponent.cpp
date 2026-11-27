@@ -22,7 +22,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/Combat/ExplosiveBarrelComponent.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 
 #include <algorithm>
 

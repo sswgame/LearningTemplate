@@ -1,0 +1,133 @@
+"""
+도구 내려받기(`common/tool_download.py`) 회귀 검사 — 압축 항목이 풀 폴더 밖을 가리키면 풀지 않고 멈추고, 받은 파일의 SHA-256 이 고정 값과 다르면 지우고 멈춘다.
+
+실행: python -X utf8 Scripts/common/tests/test_tool_download.py (CTest `Scripts.ToolDownload`). 임시 폴더에 압축본을 만들고 네트워크는 쓰지 않는다.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import sys
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
+
+from common import tool_download  # noqa: E402
+from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, require_sha256  # noqa: E402
+
+
+def _can_symlink(folder: Path) -> bool:
+    try:
+        os.symlink("target", folder / "probe")
+    except (OSError, NotImplementedError):
+        return False
+    (folder / "probe").unlink()
+    return True
+
+
+def _write_tar(path: Path, list_member: list[tuple[str, bytes | None, str | None]]) -> None:
+    """(이름, 내용, 링크 대상) — 링크 대상이 있으면 심볼릭 링크, 내용이 None 이면 폴더."""
+    with tarfile.open(path, "w:gz") as archive:
+        for name, data, link in list_member:
+            info = tarfile.TarInfo(name)
+            if link is not None:
+                info.type, info.linkname = tarfile.SYMTYPE, link
+                archive.addfile(info)
+            elif data is None:
+                info.type, info.mode = tarfile.DIRTYPE, 0o755
+                archive.addfile(info)
+            else:
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+
+
+class ArchiveTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory(prefix="swtooldownload-")
+        self.folder = Path(self._folder.name)
+        self.dest = self.folder / "out"
+        self.dest.mkdir()
+
+    def tearDown(self) -> None:
+        self._folder.cleanup()
+
+    def test_member_names_cannot_leave_the_folder(self) -> None:
+        root = self.dest.resolve()
+        self.assertEqual(archive_member_target("bin/clang", root), root / "bin" / "clang")
+        for name in ("../x", "a/../../x", "/etc/passwd", "\\Windows\\x", "C:/x", "a\\..\\..\\x"):
+            with self.assertRaises(RuntimeError, msg=name):
+                archive_member_target(name, root)
+
+    def test_zip_with_one_bad_member_writes_nothing(self) -> None:
+        archive = self.folder / "a.zip"
+        with zipfile.ZipFile(archive, "w") as handle:
+            handle.writestr("ok.txt", "ok")
+            handle.writestr("../evil.txt", "evil")
+        with self.assertRaises(RuntimeError):
+            extract_zip_safe(archive, self.dest)
+        self.assertEqual(list(self.dest.iterdir()), [])
+        self.assertFalse((self.folder / "evil.txt").exists())
+
+    def test_tar_stops_on_traversal_absolute_and_outward_links(self) -> None:
+        for list_member in ([("../evil", b"x", None)], [("/abs", b"x", None)], [("link", None, "/etc")], [("a/link", None, "../../outside")]):
+            archive = self.folder / "bad.tar.gz"
+            _write_tar(archive, list_member)
+            with self.assertRaises(RuntimeError, msg=repr(list_member)):
+                extract_tar_safe(archive, self.dest)
+
+    def test_tar_writes_selected_files_and_inside_links(self) -> None:
+        archive = self.folder / "good.tar.gz"
+        list_member: list[tuple[str, bytes | None, str | None]] = [("kit", None, None), ("kit/bin", None, None), ("kit/bin/clang", b"clang", None), ("kit/doc.txt", b"doc", None)]
+        has_link = _can_symlink(self.folder)
+        if has_link:
+            list_member.append(("kit/bin/clang++", None, "clang"))
+        _write_tar(archive, list_member)
+        count = extract_tar_safe(archive, self.dest, lambda member: not member.name.endswith(".txt"))
+        self.assertEqual(count, len(list_member) - 1)
+        self.assertEqual((self.dest / "kit" / "bin" / "clang").read_bytes(), b"clang")
+        self.assertFalse((self.dest / "kit" / "doc.txt").exists())
+        if has_link:
+            self.assertEqual((self.dest / "kit" / "bin" / "clang++").read_bytes(), b"clang")
+
+    def test_tar_link_through_earlier_link_is_caught(self) -> None:
+        if not _can_symlink(self.folder):
+            self.skipTest("이 계정은 심볼릭 링크를 만들 수 없다")
+        archive = self.folder / "chain.tar.gz"
+        # `a/b` → `..` 는 안쪽(뿌리)이지만, 그 뒤 `a/b/l` → `../x` 는 실제로 뿌리 밖이다. 이름만 보면 `a/x` 라 안쪽으로 보인다.
+        _write_tar(archive, [("a", None, None), ("a/b", None, ".."), ("a/b/l", None, "../x")])
+        with self.assertRaises(RuntimeError):
+            extract_tar_safe(archive, self.dest)
+
+
+class PinnedHashTest(unittest.TestCase):
+    def test_download_is_checked_against_the_pin(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="swtooldownload-") as folder:
+            dest = Path(folder) / "tool.zip"
+            good = hashlib.sha256(b"good").hexdigest()
+
+            def fake_download(url: str, dest_path: Path, *, label: str) -> None:
+                dest_path.write_bytes(b"tampered")
+            with mock.patch.object(tool_download, "download_url", fake_download):
+                with self.assertRaises(RuntimeError):
+                    ensure_cached_download("https://example.invalid/tool.zip", dest, good)
+                self.assertFalse(dest.exists(), "다른 해시의 파일은 지운다")
+
+            dest.write_bytes(b"good")
+            with mock.patch.object(tool_download, "download_url", side_effect=AssertionError("캐시가 맞으면 받지 않는다")):
+                self.assertEqual(ensure_cached_download("https://example.invalid/tool.zip", dest, good.upper()), dest)
+
+    def test_missing_or_malformed_pin_stops(self) -> None:
+        for value in (None, "", "abc", "g" * 64):
+            with self.assertRaises(RuntimeError, msg=repr(value)):
+                require_sha256(value, "Test")
+
+
+if __name__ == "__main__":
+    unittest.main()

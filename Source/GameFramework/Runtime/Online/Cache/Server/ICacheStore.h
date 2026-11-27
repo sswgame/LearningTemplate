@@ -15,6 +15,7 @@
  *          - 답은 한 앞 안에서 맡긴 순서대로 온다. 한 앞은 서비스 스레드 하나가 맡기고 회수한다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -195,7 +196,7 @@ namespace sw
         friend class CacheRecordTable;
         friend struct CacheStoreTestAccess;
 
-        vector<uint8> _value{}; ///< Get 의 값 — 값 형식이 읽는다
+        SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다
     };
 } // namespace sw
 
@@ -212,7 +213,7 @@ namespace sw
         friend class CacheServerBus;
         friend struct CacheStoreTestAccess;
 
-        vector<uint8> _bytes{};
+        SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다
     };
 } // namespace sw
 
@@ -255,7 +256,7 @@ namespace sw
         // 값 바이트는 저장소 구현(이 형식의 파생)만 옮긴다 — 서비스 코드는 값 형식으로만 짓고 읽는다
         static const vector<uint8>& accessValue( const CacheRequest& request ) { return request._value; }
         static const vector<uint8>& accessExpected( const CacheRequest& request ) { return request._expected; }
-        static vector<uint8>&       accessValue( CacheReply& reply ) { return reply._value; }
-        static vector<uint8>&       accessBytes( CacheMessage& message ) { return message._bytes; }
+        static SecretBuffer&        accessValue( CacheReply& reply ) { return reply._value; }
+        static SecretBuffer&        accessBytes( CacheMessage& message ) { return message._bytes; }
     };
 } // namespace sw

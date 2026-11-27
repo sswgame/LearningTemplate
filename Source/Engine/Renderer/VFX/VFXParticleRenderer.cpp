@@ -56,8 +56,8 @@ namespace sw
         RHIPipelineStateDesc desc = transparentDesc;
         desc._vertexShaderPath    = shaderPath;
         desc._pixelShaderPath     = shaderPath;
-        desc._vertexEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-        desc._pixelEntryPoint     = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._vertexEntryPoint    = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint     = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
         desc._listShaderDefine.clear();
         desc._renderState._cullMode = CullMode::None;
         desc._renderState._fillMode = FillMode::Solid;

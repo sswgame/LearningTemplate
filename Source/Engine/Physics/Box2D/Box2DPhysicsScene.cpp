@@ -231,34 +231,6 @@ namespace sw
                 return false;
             }
 
-            /**
-             * @brief Box2D 가 받지 않는 관절 값이면 오류를 남기고 false 입니다(Jolt 입구의 `validateJointDesc` 와 같은 자리).
-             * @details Box2D 3.1 은 이 조건(b2CreateRevoluteJoint 의 [-0.99π, 0.99π] 와 아래 <= 위, b2CreatePrismaticJoint 의 아래 <= 위, b2CreateDistanceJoint 의 0 보다 긴 길이)을
-             *          Debug 단언으로만 본다. Hinge · Slider · Distance 규칙은 Jolt 와 같은 `PhysicsJointDesc::isHingeUsable` · `isSliderUsable` · `isDistanceUsable` 이다. Release 에서는 뒤집힌 한계 · 0 이동축(b2Normalize 가 0 을 돌려준다) · 0 길이로 관절을 짓는다.
-             */
-            [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc2D& desc )
-            {
-                if ( desc.isHingeUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "Box2DPhysicsScene.HingeLimitsInvalid", "createJoint: 2D hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower",
-                                     desc._minLimit, desc._maxLimit );
-                    return false;
-                }
-                if ( desc.isSliderUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "Box2DPhysicsScene.SliderInvalid", "createJoint: 2D slider axis (%#, %#) with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
-                                     desc._axis._x, desc._axis._y, desc._minLimit, desc._maxLimit );
-                    return false;
-                }
-                if ( desc.isDistanceUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "Box2DPhysicsScene.DistanceInvalid", "createJoint: 2D distance joint anchors are %# apart with limits [%#, %#] - anchors must be a finite distance apart and limits 0 <= lower <= upper",
-                                     ( desc._anchorB - desc._anchor ).getLength(), desc._minLimit, desc._maxLimit );
-                    return false;
-                }
-                return true;
-            }
-
             /** @brief 관절 종류에 맞는 Box2D 관절을 만듭니다. 만들지 못하는 종류(Cone)면 널 관절입니다. */
             static b2JointId createJointOfType( b2WorldId worldID, const PhysicsJointDesc2D& desc, b2BodyId bodyIDA, b2BodyId bodyIDB, const b2Vec2& anchor, float32 referenceAngle )
             {
@@ -1280,8 +1252,6 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
-        if ( Box2DPhysicsSceneInternal::validateJointDesc( desc ) == false )
-            return PhysicsJointHandle{};
         const b2BodyId bodyIDA        = pRecordA->_bodyID;
         const b2BodyId bodyIDB        = pRecordB != nullptr ? pRecordB->_bodyID : _groundBodyID;
         const b2Vec2   anchor         = Box2DUtil::toBox2D( desc._anchor );

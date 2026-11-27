@@ -57,10 +57,10 @@ namespace sw
         return string( url.view() );
     }
 
-    uint64 ProfileAPILoginProvider::submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds /*nowMs*/ )
+    uint64 ProfileAPILoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*nowMs*/ )
     {
         const uint64      verificationID = _verificationIDAllocator.allocate();
-        const string_view ticket( reinterpret_cast<const utf8*>( ticketBytes.data() ), ticketBytes.size() );
+        const string_view ticket         = ticketBytes.revealText();
         HTTPClientRequest request;
         request._timeoutMs = _settings._requestTimeoutMs;
         if ( _settings._kind == PlatformLoginProviderKind::TicketQuery )

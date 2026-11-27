@@ -39,7 +39,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -89,8 +89,10 @@ namespace sw
         return _forcedLOD >= 0 || _bHasPendingView == SW_TRUE || hasViews() == false;
     }
 
-    float32 MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
+    optional<float32> MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
     {
+        if ( hasViews() == false )
+            return nullopt;
         float3  center{};
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
@@ -130,7 +132,9 @@ namespace sw
         const Mesh* pMesh = component.getRawMesh();
         if ( pMesh == nullptr )
             return "no mesh";
-        const float32                            allowedError = computeAllowedError( component );
+        // 뷰가 없으면 판정하지 않는다(아래 "no-views") — 수는 예전처럼 무한으로 적는다.
+        const optional<float32>                  allowed      = computeAllowedError( component );
+        const float32                            allowedError = allowed.has_value() ? *allowed : MathUtil::kMaxFloat;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), computeScreenSize( component ), allowedError );
         for ( size_t lodIndex = 0; lodIndex < pMesh->getLODs().size(); ++lodIndex )
@@ -194,9 +198,10 @@ namespace sw
             return kKeepLOD;
         if ( forcedLOD >= 0 )
             return static_cast<uint32>( forcedLOD );
-        // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 지난 단계를 둔다 — 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
-        if ( hasViews() == false )
+        // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
+        const optional<float32> allowedError = computeAllowedError( component );
+        if ( allowedError.has_value() == false )
             return kKeepLOD;
-        return selectNextLOD( *pMesh, computeAllowedError( component ), component.getLODIndex() );
+        return selectNextLOD( *pMesh, *allowedError, component.getLODIndex() );
     }
 } // namespace sw

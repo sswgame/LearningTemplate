@@ -24,18 +24,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.command import Command, ScriptContext  # noqa: E402
-from common.tool_download import ensure_cached_download, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
+from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
 from common.clang_format import ensure_clang_format
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
 from common.project_constants import (
     ENV_SW_LLVM_AUTO_BOOTSTRAP,
     KEY_LIBCLANG_DLL_PATH,
+    KEY_LLDB_PYTHON_EMBED_SHA256,
     KEY_LLDB_PYTHON_EMBED_URL,
     KEY_LLDB_PYTHON_VERSION,
     KEY_LLVM_AUTO_BOOTSTRAP,
     KEY_LLVM_DOWNLOAD_URLS,
     KEY_LLVM_PATH,
     KEY_LLVM_SEARCH_ROOTS,
+    KEY_LLVM_SHA256,
     KEY_LLVM_TOOLS_SUBDIR,
 )
 from common.host_platform import platform_key, shared_library_names
@@ -308,26 +310,21 @@ def _extract_tar_minimal(archive: Path, dest_root_dir: Path) -> None:
     staging_parent.mkdir(parents=True, exist_ok=True)
 
     try:
-        with tarfile.open(archive, "r:*") as tar_handle:
-            members = []
-            top_directory: str | None = None
-            for member in tar_handle.getmembers():
-                parts = Path(member.name).parts
-                if not parts:
-                    continue
-                if top_directory is None:
-                    top_directory = parts[0]
-                relative_member_path = "/".join(parts[1:]) if top_directory and parts[0] == top_directory else member.name
-                if any(relative_member_path == p.rstrip("/") or relative_member_path.startswith(p) for p in _TAR_KEEP_PREFIXES):
-                    members.append(member)
-            print(f"[Llvm] Extracting {len(members)} archive members (minimal)...")
-            safe_members = [
-                member
-                for member in members
-                if not member.name.replace("\\", "/").startswith("/")
-                and ".." not in Path(member.name).parts
-            ]
-            tar_handle.extractall(path=staging_parent, members=safe_members)
+        top_directory: str | None = None
+
+        def _is_kit_member(member: tarfile.TarInfo) -> bool:
+            nonlocal top_directory
+            parts = Path(member.name).parts
+            if not parts:
+                return False
+            if top_directory is None:
+                top_directory = parts[0]
+            relative_member_path = "/".join(parts[1:]) if parts[0] == top_directory else member.name
+            return any(relative_member_path == p.rstrip("/") or relative_member_path.startswith(p) for p in _TAR_KEEP_PREFIXES)
+
+        print("[Llvm] Extracting archive members (minimal)...")
+        count = extract_tar_safe(archive, staging_parent, _is_kit_member)
+        print(f"[Llvm] Extracted {count} archive members")
 
         extracted_dir = staging_parent / (top_directory or "")
         if not extracted_dir.is_dir():
@@ -401,7 +398,7 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str) -> None:
     if target.is_file():
         return
     url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-    archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], min_size=50_000_000, label="Llvm")
+    archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLVM_SHA256][platform_key()], label="Llvm")
     print(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
     with tarfile.open(archive, "r:*") as tar_handle:
         member = next((m for m in tar_handle if m.isfile() and m.name.endswith(f"/bin/{file_name}")), None)
@@ -429,18 +426,17 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     site_packages = root / "lib" / "site-packages"
     if not (site_packages / "lldb" / "__init__.py").is_file():
         url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-        archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], min_size=50_000_000, label="Llvm")
+        archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLVM_SHA256][platform_key()], label="Llvm")
         print("[Llvm] Adding the lldb Python package from the cached LLVM archive...")
+        site_packages.mkdir(parents=True, exist_ok=True)
+        site_packages_root = site_packages.resolve()
         with tarfile.open(archive, "r:*") as tar_handle:
             count = 0
             for member in tar_handle:
                 marker = "/lib/site-packages/"
                 if marker not in member.name or not (member.isfile() or member.islnk() or member.issym()):
                     continue
-                relative = member.name.split(marker, 1)[1]
-                if ".." in Path(relative).parts:
-                    raise RuntimeError(f"[Llvm] unsafe path in {archive.name}: {member.name}")
-                target = site_packages / relative
+                target = archive_member_target(member.name.split(marker, 1)[1], site_packages_root)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 source = tar_handle.extractfile(member)
                 if source is None:
@@ -454,7 +450,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     python_dll = "python" + "".join(python_version.split(".")[:2]) + ".dll"
     if not (bin_dir / python_dll).is_file():
         url = search[KEY_LLDB_PYTHON_EMBED_URL]
-        archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], min_size=1_000_000, label="Llvm")
+        archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLDB_PYTHON_EMBED_SHA256], label="Llvm")
         staging = root / f".python_embed_{os.getpid()}"
         shutil.rmtree(staging, ignore_errors=True)
         extract_zip_safe(archive, staging)
@@ -525,7 +521,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     print(f"[Llvm] Bootstrapping minimal kit into {tools}")
     tools.parent.mkdir(parents=True, exist_ok=True)
     archive = ensure_cached_download(
-        url, tools_cache_dir() / filename, min_size=50_000_000, label="Llvm"
+        url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][platform_key()], label="Llvm"
     )
     _extract_tar_minimal(archive, tools)
     print(f"[Llvm] Pruning to clang-cl/libclang kit under {tools}")

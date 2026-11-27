@@ -99,11 +99,11 @@ namespace sw
 
         /** @brief 이 역할을 읽는지(필수 또는 선택) 확인합니다. */
         bool hasRole( RenderPassInputRole role ) const;
-    };
 
-    /**
-     * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.
-     * @details 메시 패스의 입력은 지오메트리 드로우가 정하고(그림자, 인스턴스, 머티리얼), 선언은 그래프 순서용입니다.
-     */
-    SW_API const RenderPassInputSignature* findRenderPassInputSignature( RenderPassKind type );
+        /**
+         * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.
+         * @details 메시 패스의 입력은 지오메트리 드로우가 정하고(그림자, 인스턴스, 머티리얼), 선언은 그래프 순서용입니다.
+         */
+        [[nodiscard]] static const RenderPassInputSignature* find( RenderPassKind type );
+    };
 } // namespace sw

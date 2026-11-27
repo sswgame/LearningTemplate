@@ -149,7 +149,10 @@ namespace sw
         bool              _bLimitsEnabled{ false };          ///< Hinge, Slider, Distance 에서 한계를 적용한다(Cone 은 항상 적용한다).
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
 
-        /** @brief 이 차원이 만들 수 있는 종류인지 봅니다(`TDimension::supportsJoint`). 아니면 오류를 남기고 false 입니다. 바디 핸들은 씬이 본다. */
+        /**
+         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), Hinge · Slider · Distance 값이 두 백엔드가 다 받는 값인지(`isHingeUsable` · `isSliderUsable` ·
+         *        `isDistanceUsable`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들 · Cone 축은 씬이 본다.
+         */
         [[nodiscard]] bool validate() const;
 
         /**

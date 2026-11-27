@@ -136,7 +136,6 @@ namespace sw::editor
         }
         SW_LOG_INFO_ID( "PairedAnimationPanel.PairedAnimationSaved", "Paired animation saved to %#", writePath->c_str() );
         _status = "Saved";
-        acknowledgePreviewEdits();
         return true;
     }
 

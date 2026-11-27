@@ -84,6 +84,41 @@ SW_TEST_CASE( DataRaceDetectorTest, OwnerIsReleasedSoAnotherThreadCanEnter )
 }
 
 /**
+ * @brief 한 스레드가 쓰기 안에서 읽고, 읽기 안에서 쓰는 것은 재진입이다. 여러 스레드가 읽고 모두 나간 뒤에는 읽기 주인 자리가 비어 같은 꼴이 다시 통과한다.
+ * @details 읽기 · 쓰기 주인을 한 칸에 두면 첫 읽기 스레드가 주인으로 남아, 다른 스레드가 함께 읽는 동안 쓰기로 들어와도 넘어갔다.
+ */
+SW_TEST_CASE( DataRaceDetectorTest, ReadWriteReentryOnSameThreadIsNotARace )
+{
+    RaceDetectContext context;
+    context.enterWrite();
+    context.enterRead();
+    context.exitRead();
+    context.exitWrite();
+
+    context.enterRead();
+    context.enterWrite();
+    context.exitWrite();
+    context.exitRead();
+
+    const auto readMany = [&context]()
+    {
+        for ( int32 iteration = 0; iteration < 1000; ++iteration )
+        {
+            const ScopedRaceRead read( context );
+        }
+    };
+    thread first( ThreadTestAccess::getKey(), readMany );
+    thread second( ThreadTestAccess::getKey(), readMany );
+    first.join();
+    second.join();
+
+    context.enterRead();
+    context.enterWrite();
+    context.exitWrite();
+    context.exitRead();
+}
+
+/**
  * @brief 컨텍스트를 복사하면 복사본은 0 에서 시작한다 — 원본이 쓰기 중이어도 다른 스레드가 복사본에 쓰기로 들어오면 경합이 아니다.
  */
 SW_TEST_CASE( DataRaceDetectorTest, CopyStartsUnowned )

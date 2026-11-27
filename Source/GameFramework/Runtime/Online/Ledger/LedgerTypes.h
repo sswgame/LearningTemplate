@@ -243,7 +243,7 @@ namespace sw
      *          빚이 있는 동안 그 재화를 쓰는 이동은 잔액이 더 줄어들어 모두 `InsufficientFunds` 이고, 받는 이동이 빚을 먼저 갚는다.
      *          맡김은 빚을 지지 않는다.
      */
-    struct LedgerTransferRequest
+    struct SW_GF_API LedgerTransferRequest
     {
         vector<LedgerPosting> _listPosting{};
         string                _journalKey{};

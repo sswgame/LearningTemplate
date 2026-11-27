@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    /** @class FoliageTerrainFollowerSubsystem @brief 폴리지마다 지형 편집이 가라앉았는지 보고 다시 계산을 부르는 씬 서브시스템입니다. */
+    /** @class FoliageTerrainFollowerSubsystem @brief 폴리지마다 지형 편집이 가라앉았는지, 메시를 다시 읽어 임포스터가 낡았는지 보고 다시 계산을 부르는 씬 서브시스템입니다. */
     class FoliageTerrainFollowerSubsystem final : public ISceneSubsystem
     {
     public:
@@ -41,7 +41,7 @@ namespace sw
         GameObjectManager& _manager;
     };
 
-    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     FoliageTerrainFollowerSubsystem::FoliageTerrainFollowerSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -51,11 +51,21 @@ namespace sw
     void FoliageTerrainFollowerSubsystem::update( float32 /*deltaTime*/ )
     {
         // 순회 안에서는 레지스트리를 바꾸지 않는다(`forEachComponentOfType` 의 공유 잠금) - 차례가 온 것을 모은 뒤 밖에서 다시 계산한다.
+        // 메시를 다시 읽어 임포스터 서술이 바뀐 폴리지는 통째로 다시 짓는다(지형 편집 몫도 함께 따라간다).
         vector<FoliageComponent*> listReady;
+        vector<FoliageComponent*> listStaleImpostor;
         for ( FoliageComponent* pFoliage : _manager.getComponentRegistry().getAll<FoliageComponent>() )
         {
-            if ( pFoliage->isPendingDestroy() == false && pFoliage->followTerrainEdits( _manager ) )
+            if ( pFoliage->isPendingDestroy() )
+                continue;
+            if ( pFoliage->hasStaleImpostor() )
+                listStaleImpostor.push_back( pFoliage );
+            else if ( pFoliage->followTerrainEdits( _manager ) )
                 listReady.push_back( pFoliage );
+        }
+        for ( FoliageComponent* pFoliage : listStaleImpostor )
+        {
+            pFoliage->rebuildFoliage();
         }
         for ( FoliageComponent* pFoliage : listReady )
         {

@@ -42,6 +42,7 @@
 namespace sw
 {
     class GameObjectManager;
+    class SequencePlayerComponent;
     class INetPeers;
 
     /** @brief 재생 시작(서버 → 클라이언트) 본문입니다. 서버가 튼 재생 하나와 서버의 지금 프레임입니다. */
@@ -92,6 +93,9 @@ namespace sw
         static constexpr uint8 kStart       = Table::getKindOf<Start>();
         static constexpr uint8 kEnd         = Table::getKindOf<End>();
         static constexpr uint8 kSkipRequest = Table::getKindOf<SkipRequest>();
+
+        /** @brief 메시지가 가리키는 감독 오브젝트 @p director 의 시퀀스 플레이어입니다. 오브젝트나 플레이어가 없으면 nullptr 입니다(서버 · 클라이언트가 같이 쓴다). */
+        static SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director );
     };
 } // namespace sw
 

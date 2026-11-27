@@ -32,7 +32,7 @@ namespace sw
             BlendCurveDef curveDef{};
             curveDef._curve    = _easing;
             curveDef._duration = span;
-            return _value + ( next._value - _value ) * evaluateBlendWeight( curveDef, t );
+            return _value + ( next._value - _value ) * curveDef.evaluateWeight( t );
         }
         // 에르미트 기저: h00 · p0 + h10 · dt · m0 + h01 · p1 + h11 · dt · m1
         const float32 t2  = t * t;

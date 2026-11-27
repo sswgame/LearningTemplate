@@ -33,7 +33,7 @@ namespace sw
         const GameObjectManager& _manager;
     };
 
-    SW_SCENE_SUBSYSTEM( Scene2DOccluderProviderSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( Scene2DOccluderProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     Scene2DOccluderProviderSubsystem::Scene2DOccluderProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }

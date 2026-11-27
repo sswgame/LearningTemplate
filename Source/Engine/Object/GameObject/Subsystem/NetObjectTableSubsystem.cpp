@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     NetObjectTableSubsystem::NetObjectTableSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
@@ -45,6 +45,14 @@ namespace sw
 
     void NetObjectTableSubsystem::captureSceneObjects( SceneIterationKey key )
     {
+        // 지워진 오브젝트의 씬 번호는 놓는다. 같은 이름으로 다시 선 오브젝트(하위 레벨 · 셀 재입장)가 그 번호를 받아야 하고, 남겨 두면 겹침으로 보고 둘 다 복제를 잃는다.
+        // 지우는 길(셀 · 하위 레벨 내리기, destroyGameObject)마다 알리지 않고 잡는 자리 하나에서 거른다. 겹친 번호는 이름을 고칠 때까지 남긴다.
+        (void)VectorUtil::removeIf( _listScene, [this]( const Entry& entry )
+        {
+            const GameObject* pObject = _pManager->resolveGameObject( entry._object );
+            return entry._bAmbiguous == SW_FALSE && ( pObject == nullptr || pObject->isPendingDestroy() );
+        } );
+
         vector<GameObject*> listObject;
         _pManager->getAllGameObjects( key, listObject );
         // 이미 번호가 있는 오브젝트(씬 · 생성)를 한 번 모아 정렬한다 — 오브젝트마다 두 목록을 선형으로 훑지 않는다(오브젝트 N 개에 O(N log N)).

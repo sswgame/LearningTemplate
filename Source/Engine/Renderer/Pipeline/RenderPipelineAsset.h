@@ -39,7 +39,7 @@ namespace sw
         PROPERTY()
         vector<RenderPassAttachment> _listAttachment;
 
-        /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `isViewPassType` 이다. */
+        /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `RenderPassKindInfo::isViewPass` 이다. */
         PROPERTY()
         vector<RenderGraphPassDesc> _listPass;
 
@@ -51,7 +51,7 @@ namespace sw
         vector<RenderGraphResourceDesc> _listResource;
 
         /**
-         * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `isFramePassType`).
+         * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassKindInfo::isFramePass`).
          * @details 순서는 `_listResource` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
          *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/renderfeature/framecomputerenderfeature.xml` 한 벌을 쓴다).
          */
@@ -137,13 +137,13 @@ namespace sw
         /** @brief 이 파이프라인이 종류 @p type 의 뷰 패스를 하나라도 선언했는지입니다(있는지만 묻는다 — 여러 번 둘 수 있는 종류도 된다). */
         bool hasPass( RenderPassKind type ) const;
         /**
-         * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`isRepeatablePassType`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
+         * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.
          */
         template <RenderPassKind kType>
         const RenderGraphPassDesc* findUniquePass() const
         {
-            static_assert( isViewPassType( kType ) && isRepeatablePassType( kType ) == false, "a repeatable pass type has no single pass - pick the pass by its description (getPassPSO, findUniquePassByDepthRole)" );
+            static_assert( RenderPassKindInfo::find( kType ).isViewPass() && RenderPassKindInfo::find( kType ).isRepeatableViewPass() == false, "a repeatable pass type has no single pass - pick the pass by its description (getPassPSO, findUniquePassByDepthRole)" );
             return findUniquePass( kType );
         }
         /**

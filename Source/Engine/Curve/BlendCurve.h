@@ -1,6 +1,6 @@
 /**
  * @file BlendCurve.h
- * @brief 전환 하나의 곡선과 길이(`BlendCurveDef`), 그리고 시간에서 가중치를 구하는 순수 함수(`evaluateBlendWeight`)입니다.
+ * @brief 전환 하나의 곡선과 길이(`BlendCurveDef`), 그리고 시간에서 가중치를 구하는 순수 함수(`BlendCurveDef::evaluateWeight`)입니다.
  * @details 컴포넌트를 모르는 함수라서 카메라 디렉터, 시퀀서, 소켓 부착(`SocketBindingComponent` 의 되돌아가기)이 같은 곡선을 쓴다.
  *          참고: Cinemachine 의 Blend List 와 Custom Blends, 언리얼의 `EViewTargetBlendFunction` 과 `EAlphaBlendOption`.
  */
@@ -68,12 +68,12 @@ namespace sw
         float32 _springDamping{ 1.0f };
         PROPERTY()
         BlendCurve _curve{ BlendCurve::SmoothStep };
-    };
 
-    /**
-     * @brief 블렌드 진행(@p normalizedTime, 0..1 로 제한)의 가중치를 반환합니다. 시간 외의 상태가 없습니다.
-     * @details `Spring` 은 초 단위 시간(진행 × 길이)으로 스프링을 풀고, 끝(길이)의 값으로 나눠 1 에서 1 이 되게 한다. 감쇠비는 1 이상으로 제한해
-     *          넘치지 않게 한다. `Custom` 의 키가 없으면 `Linear` 와 같다.
-     */
-    SW_API float32 evaluateBlendWeight( const BlendCurveDef& curveDef, float32 normalizedTime );
+        /**
+         * @brief 블렌드 진행(@p normalizedTime, 0..1 로 제한)의 가중치를 반환합니다. 시간 외의 상태가 없습니다.
+         * @details `Spring` 은 초 단위 시간(진행 × 길이)으로 스프링을 풀고, 끝(길이)의 값으로 나눠 1 에서 1 이 되게 한다. 감쇠비는 1 이상으로 제한해
+         *          넘치지 않게 한다. `Custom` 의 키가 없으면 `Linear` 와 같다.
+         */
+        [[nodiscard]] float32 evaluateWeight( float32 normalizedTime ) const;
+    };
 } // namespace sw

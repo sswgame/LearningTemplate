@@ -16,6 +16,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/View/LODView.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -80,9 +81,10 @@ namespace sw
         float32 computeScreenSize( const MeshComponent& component ) const;
         /**
          * @brief 컴포넌트 메시가 모든 뷰(대기 뷰 포함)에서 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 가장 엄한 뷰가 정한다.
-         * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 어느 뷰에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
+         * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 뷰가 있는데 어느 뷰의 절두체에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
+         *          뷰가 없으면(`hasViews` 거짓 — 빈 뷰 목록) 값이 없다. 그때 무한으로 답하면 부르는 쪽이 가장 거친 단계를 고른다(지난 단계를 둬야 한다).
          */
-        float32 computeAllowedError( const MeshComponent& component ) const;
+        [[nodiscard]] optional<float32> computeAllowedError( const MeshComponent& component ) const;
         /**
          * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
          * @details 메시의 단계 수를 넘는 값은 가장 낮은 단계로 그려진다(`MeshComponent::setLODIndex`).

@@ -64,7 +64,7 @@ namespace sw
     /**
      * @brief 화면 속도 출력(Velocity 역할 컬러 출력)을 선언한 불투명 지오메트리 패스가 셰이더에 추가하는 define 입니다. 포워드는 픽셀 출력 서명에 `SV_TARGET1` 속도를 더합니다(binding_output.hlsli).
      * @details 출력 선언(데이터)이 정하므로 속도를 읽는 패스(TAA · 모션 블러)가 없는 파이프라인은 첨부도 쓰기도 없다(유니티 URP 가 모션 벡터를 요청한 기능이 있을 때만 그리는 것과 같다).
-     *          G버퍼는 명세(`GBufferLayout`)가 속도를 늘 넷째 MRT 로 가지므로 출력 서명이 이 define 과 무관하다. 쿠커와 런타임은 같은 함수(`selectRenderPassShader`)로 붙인다.
+     *          G버퍼는 명세(`GBufferLayout`)가 속도를 늘 넷째 MRT 로 가지므로 출력 서명이 이 define 과 무관하다. 쿠커와 런타임은 같은 함수(`RenderPassKindInfo::selectShader`)로 붙인다.
      */
     inline constexpr const utf8* kPassVelocityDefine = "SW_PASS_VELOCITY=1";
 
@@ -97,15 +97,6 @@ namespace sw
     inline constexpr const utf8* kPassDisplayOutputScRGBDefine = "SW_DISPLAY_OUTPUT=2";
     /// @brief display_encode.hlsl 을 UI 합성 패스로 만든다(`RenderPassKind::DisplayCompositeUI`). 없으면 같은 파일이 인코딩이다.
     inline constexpr const utf8* kPassDisplayUICompositeDefine = "SW_DISPLAY_UI_COMPOSITE=1";
-
-    /**
-     * @brief HDR 화면 출력의 패스 종류(인코딩 둘 · UI 합성)면 true 입니다. 모니터가 HDR 을 받을 때(`RHICapabilities::_displayOutputSupport` 에 SDR 밖 비트가 있을 때)만 PSO 를 만든다
-     *        (`FramePSOManager::createPassPSOs`) — HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
-     */
-    constexpr bool isDisplayOutputPassType( RenderPassKind type )
-    {
-        return type == RenderPassKind::DisplayEncodeHDR10 || type == RenderPassKind::DisplayEncodeScRGB || type == RenderPassKind::DisplayCompositeUI;
-    }
 
     /** @brief 그림자 패스가 셰이더에 추가하는 define 입니다. 깊이 패스를 머티리얼 셰이더로 그릴 때 그 셰이더가 빛 행렬로 투영하는 퍼뮤테이션을 고릅니다. */
     inline constexpr const utf8* kPassShadowDefine = "SW_PASS_SHADOW=1";
@@ -150,7 +141,7 @@ namespace sw
         static constexpr uint32 kDepthTest  = BitUtil::bit( 0 ); ///< PSO 기본값으로 깊이 테스트를 쓴다(XML 로 끌 수는 있어도 켤 수는 없다).
         static constexpr uint32 kDepthWrite = BitUtil::bit( 1 ); ///< PSO 기본값으로 깊이 쓰기를 한다. 없는 종류는 XML 이 깊이 쓰기를 켤 수 없다(로드 오류 `PassDepthWriteNotWritable`).
         // 비트 2 · 13 은 비워 둔다 — 블렌드는 깃발이 아니라 `RenderPassKindInfo::_blend` 칸 하나다(프리멀티플라이인데 블렌드가 꺼진 줄을 적을 수 없다).
-        // 여러 번 둘 수 있는 종류는 깃발이 아니라 표의 범위(`RenderPassScope::RepeatableView`)다 — `isRepeatablePassType` 이 컴파일 때 그것을 본다.
+        // 여러 번 둘 수 있는 종류는 깃발이 아니라 표의 범위(`RenderPassScope::RepeatableView`)다 — `RenderPassKindInfo::isRepeatableViewPass` 이 컴파일 때 그것을 본다.
         // 비트 9 · 28 도 비어 있다 — 컴퓨트인지는 깃발이 아니라 실행 종류 칸 하나(`RenderPassKindInfo::isComputePass`)가 답한다.
         static constexpr uint32 kDepthOnly             = BitUtil::bit( 3 );  ///< 깊이만 쓴다. 출력 선언이 없을 때 컬러 RT 수가 0이 되는 근거다.
         static constexpr uint32 kDrawsSceneMeshes      = BitUtil::bit( 4 );  ///< 씬 메시(GPUScene 배치)를 그린다. 머티리얼 변형 PSO 를 만들 대상이다.
@@ -200,11 +191,11 @@ namespace sw
         static constexpr uint32 kOutputPass = BitUtil::bit( 19 );
         /**
          * @brief 셰이더가 메시지(`SW_GPU_ASSERT` · `SW_GPU_PRINT` · `SW_GPU_LOG`)를 가진 패스다 — 컴퓨트(gpu_cull · mesh_morph · canvas_marker)와 그래픽스(Present 의 fullscreen_blit). `-gv_gpuMessages` 가 켜지면 PSO 가 `kGPUMessagesDefine` 변형으로 만들어지고 렌더러가 그 패스 앞에서 메시지 버퍼를 u4 에 건다(컴퓨트는 매개변수 구조체의 `getComputeUAV`, 그래픽스 `bindGraphics`).
-         * @details define 은 `selectRenderPassShader` 가 붙인다 — 쿠커와 런타임이 같은 함수를 부르므로 어긋나지 않고, Shipping 은 `GPUMessageChannel::isRequested` 가 거짓이라 변형이 생기지 않는다.
+         * @details define 은 `RenderPassKindInfo::selectShader` 가 붙인다 — 쿠커와 런타임이 같은 함수를 부르므로 어긋나지 않고, Shipping 은 `GPUMessageChannel::isRequested` 가 거짓이라 변형이 생기지 않는다.
          */
         static constexpr uint32 kGPUMessageTarget = BitUtil::bit( 20 );
         /**
-         * @brief 진단 패스다 — 요청한 실행에서만 PSO 를 만든다(`isDiagnosticPassRequested`). 요청하지 않은 실행(Shipping 은 늘)에서는 PSO 도 디스패치도 없다.
+         * @brief 진단 패스다 — 요청한 실행에서만 PSO 를 만든다(`RenderPassKindInfo::isDiagnosticRequested`). 요청하지 않은 실행(Shipping 은 늘)에서는 PSO 도 디스패치도 없다.
          */
         static constexpr uint32 kDiagnostic = BitUtil::bit( 21 );
         /**
@@ -230,7 +221,7 @@ namespace sw
          */
         static constexpr uint32 kWritesVelocity = BitUtil::bit( 26 );
         /**
-         * @brief 컬러 출력 없이 픽셀 스테이지가 깊이(SV_Depth)를 쓰는 내부 패스다(그림자 캐시 복원). 컬러가 없는 패스는 픽셀 스테이지가 없는데(`enumeratePassShaderStages`)
+         * @brief 컬러 출력 없이 픽셀 스테이지가 깊이(SV_Depth)를 쓰는 내부 패스다(그림자 캐시 복원). 컬러가 없는 패스는 픽셀 스테이지가 없는데(`RenderPassKindInfo::enumerateShaderStages`)
          *        이 패스만 남긴다. 런타임 PSO 와 쿠커가 같은 스테이지 목록을 본다.
          */
         static constexpr uint32 kWritesPixelDepth = BitUtil::bit( 27 );
@@ -286,7 +277,7 @@ namespace sw
     {
         Unset,          ///< 표가 적지 않았다 — 표 검사(`isTableConsistent`)가 거절한다
         View,           ///< 뷰 그래프(`_listPass`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
-        RepeatableView, ///< 뷰 그래프에 여럿 둘 수 있다(`isRepeatablePassType`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다
+        RepeatableView, ///< 뷰 그래프에 여럿 둘 수 있다(`RenderPassKindInfo::isRepeatableViewPass`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다
         Frame,          ///< 프레임 그래프(`_listFramePass`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassRecorder`)
         Internal,       ///< XML 에 적을 수 없다 — 엔진 내부 슬롯 · 다른 패스 안의 디스패치 · Invalid
     };
@@ -306,13 +297,51 @@ namespace sw
     };
 
     struct RenderPassKindTable;
+    struct RenderPassShaderSelection;
+    struct RenderPassShaderStages;
 
     /**
      * @struct RenderPassKindInfo
-     * @brief 패스 종류 하나의 사실입니다. `getRenderPassKindInfo` 가 enum 값으로 찾습니다.
+     * @brief 패스 종류 하나의 사실입니다. `find` 가 enum 값으로 찾습니다.
+     * @details 종류 값으로 묻는 판정 · 셰이더 고르기도 이 형식의 정적 함수다(`RHIFormatInfoTable::find` 와 같은 꼴).
      */
     struct RenderPassKindInfo
     {
+        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
+        [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKind type );
+
+        /**
+         * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
+         * @details 경로는 패스 서술의 `_shaderPath` 가 우선이고, 비어 있으면 테이블의 기본 셰이더를 씁니다. define 은 패스 서술의
+         *          `_listPermutation` 뒤에 테이블의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
+         *          아무도 쿠킹하지 않아 Shipping 에서 그 패스의 드로우가 사라집니다.
+         *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다.
+         * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 테이블의 기본값만 씁니다.
+         * @param pTargetDesc 컬러 출력을 정하는 서술입니다(`writesVelocityTo`). 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 파이프라인 패스의 서술입니다.
+         */
+        SW_API static RenderPassShaderSelection selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+                                                              const EngineDefaultAssets& engineDefaultAssets );
+
+        /**
+         * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `kWritesVelocity` 이고 @p pTargetDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
+         * @param pTargetDesc 컬러 타깃을 정하는 서술입니다. 파이프라인 패스는 자기 서술, 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 대신 그리는 패스(`_targetSourceType`)의 서술입니다. nullptr 이면 false 입니다.
+         */
+        SW_API static bool writesVelocityTo( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc );
+
+        /**
+         * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
+         * @details 두 곳이 단계 목록을 따로 셈하면 한쪽이 PSO 를 만드는 패스를 다른 쪽이 굽지 않아 Shipping 에서 PSO 가 없다. 언리얼 `ShouldCompilePermutation` 을 쿠커와 런타임이 같이 부르는 자리다.
+         *          경로 · define 은 `selectShader` 다. 픽셀 스테이지는 컬러 RT 수(고정 포맷이면 표의 수, 아니면 @p pTargetDesc 의 출력 선언)가 0 보다 크거나 픽셀 깊이를 쓰는 종류(`kWritesPixelDepth`)에만 있다.
+         * @param pPassDesc   파이프라인의 패스 서술입니다. nullptr 이면 표만으로 정한다(엔진 슬롯).
+         * @param pTargetDesc 컬러 출력을 정하는 서술입니다. 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 패스의 서술입니다.
+         * @param listAttachment 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
+         */
+        SW_API static RenderPassShaderStages enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+                                                                    const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets );
+
+        /** @brief `kDiagnostic` 패스가 이 실행에서 요청됐는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
+        SW_API static bool isDiagnosticRequested( RenderPassKind type );
+
         // 표의 칸은 모두 private 이고 아래 게터 · 질의로만 읽는다 — 칸을 직접 읽으면 표의 뜻(예: 고정 포맷이 없으면 선언을 본다)을 쓰는 곳마다 다시 풀었다.
         /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더(EngineDefaultAssets 의 항목)입니다. nullptr 이면 엔진 PSO 가 없습니다. */
         constexpr DataPath EngineDefaultAssets::* getDefaultShader() const { return _pDefaultShader; }
@@ -418,14 +447,34 @@ namespace sw
         /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `passRunsComputeImplementation` 이다. */
         constexpr bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
 
-        /** @brief 뷰 그래프(`_listPass`)에 적는 종류인지 반환합니다. */
+        /** @brief 뷰 그래프(`_listPass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
         constexpr bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
-        /** @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있는지 반환합니다. */
+        /**
+         * @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있으면 true 입니다(표의 범위 `RepeatableView`). 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다.
+         * @details 그림자는 깊이 첨부의 역할이 타일을 고르고(방향광 · 점광), Compute · Fullscreen 은 셰이더가 패스마다 다르고, 후처리 머티리얼은 블렌더블 자리가 패스마다 다르다.
+         *          나머지 종류를 두 번 선언하면 로드 오류다(`RenderPipelineAsset::validate`). 종류 하나의 패스를 찾는 조회(`RenderPipelineAsset::findUniquePass`)는 이 종류를 컴파일 때 거절한다.
+         *          "그 종류의 첫 패스" 는 둘째 패스의 서술을 조용히 버리기 때문이다. 언리얼 RDG · 유니티 Render Graph 도 패스는 인스턴스 단위다.
+         */
         constexpr bool isRepeatableViewPass() const { return _scope == RenderPassScope::RepeatableView; }
         /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
         constexpr bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & ( 1u << static_cast<uint32>( resource ) ) ) != 0; }
-        /** @brief 프레임 그래프(`_listFramePass`)에 적는 종류인지 반환합니다. */
+        /**
+         * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
+         * @details 이 종류들이 곧 "그래프 앞에 C++ 가 박아 두던 일" 의 전부다. 파이프라인이 선언하지 않은 종류는 PSO 도 없고 돌지 않는다(`FramePSOManager::createPassPSOs`).
+         *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
+         *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다. 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).
+         */
         constexpr bool isFramePass() const { return _scope == RenderPassScope::Frame; }
+        /** @brief 파이프라인 XML 의 `_type` 으로 쓸 수 있는 종류인지 반환합니다(뷰 패스 또는 프레임 패스. 내부 슬롯과 Invalid 는 제외합니다). */
+        constexpr bool isPipelinePass() const { return isViewPass() || isFramePass(); }
+        /**
+         * @brief HDR 화면 출력의 패스 종류(인코딩 둘 · UI 합성)면 true 입니다. 모니터가 HDR 을 받을 때(`RHICapabilities::_displayOutputSupport` 에 SDR 밖 비트가 있을 때)만 PSO 를 만든다
+         *        (`FramePSOManager::createPassPSOs`). HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
+         */
+        constexpr bool isDisplayOutputPass() const
+        {
+            return _type == RenderPassKind::DisplayEncodeHDR10 || _type == RenderPassKind::DisplayEncodeScRGB || _type == RenderPassKind::DisplayCompositeUI;
+        }
 
         /**
          * @brief 이 패스에 뷰 모드(Unlit, Wireframe, Normals, Depth, Overdraw)를 적용하는지 반환합니다.
@@ -508,7 +557,7 @@ namespace sw
 
         /**
          * @brief 깊이만 쓰는 패스가 패스 셰이더(shadow_depth.hlsl)로 등장 디더 변형을 그릴 때 픽셀 스테이지를 붙이는지 반환합니다.
-         * @details 패스 셰이더의 깊이 패스는 컬러 출력이 없어 픽셀 스테이지가 없다(`enumeratePassShaderStages`). 등장 디더는 픽셀을 버리므로 그 변형에만 붙인다 —
+         * @details 패스 셰이더의 깊이 패스는 컬러 출력이 없어 픽셀 스테이지가 없다(`RenderPassKindInfo::enumerateShaderStages`). 등장 디더는 픽셀을 버리므로 그 변형에만 붙인다 —
          *          붙이지 않으면 프리패스가 물체의 깊이를 다 써 기본 패스가 버린 픽셀 자리에 뒤의 물체가 그려지지 않는다(구멍).
          *          머티리얼 셰이더로 그리는 깊이 배치(알파 컷오프)는 그 셰이더의 픽셀 스테이지가 이미 있고, 정점 변형만인 배치는 디더 없이 깊이를 쓴다.
          *          런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
@@ -608,47 +657,12 @@ namespace sw
     /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
     [[noreturn]] SW_API void reportRenderPassKindOutOfRange( uint32 value );
 
-    /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
-    constexpr const RenderPassKindInfo& getRenderPassKindInfo( RenderPassKind type )
+    constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
     {
         const uint32 index = static_cast<uint32>( type );
         if ( index >= kRenderPassKindCount )
             reportRenderPassKindOutOfRange( index );
         return kRenderPassKindTable._arrRow[index];
-    }
-
-    /** @brief 뷰 그래프(`_listPass`)의 `_type` 으로 쓸 수 있는 값인지 확인합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
-    constexpr bool isViewPassType( RenderPassKind type )
-    {
-        return getRenderPassKindInfo( type ).isViewPass();
-    }
-
-    /**
-     * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 값인지 확인합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
-     * @details 이 종류들이 곧 "그래프 앞에 C++ 가 박아 두던 일" 의 전부다. 파이프라인이 선언하지 않은 종류는 PSO 도 없고 돌지 않는다(`FramePSOManager::createPassPSOs`).
-     *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
-     *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다 — 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).
-     */
-    constexpr bool isFramePassType( RenderPassKind type )
-    {
-        return getRenderPassKindInfo( type ).isFramePass();
-    }
-
-    /** @brief 파이프라인 XML 의 `_type` 으로 쓸 수 있는 값인지 확인합니다(뷰 패스 또는 프레임 패스 — 내부 슬롯과 Invalid 는 제외합니다). */
-    constexpr bool isPipelinePassType( RenderPassKind type )
-    {
-        return isViewPassType( type ) || isFramePassType( type );
-    }
-
-    /**
-     * @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있으면 true 입니다(표의 범위 `RepeatableView`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다.
-     * @details 그림자는 깊이 첨부의 역할이 타일을 고르고(방향광 · 점광), Compute · Fullscreen 은 셰이더가 패스마다 다르고, 후처리 머티리얼은 블렌더블 자리가 패스마다 다르다.
-     *          나머지 종류를 두 번 선언하면 로드 오류다(`RenderPipelineAsset::validate`). 종류 하나의 패스를 찾는 조회(`RenderPipelineAsset::findUniquePass`)는 이 종류를 컴파일 때 거절한다 —
-     *          "그 종류의 첫 패스" 는 둘째 패스의 서술을 조용히 버린다. 언리얼 RDG · 유니티 Render Graph 도 패스는 인스턴스 단위다.
-     */
-    constexpr bool isRepeatablePassType( RenderPassKind type )
-    {
-        return getRenderPassKindInfo( type ).isRepeatableViewPass();
     }
 
     /**
@@ -657,13 +671,13 @@ namespace sw
      */
     inline bool passRunsComputeImplementation( const RenderGraphPassDesc& pass, bool bNativeBindless )
     {
-        return bNativeBindless && pass._implementation == RenderPassExecutionMode::Compute && getRenderPassKindInfo( pass._type ).hasComputeImplementation();
+        return bNativeBindless && pass._implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( pass._type ).hasComputeImplementation();
     }
 
     /** @brief 패스 @p pass 가 컬러 출력을 컴퓨트로 쓰는지(그래프 접근 UAV · 첨부를 RW 로 만든다) 반환합니다 — 컴퓨트 종류이거나 컴퓨트 구현으로 도는 패스다. */
     inline bool passWritesOutputsAsUAV( const RenderGraphPassDesc& pass, bool bNativeBindless )
     {
-        return getRenderPassKindInfo( pass._type ).isComputePass() || passRunsComputeImplementation( pass, bNativeBindless );
+        return RenderPassKindInfo::find( pass._type ).isComputePass() || passRunsComputeImplementation( pass, bNativeBindless );
     }
 
     /**
@@ -672,7 +686,7 @@ namespace sw
      */
     inline bool passUsesEngineResource( const RenderGraphPassDesc& pass, RenderPassEngineResource resource )
     {
-        if ( getRenderPassKindInfo( pass._type ).usesEngineResource( resource ) == false )
+        if ( RenderPassKindInfo::find( pass._type ).usesEngineResource( resource ) == false )
             return false;
         if ( resource == RenderPassEngineResource::ShadowCacheLayer )
             return pass._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
@@ -686,7 +700,7 @@ namespace sw
     /** @brief 패스 @p pass 가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다 — RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
     inline bool passReadsInputsAsUAV( const RenderGraphPassDesc& pass )
     {
-        return getRenderPassKindInfo( pass._type ).isPipelineComputePass() && pass._inputBinding == RenderPassInputBinding::Role;
+        return RenderPassKindInfo::find( pass._type ).isPipelineComputePass() && pass._inputBinding == RenderPassInputBinding::Role;
     }
 
     /**
@@ -722,24 +736,6 @@ namespace sw
     };
 
     /**
-     * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
-     * @details 경로는 패스 서술의 `_shaderPath` 가 우선이고, 비어 있으면 테이블의 기본 셰이더를 씁니다. define 은 패스 서술의
-     *          `_listPermutation` 뒤에 테이블의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
-     *          아무도 쿠킹하지 않아 Shipping 에서 그 패스의 드로우가 사라집니다.
-     *          화면 속도를 쓰는 패스(`passWritesVelocity`)는 `kPassVelocityDefine` 을 붙입니다.
-     * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 테이블의 기본값만 씁니다.
-     * @param pTargetDesc 컬러 출력을 정하는 서술입니다(`passWritesVelocity`). 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 파이프라인 패스의 서술입니다.
-     */
-    SW_API RenderPassShaderSelection selectRenderPassShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                             const EngineDefaultAssets& engineDefaultAssets );
-
-    /**
-     * @brief 패스가 화면 속도를 쓰는지 반환합니다 — 패스 종류가 `kWritesVelocity` 이고 @p pTargetDesc 의 컬러 출력에 Velocity 역할이 있습니다.
-     * @param pTargetDesc 컬러 타깃을 정하는 서술입니다. 파이프라인 패스는 자기 서술, 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 대신 그리는 패스(`_targetSourceType`)의 서술입니다. nullptr 이면 false 입니다.
-     */
-    SW_API bool passWritesVelocity( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc );
-
-    /**
      * @brief 패스 @p passDesc 의 컴퓨트 구현(`_implementation="Compute"`)이 컴파일할 셰이더 경로와 define 입니다 — 픽셀 구현과 같은 파일 · define 에 `kPassComputeImplementationDefine` 을 더한다.
      * @details 런타임 PSO(`FramePSOManager`)와 쿠커가 함께 부른다. 진입점은 컴퓨트 스테이지 기본값(`CSMain`)이다.
      */
@@ -754,7 +750,7 @@ namespace sw
         vector<string> _listDefine;
     };
 
-    /** @struct RenderPassShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`enumeratePassShaderStages`). */
+    /** @struct RenderPassShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`RenderPassKindInfo::enumerateShaderStages`). */
     struct RenderPassShaderStages
     {
         /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
@@ -775,24 +771,10 @@ namespace sw
     };
 
     /**
-     * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
-     * @details 두 곳이 단계 목록을 따로 셈하면 한쪽이 PSO 를 만드는 패스를 다른 쪽이 굽지 않아 Shipping 에서 PSO 가 없다 — 언리얼 `ShouldCompilePermutation` 을 쿠커와 런타임이 같이 부르는 자리다.
-     *          경로 · define 은 `selectRenderPassShader` 다. 픽셀 스테이지는 컬러 RT 수(고정 포맷이면 표의 수, 아니면 @p pTargetDesc 의 출력 선언)가 0 보다 크거나 픽셀 깊이를 쓰는 종류(`kWritesPixelDepth`)에만 있다.
-     * @param pPassDesc   파이프라인의 패스 서술입니다. nullptr 이면 표만으로 정한다(엔진 슬롯).
-     * @param pTargetDesc 컬러 출력을 정하는 서술입니다. 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 패스의 서술입니다.
-     * @param listAttachment 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
-     */
-    SW_API RenderPassShaderStages enumeratePassShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                             const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets );
-
-    /**
      * @brief 조명 패스 @p lightingDesc 의 타일 종류 @p tileClass 변형이 컴파일할 셰이더 경로와 define 입니다 — 조명 패스의 것에 `SW_DEFERRED_TILE_CLASS=<종류>` 를 더한다.
      * @details 런타임 PSO(`FramePSOManager` 의 타일 PSO)와 쿠커가 함께 부른다. 정점 진입점은 `kDeferredTileVertexEntryPoint` 다.
      */
     SW_API RenderPassShaderSelection selectDeferredTileLightingShader( const RenderGraphPassDesc& lightingDesc, uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets );
-
-    /** @brief `kDiagnostic` 패스가 이 실행에서 요청됐는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
-    SW_API bool isDiagnosticPassRequested( RenderPassKind type );
 
     /** @brief 패스가 HDR 색을 톤맵하는지 반환합니다 — Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
     SW_API bool passAppliesTonemap( const RenderGraphPassDesc& passDesc );

@@ -96,7 +96,7 @@ namespace sw
 
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassKind type ) const
     {
-        if ( isRepeatablePassType( type ) )
+        if ( RenderPassKindInfo::find( type ).isRepeatableViewPass() )
         {
             SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassRepeatableType", "Pass type %# repeats in a pipeline - there is no single pass of it (pick the pass by its description)", getEnumName( type ) );
             return nullptr;
@@ -143,7 +143,7 @@ namespace sw
             }
         };
         // 컴퓨트 종류의 텍스처 입력은 RW 텍스처로 읽는다(에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못한다. 깊이 히스토리를 읽는 HZB 짓기 · GPU 입자). UAV 읽기다.
-        const RenderGraphAccess textureInputAccess = getRenderPassKindInfo( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
+        const RenderGraphAccess textureInputAccess = RenderPassKindInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
         append( pass._listInput, RenderGraphAccess::ShaderRead, textureInputAccess );
         append( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
         append( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
@@ -249,7 +249,7 @@ namespace sw
                             ++issueCount;
                         }
                     }
-                    if ( isSupportedResolutionDivisor( attachment._resolutionDivisor ) == false )
+                    if ( RenderPassAttachment::isSupportedResolutionDivisor( attachment._resolutionDivisor ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only 1, 2, 4, 8 and 16 are accepted", sourcePath, attachment._name, attachment._resolutionDivisor );
                         ++issueCount;
@@ -382,7 +382,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassKindInfo& info   = getRenderPassKindInfo( pass._type );
+                    const RenderPassKindInfo& info   = RenderPassKindInfo::find( pass._type );
                     const bool                bDepth = pass._depthAttachment.empty() == false;
                     issueCount += resolvePassRenderState( pass, sourcePath );
                     if ( info.usesBoxVolume() && pass._cullMode != CullMode::Front )
@@ -484,7 +484,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listFramePass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listFramePass[passIndex];
-                    if ( isFramePassType( pass._type ) == false )
+                    if ( RenderPassKindInfo::find( pass._type ).isFramePass() == false )
                         report( "RenderPipelineAsset.FramePassType", pass._name, "_type must be a frame pass type (DepthHistory, HZBBuild, VFXSimulation, VFXParticleSort, VFXMeshInstance, InstanceAnimation, MeshMorph, MeshSkin, "
                                                                                  "GPUCull, LightGrid, SceneVoxelize, ProbeUpdate, CanvasMarker)" );
                     const bool bTableOwnsShader = pass._shaderPath.empty() && pass._vertexEntryPoint.empty() && pass._pixelEntryPoint.empty() && pass._computeEntryPoint.empty() &&
@@ -494,7 +494,7 @@ namespace sw
                     if ( pass._depthAttachment.empty() == false || pass._minPostQuality != 0 )
                         report( "RenderPipelineAsset.FramePassViewField", pass._name, "_depthAttachment and _minPostQuality are view pass fields" );
                     // 컴퓨트 큐는 드로우 · 렌더 타깃 상태를 모른다 — 표의 컴퓨트 종류만 비동기 큐에 둘 수 있다(깊이 히스토리는 풀스크린 드로우다).
-                    if ( pass._queue == RHIQueueKind::AsyncCompute && getRenderPassKindInfo( pass._type ).isComputePass() == false )
+                    if ( pass._queue == RHIQueueKind::AsyncCompute && RenderPassKindInfo::find( pass._type ).isComputePass() == false )
                         report( "RenderPipelineAsset.FramePassAsyncNotCompute", pass._name, "_queue AsyncCompute needs a compute pass type - this type draws on the graphics queue" );
                     for ( const string& name : pass._listInput )
                     {
@@ -570,7 +570,7 @@ namespace sw
                     // 이름 바인딩 · 값은 컴퓨트 패스의 루트 상수, 풀스크린 패스의 PassCB 끝 칸이다 — 다른 패스는 읽는 쪽이 없다.
                     const bool bNamed           = pass._inputBinding == RenderPassInputBinding::Name;
                     const bool bFullscreen      = pass._type == RenderPassKind::Fullscreen;
-                    const bool bPipelineCompute = getRenderPassKindInfo( pass._type ).isPipelineComputePass();
+                    const bool bPipelineCompute = RenderPassKindInfo::find( pass._type ).isPipelineComputePass();
                     if ( ( bNamed || pass._listValue.empty() == false ) && bPipelineCompute == false && bFullscreen == false )
                         report( "RenderPipelineAsset.PassNamedBindingNotCompute", pass, "_inputBinding Name and _listValue are for a Compute or Fullscreen pass" );
                     if ( bFullscreen )
@@ -607,7 +607,7 @@ namespace sw
                     if ( pass._hullEntryPoint.empty() != pass._domainEntryPoint.empty() )
                         report( "RenderPipelineAsset.PassHullNeedsDomain", pass, "_hullEntryPoint and _domainEntryPoint go together" );
                     // 머티리얼 변형은 머티리얼 셰이더의 정점 출력으로 만들어져 패스 셰이더의 스테이지와 신호가 맞지 않는다.
-                    if ( bHasOptionalStage && ( bPipelineCompute || getRenderPassKindInfo( pass._type ).usesMaterialShader() ) )
+                    if ( bHasOptionalStage && ( bPipelineCompute || RenderPassKindInfo::find( pass._type ).usesMaterialShader() ) )
                         report( "RenderPipelineAsset.PassOptionalStageNotAllowed", pass, "geometry, hull and domain stages need a pass that draws with its own shader (not a material shader, not a Compute pass)" );
                     if ( bPipelineCompute == false )
                     {
@@ -656,7 +656,7 @@ namespace sw
             }
 
             /**
-             * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`isRepeatablePassType`)만 빼고. 프레임 패스의 `FramePassTypeDuplicated` 와 같은 규칙이다. 톤맵하는 패스도 하나다.
+             * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 프레임 패스의 `FramePassTypeDuplicated` 와 같은 규칙이다. 톤맵하는 패스도 하나다.
              * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
              */
             static uint32 validatePassTypesUnique( const RenderPipelineDesc& desc, string_view sourcePath )
@@ -677,7 +677,7 @@ namespace sw
                             break;
                         }
                     }
-                    if ( pass._type == RenderPassKind::Invalid || isRepeatablePassType( pass._type ) )
+                    if ( pass._type == RenderPassKind::Invalid || RenderPassKindInfo::find( pass._type ).isRepeatableViewPass() )
                         continue;
                     for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                     {
@@ -712,7 +712,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 컴퓨트 종류(XML 이 셰이더를 고르는 Compute 포함)는 기록 역할 칸을 읽지 않는다 — RW 칸 셋이나 이름(`g_<출력>HistoryIndex`)으로 읽는다.
-                    const bool bRegistryBinding = getRenderPassKindInfo( pass._type ).isComputePass() == false && pass._inputBinding == RenderPassInputBinding::Role;
+                    const bool bRegistryBinding = RenderPassKindInfo::find( pass._type ).isComputePass() == false && pass._inputBinding == RenderPassInputBinding::Role;
                     if ( pass._historyRole.empty() == false && bRegistryBinding == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleNotBound", "[%#] pass '%#': _historyRole needs a graphics pass with _inputBinding=\"Role\" - a name-bound pass reads g_<output>HistoryIndex",
@@ -805,7 +805,7 @@ namespace sw
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const bool bWritten = pass._requiredMaterialDefine.empty() == false || pass._excludedMaterialDefine.empty() == false;
-                    if ( bWritten && getRenderPassKindInfo( pass._type ).shouldDrawSceneMeshes() == false )
+                    if ( bWritten && RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMaterialFilterNotMeshPass", "[%#] pass '%#': _requiredMaterialDefine / _excludedMaterialDefine filter scene mesh batches - a %# pass draws none",
                                          sourcePath, pass._name, getEnumName( pass._type ) );
@@ -855,7 +855,7 @@ namespace sw
             {
                 pass._resolvedName = hashed_string( pass._name.c_str() );
                 // 머티리얼 거르기 — 서술이 적은 칸이 표의 기본값을 덮는다(유니티 LightMode 태그를 렌더러 쪽에서 고르는 자리)
-                pass._resolvedMaterialFilter = getRenderPassKindInfo( pass._type ).getDefaultMaterialFilter();
+                pass._resolvedMaterialFilter = RenderPassKindInfo::find( pass._type ).getDefaultMaterialFilter();
                 if ( pass._requiredMaterialDefine.empty() == false )
                     pass._resolvedMaterialFilter._requiredDefine = pass._requiredMaterialDefine;
                 if ( pass._excludedMaterialDefine.empty() == false )
@@ -902,7 +902,7 @@ namespace sw
                     value._resolvedConstant = hashed_string( string( constantName.view() ).c_str() );
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
-                RenderPassInputRole historyRole = getRenderPassKindInfo( pass._type ).getDefaultHistoryRole();
+                RenderPassInputRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
                 if ( pass._historyRole.empty() == false && tryParseRenderPassInputRole( pass._historyRole, historyRole ) == false )
                     historyRole = RenderPassInputRole::Invalid;
                 pass._resolvedHistoryRole = static_cast<uint8>( historyRole );
@@ -912,14 +912,14 @@ namespace sw
             static uint32 validatePassTypeAndAttachments( const RenderPipelineDesc& desc, const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                if ( isViewPassType( pass._type ) == false )
+                if ( RenderPassKindInfo::find( pass._type ).isViewPass() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view RenderPassKind (frame pass types go in _listFramePass, internal slots nowhere)",
                                      sourcePath, pass._name, getEnumName( pass._type ) );
                     ++issueCount;
                 }
                 // 컴퓨트 구현은 표가 가진 종류만 고를 수 있다 — 없는 구현을 적으면 실행이 읽지 않는 칸이다.
-                if ( pass._implementation == RenderPassExecutionMode::Compute && getRenderPassKindInfo( pass._type ).hasComputeImplementation() == false )
+                if ( pass._implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( pass._type ).hasComputeImplementation() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNoComputeImplementation", "[%#] pass '%#': type '%#' has no compute implementation - _implementation must be Pixel", sourcePath, pass._name,
                                      getEnumName( pass._type ) );
@@ -965,7 +965,7 @@ namespace sw
                     // 출력 패스(kOutputPass)만 쓸 수 있다 — 다른 패스가 쓰면 PSO 의 렌더 타깃 포맷을 정할 근거가 없다(짐작하지 않는다).
                     if ( outputName == kSwapchainOutputName )
                     {
-                        if ( getRenderPassKindInfo( pass._type ).isOutputPass() == false )
+                        if ( RenderPassKindInfo::find( pass._type ).isOutputPass() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (Present, Canvas) can write the Swapchain (type '%#')", sourcePath, pass._name, getEnumName( pass._type ) );
                             ++issueCount;
@@ -1175,13 +1175,13 @@ namespace sw
             static uint32 validateGeometryColorOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32       issueCount{ 0 };
-                const uint32 expectedGBufferColorCount = getRenderPassKindInfo( RenderPassKind::GBuffer ).getColorTargetCount();
+                const uint32 expectedGBufferColorCount = RenderPassKindInfo::find( RenderPassKind::GBuffer ).getColorTargetCount();
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     // 컬러를 그리는 패스(표의 kDrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.
                     // 실행은 이름으로 타깃을 짐작하지 않으므로 선언이 없으면 그릴 곳이 없다(짐작하면 없는 첨부의 핸들 0, 곧 백버퍼를 연다).
-                    const bool bDrawsColor = isViewPassType( pass._type ) &&
-                                             getRenderPassKindInfo( pass._type ).usesDeclaredColor();
+                    const bool bDrawsColor = RenderPassKindInfo::find( pass._type ).isViewPass() &&
+                                             RenderPassKindInfo::find( pass._type ).usesDeclaredColor();
                     if ( bDrawsColor && pass._listResolvedColorOutput.empty() )
                     {
                         SW_LOG_ERROR_ID( "Renderer.PassNoColorOutput", "[%#] pass '%#' (%#): no color output - this pass draws to the color attachments declared in _listOutput",
@@ -1250,7 +1250,7 @@ namespace sw
                         if ( static_cast<RenderPassInputRole>( listColor[outputIndex]._role ) != RenderPassInputRole::Velocity )
                             continue;
                         const hashed_string& outputName = listColor[outputIndex]._attachment;
-                        if ( getRenderPassKindInfo( pass._type ).writesVelocity() == false )
+                        if ( RenderPassKindInfo::find( pass._type ).writesVelocity() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only opaque geometry passes that write depth (GBuffer, ForwardOpaque, ForwardOnlyOpaque) do",
                                              sourcePath, pass._name, getEnumName( pass._type ), outputName.c_str() );
@@ -1286,7 +1286,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputSignature* pContract = findRenderPassInputSignature( pass._type );
+                    const RenderPassInputSignature* pContract = RenderPassInputSignature::find( pass._type );
                     if ( pContract == nullptr )
                         continue;
 
@@ -1363,6 +1363,41 @@ namespace sw
             }
 
             /**
+             * @brief 3-4b) froxel 패스 둘(VolumetricFog · VolumetricFogIntegrate)의 출력과 안개 패스의 FogVolume 입력은 셰이더의 격자 크기(binding_slots.hlsli 11 절 — X × (Y × 깊이 조각))로 고정한 첨부다.
+             * @details 크기가 다르면 셰이더가 다른 칸을 읽는다. 첨부 크기는 XML 만 정하므로 여기서 한 번 거절하고, 패스 실행은 크기를 다시 보지 않는다.
+             */
+            static uint32 validateFogVolumeExtents( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                auto   validateExtent = [&]( const RenderGraphPassDesc& pass, string_view attachmentName )
+                {
+                    const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
+                    if ( pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z ) )
+                        return;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFogVolumeExtent", "[%#] pass '%#' (%#): '%#' is %# x %# - the froxel grid needs _width=\"%#\" _height=\"%#\" (binding_slots.hlsli SW_FOG_VOLUME_DIM_*)",
+                                     sourcePath, pass._name, getEnumName( pass._type ), pAttachment->_name, pAttachment->_width, pAttachment->_height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
+                    ++issueCount;
+                };
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    if ( pass._type == RenderPassKind::VolumetricFog || pass._type == RenderPassKind::VolumetricFogIntegrate )
+                    {
+                        for ( const string& outputName : pass._listOutput )
+                        {
+                            validateExtent( pass, outputName );
+                        }
+                        continue;
+                    }
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    {
+                        if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::FogVolume )
+                            validateExtent( pass, input._attachment.view() );
+                    }
+                }
+                return issueCount;
+            }
+
+            /**
              * @brief 3-5) 후처리 품질로 건너뛰는 패스(`_minPostQuality`)는 후처리를 끈 뷰처럼 건너뛸 수 있는 타입(kSkipsWithoutPostProcess — 원본을 넘기거나 기본 클리어)만이다.
              * @details 다른 타입을 건너뛰면 출력 첨부에 지난 프레임 값이 남는다.
              */
@@ -1371,7 +1406,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool bSkippable = getRenderPassKindInfo( pass._type ).shouldSkipWithoutPostProcess();
+                    const bool bSkippable = RenderPassKindInfo::find( pass._type ).shouldSkipWithoutPostProcess();
                     if ( pass._minPostQuality < 0 )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityMustGreater", "[%#] pass '%#': _minPostQuality %# - must be 0 or greater", sourcePath, pass._name, pass._minPostQuality );
@@ -1398,7 +1433,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( getRenderPassKindInfo( pass._type ).shouldBypassToSource() == false )
+                    if ( RenderPassKindInfo::find( pass._type ).shouldBypassToSource() == false )
                         continue;
                     // 톤맵 대신 자리는 원본을 가리키는 끄기가 없다 — 톤맵 출력 위에 그리므로 꺼지면 아무것도 하지 않는다(validatePostProcessMaterialPasses 가 본다).
                     if ( pass._blendableLocation == PostProcessBlendableLocation::ReplacingTonemap )
@@ -1538,7 +1573,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( getRenderPassKindInfo( pass._type ).isOmittedWhenOff() == false )
+                    if ( RenderPassKindInfo::find( pass._type ).isOmittedWhenOff() == false )
                         continue;
                     if ( pass._listResolvedColorOutput.size() != 1 )
                     {
@@ -1559,7 +1594,7 @@ namespace sw
                                              getEnumName( pass._type ) );
                             ++issueCount;
                         }
-                        const RenderPassInputSignature* pContract = findRenderPassInputSignature( other._type );
+                        const RenderPassInputSignature* pContract = RenderPassInputSignature::find( other._type );
                         for ( const RenderGraphPassDesc::ResolvedAttachment& input : other._listResolvedInput )
                         {
                             if ( input._attachment != output )
@@ -1670,6 +1705,7 @@ namespace sw
         issueCount += Internal::validateVelocityOutputs( _desc, sourcePath );
         issueCount += Internal::validateInputContracts( _desc, sourcePath );
         issueCount += Internal::validateCanvasAndSky( _desc, sourcePath );
+        issueCount += Internal::validateFogVolumeExtents( _desc, sourcePath );
         issueCount += Internal::validateMinPostQuality( _desc, sourcePath );
         issueCount += Internal::validateBypassPasses( _desc, sourcePath );
         issueCount += Internal::validateOmittedPasses( _desc, sourcePath );
