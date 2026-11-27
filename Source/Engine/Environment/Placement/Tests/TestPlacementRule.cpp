@@ -166,6 +166,29 @@ SW_TEST_CASE( PlacementRuleTest, SlopeAndHeightFiltersAreRespected )
 }
 
 /**
+ * @brief [PlacementRuleTest] 법선을 채우지 않은 표면은 평평한 땅으로 여겨지지 않는다 — 후보를 모두 버리고 오류를 남긴다.
+ *        법선 기본값이 +Y 이면 경사 필터를 거짓으로 통과해 놓여 진다.
+ */
+SW_TEST_CASE( PlacementRuleTest, SurfaceWithoutANormalPlacesNothing )
+{
+    class NormalLessSurface final : public IPlacementSurface
+    {
+    public:
+        bool sampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
+        {
+            outSample         = PlacementSurfaceSample{};
+            outSample._height = 1.0f;
+            return true;
+        }
+    };
+    const NormalLessSurface   surface;
+    vector<PlacementInstance> listInstance;
+    SW_EXPECT_LOG( "Placement.SurfaceNormalMissing" );
+    PlacementScatter::scatter( PlacementRuleTestUtil::makeRule(), PlacementRuleTestUtil::makeRegion( 20.0f ), &surface, {}, {}, listInstance );
+    SW_EXPECT_TRUE( listInstance.empty() );
+}
+
+/**
  * @brief [PlacementRuleTest] 레이어 필터와 밀도 레이어 — 레이어 1(z > 50)에만 놓고, 밀도 레이어가 0 인 곳은 비운다
  */
 SW_TEST_CASE( PlacementRuleTest, LayerFilterAndDensityMap )

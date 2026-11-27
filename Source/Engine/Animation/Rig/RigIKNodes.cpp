@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -482,6 +483,12 @@ namespace sw
                     RigGroundHit hit{};
                     if ( context._pGroundQuery->raycastGround( origin, -up, _params._traceUp + _params._traceDown, hit ) == false )
                         continue;
+                    if ( hit._normal.getLengthSquared() <= MathUtil::kEpsilon )
+                    {
+                        SW_LOG_ERROR_ONCE_ID( "Rig.GroundNormalMissing", "Rig ground query hit at (%#, %#, %#) without a normal - the foot does not plant there", hit._position._x, hit._position._y,
+                                              hit._position._z );
+                        continue;
+                    }
                     foot._hitModel    = float3::transform( hit._position, modelFromWorld );
                     foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
                     foot._bHit        = SW_TRUE;
