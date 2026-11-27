@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -64,10 +65,14 @@ namespace sw
 
     bool LootCatalog::loadTable( const XMLNode& node, string_view sourceName )
     {
-
-        const utf8* pID = XMLReadUtil::findRequiredID( node, sourceName );
+        // 테이블 판정은 문맥에 적는다. 칸 · 항목 읽기는 아직 출처 이름을 받아 바로 로그한다.
+        ValidationContext context( sourceName );
+        const utf8*       pID = XMLReadUtil::findRequiredID( node, context );
         if ( pID == nullptr )
+        {
+            (void)context.report();
             return false;
+        }
         // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
         LootTableRowDef row;
         if ( XMLFields::readProperties( node, row, sourceName, { "id" } ) == false )
@@ -75,8 +80,8 @@ namespace sw
         const bool bHasRollsMax = node.findAttribute( "rollsMax" ) != nullptr;
         if ( bHasRollsMax && row._rollsMax < row._rolls )
         {
-            SW_LOG_ERROR_ID( "LootTable.TableRollsMaxLessRolls", "%#: table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", sourceName, pID, row._rollsMax, row._rolls );
-            return false;
+            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, row._rollsMax, row._rolls );
+            return context.report();
         }
         LootTableDef table;
         table._id            = hashed_string( pID );
