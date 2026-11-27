@@ -36,11 +36,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from common.config_file import require_config
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, lower_priority, rewrite_command
 from common.exit_code import ExitCode
-from common.host_platform import is_windows_host
+from common.host_platform import is_windows_host, list_platform_folders
 from common.run_process import run_process
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
@@ -66,7 +65,6 @@ MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclare
 #: 오류 줄 앞의 파일(`D:\…\Source\Engine/X.h(98,9): error:`). 빠진 include 는 고른 헤더가 아니라 그것이 끌어온 헤더에 있을 수 있다.
 ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\((\d+),\d+\): (?:fatal )?error: ")
 #: 플랫폼 폴더 목록이 든 표(플랫폼 사슬 린트와 함께 쓴다).
-PLATFORM_TABLE_PATH = "Config/Rules/Lint/PlatformChains.json"
 HOST_PLATFORM_FOLDER = "Windows"
 
 
@@ -173,9 +171,8 @@ def strip_header_arguments(arguments: str, tree_root: Path) -> str:
 
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
-    """호스트(Windows, 이 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 플랫폼 사슬 린트의 표(`_platformFolders`)다."""
-    table = require_config(tree_root / PLATFORM_TABLE_PATH)
-    return {name for name in table["_platformFolders"] if name != HOST_PLATFORM_FOLDER}
+    """호스트(Windows, 이 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 빌드 규칙(`PlatformFolders.cmake`)에서 읽는다."""
+    return {name for name in list_platform_folders(tree_root) if name != HOST_PLATFORM_FOLDER}
 
 
 def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path,

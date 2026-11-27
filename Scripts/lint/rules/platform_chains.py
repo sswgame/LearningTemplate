@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 from typing import Mapping, Sequence
+from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile
@@ -191,6 +192,7 @@ class PlatformChainsRule(LintRule):
     blocks = "빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬"
     why_not_type = "전처리 갈래는 형식이 막지 못한다"
     tables = ("",)
+    inputs = (PLATFORM_FOLDER_RULE.as_posix(),)   # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다
 
     def selects(self, path: str) -> bool:
         return (path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
@@ -202,7 +204,7 @@ class PlatformChainsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         table = self.load_exceptions("_exemptPaths")
-        platform_folders = self.read_table()["_platformFolders"]
+        platform_folders = list_platform_folders(self.root)
         list_problem = [problem for path, list_found in found.items() if is_build_file(path) or not is_exempt(path, table, platform_folders) for problem in list_found]
         return list_problem + table.list_problems(scope.whole_repo, stale_sections=())   # 앞머리 예외는 낡은 줄을 세지 않는다
 

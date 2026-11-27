@@ -14,6 +14,7 @@ CMake 쪽의 같은 자리는 `cmake/Modules/Build/OutputLayout.cmake` 의 `SW_P
 from __future__ import annotations
 
 import platform
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,3 +82,26 @@ def platform_script_command(script_path: str | Path) -> list[str]:
     if is_windows_host():
         return ["cmd", "/c", resolved]  # .bat · .cmd 는 cmd 만 돌린다(CreateProcess 가 직접 띄우지 못한다)
     return ["bash", resolved]
+
+
+# 빌드 플랫폼의 정본은 CMake 다 — 이름은 플랫폼 툴체인 파일의 `SW_PLATFORM_NAME="…"`(C++ `sw::build::kPlatformName`), 폴더는 빌드 규칙 `PlatformFolders.cmake`.
+# 스크립트는 그 글을 읽는다. 따로 표를 두면 `LinuxKernel/` 처럼 한쪽에만 생긴 폴더를 린트 · 문법 검사가 모른다.
+PLATFORM_TOOLCHAIN_FOLDER = Path("cmake") / "Toolchain" / "Platform"
+PLATFORM_FOLDER_RULE = Path("cmake") / "Modules" / "Build" / "PlatformFolders.cmake"
+
+
+def list_platform_names(project_root: Path) -> frozenset[str]:
+    """빌드 플랫폼 이름(`Windows` · `Linux` · `Android` · `Web`). 하나도 못 읽으면 멈춘다."""
+    names = frozenset(name for path in sorted((project_root / PLATFORM_TOOLCHAIN_FOLDER).glob("*.cmake"))
+                      for name in re.findall(r'SW_PLATFORM_NAME="(\w+)"', path.read_text(encoding="utf-8")))
+    if not names:
+        raise RuntimeError(f"{PLATFORM_TOOLCHAIN_FOLDER}: SW_PLATFORM_NAME 정의를 하나도 읽지 못했다 — 꼴이 바뀌었으면 list_platform_names 를 고친다")
+    return names
+
+
+def list_platform_folders(project_root: Path) -> tuple[str, ...]:
+    """플랫폼 폴더 이름(`Windows/` · `Posix/` · `LinuxKernel/` …) — 그 구성에서만 짓는 폴더. 하나도 못 읽으면 멈춘다."""
+    folders = tuple(dict.fromkeys(re.findall(r'MATCHES "\(\^\|/\)(\w+)/"', (project_root / PLATFORM_FOLDER_RULE).read_text(encoding="utf-8"))))
+    if not folders:
+        raise RuntimeError(f"{PLATFORM_FOLDER_RULE}: 플랫폼 폴더 규칙을 하나도 읽지 못했다 — 꼴이 바뀌었으면 list_platform_folders 를 고친다")
+    return folders
