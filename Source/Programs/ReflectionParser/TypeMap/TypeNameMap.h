@@ -17,20 +17,20 @@ namespace sw
     {
         vector<string>         _listMember; ///< f32 · i32 의 멤버 이름(선언 순서). 레이아웃 스키마가 `offsetof` 로 쓴다
         ReflectBuiltinLayout   _layout;
+        ReflectBuiltinRole     _roles;        ///< Roles 칸. Interp 면 `PROPERTY( Interp )`, State 면 `PROPERTY( RuntimeState )` 를 받는다
         uint8                  _bPacked  : 1; ///< 글 처리기가 `packed` 다
-        uint8                  _bInterp  : 1; ///< Roles 에 Interp — `PROPERTY( Interp )` 를 받는다
-        uint8                  _bState   : 1; ///< Roles 에 State — `PROPERTY( RuntimeState )` 칸이 될 수 있다
-        [[maybe_unused]] uint8 _reserved : 5;
+        [[maybe_unused]] uint8 _reserved : 7;
 
         BuiltinTypeTraits()
             : _listMember{}
             , _layout{ ReflectBuiltinLayout::None }
+            , _roles{ ReflectBuiltinRole::None }
             , _bPacked{ SW_FALSE }
-            , _bInterp{ SW_FALSE }
-            , _bState{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
+
+        bool hasRole( const ReflectBuiltinRole role ) const { return EnumUtil::hasFlag( _roles, role ); }
     };
 
     // ------------------------------------------------------------------------------

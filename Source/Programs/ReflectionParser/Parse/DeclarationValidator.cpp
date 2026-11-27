@@ -375,7 +375,7 @@ namespace sw
         if ( prop._bInterp == SW_FALSE )
             return true;
         const BuiltinTypeTraits* pTraits             = typeNameMap.findTraits( prop._typeName );
-        const bool               bAnimatableProperty = pTraits != nullptr && pTraits->_bInterp == SW_TRUE && prop._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
+        const bool               bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
         if ( bAnimatableProperty )
             return true;
         SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYInterpOnly",
@@ -407,7 +407,7 @@ namespace sw
         }
         const string&            leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
         const BuiltinTypeTraits* pTraits  = typeNameMap.findTraits( leafType );
-        if ( pTraits == nullptr || pTraits->_bState == SW_TRUE ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
+        if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
             return true;
         SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRuntimeStateType",
                          "ERROR: PROPERTY( RuntimeState ) on '%#' (%#) - '%#' has no State role in ReflectBuiltins.xxx, so state serialization and the state hash cannot carry it; "

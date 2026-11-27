@@ -47,11 +47,16 @@ namespace sw
         kNone ///< 내장 타입이 아니다(열거형 · 구조체)
     };
 
-    /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. 역할 이름(`Interp` · `State`)을 기반에서 물려받아 칸 철자를 그대로 식으로 읽는다. */
-    struct ReflectBuiltinTraitTable : ReflectBuiltinRole
+    /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
+    struct ReflectBuiltinTraitTable
     {
+        // Roles 칸 철자(`Interp|State`)를 그대로 식으로 읽게 하는 열거자 별칭입니다.
+        static constexpr ReflectBuiltinRole None   = ReflectBuiltinRole::None;
+        static constexpr ReflectBuiltinRole Interp = ReflectBuiltinRole::Interp;
+        static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
+
         static constexpr ReflectBuiltinTraits kArrTraits[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) { SW_BUILTIN_LAYOUT_KIND_##Layout, static_cast<uint8>( Roles ) },
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) { SW_BUILTIN_LAYOUT_KIND_##Layout, Roles },
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
