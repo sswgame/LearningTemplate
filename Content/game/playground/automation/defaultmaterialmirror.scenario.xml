@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="f13848ff4a94c426b3f2b6ceddefc47d"?>
+<!--
+  퍼뮤테이션 없는 배치(머티리얼을 적지 않은 큐브 — 씬 기본 머티리얼)의 "패스 PSO 그대로" 판정(FramePSOManager::usesPassPSOAsIs).
+  Lit · 기본 정점 형식 · 거울 아님이면 패스 PSO 그대로고, X 로 뒤집은 큐브는 컬 반전 변형이 있어야 한다. 만드는 쪽과 읽는 쪽이 판정을 따로 하면 뒤집은 큐브가
+  패스 PSO 로 그려져 앞면이 버려진다(안쪽 면이 보인다).
+  ① 큐브가 정말 그려지는지 본다 — 큐브를 끈 그림과 다르다(음성 대조). ② 뒤집은 판(defaultmaterialcube_mirrored)은 큐브가 X 축에 대칭이라 뒤집지 않은 판과 같은 그림이다(상한).
+  골든은 두지 않는다 — 판정은 같은 실행의 그림끼리 견준다.
+  실행: ctest -R Scenario.game.playground.defaultmaterialmirror
+-->
+<Scenario name="game.playground.defaultmaterialmirror" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/defaultmaterialcube.scene.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Screenshot file="cube_plain.ppm"/>
+	<!-- ① 음성 대조: 큐브를 끄면 그림이 바뀐다 -->
+	<DevCommand line="object.active Cube 0"/>
+	<Screenshot file="cube_absent.ppm"/>
+	<!-- ② 뒤집은 판: 컬 반전 변형으로 그려 같은 그림 -->
+	<LoadScene path="guid:184f4df8297e9eaf34084564481be7c9" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<Screenshot file="cube_mirrored.ppm"/>
+	<ExpectImagesDiffer first="cube_plain.ppm" second="cube_absent.ppm" region="0.25,0.2,0.75,0.9" minDiffering="0.02"/>
+	<ExpectImagesDiffer first="cube_plain.ppm" second="cube_mirrored.ppm" region="0.25,0.2,0.75,0.9" minDiffering="0" maxDiffering="0.01"/>
+	<Pass/>
+</Scenario>
