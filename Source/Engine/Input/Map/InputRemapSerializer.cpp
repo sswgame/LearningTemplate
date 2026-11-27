@@ -7,6 +7,7 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/RawInputEvent.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
@@ -69,8 +70,11 @@ namespace sw
         if ( root.isValid() == false )
             return false;
 
-        bool bCursorConflict = false;
-        bool bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, filePath.str() ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
+        // 파일 모양 판정은 문맥에 적고 바인딩 읽기 앞에서 낸다. 바인딩 읽기(InputMapXML)는 아직 출처 이름을 받는다.
+        ValidationContext context( filePath.str() );
+        bool              bCursorConflict = false;
+        bool              bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
+        bValid                            = context.report() && bValid;
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
             const hashed_string actionName( actionNode.getAttributeText( "name" ) );
