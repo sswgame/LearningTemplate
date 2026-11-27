@@ -534,6 +534,15 @@ namespace sw
         return result;
     }
 
+    size_t StringUtil::findUTF16CompleteLength( const utf16* pUnits, size_t count )
+    {
+        if ( pUnits == nullptr || count == 0 )
+            return 0;
+        const uint32 last         = static_cast<uint32>( pUnits[count - 1] );
+        const bool   bHighPending = last >= StringUtilInternal::kSurrogateBegin && last < StringUtilInternal::kLowSurrogateBegin;
+        return bHighPending ? count - 1 : count;
+    }
+
     string StringUtil::utf16ToUTF8( const utf16* pInput )
     {
         if ( isNullOrEmpty( pInput ) )

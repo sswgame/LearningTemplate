@@ -200,6 +200,8 @@ namespace sw
         static wstring utf8ToUTF16( const utf8* pInput );
         /** @brief UTF-16 문자열을 UTF-8(sw::string)로 바꿉니다. */
         static string utf16ToUTF8( const utf16* pInput );
+        /** @brief 조각 @p pUnits 의 앞 @p count 단위 가운데 서로게이트 쌍을 자르지 않는 길이입니다. 끝이 짝 없는 상위 서로게이트면 그 하나를 뺀다(다음 조각과 이어 바꾼다). */
+        static size_t findUTF16CompleteLength( const utf16* pUnits, size_t count );
 
         /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
         static constexpr bool isDigitChar( const utf8 ch ) { return '0' <= ch && ch <= '9'; }
