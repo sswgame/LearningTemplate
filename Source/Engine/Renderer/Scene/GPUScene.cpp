@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -451,6 +452,35 @@ namespace sw
             _bRefractionBatches = ( _bRefractionBatches != SW_FALSE || bRefraction ) ? SW_TRUE : SW_FALSE;
             _listScreenEffectBatch.push_back( ScreenEffectBatch{ batchIndex, bRefraction ? SW_TRUE : SW_FALSE, bDistortion ? SW_TRUE : SW_FALSE } );
         }
+    }
+
+    bool GPUScene::mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const
+    {
+        // GPU 와 CPU 의 부동소수 반올림이 갈라도 CPU 가 먼저 "밖" 이라 하지 않게 반지름을 넓힌다(배율 + 1 cm).
+        constexpr float32           kRadiusScale = 1.01f;
+        constexpr float32           kRadiusPad   = 0.01f;
+        const vector<GPUMeshBatch>& listBatch    = _snapshot.getAllBatches();
+        if ( batchIndex >= listBatch.size() )
+            return true;
+        const GPUMeshBatch& batch = listBatch[batchIndex];
+        // LOD 낮은 단계는 인스턴스를 머리 배치와 나눠 가진다. GPU 메시 입자는 GPU 가 칸의 행렬 · 경계를 쓴다(불투명 배치에만 실린다).
+        if ( batch._instanceCount == 0 )
+            return batch.hasDrawSlots();
+        if ( batch._blendMode == BlendMode::Opaque && _snapshot._listVFXMeshEmitter.empty() == false )
+            return true;
+        const vector<GPUInstance>& listInstance = _snapshot.getInstances();
+        const vector<uint32>*      pListOrder   = _snapshot._pListInstanceSlot.get();
+        for ( uint32 orderIndex = batch._instanceBase; orderIndex < batch._instanceBase + batch._instanceCount; ++orderIndex )
+        {
+            const uint32 slot = pListOrder != nullptr ? ( orderIndex < pListOrder->size() ? ( *pListOrder )[orderIndex] : constant::invalid_index::kUint32 ) : orderIndex;
+            if ( slot >= listInstance.size() )
+                return true;
+            const GPUInstance& instance = listInstance[slot];
+            // 돌리는 인스턴스는 GPU 가 회전 뒤 경계 중심을 다시 맞춘다(instance_animation.hlsl). CPU 값은 회전 전 것이다.
+            if ( instance._spinSeed != 0 || frustum.overlapsSphere( instance._boundsCenter, instance._boundsRadius * kRadiusScale + kRadiusPad ) )
+                return true;
+        }
+        return false;
     }
 
     void GPUScene::advanceMotionHistory()

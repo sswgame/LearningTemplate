@@ -136,6 +136,18 @@ namespace sw
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedUnreadCulledPasses(); } );
         }
+
+        [[nodiscard]] bool readVisibilityFrustumOverrides( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPassVisibility().getFrustumOverrideFrames().get(); } );
+        }
+
+        [[nodiscard]] bool readVisibilityHiddenDrawnFrames( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPassVisibility().getHiddenDrawnFrames().get(); } );
+        }
     } // namespace
 
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
@@ -146,6 +158,11 @@ namespace sw
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
                          &readVisibilitySkippedPasses );
     SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses );
+    SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
+                         "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
+                         &readVisibilityFrustumOverrides );
+    SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
+                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)", &readVisibilityHiddenDrawnFrames );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
                          &readAutoRenderScale );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &readViewRectWidth );

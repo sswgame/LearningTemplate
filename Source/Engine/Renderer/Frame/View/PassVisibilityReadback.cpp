@@ -19,6 +19,12 @@ namespace sw
             static constexpr uint32 kArgsSize = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
 
             static constexpr uint8 kindBit( RenderPassVisibility kind ) { return static_cast<uint8>( 1u << static_cast<uint32>( kind ) ); }
+
+            static uint8 batchBits( const GPUScene::ScreenEffectBatch& batch )
+            {
+                return static_cast<uint8>( ( batch._bRefraction != SW_FALSE ? kindBit( RenderPassVisibility::Refraction ) : 0u ) |
+                                           ( batch._bDistortion != SW_FALSE ? kindBit( RenderPassVisibility::Distortion ) : 0u ) );
+            }
         };
     } // namespace
 
@@ -39,17 +45,22 @@ namespace sw
             Memory::copy( &command, bytes.data() + static_cast<size_t>( batchIndex ) * Internal::kArgsSize, Internal::kArgsSize );
             visibleInstances += command._instanceCount;
         }
+        uint8 drawnMask = 0;
         for ( const GPUScene::ScreenEffectBatch& batch : meta._listBatch )
         {
             RHIDrawIndexedIndirectCommand command{};
             Memory::copy( &command, bytes.data() + static_cast<size_t>( batch._batchIndex ) * Internal::kArgsSize, Internal::kArgsSize );
-            if ( command._instanceCount == 0 )
-                continue;
-            if ( batch._bRefraction != SW_FALSE )
-                _arrLastSeenFrame[static_cast<uint32>( RenderPassVisibility::Refraction )] = MathUtil::max( _arrLastSeenFrame[static_cast<uint32>( RenderPassVisibility::Refraction )], meta._frameNumber );
-            if ( batch._bDistortion != SW_FALSE )
-                _arrLastSeenFrame[static_cast<uint32>( RenderPassVisibility::Distortion )] = MathUtil::max( _arrLastSeenFrame[static_cast<uint32>( RenderPassVisibility::Distortion )], meta._frameNumber );
+            if ( command._instanceCount != 0 )
+                drawnMask = static_cast<uint8>( drawnMask | Internal::batchBits( batch ) );
         }
+        for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
+        {
+            if ( ( drawnMask & Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) ) != 0 )
+                _arrLastSeenFrame[kindIndex] = MathUtil::max( _arrLastSeenFrame[kindIndex], meta._frameNumber );
+        }
+        // 그 프레임에 뺀 종류를 GPU 가 그렸으면 장면 사본 · 왜곡 누적 없이 그린 것이다.
+        if ( ( drawnMask & meta._hiddenMask ) != 0 )
+            _hiddenDrawnFrames.add();
         _bHasResult = SW_TRUE;
         _packedStats.store( static_cast<uint64>( visibleInstances ) | ( static_cast<uint64>( meta._candidateInstances ) << 32 ) );
         _statsBatchCount.store( meta._batchCount );
@@ -83,6 +94,7 @@ namespace sw
         for ( const GPUMeshBatch& batch : listBatch )
             candidates += batch._instanceCount;
         meta._candidateInstances = candidates;
+        meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
         if ( _readback.request( cmd, args, RHIBufferState::IndirectArgument, next ) )
             _readbackSerial = next;
     }
@@ -90,33 +102,38 @@ namespace sw
     void PassVisibilityReadback::release()
     {
         _readback.shutdown();
-        _bHasResult  = SW_FALSE;
-        _presentMask = 0;
+        _bHasResult = SW_FALSE;
+        _hiddenMask = 0;
         _bStatsValid.store( 0 );
     }
 
-    void PassVisibilityReadback::markAllSeen( uint64 frameNumber )
+    uint8 PassVisibilityReadback::computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )
     {
-        for ( uint64& lastSeen : _arrLastSeenFrame )
-            lastSeen = MathUtil::max( lastSeen, frameNumber );
-    }
-
-    uint8 PassVisibilityReadback::computeHiddenMask( uint8 presentMask, uint64 frameNumber, uint32 holdFrames )
-    {
-        using Internal = PassVisibilityReadbackInternal;
-        // 처음 나타난 종류는 지금 보인 것으로 친다 — 되읽기가 그 배치를 셀 때까지 빼지 않는다.
-        const uint8 arrivedMask = static_cast<uint8>( presentMask & ~_presentMask );
-        _presentMask            = presentMask;
-        uint8 hiddenMask        = 0;
-        for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
+        using Internal   = PassVisibilityReadbackInternal;
+        uint8 hiddenMask = 0;
+        if ( _bHasResult != SW_FALSE )
         {
-            const uint8 bit = Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) );
-            if ( ( arrivedMask & bit ) != 0 )
-                _arrLastSeenFrame[kindIndex] = frameNumber;
-            const bool bHidden = _bHasResult != SW_FALSE && ( presentMask & bit ) != 0 && frameNumber > _arrLastSeenFrame[kindIndex] + holdFrames;
-            hiddenMask         = static_cast<uint8>( hiddenMask | ( bHidden ? bit : 0u ) );
+            for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
+            {
+                if ( frameNumber > _arrLastSeenFrame[kindIndex] + holdFrames )
+                    hiddenMask = static_cast<uint8>( hiddenMask | Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) );
+            }
         }
-        return hiddenMask;
+        // 되읽기가 숨었다고 한 종류라도 이번 프레임 절두체에 걸치는 배치가 있으면 켠다(되읽기는 다시 들어온 첫 프레임을 모른다). 씬에 없는 종류는 비트가 남지 않는다.
+        uint8 presentMask = 0;
+        uint8 frustumMask = 0;
+        for ( const GPUScene::ScreenEffectBatch& batch : gpuScene.getScreenEffectBatches() )
+        {
+            const uint8 bits = Internal::batchBits( batch );
+            presentMask      = static_cast<uint8>( presentMask | bits );
+            if ( ( hiddenMask & bits & ~frustumMask ) != 0 && gpuScene.mayDrawInFrustum( batch._batchIndex, frustum ) )
+                frustumMask = static_cast<uint8>( frustumMask | bits );
+        }
+        if ( ( hiddenMask & presentMask & frustumMask ) != 0 )
+            _frustumOverrideFrames.add();
+        _hiddenMask      = static_cast<uint8>( hiddenMask & presentMask & ~frustumMask );
+        _hiddenMaskFrame = frameNumber;
+        return _hiddenMask;
     }
 
     PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const

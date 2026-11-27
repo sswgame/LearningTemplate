@@ -29,6 +29,7 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class Mesh;
+    struct Frustum;
 
     /**
      * @brief 뷰 하나가 가지는 컬링 산출물(간접 인자와 가시 인스턴스 목록)입니다.
@@ -414,6 +415,12 @@ namespace sw
             uint8  _bDistortion{ SW_FALSE };
         };
         const vector<ScreenEffectBatch>& getScreenEffectBatches() const { return _listScreenEffectBatch; }
+        /**
+         * @brief 이번 프레임 GPU 컬링이 배치 @p batchIndex 를 그릴 수 있으면(인스턴스 하나라도 @p frustum 과 겹치면) true 입니다.
+         * @details 컬링의 구 판정(`gpu_cull.hlsl` `isVisible`)과 같은 경계를 반지름을 조금 넓혀 본다. 틀리면 그리는 쪽으로 틀린다.
+         *          CPU 가 경계를 모르는 배치(LOD 낮은 단계, GPU 메시 입자가 칸을 쓰는 불투명 배치, GPU 가 돌리는 인스턴스)는 true 다.
+         */
+        [[nodiscard]] bool mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const;
 
     private:
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
