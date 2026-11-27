@@ -19,7 +19,7 @@ namespace sw
         {
             static constexpr const utf8* kKnownKeys[] = { "name", "kind", "issuer", "jwksUrl",
                                                           "clientIds", "requireNonce", "profileUrl", "subjectPath",
-                                                          "displayNamePath", "ticketParam", "keyParam", "keySecretEnvironment",
+                                                          "displayNamePath", "audiencePath", "ticketParam", "keyParam", "keySecretEnvironment",
                                                           "identityParam", "identity", "resultPath", "resultValue",
                                                           "teamId", "signingKeyId", "tokenUrl", "revokeUrl" };
 
@@ -75,6 +75,7 @@ namespace sw
         outSettings._profileURL           = OnlineProviderFile::readText( entry, "profileUrl" );
         outSettings._subjectPath          = OnlineProviderFile::readText( entry, "subjectPath", ( outSettings._kind == PlatformLoginProviderKind::Oidc || outSettings._kind == PlatformLoginProviderKind::AppleSignIn ) ? "sub" : "id" );
         outSettings._displayNamePath      = OnlineProviderFile::readText( entry, "displayNamePath" );
+        outSettings._audiencePath         = OnlineProviderFile::readText( entry, "audiencePath" );
         outSettings._ticketParam          = OnlineProviderFile::readText( entry, "ticketParam" );
         outSettings._keyParam             = OnlineProviderFile::readText( entry, "keyParam" );
         outSettings._keySecretEnvironment = OnlineProviderFile::readText( entry, "keySecretEnvironment" );
@@ -121,6 +122,7 @@ namespace sw
             const bool bHasIdentity = ProfileAPILoginProvider::isQuerySafe( settings._identityParam ) && ProfileAPILoginProvider::isQuerySafe( settings._identity );
             return bHasQuery && bHasKey && bHasResult && bHasIdentity;
         }
-        return settings._profileURL.empty() == false;
+        // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없으면 제공자를 세우지 않는다(폴백 없음).
+        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false;
     }
 } // namespace sw

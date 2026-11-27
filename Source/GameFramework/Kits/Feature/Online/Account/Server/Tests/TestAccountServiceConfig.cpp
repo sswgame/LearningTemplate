@@ -89,13 +89,14 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachKind )
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"naver","kind":"profile","profileUrl":"https://p","subjectPath":"response.id"})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"profile","profileUrl":"https://p","subjectPath":"response.id","audiencePath":"app_id","clientIds":["1234"]})", settings ) );
         SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::AccessTokenProfile );
         SW_EXPECT_EQUAL( string( "response.id" ), settings._subjectPath );
+        SW_EXPECT_EQUAL( string( "app_id" ), settings._audiencePath );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","kind":"profile","profileUrl":"https://p"})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","kind":"profile","profileUrl":"https://p","audiencePath":"app_id","clientIds":["1"]})", settings ) );
         SW_EXPECT_EQUAL( string( "id" ), settings._subjectPath );
     }
     {
@@ -124,6 +125,9 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
               R"({"name":"","kind":"profile","profileUrl":"https://p"})",
               R"({"name":"averyveryverylongname","kind":"profile","profileUrl":"https://p"})",
               R"({"name":"naver","kind":"profile"})",
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p"})",                         // 받은 앱을 확인할 길이 없다 — 토큰 치환
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p","audiencePath":"app_id"})", // 받아들일 앱 id 가 없다
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p","clientIds":["1"]})",       // 앱 id 경로가 없다
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","identityParam":"identity","identity":"swlogin","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
@@ -143,6 +147,9 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
     settings._name       = "naver";
     settings._kind       = PlatformLoginProviderKind::AccessTokenProfile;
     settings._profileURL = "https://p";
+    SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
+    settings._audiencePath = "app_id";
+    settings._listClientID = { "1234" };
     SW_EXPECT_TRUE( PlatformLoginProviderConfig::isValidSettings( settings ) );
     SW_EXPECT_NULL( PlatformLoginProviderConfig::create( settings, nullptr, nullptr ) );
 

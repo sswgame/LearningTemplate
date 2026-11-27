@@ -3,7 +3,7 @@
  * @brief 외부 로그인 제공자의 설정입니다. 제공자는 코드가 아니라 데이터로 정의합니다.
  * @details 설정은 이름, 방식(OIDC 또는 액세스 토큰으로 프로필 조회), 발급자와 JWKS 주소 또는 프로필 주소, client id(aud), 주체 필드 경로로 이루어진다.
  *          팩토리가 설정에서 공통 구현(`OidcLoginProvider`, `ProfileAPILoginProvider`)을 만들고, 서버 설정 JSON 의 목록을 읽는다.
- *          구글, 애플, 카카오는 OIDC ID 토큰을 쓰므로 Oidc 이고, 네이버는 OIDC 가 없어서 액세스 토큰으로 프로필 API 를 부르므로 AccessTokenProfile 이다.
+ *          구글, 애플, 카카오는 OIDC ID 토큰을 쓰므로 Oidc 이다. AccessTokenProfile 은 토큰 정보 응답에 앱 id 가 있는 제공자만 받는다(받은 앱을 확인할 수 없으면 토큰 치환이 열린다).
  *          코드가 필요한 예외(애플의 client secret JWT 서명, 탈퇴 때 토큰 철회)만 `Provider/<제품>/` 폴더에 둔다.
  *          실제 제공자 등록(앱 등록, client id)은 쓰는 게임이 생기면 한다.
  */
@@ -26,8 +26,14 @@ namespace sw
     /** @brief 제공자 방식입니다. */
     enum class PlatformLoginProviderKind : uint8
     {
-        Oidc = 0,           ///< 티켓이 OIDC ID 토큰(JWT, 선택적으로 `|<nonce>`)이며 JWKS 로 서명을 확인한다
-        AccessTokenProfile, ///< 티켓이 액세스 토큰이다. 프로필 API 를 `Authorization: Bearer` 로 호출해 주체 id 를 얻는다
+        Oidc = 0, ///< 티켓이 OIDC ID 토큰(JWT, 선택적으로 `|<nonce>`)이며 JWKS 로 서명을 확인한다
+        /**
+         * @brief 티켓이 액세스 토큰이다. 토큰 정보 API 를 `Authorization: Bearer` 로 호출해 토큰을 받은 앱 id 와 주체 id 를 얻는다.
+         * @details 앱 id(`audiencePath` 의 값)가 `clientIds` 중 하나여야 한다. 다른 앱이 받은 토큰을 우리 로그인에 쓰는 치환을 막는다(OAuth 토큰 치환).
+         *          응답에 앱 id 가 없는 제공자는 이 방식으로 설정할 수 없다. 예: 카카오 `GET https://kapi.kakao.com/v1/user/access_token_info` → `{"id","expires_in","app_id"}`
+         *          (https://developers.kakao.com/docs/latest/en/kakaologin/rest-api#get-token-info, 2026-11-27 확인).
+         */
+        AccessTokenProfile,
         /**
          * @brief 티켓(16 진 글)과 서버 비밀 키를 확인 API 의 쿼리 인자로 보내 주체 id 를 얻는다(`ProfileAPILoginProvider`).
          * @details 세션 티켓을 웹 API 로 확인하는 제공자(예: 게임 플랫폼의 사용자 인증 티켓)를 데이터로 정의한다 — 주소 · 인자 이름 · 결과 경로가 설정이다.
@@ -46,13 +52,14 @@ namespace sw
     /** @brief 제공자 하나의 설정입니다. 시간은 밀리초입니다. */
     struct SW_KIT_SERVER_API PlatformLoginProviderConfig
     {
-        vector<string>            _listClientID{};         ///< Oidc 에서 `aud` 로 받아들이는 client id 이다. 플랫폼마다 다를 수 있다
+        vector<string>            _listClientID{};         ///< Oidc 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
         string                    _name{};                 ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
         string                    _issuer{};               ///< Oidc 에서 `iss` 와 같아야 한다
         string                    _jwksURL{};              ///< Oidc
         string                    _profileURL{};           ///< AccessTokenProfile
         string                    _subjectPath{ "sub" };   ///< 프로필 응답 JSON 이나 Oidc 토큰 본문에서 주체 id 를 찾는 점 경로이다(예: "response.id")
         string                    _displayNamePath{};      ///< 표시 이름 힌트의 점 경로이다. 비우면 힌트가 없다
+        string                    _audiencePath{};         ///< AccessTokenProfile(필수) — 응답에서 토큰을 받은 앱 id 의 점 경로(카카오 "app_id")
         string                    _ticketParam{};          ///< TicketQuery — 티켓을 싣는 쿼리 인자 이름
         string                    _keyParam{};             ///< TicketQuery — 서버 비밀 키를 싣는 쿼리 인자 이름
         string                    _keySecretEnvironment{}; ///< TicketQuery — 서버 비밀 키를 담은 환경 변수 이름(키는 설정 파일에 쓰지 않는다)
@@ -76,7 +83,7 @@ namespace sw
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /**
          * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"oidc|profile|ticketQuery|appleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
-         *        "subjectPath","displayNamePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
+         *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
          * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름은 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings );

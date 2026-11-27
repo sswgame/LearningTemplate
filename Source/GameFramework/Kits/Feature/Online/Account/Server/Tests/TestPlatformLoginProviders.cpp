@@ -311,7 +311,7 @@ SW_TEST_CASE( OidcLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
     }
 }
 
-/** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 프로필 주소에 보내고, 점 경로의 주체 · 표시 이름을 읽는다 */
+/** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 토큰 정보 주소에 보내고, 받은 앱 id 를 확인한 뒤 점 경로의 주체 · 표시 이름을 읽는다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
 {
     ProviderHTTPFixture         rig;
@@ -323,8 +323,10 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     settings._profileURL      = string( profileURL.view() );
     settings._subjectPath     = "response.id";
     settings._displayNamePath = "response.nickname";
+    settings._audiencePath    = "app_id";
+    settings._listClientID    = { "1234" };
     ProfileAPILoginProvider provider( settings, &rig._client );
-    rig._profileBody = R"({"resultcode":"00","response":{"id":"naver-9","nickname":"Lee"}})";
+    rig._profileBody = R"({"app_id":1234,"response":{"id":"naver-9","nickname":"Lee"}})";
 
     const PlatformLoginVerification verification = rig.verify( provider, "access-token-1" );
     SW_EXPECT_TRUE( verification.isVerified() );
@@ -337,7 +339,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     SW_EXPECT_EQUAL( string( "application/json" ), TestUtil::findHeader( *pRequest, "Accept" ) );
 }
 
-/** @brief [ProfileAPILoginProviderTest] 401 · 403 · 주체 없는 200 은 거절이고, 5xx · 깨진 JSON 은 쓸 수 없음이다 */
+/** @brief [ProfileAPILoginProviderTest] 다른 앱이 받은 토큰 · 앱 id 없는 응답 · 401 · 403 · 주체 없는 200 은 거절이고, 5xx · 깨진 JSON 은 쓸 수 없음이다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavailable )
 {
     ProviderHTTPFixture         rig;
@@ -346,9 +348,17 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/me", rig._baseURL );
-    settings._profileURL  = string( profileURL.view() );
-    settings._subjectPath = "response.id";
+    settings._profileURL   = string( profileURL.view() );
+    settings._subjectPath  = "response.id";
+    settings._audiencePath = "app_id";
+    settings._listClientID = { "1234" };
     ProfileAPILoginProvider provider( settings, &rig._client );
+
+    rig._profileStatus = HTTPConstant::kStatusOk;
+    rig._profileBody   = R"({"app_id":9999,"response":{"id":"victim"}})"; // 다른 앱이 받은 토큰(치환)
+    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
+    rig._profileBody = R"({"response":{"id":"victim"}})"; // 앱 id 가 없다
+    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
 
     rig._profileStatus = HTTPConstant::kStatusUnauthorized;
     SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
@@ -360,7 +370,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     rig._profileBody = "not json";
     SW_EXPECT_TRUE( rig.verify( provider, "t" )._bUnavailable == SW_TRUE );
     rig._profileStatus                     = HTTPConstant::kStatusServerError;
-    rig._profileBody                       = R"({"response":{"id":"x"}})";
+    rig._profileBody                       = R"({"app_id":1234,"response":{"id":"x"}})";
     const PlatformLoginVerification failed = rig.verify( provider, "t" );
     SW_EXPECT_TRUE( failed._bUnavailable == SW_TRUE );
     SW_EXPECT_TRUE( failed._subject.empty() );
