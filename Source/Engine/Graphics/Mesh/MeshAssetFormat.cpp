@@ -373,8 +373,7 @@ namespace sw
                     section._firstIndex        = chunk.readUint32();
                     section._indexCount        = chunk.readUint32();
                     const uint32 visibility    = chunk.readUint32();
-                    const bool   bValidSection = visibility < static_cast<uint32>( MeshPersonVisibility::Count ) && section._firstIndex <= indexCount &&
-                                               section._indexCount <= indexCount - section._firstIndex;
+                    const bool   bValidSection = visibility < static_cast<uint32>( MeshPersonVisibility::Count ) && ByteReader::isRangeInside( section._firstIndex, section._indexCount, indexCount );
                     if ( bValidSection == false )
                         return false;
                     section._personVisibility = static_cast<MeshPersonVisibility>( visibility );

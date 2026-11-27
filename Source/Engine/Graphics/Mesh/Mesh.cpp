@@ -8,6 +8,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteStream.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/BuiltInAssetCache.h"
@@ -516,7 +517,7 @@ namespace sw
             for ( size_t sectionIndex = 0; bSectionsMatch && sectionIndex < level._listSectionRange.size(); ++sectionIndex )
             {
                 const MeshLODSectionRange& range = level._listSectionRange[sectionIndex];
-                bSectionsMatch                   = range._firstIndex % 3 == 0 && range._indexCount % 3 == 0 && range._firstIndex <= indexCount && range._indexCount <= indexCount - range._firstIndex;
+                bSectionsMatch                   = range._firstIndex % 3 == 0 && range._indexCount % 3 == 0 && ByteReader::isRangeInside( range._firstIndex, range._indexCount, indexCount );
             }
             if ( bSectionsMatch == false )
             {
@@ -911,7 +912,7 @@ namespace sw
         for ( size_t index = 0; index < listSection.size(); ++index )
         {
             const MeshSection& section    = listSection[index];
-            const bool         bInRange   = section._firstIndex <= indexCount && section._indexCount <= indexCount - section._firstIndex;
+            const bool         bInRange   = ByteReader::isRangeInside( section._firstIndex, section._indexCount, indexCount );
             const bool         bTriangles = section._firstIndex % 3 == 0 && section._indexCount % 3 == 0;
             bool               bUnique    = section._name.empty() == false && section._personVisibility < MeshPersonVisibility::Count;
             for ( size_t other = 0; bUnique && other < index; ++other )

@@ -47,6 +47,13 @@ SW_TEST_CASE( ByteStreamTest, CountChecksDoNotOverflow )
     SW_EXPECT_TRUE( ByteReader::canHoldCount( 16, 0, 16 ) );                 // 크기 0 은 1 로 본다
     SW_EXPECT_FALSE( ByteReader::canHoldCount( 17, 0, 16 ) );
 
+    SW_EXPECT_TRUE( ByteReader::isRangeInside( 2, 3, 5 ) );
+    SW_EXPECT_TRUE( ByteReader::isRangeInside( 5, 0, 5 ) ); // 끝의 빈 구간
+    SW_EXPECT_FALSE( ByteReader::isRangeInside( 3, 3, 5 ) );
+    SW_EXPECT_FALSE( ByteReader::isRangeInside( 6, 0, 5 ) );
+    SW_EXPECT_FALSE( ByteReader::isRangeInside( 0xFFFFFFFFu, 6, 3 ) );             // 32 비트로 더하면 5 로 돌아 통과할 값
+    SW_EXPECT_FALSE( ByteReader::isRangeInside( 1, ~uint64{ 0 }, ~uint64{ 0 } ) ); // 64 비트로도 넘칠 값
+
     uint64 product = 0;
     SW_EXPECT_TRUE( ByteReader::tryMultiplyCounts( { 65536, 65536, 16 }, product ) );
     SW_EXPECT_EQUAL( uint64{ 1 } << 36, product );

@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteStream.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetFormat.h"
@@ -717,7 +718,7 @@ namespace sw
         const uint64 contentBase = headSize;
         for ( StreamingCell& cell : _listStreamingCell )
         {
-            const bool bRangeOutside = cell._contentSize == 0 || cell._contentOffset > contentSize || cell._contentSize > contentSize - cell._contentOffset;
+            const bool bRangeOutside = cell._contentSize == 0 || ByteReader::isRangeInside( cell._contentOffset, cell._contentSize, contentSize ) == false;
             if ( bRangeOutside )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellOutside", "Binary scene cell (%#, %#) content lies outside the file in %#", cell._cell._x, cell._cell._z, absPath );

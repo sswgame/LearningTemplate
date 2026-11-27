@@ -9,6 +9,7 @@
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Destruction/DestructionDamage.h"
 #include "Engine/Destruction/DestructionProfile.h"
+#include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 
 using namespace sw;
@@ -349,6 +350,49 @@ SW_TEST_CASE( FractureGraphTest, IsValidExplainsWhatIsWrong )
     FractureGraph badLeaf = base;
     badLeaf._leafCount    = 3;
     SW_EXPECT_EQUAL( getReasonOf( badLeaf ), string( "root must hold every leaf" ) );
+}
+
+/**
+ * @brief [FractureAssetTest] 조각 정점 구간은 넘치지 않게 잰다 — 32 비트로 더하면 합이 2^32 를 돌아 정점 3 개 목록과 "맞는" 조각들을 거절한다
+ * @details 손댄 에셋의 조각 정점 수 0xFFFFFFFF × 3 + 6 과 시작 0, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD 는 모두 3 의 배수 · 연속이고 32 비트 합이 3 이다.
+ */
+SW_TEST_CASE( FractureAssetTest, PieceVertexRangesDoNotWrap )
+{
+    constexpr uint32 kLeafCount = 4;
+    FractureAsset    asset;
+    asset._graph = DestructionDataTestUtil::makeLeaves( kLeafCount );
+    vector<uint32> listOrder;
+    FractureGraph::populateHierarchy( asset._graph, {}, listOrder );
+    SW_REQUIRE_TRUE( asset._graph.validate() );
+    asset._listHullPoint = {
+        float3{0.0f, 0.0f, 0.0f},
+        float3{1.0f, 0.0f, 0.0f},
+        float3{0.0f, 1.0f, 0.0f}
+    };
+    for ( uint32 leaf = 0; leaf < kLeafCount; ++leaf )
+    {
+        FracturePiece piece;
+        piece._firstVertex    = leaf * 3;
+        piece._vertexCount    = 3;
+        piece._hullPointCount = 3;
+        asset._listPiece.push_back( piece );
+    }
+    asset._listVertex.resize( kLeafCount * 3 );
+    asset._listTriangleSlot.resize( kLeafCount );
+    SW_EXPECT_TRUE( asset.validate() ); // 맞는 조각들
+
+    asset._listVertex.resize( 3 );
+    asset._listTriangleSlot.resize( 1 );
+    const uint32 arrFirst[kLeafCount] = { 0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFDu };
+    const uint32 arrCount[kLeafCount] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 6u };
+    for ( uint32 leaf = 0; leaf < kLeafCount; ++leaf )
+    {
+        asset._listPiece[leaf]._firstVertex = arrFirst[leaf];
+        asset._listPiece[leaf]._vertexCount = arrCount[leaf];
+    }
+    const expected<void> wrapped = asset.validate();
+    SW_REQUIRE_FALSE( wrapped.has_value() );
+    SW_EXPECT_EQUAL( string( "piece vertex ranges must be contiguous triangle lists" ), string( wrapped.error().message() ) );
 }
 
 /**
