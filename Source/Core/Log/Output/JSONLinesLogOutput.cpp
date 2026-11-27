@@ -86,8 +86,8 @@ namespace sw
         if ( params._metadata._context._traceID.isValid() )
         {
             outLine.append( ",\"trace\":\"" );
-            HexUtil::appendUint64( outLine, params._metadata._context._traceID._high );
-            HexUtil::appendUint64( outLine, params._metadata._context._traceID._low );
+            HexUtil::appendUint64( outLine, params._metadata._context._traceID.getHigh() );
+            HexUtil::appendUint64( outLine, params._metadata._context._traceID.getLow() );
             outLine.append( "\"" );
         }
         if ( params._metadata._context._principalID != 0 )
