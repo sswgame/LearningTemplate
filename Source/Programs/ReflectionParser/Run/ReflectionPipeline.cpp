@@ -21,7 +21,6 @@
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/ParserContext.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-#include "Programs/ReflectionParser/Run/ParsedHeaderDump.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
@@ -563,7 +562,7 @@ namespace sw
         LayoutSchemaGenerator layoutSchema( parsed, inputFile.str() );
         const bool            bLayoutPlanned = layoutSchema.makePlan();
         if ( _pOptions->_bDump && ( parsed._listType.empty() == false || parsed._listEnum.empty() == false ) )
-            printParsedHeaderDump( inputFile.str(), parsed, layoutSchema );
+            parsed.printDump( inputFile.str(), layoutSchema );
         if ( bLayoutPlanned == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailedLayout", "Code generation failed (layout schema annotations): %#", inputFile.str() );

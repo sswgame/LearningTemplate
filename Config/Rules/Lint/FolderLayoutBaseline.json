@@ -478,8 +478,6 @@
     "Source/ModuleAPI/ABI/ModuleABI.h": {"main-type": 1},
     "Source/ModuleAPI/ABI/ModuleHandles.h": {"main-type": 1},
     "Source/ModuleAPI/Service/GameSubsystemBinding.h": {"main-type": 1},
-    "Source/Programs/ReflectionParser/Config/ParserConfigKeys.h": {"main-type": 1},
-    "Source/Programs/ReflectionParser/Run/ParsedHeaderDump.h": {"main-type": 1},
-    "Source/Programs/ReflectionParser/TypeMap/ReflectBuiltinsLoader.h": {"main-type": 1}
+    "Source/Programs/ReflectionParser/Config/ParserConfigKeys.h": {"main-type": 1}
   }
 }

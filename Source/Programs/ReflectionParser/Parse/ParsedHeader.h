@@ -587,6 +587,8 @@ namespace sw
 
 namespace sw
 {
+    class LayoutSchemaGenerator;
+
     /**
      * @brief 입력 헤더 하나에서 모은 것입니다. `.gen.cpp` / `.gen.h` 한 벌이 이것 하나에서 나옵니다.
      * @details 번역 단위 하나가 헤더 여럿을 담을 수 있으므로(한 TU 로 묶어 파싱) 결과는 헤더 단위로 나눠 둡니다.
@@ -606,5 +608,13 @@ namespace sw
             , _reserved{ 0 }
         {
         }
+
+        /**
+         * @brief `--dump` — 이 헤더에서 뽑은 것을 사람이 읽는 꼴로 표준 출력에 한 번에 씁니다(정의는 `Run/ParsedHeaderDump.cpp`).
+         * @details "왜 이 프로퍼티가 인스펙터에 없나 · 왜 이 컴포넌트를 씬이 못 찾나" 를 묻는 자리다 — 파서가 무엇을 봤는지 보여 준다.
+         *          타입(부모 · 팩토리 · 추상), 프로퍼티(타입 · 값 자리 · 컨테이너 · 범위 · 플래그), 함수, enum 값까지 적는다.
+         *          헤더 여럿을 동시에 쓸 수 있어 한 덩어리로 내보낸다.
+         */
+        void printDump( const string& inputFile, const LayoutSchemaGenerator& layoutSchema ) const;
     };
 } // namespace sw
