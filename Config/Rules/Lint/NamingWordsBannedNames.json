@@ -2322,6 +2322,8 @@
     "importEditorAssets": "EditorHeadlessEntry::importAssets — extern \"C\" 진입점 대신 EditorAPI 표 항목(2026-11-28)",
     "runEditorLocalizationTask": "EditorHeadlessEntry::runLocalizationTask — EditorAPI 표 항목(2026-11-28)",
     "validateEditorAssetReferences": "EditorHeadlessEntry::validateAssetReferences — EditorAPI 표 항목(2026-11-28)",
+    "SharedLibrary": "ModuleLibrary — 핫 리로드의 공용 모듈도 모듈을 올리고 내리는 한 형식으로(2026-11-28)",
+    "ExtensionLibrary": "ModuleLibrary — 헤드리스 세션의 에디터 확장도 모듈을 올리고 내리는 한 형식으로(2026-11-28)",
     "NAMING_WORDS_PATH": "dev.rename_scope.BANNED_NAMES_PATH — _bannedNames 는 NamingWordsBannedNames.json 으로 옮겼다(Scripts 감사, 2026-11-21)",
     "NameBaseline": "이름 기준선 래칫은 0 에 닿아 은퇴 — 이름 하나의 예외는 NamingWords.json _keep(2026-11-21)",
     "NAMING_BASELINE_PATH": "이름 기준선 표 폐지(2026-11-21)",

@@ -10,11 +10,12 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Foundation/CommandletRegistration.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
+
+#include "ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {
@@ -44,8 +45,7 @@ namespace sw
         /**
          * @brief 에디터 인스턴스 없이 에디터 모듈만 로드해 @p kind 원본을 임포트하거나 대조합니다(`App --import-textures`, `--import-models` 와 `--check-*`).
          * @details 헤드리스 부팅(창과 RHI 없음)에서 부릅니다. 모듈 ABI 를 대조하고, 모듈 타입을 등록했다가 해제한 뒤 모듈을 언로드합니다.
-         *          Shipping 에는 에디터 모듈이 없어 실패합니다. 인스턴스 상태를 쓰지 않아 모듈 관리자 밖에 둔다
-         *          (모듈 라이브러리를 직접 올리고 내리는 의존이 인스턴스 경로에 섞이지 않게).
+         *          Shipping 에는 에디터 모듈이 없어 실패합니다. 인스턴스 상태를 쓰지 않아 인스턴스 경로(`EditorGameModuleManager`) 밖에 둔다.
          * @return 원본과 임포트 결과가 맞으면(임포트는 모두 성공하면) true 를 반환합니다.
          */
         [[nodiscard]] bool importAssets( EditorImportKind kind, bool bCheckOnly );
@@ -70,21 +70,13 @@ namespace sw
         [[nodiscard]] bool runUnitTests( const CommandLine& commandLine );
 
     private:
-        /** @brief 올린 확장 모듈 하나입니다. */
-        struct ExtensionLibrary
-        {
-            string         _name;
-            DynamicLibrary _library{};
-        };
-
-        vector<ExtensionLibrary> _listExtension;        ///< 올린 순서
-        DynamicLibrary           _editorLibrary;        ///< 올린 에디터 모듈(없으면 빈 값)
-        EditorAPI                _api;                  ///< 올린 에디터 모듈이 채운 표(`exportEditorAPI`)
-        uint32                   _loadCount;            ///< 올린 횟수
-        [[maybe_unused]] uint32  _entryCallCount;       ///< 진입점을 찾은 작업 수
-        [[maybe_unused]] uint8   _bLoadAttempted   : 1; ///< 올리기를 한 번 해 봤다(실패해도 다시 하지 않는다)
-        [[maybe_unused]] uint8   _bTypesRegistered : 1;
-        [[maybe_unused]] uint8   _reserved         : 6;
+        vector<ModuleLibrary>   _listExtension;      ///< 올린 확장 모듈(올린 순서)
+        ModuleLibrary           _editorModule;       ///< 올린 에디터 모듈(없으면 빈 값)
+        EditorAPI               _api;                ///< 올린 에디터 모듈이 채운 표(`exportEditorAPI`)
+        uint32                  _loadCount;          ///< 올린 횟수
+        [[maybe_unused]] uint32 _entryCallCount;     ///< 표를 받은 작업 수
+        [[maybe_unused]] uint8  _bLoadAttempted : 1; ///< 올리기를 한 번 해 봤다(실패해도 다시 하지 않는다)
+        [[maybe_unused]] uint8  _reserved       : 7;
     };
 
     /**
