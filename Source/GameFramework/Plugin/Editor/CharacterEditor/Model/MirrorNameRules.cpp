@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
 #include "Core/String/StringUtil.h"
 
@@ -13,7 +13,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct CharacterMirrorUtilInternal
+        struct MirrorNameRulesInternal
         {
             static bool isSeparator( utf8 character ) { return character == '_' || character == '.' || character == '-' || character == ' '; }
             static bool isUpper( utf8 character ) { return 'A' <= character && character <= 'Z'; }
@@ -82,7 +82,7 @@ namespace sw::editor
         XMLNode             root;
         MirrorNameRules     loaded;
         if ( reader.parseRoot( document, xmlText, "MirrorNames", root ) )
-            CharacterMirrorUtilInternal::readRoot( root, reader, loaded );
+            MirrorNameRulesInternal::readRoot( root, reader, loaded );
         if ( reader.finish() == false )
             return false;
         *this = std::move( loaded );
@@ -97,7 +97,7 @@ namespace sw::editor
         XMLNode             root;
         MirrorNameRules     loaded;
         if ( reader.loadRoot( document, AssetID{ path }, "MirrorNames", root ) )
-            CharacterMirrorUtilInternal::readRoot( root, reader, loaded );
+            MirrorNameRulesInternal::readRoot( root, reader, loaded );
         if ( reader.finish() == false )
             return false;
         *this = std::move( loaded );
@@ -128,9 +128,9 @@ namespace sw::editor
     {
         for ( const MirrorTokenPair& pair : _listPair )
         {
-            if ( CharacterMirrorUtilInternal::replaceToken( name, pair._first, pair._second, outMirrorName ) )
+            if ( MirrorNameRulesInternal::replaceToken( name, pair._first, pair._second, outMirrorName ) )
                 return true;
-            if ( CharacterMirrorUtilInternal::replaceToken( name, pair._second, pair._first, outMirrorName ) )
+            if ( MirrorNameRulesInternal::replaceToken( name, pair._second, pair._first, outMirrorName ) )
                 return true;
         }
         return false;
@@ -145,7 +145,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    float3 CharacterMirrorUtil::mirrorTranslation( const float3& translation, MirrorAxis axis )
+    float3 mirrorTranslation( const float3& translation, MirrorAxis axis )
     {
         float3 mirrored = translation;
         switch ( axis )
@@ -169,7 +169,7 @@ namespace sw::editor
         return mirrored;
     }
 
-    quaternion CharacterMirrorUtil::mirrorRotation( const quaternion& rotation, MirrorAxis axis )
+    quaternion mirrorRotation( const quaternion& rotation, MirrorAxis axis )
     {
         switch ( axis )
         {

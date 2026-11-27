@@ -30,10 +30,12 @@ namespace sw
 
 namespace sw
 {
-    int32 AccountUtil::compareBuild( string_view left, string_view right )
+    int32 AccountClientInfo::compareBuildTo( string_view otherBuild ) const
     {
-        size_t leftCursor  = 0;
-        size_t rightCursor = 0;
+        const string_view left        = _build;
+        const string_view right       = otherBuild;
+        size_t            leftCursor  = 0;
+        size_t            rightCursor = 0;
         while ( leftCursor < left.size() || rightCursor < right.size() )
         {
             const uint64 leftPart  = readBuildPart( left, leftCursor );

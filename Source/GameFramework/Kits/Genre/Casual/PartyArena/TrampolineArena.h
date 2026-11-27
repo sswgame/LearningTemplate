@@ -109,6 +109,13 @@ namespace sw
         int32 _ringOutScore{ 1 };
         PROPERTY( Min = 0 )
         int32 _selfOutPenalty{ 0 }; ///< 아무도 밀지 않았는데 떨어지면 깎는 점수
+        // ---- 컴퓨터 상대의 조향(`TrampolineArena::computeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _botAttackRangeRatio{ 0.5f }; ///< 돌진 거리(속도 × 시간)의 이 비율에 몸 닿는 거리를 더해 친다
+        PROPERTY( Min = 0.0, Max = 1.0, Units = s )
+        float32 _botJumpLeadSeconds{ 0.03f }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 } // namespace sw
 
