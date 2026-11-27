@@ -1,0 +1,65 @@
+/**
+ * @file ActionPlatformerGameModeComponentDevCommands.cpp
+ * @brief `ActionPlatformerGameModeComponent` 의 개발 명령입니다(감시 값은 ActionPlatformerGameModeComponentWatches.cpp). `Dev/` 라 배포 구성은 짓지 않는다.
+ */
+#include "pch.h"
+
+#include "Core/Foundation/Constants.h"
+
+#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneManager.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "GameFramework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
+#include "GameFramework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ActionPlatformerGameModeComponentDevCommandsInternal
+        {
+            /** @brief 활성 씬의 플랫포머 디렉터입니다. 없으면 nullptr 입니다(개발 명령이 그 까닭으로 답한다). */
+            [[nodiscard]] static ActionPlatformerGameModeComponent* findGameMode( SceneIterationKey key )
+            {
+                const SceneManager* const          pScenes   = game::findSubsystem<SceneManager>();
+                const Scene* const                 pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
+                GameObjectManager* const           pManager  = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                ActionPlatformerGameModeComponent* pGameMode = nullptr;
+                // 감시 값(ActionPlatformer.*)과 같은 길 — 타입 버킷 순회다. 컴포넌트 등록부(getAll)는 이 씬에서 디렉터를 돌려주지 않았다(통합 확인).
+                if ( pManager != nullptr )
+                {
+                    pManager->forEachComponentOfType<ActionPlatformerGameModeComponent>( key, [&pGameMode]( ActionPlatformerGameModeComponent* pFound )
+                    {
+                        if ( pGameMode == nullptr )
+                            pGameMode = pFound;
+                    } );
+                }
+                return pGameMode;
+            }
+
+            static bool runKill( SceneIterationKey key, const vector<string>& listArgument, string& outReply )
+            {
+                if ( listArgument.empty() == false )
+                    return false;
+                ActionPlatformerGameModeComponent* const pGameMode = findGameMode( key );
+                if ( pGameMode == nullptr )
+                    outReply = "actionplatformer.kill: no action platformer game mode in the active scene";
+                else if ( pGameMode->killPlayer() )
+                    outReply = "actionplatformer.kill: the player died where it stood";
+                else
+                    outReply = "actionplatformer.kill: the run is not playing or the player is already dead";
+                return true;
+            }
+        };
+    } // namespace
+
+    SW_DEV_SCENE_COMMAND( ActionPlatformerKill, "actionplatformer.kill", "actionplatformer.kill", "Kill the action platformer player where it stands (one life, then the stage's respawn rules)",
+                          &ActionPlatformerGameModeComponentDevCommandsInternal::runKill );
+} // namespace sw

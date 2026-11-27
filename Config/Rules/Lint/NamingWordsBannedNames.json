@@ -3510,6 +3510,16 @@
     "LimitSpec": "NamedJointLimit — 본 이름과 관절 제한 — 바인딩 때 이름을 사슬 인덱스로 푼다(Spec 은 GAS 뜻만)(2026-11-27)",
     "_listLimitSpec": "_listNamedLimit — NamedJointLimit 목록(2026-11-27)",
     "ColliderSpec": "NamedCollider — 본 · 목표 이름과 스프링 충돌체 — 바인딩 때 이름을 인덱스로 푼다(Spec 은 GAS 뜻만)(2026-11-27)",
-    "_listColliderSpec": "_listNamedCollider — NamedCollider 목록(2026-11-27)"
+    "_listColliderSpec": "_listNamedCollider — NamedCollider 목록(2026-11-27)",
+    "VoxelPlayerComponentDevInternal": "VoxelPlayerComponentWatchesInternal — VoxelPlayerComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "ArenaGameModeComponentDevInternal": "ArenaGameModeComponentWatchesInternal — ArenaGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "AdventureGameModeComponentDevInternal": "AdventureGameModeComponentWatchesInternal — AdventureGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "WesternRiderViewComponentDevInternal": "WesternRiderViewComponentWatchesInternal — WesternRiderViewComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "WesternOutlawWatchesDevInternal": "WesternDeedComponentWatchesInternal — WesternDeedComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "ParkGameModeComponentDevInternal": "ParkGameModeComponentWatchesInternal — ParkGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "CityBuildInputComponentDevInternal": "CityBuildInputComponentWatchesInternal — CityBuildInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "CityBuilderGameModeComponentDevInternal": "CityBuilderGameModeComponentWatchesInternal — CityBuilderGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "RTSCommandInputComponentDevInternal": "RTSCommandInputComponentWatchesInternal — RTSCommandInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "FriendListCommandDevInternal": "FriendListScreenDevCommandsInternal — FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)"
   }
 }

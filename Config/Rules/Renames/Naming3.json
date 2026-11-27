@@ -60,5 +60,15 @@
   {"old": "LimitSpec", "new": "NamedJointLimit", "why": "본 이름과 관절 제한 — 바인딩 때 이름을 사슬 인덱스로 푼다(Spec 은 GAS 뜻만)"},
   {"old": "_listLimitSpec", "new": "_listNamedLimit", "why": "NamedJointLimit 목록"},
   {"old": "ColliderSpec", "new": "NamedCollider", "why": "본 · 목표 이름과 스프링 충돌체 — 바인딩 때 이름을 인덱스로 푼다(Spec 은 GAS 뜻만)"},
-  {"old": "_listColliderSpec", "new": "_listNamedCollider", "why": "NamedCollider 목록"}
+  {"old": "_listColliderSpec", "new": "_listNamedCollider", "why": "NamedCollider 목록"},
+  {"old": "VoxelPlayerComponentDevInternal", "new": "VoxelPlayerComponentWatchesInternal", "why": "VoxelPlayerComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "ArenaGameModeComponentDevInternal", "new": "ArenaGameModeComponentWatchesInternal", "why": "ArenaGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "AdventureGameModeComponentDevInternal", "new": "AdventureGameModeComponentWatchesInternal", "why": "AdventureGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "WesternRiderViewComponentDevInternal", "new": "WesternRiderViewComponentWatchesInternal", "why": "WesternRiderViewComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "WesternOutlawWatchesDevInternal", "new": "WesternDeedComponentWatchesInternal", "why": "WesternDeedComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "ParkGameModeComponentDevInternal", "new": "ParkGameModeComponentWatchesInternal", "why": "ParkGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "CityBuildInputComponentDevInternal", "new": "CityBuildInputComponentWatchesInternal", "why": "CityBuildInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "CityBuilderGameModeComponentDevInternal", "new": "CityBuilderGameModeComponentWatchesInternal", "why": "CityBuilderGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "RTSCommandInputComponentDevInternal", "new": "RTSCommandInputComponentWatchesInternal", "why": "RTSCommandInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "FriendListCommandDevInternal", "new": "FriendListScreenDevCommandsInternal", "why": "FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"}
 ]
