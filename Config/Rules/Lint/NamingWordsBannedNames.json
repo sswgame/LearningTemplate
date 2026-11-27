@@ -1,6 +1,15 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "ASCIIUtil": "CharUtil — 글자 하나의 ASCII 대소문자 · 16진 글자를 한 형식에(언리얼 TChar · Godot char_utils.h)(2026-11-28)",
+    "HexDigitUtil": "CharUtil — 16진 글자 함수는 writeHexDigits · tryParseHexDigit · tryParseHexFixed · tryParseHexBytes(2026-11-28)",
+    "HexDigitUtilTest": "CharUtilTest — HexDigitUtil → CharUtil 을 따른다(2026-11-28)",
+    "FourCCUtil": "LittleEndianUtil::makeFourCC — 네 글자 표식은 리틀 엔디언 바이트 순서 규약이라 그 형식의 멤버다(2026-11-28)",
+    "XorShift32": "DeterministicRandom32::step · DeterministicRandom32::toUnit24 — xorshift32 걸음은 그 수열 형식의 멤버다(2026-11-28)",
+    "BuildInfoTest": "BuildConfigTest — BuildInfo.h · DynamicModules.h 를 BuildConfig.h 하나로 합쳤다(언리얼 Build.h)(2026-11-28)",
+    "GUIDTest": "ID128Test — GUID · LogTraceID · NetIdempotencyKey 를 ID128<TTag> 하나로 합쳤다(2026-11-28)",
+    "LogTraceID::makeRandom": "LogTraceID::create — ID128<TTag>::create(운영체제 난수, 모두 0 은 다시 뽑는다)(2026-11-28)",
+    "NetIdempotencyKey::makeRandom": "NetIdempotencyKey::create — ID128<TTag>::create(운영체제 난수, 모두 0 은 다시 뽑는다)(2026-11-28)",
     "isTableInOrder": "makeKeyedEnumTable — RHIFormat 표도 줄마다 열거자를 적는 같은 표다(2026-11-27)",
     "kRHIFormatCount": "RHIFormat::Count · kEnumCount<RHIFormat> — 끝 열거자에서 센다(2026-11-27)",
     "makeEnumTable": "makeKeyedEnumTable — 줄마다 열거자를 적는다. 줄 수만 세던 표는 줄이 밀려도 컴파일됐다(2026-11-27)",

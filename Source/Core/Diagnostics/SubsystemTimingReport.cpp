@@ -3,7 +3,7 @@
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 

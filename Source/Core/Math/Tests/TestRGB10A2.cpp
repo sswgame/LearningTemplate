@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/RGB10A2.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -91,8 +91,8 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
         float32 arrChannel[3]{};
         for ( float32& channel : arrChannel )
         {
-            state   = sw::XorShift32::next( state );
-            channel = sw::XorShift32::toUnit24( state );
+            state   = sw::DeterministicRandom32::step( state );
+            channel = sw::DeterministicRandom32::toUnit24( state );
         }
         const sw::float4  source{ arrChannel[0], arrChannel[1], arrChannel[2], 1.0f };
         const sw::RGB10A2 packed = sw::RGB10A2::fromFloat4( source );

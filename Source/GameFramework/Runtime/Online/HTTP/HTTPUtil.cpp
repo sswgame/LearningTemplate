@@ -36,7 +36,7 @@ namespace sw
             static optional<uint32> findHexValue( utf8 ch )
             {
                 uint32 value = 0;
-                return HexDigitUtil::tryParseDigit( ch, value ) ? optional<uint32>{ value } : nullopt;
+                return CharUtil::tryParseHexDigit( ch, value ) ? optional<uint32>{ value } : nullopt;
             }
 
             /** @brief @p base(10 · 16) 진 숫자 @p ch 의 값입니다. 숫자가 아니면 비어 있습니다. */

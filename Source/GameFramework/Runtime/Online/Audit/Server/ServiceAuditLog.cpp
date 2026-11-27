@@ -136,9 +136,9 @@ namespace sw
     {
         ServiceAuditEntry rejected = requestedEntry;
         rejected._action += ".denied";
-        const NetIdempotencyKey unique = NetIdempotencyKey::makeRandom();
+        const NetIdempotencyKey unique = NetIdempotencyKey::create();
         ServiceTransaction      transaction;
-        stageEntry( transaction, rejected, unique._high, unique._low );
+        stageEntry( transaction, rejected, unique.getHigh(), unique.getLow() );
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed != ServiceStoreResult::Ok )
             SW_LOG_WARNING_ID( "ServiceAuditLog.RejectionNotRecorded", "Denied operator request '%#' on '%#' could not be audited (result %#)", rejected._action, rejected._subject,
@@ -213,7 +213,7 @@ namespace sw
             guarded._expectedVersion = current._version; // 읽은 판을 조건으로 — 그사이 바뀌었으면 다시 한다
             ServiceTransaction transaction;
             transaction.addWrite( guarded );
-            ServiceAuditLog::stageEntry( transaction, _auditEntry, _auditUnique._high, _auditUnique._low );
+            ServiceAuditLog::stageEntry( transaction, _auditEntry, _auditUnique.getHigh(), _auditUnique.getLow() );
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt;

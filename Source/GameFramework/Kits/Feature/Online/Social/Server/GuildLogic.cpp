@@ -1162,7 +1162,7 @@ namespace sw
                 const string             scope = Internal::makeGrantScope( _request._accountID );
                 const NetIdempotencyKey& key   = _request._idempotencyKey;
                 vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, scope, key._high, key._low, listReply );
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, scope, key.getHigh(), key.getLow(), listReply );
                 if ( found == ServiceStoreResult::Ok )
                     return ServiceStoreResult::Ok; // 이미 적용한 요청이다 — 기록은 성공만 남는다
                 if ( found != ServiceStoreResult::NotFound )
@@ -1205,7 +1205,7 @@ namespace sw
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
             ServiceStoreResult commitGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope )
             {
-                return ServiceIdempotency::commit( attempt, inoutTransaction, scope, _request._idempotencyKey._high, _request._idempotencyKey._low,
+                return ServiceIdempotency::commit( attempt, inoutTransaction, scope, _request._idempotencyKey.getHigh(), _request._idempotencyKey.getLow(),
                                                    vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
             }
 

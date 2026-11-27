@@ -2,13 +2,13 @@
 
 #include "Core/Module/ModuleBuildID.h"
 
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/HexDigitUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -37,7 +37,7 @@ namespace sw
                 utf8   _arrPDBPath[1];
             };
 
-            static constexpr DWORD kRsdsSignature = FourCCUtil::make( "RSDS" );
+            static constexpr DWORD kRsdsSignature = LittleEndianUtil::makeFourCC( "RSDS" );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             struct BuildIDQuery
             {

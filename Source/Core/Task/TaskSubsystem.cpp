@@ -9,8 +9,8 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/AtomicSlot.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
@@ -1494,7 +1494,7 @@ namespace sw
                 return true;
             // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
             // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
-            pLocalSlot->_stealRandomState = XorShift32::next( pLocalSlot->_stealRandomState );
+            pLocalSlot->_stealRandomState = DeterministicRandom32::step( pLocalSlot->_stealRandomState );
             uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
             for ( uint32 step = 0; step < numWorkers; ++step )
             {

@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/GL/Platform/WGLPlatformContext.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Log/Logger.h"

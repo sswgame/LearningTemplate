@@ -17,7 +17,7 @@ namespace sw::editor
         {
         public:
             CatalogWarningCollector()
-                : _traceID{ LogTraceID::makeRandom() }
+                : _traceID{ LogTraceID::create() }
                 , _mutex{}
                 , _listWarning{}
                 , _subscription{}

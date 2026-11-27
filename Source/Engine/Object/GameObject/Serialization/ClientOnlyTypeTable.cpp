@@ -3,7 +3,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"

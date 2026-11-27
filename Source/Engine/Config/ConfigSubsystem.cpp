@@ -3,7 +3,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 

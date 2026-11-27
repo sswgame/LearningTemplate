@@ -10,11 +10,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"

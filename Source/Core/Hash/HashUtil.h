@@ -7,7 +7,7 @@
  *          의 기본 해시(`DefaultHash`)가 그것을 부르고, 여러 칸을 섞는 본문은 `HashUtil::makeHash( _a, _b )` 한 줄이다.
  */
 #pragma once
-#include "Core/Foundation/ASCIIUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -197,7 +197,7 @@ namespace sw
             uint64 hash = seed;
             for ( size_t charIndex = 0; charIndex < length; ++charIndex )
             {
-                const uint64 c = static_cast<uint64>( static_cast<std::make_unsigned_t<CharT>>( bIgnoreCase ? ASCIIUtil::toLower( pStr[charIndex] ) : pStr[charIndex] ) );
+                const uint64 c = static_cast<uint64>( static_cast<std::make_unsigned_t<CharT>>( bIgnoreCase ? CharUtil::toLower( pStr[charIndex] ) : pStr[charIndex] ) );
                 hash           = fnvStep64( hash, c );
             }
             return hash;
@@ -217,7 +217,7 @@ namespace sw
             uint32 hash = seed;
             for ( size_t charIndex = 0; charIndex < length; ++charIndex )
             {
-                const uint32 c = static_cast<uint32>( static_cast<std::make_unsigned_t<CharT>>( bIgnoreCase ? ASCIIUtil::toLower( pStr[charIndex] ) : pStr[charIndex] ) );
+                const uint32 c = static_cast<uint32>( static_cast<std::make_unsigned_t<CharT>>( bIgnoreCase ? CharUtil::toLower( pStr[charIndex] ) : pStr[charIndex] ) );
                 hash           = fnvStep32( hash, c );
             }
             return hash;

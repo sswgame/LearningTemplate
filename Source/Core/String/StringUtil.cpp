@@ -2,7 +2,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Core/Foundation/HexDigitUtil.h"
+#include "Core/Foundation/CharUtil.h"
 
 namespace sw
 {
@@ -1362,7 +1362,7 @@ namespace sw
             // 잘못된 바이트 하나를 `\xNN` 으로. 디코더가 몇 바이트를 묶었든 첫 바이트만 적고 한 바이트 간다 — 뒤 바이트가 올바른 글자의 시작일 수 있다.
             const uint8 byte = static_cast<uint8>( text[pos] );
             utf8        arrDigit[2]{};
-            HexDigitUtil::writeDigits( arrDigit, byte, 2, HexCase::Upper );
+            CharUtil::writeHexDigits( arrDigit, byte, 2, HexCase::Upper );
             result.append( "\\x" );
             result.append( arrDigit, 2 );
             ++pos;
@@ -1451,7 +1451,7 @@ namespace sw
             else
             {
                 utf8 arrEscape[6]{ '\\', 'u', '0', '0', 0, 0 };
-                HexDigitUtil::writeDigits( arrEscape + 4, byte, 2, HexCase::Lower );
+                CharUtil::writeHexDigits( arrEscape + 4, byte, 2, HexCase::Lower );
                 pAppend( pContext, string_view{ arrEscape, 6 } );
             }
             ++offset;

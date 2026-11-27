@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/ASCIIUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -118,7 +118,7 @@ namespace sw::editor
     expected<void> AssetImportRuleUtil::makeOverrideObject( const vector<AssetImportOverride>& listOverride, std::initializer_list<string_view> listForbiddenKey, JSONDocument& outDoc )
     {
         const auto isNameChar = []( const utf8 c )
-        { return StringUtil::isDigitChar( c ) || ( 'a' <= ASCIIUtil::toLower( c ) && ASCIIUtil::toLower( c ) <= 'z' ) || c == '_'; };
+        { return StringUtil::isDigitChar( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };
         StringBuilder<constant::buffer::kMax1024> text;
         text.append( '{' );
         for ( size_t index = 0; index < listOverride.size(); ++index )

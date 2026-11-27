@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 

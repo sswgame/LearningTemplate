@@ -40,6 +40,9 @@ SW_TEST_CASE( LittleEndianUtilTest, WriteAndAppendProduceSameBytes )
     SW_EXPECT_EQUAL( static_cast<uint8>( 0x01 ), arrWritten[13] );
 }
 
+// 네 글자 표식은 첫 글자가 낮은 바이트다 — 리틀 엔디언으로 쓰면 파일 앞 네 바이트가 글자 순서 그대로다(DDS 표식과 같은 값).
+static_assert( LittleEndianUtil::makeFourCC( "DDS " ) == 0x20534444u, "FourCC 는 파일 바이트 순서(리틀 엔디언)다" );
+
 SW_TEST_CASE( LittleEndianUtilTest, SignedValuesRoundTrip )
 {
     vector<uint8> bytes;

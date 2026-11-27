@@ -16,7 +16,7 @@ add_library(sw_platform_windows INTERFACE)
 # `windows.h` 를 include 한 TU(서드파티 헤더가 먼저 오는 파일 · PCH 를 쓰지 않는 파일)에는 min/max 매크로가 생긴다.
 target_compile_definitions(sw_platform_windows INTERFACE
 	SW_PLATFORM_WINDOWS
-	SW_PLATFORM_NAME="Windows"  # sw::build::kPlatformName (Core/Foundation/BuildInfo.h)
+	SW_PLATFORM_NAME="Windows"  # sw::build::kPlatformName (Core/Foundation/BuildConfig.h)
 	_CRT_SECURE_NO_WARNINGS
 	NOMINMAX
 	WIN32_LEAN_AND_MEAN

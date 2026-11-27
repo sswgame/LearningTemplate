@@ -81,9 +81,9 @@ SW_TEST_CASE( LogContextTest, ThreadsDoNotShareTheContext )
     thread.join();
     SW_EXPECT_TRUE( bOtherEmpty );
     SW_EXPECT_EQUAL( LogContext::getCurrent()._principalID, uint64( 7 ) );
-    const LogTraceID first = LogTraceID::makeRandom();
+    const LogTraceID first = LogTraceID::create();
     SW_EXPECT_TRUE( first.isValid() );
-    SW_EXPECT_TRUE( first != LogTraceID::makeRandom() );
+    SW_EXPECT_TRUE( first != LogTraceID::create() );
 }
 
 SW_TEST_CASE( LogContextTest, TagHasOnlyThePresentProperties )

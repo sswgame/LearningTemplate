@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Destruction/DestructionDamageEvent.h"
@@ -125,7 +125,7 @@ namespace
         static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& listGroup, float32 nodeStrain = 0.0f )
         {
             BitWriter writer;
-            writer.writeUint32( FourCCUtil::make( "SWDS" ) );
+            writer.writeUint32( LittleEndianUtil::makeFourCC( "SWDS" ) );
             writer.writeVarUint( 0 ); // 판 — 파괴 상태 스냅샷은 첫 판(0)이다
             writer.writeVarUint( graph._listNode.size() );
             writer.writeVarUint( graph._listLink.size() );

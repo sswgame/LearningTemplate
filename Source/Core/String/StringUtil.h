@@ -6,7 +6,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/ASCIIUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -207,16 +207,16 @@ namespace sw
         static constexpr bool isDigitChar( const utf8 ch ) { return '0' <= ch && ch <= '9'; }
 
         /** @brief UTF-8 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toLowerChar( const utf8 ch ) { return ASCIIUtil::toLower( ch ); }
+        static constexpr utf8 toLowerChar( const utf8 ch ) { return CharUtil::toLower( ch ); }
 
         /** @brief UTF-16 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toLowerChar( const utf16 ch ) { return ASCIIUtil::toLower( ch ); }
+        static constexpr utf16 toLowerChar( const utf16 ch ) { return CharUtil::toLower( ch ); }
 
         /** @brief UTF-8 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toUpperChar( const utf8 ch ) { return ( 'a' <= ch && ch <= 'z' ) ? static_cast<utf8>( ch - ( 'a' - 'A' ) ) : ch; }
+        static constexpr utf8 toUpperChar( const utf8 ch ) { return CharUtil::toUpper( ch ); }
 
         /** @brief UTF-16 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toUpperChar( const utf16 ch ) { return ( L'a' <= ch && ch <= L'z' ) ? static_cast<utf16>( ch - ( L'a' - L'A' ) ) : ch; }
+        static constexpr utf16 toUpperChar( const utf16 ch ) { return CharUtil::toUpper( ch ); }
 
         /** @brief UTF-8 문자열 전체를 대문자로 변환합니다. */
         static string toUpper( const utf8* pInput );

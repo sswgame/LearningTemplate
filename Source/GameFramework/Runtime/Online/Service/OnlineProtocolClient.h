@@ -61,7 +61,7 @@ namespace sw
         template <typename TMethod>
         uint64 call( const typename TMethod::Request& request, const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
-            const NetIdempotencyKey usedKey = TMethod::kRequiresIdempotencyKey && key.isValid() == false ? NetIdempotencyKey::makeRandom() : key;
+            const NetIdempotencyKey usedKey = TMethod::kRequiresIdempotencyKey && key.isValid() == false ? NetIdempotencyKey::create() : key;
             if ( _pClient == nullptr )
                 return failCall<TMethod>( onReply, usedKey, OnlineError::kUnavailable );
             const PendingCall<TMethod> pending{ onReply, request, usedKey, _requestIDAllocator.allocate() };

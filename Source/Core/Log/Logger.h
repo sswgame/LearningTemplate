@@ -11,8 +11,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/DynamicModules.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/SourceLocation.h"

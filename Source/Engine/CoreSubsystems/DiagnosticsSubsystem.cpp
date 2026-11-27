@@ -4,7 +4,7 @@
 
 #include "Core/Diagnostics/DeadlockDetector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 

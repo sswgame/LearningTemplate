@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"

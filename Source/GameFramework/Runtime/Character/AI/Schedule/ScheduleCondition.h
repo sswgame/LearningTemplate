@@ -9,9 +9,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
@@ -73,7 +73,7 @@ namespace sw
     struct ScheduleConditionSlot
     {
         using Type                      = const ScheduleConditionContext;
-        static constexpr uint32 kSlotID = FourCCUtil::make( "SCHD" );
+        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "SCHD" );
     };
 } // namespace sw
 

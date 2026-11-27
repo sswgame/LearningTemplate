@@ -350,8 +350,8 @@ namespace sw::editor
                     const size_t nameEnd = text.find( '\n', cursor );
                     const size_t sizeEnd = nameEnd == string_view::npos ? string_view::npos : text.find( '\n', nameEnd + 1 );
                     uint64       size    = 0;
-                    if ( sizeEnd == string_view::npos || sizeEnd - nameEnd - 1 != HexDigitUtil::kMaxDigitCount ||
-                         HexDigitUtil::tryParseFixed( text.substr( nameEnd + 1, HexDigitUtil::kMaxDigitCount ), size ) == false || size > text.size() - sizeEnd - 1 )
+                    if ( sizeEnd == string_view::npos || sizeEnd - nameEnd - 1 != CharUtil::kMaxHexDigitCount ||
+                         CharUtil::tryParseHexFixed( text.substr( nameEnd + 1, CharUtil::kMaxHexDigitCount ), size ) == false || size > text.size() - sizeEnd - 1 )
                         return false;
                     Entry entry;
                     entry._name            = string( text.substr( cursor, nameEnd - cursor ) );

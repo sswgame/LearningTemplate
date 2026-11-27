@@ -413,7 +413,7 @@ namespace sw
                 purchase._count      = call._purchase._count;
                 purchase._accountID  = accountID;
                 purchase._nowMs      = nowMs;
-                purchase._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey._high, call._idempotencyKey._low );
+                purchase._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
                 return;

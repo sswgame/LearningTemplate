@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/NormalizedInt.h"
-#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -22,8 +22,8 @@ namespace sw
             /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
             static float32 nextValue( uint32& inoutState, const float32 minValue, const float32 maxValue )
             {
-                inoutState = XorShift32::next( inoutState );
-                return minValue + ( maxValue - minValue ) * XorShift32::toUnit24( inoutState );
+                inoutState = DeterministicRandom32::step( inoutState );
+                return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
             }
         };
     } // namespace

@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/GL/Platform/GLXPlatformContext.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Foundation/X11Headers.h"

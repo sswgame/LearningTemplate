@@ -2,7 +2,7 @@
 
 #include "DevTools/Profiling/ProfilerLaunchSubsystem.h"
 
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 

@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/HexDigitUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/SecureRandom.h"
@@ -286,7 +286,7 @@ namespace sw
             const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
 
             ProcessSessionText session{};
-            HexDigitUtil::writeDigits( session._arrText, mixed, HexDigitUtil::kMaxDigitCount, HexCase::Lower );
+            CharUtil::writeHexDigits( session._arrText, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
             return session;
         }
     } // namespace

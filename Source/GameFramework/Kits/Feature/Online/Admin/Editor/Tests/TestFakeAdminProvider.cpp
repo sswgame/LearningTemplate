@@ -177,7 +177,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
 SW_TEST_CASE( FakeAdminProviderTest, IdempotencyKeyReplaysTheFirstReply )
 {
     FakeAdminProvider       provider{ kNowMs };
-    const NetIdempotencyKey key = NetIdempotencyKey::makeRandom();
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
     ReplyRecorder           recorder;
     provider.sendCommand( AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 10 ), key, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
     SW_EXPECT_EQUAL( SW_FALSE, recorder._last._reply._bReplayed );
@@ -190,7 +190,7 @@ SW_TEST_CASE( FakeAdminProviderTest, IdempotencyKeyReplaysTheFirstReply )
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ) ) == AdminResult::Ok ); // 빈 키
     SW_EXPECT_EQUAL( 2, provider.getRecordedKeyCount() );
 
-    const NetIdempotencyKey failedKey = NetIdempotencyKey::makeRandom();
+    const NetIdempotencyKey failedKey = NetIdempotencyKey::create();
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1, "" ), failedKey ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ), failedKey ) == AdminResult::Ok );
 }

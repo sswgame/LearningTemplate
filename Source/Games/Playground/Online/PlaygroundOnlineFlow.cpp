@@ -551,7 +551,7 @@ namespace sw
         SocialTextRequest request;
         request._text = string( displayName );
         (void)session.get<SocialClient>().call<SocialMethod::RequestFriendByName>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriendByName>, &PlaygroundOnlineFlow::onFriendRequested, this ),
-                                                                                   NetIdempotencyKey::makeRandom() );
+                                                                                   NetIdempotencyKey::create() );
     }
 
     void PlaygroundOnlineFlow::requestAcceptFriends( OnlineSessionSubsystem& session )
@@ -583,7 +583,7 @@ namespace sw
             request._otherID = link._otherID;
             request._bAccept = SW_TRUE;
             (void)pSession->get<SocialClient>().call<SocialMethod::RespondFriend>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RespondFriend>, &PlaygroundOnlineFlow::onFriendAnswered, this ),
-                                                                                   NetIdempotencyKey::makeRandom() );
+                                                                                   NetIdempotencyKey::create() );
         }
     }
 

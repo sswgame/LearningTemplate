@@ -80,8 +80,8 @@ namespace sw
         command._pNameIndex    = _settings._pNameIndex;
         command._sanctionLimit = _settings._sanctionLimit;
         command._adminID       = adminID;
-        command._keyHigh       = idempotencyKey._high;
-        command._keyLow        = idempotencyKey._low;
+        command._keyHigh       = idempotencyKey.getHigh();
+        command._keyLow        = idempotencyKey.getLow();
         command._nowMs         = nowMs.count();
         command._method        = method;
 

@@ -30,7 +30,7 @@ _SOURCE = _ROOT / "Content/engine/textures_raw/sky"
 _OUTPUT = _ROOT / "Content/engine/prefabs/sky"
 # .radiancemap 한 변 텍셀 수 — 2K 등장방형의 해 원반이 텍셀 몇 개에 남고 파일이 약 200 KB 다. 스카이 라이트는 이것을 밉 사슬로 줄여 거른다.
 _RADIANCE_RESOLUTION = 128
-# OctahedralRadianceMap 파일 머리말(매직 SWRM · 버전 · 한 변) — C++ kMagic(FourCCUtil::make 는 첫 글자가 낮은 바이트) · kVersion 과 같다.
+# OctahedralRadianceMap 파일 머리말(매직 SWRM · 버전 · 한 변) — C++ kMagic(LittleEndianUtil::makeFourCC 는 첫 글자가 낮은 바이트) · kVersion 과 같다.
 _RADIANCE_MAGIC = b"SWRM"
 _RADIANCE_VERSION = 0
 

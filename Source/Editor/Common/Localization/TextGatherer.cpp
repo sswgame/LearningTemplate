@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/set.h"
-#include "Core/Foundation/HexDigitUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -306,7 +306,7 @@ namespace sw
                 {
                     const utf8 character = _text[_position];
                     uint32     digit{ 0 };
-                    if ( HexDigitUtil::tryParseDigit( character, digit ) == false )
+                    if ( CharUtil::tryParseHexDigit( character, digit ) == false )
                         break;
                     value = value * 16 + digit;
                     ++digitCount;

@@ -52,18 +52,6 @@ namespace sw
     };
 
     SW_API const utf8* toString( NetRequestStatus status );
-
-    /** @brief 멱등 키 128비트입니다. 같은 키로 다시 보낸 요청은 서버가 처리하지 않고 처음 응답을 돌려줍니다(재접속 뒤에도 주체가 같으면 같습니다). 0은 키 없음입니다. */
-    struct NetIdempotencyKey
-    {
-        uint64 _high{ 0 };
-        uint64 _low{ 0 };
-
-        constexpr bool isValid() const { return ( _high | _low ) != 0; }
-        constexpr bool operator==( const NetIdempotencyKey& other ) const { return _high == other._high && _low == other._low; }
-        /** @brief 운영체제 난수로 만듭니다. 재시도마다 같은 키를 다시 써야 하며, 새로 만들면 다른 요청이 됩니다. */
-        SW_API static NetIdempotencyKey makeRandom();
-    };
 } // namespace sw
 
 namespace sw

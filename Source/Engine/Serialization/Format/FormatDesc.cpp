@@ -2,7 +2,6 @@
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
-#include "Core/Encoding/FourCCUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
@@ -14,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        static_assert( FormatDesc{ "SWPK" }._tag == FourCCUtil::make( "SWPK" ), "a format tag is the FourCC of its letters" );
+        static_assert( FormatDesc{ "SWPK" }._tag == LittleEndianUtil::makeFourCC( "SWPK" ), "a format tag is the FourCC of its letters" );
         constexpr const utf8* kFormatHeadCut = "the bytes are shorter than a format head";
     } // namespace
 

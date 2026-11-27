@@ -8,7 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"

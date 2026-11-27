@@ -3,7 +3,7 @@
 #include "Engine/Config/PlatformConfigOverride.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"

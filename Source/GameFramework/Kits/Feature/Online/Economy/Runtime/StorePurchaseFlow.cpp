@@ -37,7 +37,7 @@ namespace sw
                 EconomyRedeemRequest request;
                 request._storeName = _bridge.getStoreName();
                 request._payload   = result._receiptPayload;
-                redeem( request, NetIdempotencyKey::makeRandom() );
+                redeem( request, NetIdempotencyKey::create() );
                 continue;
             }
             StorePurchaseReport finished;

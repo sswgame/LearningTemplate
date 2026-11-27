@@ -125,7 +125,7 @@ namespace sw
             static string makeReceiptID( const NetIdempotencyKey& key )
             {
                 fixed_string<constant::buffer::kMax64> text{};
-                formatstring( text.data(), text.capacity(), "%016llx%016llx", static_cast<unsigned long long>( key._high ), static_cast<unsigned long long>( key._low ) );
+                formatstring( text.data(), text.capacity(), "%016llx%016llx", static_cast<unsigned long long>( key.getHigh() ), static_cast<unsigned long long>( key.getLow() ) );
                 return string( text.c_str() );
             }
         };

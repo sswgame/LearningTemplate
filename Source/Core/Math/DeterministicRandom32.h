@@ -1,8 +1,8 @@
 /**
- * @file DeterministicRandom.h
+ * @file DeterministicRandom32.h
  * @brief 씨앗이 같으면 어느 플랫폼 · 구성에서도 같은 수열을 내는 결정적 난수 둘 — `DeterministicRandom32`(xorshift32) · `DeterministicRandom64`(splitmix64)입니다.
  * @details 테스트 · 리플레이 · 절차 생성 · 네트워크 동기화가 같은 결과를 되풀이하게 합니다. 정수 연산과 2 의 거듭제곱 나눗셈만 씁니다
- *          (`<random>` 의 분포는 표준 라이브러리마다 수열이 달라 쓰지 않는다). 상태를 손으로 들고 `XorShift32::next` · `splitMix64Next` 를
+ *          (`<random>` 의 분포는 표준 라이브러리마다 수열이 달라 쓰지 않는다). 상태를 손으로 들고 `DeterministicRandom32::step` · `splitMix64Next` 를
  *          부르면 [0, 1) 변환과 범위 정수가 호출부마다 달라지므로 이 둘을 씁니다. 도메인 도우미(가중치 고르기 · 섞기 · 단위 구 점)는
  *          이것을 상속하는 쪽(`GameRandom` · `DestructionRandom`)에 둡니다. 비밀 · 겹치면 안 되는 값은 `SecureRandom` 입니다.
  */
@@ -10,7 +10,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Math/XorShift32.h"
 
 namespace sw
 {
@@ -48,18 +47,33 @@ namespace sw
                 _state = seed;
         }
 
+        /**
+         * @brief xorshift32 의 한 걸음입니다(다음 상태가 그대로 난수 값이다). 상태 하나를 해시처럼 섞는 자리(격자 칸 → 값)와 수열 기록 테스트가 쓴다.
+         * @details 씨앗 0 은 고정점(0 만 계속 나온다)이라 부르는 쪽이 0 이 아닌 값을 준다. 수열이 필요하면 인스턴스(`nextUint`)를 쓴다.
+         */
+        [[nodiscard]] static constexpr uint32 step( uint32 state ) noexcept
+        {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            return state;
+        }
+
+        /** @brief @p value 의 위 24 비트로 만든 [0, 1) 실수입니다(float32 가 정확히 담는다). */
+        [[nodiscard]] static constexpr float32 toUnit24( uint32 value ) noexcept { return static_cast<float32>( value >> 8 ) * ( 1.0f / 16777216.0f ); }
+
         /** @brief 지금 상태입니다. 0 이 아니고, 그대로 `setSeed` 에 넣으면 수열이 이어집니다. */
         [[nodiscard]] uint32 getState() const { return _state; }
 
         /** @brief 다음 32 비트 값입니다. */
         uint32 nextUint()
         {
-            _state = XorShift32::next( _state );
+            _state = step( _state );
             return _state;
         }
 
         /** @brief [0, 1) 의 실수입니다. 위 24 비트를 씁니다(float32 가 정확히 담는다). */
-        float32 nextFloat() { return XorShift32::toUnit24( nextUint() ); }
+        float32 nextFloat() { return toUnit24( nextUint() ); }
 
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
         float32 nextRange( float32 minValue, float32 maxValue ) { return minValue + ( maxValue - minValue ) * nextFloat(); }
@@ -110,7 +124,7 @@ namespace sw
         uint64 nextUint64() { return HashUtil::splitMix64Next( _state ); }
 
         /** @brief [0, 1) 의 실수입니다. 위 24 비트를 씁니다(float32 가 정확히 담는다). */
-        float32 nextFloat() { return static_cast<float32>( nextUint64() >> 40 ) * ( 1.0f / 16777216.0f ); }
+        float32 nextFloat() { return DeterministicRandom32::toUnit24( static_cast<uint32>( nextUint64() >> 32 ) ); }
 
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
         float32 nextRange( float32 minValue, float32 maxValue ) { return minValue + ( maxValue - minValue ) * nextFloat(); }

@@ -8,23 +8,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-
-namespace sw
-{
-    /** @brief 요청 추적 id 128 비트입니다(0 = 없음). */
-    struct LogTraceID
-    {
-        uint64 _high{ 0 };
-        uint64 _low{ 0 };
-
-        constexpr bool isValid() const { return ( _high | _low ) != 0; }
-        constexpr bool operator==( const LogTraceID& other ) const { return _high == other._high && _low == other._low; }
-        constexpr bool operator!=( const LogTraceID& other ) const { return ( *this == other ) == false; }
-
-        /** @brief 무작위로 만듭니다(0 이 나오지 않게). 보안 값이 아니다 — 줄을 가르는 표다. */
-        SW_API static LogTraceID makeRandom();
-    };
-} // namespace sw
+#include "Core/GUID/ID128.h"
 
 namespace sw
 {

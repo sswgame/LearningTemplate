@@ -39,7 +39,7 @@
     #error "Unsupported platform"
 #endif
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Foundation/BuildInfo.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
