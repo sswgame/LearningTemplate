@@ -380,7 +380,7 @@ namespace sw::editor
         }
         // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다 — 밖에서 바뀐 글을 알고 덮어도 되쓸 수 있다.
         string replacedText;
-        if ( FileUtil::readOptionalTextFile( *absolutePath, replacedText ) != OptionalFileRead::Read )
+        if ( FileUtil::readOptionalTextFile( *absolutePath, replacedText ) != ReadResult::Read )
             replacedText = _session.getDocument().getSavedText(); // 지워진 파일은 다시 만든다
         const AssetWriteResult written = writer.writeText( *absolutePath, _session.getDocument().getText() );
         if ( written == AssetWriteResult::Refused )

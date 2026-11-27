@@ -152,7 +152,7 @@ namespace sw
             {
                 // 정체성 머리는 문서 밖의 처리 지시라 다시 쓴 글에 없다 — 있던 파일의 것을 옮겨 쓴다. 내용이 같으면 쓰지 않는다. 파일 시간이 바뀌면 핫 리로드와 빌드 스탬프가 헛돈다.
                 string       existing;
-                const bool   bExisting   = FileUtil::readOptionalTextFile( absolutePath, existing ) == OptionalFileRead::Read;
+                const bool   bExisting   = FileUtil::readOptionalTextFile( absolutePath, existing ) == ReadResult::Read;
                 const string textToWrite = bExisting ? AssetGUIDHeader::carryOver( existing, text ) : text;
                 if ( bExisting && existing == textToWrite )
                     return true;

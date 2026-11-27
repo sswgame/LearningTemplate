@@ -8,9 +8,15 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
-    /** @brief 강조 방식입니다. 값은 셰이더 `kHighlightStyle*`(instance_data.hlsli) 와 같습니다(`GPUInstanceHighlight` 가 상위 바이트로 담는다). */
+    /**
+     * @brief 강조 방식입니다. 값은 셰이더 `kHighlightStyle*`(instance_data.hlsli) 와 같습니다(`GPUInstanceHighlight` 가 상위 바이트로 담는다).
+     * @details 리플렉션 열거다. 상호작용 정의(`InteractionDef::_highlight`)가 데이터에 이름으로 적는다.
+     */
+    ENUM()
     enum class InstanceHighlightStyle : uint8
     {
         None = 0, ///< 강조 없음

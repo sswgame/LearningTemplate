@@ -287,18 +287,18 @@ namespace sw
             else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
                 SW_LOG_INFO_ID( "MonsterCollector.BrokeFree", "[MonsterCollector] '%#' broke free after %# shakes", event._id.c_str(), event._value );
         }
-        const MonsterBattleResult result = _battle.getResult();
-        if ( result == MonsterBattleResult::Ongoing )
+        const MatchResult result = _battle.getResult();
+        if ( result == MatchResult::Ongoing )
             return;
         _storage.getParty() = _battle.getParty( MonsterBattle::kPlayerSide ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
         evolveParty();
-        if ( result == MonsterBattleResult::Lost )
+        if ( result == MatchResult::Lose )
         {
             finishGame( MonsterCollectorPhase::Defeat );
             return;
         }
         _phase = MonsterCollectorPhase::Explore;
-        if ( result != MonsterBattleResult::Captured )
+        if ( _battle.isCaptured() == false )
             return;
         ++_captureCount;
         if ( _storage.add( _battle.getCaptured() ) == MonsterStoragePlace::Full )
@@ -385,7 +385,7 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const bool bBattleOpen = _battle.getResult() == MonsterBattleResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerSide ).empty() == false &&
+        const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerSide ).empty() == false &&
                                  _battle.getParty( MonsterBattle::kFoeSide ).empty() == false;
         io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
     }

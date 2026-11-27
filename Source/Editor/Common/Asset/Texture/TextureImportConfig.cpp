@@ -68,7 +68,7 @@ namespace sw::editor
     bool TextureImportConfig::loadFromFile( const AbsolutePath& configPath )
     {
         string text;
-        if ( FileUtil::readOptionalTextFile( configPath, text ) != OptionalFileRead::Read || text.empty() )
+        if ( FileUtil::readOptionalTextFile( configPath, text ) != ReadResult::Read || text.empty() )
         {
             SW_LOG_ERROR_ID( "TextureImportConfig.FailedReadTextureImportConfigFile", "Failed to read TextureImportConfig file: %#", configPath.str() );
             return false;

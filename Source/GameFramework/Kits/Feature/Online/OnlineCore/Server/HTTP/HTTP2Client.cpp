@@ -168,7 +168,7 @@ namespace sw
         // 이름이다 — 해석 스레드에 맡기고 `update` 가 연결을 건다(요청 경로에서 DNS 를 막고 기다리지 않는다).
         pSession->_address      = NetAddress::makeAnyInterface( url._port );
         pSession->_state        = SessionState::Resolving;
-        pSession->_resolveState = ResolveState::Pending;
+        pSession->_resolveState = HTTPResolveState::Pending;
         if ( _resolver.isRunning() == false )
             _resolver.start( ThreadCreationKey{}, "HTTP2Resolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTP2Client::resolveSession, this ) );
         uint64 resolveJob = sessionID;
@@ -199,7 +199,7 @@ namespace sw
         {
             if ( session->_state != SessionState::Resolving )
                 continue;
-            if ( session->_resolveState == ResolveState::Resolved )
+            if ( session->_resolveState == HTTPResolveState::Resolved )
             {
                 if ( connectSessionLocked( *session ) == false )
                 {
@@ -207,7 +207,7 @@ namespace sw
                     listErase.push_back( sessionID );
                 }
             }
-            else if ( session->_resolveState == ResolveState::Failed )
+            else if ( session->_resolveState == HTTPResolveState::Failed )
             {
                 failSessionLocked( *session, "could not resolve host" );
                 listErase.push_back( sessionID );
@@ -243,7 +243,7 @@ namespace sw
         if ( sessionIt == _mapSession.end() )
             return;
         sessionIt->second->_address      = address;
-        sessionIt->second->_resolveState = bResolved ? ResolveState::Resolved : ResolveState::Failed;
+        sessionIt->second->_resolveState = bResolved ? HTTPResolveState::Resolved : HTTPResolveState::Failed;
     }
 
     bool HTTP2Client::establishLocked( Session& session )

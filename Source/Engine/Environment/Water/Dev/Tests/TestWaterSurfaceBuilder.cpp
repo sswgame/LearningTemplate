@@ -70,7 +70,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     SceneCookTransform::collectSceneObjects( built, doc, listObject );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
 
-    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "water.scene.water.mesh" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "water.scene.water.mesh" ) ) == CookOutputResult::Written );
     MeshAssetData baked{};
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, baked._listSection.size() );

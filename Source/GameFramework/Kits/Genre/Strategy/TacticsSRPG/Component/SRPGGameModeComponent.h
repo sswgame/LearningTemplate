@@ -25,19 +25,8 @@
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Progression/GrowthLog.h"
-
-namespace sw
-{
-    /** @brief 전투 결과입니다(감시 값 `SRPG.Result` 의 수). */
-    ENUM()
-    enum class SRPGBattleResult : uint8
-    {
-        Ongoing = 0,
-        Victory,
-        Defeat
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -70,16 +59,16 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         const GrowthLog&   getGrowthLog() const { return _growthLog; }
-        SRPGBattleResult   getBattleResult() const { return _result; }
+        MatchResult        getBattleResult() const { return _result; }
         /** @brief 판이 열렸고 진행 중이며 아군 페이즈라 명령을 받으면 true 입니다. */
-        bool             isAwaitingCommand() const;
-        bool             isAcceptingInput() const override { return isAwaitingCommand(); }
-        SRPGTeam         getPhaseTeam() const { return _field.getPhaseTeam(); }
-        int32            getTurn() const { return _field.getTurn(); }
-        SRPGBattleResult getResult() const { return _result; }
-        int32            getSelectedUnit() const { return _selectedUnit; }
-        int32            getEnemiesAlive() const { return _field.countAlive( SRPGTeam::Enemy ); }
-        int32            getPlayersAlive() const { return _field.countAlive( SRPGTeam::Player ); }
+        bool        isAwaitingCommand() const;
+        bool        isAcceptingInput() const override { return isAwaitingCommand(); }
+        SRPGTeam    getPhaseTeam() const { return _field.getPhaseTeam(); }
+        int32       getTurn() const { return _field.getTurn(); }
+        MatchResult getResult() const { return _result; }
+        int32       getSelectedUnit() const { return _selectedUnit; }
+        int32       getEnemiesAlive() const { return _field.countAlive( SRPGTeam::Enemy ); }
+        int32       getPlayersAlive() const { return _field.countAlive( SRPGTeam::Player ); }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다(감시 값 `SRPG.LevelUps`). */
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }
 
@@ -130,7 +119,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1 )
         int32 _selectedUnit;
         PROPERTY( RuntimeState )
-        SRPGBattleResult       _result;
+        MatchResult            _result;
         SW_TRANSIENT GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };
 } // namespace sw

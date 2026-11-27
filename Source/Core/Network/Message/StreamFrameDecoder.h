@@ -53,11 +53,12 @@ namespace sw
         uint8           _flags{ 0 };
     };
 
-    enum class StreamFrameDecodeResult : uint8
+    /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */
+    enum class FrameDecodeResult : uint8
     {
         Frame = 0, ///< `outFrame` 에 하나
         NeedMore,  ///< 더 받아야 한다
-        Malformed  ///< 상한 초과 · 모르는 종류 · 모르는 깃발 — 연결을 닫는다(ProtocolError)
+        Malformed  ///< 형식을 어겼다(상한 초과 · 모르는 종류 · 깃발 · opcode, WebSocket 은 가리지 않은 프레임 · RSV 비트 · 조각난 제어 프레임). 연결을 닫는다
     };
 } // namespace sw
 
@@ -72,9 +73,9 @@ namespace sw
     public:
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameConstant::kDefaultMaxFrameSize );
 
-        void                    append( const uint8* pData, int32 size );
-        StreamFrameDecodeResult next( StreamFrameView& outFrame );
-        int32                   getBufferedBytes() const;
+        void              append( const uint8* pData, int32 size );
+        FrameDecodeResult next( StreamFrameView& outFrame );
+        int32             getBufferedBytes() const;
 
     private:
         SecretBuffer _bytes;

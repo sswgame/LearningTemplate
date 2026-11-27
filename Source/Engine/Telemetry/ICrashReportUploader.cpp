@@ -46,10 +46,10 @@ namespace sw
 
 namespace sw
 {
-    CrashReportUploadResult NullCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
+    TelemetryUploadResult NullCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
     {
         (void)bundle;
-        return CrashReportUploadResult::Kept;
+        return TelemetryUploadResult::Kept;
     }
 
     HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint )
@@ -58,7 +58,7 @@ namespace sw
     {
     }
 
-    CrashReportUploadResult HTTPCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
+    TelemetryUploadResult HTTPCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
     {
         using Internal = CrashReportUploaderInternal;
         HTTPRequest request;
@@ -86,8 +86,8 @@ namespace sw
         request._body += "--\r\n";
         const HTTPResponse response = _pClient->send( request );
         if ( response.isSuccess() )
-            return CrashReportUploadResult::Sent;
+            return TelemetryUploadResult::Sent;
         SW_LOG_INFO_ID( "CrashReportUploader.CrashReportNotAccepted", "Crash report '%#' was not accepted (status %#, %#)", bundle._sessionID.c_str(), response._status, response._error.c_str() );
-        return CrashReportUploadResult::Failed;
+        return TelemetryUploadResult::Failed;
     }
 } // namespace sw

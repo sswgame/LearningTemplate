@@ -67,7 +67,7 @@ namespace sw
          */
         static SceneCookTransformResult bakeObject( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
-        static SceneCookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
+        static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
         /** @brief 지형 깎기 쿠킹 변환의 이름입니다. 길보다 뒤에 돈다(이름순). */
         static constexpr const utf8* kTerrainCookTransformName = "SceneTerrainLayers";
@@ -85,6 +85,6 @@ namespace sw
          * @details 미리보기가 로드 때 넣은 레이어(지형이 늦게 읽히면 빠진다)는 보지 않고 원본에서 다시 짓는다. 로드 순서에 달리지 않는다.
          * @return 깎는 길이 없으면 `Skipped`, 깎인 지형이 둘 이상이거나(쿠킹본마다 출력 하나) 짓거나 쓰지 못하면 오류를 남기고 `Failed` 입니다.
          */
-        static SceneCookOutputResult writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
+        static CookOutputResult writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
     };
 } // namespace sw

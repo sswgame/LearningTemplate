@@ -30,6 +30,15 @@ namespace sw
     /** @brief 메서드 @p TMethod 의 응답을 받는 델리게이트입니다. */
     template <typename TMethod>
     using OnlineReplyDelegate = Delegate<void( const OnlineResult<typename TMethod::Reply>& )>;
+
+    /** @brief 키트 클라이언트 위의 목록(서버 목록 · 친구 목록)을 받는 단계입니다. */
+    enum class OnlineListState : uint8
+    {
+        Idle = 0, ///< 아직 묻지 않았다
+        Loading,
+        Loaded,
+        Failed ///< 오류는 목록의 `getErrorCode`(공통 범주)
+    };
 } // namespace sw
 
 namespace sw

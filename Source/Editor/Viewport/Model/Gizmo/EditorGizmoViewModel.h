@@ -12,6 +12,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
+#include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -38,18 +39,14 @@ namespace sw::editor
         bool                      _bPreviewScope{ false };
     };
 
-    /** @brief 기즈모가 보내는 명령의 종류입니다. */
-    enum class EditorGizmoCommandKind : uint8
-    {
-        Capture, ///< 기즈모를 눌렀다 — `_listTarget` 의 시작 전 스냅샷을 찍는다(되돌리기의 "전")
-        Drag,    ///< 끄는 중이다 — 상호작용을 열고, `_listTarget` 이 있으면 그 월드 행렬을 입힌다(하나면 엔진 분해 · 표면 붙이기, 여럿이면 월드 행렬 그대로)
-        End,     ///< 놓았거나 끊겼다 — 편집이 허용되면 살아 있는 대상마다 되돌리기를 남기고 닫는다
-    };
-
-    /** @brief 기즈모 명령 하나입니다(값만 든다). */
+    /**
+     * @brief 기즈모 명령 하나입니다(값만 든다). 종류(`EditorDragCommandKind`)마다: `Capture` 는 `_listTarget` 의 시작 전 스냅샷을 찍는다(되돌리기의 "전").
+     *        `Drag` 는 상호작용을 열고, `_listTarget` 이 있으면 그 월드 행렬을 입힌다(하나면 엔진 분해 · 표면 붙이기, 여럿이면 월드 행렬 그대로).
+     *        `End` 는 편집이 허용되면 살아 있는 대상마다 되돌리기를 남기고 닫는다.
+     */
     struct EditorGizmoCommand
     {
-        EditorGizmoCommandKind    _kind{ EditorGizmoCommandKind::End };
+        EditorDragCommandKind     _kind{ EditorDragCommandKind::End };
         vector<EditorGizmoTarget> _listTarget;
         bool                      _bSurfaceSnap{ false };
     };

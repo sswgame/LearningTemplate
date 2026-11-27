@@ -877,12 +877,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleBeforeStartDoesNothing )
     sw::vector<sw::MonsterInstance> listOne;
     listOne.push_back( make( "normie", 50, "strike" ) );
     _battle.start( listNone, listOne, false );
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Lost, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
     _battle.start( listOne, listNone, false );
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Won, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     listOne[0]._hp = 0;
     _battle.start( listOne, listOne, false );
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Lost, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
     SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerSide, sw::MonsterAction::makeMove( 0 ) ) );
 }
 
@@ -899,7 +899,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StartSkipsFaintedMonsters )
     listFoe.push_back( make( "swift", 50, "strike" ) );
     _battle.start( listPlayer, listFoe, false );
     SW_EXPECT_EQUAL( 1, _battle.getActiveIndex( sw::MonsterBattle::kPlayerSide ) );
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Ongoing, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
 }
 
 /**
@@ -968,7 +968,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, SleepAndStatusFaint )
     dying._hp                 = 1;
     open( dying, make( "swift", 50 ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Lost, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
     SW_EXPECT_EQUAL( 0, _battle.getActive( player )._hp );
 }
 
@@ -1117,7 +1117,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, WinAndLose )
     const int64 expBefore = _battle.getActive( player )._exp;
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Won, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     SW_EXPECT_EQUAL( expBefore + 500, _battle.getActive( player )._exp );
     SW_EXPECT_FALSE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
 
@@ -1125,7 +1125,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, WinAndLose )
     const int64 weakExp = _battle.getActive( player )._exp;
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Lost, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
     SW_EXPECT_EQUAL( weakExp, _battle.getActive( player )._exp );
 }
 
@@ -1138,22 +1138,22 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BallAndRun )
     open( make( "normie", 50 ), make( "flamo", 50 ), true );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeBall( 3.0f ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Captured, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     SW_EXPECT_TRUE( _battle.getCaptured()._speciesID == sw::hashed_string( "flamo" ) );
     SW_EXPECT_EQUAL( 3, countEvents( sw::MonsterBattleEvent::Kind::CaptureShake ) );
 
     open( make( "swift", 50 ), make( "normie", 50 ), true );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeRun() ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Escaped, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Fled, _battle.getResult() );
 
     open( make( "normie", 50 ), make( "swift", 50 ), true ); // F = 55 × 128 / 205 + 30 × (시도 - 1): 아홉째에 255 를 넘는다
-    for ( int32 attempt = 0; attempt < 9 && _battle.getResult() == sw::MonsterBattleResult::Ongoing; ++attempt )
+    for ( int32 attempt = 0; attempt < 9 && _battle.getResult() == sw::MatchResult::Ongoing; ++attempt )
     {
         SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeRun() ) );
         _battle.resolveRound();
     }
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Escaped, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Fled, _battle.getResult() );
 }
 
 /**
@@ -1235,7 +1235,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
     _battle.writeState( writtenCaptured );
     sw::Archive readingCaptured( writtenCaptured.getData(), writtenCaptured.getSize() );
     SW_REQUIRE_TRUE( restored.readState( readingCaptured ) );
-    SW_EXPECT_EQUAL( sw::MonsterBattleResult::Captured, restored.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, restored.getResult() );
     SW_EXPECT_TRUE( restored.getCaptured()._speciesID == sw::hashed_string( "flamo" ) );
 
     // 시작 전 전투도 왕복한다. 카탈로그 없이는 읽지 않는다.
@@ -1348,7 +1348,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
         fixture._weatherTurns = -2;
     } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
-    { fixture._result = static_cast<uint8>( sw::MonsterBattleResult::Captured ); } ) ); // 잡은 개체가 없다
+    { fixture._captured = fixture._foe; } ) ); // 잡았는데 판이 끝나지 않았다
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._captured._speciesID = "nope"; } ) );
 
@@ -1531,7 +1531,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
     {
         battle.initialize( _catalog, _chart, 7 );
         battle.start( listPlayer, listFoe, false ); // 트레이너전 — 볼 · 도망으로 끝나지 않는다
-        return battle.getResult() == sw::MonsterBattleResult::Ongoing;
+        return battle.getResult() == sw::MatchResult::Ongoing;
     };
     const auto step = []( sw::MonsterBattle& battle, int32 stepIndex )
     {
@@ -1562,5 +1562,5 @@ SW_TEST_CASE( MonsterCollectorTest, SurvivesSeedEqualToMixConstant )
     const sw::ElementChart            chart{};
     sw::MonsterBattle                 battle;
     battle.initialize( catalog, chart, 0x5bd1e995u );
-    SW_EXPECT_TRUE( battle.getResult() == sw::MonsterBattleResult::Ongoing );
+    SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }

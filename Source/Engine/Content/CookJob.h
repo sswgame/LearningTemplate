@@ -34,6 +34,17 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 쿠킹 출력 하나를 베이크 · 쓰는 함수(쿠커의 `cookFile` 함수 · 씬 곁 출력 쓰기)가 알리는 결과입니다. */
+    enum class CookOutputResult : uint8
+    {
+        Written, ///< 출력 파일을 썼다
+        Skipped, ///< 이 출력은 만들지 않는다(쿠킹 대상이 아니거나 바꿀 것이 없다). 기록을 남기지 않는다
+        Failed,  ///< 베이크하지 못했다(이유는 함수가 오류로 남긴다)
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식 판입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 이 값 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에 함께 든다. 판이 다른 기록 · DDC 항목은 경고 없이 미스가 되어 다시 굽는다.

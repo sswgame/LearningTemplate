@@ -108,7 +108,7 @@ namespace sw::editor
             {
                 outMapEntry.clear();
                 string text;
-                if ( FileUtil::readOptionalTextFile( digestPath, text ) != OptionalFileRead::Read )
+                if ( FileUtil::readOptionalTextFile( digestPath, text ) != ReadResult::Read )
                     return;
 
                 bool         bHeaderSeen = false;
@@ -758,7 +758,7 @@ namespace sw::editor
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
-                if ( FileUtil::readOptionalTextFile( metaPath, metaText ) != OptionalFileRead::Read )
+                if ( FileUtil::readOptionalTextFile( metaPath, metaText ) != ReadResult::Read )
                     return {};
                 AssetMeta                                meta;
                 const optional<AssetGUID>                sourceGUID = meta.parseXML( metaText, AssetMeta::makePath( file._assetPath ) );
@@ -1290,11 +1290,11 @@ namespace sw::editor
 
     AssetWriteResult AssetImportDigestUtil::replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text )
     {
-        string                 currentText;
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( metaPath, currentText );
-        if ( read == OptionalFileRead::Failed )
+        string           currentText;
+        const ReadResult read = FileUtil::readOptionalTextFile( metaPath, currentText );
+        if ( read == ReadResult::Invalid )
             return AssetWriteResult::Failed; // 읽기가 이유를 남겼다
-        if ( read == OptionalFileRead::Missing || currentText != readText )
+        if ( read == ReadResult::Missing || currentText != readText )
             return AssetWriteResult::Refused;
         return FileUtil::writeTextFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }

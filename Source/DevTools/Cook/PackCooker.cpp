@@ -727,7 +727,7 @@ namespace sw
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
                     GameConfig gameConfig;
-                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
+                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;
@@ -1228,7 +1228,7 @@ namespace sw
             static CookStreamedStep cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
                                                     const PackPart& part, PackCookTiming& ioTiming )
             {
-                constexpr CookStreamedStep kFailed{ CookStep::Failed, 0 };
+                constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
 
                 PackWriterDesc writerDesc;
                 writerDesc._compression      = config._compression._codec;
@@ -1307,7 +1307,7 @@ namespace sw
                 ioTiming._write.add( writeResult._stats );
                 SW_LOG_INFO_ID( "PackCooker.PackCookWroteFiles", "Pack cook: wrote %# (%# files, %# bytes before compression)", outputPath.str(), writeResult._stats._entryCount,
                                 writeResult._stats._inputBytes );
-                return CookStreamedStep{ CookStep::Written, writeResult._contentHash };
+                return CookStreamedStep{ CookOutputResult::Written, writeResult._contentHash };
             }
         };
     } // namespace

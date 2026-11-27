@@ -57,7 +57,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         FriendListScreen& screen = static_cast<FriendListScreen&>( *pScreen );
         screen._model            = WeakRef<FriendList>{ model };
-        if ( model.getState() == FriendListState::Idle )
+        if ( model.getState() == OnlineListState::Idle )
             (void)model.refresh(); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
         screen.rebuild();
         return handle;
@@ -131,24 +131,24 @@ namespace sw
         string statusText;
         switch ( pModel->getState() )
         {
-            case FriendListState::Idle:
+            case OnlineListState::Idle:
             {
                 statusText = SW_LOCKEYREF( "FriendList", "Idle" );
                 break;
             }
-            case FriendListState::Loading:
+            case OnlineListState::Loading:
             {
                 statusText = SW_LOCKEYREF( "FriendList", "Loading" );
                 break;
             }
-            case FriendListState::Loaded:
+            case OnlineListState::Loaded:
             {
                 statusText = listEntry.empty() ? SW_LOCKEYREF( "FriendList", "None" ) : SW_LOCKEYREF( "FriendList", "Title" );
                 if ( pModel->getPendingRequestCount() > 0 )
                     statusText = SW_LOCALIZED_MESSAGE( "FriendList", "PendingRequests" ).addKey( "title", statusText ).addInteger( "count", static_cast<int64>( pModel->getPendingRequestCount() ) ).str();
                 break;
             }
-            case FriendListState::Failed:
+            case OnlineListState::Failed:
             {
                 statusText = SW_LOCALIZED_MESSAGE( "FriendList", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str();
                 break;

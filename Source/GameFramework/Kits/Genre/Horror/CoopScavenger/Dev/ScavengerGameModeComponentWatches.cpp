@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( scavengerResult, "Scavenger.Result", "ScavengerResult name of the expedition", ScavengerGameModeComponent, &ScavengerGameModeComponent::getResult );
+    SW_AUTOMATION_GETTER_WATCH( scavengerResult, "Scavenger.Result", "MatchResult name of the expedition", ScavengerGameModeComponent, &ScavengerGameModeComponent::getResult );
     SW_AUTOMATION_GETTER_WATCH( scavengerPhase, "Scavenger.Phase", "ScavengerPhase name of the expedition", ScavengerGameModeComponent, &ScavengerGameModeComponent::getPhase );
     SW_AUTOMATION_GETTER_WATCH( scavengerQuota, "Scavenger.Quota", "Quota of this cycle", ScavengerGameModeComponent, &ScavengerGameModeComponent::getQuota );
     SW_AUTOMATION_GETTER_WATCH( scavengerFulfilled, "Scavenger.Fulfilled", "Credits sold towards the quota", ScavengerGameModeComponent, &ScavengerGameModeComponent::getFulfilled );

@@ -508,7 +508,7 @@ namespace sw
         return SceneCookTransformResult::Changed;
     }
 
-    SceneCookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+    CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = SplineRoadBuilderInternal;
         MeshAssetData baked{};
@@ -523,20 +523,20 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotBaked", "Spline road cook: '%#' for '%#' has no SplineComponent or an unusable shape - not baked", object._pObject->getName().c_str(),
                                  outputPath.str() );
-                return SceneCookOutputResult::Failed;
+                return CookOutputResult::Failed;
             }
             Internal::appendRoad( road, makeBakedSectionName( object._key ), baked );
         }
         if ( baked._listSection.empty() )
-            return SceneCookOutputResult::Skipped;
+            return CookOutputResult::Skipped;
         if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.MeshNotWritten", "Spline road cook failed to write '%#'", outputPath.str() );
-            return SceneCookOutputResult::Failed;
+            return CookOutputResult::Failed;
         }
         SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
                         static_cast<uint32>( baked._listIndex.size() / 3 ) );
-        return SceneCookOutputResult::Written;
+        return CookOutputResult::Written;
     }
 
     SceneCookTransformResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 key, string_view outputID )
@@ -556,7 +556,7 @@ namespace sw
         return SceneCookTransformResult::Changed;
     }
 
-    SceneCookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+    CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = SplineRoadBuilderInternal;
         // 레이어는 쿠킹 키 순서로 덮는다(겹친 길의 높이가 모으는 순서에 달리지 않게).
@@ -572,13 +572,13 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayersSecondTerrain", "Terrain layer cook: the road on '%#' flattens a second terrain - '%#' holds one terrain per cooked scene",
                                  object._pObject->getName().c_str(), outputPath.str() );
-                return SceneCookOutputResult::Failed;
+                return CookOutputResult::Failed;
             }
             pTerrain = pCovered;
             listOrdered.emplace_back( object._key, pRoad );
         }
         if ( pTerrain == nullptr )
-            return SceneCookOutputResult::Skipped;
+            return CookOutputResult::Skipped;
         std::sort( listOrdered.begin(), listOrdered.end(), []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
         { return lhs.first < rhs.first; } );
 
@@ -598,7 +598,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner()->getName().c_str(),
                                  outputPath.str() );
-                return SceneCookOutputResult::Failed;
+                return CookOutputResult::Failed;
             }
             layer.applyTo( listHeight, resolution, all );
         }
@@ -607,9 +607,9 @@ namespace sw
         if ( data.saveToFile( outputPath ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.HeightfieldNotWritten", "Terrain layer cook failed to write '%#'", outputPath.str() );
-            return SceneCookOutputResult::Failed;
+            return CookOutputResult::Failed;
         }
         SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( listOrdered.size() ), resolution, resolution );
-        return SceneCookOutputResult::Written;
+        return CookOutputResult::Written;
     }
 } // namespace sw

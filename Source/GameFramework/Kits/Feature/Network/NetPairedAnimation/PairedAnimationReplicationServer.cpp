@@ -66,7 +66,7 @@ namespace sw
         if ( ReplicatedLayout::readFull( reader, body, nullptr ) != LayoutReadResult::Ok || body._assetPath.empty() )
             return false;
         PairedAnimationNetState state{};
-        if ( PairedAnimationSessionSnapshot::readBytes( body._snapshotBytes, state._snapshot ) != PairedAnimationSessionSnapshot::ReadResult::Success )
+        if ( PairedAnimationSessionSnapshot::readBytes( body._snapshotBytes, state._snapshot ) != ReadResult::Read )
             return false;
         state._assetPath     = std::move( body._assetPath );
         state._listRoleNetID = std::move( body._listRoleNetID );

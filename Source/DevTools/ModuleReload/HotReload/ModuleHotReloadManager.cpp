@@ -710,7 +710,7 @@ namespace sw
     bool ModuleHotReloadManager::readBuildToken( const AbsolutePath& markerPath, string& outToken )
     {
         outToken.clear();
-        return markerPath.empty() == false && FileUtil::readOptionalTextFile( markerPath, outToken ) == OptionalFileRead::Read && outToken.empty() == false;
+        return markerPath.empty() == false && FileUtil::readOptionalTextFile( markerPath, outToken ) == ReadResult::Read && outToken.empty() == false;
     }
 
     bool ModuleHotReloadManager::prepareShadowCopy( ModuleRecord& context, PreparedShadow& outShadow )

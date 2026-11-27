@@ -45,12 +45,12 @@ namespace sw::editor
          * @return `Loaded` 면 파일 값을 입혔고, `Missing` 이면 파일(요소 모드는 요소)이 없어 기본값입니다. `Invalid` 면 파일이 틀렸거나 타입에 기본 생성자가 없어 열지 못했습니다.
          *         `Invalid` 일 때도 가능하면 기본값 인스턴스를 보관하고 있어, 창이 오류를 보이며 Reset 으로 고칠 수 있습니다.
          */
-        [[nodiscard]] ConfigReadResult open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName = {} );
+        [[nodiscard]] ReadResult open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName = {} );
         /** @brief 인스턴스를 해제합니다. */
         void shutdown();
 
         /** @brief 파일을 다시 읽어 현재 값을 덮습니다(편집을 버린다). 결과는 `open` 과 같습니다. */
-        [[nodiscard]] ConfigReadResult revert();
+        [[nodiscard]] ReadResult revert();
         /** @brief 현재 값을 모두 기본값으로 되돌립니다(파일은 그대로 — 저장해야 쓴다). 기본값 인스턴스가 없으면 아무것도 하지 않습니다. */
         void resetToDefault();
         /**
@@ -65,9 +65,9 @@ namespace sw::editor
         /** @brief 마지막으로 읽거나 저장한 글과 지금 값의 차이 글이 다르면 true 입니다. */
         [[nodiscard]] bool isModified() const;
         /** @brief 읽지 못해(`Invalid`) 저장을 막고 있으면 true 입니다. */
-        [[nodiscard]] bool isLoadFailed() const { return _readResult == ConfigReadResult::Invalid; }
+        [[nodiscard]] bool isLoadFailed() const { return _readResult == ReadResult::Invalid; }
         /** @brief 파일이 디스크에 있으면 true 입니다(없으면 기본값으로 시작했고 저장하면 만들어진다). */
-        [[nodiscard]] bool hasFile() const { return _readResult == ConfigReadResult::Loaded; }
+        [[nodiscard]] bool hasFile() const { return _readResult == ReadResult::Read; }
 
         /** @brief 지금 값에서 기본값과 다른 말단 키의 수입니다(구조체 필드는 안으로 들어가 센다). */
         [[nodiscard]] uint32 countNonDefaultKeys() const;
@@ -101,7 +101,7 @@ namespace sw::editor
 
     private:
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
-        [[nodiscard]] ConfigReadResult readInto( void* pInstance, string_view fileText ) const;
+        [[nodiscard]] ReadResult       readInto( void* pInstance, string_view fileText ) const;
         [[nodiscard]] expected<string> makeDifferenceJSON() const;
         [[nodiscard]] expected<string> makeDifferenceElement() const;
         /** @brief 요소 모드의 저장 — 파일에서 그 요소의 글만 @p elementText 로 바꿔 씁니다. */
@@ -115,6 +115,6 @@ namespace sw::editor
         string            _elementName; ///< 비면 파일 전체(JSON), 있으면 XML 파일 안의 그 요소
 
         EditorDocumentState<string> _state; ///< 마지막으로 읽거나 저장한 차이 글
-        ConfigReadResult            _readResult;
+        ReadResult                  _readResult;
     };
 } // namespace sw::editor

@@ -14,6 +14,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Gameplay/Progression/RunMap.h"
 
@@ -32,14 +33,6 @@ namespace sw
         SurviveTurns     ///< 턴 제한까지 버틴다
     };
 
-    /** @brief 작전의 결과입니다. */
-    enum class SRPGResult : uint8
-    {
-        Ongoing = 0,
-        Victory,
-        Defeat
-    };
-
     /** @brief 작전 규칙입니다. */
     struct SW_KIT_API SRPGMissionRule
     {
@@ -49,7 +42,7 @@ namespace sw
         uint8         _bLoseOnCommander{ SW_TRUE }; ///< 아군 지휘관이 격파되면 패배한다
 
         // 승패를 판정합니다. 패배를 먼저 봅니다. 아군 전멸, 아군 지휘관 격파, 턴 제한 초과는 같은 순간의 승리보다 앞섭니다.
-        static SRPGResult evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule );
+        static MatchResult evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule );
     };
 } // namespace sw
 
@@ -100,7 +93,7 @@ namespace sw
         /** @brief 남은 명단을 @p listCell 순서대로 아군으로 배치하고, 배치한 수를 반환합니다. */
         int32 deployRoster( SRPGBattlefield& field, const vector<int2>& listCell ) const;
         /** @brief 작전 결과를 받습니다. 레벨과 개발 결과를 명단으로 되돌리고, 격파된 유닛은 잃으며, 패배하면 판이 끝납니다. */
-        void completeMission( const SRPGBattlefield& field, SRPGResult result );
+        void completeMission( const SRPGBattlefield& field, MatchResult result );
 
         hashed_string                  getMissionKind() const;
         uint32                         getMissionSeed() const;

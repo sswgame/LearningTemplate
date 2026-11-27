@@ -17,6 +17,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
 
 namespace sw
@@ -48,15 +49,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 전투 상태입니다. */
-    ENUM()
-    enum class SurvivalHorrorEncounterState : uint8
-    {
-        Ongoing = 0,
-        Victory, ///< 괴물이 쓰러졌다
-        Defeat   ///< 조사자가 모두 빠졌다
-    };
-
     /** @brief 한 차례의 결과입니다. */
     struct SurvivalHorrorTurnResult
     {
@@ -97,7 +89,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        SurvivalHorrorEncounterState              getState() const { return _state; }
+        MatchResult                               getState() const { return _state; }
         int32                                     getMonsterToughness() const { return _monsterToughness; }
         const vector<SurvivalHorrorInvestigator>& getInvestigators() const { return _listInvestigator; }
         int32                                     getTurnCount() const { return _turnCount; }
@@ -126,6 +118,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turnCount;
         PROPERTY( RuntimeState )
-        SurvivalHorrorEncounterState _state;
+        MatchResult _state;
     };
 } // namespace sw

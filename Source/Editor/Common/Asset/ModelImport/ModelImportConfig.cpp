@@ -107,7 +107,7 @@ namespace sw::editor
     {
         _listRule.clear();
         string text;
-        if ( FileUtil::readOptionalTextFile( configPath, text ) != OptionalFileRead::Read || text.empty() )
+        if ( FileUtil::readOptionalTextFile( configPath, text ) != ReadResult::Read || text.empty() )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.FailedReadModelImportConfigFile", "Failed to read ModelImportConfig file: %#", configPath.str() );
             return false;

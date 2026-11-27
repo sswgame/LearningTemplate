@@ -113,9 +113,9 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
 {
     const AbsolutePath file = test::makeScratchPath( "record.txt" );
     string             text;
-    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text ) == OptionalFileRead::Missing ); // 로그 없음 - 오류 로그가 나면 케이스가 진다
+    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Missing ); // 로그 없음 - 오류 로그가 나면 케이스가 진다
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "abc" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::readOptionalTextFile( file, text ) == OptionalFileRead::Read );
+    SW_REQUIRE_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Read );
     SW_EXPECT_EQUAL( string( "abc" ), text );
 }
 
@@ -165,5 +165,5 @@ SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
     SW_EXPECT_TRUE( emptyPath.empty() );
     SW_EXPECT_FALSE( FileUtil::exists( emptyPath ) );
     string emptyText;
-    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( emptyPath, emptyText ) != OptionalFileRead::Read );
+    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( emptyPath, emptyText ) != ReadResult::Read );
 }

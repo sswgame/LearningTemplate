@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( fightingMatchWinner, "Fighting.MatchWinner", "FightingMatchResult name of the fighting match seen from the player", FightingGameModeComponent,
+    SW_AUTOMATION_GETTER_WATCH( fightingMatchWinner, "Fighting.MatchWinner", "MatchResult name of the fighting match seen from the player", FightingGameModeComponent,
                                 &FightingGameModeComponent::getMatchResult );
     SW_AUTOMATION_GETTER_WATCH( fightingRound, "Fighting.Round", "Fighting round number (1 = first)", FightingGameModeComponent, &FightingGameModeComponent::getRound );
     SW_AUTOMATION_GETTER_WATCH( fightingOpponentHealth, "Fighting.OpponentHealth", "Health of the opponent fighter", FightingGameModeComponent, &FightingGameModeComponent::getOpponentHealth );

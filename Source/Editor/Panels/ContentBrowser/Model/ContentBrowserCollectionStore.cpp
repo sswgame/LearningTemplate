@@ -221,9 +221,9 @@ namespace sw::editor
     {
         if ( filePath.empty() )
             return true;
-        string                 text;
-        const OptionalFileRead read  = FileUtil::readOptionalTextFile( filePath, text );
-        const bool             bRead = read == OptionalFileRead::Missing || ( read == OptionalFileRead::Read && fromText( StringUtil::skipUTF8Bom( text ), bShared ) );
+        string           text;
+        const ReadResult read  = FileUtil::readOptionalTextFile( filePath, text );
+        const bool       bRead = read == ReadResult::Missing || ( read == ReadResult::Read && fromText( StringUtil::skipUTF8Bom( text ), bShared ) );
         if ( bRead == false )
             SW_LOG_ERROR_ID( "ContentBrowserCollectionStore.NotRead", "Content Browser collections '%#' could not be read completely - it is not written back until it is fixed and the editor is reopened", string( filePath.str() ).c_str() );
         return bRead;

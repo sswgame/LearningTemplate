@@ -244,8 +244,8 @@ namespace sw
         outViewModel.setKeys( director.getKeyCount() );
         outViewModel.setHealthRatio( director.getHealthRatio() );
         outViewModel.setSurgeRatio( director.getMansion().getEncounter().getSurgeGauge() );
-        outViewModel.setWinShown( director.getHuntResult() == GhostHuntResult::Win );
-        outViewModel.setLoseShown( director.getHuntResult() == GhostHuntResult::Lose );
+        outViewModel.setWinShown( director.getHuntResult() == MatchResult::Win );
+        outViewModel.setLoseShown( director.getHuntResult() == MatchResult::Lose );
     }
 } // namespace sw
 

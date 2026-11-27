@@ -125,7 +125,7 @@ namespace sw
         , _playerBlock{ 0 }
         , _energy{ 0 }
         , _turn{ 0 }
-        , _phase{ CardBattlePhase::Lost }
+        , _phase{ MatchResult::Lose }
     {
     }
 
@@ -160,7 +160,7 @@ namespace sw
         if ( _drawPile.isEmpty() )
             return false;
         _drawPile.shuffle( _random );
-        _phase = CardBattlePhase::PlayerTurn;
+        _phase = MatchResult::Ongoing;
         startTurn();
         return true;
     }
@@ -231,7 +231,7 @@ namespace sw
 
     bool CardBattle::playCard( int32 handIndex )
     {
-        const bool bCannotPlayCard = _phase != CardBattlePhase::PlayerTurn || handIndex < 0 || _hand.getCount() <= handIndex;
+        const bool bCannotPlayCard = _phase != MatchResult::Ongoing || handIndex < 0 || _hand.getCount() <= handIndex;
         if ( bCannotPlayCard )
             return false;
         const CardBattleCardDef* pDef = getCardDef( _hand.getAt( handIndex ) );
@@ -249,13 +249,13 @@ namespace sw
         else
             _discardPile.push( card );
         if ( _enemy._hp <= 0 )
-            _phase = CardBattlePhase::Won;
+            _phase = MatchResult::Win;
         return true;
     }
 
     void CardBattle::endTurn()
     {
-        if ( _phase != CardBattlePhase::PlayerTurn )
+        if ( _phase != MatchResult::Ongoing )
             return;
         (void)_hand.drawInto( _discardPile, _hand.getCount() );
         // 적 차례에서는 방어가 적 차례 시작에 사라진다.
@@ -277,7 +277,7 @@ namespace sw
         }
         if ( _playerHP <= 0 )
         {
-            _phase = CardBattlePhase::Lost;
+            _phase = MatchResult::Lose;
             return;
         }
         startTurn();
@@ -309,7 +309,7 @@ namespace sw
             return;
         io.check( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
         // 끝난 판은 끝난 이유가 값에 남는다(이긴 적 없는데 이겼다고 적은 바이트를 받지 않는다).
-        io.check( ( _phase != CardBattlePhase::Won || _enemy._hp == 0 ) && ( _phase != CardBattlePhase::Lost || _playerHP == 0 ) );
+        io.check( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
         io.check( _hand.getCount() <= _settings._handLimit && CardBattleInternal::arePilesExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 

@@ -232,14 +232,14 @@ namespace sw
         const AsymmetricHorrorMatch&     match     = director.getMatch();
         const InteractionProgress* const pProgress = match.findActivityProgress( kPlayer );
         const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckActor() == static_cast<uint32>( kPlayer );
-        const AsymmetricHorrorResult     result    = director.getMatchResult();
+        const MatchResult                result    = director.getMatchResult();
         outViewModel.setRemainingGenerators( director.countRemainingGenerators() );
         outViewModel.setActivityRatio( pProgress != nullptr ? pProgress->getProgress() : 0.0f );
         outViewModel.setHeartbeat( match.computeHeartbeat( kPlayer ) );
         outViewModel.setSkillCheckShown( bCheck );
-        outViewModel.setWinShown( result == AsymmetricHorrorResult::Win );
-        outViewModel.setDrawShown( result == AsymmetricHorrorResult::Draw );
-        outViewModel.setLoseShown( result == AsymmetricHorrorResult::Lose );
+        outViewModel.setWinShown( result == MatchResult::Win );
+        outViewModel.setDrawShown( result == MatchResult::Draw );
+        outViewModel.setLoseShown( result == MatchResult::Lose );
     }
 } // namespace sw
 

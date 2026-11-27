@@ -38,7 +38,7 @@ namespace
         [[nodiscard]] static bool loadStrict( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
+            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
                 return false;
             sw::string             text;
             sw::vector<sw::string> listEchoKey;
@@ -94,7 +94,7 @@ namespace
         [[nodiscard]] static bool loadBaseLayer( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
+            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
                 return false;
             sw::string text;
             if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false )

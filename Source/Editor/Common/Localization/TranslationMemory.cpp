@@ -104,7 +104,7 @@ namespace sw
     {
         // 정체성 머리는 있던 파일의 것을 옮겨 쓴다(문서를 통째로 다시 쓰면 잃는다).
         string       existing;
-        const bool   bExisting = FileUtil::readOptionalTextFile( absolutePath, existing ) == OptionalFileRead::Read;
+        const bool   bExisting = FileUtil::readOptionalTextFile( absolutePath, existing ) == ReadResult::Read;
         const string text      = bExisting ? AssetGUIDHeader::carryOver( existing, saveToXMLText() ) : saveToXMLText();
         if ( bExisting && existing == text )
             return true;

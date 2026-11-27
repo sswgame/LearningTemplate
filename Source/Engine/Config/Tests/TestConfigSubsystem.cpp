@@ -95,7 +95,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     // 2) 선택 설정은 없음을 돌려주고 아무것도 등록하지 않는다(로그도 없다).
     {
         ConfigSubsystem manager;
-        SW_EXPECT_TRUE( manager.loadOptionalConfig<GameConfig>( ConfigSource::disk( missingPath.str() ) ) == ConfigReadResult::Missing );
+        SW_EXPECT_TRUE( manager.loadOptionalConfig<GameConfig>( ConfigSource::disk( missingPath.str() ) ) == ReadResult::Missing );
         SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
     }
 
@@ -252,7 +252,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     // 1) 덮어쓰기 파일이 없으면 바탕만 읽는다(선택 층).
     {
         ConfigSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadConfigFile<EngineConfig>( basePath.str(), overridePath.str() ) == ConfigReadResult::Loaded );
+        SW_REQUIRE_TRUE( manager.loadConfigFile<EngineConfig>( basePath.str(), overridePath.str() ) == ReadResult::Read );
         SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     }
 
@@ -312,7 +312,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ).has_value() );
 
     ConfigSubsystem baseOnly;
-    SW_REQUIRE_TRUE( baseOnly.loadConfigFile<EngineConfig>( basePath.str() ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( baseOnly.loadConfigFile<EngineConfig>( basePath.str() ) == ReadResult::Read );
     const RenderConfig& baseRender = baseOnly.getConfig<EngineConfig>()->_render;
 
     // 1) 단계가 플랫폼 위에 선다 — 같은 키는 단계가, 단계가 적지 않은 키는 플랫폼이, 둘 다 적지 않은 키는 바탕이 남는다.

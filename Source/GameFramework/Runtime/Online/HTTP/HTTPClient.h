@@ -71,14 +71,6 @@ namespace sw
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
-        /** @brief 이름 해석의 진행입니다. */
-        enum class ResolveState : uint8
-        {
-            Pending = 0,
-            Resolved,
-            Failed
-        };
-
         struct Call
         {
             unique_ptr<HTTPLink>  _link{};        ///< 연결을 맺은 뒤에 연다(`connectLocked`). 그 전에는 비어 있다
@@ -90,7 +82,7 @@ namespace sw
             NetAddress            _address{};      ///< 연결할 주소. 해석이 끝나면 채운다
             uint64                _requestID{ 0 };
             MonotonicMilliseconds _deadline{ 0 };
-            ResolveState          _resolveState{ ResolveState::Pending };
+            HTTPResolveState      _resolveState{ HTTPResolveState::Pending };
             uint8                 _bOpened{ SW_FALSE };
         };
 

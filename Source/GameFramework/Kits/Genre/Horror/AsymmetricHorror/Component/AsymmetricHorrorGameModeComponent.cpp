@@ -20,11 +20,11 @@ namespace sw
             static constexpr int32      kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
             static constexpr int32      kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
 
-            static const utf8* findResultName( AsymmetricHorrorResult result )
+            static const utf8* findResultName( MatchResult result )
             {
-                if ( result == AsymmetricHorrorResult::Win )
+                if ( result == MatchResult::Win )
                     return MatchGameModeComponent::kWinResult;
-                return result == AsymmetricHorrorResult::Draw ? MatchGameModeComponent::kDrawResult : MatchGameModeComponent::kLoseResult;
+                return result == MatchResult::Draw ? MatchGameModeComponent::kDrawResult : MatchGameModeComponent::kLoseResult;
             }
         };
     } // namespace
@@ -44,7 +44,7 @@ namespace sw
         , _listEvent{}
         , _killerRelease{}
         , _humanMask{ 0 }
-        , _result{ AsymmetricHorrorResult::Ongoing }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -223,11 +223,11 @@ namespace sw
             return;
         const int32 winner = _match.getMatch().getWinningTeam();
         if ( winner == _match.getSurvivorTeam() )
-            _result = AsymmetricHorrorResult::Win;
+            _result = MatchResult::Win;
         else
-            _result = winner < 0 ? AsymmetricHorrorResult::Draw : AsymmetricHorrorResult::Lose;
+            _result = winner < 0 ? MatchResult::Draw : MatchResult::Lose;
         endMatch( hashed_string( AsymmetricHorrorGameModeComponentInternal::findResultName( _result ) ) );
-        getSoundQueue().queueEvent( _result == AsymmetricHorrorResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", AsymmetricHorrorGameModeComponentInternal::findResultName( _result ), countEscaped(),
                         countSacrificed() );
     }

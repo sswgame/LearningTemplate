@@ -51,24 +51,24 @@ namespace sw
         return bNear ? GoldenResult::PassNearLimit : GoldenResult::Pass;
     }
 
-    GoldenAction AutomationGoldenUtil::decide( bool bHasGolden, bool bCompared, GoldenResult result, GoldenWriteMode recording )
+    GoldenAction AutomationGoldenUtil::decide( bool bHasGolden, bool bCompared, GoldenResult result, test::BaselineWriteMode recording )
     {
         const bool bPass = bCompared && result == GoldenResult::Pass;
         if ( bPass )
             return GoldenAction::Keep;
-        if ( recording == GoldenWriteMode::All )
+        if ( recording == test::BaselineWriteMode::All )
             return GoldenAction::Write;
         if ( bHasGolden == false )
-            return recording == GoldenWriteMode::Missing ? GoldenAction::WriteMissing : GoldenAction::FailMissing;
+            return recording == test::BaselineWriteMode::Missing ? GoldenAction::WriteMissing : GoldenAction::FailMissing;
         if ( bCompared == false )
             return GoldenAction::FailUnreadable;
         return result == GoldenResult::PassNearLimit ? GoldenAction::KeepNearLimit : GoldenAction::Fail;
     }
 
-    expected<GoldenWriteMode> AutomationGoldenUtil::readWriteMode()
+    expected<test::BaselineWriteMode> AutomationGoldenUtil::readWriteMode()
     {
         if ( engine::areEngineSubsystemsBound() == false )
-            return GoldenWriteMode::Off;
+            return test::BaselineWriteMode::Off;
         bool               bUpdate        = false;
         bool               bRecordMissing = false;
         const CommandLine& commandLine    = engine::getSubsystem<CommandLine>();
@@ -76,8 +76,8 @@ namespace sw
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissing );
         if ( bUpdate && bRecordMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
-        return bUpdate ? GoldenWriteMode::All : bRecordMissing ? GoldenWriteMode::Missing
-                                                               : GoldenWriteMode::Off;
+        return bUpdate ? test::BaselineWriteMode::All : bRecordMissing ? test::BaselineWriteMode::Missing
+                                                                       : test::BaselineWriteMode::Off;
     }
 
     const utf8* AutomationGoldenUtil::describeWriteReason( bool bHasGolden, bool bCompared, GoldenResult result )

@@ -100,13 +100,13 @@ namespace sw::editor
     bool AssetImportRuleUtil::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride )
     {
         outListOverride.clear();
-        const AbsolutePath     metaPath = AssetMeta::makePath( sourcePath );
-        string                 text;
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( metaPath, text );
-        if ( read == OptionalFileRead::Missing )
+        const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
+        string             text;
+        const ReadResult   read = FileUtil::readOptionalTextFile( metaPath, text );
+        if ( read == ReadResult::Missing )
             return true;
         AssetMeta meta;
-        if ( read == OptionalFileRead::Failed || meta.parseXML( text, metaPath.str() ).has_value() == false )
+        if ( read == ReadResult::Invalid || meta.parseXML( text, metaPath.str() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetImportConfig.MetaUnreadable", "Could not read the import overrides of '%#' - fix its .meta before importing", metaPath.c_str() );
             return false;

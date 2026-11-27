@@ -136,7 +136,7 @@ namespace sw
         _cardViews.end( manager );
 
         _enemyViews.begin();
-        if ( battle.getPhase() != CardBattlePhase::Won )
+        if ( battle.getPhase() != MatchResult::Win )
             (void)_enemyViews.show( manager, _enemyPrefab, AbsolutePosition{
                                                                float3{ 0.0f, 0.0f, Internal::kEnemyZ }
             },
@@ -165,7 +165,7 @@ namespace sw
         _hudViewModel->setTurn( battle.getTurn() );
         _hudViewModel->setCost( pPicked != nullptr ? pPicked->_cost : 0 );
         _hudViewModel->setDrawCount( battle.getDrawPile().getCount() );
-        _hudViewModel->setWonShown( battle.getPhase() == CardBattlePhase::Won );
-        _hudViewModel->setLostShown( battle.getPhase() == CardBattlePhase::Lost );
+        _hudViewModel->setWonShown( battle.getPhase() == MatchResult::Win );
+        _hudViewModel->setLostShown( battle.getPhase() == MatchResult::Lose );
     }
 } // namespace sw

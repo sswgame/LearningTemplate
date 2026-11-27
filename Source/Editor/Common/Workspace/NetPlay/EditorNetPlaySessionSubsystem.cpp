@@ -192,7 +192,7 @@ namespace sw::editor
             {
                 ProfilerTraceMergeInput mergeInput;
                 mergeInput._label     = source._label;
-                const bool bTraceRead = source._tracePath.empty() == false && FileUtil::readOptionalTextFile( source._tracePath, mergeInput._json ) == OptionalFileRead::Read; // 자식이 죽어 파일이 없으면 아래 경고 하나로 알린다
+                const bool bTraceRead = source._tracePath.empty() == false && FileUtil::readOptionalTextFile( source._tracePath, mergeInput._json ) == ReadResult::Read; // 자식이 죽어 파일이 없으면 아래 경고 하나로 알린다
                 if ( bTraceRead )
                     listInput.push_back( std::move( mergeInput ) );
                 else

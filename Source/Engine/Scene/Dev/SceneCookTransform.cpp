@@ -201,15 +201,15 @@ namespace sw
         return bNodeChange == false || inoutAsset.setNestedInstances( std::move( listNode ) );
     }
 
-    SceneCookOutputResult SceneCookTransform::writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const
+    CookOutputResult SceneCookTransform::writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const
     {
         using Internal = SceneCookTransformInternal;
         if ( Internal::mayApply( asset ) == false )
-            return SceneCookOutputResult::Skipped;
+            return CookOutputResult::Skipped;
         Scene                   scene{ "SceneCookTransform.PrefabOutput" };
         vector<SceneCookObject> listObject;
         if ( collectPrefabObjects( scene, asset, listObject ) == false )
-            return SceneCookOutputResult::Failed;
+            return CookOutputResult::Failed;
         return _pWrite( listObject, outputPath );
     }
 

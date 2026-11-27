@@ -32,19 +32,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
-
-namespace sw
-{
-    /** @brief 판의 결과입니다(감시 값 `SurvivalHorror.Result` 의 수). */
-    ENUM()
-    enum class SurvivalHorrorResult : uint8
-    {
-        Ongoing = 0,
-        Win, ///< 목표 방에 들었다
-        Lose ///< 체력이 다했다
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -102,7 +91,7 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SurvivalHorrorCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _result == SurvivalHorrorResult::Ongoing; }
+        bool isAcceptingInput() const override { return isStarted() && _result == MatchResult::Ongoing; }
         /** @brief 전투 중이면 true 입니다. */
         bool isFighting() const { return _encounterSpot >= 0; }
         /** @brief 이미 줍거나 쓰러뜨린 자리이면 true 입니다. */
@@ -114,17 +103,17 @@ namespace sw
             float3{ mapPosition._x, 0.0f, mapPosition._y }
  }; }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
-        bool                 isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
-        bool                 isInDarkness() const;
-        SurvivalHorrorResult getGameResult() const { return _result; }
-        SurvivalHorrorResult getResult() const { return _result; }
-        float32              getHealth() const { return _session.getHealth(); }
-        float32              getHealthRatio() const;
-        float32              getSanity() const { return _session.getSanity().getValue(); }
-        float32              getSanityRatio() const { return _session.getSanity().getRatio(); }
-        float32              getBatteryRatio() const { return _session.getBattery().getRatio(); }
-        bool                 isFlashlightOn() const { return _session.isFlashlightOn(); }
-        int32                getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
+        bool        isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
+        bool        isInDarkness() const;
+        MatchResult getGameResult() const { return _result; }
+        MatchResult getResult() const { return _result; }
+        float32     getHealth() const { return _session.getHealth(); }
+        float32     getHealthRatio() const;
+        float32     getSanity() const { return _session.getSanity().getValue(); }
+        float32     getSanityRatio() const { return _session.getSanity().getRatio(); }
+        float32     getBatteryRatio() const { return _session.getBattery().getRatio(); }
+        bool        isFlashlightOn() const { return _session.isFlashlightOn(); }
+        int32       getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
         int32   countMonsters() const;
         float32 getPlayerX() const { return _playerPosition._x; }
@@ -225,6 +214,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bArmed; ///< 이 전투에 탄약을 썼다
         PROPERTY( RuntimeState )
-        SurvivalHorrorResult _result;
+        MatchResult _result;
     };
 } // namespace sw

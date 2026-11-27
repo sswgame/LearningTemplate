@@ -344,20 +344,20 @@ namespace sw
         return static_cast<uint64>( _listEntry[*entryIndex]._uncompressedSize );
     }
 
-    PackReader::ReadPlanResult PackReader::makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
+    ReadResult PackReader::makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
         if ( _file.isValid() == false )
-            return ReadPlanResult::Missing;
+            return ReadResult::Missing;
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
         if ( entryIndex.has_value() == false )
-            return ReadPlanResult::Missing;
+            return ReadResult::Missing;
 
         const PackFileEntryOnDisk& entry   = _listEntry[*entryIndex];
         const uint64               rawSize = entry._uncompressedSize;
         const uint64               length  = size == kToEntryEnd && offset <= rawSize ? rawSize - offset : size;
         if ( offset > rawSize || length > rawSize - offset )
-            return ReadPlanResult::OutsideEntry;
+            return ReadResult::Invalid;
 
         // 걸친 블록 [first, last] 만 읽는다. 열 때 항목의 블록 줄이 표 안이고 누적 끝이 오르는 것을 확인했다.
         const uint32 blockSize    = _header._blockSize;
@@ -380,7 +380,7 @@ namespace sw
         if ( _bDigestRequired == SW_TRUE ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
             outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableBegin, _listBlockDigest.begin() + tableBegin + ( endBlock - firstBlock ) );
         outFile = _file;
-        return ReadPlanResult::Ready;
+        return ReadResult::Read;
     }
 
     bool PackReader::decodeStoredBytes( const PackReadPlan& plan, string_view packPath, const vector<uint8>& storedBytes, vector<uint8>& outBytes )
@@ -487,12 +487,12 @@ namespace sw
     bool PackReader::readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        PackReadPlan         plan{};
-        AsyncFileHandle      file;
-        const ReadPlanResult planned = makeReadPlan( pathHash, offset, size, plan, file );
-        if ( planned == ReadPlanResult::OutsideEntry )
+        PackReadPlan     plan{};
+        AsyncFileHandle  file;
+        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        if ( planned == ReadResult::Invalid )
             SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
-        if ( planned != ReadPlanResult::Ready )
+        if ( planned != ReadResult::Read )
             return false;
 
         // 읽기는 잠금 밖이다 — 위치 지정 읽기라 다른 스레드의 읽기와 겹쳐도 된다.
@@ -544,12 +544,12 @@ namespace sw
 
     AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
-        PackReadPlan         plan{};
-        AsyncFileHandle      file;
-        const ReadPlanResult planned = makeReadPlan( pathHash, offset, size, plan, file );
-        if ( planned == ReadPlanResult::OutsideEntry )
+        PackReadPlan     plan{};
+        AsyncFileHandle  file;
+        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        if ( planned == ReadResult::Invalid )
             SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
-        if ( planned != ReadPlanResult::Ready )
+        if ( planned != ReadResult::Read )
             return AsyncReadHandle{};
 
         // 완료는 리더가 아니라 계획 · 파일 핸들 사본을 든다 — 그 사이 팩을 내려도 끝까지 읽고 푼다.

@@ -35,32 +35,32 @@ namespace sw
 
 namespace sw
 {
-    SRPGResult SRPGMissionRule::evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule )
+    MatchResult SRPGMissionRule::evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule )
     {
         if ( field.getTurn() <= 0 )
-            return SRPGResult::Ongoing;
+            return MatchResult::Ongoing;
         if ( field.countAlive( SRPGTeam::Player ) == 0 )
-            return SRPGResult::Defeat;
+            return MatchResult::Lose;
         bool bPlayerHasCommander = false;
         if ( rule._bLoseOnCommander == SW_TRUE && isCommanderLost( field, SRPGTeam::Player, bPlayerHasCommander ) )
-            return SRPGResult::Defeat;
+            return MatchResult::Lose;
         const bool bOverTurnLimit = rule._turnLimit > 0 && field.getTurn() > rule._turnLimit;
         if ( bOverTurnLimit && rule._objective != SRPGObjective::SurviveTurns )
-            return SRPGResult::Defeat;
+            return MatchResult::Lose;
 
         switch ( rule._objective )
         {
             case SRPGObjective::DefeatAll:
             {
-                return field.countAlive( SRPGTeam::Enemy ) == 0 ? SRPGResult::Victory : SRPGResult::Ongoing;
+                return field.countAlive( SRPGTeam::Enemy ) == 0 ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::DefeatCommander:
             {
                 bool       bEnemyHasCommander = false;
                 const bool bLost              = isCommanderLost( field, SRPGTeam::Enemy, bEnemyHasCommander );
                 if ( bEnemyHasCommander == false )
-                    return field.countAlive( SRPGTeam::Enemy ) == 0 ? SRPGResult::Victory : SRPGResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
-                return bLost ? SRPGResult::Victory : SRPGResult::Ongoing;
+                    return field.countAlive( SRPGTeam::Enemy ) == 0 ? MatchResult::Win : MatchResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
+                return bLost ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::ReachCell:
             {
@@ -71,17 +71,17 @@ namespace sw
                     for ( const int2& goal : rule._listGoalCell )
                     {
                         if ( unit._cell == goal )
-                            return SRPGResult::Victory;
+                            return MatchResult::Win;
                     }
                 }
-                return SRPGResult::Ongoing;
+                return MatchResult::Ongoing;
             }
             case SRPGObjective::SurviveTurns:
             {
-                return bOverTurnLimit ? SRPGResult::Victory : SRPGResult::Ongoing;
+                return bOverTurnLimit ? MatchResult::Win : MatchResult::Ongoing;
             }
         }
-        return SRPGResult::Ongoing;
+        return MatchResult::Ongoing;
     }
 
     SRPGCampaign::SRPGCampaign()
@@ -150,9 +150,9 @@ namespace sw
         return placedCount;
     }
 
-    void SRPGCampaign::completeMission( const SRPGBattlefield& field, SRPGResult result )
+    void SRPGCampaign::completeMission( const SRPGBattlefield& field, MatchResult result )
     {
-        if ( _bInMission == SW_FALSE || result == SRPGResult::Ongoing )
+        if ( _bInMission == SW_FALSE || result == MatchResult::Ongoing )
             return;
         for ( const SRPGUnit& unit : field.getUnits() )
         {
@@ -171,7 +171,7 @@ namespace sw
             bAnyLeft = bAnyLeft || entry._bLost == SW_FALSE;
         }
         _bInMission = SW_FALSE;
-        if ( result == SRPGResult::Defeat || bAnyLeft == false )
+        if ( result == MatchResult::Lose || bAnyLeft == false )
             _bFailed = SW_TRUE;
     }
 

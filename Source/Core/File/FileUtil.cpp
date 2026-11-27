@@ -223,7 +223,7 @@ namespace sw
              *          공유는 읽기 · 쓰기 · 지우기를 막지 않는다 - 읽는 동안에도 저장(`writeAtomically`)이 이 파일을 새 파일로 바꿔 끼울 수 있다.
              */
             template <typename BufferType>
-            [[nodiscard]] static OptionalFileRead readRange( const DiskPath& fileName, uint64 offset, uint64 maxReadCount, BufferType& outBuffer, bool bMissingIsError )
+            [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, uint64 offset, uint64 maxReadCount, BufferType& outBuffer, bool bMissingIsError )
             {
                 requireDiskIOAllowed( fileName.str() );
                 const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
@@ -231,9 +231,9 @@ namespace sw
                 {
                     // 열지 못한 뒤 없으면 "없음" 이다(그 사이 지워진 것도 없음이다). 있는데 못 열었으면(권한 · 잠금) 늘 오류다.
                     if ( bMissingIsError == false && FileUtil::exists( fileName ) == false )
-                        return OptionalFileRead::Missing;
+                        return ReadResult::Missing;
                     SW_LOG_ERROR_ID( "File.NotFound", "File not found: %#", fileName.str() );
-                    return OptionalFileRead::Failed;
+                    return ReadResult::Invalid;
                 }
 
                 const int64 fileSize = PlatformFileUtil::getNativeFileSize( handle );
@@ -241,14 +241,14 @@ namespace sw
                 {
                     PlatformFileUtil::closeNativeFile( handle );
                     SW_LOG_ERROR_ID( "FileUtil.FailedQuerySize", "Failed to query size of: %#", fileName.str() );
-                    return OptionalFileRead::Failed;
+                    return ReadResult::Invalid;
                 }
                 const uint64 uFileSize = static_cast<uint64>( fileSize );
                 if ( offset > uFileSize )
                 {
                     PlatformFileUtil::closeNativeFile( handle );
                     SW_LOG_ERROR_ID( "File.ReadPastEnd", "Read offset %# exceeds size %# of: %#", offset, uFileSize, fileName.str() );
-                    return OptionalFileRead::Failed;
+                    return ReadResult::Invalid;
                 }
 
                 const uint64 dataSize = MathUtil::min( uFileSize - offset, maxReadCount );
@@ -262,16 +262,16 @@ namespace sw
                 {
                     outBuffer.clear();
                     SW_LOG_ERROR_ID( "FileUtil.ShortReadBytes", "Short read (%# of %# bytes) from: %#", readBytes, dataSize, fileName.str() );
-                    return OptionalFileRead::Failed;
+                    return ReadResult::Invalid;
                 }
-                return OptionalFileRead::Read;
+                return ReadResult::Read;
             }
 
             /** @brief `readTextFile` · `readOptionalTextFile` 의 본체입니다 - 읽고, 연 횟수를 세고, UTF-8 BOM 을 뗀다. @p bMissingIsError 만 다르다. */
-            [[nodiscard]] static OptionalFileRead readText( const DiskPath& fileName, string& outText, bool bMissingIsError )
+            [[nodiscard]] static ReadResult readText( const DiskPath& fileName, string& outText, bool bMissingIsError )
             {
-                const OptionalFileRead result = readRange( fileName, 0, std::numeric_limits<uint64>::max(), outText, bMissingIsError );
-                if ( result != OptionalFileRead::Read )
+                const ReadResult result = readRange( fileName, 0, std::numeric_limits<uint64>::max(), outText, bMissingIsError );
+                if ( result != ReadResult::Read )
                     return result;
                 PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
 
@@ -279,7 +279,7 @@ namespace sw
                 const string_view withoutBom = StringUtil::skipUTF8Bom( outText );
                 if ( withoutBom.size() != outText.size() )
                     outText.erase( 0, outText.size() - withoutBom.size() );
-                return OptionalFileRead::Read;
+                return ReadResult::Read;
             }
             /** @brief 재귀 순회가 폴더마다 쓰는 상태입니다. */
             struct WalkContext
@@ -516,7 +516,7 @@ namespace sw
 
     expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )
     {
-        if ( FileUtilInternal::readRange( fileName, offset, maxReadCount, outBytes, true ) != OptionalFileRead::Read )
+        if ( FileUtilInternal::readRange( fileName, offset, maxReadCount, outBytes, true ) != ReadResult::Read )
             return FileUtilInternal::failIO( "readFile", fileName.str() );
         PlatformFileUtil::recordFileOpenedForRead( fileName, outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
         return {};
@@ -558,10 +558,10 @@ namespace sw
 
     expected<void> FileUtil::readTextFile( const DiskPath& fileName, string& outText )
     {
-        return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true ) == OptionalFileRead::Read, "readTextFile", fileName.str() );
+        return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true ) == ReadResult::Read, "readTextFile", fileName.str() );
     }
 
-    OptionalFileRead FileUtil::readOptionalTextFile( const DiskPath& fileName, string& outText )
+    ReadResult FileUtil::readOptionalTextFile( const DiskPath& fileName, string& outText )
     {
         return FileUtilInternal::readText( fileName, outText, false );
     }

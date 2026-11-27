@@ -103,7 +103,7 @@ namespace sw
         , _maxDistance{ 2.0f }
         , _maxAngle{}
         , _cooldown{ 0.0f }
-        , _highlight{ InteractionHighlight::Outline }
+        , _highlight{ InstanceHighlightStyle::Outline }
         , _highlightColor{ 1.0f, 0.85f, 0.3f }
         , _authority{ InteractionAuthority::Local }
         , _startEffect{}

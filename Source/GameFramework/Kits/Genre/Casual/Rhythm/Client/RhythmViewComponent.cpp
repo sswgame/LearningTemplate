@@ -288,8 +288,8 @@ namespace sw
         _hudViewModel->setCombo( session.getCombo() );
         _hudViewModel->setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
         _hudViewModel->setLifeRatio( session.getLife() / director.getMaxLife() );
-        _hudViewModel->setClearedShown( session.getState() == RhythmPlayState::Cleared );
-        _hudViewModel->setFailedShown( session.getState() == RhythmPlayState::Failed );
+        _hudViewModel->setClearedShown( session.getState() == MatchResult::Win );
+        _hudViewModel->setFailedShown( session.getState() == MatchResult::Lose );
     }
 } // namespace sw
 

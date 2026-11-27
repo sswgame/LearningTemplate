@@ -24,15 +24,16 @@ namespace sw
 namespace sw::test
 {
     /**
-     * @brief 스냅숏(`SW_EXPECT_SNAPSHOT`)을 쓰는 범위입니다 — 명령줄 깃발 둘(`--record-missing-snapshots` · `--update-snapshots`)을 값 하나로 받는다.
-     * @details `Missing` 은 없는 것만 쓰고 그 케이스를 `SnapshotMissing` 으로 지게 한다(사람이 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다 — preflight `changed` 단계).
-     *          다른 스냅숏 · 진 스냅숏은 덮지 않는다 — `All`(`--update-snapshots`)은 진 것도 써서 바뀐 케이스의 회귀를 가린다.
+     * @brief 기준선(단위 테스트 스냅숏 `SW_EXPECT_SNAPSHOT` · 시나리오 골든 이미지)을 쓰는 범위입니다. 명령줄 깃발 둘을 값 하나로 받는다
+     *        (스냅숏 `--record-missing-snapshots` · `--update-snapshots`, 골든 `-scenario-record-missing-golden` · `-scenario-update-golden`).
+     * @details `Missing` 은 없는 것만 쓰고 그 케이스 · 시나리오를 실패(`SnapshotMissing` · `MissingBaseline`)로 지게 한다. 사람이 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다(preflight `changed` 단계).
+     *          있는 기준선은 달라도 덮지 않는다. `All` 은 진 것도 써서 바뀐 케이스의 회귀를 가린다.
      */
-    enum class SnapshotWriteMode : uint8
+    enum class BaselineWriteMode : uint8
     {
-        Off,     ///< 쓰지 않는다 — 없거나 다르면 실패
-        Missing, ///< 없는 것만 쓰고 실패로 알린다(`--record-missing-snapshots`)
-        All,     ///< 없거나 다른 것을 쓰고 통과한다(`--update-snapshots`)
+        Off,     ///< 쓰지 않는다. 없거나 다르면 실패
+        Missing, ///< 없는 것만 쓰고 실패로 알린다
+        All,     ///< 없거나 다른 것(골든은 크기가 다르거나 · 근접 · 진 것)을 쓰고 통과한다
     };
 
     /** @struct TestRunOptions @brief 실행기의 명령줄 값입니다. */
@@ -49,7 +50,7 @@ namespace sw::test
         uint32            _repeatCount{ 1 }; ///< 같은 순서를 몇 번 돌지(간헐 실패를 찾는다). 회차마다 씨앗을 하나씩 올린다
         uint32            _shardIndex{ 0 };  ///< 이 프로세스가 도는 몫(0 부터)
         uint32            _shardCount{ 1 };  ///< 몫 수 — 케이스는 이름 해시로 나뉜다(섞기 · 거르개와 무관하게 늘 같은 몫)
-        SnapshotWriteMode _snapshotWriteMode{ SnapshotWriteMode::Off };
+        BaselineWriteMode _snapshotWriteMode{ BaselineWriteMode::Off };
         bool              _bListOnly{ false };
         bool              _bRunDisabled{ false }; ///< `_disabledReason` 이 있는 케이스도 돈다(고친 뒤 확인)
         Delegate<void()>  _onCaseBegin{};         ///< 케이스 앞에 부른다 — 부르는 쪽(엔진을 아는 쪽)이 프로세스 상태를 찍는다

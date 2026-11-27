@@ -120,16 +120,16 @@ namespace sw
                 // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.
                 NavMeshAsset asset;
                 if ( cookScene( services, AssetID{ relativePath }, asset ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 if ( asset.getEntries().empty() )
-                    return CookStep::Skipped;
+                    return CookOutputResult::Skipped;
                 if ( asset.saveToFile( cookedPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot4", "Navmesh cook could not write '%#'", cookedPath.c_str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 SW_LOG_INFO_ID( "SceneNavigationCooker.CookedNavmeshAgentTypes", "Cooked navmesh '%#' (%# agent types)", cookedPath.c_str(), asset.getEntries().size() );
-                return CookStep::Written;
+                return CookOutputResult::Written;
             } );
             outFailedCount += result == CookResult::Failed ? 1u : 0u;
             stats.add( result );

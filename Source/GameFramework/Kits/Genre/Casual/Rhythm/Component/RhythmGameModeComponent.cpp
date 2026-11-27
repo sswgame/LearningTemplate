@@ -128,12 +128,12 @@ namespace sw
         _session.update( _musicTime );
         reportEvents();
         if ( _session.isFinished() )
-            endMatch( hashed_string( _session.getState() == RhythmPlayState::Cleared ? kWinResult : kLoseResult ) );
+            endMatch( hashed_string( _session.getState() == MatchResult::Win ? kWinResult : kLoseResult ) );
     }
 
     void RhythmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _session.getState() == RhythmPlayState::Cleared )
+        if ( _session.getState() == MatchResult::Win )
             addMoneyResult( outListValue, _clearReward );
     }
 

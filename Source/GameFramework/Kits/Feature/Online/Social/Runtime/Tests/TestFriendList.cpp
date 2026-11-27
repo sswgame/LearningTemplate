@@ -41,13 +41,13 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     model.applyLinks( links );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, model.getPendingRequestCount() );
-    SW_EXPECT_TRUE( model.getState() == FriendListState::Idle ); // 접속 상태가 와야 Loaded
+    SW_EXPECT_TRUE( model.getState() == OnlineListState::Idle ); // 접속 상태가 와야 Loaded
 
     OnlineResult<SocialPresenceReply> presence;
     presence._reply._listPresence = { Util::makePresence( 40, SocialPresenceStatus::Online ), Util::makePresence( 10, SocialPresenceStatus::InGame ) };
     const uint64 revisionBefore   = model.getRevision();
     model.onPresenceReply( presence );
-    SW_EXPECT_TRUE( model.getState() == FriendListState::Loaded );
+    SW_EXPECT_TRUE( model.getState() == OnlineListState::Loaded );
     SW_EXPECT_TRUE( model.getRevision() > revisionBefore );
     const vector<FriendEntry>& listEntry = model.getEntries();
     SW_EXPECT_EQUAL( AccountID( 10 ), listEntry[0]._accountID );
@@ -73,7 +73,7 @@ SW_TEST_CASE( FriendListTest, ErrorReplyClearsTheList )
     OnlineResult<SocialPresenceReply> failed;
     failed._errorCode = OnlineError::kUnavailable;
     model.onPresenceReply( failed );
-    SW_EXPECT_TRUE( model.getState() == FriendListState::Failed );
+    SW_EXPECT_TRUE( model.getState() == OnlineListState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
     SW_EXPECT_TRUE( model.getEntries().empty() );
     SW_EXPECT_EQUAL( 0u, model.getPendingRequestCount() );
@@ -89,12 +89,12 @@ SW_TEST_CASE( FriendListTest, ReplyWithoutAClientFails )
     OnlineResult<SocialLinksReply> links;
     links._reply._listLink = { Util::makeLink( 10, SocialLinkState::Friend ) };
     model.onLinksReply( links );
-    SW_EXPECT_TRUE( model.getState() == FriendListState::Failed );
+    SW_EXPECT_TRUE( model.getState() == OnlineListState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
 
     FriendList idle;
     SW_EXPECT_FALSE( idle.refresh() );
-    SW_EXPECT_TRUE( idle.getState() == FriendListState::Failed );
+    SW_EXPECT_TRUE( idle.getState() == OnlineListState::Failed );
 }
 
 /** @brief [FriendListTest] 화면이 든 약한 참조는 모델이 사라지면 빈다 — 화면(엔진 UI 소유)이 게임 쪽 모델보다 오래 살아도 사라진 모델을 부르지 않는다 */

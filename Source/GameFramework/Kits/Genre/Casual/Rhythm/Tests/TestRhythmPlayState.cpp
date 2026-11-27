@@ -39,7 +39,7 @@ namespace
         int32   _judgedCount{ 1 };
         uint32  _cursor0{ 1 };
         uint32  _cursor1{ 0 };
-        uint8   _state{ static_cast<uint8>( sw::RhythmPlayState::Playing ) };
+        uint8   _state{ static_cast<uint8>( sw::MatchResult::Ongoing ) };
 
         bool readInto( sw::RhythmPlaySession& inoutSession ) const
         {
@@ -255,11 +255,11 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RefusesLifeStateAndRecordsOutOfRange )
     SW_EXPECT_FALSE( lifeNegative.readInto( _session ) );
 
     RhythmFixture fakeClear;
-    fakeClear._state = static_cast<uint8>( sw::RhythmPlayState::Cleared );
+    fakeClear._state = static_cast<uint8>( sw::MatchResult::Win );
     SW_EXPECT_FALSE( fakeClear.readInto( _session ) );
 
     RhythmFixture fakeFail;
-    fakeFail._state = static_cast<uint8>( sw::RhythmPlayState::Failed );
+    fakeFail._state = static_cast<uint8>( sw::MatchResult::Lose );
     SW_EXPECT_FALSE( fakeFail.readInto( _session ) );
 
     RhythmFixture brokenState;
@@ -274,7 +274,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RefusesLifeStateAndRecordsOutOfRange )
     recordNegative._recordLane = -1;
     SW_EXPECT_FALSE( recordNegative.readInto( _session ) );
 
-    SW_EXPECT_EQUAL( sw::RhythmPlayState::Playing, _session.getState() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _session.getState() );
     SW_EXPECT_NEAR( 100.0f, _session.getLife(), 1.0e-5f );
     SW_EXPECT_EQUAL( size_t( 1 ), _session.getInputRecords().size() );
 }

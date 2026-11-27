@@ -3,7 +3,7 @@
 <!--
   격투 미니게임(fighting — GF_Fighting 키트)의 한 판 — 열림 → 플레이어 입력(하단 · 물러서기) → 자동 플레이(두 쪽 모두 컴퓨터)로 대전 끝 → 결과 보고 → 허브.
   플레이어 조작은 입력 맵 액션(Move · Fighting.*)으로만 한다. 승자는 손놀림 시드에 달려 판정하지 않는다 — 대전이 끝나고 결과가 나가는 것을 본다.
-  감시 값: Fighting.MatchWinner(Ongoing · PlayerWon · OpponentWon · Draw) · .Round · .OpponentHealth · .PlayerState(Neutral · Attacking).
+  감시 값: Fighting.MatchWinner(플레이어 쪽에서 본 MatchResult: Ongoing · Win · Lose · Draw) · .Round · .OpponentHealth · .PlayerState(Neutral · Attacking).
   실행: ctest -R Scenario.playground · App -scenario=game/playground/automation/fighting_slice.scenario.xml -unattended
 -->
 <Scenario name="game.playground.fighting_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -20,7 +20,7 @@
 	<WaitUntil watch="Fighting.PlayerState" is="Attacking" timeoutFrames="30"/>
 	<!-- 자동 플레이로 대전을 끝까지 — 라운드 20 초 · 두 라운드 선승이라 길어도 세 라운드다 -->
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
-	<WaitUntil watch="Fighting.MatchWinner" isOneOf="PlayerWon,OpponentWon,Draw" timeoutFrames="5400"/>
+	<WaitUntil watch="Fighting.MatchWinner" isOneOf="Win,Lose,Draw" timeoutFrames="5400"/>
 	<ExpectLog id="Fighting.RoundEnd" atLeast="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="1"/>
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->

@@ -65,15 +65,15 @@ namespace
     {
     public:
         vector<CrashReportUploadBundle> _listBundle;
-        CrashReportUploadResult         _result;
+        TelemetryUploadResult           _result;
 
-        explicit FakeCrashReportUploader( CrashReportUploadResult result )
+        explicit FakeCrashReportUploader( TelemetryUploadResult result )
             : _listBundle{}
             , _result{ result }
         {
         }
 
-        CrashReportUploadResult upload( const CrashReportUploadBundle& bundle ) override
+        TelemetryUploadResult upload( const CrashReportUploadBundle& bundle ) override
         {
             _listBundle.push_back( bundle );
             return _result;
@@ -148,7 +148,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterSendsQueuedBundleOnce )
     placeCrash( "old" );
     SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
 
-    FakeCrashReportUploader uploader( CrashReportUploadResult::Sent );
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 1u );
 
     SW_REQUIRE_EQUAL( uploader._listBundle.size(), size_t{ 1 } );
@@ -169,7 +169,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterStopsAtTheAttemptLimit )
     placeCrash( "old" );
     SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
 
-    FakeCrashReportUploader uploader( CrashReportUploadResult::Failed );
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Failed );
     for ( uint32 attempt = 0; attempt < CrashReportSubsystem::kMaxAttempts + 2; ++attempt )
     {
         SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
@@ -211,7 +211,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, BundleThatVanishedIsNotAnError )
     SW_EXPECT_FALSE( _service.decide( "gone", true ) );
     SW_EXPECT_FALSE( _service.decide( "neverThere", true ) );
 
-    FakeCrashReportUploader uploader( CrashReportUploadResult::Sent );
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
 }
 

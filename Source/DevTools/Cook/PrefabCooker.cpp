@@ -75,9 +75,9 @@ namespace sw
                 if ( bTransformed == false || asset.saveToBinaryFile( outputPath ) == false )
                 {
                     SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookFailed", "Prefab cook failed for '%#'", normalized.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
-                return CookStep::Written;
+                return CookOutputResult::Written;
             } );
             if ( result == CookResult::Failed )
             {
@@ -97,17 +97,17 @@ namespace sw
                     PrefabCache nestedPrefabs;
                     PrefabAsset asset;
                     if ( asset.loadFromDiskFile( normalized ) == false || asset.isValid() == false || nestedPrefabs.flattenNestedInstances( asset ) == false )
-                        return CookStep::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
+                        return CookOutputResult::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
                     switch ( pTransform->writePrefabOutput( asset, sidePath ) )
                     {
-                        case SceneCookOutputResult::Written:
-                            return CookStep::Written;
-                        case SceneCookOutputResult::Skipped:
-                            return CookStep::Skipped;
-                        case SceneCookOutputResult::Failed:
+                        case CookOutputResult::Written:
+                            return CookOutputResult::Written;
+                        case CookOutputResult::Skipped:
+                            return CookOutputResult::Skipped;
+                        case CookOutputResult::Failed:
                             break;
                     }
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 } );
                 outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
             }

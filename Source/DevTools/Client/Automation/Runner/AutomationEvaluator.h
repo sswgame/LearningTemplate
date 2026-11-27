@@ -214,27 +214,27 @@ namespace sw
         void evaluateImagesDiffer( IAutomationStepContext& context, const AutomationStep& step );
 
     private:
-        AutomationLogCapture             _logCapture;                                           ///< 시나리오 동안의 로그 줄(`<ExpectLog>`, 로그 게이트)
-        shared_ptr<AutomationLogPolicy>  _pLogPolicy;                                           ///< 로그 게이트의 선언 · 허용(`<ExpectLog>` · `<AllowLog>`) — 세션이 든 한 벌을 빌린다
-        vector<string>                   _listFailure;                                          ///< "frame 40 <Expect> #7: Shooter.WeaponIndex == 1, got 2"
-        AutomationFailureKind            _firstFailureKind{ AutomationFailureKind::Assertion }; ///< 첫 실패 줄의 종류(`addFailure`)
-        vector<string>                   _listUpdatedGolden;                                    ///< 이 실행이 쓴 골든(에셋 id)
-        vector<ReferencedGolden>         _listReferencedGolden;                                 ///< 이 실행의 이미지 단언이 가리킨 골든 — 처음 가리킨 단언만 그 골든을 쓴다
-        vector<string>                   _listNearLimitGolden;                                  ///< 통과했지만 허용치에 가까운 골든의 비교 줄
-        vector<AutomationGoldenSample>   _listGoldenSample;                                     ///< 기록 모드가 아닌 실행의 골든 측정값
-        expected<AutomationGoldenPolicy> _goldenPolicy;                                         ///< 시작 때 읽은 판정 정책(`Config/Dev/GoldenImage.json`) — 못 읽었으면 이미지 단언마다 그 이유로 진다
-        string                           _recordingCommit;                                      ///< 기록 모드가 처음 쓸 때 찾은 커밋(메타에 적는다)
-        vector<DeferredImageCheck>       _listDeferredImage;                                    ///< 시나리오 끝에서 판정할 `<ExpectImage>`
-        vector<const AutomationStep*>    _listDeferredImagesDiffer;                             ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`
-        vector<DeferredAtMostCheck>      _listDeferredAtMost;                                   ///< 시나리오 끝에서 판정할 값 상한(편집기 UI 캡처의 마젠타 비율)
-        string                           _goldenFolderID;                                       ///< 골든 폴더(시나리오 파일 옆 `golden/`, 에셋 id)
-        string                           _goldenPrefix;                                         ///< 골든 파일 이름의 앞머리(시나리오 이름)
-        expected<GoldenWriteMode>        _goldenWriteMode{ GoldenWriteMode::Off };              ///< 골든을 쓰는 범위(`-scenario-record-missing-golden` · `-scenario-update-golden`) — 두 깃발을 함께 주면 이미지 단언마다 그 이유로 진다
-        vector<string>                   _listUnhandledLog;                                     ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)
-        vector<string>                   _listAllowedLogID;                                     ///< 이 실행에서 허용 항목이 맞은 로그 id
-        vector<string>                   _listMetricLine;                                       ///< 보고에 적는 지표 값
-        vector<string>                   _listRecordLine;                                       ///< 보고에 적는 기록 값(결정성 대조)
-        vector<WatchHistory>             _listWatch;                                            ///< `<ExpectVisited>` 가 보는 감시 값 이력
+        AutomationLogCapture              _logCapture;                                           ///< 시나리오 동안의 로그 줄(`<ExpectLog>`, 로그 게이트)
+        shared_ptr<AutomationLogPolicy>   _pLogPolicy;                                           ///< 로그 게이트의 선언 · 허용(`<ExpectLog>` · `<AllowLog>`) — 세션이 든 한 벌을 빌린다
+        vector<string>                    _listFailure;                                          ///< "frame 40 <Expect> #7: Shooter.WeaponIndex == 1, got 2"
+        AutomationFailureKind             _firstFailureKind{ AutomationFailureKind::Assertion }; ///< 첫 실패 줄의 종류(`addFailure`)
+        vector<string>                    _listUpdatedGolden;                                    ///< 이 실행이 쓴 골든(에셋 id)
+        vector<ReferencedGolden>          _listReferencedGolden;                                 ///< 이 실행의 이미지 단언이 가리킨 골든 — 처음 가리킨 단언만 그 골든을 쓴다
+        vector<string>                    _listNearLimitGolden;                                  ///< 통과했지만 허용치에 가까운 골든의 비교 줄
+        vector<AutomationGoldenSample>    _listGoldenSample;                                     ///< 기록 모드가 아닌 실행의 골든 측정값
+        expected<AutomationGoldenPolicy>  _goldenPolicy;                                         ///< 시작 때 읽은 판정 정책(`Config/Dev/GoldenImage.json`) — 못 읽었으면 이미지 단언마다 그 이유로 진다
+        string                            _recordingCommit;                                      ///< 기록 모드가 처음 쓸 때 찾은 커밋(메타에 적는다)
+        vector<DeferredImageCheck>        _listDeferredImage;                                    ///< 시나리오 끝에서 판정할 `<ExpectImage>`
+        vector<const AutomationStep*>     _listDeferredImagesDiffer;                             ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`
+        vector<DeferredAtMostCheck>       _listDeferredAtMost;                                   ///< 시나리오 끝에서 판정할 값 상한(편집기 UI 캡처의 마젠타 비율)
+        string                            _goldenFolderID;                                       ///< 골든 폴더(시나리오 파일 옆 `golden/`, 에셋 id)
+        string                            _goldenPrefix;                                         ///< 골든 파일 이름의 앞머리(시나리오 이름)
+        expected<test::BaselineWriteMode> _goldenWriteMode{ test::BaselineWriteMode::Off };      ///< 골든을 쓰는 범위(`-scenario-record-missing-golden` · `-scenario-update-golden`) — 두 깃발을 함께 주면 이미지 단언마다 그 이유로 진다
+        vector<string>                    _listUnhandledLog;                                     ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)
+        vector<string>                    _listAllowedLogID;                                     ///< 이 실행에서 허용 항목이 맞은 로그 id
+        vector<string>                    _listMetricLine;                                       ///< 보고에 적는 지표 값
+        vector<string>                    _listRecordLine;                                       ///< 보고에 적는 기록 값(결정성 대조)
+        vector<WatchHistory>              _listWatch;                                            ///< `<ExpectVisited>` 가 보는 감시 값 이력
         /// `<Store as="이름">` 이 남긴 감시 값(끝의 0 을 정리한 글). 경계(플레이 · 백엔드 교체 · 모듈 리로드)를 넘긴 뒤 `sameAs` · `differsFrom` 이 비교한다 — 판정은 엔진 쪽이라 리로드 · 교체를 넘어 남고, 시나리오가 시작할 때 비운다
         AutomationTextStore _stored;
     };

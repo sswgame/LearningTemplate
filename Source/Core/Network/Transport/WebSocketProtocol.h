@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 
 namespace sw
@@ -61,13 +62,6 @@ namespace sw
         WebSocketFrameKind _kind{ WebSocketFrameKind::Binary };
     };
 
-    enum class WebSocketDecodeResult : uint8
-    {
-        Frame = 0, ///< `outFrame` 에 하나
-        NeedMore,  ///< 더 받아야 한다
-        Malformed  ///< 가리지 않은 프레임 · RSV 비트 · 모르는 opcode · 상한 초과 · 조각난 제어 프레임 — 연결을 닫는다
-    };
-
     /**
      * @class WebSocketFrameDecoder
      * @brief 클라이언트 → 서버 프레임을 읽습니다. 클라이언트 프레임은 반드시 가려져 있다(RFC 6455 5.1 — 아니면 Malformed).
@@ -78,8 +72,8 @@ namespace sw
     public:
         explicit WebSocketFrameDecoder( int32 maxPayloadBytes = StreamLimit::kDefaultMaxPendingReceiveBytes );
 
-        void                                append( const uint8* pData, int32 size );
-        [[nodiscard]] WebSocketDecodeResult next( WebSocketFrameView& outFrame );
+        void                            append( const uint8* pData, int32 size );
+        [[nodiscard]] FrameDecodeResult next( WebSocketFrameView& outFrame );
 
     private:
         vector<uint8> _buffer;

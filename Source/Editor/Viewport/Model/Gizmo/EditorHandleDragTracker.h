@@ -13,8 +13,8 @@
 
 namespace sw::editor
 {
-    /** @brief 손잡이 도구가 보내는 명령의 종류입니다. */
-    enum class EditorHandleDragCommandKind : uint8
+    /** @brief 뷰포트 끌기(손잡이 도구 · 트랜스폼 기즈모 `EditorGizmoCommand`)가 보내는 명령의 종류입니다. */
+    enum class EditorDragCommandKind : uint8
     {
         Capture, ///< 손잡이를 눌렀다 — 대상의 시작 전 스냅샷을 찍는다(되돌리기의 "전")
         Drag,    ///< 끄는 중이다 — 마우스 레이가 가리키는 자리로 값을 고친다
@@ -25,11 +25,11 @@ namespace sw::editor
     template <typename THandle>
     struct EditorHandleDragCommand
     {
-        THandle                     _handle{};
-        Ray                         _ray{};
-        GameObjectHandle            _object{};
-        EditorHandleDragCommandKind _kind{ EditorHandleDragCommandKind::End };
-        bool                        _bCommit{ false };
+        THandle               _handle{};
+        Ray                   _ray{};
+        GameObjectHandle      _object{};
+        EditorDragCommandKind _kind{ EditorDragCommandKind::End };
+        bool                  _bCommit{ false };
     };
 
     /**
@@ -53,7 +53,7 @@ namespace sw::editor
             if ( bAvailable == false || bMouseDown == false )
             {
                 Command command{};
-                command._kind    = EditorHandleDragCommandKind::End;
+                command._kind    = EditorDragCommandKind::End;
                 command._object  = _object;
                 command._bCommit = bAvailable; // 놓았으면 남기고, 대상이 사라졌거나 편집이 막혔으면 버린다
                 outListCommand.push_back( command );
@@ -64,7 +64,7 @@ namespace sw::editor
             if ( pRay != nullptr )
             {
                 Command command{};
-                command._kind   = EditorHandleDragCommandKind::Drag;
+                command._kind   = EditorDragCommandKind::Drag;
                 command._object = _object;
                 command._handle = _active;
                 command._ray    = *pRay;
@@ -77,7 +77,7 @@ namespace sw::editor
         void press( GameObjectHandle object, const THandle& handle, vector<Command>& outListCommand )
         {
             Command command{};
-            command._kind   = EditorHandleDragCommandKind::Capture;
+            command._kind   = EditorDragCommandKind::Capture;
             command._object = object;
             command._handle = handle;
             outListCommand.push_back( command );
