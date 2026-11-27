@@ -490,7 +490,7 @@ namespace sw
                         string text; // 대화 그래프(`.dialogue.xml`)도 XML 이다
                         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
-                        LocalizationTools::gatherAssetFile( project, gatherer, StringUtil::skipUTF8Bom( text ), editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
+                        LocalizationTools::gatherAssetFile( project, gatherer, text, editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
                         gatherer.countFile();
                     }
                 }

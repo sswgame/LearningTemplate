@@ -144,7 +144,7 @@ namespace sw::editor
         string text;
         if ( FileUtil::readOptionalTextFile( filePath, text ) != OptionalFileRead::Read )
             return false; // 없으면 처음이다, 못 읽었으면 readOptionalTextFile 이 오류로 남겼다
-        fromText( StringUtil::skipUTF8Bom( text ) );
+        fromText( text );
         return true;
     }
 

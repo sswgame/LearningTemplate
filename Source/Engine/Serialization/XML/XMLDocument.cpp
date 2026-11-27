@@ -1153,6 +1153,7 @@ namespace sw
 
     bool XMLDocument::parseComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context )
     {
+        xmlText = StringUtil::skipUTF8Bom( xmlText ); // 글 입구 모두가 지난다 — 부르는 쪽마다 BOM 을 떼지 않는다
         string flatText;
         bool   bComposed = false;
         if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )

@@ -879,9 +879,7 @@ namespace sw
 
     bool DataInheritance::isLikelyXMLText( string_view text )
     {
-        string_view body = StringUtil::trim( text );
-        if ( StringUtil::startsWith( body, "\xEF\xBB\xBF" ) )
-            body.remove_prefix( 3 );
+        const string_view body = StringUtil::skipUTF8Bom( StringUtil::trim( text ) );
         return body.empty() == false && body.front() == '<';
     }
 

@@ -339,11 +339,11 @@ namespace sw::editor
             return true;
         string                 text;
         const OptionalFileRead read  = FileUtil::readOptionalTextFile( filePath, text );
-        const bool             bRead = read == OptionalFileRead::Missing || ( read == OptionalFileRead::Read && fromText( StringUtil::skipUTF8Bom( text ), bShared ) );
+        const bool             bRead = read == OptionalFileRead::Missing || ( read == OptionalFileRead::Read && fromText( text, bShared ) );
         if ( bRead == false )
             SW_LOG_ERROR_ID( "ContentBrowserCollectionStore.NotRead", "Content Browser collections '%#' could not be read completely - it is not written back until it is fixed and the editor is reopened", string( filePath.str() ).c_str() );
         else if ( read == OptionalFileRead::Read )
-            baseline = string( StringUtil::skipUTF8Bom( text ) );
+            baseline = std::move( text );
         return bRead;
     }
 
@@ -357,7 +357,7 @@ namespace sw::editor
         string                 diskText;
         const OptionalFileRead read     = filePath.empty() ? OptionalFileRead::Missing : FileUtil::readOptionalTextFile( filePath, diskText );
         string&                baseline = bShared ? _sharedBaseline : _localBaseline;
-        const string_view      onDisk   = read == OptionalFileRead::Read ? StringUtil::skipUTF8Bom( diskText ) : string_view{};
+        const string_view      onDisk   = read == OptionalFileRead::Read ? string_view( diskText ) : string_view{};
         if ( read == OptionalFileRead::Failed || ( onDisk != string_view( baseline ) && mergeOutsideChanges( onDisk, bShared ) == false ) )
         {
             SW_LOG_ERROR_ID( "ContentBrowserCollectionStore.ChangedOnDisk", "Content Browser collections were not saved: '%#' changed on disk after it was read and the same entry was changed there too (or it could not be read) - reopen the editor to load it",

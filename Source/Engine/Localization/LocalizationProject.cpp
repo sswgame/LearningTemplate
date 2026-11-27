@@ -103,7 +103,7 @@ namespace sw
             [[nodiscard]] static expected<void> readHeader( XMLDocument& document, string_view xmlText, string_view sourceName, const utf8* pRootName, string& outCulture, XMLNode& outEntries )
             {
                 XMLNode root;
-                if ( XMLReadUtil::parseRoot( document, StringUtil::skipUTF8Bom( xmlText ), sourceName, pRootName, root ) != XMLRootStatus::Found )
+                if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, pRootName, root ) != XMLRootStatus::Found )
                 {
                     if ( document.getLastError().empty() == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
@@ -401,7 +401,7 @@ namespace sw
         using Internal = LocalizationDocumentsInternal;
         XMLDocument document;
         XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, StringUtil::skipUTF8Bom( xmlText ), sourceName, "LocalizationProject", root ) != XMLRootStatus::Found )
+        if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, "LocalizationProject", root ) != XMLRootStatus::Found )
         {
             if ( document.getLastError().empty() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
