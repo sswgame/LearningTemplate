@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapParams.h"
@@ -93,13 +94,13 @@ namespace sw
     {
         const string_view relativePath = assetID.view();
         XMLDocument       doc;
-        string            absPath;
-        if ( doc.loadAsset( assetID, &absPath ) == false )
+        AssetReadOrigin   origin;
+        if ( doc.loadAsset( assetID, &origin ) == false )
         {
             SW_LOG_WARNING_ID( "InputMap.FailedLoadInputMap", "Failed to load InputMap %#", relativePath );
             return false;
         }
-        return loadDefinitionDocument( doc, relativePath, absPath, bAppend, bCheckConflicts );
+        return loadDefinitionDocument( doc, relativePath, origin.toString(), bAppend, bCheckConflicts );
     }
 
     bool InputMap::loadDefinitionDocument( const XMLDocument& doc, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts )

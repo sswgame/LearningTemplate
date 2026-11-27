@@ -12,6 +12,7 @@
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Reflection/EnumName.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -94,17 +95,17 @@ namespace sw
         clear();
         for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
         {
-            const string path = PathText::joinPath( folder, file._pFileName );
-            XMLDocument  doc;
-            string       absolutePath;
-            if ( doc.loadAsset( AssetID{ path }, &absolutePath ) == false )
+            const string    path = PathText::joinPath( folder, file._pFileName );
+            XMLDocument     doc;
+            AssetReadOrigin origin;
+            if ( doc.loadAsset( AssetID{ path }, &origin ) == false )
             {
                 if ( file._bRequired == SW_TRUE || AppearanceDatabaseInternal::isNotFound( doc.getLastError() ) == false )
                     _content._report.addErrorWithID( "Appearance.DataUnreadable", "%#: cannot read appearance data (%#)", path, doc.getLastError() );
                 continue;
             }
             // 실패는 각 섹션이 _content._report 에 오류로 남긴다
-            (void)loadSectionFromNode( doc.getRoot(), absolutePath.empty() ? string_view( path ) : string_view( absolutePath ) );
+            (void)loadSectionFromNode( doc.getRoot(), origin.empty() ? path : origin.toString() );
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 나열이 이름순이라 같은 id 는 뒤 파일이 이긴다(실행마다 같다). 폴더가 있는데 나열에 실패하면 오류다.

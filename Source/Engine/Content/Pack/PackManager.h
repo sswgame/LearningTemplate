@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    class AssetReadOrigin;
+
     /**
      * @brief 유료 DLC 소유권을 확인하는 델리게이트입니다(스팀 · 에픽 · 콘솔 플랫폼 서비스 연동용).
      * @param dlcAppID 확인할 DLC 식별자
@@ -118,9 +120,9 @@ namespace sw
          * @brief 마운트된 팩에서 텍스트(UTF-8) 파일을 로드합니다.
          * @param relativePath 가상 상대 경로
          * @param outText 읽은 본문
-         * @param pOutMountedPackPath 실제로 그 파일을 읽은 .pack 파일 경로(nullptr 가능)
+         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          */
-        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, string* pOutMountedPackPath = nullptr ) const;
+        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin = nullptr ) const;
 
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목을 @p io 로 비동기로 읽습니다(`PackReader::readFileAsync`).

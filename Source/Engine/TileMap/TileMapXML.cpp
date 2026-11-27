@@ -434,8 +434,7 @@ namespace sw
             return false;
 
         string text;
-        string absPath;
-        if ( AssetIO::readTextAsset( assetID, text, &absPath ) == false ) // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
+        if ( AssetIO::readTextAsset( assetID, text ) == false ) // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
         {
             SW_LOG_ERROR_ID( "TileMap.FileNotFound", "TileMap file not found: %#", path );
             return false;

@@ -558,8 +558,7 @@ namespace sw
     {
         const string_view assetPath = assetID.view();
         XMLDocument       doc;
-        string            absPath;
-        if ( doc.loadAsset( assetID, &absPath ) == false )
+        if ( doc.loadAsset( assetID ) == false )
         {
             SW_LOG_ERROR_ID( "UserSettingsSchema.FailedReadUserSettings", "Failed to read the user settings schema '%#'", assetPath );
             return false;

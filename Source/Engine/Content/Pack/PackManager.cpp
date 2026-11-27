@@ -19,6 +19,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/Pack/PackPatch.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
@@ -606,7 +607,7 @@ namespace sw
         return pReader != nullptr && pReader->readFile( pathHash, outBytes );
     }
 
-    bool PackManager::readTextFile( string_view relativePath, string& outText, string* pOutMountedPackPath ) const
+    bool PackManager::readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -616,8 +617,8 @@ namespace sw
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
         if ( pReader == nullptr || pReader->readTextFile( pathInPack, outText ) == false )
             return false;
-        if ( pOutMountedPackPath != nullptr )
-            *pOutMountedPackPath = pReader->getPackPath().str(); // 낱개 파일과 함께 쓰는 출력 글(`AssetIO::readTextAsset`)
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
         return true;
     }
 

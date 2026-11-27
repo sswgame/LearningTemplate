@@ -13,6 +13,7 @@
 
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/CookJob.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -57,7 +58,7 @@ namespace sw
         /**
          * @brief 에셋 하나를 찾아 읽습니다. 순서는 텍스트 · 바이너리가 같습니다.
          * @param readFromDisk 디스크 절대 경로에서 읽는 방법.
-         * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저를 받고, 찾았으면 팩 경로를 `outPackPath` 에 담습니다).
+         * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저와 읽은 자리를 받을 곳 `pOutOrigin` 을 받는다. null 이면 담지 않는다).
          * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`shouldRejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
          *          도메인(`AssetPaths::mountDiskDomain`)이면 디스크, (2) 마운트된 팩. 붙인 도메인은 팩에 없으므로 (2) 를 보지 않는다.
          *          풀지 못한 id 를 작업 폴더 기준 경로로 다시 열어 보는 마지막 단계는 없앴다 — 에셋 id 가 아닌 것을 디스크에서 찾는 폴백이었다.
@@ -81,7 +82,7 @@ namespace sw
         }
 
         template <typename DiskReadFn, typename PackReadFn>
-        [[nodiscard]] bool readResourceCommon( string_view requestedPath, string* pOutAbsPath,
+        [[nodiscard]] bool readResourceCommon( string_view requestedPath, AssetReadOrigin* pOutOrigin,
                                                const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )
         {
             if ( requestedPath.empty() || shouldRejectOSPath( requestedPath ) )
@@ -105,24 +106,15 @@ namespace sw
                 // 0. 패치 팩(모드의 덮어쓰기)은 낱개 파일 위에 선다(`PackManager::hasPatchFile`) — 팩만 읽는 구성은 아래 2 의 우선순위가 이미 그렇다.
                 if ( pPackManager != nullptr && pPackManager->hasPatchPacks() )
                 {
-                    string       patchedPackPath;
                     const string patchedKey = PathText::normalizePath( relativePath ).str();
-                    if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, patchedPackPath ) )
-                    {
-                        if ( pOutAbsPath != nullptr )
-                        {
-                            StringBuilder<constant::buffer::kMax512> builder;
-                            builder.appendFormat( "[%#]:%#", PathText::getFileNamePart( patchedPackPath ), patchedKey );
-                            pOutAbsPath->assign( builder.view() );
-                        }
+                    if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, pOutOrigin ) )
                         return true;
-                    }
                 }
                 const optional<DiskPath> looseFile = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
                 if ( looseFile.has_value() && looseFile->empty() == false && IContentFileSource::getCurrent().isFile( *looseFile ) )
                 {
-                    if ( pOutAbsPath != nullptr )
-                        *pOutAbsPath = looseFile->str();
+                    if ( pOutOrigin != nullptr )
+                        *pOutOrigin = AssetReadOrigin::makeLooseFile( *looseFile );
                     return readFromDisk( *looseFile );
                 }
             }
@@ -131,18 +123,7 @@ namespace sw
 
             // 2. 마운트된 팩에서 O(1) 해시로 찾아 압축을 풀어 읽는다(엔진 밖이면 마운트된 팩이 없다)
             const string normalizedKey = PathText::normalizePath( relativePath ).str();
-            string       mountedPackPath;
-            if ( pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, mountedPackPath ) )
-            {
-                if ( pOutAbsPath != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax512> builder;
-                    builder.appendFormat( "[%#]:%#", PathText::getFileNamePart( mountedPackPath ), normalizedKey );
-                    pOutAbsPath->assign( builder.view() );
-                }
-                return true;
-            }
-            return false;
+            return pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, pOutOrigin );
         }
     } // namespace
 } // namespace sw
@@ -160,15 +141,15 @@ namespace sw
         return getContentSource() == ContentSource::Source || CookJob::findCurrent() != nullptr;
     }
 
-    bool AssetIO::readTextAsset( const AssetID& id, string& outText, string* pOutAbsPath )
+    bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin )
     {
         const string_view relativePath = id.view();
         const bool        bRead        = readResourceCommon(
-            relativePath, pOutAbsPath,
+            relativePath, pOutOrigin,
             [&outText]( const DiskPath& absPath )
         { return IContentFileSource::getCurrent().readTextFile( absPath, outText ); },
-            [&outText]( const PackManager& packManager, string_view key, string& outPackPath )
-        { return packManager.readTextFile( key, outText, &outPackPath ); } );
+            [&outText]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
+        { return packManager.readTextFile( key, outText, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
         // 찾지 못한 것도 입력이다(해시 0) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
@@ -206,7 +187,7 @@ namespace sw
             relativePath, nullptr,
             [&outBytes]( const DiskPath& absPath )
         { return IContentFileSource::getCurrent().readFile( absPath, outBytes ); },
-            [&outBytes]( const PackManager& packManager, string_view key, string& )
+            [&outBytes]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, outBytes ); } );
         if ( bRead == false )
         {
@@ -236,7 +217,7 @@ namespace sw
             } ) );
             return handle.isValid();
         },
-            [&io, &handle, priority, &onComplete]( const PackManager& packManager, string_view key, string& )
+            [&io, &handle, priority, &onComplete]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
             handle = packManager.readFileAsync( io, key, priority, onComplete );
             return handle.isValid();
@@ -257,7 +238,7 @@ namespace sw
             size = file.getSize();
             return true;
         },
-            [&size]( const PackManager& packManager, string_view key, string& )
+            [&size]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
             size = packManager.findFileSize( key );
             return size.has_value();
@@ -284,7 +265,7 @@ namespace sw
             } ) );
             return handle.isValid();
         },
-            [&io, &handle, offset, size, priority, &onComplete]( const PackManager& packManager, string_view key, string& )
+            [&io, &handle, offset, size, priority, &onComplete]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
             handle = packManager.readRangeAsync( io, key, offset, size, priority, onComplete );
             return handle.isValid();
@@ -310,7 +291,7 @@ namespace sw
             outBytes.resize( static_cast<size_t>( size ) );
             return size == 0 || file.readAt( offset, outBytes.data(), static_cast<size_t>( size ) );
         },
-            [&outBytes, offset, size]( const PackManager& packManager, string_view key, string& )
+            [&outBytes, offset, size]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readRange( key, offset, size, outBytes ); } );
         if ( bRead == false )
             outBytes.clear();
