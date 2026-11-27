@@ -150,7 +150,7 @@ namespace sw
         , _listPulsePort{}
         , _listPendingPulse{}
         , _listSensorRead{}
-        , _listError{}
+        , _issues{}
         , _checkpoint{}
     {
     }
@@ -219,7 +219,7 @@ namespace sw
         _circuit.clear();
     }
 
-    void LogicCircuitComponent::makeDef( LogicCircuitDef& outDef, vector<string>& outListError ) const
+    void LogicCircuitComponent::makeDef( LogicCircuitDef& outDef, ValidationContext& context ) const
     {
         outDef.clear();
         const GameObject*                        pOwner = getOwner();
@@ -250,7 +250,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> message;
                     message.appendFormat( "%#: node '%#' has a parameter without name=value: '%#'", outDef.getSourceName(), desc._id.c_str(), pair );
-                    outListError.push_back( string( message.view() ) );
+                    context.addError( message.view() );
                     continue;
                 }
                 node.setParam( hashed_string( name ), value );
@@ -262,28 +262,23 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: wire '%#' -> '%#' needs node.port on both ends", outDef.getSourceName(), wire._from, wire._to );
-                outListError.push_back( string( message.view() ) );
+                context.addError( message.view() );
             }
         }
     }
 
     bool LogicCircuitComponent::rebuild()
     {
-        _listError.clear();
+        _issues.clear();
         LogicCircuitDef def;
-        makeDef( def, _listError );
-        const bool        bParsed = _listError.empty();
-        ValidationContext circuitIssues;
-        const bool        bBuilt = _circuit.populate( def, game::getSubsystem<LogicCircuitNodeRegistrySubsystem>().getRegistry(), circuitIssues ) && bParsed;
+        makeDef( def, _issues );
+        const bool bParsed = _issues.getIssues().empty();
+        const bool bBuilt  = _circuit.populate( def, game::getSubsystem<LogicCircuitNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
         if ( bBuilt == false )
             _circuit.clear();
-        for ( const ValidationIssue& issue : circuitIssues.getIssues() )
+        for ( const ValidationIssue& issue : _issues.getIssues() )
         {
-            _listError.push_back( issue._message );
-        }
-        for ( const string& error : _listError )
-        {
-            SW_LOG_ERROR_ID( "LogicCircuitComponent.CircuitInvalid", "%#", error );
+            SW_LOG_ERROR_ID( "LogicCircuitComponent.CircuitInvalid", "%#", issue._message );
         }
         _listBinding.clear();
         _listNodeTag.clear();
@@ -376,7 +371,9 @@ namespace sw
                 error.appendFormat( "Logic circuit node '%#' (%#) needs a LogicCircuitSensorComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
                                     pTarget->getName().c_str() );
                 SW_LOG_ERROR_ID( "LogicCircuitComponent.SensorMissing", "%#", error.view() );
-                _listError.push_back( string( error.view() ) );
+                _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
+                _issues.addError( "LogicCircuitComponent.SensorMissing", "%#", error.view() );
+                _issues.setSource( 0, _issues.getSourceLabel() );
             }
             if ( binding == Binding::Mover )
             {
@@ -662,7 +659,7 @@ namespace sw
                           "Saved logic circuit state of '%#' does not fit node '%#' (its kind or state version changed) - the circuit does not run until the saved state is cleared",
                           pName, pNode );
             SW_LOG_ERROR_ID( "LogicCircuitComponent.SavedStateMismatch", "%#", arrBuffer );
-            _listError.push_back( string( arrBuffer ) );
+            _issues.addError( "LogicCircuitComponent.SavedStateMismatch", "%#", arrBuffer );
             _circuit.clear();
             return;
         }

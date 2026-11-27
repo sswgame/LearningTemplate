@@ -32,6 +32,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagSystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuit.h"
@@ -91,8 +92,8 @@ namespace sw
         void addWire( string_view from, string_view to, bool bInvert = false );
         void clearCircuit();
 
-        /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p outListError 에 추가합니다. */
-        void makeDef( LogicCircuitDef& outDef, vector<string>& outListError ) const;
+        /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p context 에 적습니다. */
+        void makeDef( LogicCircuitDef& outDef, ValidationContext& context ) const;
         /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
         bool rebuild();
         /** @brief 센서를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
@@ -113,11 +114,12 @@ namespace sw
          */
         [[nodiscard]] bool restoreState( const LogicCircuitState& state );
 
-        const LogicCircuit&      getCircuit() const { return _circuit; }
-        LogicCircuit&            getCircuit() { return _circuit; }
-        const vector<string>&    getErrors() const { return _listError; }
-        const LogicCircuitState& getState() const { return _state; }
-        optional<int32>          findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
+        const LogicCircuit& getCircuit() const { return _circuit; }
+        LogicCircuit&       getCircuit() { return _circuit; }
+        /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`LogicCircuit::populate`). */
+        const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
+        const LogicCircuitState&       getState() const { return _state; }
+        optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
 
     private:
         /** @brief 노드가 센서로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
@@ -169,7 +171,7 @@ namespace sw
         void storeState();
         /**
          * @brief 저장 상태(씬, 프리팹, 레벨 세이브의 `_state`, 체크포인트)를 회로에 적용하는 유일한 경로입니다. `onPostLoad`, `onBeginPlay`, `restoreCheckpoint` 가 이것을 거칩니다.
-         * @details 노드가 늘거나 줄었으면 경고 한 줄 뒤 이어 간다. 같은 id 인데 종류 · 상태 버전이 바뀐 노드가 있으면 오류를 `_listError` 와 로그에 남기고
+         * @details 노드가 늘거나 줄었으면 경고 한 줄 뒤 이어 간다. 같은 id 인데 종류 · 상태 버전이 바뀐 노드가 있으면 오류를 `_issues` 와 로그에 남기고
          *          회로를 비워 돌지 않게 한다. 처음 상태로 조용히 바꾸면 레벨 세이브의 진행이 경고 한 줄로만 사라진다.
          */
         void applySavedState( const LogicCircuitState& state );
@@ -205,8 +207,8 @@ namespace sw
         SW_TRANSIENT vector<hashed_string> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 센서는 비어 있다
         SW_TRANSIENT vector<int32> _listPendingPulse;      ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
         SW_TRANSIENT vector<SensorRead> _listSensorRead;   ///< 이번 틱에 읽은 충격 센서 몫. 틱 뒤에 그만큼 비운다
-        SW_TRANSIENT vector<float32> _listPlateWeight;     ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
-        SW_TRANSIENT vector<string>    _listError;
+        SW_TRANSIENT vector<float32>   _listPlateWeight;   ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
+        SW_TRANSIENT ValidationContext _issues;
         SW_TRANSIENT LogicCircuitState _checkpoint; ///< 비어 있으면 잡은 체크포인트가 없다
     };
 } // namespace sw
