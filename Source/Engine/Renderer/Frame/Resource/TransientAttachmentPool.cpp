@@ -105,7 +105,8 @@ namespace sw
             return true;
 
         const RHITextureDesc desc = makeTextureDesc( format, bDepth, ops, width, height, bUnorderedAccess );
-        if ( bLeased && _pLeases != nullptr )
+        // 지난 프레임 내용을 잇는 첨부는 빌리지 않는다 — 같은 서술의 다른 뷰가 덮고, 다음 프레임에 그 뷰의 그림을 이어 그린다.
+        if ( bLeased && ops.usesPreviousFrameContent() == false && _pLeases != nullptr )
         {
             const uint32 leaseIndex = _pLeases->lease( *pDevice, desc, this, name.c_str() );
             if ( leaseIndex == constant::invalid_index::kUint32 )
@@ -151,7 +152,7 @@ namespace sw
     bool TransientAttachmentPool::releaseIfIdle( IRHIDevice* pDevice, const hashed_string& name, bool bUsedThisFrame )
     {
         const auto it = _mapAttachment.find( name );
-        if ( it == _mapAttachment.end() || it->second._ops._loadOp == RHIRenderPassLoadOp::Load || advanceIdleFrames( it->second._idleFrames, bUsedThisFrame ) == false )
+        if ( it == _mapAttachment.end() || it->second._ops.usesPreviousFrameContent() || advanceIdleFrames( it->second._idleFrames, bUsedThisFrame ) == false )
             return false;
         // 별칭은 텍스처를 빌렸을 뿐이다 — 이름만 지운다. 주인은 빌린 별칭이 남아 있으면 놓지 않는다(별칭이 아직 그 텍스처를 쓴다).
         if ( it->second._aliasOwner.empty() == false )

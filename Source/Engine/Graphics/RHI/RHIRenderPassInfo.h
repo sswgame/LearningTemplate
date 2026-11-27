@@ -23,6 +23,12 @@ namespace sw
         uint8                _clearStencil{ 0 };
         RHIRenderPassLoadOp  _loadOp{ RHIRenderPassLoadOp::Clear };
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
+
+        /**
+         * @brief 지난 프레임의 내용을 이어 쓰는 첨부(`Load`)면 true 입니다.
+         * @details 이런 첨부는 쉬어도 놓지 않고, 다른 첨부(앨리어싱 계획)와도 다른 뷰(빌림)와도 텍스처를 나누지 않는다. 세 판정이 이 함수 하나를 본다.
+         */
+        [[nodiscard]] bool usesPreviousFrameContent() const { return _loadOp == RHIRenderPassLoadOp::Load; }
     };
 
     /**
