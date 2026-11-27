@@ -4,11 +4,11 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1) 소스 — 폴더의 .cpp 전부. 플랫폼 폴더(Windows/ · Linux/ · Posix/)는 그 플랫폼에서만(`sw_filter_platform_sources` — 고르지 않은 것은
+# 1) 소스 — 폴더의 .cpp 전부. 플랫폼 폴더(Windows/ · Linux/ · Posix/) · 배포의 단위 테스트(`Tests/`)는 구성의 표가 거른다(`sw_filter_configuration_sources` — 고르지 않은 것은
 #    소스 검사 게이트에 "이 구성이 짓지 않는다" 로 적힌다). 목록을 손으로 들지 않는다 — 빠지면 ReflectionParser(Core 를 링크한다) 링크에서야 깨지던 자리다.
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_core_source RECURSE "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
-sw_filter_platform_sources(list_core_source)
+sw_filter_configuration_sources(list_core_source)
 # 힙 백엔드 — `SW_MEMORY_BACKEND`(DerivedOptions.cmake 가 푼 값)가 고른 `Memory/MemoryBackend<이름>.cpp` 하나만 짓고 나머지는 "이 구성이 짓지 않는다" 로 적는다.
 # 링크 시점 선택이라 할당마다 가상 호출이 없다(언리얼은 `FMalloc*` 가상 호출 — 실행 중에 바꿀 일이 없어 링크로 고정한다).
 if(SW_MEMORY_BACKEND STREQUAL "crt")
@@ -28,9 +28,9 @@ foreach(unused_backend_source IN LISTS list_memory_backend_source)
 	get_filename_component(unused_backend_name "${unused_backend_source}" NAME_WE)
 	sw_remove_excluded_sources(list_core_source "/Source/Core/Memory/${unused_backend_name}\\.cpp$")
 endforeach()
-# 단위 테스트(틀 `TestFramework/` 과 기능 폴더의 `Tests/`)는 배포 구성이 짓지 않는다 — 배포본에 테스트 코드가 없다(구성마다 다른 케이스 수가 아니라 0).
+# 단위 테스트 틀(`TestFramework/`)도 배포 구성이 짓지 않는다(기능 폴더의 `Tests/` 는 위 표가 뺐다). 배포본의 테스트 코드는 0 이다.
 if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(list_core_source "/Source/Core/TestFramework/" ${SW_DEV_ONLY_SOURCE_PATTERNS})
+	sw_remove_excluded_sources(list_core_source "/Source/Core/TestFramework/")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -163,22 +163,9 @@ foreach(layer IN LISTS list_core_layer)
 	list(APPEND list_core_objects ${part_name})
 endforeach()
 
-# 벡터 기본 연산(`float3::dot` · `getDistance` 등)은 `VectorMath.h` 끝의 축약을 끈 pragma 구간에서 헤더 인라인이다 — 부르는 TU 의 옵션과 상관없이 같은 비트다.
-# 여기 남는 Math .cpp 는 행렬 · 쿼터니언 · libm 을 부르는 줄 밖 함수다(구성마다 같은 비트여야 한다 — `sw_mark_deterministic_sources`). 결정적 삼각함수(`DeterministicMathUtil`)는 롤백 시뮬레이션이
-# libm 대신 부르는 줄 밖 함수라 같은 표시를 건다. 파쇄 다각형 삼각 분할(`Spatial/PolygonTriangulation`)도 파괴 사건 해시가 구성마다 같아야 해 같은 표시를 건다.
-# 광선 ↔ 도형 판정 · 방향 판정(`Math/Ray` · `Math/OrientationUtil`)은 결정적 시뮬레이션 키트(MechArena)가 부르는 줄 밖 실수 함수라 같은 표시를 건다.
-# Math 폴더는 통째로 건다(감사 C-14) — 손으로 적은 목록은 결정성 물리가 부르는 `MatrixMath`(쿼터니언 곱 · 회전) · `ValueNoise` 를 빠뜨렸다.
-# 새 Math 파일도 저절로 든다(Engine Physics 폴더와 같은 틀, 유니티 Burst `FloatMode.Deterministic` 이 수학 묶음 전체에 거는 것과 같은 자리).
-# 축약만 끈다: `MatrixMath` 의 slerp · 오일러 변환은 여전히 libm 이다 — 같은 플랫폼 안에서는 CRT 가 같아 구성 간 비트가 같고(결정 D7-8),
+# 결정성 표시(Math 폴더 · 파쇄 다각형 삼각 분할)는 표 `Config/Build/DeterministicSources.json` 이 정하고, 루트 CMakeLists 끝에서 그 소스를 짓는 층 부분에 걸린다.
+# 축약만 끈다: `MatrixMath` 의 slerp · 오일러 변환은 여전히 libm 이다. 같은 플랫폼 안에서는 CRT 가 같아 구성 간 비트가 같고(결정 D7-8),
 # 롤백 시뮬레이션은 삼각함수를 `DeterministicMathUtil` 로 부른다. 표시 비용(FMA 합치기 없음 · 유니티 묶음에서 빠짐)은 재지 않았다.
-sw_glob_source_tree(list_deterministic_math_source RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/Math/*.cpp")
-foreach(deterministic_source IN LISTS list_deterministic_math_source ITEMS Spatial/PolygonTriangulationUtil.cpp)
-	sw_get_core_layer("${deterministic_source}" deterministic_layer)
-	if(NOT "${CMAKE_CURRENT_SOURCE_DIR}/${deterministic_source}" IN_LIST core_layer_source_${deterministic_layer})
-		message(FATAL_ERROR "[Core] ${deterministic_source} 가 층 ${deterministic_layer} 부분 소스에 없다 — 결정성 표시(sw_mark_deterministic_sources)가 걸릴 타깃을 다시 정한다")
-	endif()
-	sw_mark_deterministic_sources(Core_layer${deterministic_layer}_objects ${deterministic_source})
-endforeach()
 
 # ------------------------------------------------------------------------------
 # 6) Core STATIC — 파서가 링크하는 정적 라이브러리(층 부분의 오브젝트를 모은다). Engine 은 OBJECT 들을 직접 가져간다

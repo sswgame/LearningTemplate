@@ -73,25 +73,19 @@ endfunction()
 function(sw_require_source_include_roots)
 	set(source_prefix "${CMAKE_SOURCE_DIR}/Source/")
 	string(LENGTH "${source_prefix}" source_prefix_length)
-	set(list_directory "${CMAKE_SOURCE_DIR}")
 	set(list_violation "")
-	while(list_directory)
-		list(POP_FRONT list_directory directory)
-		get_property(list_subdirectory DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
-		list(APPEND list_directory ${list_subdirectory})
-		get_property(list_target DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
-		foreach(target IN LISTS list_target)
-			foreach(property IN ITEMS INCLUDE_DIRECTORIES INTERFACE_INCLUDE_DIRECTORIES)
-				get_target_property(list_include ${target} ${property})
-				foreach(include_dir IN LISTS list_include)
-					string(SUBSTRING "${include_dir}" 0 ${source_prefix_length} include_prefix)
-					if(include_prefix STREQUAL source_prefix)
-						list(APPEND list_violation "${target} (${property}): ${include_dir}")
-					endif()
-				endforeach()
+	sw_get_all_targets(list_target)
+	foreach(target IN LISTS list_target)
+		foreach(property IN ITEMS INCLUDE_DIRECTORIES INTERFACE_INCLUDE_DIRECTORIES)
+			get_target_property(list_include ${target} ${property})
+			foreach(include_dir IN LISTS list_include)
+				string(SUBSTRING "${include_dir}" 0 ${source_prefix_length} include_prefix)
+				if(include_prefix STREQUAL source_prefix)
+					list(APPEND list_violation "${target} (${property}): ${include_dir}")
+				endif()
 			endforeach()
 		endforeach()
-	endwhile()
+	endforeach()
 	if(list_violation)
 		list(JOIN list_violation "\n  " violation_text)
 		message(FATAL_ERROR "A target puts a folder under Source/ on its include path — write includes as full Source/-rooted paths "
@@ -206,48 +200,12 @@ function(sw_set_target_defs_header TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_mark_deterministic_sources —같은 입력이면 구성 · 컴파일러 · 플랫폼을 넘어 같은 비트를 내야 하는 시뮬레이션 TU(파괴 · 파쇄 · 그 복제)에
-#   부동소수점 축약(FMA 합치기)을 끈다. Release 의 Haswell 수준(clang-cl /arch:AVX2 · GNU -march=haswell — X64.cmake)은 `a * b + c` 를 FMA 한 번으로 합쳐 반올림이 Debug(FMA 없음)와
-#   달라진다 — 씨앗과 사건만 보내고 받는 쪽이 같은 계산을 하는 파괴 네트워킹은 Debug 서버 ↔ Shipping 클라이언트에서 다른 그림이 된다.
-#   엔진 전체에는 걸지 않는다(렌더 · 애니메이션 수학은 FMA 가 이득이고 비트 결정성이 필요 없다). 언리얼도 결정성이 필요한 물리 경로만 /fp:precise 로 짓는다.
-#   clang-cl 의 기본 /fp:precise 는 축약을 허락하므로(-ffp-contract=on) 축약만 따로 끈다.
-#   유니티 묶음에서 뺀다 — 묶음 파일은 묶음의 옵션 하나로 컴파일되므로 파일별 옵션이 묶음 전체에 퍼지거나 빠진다.
-#   PCH 는 그대로 쓴다(축약 옵션은 PCH 호환 검사 대상이 아니다).
-#   표시한 TU 는 libm 삼각함수(`MathUtil::sin` 등) 대신 `DeterministicMathUtil` 을 쓴다 — CRT 판 · 벡터화 판이 끝 비트를 바꾼다.
-#   표시한 타깃은 전역 속성 `SW_DETERMINISTIC_TARGETS` 에 남는다(`sw_defer_deterministic_mark_for_rollback` 이 대조한다).
-# ------------------------------------------------------------------------------
-function(sw_mark_deterministic_sources TARGET_NAME)
-	if(NOT TARGET ${TARGET_NAME})
-		message(FATAL_ERROR "sw_mark_deterministic_sources: no target ${TARGET_NAME}")
-	endif()
-	if(MSVC)
-		set(contract_off "/clang:-ffp-contract=off")
-	else()
-		set(contract_off "-ffp-contract=off")
-	endif()
-	foreach(src IN LISTS ARGN)
-		if(NOT IS_ABSOLUTE "${src}")
-			set(src "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
-		endif()
-		# 없는 경로를 조용히 넘기면 파일을 옮겼을 때 결정성이 소리 없이 꺼진다.
-		if(NOT EXISTS "${src}")
-			message(FATAL_ERROR "sw_mark_deterministic_sources(${TARGET_NAME}): no such file -> ${src}")
-		endif()
-		set_source_files_properties("${src}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES
-			COMPILE_OPTIONS "${contract_off}"
-			SKIP_UNITY_BUILD_INCLUSION ON)
-	endforeach()
-	set_property(GLOBAL APPEND PROPERTY SW_DETERMINISTIC_TARGETS ${TARGET_NAME})
-endfunction()
-
-# ------------------------------------------------------------------------------
-# sw_defer_deterministic_mark_for_rollback — 롤백 게임 계약(`IRollbackGame::saveState( vector<uint8>& )` 과 같은 서명)을 구현하는 모듈은
-#   결정성 표시(`sw_mark_deterministic_sources`)가 필수다. `sw_add_module_library` 가 모든 모듈 타깃에 부른다.
+# sw_collect_rollback_contract — 롤백 게임 계약(`IRollbackGame::saveState( vector<uint8>& )` 과 같은 서명)을 구현하는 모듈을 적어 둔다.
+#   그 모듈은 결정성 표시가 필수다(표 적용 `sw_apply_deterministic_source_table` 이 끝에 대조한다). `sw_add_module_library` 가 모든 모듈 타깃에 부른다.
 #   게이트인 이유: 부동소수점 축약은 컴파일 옵션이라 C++ 형식이 알 수 없고, 표시를 빠뜨려도 빌드는 서고 Debug ↔ Release 의 롤백 해시만 갈린다.
-#   모듈 헤더에서 그 서명을 찾으면(순수 가상 `= 0` 인 계약 선언 자체는 뺀다) 그 디렉터리의 CMakeLists 가 끝날 때 표시가 걸렸는지 본다 —
-#   표시는 모듈을 만든 뒤 같은 CMakeLists 에서 부르므로 지금 보면 늘 없다.
+#   순수 가상 `= 0` 인 계약 선언 자체는 뺀다.
 # ------------------------------------------------------------------------------
-function(sw_defer_deterministic_mark_for_rollback TARGET_NAME)
+function(sw_collect_rollback_contract TARGET_NAME)
 	set(list_rollback_header "")
 	foreach(src IN LISTS ARGN)
 		if(NOT src MATCHES "\\.h$" OR src MATCHES "^\\$<")
@@ -263,17 +221,100 @@ function(sw_defer_deterministic_mark_for_rollback TARGET_NAME)
 		endif()
 	endforeach()
 	if(list_rollback_header)
-		# DEFER 의 인자는 실행할 때 풀리므로 지금 값을 글로 박아 넘긴다.
-		cmake_language(EVAL CODE "cmake_language(DEFER CALL sw_require_deterministic_mark [[${TARGET_NAME}]] [[${list_rollback_header}]])")
+		set_property(GLOBAL APPEND PROPERTY SW_ROLLBACK_CONTRACT_TARGETS ${TARGET_NAME})
+		set_property(GLOBAL PROPERTY SW_ROLLBACK_CONTRACT_HEADERS_${TARGET_NAME} "${list_rollback_header}")
 	endif()
 endfunction()
 
-function(sw_require_deterministic_mark TARGET_NAME ROLLBACK_HEADERS)
-	get_property(list_marked GLOBAL PROPERTY SW_DETERMINISTIC_TARGETS)
-	if(NOT TARGET_NAME IN_LIST list_marked)
-		message(FATAL_ERROR "${TARGET_NAME} implements the rollback contract (saveState( vector<uint8>& ) in ${ROLLBACK_HEADERS}) "
-			"but marks no deterministic sources - call sw_mark_deterministic_sources(${TARGET_NAME} <simulation .cpp files>) in its CMakeLists")
+# ------------------------------------------------------------------------------
+# sw_apply_deterministic_source_table — 표(`Config/Build/DeterministicSources.json`)의 시뮬레이션 TU 에 결정성 표시를 건다. 루트 CMakeLists 끝(모든 타깃이 선 뒤)에서 한 번 부른다.
+#   같은 입력이면 구성 · 컴파일러 · 플랫폼을 넘어 같은 비트를 내야 하는 TU 다. Release 의 Haswell 수준(clang-cl /arch:AVX2 · GNU -march=haswell — X64.cmake)은
+#   `a * b + c` 를 FMA 한 번으로 합쳐 반올림이 Debug(FMA 없음)와 달라진다. 씨앗과 사건만 보내고 받는 쪽이 같은 계산을 하는 파괴 네트워킹은 Debug 서버 ↔ Shipping 클라이언트에서 다른 그림이 된다.
+#   clang-cl 의 기본 /fp:precise 는 축약을 허락하므로(-ffp-contract=on) 축약만 따로 끈다. 유니티 묶음에서 뺀다(묶음 파일은 묶음의 옵션 하나로 컴파일되어
+#   파일별 옵션이 묶음 전체에 퍼지거나 빠진다). PCH 는 그대로 쓴다(축약 옵션은 PCH 호환 검사 대상이 아니다).
+#   표시한 TU 는 libm 삼각함수(`MathUtil::sin` 등) 대신 `DeterministicMathUtil` 을 쓴다. CRT 판 · 벡터화 판이 끝 비트를 바꾼다.
+#   표시는 그 소스를 짓는 모든 타깃(층 부분 포함)의 디렉터리에 건다. CMakeLists 마다 타깃 · 파일 이름을 손으로 적으면 파일을 옮길 때마다 구성이 한 곳씩 멈췄다.
+#   줄의 경로가 없거나, 폴더에 .cpp 가 없거나, 줄의 .cpp 를 짓는 타깃이 없는데 이 구성이 짓지 않는다고 적지도 않았으면 멈춘다(결정성이 소리 없이 꺼지지 않게).
+# ------------------------------------------------------------------------------
+function(sw_apply_deterministic_source_table)
+	set(table "${CMAKE_SOURCE_DIR}/Config/Build/DeterministicSources.json")
+	set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${table}")
+	file(READ "${table}" table_json)
+	string(JSON entry_count ERROR_VARIABLE table_error LENGTH "${table_json}" _deterministicSources)
+	if(table_error OR NOT entry_count GREATER 0)
+		message(FATAL_ERROR "${table}: _deterministicSources 를 읽지 못했다 (${table_error})")
 	endif()
+	set(list_deterministic_source "")
+	math(EXPR entry_last "${entry_count} - 1")
+	foreach(entry_index RANGE ${entry_last})
+		string(JSON entry_path MEMBER "${table_json}" _deterministicSources ${entry_index})
+		set(entry_absolute "${CMAKE_SOURCE_DIR}/${entry_path}")
+		if(entry_path MATCHES "^Source/.+/$" AND IS_DIRECTORY "${entry_absolute}")
+			sw_glob_source_tree(list_folder_source RECURSE "${entry_absolute}*.cpp")
+			sw_escape_regex(folder_regex "${entry_absolute}")
+			list(FILTER list_folder_source EXCLUDE REGEX "^${folder_regex}(.*/)?Tests/")
+			if(NOT list_folder_source)
+				message(FATAL_ERROR "${table}: '${entry_path}' 아래에 .cpp 가 없다 — 옮겼으면 줄도 고치세요")
+			endif()
+			list(APPEND list_deterministic_source ${list_folder_source})
+		elseif(entry_path MATCHES "^Source/.+\\.cpp$" AND EXISTS "${entry_absolute}" AND NOT IS_DIRECTORY "${entry_absolute}")
+			list(APPEND list_deterministic_source "${entry_absolute}")
+		else()
+			message(FATAL_ERROR "${table}: '${entry_path}' 는 있는 `Source/` 의 .cpp 나 폴더(끝에 /)가 아니다 — 옮겼으면 줄도 고치세요")
+		endif()
+	endforeach()
+	list(REMOVE_DUPLICATES list_deterministic_source)
+
+	if(MSVC)
+		set(contract_off "/clang:-ffp-contract=off")
+	else()
+		set(contract_off "-ffp-contract=off")
+	endif()
+	set(list_unmarked ${list_deterministic_source})
+	set(list_marked_directory "")
+	sw_get_all_targets(list_target)
+	foreach(target IN LISTS list_target)
+		sw_get_target_compiled_sources(list_target_source ${target})
+		if(NOT list_target_source)
+			continue()
+		endif()
+		# 교집합 = 타깃 소스 − (타깃 소스 − 표의 소스)
+		set(list_other_source ${list_target_source})
+		list(REMOVE_ITEM list_other_source ${list_deterministic_source})
+		set(list_hit ${list_target_source})
+		if(list_other_source)
+			list(REMOVE_ITEM list_hit ${list_other_source})
+		endif()
+		if(list_hit)
+			set_source_files_properties(${list_hit} TARGET_DIRECTORY ${target} PROPERTIES
+				COMPILE_OPTIONS "${contract_off}"
+				SKIP_UNITY_BUILD_INCLUSION ON)
+			get_target_property(target_source_dir ${target} SOURCE_DIR)
+			list(APPEND list_marked_directory "${target_source_dir}")
+			list(REMOVE_ITEM list_unmarked ${list_hit})
+		endif()
+	endforeach()
+
+	get_property(list_excluded GLOBAL PROPERTY SW_EXCLUDED_SOURCES)
+	if(list_unmarked AND list_excluded)
+		list(REMOVE_ITEM list_unmarked ${list_excluded})
+	endif()
+	if(list_unmarked)
+		list(JOIN list_unmarked "\n  " unmarked_text)
+		message(FATAL_ERROR "${table}: no target builds these deterministic sources and this configuration does not declare them excluded "
+			"(sw_declare_excluded_sources) — fix the table line or the target that should build them:\n  ${unmarked_text}")
+	endif()
+
+	# 롤백 계약 모듈은 자기 디렉터리에 표시한 소스가 있어야 한다(소스 속성은 디렉터리마다라 층 부분 · 모듈이 같은 디렉터리에서 받는다).
+	get_property(list_rollback_target GLOBAL PROPERTY SW_ROLLBACK_CONTRACT_TARGETS)
+	foreach(target IN LISTS list_rollback_target)
+		get_target_property(target_source_dir ${target} SOURCE_DIR)
+		if(NOT target_source_dir IN_LIST list_marked_directory)
+			get_property(list_rollback_header GLOBAL PROPERTY SW_ROLLBACK_CONTRACT_HEADERS_${target})
+			message(FATAL_ERROR "${target} implements the rollback contract (saveState( vector<uint8>& ) in ${list_rollback_header}) "
+				"but builds no deterministic source - add its simulation .cpp files to ${table}")
+		endif()
+	endforeach()
 endfunction()
 
 # ------------------------------------------------------------------------------

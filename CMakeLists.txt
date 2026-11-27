@@ -138,6 +138,8 @@ sw_configure_app_dependencies(Server)
 sw_write_excluded_source_list()
 # 모든 타깃을 훑어 이 구성이 짓지 않을 소스(플랫폼 폴더 · 개발 전용 · 반대쪽 대상 전용 · 위 목록)를 든 타깃이 있으면 구성을 세운다.
 sw_require_built_sources()
+# 결정성 표시 — 표(`Config/Build/DeterministicSources.json`)의 시뮬레이션 소스를 짓는 모든 타깃에 걸고, 롤백 계약 모듈이 표시를 가졌는지 본다.
+sw_apply_deterministic_source_table()
 
 # 모든 타깃이 선 뒤 — `Source/` 아래 폴더를 include 경로로 준 타깃이 있으면 구성을 세운다(접두 없는 include 가 층 가드를 비껴가는 길).
 sw_require_source_include_roots()

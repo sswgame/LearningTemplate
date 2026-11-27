@@ -265,21 +265,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()
 	set_property(GLOBAL PROPERTY SW_EDITOR_CORE_TARGETS "${list_editor_core_target}")
-
-	# 모델 임포트의 메시 쪼개기는 같은 모델 · 설정 · 시드면 구성마다 같은 조각을 굽는다 — Engine 에 있을 때의 결정성 표시를 그대로 옮긴다.
-	# 그 파일을 짓는 부분을 소스 목록으로 찾는다(층 번호를 적지 않는다). 못 찾으면 결정성이 소리 없이 꺼지므로 멈춘다.
-	set(editor_fracture_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Asset/ModelImport/MeshFractureUtil.cpp")
-	set(fracture_marked FALSE)
-	foreach(part IN LISTS list_editor_core_target)
-		get_target_property(list_part_source ${part} SOURCES)
-		if(list_part_source AND editor_fracture_source IN_LIST list_part_source)
-			sw_mark_deterministic_sources(${part} "${editor_fracture_source}")
-			set(fracture_marked TRUE)
-		endif()
-	endforeach()
-	if(NOT fracture_marked)
-		message(FATAL_ERROR "No EditorCore part builds ${editor_fracture_source} - its deterministic mark has no target")
-	endif()
+	# 모델 임포트의 메시 쪼개기(결정성 표시)는 표 `Config/Build/DeterministicSources.json` 이 정하고 그 파일을 짓는 부분에 걸린다.
 endif()
 
 # 정적 모듈 구성(배포 · 웹 · Android 개발)은 에디터(코어 포함)를 짓지 않는다 — 에디터는 동적으로 올리는 모듈이다. 소스 검사 게이트가 알도록 적는다(`sw_declare_excluded_sources`).

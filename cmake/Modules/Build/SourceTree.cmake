@@ -118,6 +118,21 @@ function(sw_glob_tests_under OUT_VAR DIRECTORY)
 	set(${OUT_VAR} ${list_source} PARENT_SCOPE)
 endfunction()
 
+# 이 구성의 모든 빌드 타깃(OUT_VAR). 루트부터 모든 디렉터리의 BUILDSYSTEM_TARGETS 를 모은다(구성 끝 검사와 표 적용이 이 함수로 훑는다).
+# `Source/` 에서 시작하면 `Source/Engine` · `Source/Editor` 를 놓친다. 루트가 직접 add_subdirectory 해서 `Source/` 의 SUBDIRECTORIES 에 없다.
+function(sw_get_all_targets OUT_VAR)
+	set(list_directory "${CMAKE_SOURCE_DIR}")
+	set(list_all_target "")
+	while(list_directory)
+		list(POP_FRONT list_directory directory)
+		get_property(list_subdirectory DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+		list(APPEND list_directory ${list_subdirectory})
+		get_property(list_target DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+		list(APPEND list_all_target ${list_target})
+	endwhile()
+	set(${OUT_VAR} ${list_all_target} PARENT_SCOPE)
+endfunction()
+
 # 빌드가 생성된 `CMakeFiles/VerifyGlobs.cmake`(CMake 가 빌드마다 다시 훑는 글롭 목록)를 본다 — 뿌리 아래를 이 파일 밖의 `file(GLOB … CONFIGURE_DEPENDS)` 로
 # 훑는 자리가 있으면 멈춘다. 그 목록은 생성 단계가 쓰므로 configure 안에서는 볼 수 없다. 그래서 그 파일이 바뀐 빌드에서만 한 번 돈다(스탬프).
 # 모든 빌드가 거치는 Core 가 기다린다. 루트 CMakeLists 의 끝(모든 sw_add_source_tree_root 뒤)에서 부른다.

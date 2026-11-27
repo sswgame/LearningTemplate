@@ -116,12 +116,10 @@ function(sw_add_module_library TARGET_NAME)
 		set(VCPKG_APPLOCAL_DEPS OFF)
 		set(stage_runtime_dlls ON)
 	endif()
-	# 개발 전용 소스(단위 테스트 · 개발 명령)는 배포 구성이 짓지 않는다(GameFramework · 키트 · 게임 · 에디터 확장 모두).
-	if(SW_SHIPPING_BUILD)
-		sw_remove_excluded_sources(ARG_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
-	endif()
+	# 이 구성이 짓지 않는 소스(배포의 개발 전용, 반대쪽 대상 전용, 다른 플랫폼 폴더)는 모든 모듈이 구성의 표로 거른다(GameFramework · 키트 · 게임 · 에디터 확장 · RHI).
+	sw_filter_configuration_sources(ARG_SOURCES)
 	add_library(${TARGET_NAME} ${lib_type} ${ARG_SOURCES})
-	sw_defer_deterministic_mark_for_rollback(${TARGET_NAME} ${ARG_SOURCES})
+	sw_collect_rollback_contract(${TARGET_NAME} ${ARG_SOURCES})
 	sw_keep_import_library_if_unchanged(${TARGET_NAME})
 	if(stage_runtime_dlls)
 		sw_deploy_module_runtime_dlls(${TARGET_NAME})
@@ -351,8 +349,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	sw_escape_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}")
-	list(FILTER list_kit_source EXCLUDE REGEX "^${kit_directory_regex}/(Client|Server)/")
-	sw_remove_other_target_sources(list_kit_source) # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 대상 종류가 거른다
+	list(FILTER list_kit_source EXCLUDE REGEX "^${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 sw_add_module_library 가 대상 종류로 거른다
 	sw_add_module_library(${KIT_NAME}
 		KIND kit
 		DEV_TYPE SHARED
@@ -434,9 +431,7 @@ function(sw_add_game_module MODULE_NAME)
 	sw_glob_source_tree(list_game_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor).
 	list(FILTER list_game_source EXCLUDE REGEX "/Editor/")
-	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가 짓지 않는다(cmake/Modules/Build/ExcludedSources.cmake).
-	# 게임의 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다.
-	sw_remove_other_target_sources(list_game_source)
+	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가, 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
 	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/)만 본다
 	sw_add_module_library(${target_name}
 		KIND game

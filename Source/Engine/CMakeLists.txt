@@ -34,7 +34,10 @@ endforeach()
 # 플랫폼 폴더(`Windows/` · `Linux/` · `Android/` · `Web/`)는 그 플랫폼에서만 짓는다(Core · DevTools 와 같은 규칙) — 파일 안 플랫폼 `#if` 로 빈 TU 를
 # 모든 플랫폼에서 컴파일하지 않는다(언리얼 UBT 가 `Windows/` · `Linux/` 폴더를 플랫폼마다 고르는 것과 같다). 전용 서버의 차이도 폴더가 맡는다 —
 # 서버가 짓지 않는 폴더(`SW_EXCLUDED_ENGINE_FOLDERS` — 창 · 입력의 `Linux/` 포함)와 서버만 짓는 `Headless/`(아래).
-sw_filter_platform_sources(ENGINE_SOURCES)
+# 같은 표(`sw_filter_configuration_sources`)가 대상 전용 폴더와 배포의 개발 전용 소스도 뺀다. 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 ·
+# 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`).
+# 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
+sw_filter_configuration_sources(ENGINE_SOURCES)
 
 # RHI 백엔드 장치 소스는 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다.
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
@@ -80,15 +83,6 @@ endif()
 # 구성으로 파일 안을 가르지 않고(그런 매크로는 없다 — `BuildInfo.h`) 폴더째 고른다(언리얼 `UE_SERVER` 대신 모듈 · 폴더를 빼는 쪽과 같다).
 if(NOT SW_TARGET_TYPE STREQUAL "Server")
 	sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/(Window|Input)/Headless/.*\\.(c|cpp)$")
-endif()
-# 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는
-# 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`). 소스를 트리째 모으는 다른 타깃과 같은 함수다.
-# 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
-sw_remove_other_target_sources(ENGINE_SOURCES)
-
-# 개발 전용 소스(기능 폴더의 단위 테스트 · 개발 명령)는 배포 구성이 짓지 않는다.
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(ENGINE_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
 endif()
 
 # 개발 · 배포 차이가 값뿐인 곳은 `build::kShipping`(Core/Foundation/BuildInfo.h)을 읽는다 — 규칙은 docs/agents/CppStyle.md "Build configuration switches".
@@ -312,22 +306,7 @@ endif()
 # ------------------------------------------------------------------------------
 sw_set_unity_build(Engine)
 
-# 파괴 · 파쇄는 씨앗과 사건만 보내고 받는 쪽이 같은 계산을 한다 — 구성마다 같은 비트여야 한다(`sw_mark_deterministic_sources`,
-# `DestructionDamageTest.EventLogHashMatchesTheRecordedValueOnEveryBuild`). 화면용(컴포넌트 · 렌더 도우미)은 넣지 않는다.
-sw_mark_deterministic_sources(Engine
-	Destruction/DestructionDamageEvent.cpp
-	Destruction/DestructionProfile.cpp
-	Destruction/DestructionState.cpp
-	Destruction/Fracture/FractureAsset.cpp
-	Destruction/Fracture/FractureGraph.cpp
-	Destruction/Fracture/PolygonFractureUtil.cpp
-)
-# 물리(Jolt · Box2D 감싸개, 강체 · 천 · 래그돌 컴포넌트)도 같다 — 시뮬레이션에 넣는 값이 구성마다 끝 비트가 달라지면 천 · 래그돌이 갈린다
-# (cloth 쇼케이스가 Debug 와 Release 에서 2 % 달랐다). Jolt 자체는 결정적 빌드다(`ThirdParty/joltphysics/vcpkg-port`). 폴더째라 새 파일도 든다.
-sw_glob_source_tree(deterministic_physics_sources RECURSE RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/Physics/*.cpp")
-list(FILTER deterministic_physics_sources EXCLUDE REGEX "/Tests/")
-# 부력 부피(Environment/Water/BuoyancyVolumeComponent — 물 기능이 자기 컴포넌트를 들게 Physics 에서 옮겼다)도 물리에 넣는 값이라 같은 표시를 건다.
-sw_mark_deterministic_sources(Engine ${deterministic_physics_sources} Environment/Water/BuoyancyVolumeComponent.cpp)
+# 파괴 · 파쇄 · 물리 · 부력의 결정성 표시는 표 `Config/Build/DeterministicSources.json` 이 정한다(루트 CMakeLists 끝에서 그 소스를 짓는 층 부분 · Jolt 오브젝트에 걸린다).
 
 # ------------------------------------------------------------------------------
 # 8) 리플렉션 코드젠 — ReflectionParser 필요 (루트가 Tools 이후 이 파일을 호출)
