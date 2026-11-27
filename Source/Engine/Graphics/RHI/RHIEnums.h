@@ -119,6 +119,7 @@ namespace sw
         VertexOrConstant = 5,
         Index            = 6,
         CopySource       = 7, ///< `IRHICommandList::copyBufferToReadback` 의 원본. 복사가 끝나면 쓰던 상태로 되돌린다
+        Count,                ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
     };
 
     /**

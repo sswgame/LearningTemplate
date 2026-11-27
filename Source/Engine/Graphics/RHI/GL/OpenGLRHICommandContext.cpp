@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -190,6 +191,19 @@ namespace sw
                 }
             }
         };
+
+        /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
+        constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
+            {          RHIBufferState::Common,                                                                  0},
+            {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
+            { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
+            {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
+            {        RHIBufferState::CopyDest,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+            // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
+            {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
+            {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
+            {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+        } );
 
         GLenum toGlPrimitive( RHIPrimitiveTopology topology )
         {
@@ -473,45 +487,9 @@ namespace sw
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
 
-        switch ( newState )
-        {
-            case RHIBufferState::IndirectArgument:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::ShaderResource:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::VertexOrConstant:
-            {
-                // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
-                glMemoryBarrier( GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::Index:
-            {
-                glMemoryBarrier( GL_ELEMENT_ARRAY_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::UnorderedAccess:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::CopyDest:
-            case RHIBufferState::CopySource:
-            {
-                glMemoryBarrier( GL_BUFFER_UPDATE_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::Common:
-            {
-                break;
-            }
-        }
+        const GLbitfield barrierBits = kArrBufferStateBarrier[newState];
+        if ( barrierBits != 0 )
+            glMemoryBarrier( barrierBits );
     }
 
     void OpenGLRHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )

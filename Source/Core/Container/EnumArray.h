@@ -1,6 +1,6 @@
 /**
  * @file EnumArray.h
- * @brief 열거자로 색인하는 고정 배열(`EnumArray<E, T>`)과, 항목 수가 열거자 수와 다르면 컴파일이 멈추는 표 만들기(`makeEnumTable`)입니다.
+ * @brief 열거자로 색인하는 고정 배열(`EnumArray<E, T>`)과, 항목 수가 열거자 수와 다르면 컴파일이 멈추는 표 만들기(`makeEnumTable` · 줄마다 열거자를 적는 `makeKeyedEnumTable`)입니다.
  * @details 손 배열 `T arr[static_cast<size_t>( E::Count )]` 은 정수로 색인해 다른 열거형의 값으로도 읽히고, 초기화 목록이 모자라면 남은 칸이 조용히 0 이 된다
  *          (`static_assert( SW_COUNT_OF( arr ) == … )` 는 크기를 적지 않은 배열에만 듣는다). 여기서는 색인 형식이 열거형 하나로 고정되고,
  *          `makeEnumTable` 은 항목 수가 정확히 열거자 수일 때만 컴파일된다. magic_enum `containers::array` · 언리얼 `TEnumArray` 와 같은 모양이다.
@@ -10,6 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
+#include <cstdlib>
 #include <type_traits>
 #include <utility>
 
@@ -76,6 +77,29 @@ namespace sw
 
     template <typename E, typename T, size_t N>
     constexpr EnumArray<E, T> makeEnumTable( const T ( &arrValue )[N] );
+
+    /**
+     * @struct EnumTableRow
+     * @brief `makeKeyedEnumTable` 의 줄 하나입니다. 열거자를 줄마다 적어, 줄 순서가 열거자 순서와 어긋나면 표가 컴파일되지 않는다.
+     */
+    template <typename E, typename T>
+    struct EnumTableRow
+    {
+        E _key;
+        T _value;
+    };
+
+    template <typename E, typename T, size_t N>
+    constexpr EnumArray<E, T> makeKeyedEnumTable( const EnumTableRow<E, T> ( &arrRow )[N] );
+
+    namespace EnumArrayInternal
+    {
+        /** @brief constexpr 가 아니라서 상수 평가 중에 닿으면 "non-constexpr 함수 호출" 컴파일 오류가 된다. 런타임에 닿으면 멈춘다. */
+        [[noreturn]] inline void reportKeyOutOfOrder() noexcept
+        {
+            std::abort();
+        }
+    } // namespace EnumArrayInternal
 
     /**
      * @class EnumArray
@@ -150,10 +174,18 @@ namespace sw
         {
         }
 
+        template <size_t... Index>
+        constexpr EnumArray( CopyTag, const EnumTableRow<E, T>* pRow, std::index_sequence<Index...> )
+            : _arrValue{ pRow[Index]._value... }
+        {
+        }
+
         template <typename E2, typename T2, typename... Args>
         friend constexpr EnumArray<E2, T2> makeEnumTable( Args&&... args );
         template <typename E2, typename T2, size_t N>
         friend constexpr EnumArray<E2, T2> makeEnumTable( const T2 ( &arrValue )[N] );
+        template <typename E2, typename T2, size_t N>
+        friend constexpr EnumArray<E2, T2> makeKeyedEnumTable( const EnumTableRow<E2, T2> ( &arrRow )[N] );
 
     private:
         T _arrValue[kSize]{};
@@ -181,5 +213,23 @@ namespace sw
     {
         static_assert( N == kEnumCount<E>, "makeEnumTable needs exactly one entry per enumerator" );
         return EnumArray<E, T>( typename EnumArray<E, T>::CopyTag{}, arrValue, std::make_index_sequence<N>{} );
+    }
+
+    /**
+     * @brief 줄마다 열거자를 적은 목록으로 표를 만듭니다. 줄 수가 열거자 수와 다르거나 줄의 열거자가 그 자리와 다르면 컴파일 오류다.
+     * @details `static constexpr auto kArrBlend = makeKeyedEnumTable<BlendFactor, D3D11_BLEND>( { { BlendFactor::Zero, D3D11_BLEND_ZERO }, … } );`
+     *          열거자마다 값을 고르는 switch 를 대신한다. switch 는 case 를 빠뜨리거나 break 를 잊어도 컴파일되고,
+     *          열거자 없이 값만 나열한 표는 중간에 열거자를 끼우고 줄을 끝에 더해도 줄 수가 맞아 컴파일된다. 표는 constexpr 변수로 둔다(순서 검사가 상수 평가에서 돈다).
+     */
+    template <typename E, typename T, size_t N>
+    constexpr EnumArray<E, T> makeKeyedEnumTable( const EnumTableRow<E, T> ( &arrRow )[N] )
+    {
+        static_assert( N == kEnumCount<E>, "makeKeyedEnumTable needs exactly one row per enumerator" );
+        for ( size_t index = 0; index < N; ++index )
+        {
+            if ( static_cast<size_t>( arrRow[index]._key ) != index )
+                EnumArrayInternal::reportKeyOutOfOrder();
+        }
+        return EnumArray<E, T>( typename EnumArray<E, T>::CopyTag{}, arrRow, std::make_index_sequence<N>{} );
     }
 } // namespace sw

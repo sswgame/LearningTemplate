@@ -2,10 +2,98 @@
 
 #include "Engine/Audio/DSP/AudioBiquad.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief cookbook 식이 쓰는 중간 값입니다. */
+        struct BiquadTerm
+        {
+            float64 _cosOmega;
+            float64 _alpha;
+            float64 _amplitude; ///< A = 10^(gainDb / 40). Peaking · 셸빙만 쓴다
+        };
+
+        /** @brief a0 로 나누기 전의 계수입니다. */
+        struct BiquadRaw
+        {
+            float64 _b0;
+            float64 _b1;
+            float64 _b2;
+            float64 _a0;
+            float64 _a1;
+            float64 _a2;
+        };
+
+        BiquadRaw makeLowPass( const BiquadTerm& term )
+        {
+            const float64 cosOmega = term._cosOmega;
+            return BiquadRaw{ ( 1.0 - cosOmega ) * 0.5, 1.0 - cosOmega, ( 1.0 - cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
+        }
+
+        BiquadRaw makeHighPass( const BiquadTerm& term )
+        {
+            const float64 cosOmega = term._cosOmega;
+            return BiquadRaw{ ( 1.0 + cosOmega ) * 0.5, -( 1.0 + cosOmega ), ( 1.0 + cosOmega ) * 0.5, 1.0 + term._alpha, -2.0 * cosOmega, 1.0 - term._alpha };
+        }
+
+        BiquadRaw makeBandPass( const BiquadTerm& term )
+        {
+            return BiquadRaw{ term._alpha, 0.0, -term._alpha, 1.0 + term._alpha, -2.0 * term._cosOmega, 1.0 - term._alpha };
+        }
+
+        BiquadRaw makePeaking( const BiquadTerm& term )
+        {
+            const float64 alpha     = term._alpha;
+            const float64 amplitude = term._amplitude;
+            return BiquadRaw{ 1.0 + alpha * amplitude, -2.0 * term._cosOmega, 1.0 - alpha * amplitude, 1.0 + alpha / amplitude, -2.0 * term._cosOmega, 1.0 - alpha / amplitude };
+        }
+
+        BiquadRaw makeLowShelf( const BiquadTerm& term )
+        {
+            const float64 cosOmega      = term._cosOmega;
+            const float64 amplitude     = term._amplitude;
+            const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * term._alpha;
+            return BiquadRaw{
+                amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
+                2.0 * amplitude * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
+                amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
+                ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
+                -2.0 * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
+                ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
+            };
+        }
+
+        BiquadRaw makeHighShelf( const BiquadTerm& term )
+        {
+            const float64 cosOmega      = term._cosOmega;
+            const float64 amplitude     = term._amplitude;
+            const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * term._alpha;
+            return BiquadRaw{
+                amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
+                -2.0 * amplitude * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
+                amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha ),
+                ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha,
+                2.0 * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
+                ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha,
+            };
+        }
+
+        using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
+
+        constexpr auto kArrBiquadFormula = makeKeyedEnumTable<AudioBiquadKind, BiquadFormula>( {
+            {  AudioBiquadKind::LowPass,   &makeLowPass},
+            { AudioBiquadKind::HighPass,  &makeHighPass},
+            { AudioBiquadKind::BandPass,  &makeBandPass},
+            {  AudioBiquadKind::Peaking,   &makePeaking},
+            { AudioBiquadKind::LowShelf,  &makeLowShelf},
+            {AudioBiquadKind::HighShelf, &makeHighShelf},
+        } );
+    } // namespace
+
     AudioBiquadCoefficients AudioBiquadCoefficients::make( AudioBiquadKind type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate )
     {
         const float64 nyquist   = static_cast<float64>( sampleRate ) * 0.5;
@@ -17,84 +105,14 @@ namespace sw
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
         const float64 amplitude = std::pow( 10.0, static_cast<float64>( gainDb ) / 40.0 );
 
-        float64 b0 = 1.0;
-        float64 b1 = 0.0;
-        float64 b2 = 0.0;
-        float64 a0 = 1.0;
-        float64 a1 = 0.0;
-        float64 a2 = 0.0;
-        switch ( type )
-        {
-            case AudioBiquadKind::LowPass:
-            {
-                b0 = ( 1.0 - cosOmega ) * 0.5;
-                b1 = 1.0 - cosOmega;
-                b2 = ( 1.0 - cosOmega ) * 0.5;
-                a0 = 1.0 + alpha;
-                a1 = -2.0 * cosOmega;
-                a2 = 1.0 - alpha;
-                break;
-            }
-            case AudioBiquadKind::HighPass:
-            {
-                b0 = ( 1.0 + cosOmega ) * 0.5;
-                b1 = -( 1.0 + cosOmega );
-                b2 = ( 1.0 + cosOmega ) * 0.5;
-                a0 = 1.0 + alpha;
-                a1 = -2.0 * cosOmega;
-                a2 = 1.0 - alpha;
-                break;
-            }
-            case AudioBiquadKind::BandPass:
-            {
-                b0 = alpha;
-                b1 = 0.0;
-                b2 = -alpha;
-                a0 = 1.0 + alpha;
-                a1 = -2.0 * cosOmega;
-                a2 = 1.0 - alpha;
-                break;
-            }
-            case AudioBiquadKind::Peaking:
-            {
-                b0 = 1.0 + alpha * amplitude;
-                b1 = -2.0 * cosOmega;
-                b2 = 1.0 - alpha * amplitude;
-                a0 = 1.0 + alpha / amplitude;
-                a1 = -2.0 * cosOmega;
-                a2 = 1.0 - alpha / amplitude;
-                break;
-            }
-            case AudioBiquadKind::LowShelf:
-            {
-                const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * alpha;
-                b0                          = amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha );
-                b1                          = 2.0 * amplitude * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega );
-                b2                          = amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha );
-                a0                          = ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha;
-                a1                          = -2.0 * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega );
-                a2                          = ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha;
-                break;
-            }
-            case AudioBiquadKind::HighShelf:
-            {
-                const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * alpha;
-                b0                          = amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha );
-                b1                          = -2.0 * amplitude * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega );
-                b2                          = amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha );
-                a0                          = ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha;
-                a1                          = 2.0 * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega );
-                a2                          = ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega - twoSqrtAAlpha;
-                break;
-            }
-        }
+        const BiquadRaw raw = kArrBiquadFormula[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
 
         AudioBiquadCoefficients coefficients;
-        coefficients._b0 = static_cast<float32>( b0 / a0 );
-        coefficients._b1 = static_cast<float32>( b1 / a0 );
-        coefficients._b2 = static_cast<float32>( b2 / a0 );
-        coefficients._a1 = static_cast<float32>( a1 / a0 );
-        coefficients._a2 = static_cast<float32>( a2 / a0 );
+        coefficients._b0 = static_cast<float32>( raw._b0 / raw._a0 );
+        coefficients._b1 = static_cast<float32>( raw._b1 / raw._a0 );
+        coefficients._b2 = static_cast<float32>( raw._b2 / raw._a0 );
+        coefficients._a1 = static_cast<float32>( raw._a1 / raw._a0 );
+        coefficients._a2 = static_cast<float32>( raw._a2 / raw._a0 );
         return coefficients;
     }
 

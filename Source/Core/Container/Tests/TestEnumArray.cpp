@@ -42,6 +42,13 @@ namespace
     } );
     static_assert( kArrColorRow[EnumArrayColor::Green]._rgb == 0x00FF00u, "중괄호 목록 표도 열거자로 읽는다" );
 
+    constexpr auto kArrColorKeyed = sw::makeKeyedEnumTable<EnumArrayColor, uint32>( {
+        {  EnumArrayColor::Red, 0xFF0000u},
+        {EnumArrayColor::Green, 0x00FF00u},
+        { EnumArrayColor::Blue, 0x0000FFu},
+    } );
+    static_assert( kArrColorKeyed[EnumArrayColor::Blue] == 0x0000FFu, "열거자를 적은 표도 열거자로 읽는다" );
+
     static_assert( sw::kEnumCount<EnumArrayColor> == 3, "끝 열거자 Count 가 열거자 수다" );
     static_assert( sw::kEnumCount<EnumArrayNoCount> == 2, "Count 가 없으면 특수화가 준다" );
     static_assert( sw::EnumArray<EnumArrayColor, int32>::size() == 3 );

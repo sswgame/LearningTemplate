@@ -3,6 +3,7 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
@@ -33,62 +34,28 @@ namespace sw
             dst.color.float32[3] = clear._w;
         }
 
-        void mapStateVal( RHIBufferState state, VkAccessFlags& access, VkPipelineStageFlags& stage )
+        /** @brief 논리 버퍼 상태 하나의 Vulkan 접근 · 스테이지입니다. */
+        struct VulkanBufferStateRow
         {
-            switch ( state )
-            {
-                case RHIBufferState::UnorderedAccess:
-                {
-                    access = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT;
-                    stage  = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-                    break;
-                }
-                case RHIBufferState::ShaderResource:
-                {
-                    access = VK_ACCESS_SHADER_READ_BIT;
-                    stage  = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-                            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-                    break;
-                }
-                case RHIBufferState::IndirectArgument:
-                {
-                    access = VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
-                    stage  = VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
-                    break;
-                }
-                case RHIBufferState::CopyDest:
-                {
-                    access = VK_ACCESS_TRANSFER_WRITE_BIT;
-                    stage  = VK_PIPELINE_STAGE_TRANSFER_BIT;
-                    break;
-                }
-                case RHIBufferState::CopySource:
-                {
-                    access = VK_ACCESS_TRANSFER_READ_BIT;
-                    stage  = VK_PIPELINE_STAGE_TRANSFER_BIT;
-                    break;
-                }
-                case RHIBufferState::VertexOrConstant:
-                {
-                    access = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT;
-                    // 컴퓨트가 읽는 상수 버퍼(`bindComputeConstantBuffer`)도 이 상태다 — DX12 의 VERTEX_AND_CONSTANT_BUFFER 가 모든 스테이지를 덮는 것과 같게 컴퓨트 스테이지를 더한다.
-                    stage = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-                    break;
-                }
-                case RHIBufferState::Index:
-                {
-                    access = VK_ACCESS_INDEX_READ_BIT;
-                    stage  = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-                    break;
-                }
-                case RHIBufferState::Common:
-                {
-                    access = 0;
-                    stage  = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-                    break;
-                }
-            }
-        }
+            VkAccessFlags        _access;
+            VkPipelineStageFlags _stage;
+        };
+
+        constexpr auto kArrBufferStateRow = makeKeyedEnumTable<RHIBufferState, VulkanBufferStateRow>( {
+            {          RHIBufferState::Common,                                     { 0, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT }                                              },
+            {  RHIBufferState::ShaderResource,
+             { VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT }           },
+            { RHIBufferState::UnorderedAccess,
+             { VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT }                    },
+            {RHIBufferState::IndirectArgument,                                               { VK_ACCESS_INDIRECT_COMMAND_READ_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT }},
+            {        RHIBufferState::CopyDest,                                                           { VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT }},
+            // 컴퓨트가 읽는 상수 버퍼(`bindComputeConstantBuffer`)도 이 상태다 — DX12 의 VERTEX_AND_CONSTANT_BUFFER 가 모든 스테이지를 덮는 것과 같게 컴퓨트 스테이지를 더한다.
+            {RHIBufferState::VertexOrConstant,
+             { VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT,
+             VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT }   },
+            {           RHIBufferState::Index,                                                           { VK_ACCESS_INDEX_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT }},
+            {      RHIBufferState::CopySource,                                                            { VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT }},
+        } );
     } // namespace
 
     VulkanRHICommandContext::VulkanRHICommandContext( VulkanRHIDevice* pDevice )
@@ -522,25 +489,21 @@ namespace sw
             RHIBufferState stateBefore{};
             if ( pRecord->_state.transitionTo( newState, stateBefore ) == false )
                 continue;
-            VkAccessFlags        srcAccess{ 0 };
-            VkAccessFlags        dstAccess{ 0 };
-            VkPipelineStageFlags srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-            VkPipelineStageFlags dstStage = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-            mapStateVal( stateBefore, srcAccess, srcStage );
-            mapStateVal( newState, dstAccess, dstStage );
+            const VulkanBufferStateRow& src = kArrBufferStateRow[stateBefore];
+            const VulkanBufferStateRow& dst = kArrBufferStateRow[newState];
 
             VkBufferMemoryBarrier& barrier = arrBarrier[barrierCount++];
             barrier.sType                  = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
             barrier.pNext                  = nullptr;
-            barrier.srcAccessMask          = srcAccess;
-            barrier.dstAccessMask          = dstAccess;
+            barrier.srcAccessMask          = src._access;
+            barrier.dstAccessMask          = dst._access;
             barrier.srcQueueFamilyIndex    = VK_QUEUE_FAMILY_IGNORED;
             barrier.dstQueueFamilyIndex    = VK_QUEUE_FAMILY_IGNORED;
             barrier.buffer                 = pRecord->_buffer;
             barrier.offset                 = 0;
             barrier.size                   = VK_WHOLE_SIZE;
-            srcStageSum |= srcStage;
-            dstStageSum |= dstStage;
+            srcStageSum |= src._stage;
+            dstStageSum |= dst._stage;
             if ( barrierCount == kMaxBarrierPerCall )
                 flushBarriers();
         }
