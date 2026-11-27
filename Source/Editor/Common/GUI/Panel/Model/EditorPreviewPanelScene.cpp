@@ -107,7 +107,6 @@ namespace sw::editor
         , _bFloorShown{ SW_TRUE }
         , _bAxesShown{ SW_TRUE }
         , _bFloorChanged{ SW_FALSE }
-        , _seenCommandCount{ 0 }
         , _previewBarSize{}
         , _speedIndex{ EditorPreviewPanelInternal::kDefaultSpeedIndex }
         , _stepFramesLeft{ 0 }
@@ -205,22 +204,14 @@ namespace sw::editor
 
     void EditorPreviewPanel::acknowledgePreviewEdits()
     {
-        _seenCommandCount = getDocumentCommandStack().getCommandCount();
-    }
-
-    void EditorPreviewPanel::resetDocumentHistory()
-    {
-        EditorDocumentPanel::resetDocumentHistory();
-        _seenCommandCount = 0; // 비운 스택을 "편집이 줄었다" 로 읽어 dirty 로 만들지 않는다
+        getDocumentCommandStack().markSavePoint();
     }
 
     void EditorPreviewPanel::syncDocumentDirty()
     {
-        const size_t count = getDocumentCommandStack().getCommandCount();
-        if ( count == _seenCommandCount )
-            return;
-        _seenCommandCount = count;
-        markDocumentDirty();
+        // 명령 수로 보면 저장 → Ctrl+Z → 새 편집이 같은 수라 미저장을 놓친다. 판 번호가 저장 지점과 다르면 미저장이다.
+        if ( getDocumentCommandStack().isAtSavePoint() == false )
+            markDocumentDirty();
     }
 
     ScenePreviewPolicy EditorPreviewPanel::getPreviewPolicy() const

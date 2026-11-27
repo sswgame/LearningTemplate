@@ -630,7 +630,8 @@ namespace sw::editor
 
     bool TileMapPanel::saveDocument( AssetWriter& writer )
     {
-        if ( _document.saveDocument( writer ) == false )
+        // 경로 칸을 다른 맵으로 바꿨으면 그 맵을 덮지 않는다. 다른 이름 저장은 새 파일만 만든다.
+        if ( validateSaveAsTarget( _document.getPath() ) == false || _document.saveDocument( writer ) == false )
             return false;
         // 다른 경로로 저장했으면 그 파일이 열린 문서다 — 핫 리로드 · 최근 목록 · 되돌리기의 문서 경로가 옛 파일을 가리키지 않게 한다.
         if ( string_view( _document.getPath() ) != string_view( getLoadedAssetPath() ) )
