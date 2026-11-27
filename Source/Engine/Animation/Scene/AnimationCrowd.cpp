@@ -19,6 +19,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -95,7 +96,10 @@ namespace sw
     {
         // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
         AnimationCrowdSettings loaded;
-        if ( XMLFields::readProperties( root, loaded, sourceLabel ) == false || root.reportUnknownChildren( nullptr, 0, sourceLabel ) == false )
+        ValidationContext      context( sourceLabel );
+        const bool             bProperties = XMLFields::readProperties( root, loaded, sourceLabel );
+        const bool             bChildren   = bProperties && root.reportUnknownChildren( nullptr, 0, context );
+        if ( context.report() == false || bChildren == false )
             return false;
         *this = loaded;
         return true;
