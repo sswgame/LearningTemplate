@@ -61,3 +61,19 @@ SW_TEST_CASE( SecretBufferTest, AssignReplacesAndBytesAppend )
     buffer.assign( nullptr, 0 );
     SW_EXPECT_TRUE( buffer.empty() );
 }
+
+/** @brief [SecretBufferTest] 바깥 코덱이 쓸 자리는 앞 값 없이 0 으로 채워져 나오고, 다 쓴 뒤 남는 꼬리를 잘라 낸다(압축 봉투가 쓴다) */
+SW_TEST_CASE( SecretBufferTest, WriteInPlaceThenTruncate )
+{
+    SecretBuffer buffer;
+    buffer.append( "previous" );
+    uint8* const pOut = buffer.resetForWrite( 16 );
+    SW_REQUIRE_EQUAL( size_t( 16 ), buffer.size() );
+    SW_EXPECT_EQUAL( uint8( 0 ), pOut[0] );
+    pOut[0] = 'o';
+    pOut[1] = 'k';
+    buffer.truncate( 2 );
+    SW_EXPECT_EQUAL( string( "ok" ), string( buffer.view() ) );
+    buffer.truncate( 10 ); // 크기보다 크면 그대로
+    SW_EXPECT_EQUAL( size_t( 2 ), buffer.size() );
+}

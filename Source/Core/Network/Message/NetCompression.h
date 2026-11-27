@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Compression/ICompressionCodec.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
@@ -31,13 +32,14 @@ namespace sw
          * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).
          * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistry::getActive`).
          */
-        [[nodiscard]] static bool compressEnvelope( const NetCompressionConfig& settings, const uint8* pData, int32 size, vector<uint8>& outBytes,
+        [[nodiscard]] static bool compressEnvelope( const NetCompressionConfig& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                     CompressionCodecRegistry* pRegistry = nullptr );
         /**
          * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
          * @param pRegistry nullptr 이면 활성 레지스트리.
+         * @details 두 함수 모두 서비스 메시지(로그인 비밀번호 · 티켓)를 다루므로 지우는 버퍼에만 쓴다.
          */
-        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, vector<uint8>& outBytes,
+        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, SecretBuffer& outBytes,
                                                       CompressionCodecRegistry* pRegistry = nullptr );
     };
 } // namespace sw

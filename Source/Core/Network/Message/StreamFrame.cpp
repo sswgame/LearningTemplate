@@ -15,13 +15,13 @@ namespace sw
 
     void StreamFrameDecoder::append( const uint8* pData, int32 size )
     {
-        // 읽은 앞부분은 절반을 넘을 때만 지운다 — 작은 조각마다 앞으로 당기면 O(n²) 다.
+        // 읽은 앞부분은 절반을 넘을 때만 덜어 낸다 — 작은 조각마다 앞으로 당기면 O(n²) 다. 덜 때 밀려 빈 꼬리는 형식이 지운다.
         if ( _readOffset > 0 && _readOffset * 2 >= static_cast<int32>( _bytes.size() ) )
         {
-            _bytes.erase( _bytes.begin(), _bytes.begin() + _readOffset );
+            _bytes.consumeFront( static_cast<size_t>( _readOffset ) );
             _readOffset = 0;
         }
-        _bytes.insert( _bytes.end(), pData, pData + size );
+        _bytes.append( pData, static_cast<size_t>( size ) );
     }
 
     StreamFrameDecodeResult StreamFrameDecoder::next( StreamFrameView& outFrame )

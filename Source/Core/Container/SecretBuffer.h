@@ -82,6 +82,31 @@ namespace sw
             _bytes.resize( rest );
         }
 
+        /**
+         * @brief 담긴 바이트를 지우고 크기를 @p size(0 으로 채움)로 바꾼 뒤 쓸 자리를 줍니다. 바깥 코덱(압축 · 복원)이 결과를 바로 쓸 때만 씁니다.
+         * @details 용량이 모자라면 지운 옛 블록을 놓고 새로 잡는다. 다 쓴 뒤 남는 꼬리는 `truncate` 로 지운다.
+         */
+        uint8* resetForWrite( size_t size )
+        {
+            wipe();
+            if ( _bytes.capacity() < size )
+            {
+                vector<uint8> grown;
+                grown.reserve( size );
+                _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+            }
+            _bytes.resize( size );
+            return _bytes.data();
+        }
+        /** @brief 앞 @p size 바이트만 남기고 뒤를 지웁니다. 크기보다 크면 아무것도 하지 않습니다. */
+        void truncate( size_t size )
+        {
+            if ( size >= _bytes.size() )
+                return;
+            Memory::wipe( _bytes.data() + size, _bytes.size() - size );
+            _bytes.resize( size );
+        }
+
         /** @brief 담긴 바이트를 지우고 비웁니다(용량은 둔다). */
         void wipe()
         {

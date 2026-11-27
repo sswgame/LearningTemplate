@@ -100,13 +100,13 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
 {
     CompressionCodecRegistry registry;
     const vector<uint8>      repeatedBytes( 4000, 0x41 );
-    vector<uint8>            envelopeBytes;
+    SecretBuffer             envelopeBytes;
     SW_REQUIRE_TRUE( NetCompressionConfig::compressEnvelope( makeRLESettings(), repeatedBytes.data(), 4000, envelopeBytes, &registry ) );
     SW_EXPECT_TRUE( envelopeBytes.size() < 200 );
-    SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecKind::RLE ), static_cast<int32>( envelopeBytes[0] ) );
-    vector<uint8> restoredBytes;
+    SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecKind::RLE ), static_cast<int32>( envelopeBytes.data()[0] ) );
+    SecretBuffer restoredBytes;
     SW_REQUIRE_TRUE( NetCompressionConfig::decompressEnvelope( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ), 4000, restoredBytes, &registry ) );
-    SW_EXPECT_TRUE( restoredBytes == repeatedBytes );
+    SW_EXPECT_TRUE( vector<uint8>( restoredBytes.data(), restoredBytes.data() + restoredBytes.size() ) == repeatedBytes );
 
     // 줄지 않는 바이트 — 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다).
     vector<uint8> noiseBytes( 200 );
@@ -130,7 +130,7 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
     unique_ptr<CountingCodec> codec           = make_unique<CountingCodec>();
     codec->_pDecompressCount                  = &decompressCount;
     const Subscription codecSubscription      = registry.registerCodec( std::move( codec ) );
-    vector<uint8>      restoredBytes;
+    SecretBuffer       restoredBytes;
 
     // 바르면 푼다 — 코덱이 한 번 불린다. [Custom][varuint 4][4 바이트]
     const uint8 arrValid[6] = { 255, 4, 1, 2, 3, 4 };
