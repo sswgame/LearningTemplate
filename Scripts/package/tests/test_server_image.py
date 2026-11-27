@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from package.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, write_archive  # noqa: E402
+from package.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, require_game_name, write_archive  # noqa: E402
 
 
 class ServerImageTest(unittest.TestCase):
@@ -42,6 +42,14 @@ class ServerImageTest(unittest.TestCase):
             raise AssertionError("빠진 칸은 멈춘다")
         except ServerImageError:
             pass
+
+    def test_game_name_is_checked(self) -> None:
+        self.assertEqual(require_game_name("Arena_2-x"), "Arena_2-x")
+        for game in ("", "../etc", "a/b", "Arena\nExecStartPre=/bin/sh", "Arena.service", "-x", "a" * 65, "Arena\n"):
+            with self.assertRaises(ServerImageError, msg=repr(game)):
+                require_game_name(game)
+            with self.assertRaises(ServerImageError, msg=repr(game)):
+                make_unit_text(game, 60)
 
 
 if __name__ == "__main__":

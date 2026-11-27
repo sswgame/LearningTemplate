@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -52,6 +53,17 @@ class ServerImageError(CommandError):
     """단계 하나가 실패했다. 메시지가 `[server-image] FAILED` 줄의 이유다."""
 
 
+#: 게임 이름은 systemd 유닛 이름 · 설치 폴더 · tar 경로에 그대로 들어간다. `/` · `..` · 줄바꿈 · `=` 같은 글자를 막으려고 이 꼴만 받는다.
+GAME_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
+
+def require_game_name(game: str) -> str:
+    """@p game 이 `GAME_NAME_PATTERN` 에 맞으면 그대로 돌려주고, 아니면 멈춘다(유닛 글 · 루트 tar 경로를 만들기 전에)."""
+    if GAME_NAME_PATTERN.fullmatch(game) is None:
+        raise ServerImageError(f"게임 이름은 영문 · 숫자 · '_' · '-' 로 64 자까지다(첫 글자는 영문 · 숫자): {game!r}")
+    return game
+
+
 def read_stop_seconds(config: dict) -> int:
     """systemd `TimeoutStopSec` — 드레인 + 저장 + 여유. 두 칸이 없으면 멈춘다(서버 설정 스키마의 필수 운영 값이다)."""
     try:
@@ -62,7 +74,7 @@ def read_stop_seconds(config: dict) -> int:
 
 def make_unit_text(game: str, stop_seconds: int) -> str:
     """systemd 유닛 글. 경로는 묶음의 설치 자리와 같다."""
-    install_dir = INSTALL_ROOT / game
+    install_dir = INSTALL_ROOT / require_game_name(game)
     return f"""[Unit]
 Description={game} dedicated server
 After=network-online.target
@@ -117,6 +129,7 @@ def run_config_check(package_dir: Path, config_path: Path) -> None:
 
 
 def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: str, unit_text: str) -> None:
+    require_game_name(game)
     map_text = {
         UNIT_ROOT / f"swserver-{game}.service": unit_text,
         USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": make_service_user_text(),
@@ -145,6 +158,7 @@ def build_image(project_root: Path, package_dir: Path, tag: str) -> None:
 
 
 def make_server_image(package_dir: Path, config_path: Path, game: str, out_dir: Path, image_tag: str | None) -> Path:
+    require_game_name(game)
     if (package_dir / SERVER_EXECUTABLE).is_file() is False:
         raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `pack.py --target Server` 의 리눅스 패키지 폴더를 준다")
     try:

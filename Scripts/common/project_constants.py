@@ -129,16 +129,21 @@ KEY_NINJA_PATH = "ninja_path"
 KEY_NINJA_TOOLS_SUBDIR = "ninja_tools_subdir"
 KEY_NINJA_SEARCH_ROOTS = "ninja_search_roots"
 KEY_NINJA_DOWNLOAD_URLS = "ninja_download_urls"
+# 내려받은 압축본의 고정 SHA-256(플랫폼별) — 다르면 `ensure_cached_download` 가 멈춘다.
+KEY_NINJA_SHA256 = "ninja_sha256"
 
 
 KEY_LLVM_TOOLS_SUBDIR = "llvm_tools_subdir"
 KEY_LLVM_SEARCH_ROOTS = "llvm_search_roots"
 KEY_LLVM_DOWNLOAD_URLS = "llvm_download_urls"
+KEY_LLVM_SHA256 = "llvm_sha256"
 KEY_CLANG_FORMAT_VERSION = "clang_format_version"
+KEY_CLANG_FORMAT_WHEEL_SHA256 = "clang_format_wheel_sha256"
 KEY_LLVM_AUTO_BOOTSTRAP = "llvm_auto_bootstrap"
 # Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `llvm.py` 의 `_ensure_debugger`.
 KEY_LLDB_PYTHON_VERSION = "lldb_python_version"
 KEY_LLDB_PYTHON_EMBED_URL = "lldb_python_embed_url"
+KEY_LLDB_PYTHON_EMBED_SHA256 = "lldb_python_embed_sha256"
 
 KEY_VCPKG_TOOLS_SUBDIR = "vcpkg_tools_subdir"
 KEY_VCPKG_SEARCH_ROOTS = "vcpkg_search_roots"
