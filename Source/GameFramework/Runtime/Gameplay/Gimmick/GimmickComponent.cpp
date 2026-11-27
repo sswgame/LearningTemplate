@@ -48,14 +48,14 @@ namespace sw
                     pScene->setLocalRotation( float3{ pose._rotation._x, MathUtil::atan2( sample._tangent._x, sample._tangent._z ), pose._rotation._z } );
             }
 
-            /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 센서 안의 오브젝트마다 피해를 줍니다. */
+            /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 트리거 안의 오브젝트마다 피해를 줍니다. */
             static void applyHazard( const Gimmick& circuit, int32 node, GameObjectManager& manager, GameObject& target )
             {
-                const GimmickTriggerComponent* pSensor = target.getComponent<GimmickTriggerComponent>();
-                if ( pSensor == nullptr )
+                const GimmickTriggerComponent* pTrigger = target.getComponent<GimmickTriggerComponent>();
+                if ( pTrigger == nullptr )
                     return;
                 const float32 damage = circuit.readParamNumber( node, "damage" ).value_or( 0.0f );
-                for ( const GameObjectHandle& handle : pSensor->getOccupants() )
+                for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
                 {
                     GameObject* pVictim = manager.resolveGameObject( handle );
                     if ( pVictim != nullptr )
@@ -149,7 +149,7 @@ namespace sw
         , _listTagged{}
         , _listPulsePort{}
         , _listPendingPulse{}
-        , _listSensorRead{}
+        , _listTriggerRead{}
         , _issues{}
         , _checkpoint{}
     {
@@ -284,7 +284,7 @@ namespace sw
         _listNodeTag.clear();
         _listPulsePort.clear();
         _listPendingPulse.clear();
-        _listSensorRead.clear();
+        _listTriggerRead.clear();
         return bBuilt;
     }
 
@@ -363,16 +363,16 @@ namespace sw
                     SW_LOG_ERROR_ID( "GimmickComponent.GimmickNodePointsObject", "Logic circuit node '%#' points at an object that is not loaded", _circuit.getNodeID( node ).c_str() );
                 continue;
             }
-            const bool bNeedsSensor = binding == Binding::Volume || binding == Binding::PressurePlate || binding == Binding::Damage || binding == Binding::Interaction ||
-                                      binding == Binding::Signal || binding == Binding::Hazard;
-            if ( bNeedsSensor && pTarget->getComponent<GimmickTriggerComponent>() == nullptr )
+            const bool bNeedsTrigger = binding == Binding::Volume || binding == Binding::PressurePlate || binding == Binding::Damage || binding == Binding::Interaction ||
+                                       binding == Binding::Signal || binding == Binding::Hazard;
+            if ( bNeedsTrigger && pTarget->getComponent<GimmickTriggerComponent>() == nullptr )
             {
                 StringBuilder<constant::buffer::kMax512> error;
                 error.appendFormat( "Logic circuit node '%#' (%#) needs a GimmickTriggerComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
                                     pTarget->getName().c_str() );
-                SW_LOG_ERROR_ID( "GimmickComponent.SensorMissing", "%#", error.view() );
+                SW_LOG_ERROR_ID( "GimmickComponent.TriggerMissing", "%#", error.view() );
                 _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
-                _issues.addError( "GimmickComponent.SensorMissing", "%#", error.view() );
+                _issues.addError( "GimmickComponent.TriggerMissing", "%#", error.view() );
                 _issues.setSource( 0, _issues.getSourceLabel() );
             }
             if ( binding == Binding::Mover )
@@ -438,27 +438,27 @@ namespace sw
         return WorldQuery::raycast( manager, origin, origin + direction * *range, target.getObjectID(), hit ) ? 1.0f : 0.0f;
     }
 
-    float32 GimmickComponent::readSensorImpulse( const GimmickTriggerComponent& sensor, Binding binding, bool bFirstStep )
+    float32 GimmickComponent::readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep )
     {
-        // 한 틱에 한 번만 읽는다 — 옛 소비처럼 둘째 스텝이나 같은 센서를 보는 둘째 노드는 0 을 받는다.
-        // 센서는 남의 오브젝트일 수 있어 틱에서는 읽기만 하고, 읽은 몫을 비우는 것은 틱 뒤(`applyPendingActuators`)다.
-        const TComponentHandle<GimmickTriggerComponent> handle{ &sensor };
+        // 한 틱에 한 번만 읽는다 — 옛 소비처럼 둘째 스텝이나 같은 트리거를 보는 둘째 노드는 0 을 받는다.
+        // 트리거는 남의 오브젝트일 수 있어 틱에서는 읽기만 하고, 읽은 몫을 비우는 것은 틱 뒤(`applyPendingActuators`)다.
+        const TComponentHandle<GimmickTriggerComponent> handle{ &trigger };
         if ( bFirstStep == false )
             return 0.0f;
-        for ( const SensorRead& read : _listSensorRead )
+        for ( const TriggerRead& read : _listTriggerRead )
         {
-            if ( read._sensor == handle && read._binding == binding )
+            if ( read._trigger == handle && read._binding == binding )
                 return 0.0f;
         }
-        SensorRead read;
-        read._sensor  = handle;
-        read._read    = binding == Binding::Damage ? sensor.peekDamage() : sensor.peekUses();
+        TriggerRead read;
+        read._trigger = handle;
+        read._read    = binding == Binding::Damage ? trigger.peekDamage() : trigger.peekUses();
         read._binding = binding;
-        _listSensorRead.push_back( read );
+        _listTriggerRead.push_back( read );
         return read._read._amount;
     }
 
-    void GimmickComponent::pullSensors( const GameObjectManager& manager, bool bFirstStep )
+    void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
     {
         for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
         {
@@ -468,38 +468,38 @@ namespace sw
             const GameObject* pTarget = resolveTarget( manager, node );
             if ( pTarget == nullptr )
                 continue;
-            // 센서는 남의 오브젝트지만 틱 중에 읽어도 되는 형식이다(`GimmickTriggerComponent::kTickReadSafe`).
-            const GimmickTriggerComponent* pSensor = pTarget->getTickSafeComponent<GimmickTriggerComponent>();
+            // 트리거는 남의 오브젝트지만 틱 중에 읽어도 되는 형식이다(`GimmickTriggerComponent::kTickReadSafe`).
+            const GimmickTriggerComponent* pTrigger = pTarget->getTickSafeComponent<GimmickTriggerComponent>();
             switch ( binding )
             {
                 case Binding::Volume:
                 {
-                    if ( pSensor != nullptr )
-                        _circuit.setSensorValue( node, static_cast<float32>( pSensor->getOccupantCount() ) );
+                    if ( pTrigger != nullptr )
+                        _circuit.setSensorValue( node, static_cast<float32>( pTrigger->getOccupantCount() ) );
                     break;
                 }
                 case Binding::PressurePlate:
                 {
-                    if ( pSensor != nullptr && static_cast<size_t>( node ) < _listPlateWeight.size() )
+                    if ( pTrigger != nullptr && static_cast<size_t>( node ) < _listPlateWeight.size() )
                         _circuit.setSensorValue( node, _listPlateWeight[static_cast<size_t>( node )] );
                     break;
                 }
                 case Binding::Damage:
                 {
-                    if ( pSensor != nullptr )
-                        _circuit.addSensorImpulse( node, readSensorImpulse( *pSensor, binding, bFirstStep ) );
+                    if ( pTrigger != nullptr )
+                        _circuit.addSensorImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
                     break;
                 }
                 case Binding::Interaction:
                 {
-                    if ( pSensor != nullptr )
-                        _circuit.addSensorImpulse( node, readSensorImpulse( *pSensor, binding, bFirstStep ) );
+                    if ( pTrigger != nullptr )
+                        _circuit.addSensorImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
                     break;
                 }
                 case Binding::Signal:
                 {
-                    if ( pSensor != nullptr )
-                        _circuit.setSensorValue( node, pSensor->getSignal() );
+                    if ( pTrigger != nullptr )
+                        _circuit.setSensorValue( node, pTrigger->getSignal() );
                     break;
                 }
                 case Binding::Laser:
@@ -527,9 +527,9 @@ namespace sw
         {
             if ( _listBinding[node] != Binding::PressurePlate )
                 continue;
-            const GameObject*              pTarget = resolveTarget( manager, static_cast<int32>( node ) );
-            const GimmickTriggerComponent* pSensor = pTarget != nullptr ? pTarget->getComponent<GimmickTriggerComponent>() : nullptr;
-            _listPlateWeight[node]                 = pSensor != nullptr ? pSensor->computeOccupantWeight() : 0.0f;
+            const GameObject*              pTarget  = resolveTarget( manager, static_cast<int32>( node ) );
+            const GimmickTriggerComponent* pTrigger = pTarget != nullptr ? pTarget->getComponent<GimmickTriggerComponent>() : nullptr;
+            _listPlateWeight[node]                  = pTrigger != nullptr ? pTrigger->computeOccupantWeight() : 0.0f;
         }
     }
 
@@ -546,17 +546,17 @@ namespace sw
 
     void GimmickComponent::applyPendingActuators( GameObjectManager& manager )
     {
-        for ( const SensorRead& read : _listSensorRead )
+        for ( const TriggerRead& read : _listTriggerRead )
         {
-            GimmickTriggerComponent* pSensor = manager.resolveComponent( read._sensor );
-            if ( pSensor == nullptr )
+            GimmickTriggerComponent* pTrigger = manager.resolveComponent( read._trigger );
+            if ( pTrigger == nullptr )
                 continue;
             if ( read._binding == Binding::Damage )
-                pSensor->acknowledgeDamage( read._read );
+                pTrigger->acknowledgeDamage( read._read );
             else
-                pSensor->acknowledgeUses( read._read );
+                pTrigger->acknowledgeUses( read._read );
         }
-        _listSensorRead.clear();
+        _listTriggerRead.clear();
         // 펄스는 켜진 (스텝, 노드) 순서대로 모두, 상태 작동기는 마지막 스텝의 값으로 한 번(앞 스텝의 자세는 같은 틱 안에서 덮였다).
         for ( const int32 node : _listPendingPulse )
         {
@@ -686,7 +686,7 @@ namespace sw
         if ( _listBinding.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
             bindNodes();
         refreshPlateWeights( *pManager );
-        pullSensors( *pManager, true );
+        pullTriggers( *pManager, true );
         _circuit.step();
         applyActuators( *pManager );
         storeState();
@@ -706,11 +706,11 @@ namespace sw
         const int32 stepCount = _circuit.consumeTime( context.getDeltaTime() );
         if ( stepCount <= 0 )
             return;
-        // 스텝은 회로 자기 상태만 돈다(센서는 읽기만). 작동기 쓰기(남의 오브젝트)는 마지막에 한 번 틱 뒤로 모은다 — 언리얼 Mass 의 Defer 자리.
+        // 스텝은 회로 자기 상태만 돈다(트리거는 읽기만). 작동기 쓰기(남의 오브젝트)는 마지막에 한 번 틱 뒤로 모은다 — 언리얼 Mass 의 Defer 자리.
         const GameObjectManager& manager = context.getManager();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
-            pullSensors( manager, stepIndex == 0 );
+            pullTriggers( manager, stepIndex == 0 );
             _circuit.step();
             recordPulse();
         }

@@ -74,9 +74,9 @@ namespace sw
         ++_steps;
         if ( _interval > 0.0f && _steps % TickTurn::secondsToIntervalCount( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
-        const GameObject*              pOwner  = getOwner();
-        const GimmickTriggerComponent* pSensor = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
-        const int32                    count   = pSensor != nullptr ? pSensor->getOccupantCount() : 0;
+        const GameObject*              pOwner   = getOwner();
+        const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
         if ( _bOnStep && count > _lastOccupantCount )
             emit( _radius );
         _lastOccupantCount = count;

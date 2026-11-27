@@ -20,7 +20,7 @@ namespace sw
     /**
      * @class DestructibleComponent
      * @brief 부서지는 엄폐물입니다. 받은 피해가 `_listStageThreshold` 를 넘을 때마다 단계가 오르고("Stage" 연출과 회로 신호), 마지막 임계값을 넘으면 몸을 끕니다.
-     * @details 같은 오브젝트의 센서 신호에 단계(0..)를 넣어 회로가 읽게 한다. 오브젝트에 파괴 컴포넌트(`FractureBaseComponent`)가 있으면 단계가 오를 때마다
+     * @details 같은 오브젝트의 트리거 신호에 단계(0..)를 넣어 회로가 읽게 한다. 오브젝트에 파괴 컴포넌트(`FractureBaseComponent`)가 있으면 단계가 오를 때마다
      *          중심에 변형(`_stageStrain` × 단계 비율)을 주어 조각을 깎아 내고, 마지막 단계에서는 몸을 끄는 대신 `_shatterStrain` 으로 통째로 부순다.
      *          파쇄 데이터가 없으면 몸을 끈다(`GimmickCueEvent` "Destroyed").
      */
@@ -75,16 +75,16 @@ namespace sw
 
     void DestructibleComponent::stepOnce()
     {
-        GameObject*              pOwner  = getOwner();
-        GimmickTriggerComponent* pSensor = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
-        if ( pSensor == nullptr )
+        GameObject*              pOwner   = getOwner();
+        GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        if ( pTrigger == nullptr )
             return;
         if ( isDestroyed() )
         {
-            pSensor->setSignal( static_cast<float32>( _stage ) ); // 되살린 판의 센서는 신호를 싣지 않는다 — 부서진 단계에서 다시 낸다
+            pTrigger->setSignal( static_cast<float32>( _stage ) ); // 되살린 판의 트리거는 신호를 싣지 않는다 — 부서진 단계에서 다시 낸다
             return;
         }
-        _damageTaken += pSensor->consumeDamage();
+        _damageTaken += pTrigger->consumeDamage();
         const int32            stageCount = static_cast<int32>( _listStageThreshold.size() );
         FractureBaseComponent* pFracture  = pOwner->getComponent<FractureBaseComponent>();
         const bool             bFracture  = pFracture != nullptr && pFracture->hasFractureData();
@@ -100,7 +100,7 @@ namespace sw
             const float32 strain = _stage >= stageCount ? _shatterStrain : _stageStrain * static_cast<float32>( _stage ) / static_cast<float32>( stageCount );
             GimmickUtil::breakAtCenter( *pFracture, position, strain, strain * 0.5f );
         }
-        pSensor->setSignal( static_cast<float32>( _stage ) );
+        pTrigger->setSignal( static_cast<float32>( _stage ) );
         if ( isDestroyed() && bFracture == false )
             GimmickUtil::setBodyActive( *pOwner, false, this );
     }

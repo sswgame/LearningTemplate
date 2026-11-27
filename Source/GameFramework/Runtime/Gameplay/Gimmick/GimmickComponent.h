@@ -8,7 +8,7 @@
  *          Signal 은 신호이고, Laser 는 대상 위치에서 `direction`(대상 회전 적용) × `range` 광선이 막혔는지 여부(`WorldQuery`)이며, Proximity 는 `tag` 를 가진 가장 가까운
  *          오브젝트까지의 거리이다(`planar` 이면 Z 를 뺀 2D 거리). 액추에이터는 다음과 같이 동작한다. Door, Elevator, Rotator 는 플레이 시작 시점의 로컬 자세(`_listRestPose`)에 값을 더한다.
  *          Mover 는 대상(없으면 소유자)의 `SplineComponent` 월드 곡선 위의 위치를 월드 위치로 쓴다. Light 는 `LightComponent` 의 세기를, Enable 은 오브젝트의 켜기와 끄기를 바꾼다.
- *          Spawner 는 프리팹을 스폰하고, Sound 는 `GameSound` 를 재생하며, Hazard 는 켜져 있는 동안 대상 센서에 겹친 것들에게 피해를 준다(맞음 길과 그쪽 센서의 Damage).
+ *          Spawner 는 프리팹을 스폰하고, Sound 는 `GameSound` 를 재생하며, Hazard 는 켜져 있는 동안 대상 트리거에 겹친 것들에게 피해를 준다(맞음 길과 그쪽 트리거의 Damage).
  *          모두 2D(XY 평면)와 3D 에서 같게 동작한다. 위치, 회전, 축은 데이터의 벡터를 그대로 쓴다.
  *
  *          고정 스텝으로 돈다(`_stepTime`). 스텝을 실행한 틱마다 회로 상태를 `_state`(PROPERTY, `GimmickState`)에 써 두므로, 레벨 세이브와 핫 리로드와 플레이 복원이
@@ -96,7 +96,7 @@ namespace sw
         void makeDef( GimmickDef& outDef, ValidationContext& context ) const;
         /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
         bool rebuild();
-        /** @brief 센서를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
+        /** @brief 트리거를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
         void stepOnce();
 
         /** @brief 지금 상태를 체크포인트로 저장합니다. */
@@ -144,23 +144,23 @@ namespace sw
             Enable
         };
 
-        /** @brief 이번 틱에 읽은 충격 센서 몫 하나입니다(틱 뒤에 그만큼 비운다). */
-        struct SensorRead
+        /** @brief 이번 틱에 읽은 충격 트리거 몫 하나입니다(틱 뒤에 그만큼 비운다). */
+        struct TriggerRead
         {
-            TComponentHandle<GimmickTriggerComponent> _sensor{};
+            TComponentHandle<GimmickTriggerComponent> _trigger{};
             GimmickTriggerImpulse                     _read{};
             Binding                                   _binding{ Binding::None };
         };
 
         void bindNodes();
-        /** @brief 센서 노드에 대상 센서 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listSensorRead` 에 적는다. */
-        void pullSensors( const GameObjectManager& manager, bool bFirstStep );
+        /** @brief 센서 노드에 대상 센서 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
+        void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
         /**
          * @brief 압력판 노드의 겹친 무게를 사본(`_listPlateWeight`)으로 받습니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
          * @details 무게는 겹친 오브젝트(같은 그룹에서 틱할 수 있는 남)의 컴포넌트를 읽는다 — 틱의 스텝은 지난 틱 뒤의 사본을 쓴다.
          */
         void    refreshPlateWeights( const GameObjectManager& manager );
-        float32 readSensorImpulse( const GimmickTriggerComponent& sensor, Binding binding, bool bFirstStep );
+        float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep );
         /** @brief 지금 스텝에 켜진 펄스 작동기를 `_listPendingPulse` 에 붙입니다. */
         void recordPulse();
         /** @brief 지금 상태로 작동기를 바로 적용합니다(틱 밖 — 시작 · 복원 · `stepOnce`). */
@@ -206,7 +206,7 @@ namespace sw
         SW_TRANSIENT vector<GameObject*> _listTagged;      ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         SW_TRANSIENT vector<hashed_string> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 센서는 비어 있다
         SW_TRANSIENT vector<int32> _listPendingPulse;      ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
-        SW_TRANSIENT vector<SensorRead> _listSensorRead;   ///< 이번 틱에 읽은 충격 센서 몫. 틱 뒤에 그만큼 비운다
+        SW_TRANSIENT vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
         SW_TRANSIENT vector<float32>   _listPlateWeight;   ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
         SW_TRANSIENT ValidationContext _issues;
         SW_TRANSIENT GimmickState      _checkpoint; ///< 비어 있으면 잡은 체크포인트가 없다

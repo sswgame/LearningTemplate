@@ -2314,7 +2314,7 @@
     "SurfaceExposureSystem": "CharacterWetnessSystem — 주인을 따름(2026-11-21)",
     "DismembermentComponent": "SkeletalDismembermentComponent — 기전: 스켈레탈 메시 영역 자르기 — Gore 는 콘텐츠 등급 말(2026-11-21)",
     "DismembermentResult": "DismemberResult — 주인을 따름(2026-11-21)",
-    "GimmickWeightComponent": "SensorWeightOverrideComponent — 센서가 읽는 무게 덮어쓰기 — 읽는 쪽 하나에 매이지 않음(2026-11-21)",
+    "GimmickWeightComponent": "TriggerWeightOverrideComponent — 트리거가 읽는 무게 덮어쓰기 — 읽는 쪽 하나에 매이지 않음(2026-11-21)",
     "TickedPathMoverComponent": "InterpToMovementComponent — 언리얼 UInterpToMovementComponent(2026-11-21)",
     "GimmickMoverMode": "InterpToMovementMode — 주인을 따름(2026-11-21)",
     "GimmickItemChoice": "ItemBoxChoice — 주인을 따름(2026-11-21)",
@@ -3858,6 +3858,7 @@
     "MechanismSurfaceTranslucent": "GimmickSurfaceTranslucent — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "MechanismUtil": "GimmickUtil — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "SavedLogicCircuitStateWritten": "SavedGimmickStateWritten — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
-    "SelectAnObjectThatHasALogicCircuit": "SelectAnObjectThatHasAGimmickComponent — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)"
+    "SelectAnObjectThatHasALogicCircuit": "SelectAnObjectThatHasAGimmickComponent — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
+    "SensorWeightOverrideComponent": "TriggerWeightOverrideComponent — Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28). 기믹 트리거가 읽는 무게 덮어쓰기(2026-11-28)"
   }
 }

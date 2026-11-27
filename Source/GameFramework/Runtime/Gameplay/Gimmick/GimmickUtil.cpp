@@ -27,7 +27,7 @@ namespace sw
         const GameObjectManager* pManager = object.getManager(); // 틱에서도 부른다 — 켜고 끄기는 명령 버퍼로 틱 뒤에 한다
         if ( pManager == nullptr )
             return;
-        // 몸은 씬 컴포넌트(콜라이더, 메시, 스프라이트, 라이트)이다. 논리 컴포넌트(센서, 회로, 이 장치)는 켜 둔 채로 시간을 센다.
+        // 몸은 씬 컴포넌트(콜라이더, 메시, 스프라이트, 라이트)이다. 논리 컴포넌트(트리거, 회로, 이 장치)는 켜 둔 채로 시간을 센다.
         const GameObjectHandle handle = object.getHandle();
         const uint64           keepID = pKeep != nullptr ? pKeep->getComponentID() : 0;
         pManager->executeOrDeferPostTickOnScene( [handle, keepID, bActive]( GameObjectManager& sceneManager )
@@ -103,11 +103,11 @@ namespace sw
         if ( amount <= 0.0f )
             return;
         const GameObjectManager* pManager = target.getManager(); // 틱에서도 부른다 — 피해는 명령 버퍼로 틱 뒤에 넣는다
-        if ( pManager == nullptr )                               // 씬 밖 — 맞음 구독(`onRegister`)이 없으니 센서만 받는다
+        if ( pManager == nullptr )                               // 씬 밖 — 맞음 구독(`onRegister`)이 없으니 트리거만 받는다
         {
-            GimmickTriggerComponent* pSensor = target.getComponent<GimmickTriggerComponent>();
-            if ( pSensor != nullptr )
-                pSensor->applyDamage( amount );
+            GimmickTriggerComponent* pTrigger = target.getComponent<GimmickTriggerComponent>();
+            if ( pTrigger != nullptr )
+                pTrigger->applyDamage( amount );
             return;
         }
         const GameObjectHandle targetHandle = target.getHandle();
@@ -117,11 +117,11 @@ namespace sw
             GameObject* pTarget = sceneManager.resolveGameObject( targetHandle );
             if ( pTarget == nullptr )
                 return;
-            GimmickTriggerComponent* pSensor = pTarget->getComponent<GimmickTriggerComponent>();
-            if ( pSensor != nullptr )
-                pSensor->applyDamage( amount );
+            GimmickTriggerComponent* pTrigger = pTarget->getComponent<GimmickTriggerComponent>();
+            if ( pTrigger != nullptr )
+                pTrigger->applyDamage( amount );
             // 체력은 무기 · 근접과 같은 맞음 길로 깎는다(언리얼 ApplyDamage → TakeDamage) — 받는 체력 원천(`AbilitySystemComponent::receiveHit`)이 피해를 정한다.
-            // 받는 쪽이 없으면(체력도 센서도 없는 소품) 조용히 지나간다: 범위 · 점유자 피해는 대상을 영역이 고르고, 무기 광선이 벽을 맞힌 것과 같다.
+            // 받는 쪽이 없으면(체력도 트리거도 없는 소품) 조용히 지나간다: 범위 · 점유자 피해는 대상을 영역이 고르고, 무기 광선이 벽을 맞힌 것과 같다.
             HitInfo hit;
             hit._pInstigator = sceneManager.resolveGameObject( sourceHandle );
             hit._kind        = kind;

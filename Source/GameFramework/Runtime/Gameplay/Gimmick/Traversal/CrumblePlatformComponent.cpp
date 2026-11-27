@@ -88,8 +88,8 @@ namespace sw
         {
             case CrumbleState::Solid:
             {
-                const GimmickTriggerComponent* pSensor = pOwner->getComponent<GimmickTriggerComponent>();
-                if ( pSensor != nullptr && pSensor->getOccupantCount() > 0 )
+                const GimmickTriggerComponent* pTrigger = pOwner->getComponent<GimmickTriggerComponent>();
+                if ( pTrigger != nullptr && pTrigger->getOccupantCount() > 0 )
                 {
                     _state        = CrumbleState::Shaking;
                     _stepsInState = 0;

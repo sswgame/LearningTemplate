@@ -29,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    SensorWeightOverrideComponent::SensorWeightOverrideComponent()
+    TriggerWeightOverrideComponent::TriggerWeightOverrideComponent()
         : _weight{ 1.0f }
     {
     }
@@ -126,10 +126,10 @@ namespace sw
             const GameObject* pOccupant = pManager->resolveGameObject( handle );
             if ( pOccupant == nullptr )
                 continue;
-            // 데이터에 적힌 무게를 먼저 쓰고, 없으면 강체의 질량(바디가 있으면 바디의 값)을 쓰고, 그것도 없으면 센서의 기본 무게를 쓴다.
-            const SensorWeightOverrideComponent* pWeight = pOccupant->getComponent<SensorWeightOverrideComponent>();
-            const RigidBodyComponent*            pBody3D = pOccupant->getComponent<RigidBodyComponent>();
-            const RigidBody2DComponent*          pBody2D = pOccupant->getComponent<RigidBody2DComponent>();
+            // 데이터에 적힌 무게를 먼저 쓰고, 없으면 강체의 질량(바디가 있으면 바디의 값)을 쓰고, 그것도 없으면 트리거의 기본 무게를 쓴다.
+            const TriggerWeightOverrideComponent* pWeight = pOccupant->getComponent<TriggerWeightOverrideComponent>();
+            const RigidBodyComponent*             pBody3D = pOccupant->getComponent<RigidBodyComponent>();
+            const RigidBody2DComponent*           pBody2D = pOccupant->getComponent<RigidBody2DComponent>();
             if ( pWeight != nullptr )
                 total += pWeight->getWeight();
             else if ( pBody3D != nullptr )

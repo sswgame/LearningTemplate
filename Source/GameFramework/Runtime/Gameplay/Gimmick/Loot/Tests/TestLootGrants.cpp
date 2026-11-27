@@ -213,7 +213,7 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
     SW_EXPECT_NEAR( 0.0f, up._y, 1.0e-2f );
 }
 
-/** @brief [LootGrantTest] 채집 지점 · 숨는 곳은 상호작용 완료 알림으로 동작한다(센서 없이) — 끝낸 쪽이 받는다 */
+/** @brief [LootGrantTest] 채집 지점 · 숨는 곳은 상호작용 완료 알림으로 동작한다(트리거 없이) — 끝낸 쪽이 받는다 */
 SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
 {
     GameObjectManager          manager;

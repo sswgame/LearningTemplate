@@ -45,8 +45,8 @@ namespace sw
 
     void ExplosiveBarrelComponent::stepOnce()
     {
-        GameObject*              pOwner  = getOwner();
-        GimmickTriggerComponent* pSensor = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        GameObject*              pOwner   = getOwner();
+        GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
         if ( pOwner == nullptr || _bExploded )
             return;
         if ( _fuseTime > 0.0f )
@@ -59,9 +59,9 @@ namespace sw
                 return;
             }
         }
-        if ( pSensor == nullptr )
+        if ( pTrigger == nullptr )
             return;
-        _damageTaken += pSensor->consumeDamage();
+        _damageTaken += pTrigger->consumeDamage();
         if ( _damageTaken >= _health )
             explode( *pOwner );
     }
@@ -90,8 +90,8 @@ namespace sw
     {
         const float3& center = _blastCenter;
         // 반경 안의 것에 거리 감쇠 피해를 준다. 다른 드럼통은 자기 스텝에 터지며 연쇄가 이어진다. 파괴 오브젝트는 경계가 반경에 닿으면 위치 기반 폭발로 깬다.
-        // 피해를 받는 쪽은 센서(`GimmickTriggerComponent`, 피해를 쌓는다) · 체력 원천(`IHealthSource`, 맞음 길로 깎인다) · 파괴 컴포넌트뿐이라 그 등록 목록(`ComponentRegistry`)만 본다. 씬 전체를 돌지 않는다
-        // (2D · 3D 몸 없는 센서도 든다). 조각 깨기는 새 컴포넌트를 등록하므로 고르기를 먼저 끝내고 쓰기(조각 깨기 · 피해 이벤트)는 그 뒤에 한다.
+        // 피해를 받는 쪽은 트리거(`GimmickTriggerComponent`, 피해를 쌓는다) · 체력 원천(`IHealthSource`, 맞음 길로 깎인다) · 파괴 컴포넌트뿐이라 그 등록 목록(`ComponentRegistry`)만 본다. 씬 전체를 돌지 않는다
+        // (2D · 3D 몸 없는 트리거도 든다). 조각 깨기는 새 컴포넌트를 등록하므로 고르기를 먼저 끝내고 쓰기(조각 깨기 · 피해 이벤트)는 그 뒤에 한다.
         struct BlastTarget
         {
             GameObject*            _pObject;
@@ -110,7 +110,7 @@ namespace sw
             for ( const BlastTarget& existing : listTarget )
             {
                 if ( existing._pObject == pObject )
-                    return; // 센서와 파괴 컴포넌트를 함께 가진 오브젝트는 한 번만
+                    return; // 트리거와 파괴 컴포넌트를 함께 가진 오브젝트는 한 번만
             }
             const bool    bReached = pFracture != nullptr && pFracture->isReachedBy( center, radius );
             const float32 distance = float3::getDistance( pOther->getWorldPosition(), center );
@@ -120,9 +120,9 @@ namespace sw
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( FractureBaseComponent* pFracture : registry.getAll<FractureBaseComponent>() )
             consider( pFracture->getOwner(), pFracture );
-        for ( GimmickTriggerComponent* pSensor : registry.getAll<GimmickTriggerComponent>() )
+        for ( GimmickTriggerComponent* pTrigger : registry.getAll<GimmickTriggerComponent>() )
         {
-            GameObject* const pObject = pSensor->getOwner();
+            GameObject* const pObject = pTrigger->getOwner();
             consider( pObject, pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr );
         }
         const ComponentRegistry::InterfaceView<IHealthSource> healthView = registry.getAllInterfaces<IHealthSource>();

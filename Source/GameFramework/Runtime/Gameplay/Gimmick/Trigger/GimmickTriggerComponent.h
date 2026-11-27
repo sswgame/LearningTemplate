@@ -21,17 +21,17 @@
 namespace sw
 {
     /**
-     * @class SensorWeightOverrideComponent
-     * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 센서의 기본 무게를 씁니다.
+     * @class TriggerWeightOverrideComponent
+     * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 트리거의 기본 무게를 씁니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gimmick Weight", Tooltip = "Weight a pressure plate measures for this object" )
-    class SW_GF_API SensorWeightOverrideComponent : public Component
+    class SW_GF_API TriggerWeightOverrideComponent : public Component
     {
     public:
         REFLECT_BODY();
 
-        SensorWeightOverrideComponent();
-        virtual ~SensorWeightOverrideComponent() override = default;
+        TriggerWeightOverrideComponent();
+        virtual ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
         void    setWeight( float32 weight ) { _weight = weight; }
@@ -45,7 +45,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 센서에서 한 번 읽은 충격 몫입니다. 회로 틱이 `peekDamage` · `peekUses` 로 읽고(남의 오브젝트라 틱에서는 쓰지 않는다)
+     * @brief 트리거에서 한 번 읽은 충격 몫입니다. 회로 틱이 `peekDamage` · `peekUses` 로 읽고(남의 오브젝트라 틱에서는 쓰지 않는다)
      *        틱 뒤에 `acknowledgeDamage` · `acknowledgeUses` 로 그만큼만 비운다 — 그 사이 들어온 충격은 다음 틱에 남는다.
      */
     struct GimmickTriggerImpulse
@@ -89,7 +89,7 @@ namespace sw
         void removeOccupant( GameObjectHandle handle );
 
         int32 getOccupantCount() const { return static_cast<int32>( _listOccupant.size() ); }
-        /** @brief 겹친 것들의 무게 합입니다. `SensorWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */
+        /** @brief 겹친 것들의 무게 합입니다. `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */
         float32                         computeOccupantWeight() const;
         const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
@@ -120,17 +120,17 @@ namespace sw
 
         Subscription _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
-        PROPERTY( Category = "Sensor", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
+        PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
         TagContainer _requiredTags;
-        PROPERTY( Category = "Sensor", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )
+        PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )
         vector<GameObjectHandle> _listOccupant;
-        PROPERTY( Category = "Sensor", DisplayName = "Body Occupants", Tooltip = "Objects whose body overlaps now (runtime)" )
+        PROPERTY( Category = "Trigger", DisplayName = "Body Occupants", Tooltip = "Objects whose body overlaps now (runtime)" )
         vector<GameObjectHandle> _listBodyOccupant;
-        PROPERTY( Category = "Sensor", DisplayName = "Trigger Occupants", Tooltip = "Objects whose trigger overlaps now, counted with Count Triggers (runtime)" )
+        PROPERTY( Category = "Trigger", DisplayName = "Trigger Occupants", Tooltip = "Objects whose trigger overlaps now, counted with Count Triggers (runtime)" )
         vector<GameObjectHandle> _listTriggerOccupant;
-        PROPERTY( Category = "Sensor", DisplayName = "Default Weight", Min = 0.0, Tooltip = "Weight of an occupant without a SensorWeightOverrideComponent", Units = kg )
+        PROPERTY( Category = "Trigger", DisplayName = "Default Weight", Min = 0.0, Tooltip = "Weight of an occupant without a TriggerWeightOverrideComponent", Units = kg )
         float32 _defaultWeight;
-        PROPERTY( Category = "Sensor", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
+        PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
         bool _bCountTriggers;
 
         SW_TRANSIENT atomic<float32> _pendingDamage;

@@ -25,7 +25,7 @@ namespace sw
     /**
      * @class ElementStatusComponent
      * @brief 오브젝트 하나의 원소 상태입니다. 공용 원소 규칙 테이블을 따르는 1 × 1 격자이며 횃불, 타는 나무 상자, 얼음 덩어리에 씁니다. `applyStimulus( "Fire" )` 처럼 이름으로 자극을 가합니다.
-     * @details 같은 오브젝트에 `GimmickTriggerComponent` 가 있으면 `_signalStatus` 상태가 있는 동안 신호를 1 로 둔다. 횃불 네 개를 Signal 센서, And, 문 순서로
+     * @details 같은 오브젝트에 `GimmickTriggerComponent` 가 있으면 `_signalStatus` 상태가 있는 동안 신호를 1 로 둔다. 횃불 네 개를 Signal 트리거, And, 문 순서로
      *          연결하면 횃불 퍼즐이 된다. 스텝 간격은 테이블의 스텝 시간이며 결정적이다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Element Status", Tooltip = "One object's element state (torch, burning crate) from the shared element rule table" )

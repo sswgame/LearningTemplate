@@ -17,7 +17,7 @@ namespace sw
 {
     /**
      * @class ClimbZoneComponent
-     * @brief 사다리 · 밧줄 · 등반 벽 구역입니다. 같은 오브젝트의 센서에 겹친 것은 `_axis` 를 따라 오를 수 있습니다. 캐릭터 이동기(`CharacterMovementComponent`)가 `findClimbZone` 으로 묻습니다.
+     * @brief 사다리 · 밧줄 · 등반 벽 구역입니다. 같은 오브젝트의 트리거에 겹친 것은 `_axis` 를 따라 오를 수 있습니다. 캐릭터 이동기(`CharacterMovementComponent`)가 `findClimbZone` 으로 묻습니다.
      * @details 오르는 쪽이 보는 벽 방향은 이 오브젝트의 앞(+Z)이다(`computeFacing`). 옆 속도(`_lateralSpeed`)가 있으면 등반 벽이고, `_bSwing` 이면 밧줄이다(가는 쪽으로 뛰어내린다).
      *          틱 중에 바뀌는 칸이 없어(겹침 목록은 게임 스레드의 겹침 사건만 바꾼다) 이동기가 병렬 틱에서 읽는다.
      */

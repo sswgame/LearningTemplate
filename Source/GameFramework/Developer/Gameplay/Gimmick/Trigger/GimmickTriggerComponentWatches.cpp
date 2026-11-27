@@ -24,13 +24,13 @@ namespace sw
     {
         struct GimmickTriggerWatchesDevInternal
         {
-            /** @brief 감시 값 `Gimmick.OccupantWeight` 입니다. 대상 센서에 겹친 것들의 무게 합(kg — `SensorWeightOverrideComponent`, 강체 질량, 기본 무게 순)입니다. 눌림판이 읽는 값과 같다. */
+            /** @brief 감시 값 `Gimmick.OccupantWeight` 입니다. 대상 트리거에 겹친 것들의 무게 합(kg — `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순)입니다. 눌림판이 읽는 값과 같다. */
             [[nodiscard]] static bool readOccupantWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const GimmickTriggerComponent* pSensor = query.findTargetComponent<GimmickTriggerComponent>( "gimmick trigger", outValue );
-                if ( pSensor == nullptr )
+                const GimmickTriggerComponent* pTrigger = query.findTargetComponent<GimmickTriggerComponent>( "gimmick trigger", outValue );
+                if ( pTrigger == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSensor->computeOccupantWeight() ) );
+                outValue.setNumber( static_cast<float64>( pTrigger->computeOccupantWeight() ) );
                 return true;
             }
         };

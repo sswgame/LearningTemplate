@@ -1,0 +1,9 @@
+[
+  {"old": "SensorWeightOverrideComponent", "new": "TriggerWeightOverrideComponent", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28). 기믹 트리거가 읽는 무게 덮어쓰기"},
+  {"old": "SensorRead", "new": "TriggerRead", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false},
+  {"old": "pullSensors", "new": "pullTriggers", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false},
+  {"old": "readSensorImpulse", "new": "readTriggerImpulse", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false},
+  {"old": "_listSensorRead", "new": "_listTriggerRead", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false},
+  {"old": "bNeedsSensor", "new": "bNeedsTrigger", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false},
+  {"old": "SensorMissing", "new": "TriggerMissing", "why": "Sensor 낱말은 Trigger 로 통일한다(사용자 결정 2026-11-28)", "ban": false}
+]

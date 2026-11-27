@@ -141,9 +141,9 @@ namespace sw
 
     void ElementStatusComponent::publishSignal()
     {
-        GameObject*              pOwner  = getOwner();
-        GimmickTriggerComponent* pSensor = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
-        if ( pSensor != nullptr )
-            pSensor->setSignal( hasStatus( _signalStatus ) ? 1.0f : 0.0f );
+        GameObject*              pOwner   = getOwner();
+        GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        if ( pTrigger != nullptr )
+            pTrigger->setSignal( hasStatus( _signalStatus ) ? 1.0f : 0.0f );
     }
 } // namespace sw

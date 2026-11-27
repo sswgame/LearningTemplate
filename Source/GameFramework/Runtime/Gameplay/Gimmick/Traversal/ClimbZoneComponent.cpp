@@ -21,11 +21,11 @@ namespace sw
 
     bool ClimbZoneComponent::contains( GameObjectHandle object ) const
     {
-        const GameObject*              pOwner  = getOwner();
-        const GimmickTriggerComponent* pSensor = pOwner != nullptr ? pOwner->getTickSafeComponent<GimmickTriggerComponent>() : nullptr;
-        if ( pSensor == nullptr )
+        const GameObject*              pOwner   = getOwner();
+        const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getTickSafeComponent<GimmickTriggerComponent>() : nullptr;
+        if ( pTrigger == nullptr )
             return false;
-        for ( const GameObjectHandle& occupant : pSensor->getOccupants() )
+        for ( const GameObjectHandle& occupant : pTrigger->getOccupants() )
         {
             if ( occupant == object )
                 return true;

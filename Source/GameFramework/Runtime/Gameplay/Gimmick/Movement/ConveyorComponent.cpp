@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class ConveyorComponent
-     * @brief 컨베이어와 흐르는 물입니다. 같은 오브젝트의 센서에 겹친 것을 `_velocity`(월드, m/s)로 옮깁니다. 틱 쓰기 큐를 거쳐 다른 오브젝트의 위치를 세터로 씁니다.
+     * @brief 컨베이어와 흐르는 물입니다. 같은 오브젝트의 트리거에 겹친 것을 `_velocity`(월드, m/s)로 옮깁니다. 틱 쓰기 큐를 거쳐 다른 오브젝트의 위치를 세터로 씁니다.
      *        이동 몸이 스스로 움직이는 게임은 `getSurfaceVelocity` 를 읽어서 더하고 `_bMoveOccupants` 를 끕니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Conveyor", Tooltip = "Carries overlapping objects at a surface velocity" )
@@ -55,21 +55,21 @@ namespace sw
     {
         Component::onTick( context );
         const GameObject*              pOwner             = getOwner();
-        const GimmickTriggerComponent* pSensor            = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
-        const bool                     bNoOccupantsToMove = _bMoveOccupants == false || pSensor == nullptr;
+        const GimmickTriggerComponent* pTrigger           = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        const bool                     bNoOccupantsToMove = _bMoveOccupants == false || pTrigger == nullptr;
         if ( bNoOccupantsToMove )
             return;
         // 겹친 것이 자기 틱에서 쓴 위치 위에 더한다. 틱 뒤의 게임 스레드에서 처리한다. 같은 틱에서 쓰면 그쪽의 쓰기와 순서가 정해지지 않기 때문이다.
         _pendingSeconds += context.getDeltaTime().count();
         context.deferPostTickOnComponent( *this, []( ConveyorComponent& conveyor, GameObjectManager& manager )
         {
-            const float3 offset                        = conveyor._velocity * conveyor._pendingSeconds;
-            const float3 velocity                      = conveyor._velocity;
-            conveyor._pendingSeconds                   = 0.0f;
-            const GimmickTriggerComponent* pBeltSensor = conveyor.getOwner()->getComponent<GimmickTriggerComponent>();
-            if ( pBeltSensor == nullptr )
+            const float3 offset                         = conveyor._velocity * conveyor._pendingSeconds;
+            const float3 velocity                       = conveyor._velocity;
+            conveyor._pendingSeconds                    = 0.0f;
+            const GimmickTriggerComponent* pBeltTrigger = conveyor.getOwner()->getComponent<GimmickTriggerComponent>();
+            if ( pBeltTrigger == nullptr )
                 return;
-            for ( const GameObjectHandle& handle : pBeltSensor->getOccupants() )
+            for ( const GameObjectHandle& handle : pBeltTrigger->getOccupants() )
             {
                 GameObject*                   pOccupant   = manager.resolveGameObject( handle );
                 CharacterControllerComponent* pController = pOccupant != nullptr ? pOccupant->getComponent<CharacterControllerComponent>() : nullptr;

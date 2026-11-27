@@ -129,7 +129,7 @@ namespace
             _pMovement = pHero->addComponent<CharacterMovement2DComponent>();
             _pTrack    = _manager.createGameObject( hashed_string( "Track2D" ) )->addComponent<IntentTrackControllerComponent>();
             _manager.beginPlay();
-            drive( float2{}, 10 ); // 바디 · 속 바디가 서고 사다리 센서가 겹침을 안다
+            drive( float2{}, 10 ); // 바디 · 속 바디가 서고 사다리 트리거가 겹침을 안다
         }
 
         /** @brief 의도의 이동 @p move 를 @p frameCount 프레임 동안 냅니다. */
