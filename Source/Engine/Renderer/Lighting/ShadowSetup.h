@@ -20,6 +20,7 @@
 namespace sw
 {
     struct DirectionalShadowProjection;
+    struct Frustum;
     struct RenderConfig;
 
     class DirectionalLightComponent;
@@ -190,6 +191,8 @@ namespace sw
         vector<uint32>         _listLocalTileLight{};                          ///< 점광과 스폿 타일마다 그 빛의 번호(`_listLocalBound` · `_listLocalCullViewProj` 의 번호). 점광의 면 여섯은 같은 번호다
         vector<float4x4>       _listLocalCullViewProj{};                       ///< 빛마다의 그림자 컬링 절두체 — 스폿은 그 타일의 뷰-투영, 점광은 경계 구를 덮는 직교 상자(감사 RN-5, 빛마다 컬링 슬롯)
         float4                 _contactShadowLights{ kNoContactShadowLights }; ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널) — `g_ContactShadowLights`
+        /// @brief 접촉 그림자 채널마다 그 빛이 닿는 구(xyz 중심, w 반경 — 방향광은 -1 로 어디에나 닿는다)입니다. 빈 채널은 0 이다(`hasContactShadowsIn`).
+        float4 _arrContactShadowBound[4]{};
 
         /** @brief 값을 비웁니다. 저장소는 남깁니다. */
         void clear()
@@ -202,6 +205,8 @@ namespace sw
             _listLocalTileLight.clear();
             _listLocalCullViewProj.clear();
             _contactShadowLights = kNoContactShadowLights;
+            for ( float4& bound : _arrContactShadowBound )
+                bound = float4{};
         }
 
         /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
@@ -211,6 +216,11 @@ namespace sw
 
         /** @brief 이번 프레임에 접촉 그림자를 받는 빛이 하나라도 있으면 true 입니다. 없으면 접촉 그림자 패스가 돌지 않는다(`FrameViewResources::applyViewPassSelection`). */
         bool hasContactShadows() const { return _contactShadowLights._x >= 0.0f; }
+        /**
+         * @brief 채널을 받은 빛 가운데 하나라도 @p frustum(그 뷰의 절두체)에 닿으면 true 입니다. 닿지 않으면 그 뷰의 화면에 접촉 그림자를 곱할 픽셀이 없다.
+         * @details 점광 · 스폿은 빛 반경의 구로 본다(스폿도 구 — 보수적이다). 방향광은 늘 닿는다. 채널 배정은 프레임 공통 그대로이고 뷰마다 패스만 고른다.
+         */
+        bool hasContactShadowsIn( const Frustum& frustum ) const;
 
         /**
          * @brief 접촉 그림자를 켠 빛(`GPULight::_extra.y` > 0, 3D 빛만)에 채널을 나눠 줍니다. 방향광이 먼저이고 나머지는 목록 순서이며 넷을 넘는 빛은 접촉 그림자 없이 비춥니다.

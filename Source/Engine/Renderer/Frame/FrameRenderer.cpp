@@ -765,6 +765,17 @@ namespace sw
         return sceneState;
     }
 
+    FrameViewResources::ViewPassSceneState FrameRenderer::narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum ) const
+    {
+        FrameViewResources::ViewPassSceneState viewState = sceneState;
+        if ( viewState._bDecals == SW_TRUE && VectorUtil::containsIf( _state._listFrameDecalDraw, [&frustum]( const FrameRenderState::FrameDecalDraw& draw )
+        { return draw._element.overlaps( frustum ); } ) == false )
+            viewState._bDecals = SW_FALSE;
+        if ( viewState._bContactShadows == SW_TRUE && _state._frameShadow.hasContactShadowsIn( frustum ) == false )
+            viewState._bContactShadows = SW_FALSE;
+        return viewState;
+    }
+
     void FrameRenderer::updatePassConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState )
     {
         // 프레임당 한 번 프레임 시드(_state._frameContext)에만 채운다. 패스 컨텍스트는 이 시드를 복사해
@@ -779,15 +790,12 @@ namespace sw
         // 지난 뷰-투영과 견주므로 applyViewProjection(지난 것을 이번 것으로 바꾼다) 앞이다.
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
         // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
-        // 데칼은 CPU 가 상자를 알아 그 프레임에 정확히 판정한다 — 절두체에 걸치는 데칼이 없으면 데칼 패스와 DBuffer 를 뺀다.
-        FrameViewResources::ViewPassSceneState mainSceneState = sceneState;
+        // 데칼 · 접촉 그림자는 CPU 가 그 프레임에 아는 경계로 좁힌다(`narrowSceneStateToView` — 추가 뷰도 같다).
         const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
+        FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum );
         if ( _pDevice != nullptr )
             mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
                                                                                         engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
-        if ( mainSceneState._bDecals == SW_TRUE && VectorUtil::containsIf( _state._listFrameDecalDraw, [&mainFrustum]( const FrameRenderState::FrameDecalDraw& draw )
-        { return draw._element.overlaps( mainFrustum ); } ) == false )
-            mainSceneState._bDecals = SW_FALSE;
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
@@ -1388,7 +1396,8 @@ namespace sw
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
         view.beginViewHistory();
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
-        (void)_viewResources.applyViewPassSelection( view, request._viewProj, sceneState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
+        (void)_viewResources.applyViewPassSelection( view, request._viewProj, narrowSceneStateToView( sceneState, Frustum::fromViewProjection( request._viewProj ) ), _state._transientAliasPlan,
+                                                     _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );
         _postProcessMaterials.prepareView( view );
     }
