@@ -3447,6 +3447,8 @@
     "pinDynamicLibraryDependencies": "DynamicLibrary::unloadModule 안으로(2026-11-27)",
     "UnionFindUtil": "UnionFind(Core/Container) — 부모 배열을 형식이 소유한다(2026-11-27)",
     "setLeakBaselineDetailQuery": "MemoryProfiler::bindLeakBaselineDetailQuery — 질의 하나, 둘째 등록은 단언, 토큰이 걷는다(2026-11-27)",
-    "setActiveBackend": "ProfilerBackend::startBackend 가 토큰을 쥔다, 테스트는 suspendActiveBackend(2026-11-27)"
+    "setActiveBackend": "ProfilerBackend::startBackend 가 토큰을 쥔다, 테스트는 suspendActiveBackend(2026-11-27)",
+    "IocpConnectionState": "StreamConnectionPhase — IOCP · epoll 공통 연결 상태기계(StreamConnectionState)(2026-11-27)",
+    "EpollConnectionState": "StreamConnectionPhase(2026-11-27)"
   }
 }

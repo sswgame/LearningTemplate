@@ -1,0 +1,268 @@
+/**
+ * @file StreamConnectionState.h
+ * @brief 스트림 연결 슬롯 하나의 플랫폼 공통 상태기계입니다(열림 · 연결 중 · 우아한 종료 · 닫힘 · 정리, 세대, 시한, 닫기 사유, 보내기 큐, 받기 쉼).
+ * @details IOCP(완료 통지)와 epoll(준비 통지)은 입출력을 거는 방식만 다르고 연결이 어느 상태에서 무엇을 받아들이는지는 같다. 상태 전이를 플랫폼 파일마다 두면
+ *          한쪽만 고쳐 어긋난다(정리 주기 상수도 따로였다). 그래서 전이 규칙은 이 형식 하나에 두고, 플랫폼 연결 형식은 소켓 열기 · 닫기 · 받기/보내기 제출 · 완료 반영만 맡는다.
+ *          ASIO 의 `basic_stream_socket` 위 프로토콜 상태와 플랫폼 reactor/proactor 를 나누는 모양이고, 언리얼 `FSocket` 위의 연결 상태를 하위 소켓 구현과 나누는 것과 같다.
+ *          `…Locked` 멤버는 부르는 쪽이 그 연결의 잠금을 잡은 채로 부른다. 소켓을 쥐지 않으므로 닫기 결정만 돌려주고 실제 닫기는 플랫폼 형식이 한다.
+ */
+#pragma once
+#include "Core/Container/SlotHandle.h"
+#include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Types.h"
+#include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Time/MonotonicClock.h"
+
+namespace sw
+{
+    /** @brief 연결 슬롯의 상태입니다. */
+    enum class StreamConnectionPhase : uint8
+    {
+        Free = 0,
+        Connecting,
+        Open,
+        Closing, ///< 우아한 종료 중이다. 큐를 비우고 FIN 을 보낸 뒤 상대의 FIN 을 기다린다.
+        Closed,  ///< 소켓을 닫았다. 완료 통지 플랫폼은 걸린 작업이 돌아오기를 기다린다.
+        Retiring ///< 닫힘 콜백을 내는 중이다(한 번만 낸다). 걸린 작업 수를 세는 플랫폼만 거친다.
+    };
+
+    /**
+     * @class StreamConnectionState
+     * @brief 연결 슬롯 하나의 플랫폼 공통 상태입니다. 플랫폼 연결 형식이 이것을 상속해 소켓 칸과 입출력 제출을 더한다. 슬롯 객체는 지워지지 않고 세대 번호로 다시 쓴다.
+     */
+    class StreamConnectionState
+    {
+    public:
+        /** @brief 한 번의 보내기 제출이 모으는 조각 수 상한입니다. */
+        static constexpr int32 kMaxSendSpans = 16;
+        /** @brief 한 번의 보내기 제출이 모으는 바이트 상한입니다. */
+        static constexpr int32 kMaxSendBytes = 256 * 1024;
+        /** @brief 시한 점검(`findExpiredCloseLocked`) 주기입니다. */
+        static constexpr int64 kSweepIntervalNanoseconds = 100 * constant::time::kNanosecondsPerMillisecond;
+
+        StreamConnectionState()
+            : _sendQueue{}
+            , _remote{}
+            , _lastReceiveNanoseconds{ 0 }
+            , _deadlineNanoseconds{ 0 }
+            , _generation{ 1 }
+            , _closeReason{ StreamCloseReason::None }
+            , _phase{ StreamConnectionPhase::Free }
+            , _bAccepted{ SW_FALSE }
+            , _bReceivePaused{ SW_FALSE }
+            , _bShutdownSent{ SW_FALSE }
+            , _bRemoteFinished{ SW_FALSE }
+        {
+        }
+
+        StreamConnectionHandle makeHandle( uint32 index ) const { return StreamConnectionHandle::make( index, _generation ); }
+
+        /** @brief 핸들이 지금 이 슬롯의 살아 있는 연결을 가리키는지입니다. 비었거나 닫힘을 내는 중이면 아니다. */
+        bool isLiveLocked( StreamConnectionHandle handle ) const
+        {
+            return _generation == handle.generation() && _phase != StreamConnectionPhase::Free && _phase != StreamConnectionPhase::Retiring;
+        }
+        /** @brief @p handle 이 이 슬롯의 지금 세대인지입니다(살아 있는지는 보지 않는다 — 통지가 옛 연결의 것인지 가를 때 쓴다). */
+        bool                  isCurrentGenerationLocked( StreamConnectionHandle handle ) const { return _generation == handle.generation(); }
+        StreamConnectionPhase getPhaseLocked() const { return _phase; }
+        NetAddress            findRemoteLocked( StreamConnectionHandle handle ) const { return isLiveLocked( handle ) ? _remote : NetAddress{}; }
+
+        /** @brief 받기를 걸거나 읽을 수 있는 상태입니다(열림 · 우아한 종료 중이고 상대의 FIN 을 아직 받지 않았다). 받기 쉼은 따로 본다. */
+        bool canReceiveLocked() const { return ( _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing ) && _bRemoteFinished == SW_FALSE; }
+        /** @brief 보내기를 걸 수 있는 상태입니다(열림 · 우아한 종료 중). */
+        bool canSendLocked() const { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
+        bool isReceivePausedLocked() const { return _bReceivePaused == SW_TRUE; }
+
+        /** @brief 받은 바이트가 왔음을 적습니다(받기 쉼 시한의 기준). */
+        void markReceivedLocked() { _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds(); }
+
+        /** @brief 연결이 열렸음을 적습니다. 연결 중이 아니었으면 false 입니다(그 사이 닫혔다). */
+        bool markConnectedLocked()
+        {
+            if ( _phase != StreamConnectionPhase::Connecting )
+                return false;
+            _phase = StreamConnectionPhase::Open;
+            markReceivedLocked();
+            return true;
+        }
+
+        /**
+         * @brief 상대의 FIN(0 바이트 받기)을 반영합니다. 이쪽이 닫는 중이 아니었으면 이쪽도 우아하게 닫는다(반쯤 열린 연결은 두지 않는다).
+         * @details 뒤이어 플랫폼이 보내기를 비워야 한다 — 큐가 비었으면 FIN 을 보내고 닫는다(`takeSendFlushedStepLocked`).
+         */
+        void markRemoteFinishedLocked( int64 closeLingerNanoseconds )
+        {
+            _bRemoteFinished = SW_TRUE;
+            if ( _phase == StreamConnectionPhase::Open )
+                beginGracefulCloseLocked( StreamCloseReason::RemoteClose, closeLingerNanoseconds );
+        }
+
+        /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계입니다. */
+        enum class SendFlushedStep : uint8
+        {
+            None,          ///< 할 일이 없다(우아한 종료 중이 아니거나 이미 FIN 을 보냈고 상대 FIN 을 기다린다)
+            ShutdownSend,  ///< 이쪽 FIN 을 보낼 차례다(한 번만 돌려준다)
+            CloseGraceful, ///< 양쪽 FIN 이 끝나 소켓을 닫을 차례다
+        };
+        /**
+         * @brief 보내기 큐가 비었을 때 다음 단계를 고릅니다. ShutdownSend 를 돌려주면 보냈다고 적으므로 플랫폼은 그 자리에서 쓰기 쪽을 닫는다.
+         * @details 상대 FIN 도 받았으면 FIN 을 보낸 뒤 바로 닫아야 하므로, 플랫폼은 ShutdownSend 뒤에 한 번 더 부른다.
+         */
+        SendFlushedStep takeSendFlushedStepLocked()
+        {
+            if ( _phase != StreamConnectionPhase::Closing || _sendQueue.isEmpty() == false )
+                return SendFlushedStep::None;
+            if ( _bShutdownSent == SW_FALSE )
+            {
+                _bShutdownSent = SW_TRUE;
+                return SendFlushedStep::ShutdownSend;
+            }
+            return _bRemoteFinished == SW_TRUE ? SendFlushedStep::CloseGraceful : SendFlushedStep::None;
+        }
+
+        /**
+         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다. 끊기(abortive)로 닫는다.
+         */
+        optional<StreamCloseReason> findExpiredCloseLocked( int64 now, int64 idleNanoseconds ) const
+        {
+            switch ( _phase )
+            {
+                case StreamConnectionPhase::Open:
+                {
+                    if ( idleNanoseconds > 0 && now - _lastReceiveNanoseconds > idleNanoseconds )
+                        return StreamCloseReason::IdleTimeout;
+                    break;
+                }
+                case StreamConnectionPhase::Connecting:
+                {
+                    if ( now > _deadlineNanoseconds )
+                        return StreamCloseReason::ConnectFailed;
+                    break;
+                }
+                case StreamConnectionPhase::Closing:
+                {
+                    if ( now > _deadlineNanoseconds )
+                        return _closeReason;
+                    break;
+                }
+                case StreamConnectionPhase::Free:
+                case StreamConnectionPhase::Closed:
+                case StreamConnectionPhase::Retiring:
+                {
+                    break;
+                }
+            }
+            return nullopt;
+        }
+
+        /** @brief 보낼 바이트를 받아들일 연결인지입니다(살아 있는 열림 · 연결 중). 연결 중에 넣은 바이트는 열린 뒤에 나간다. */
+        bool canQueueSendLocked( StreamConnectionHandle handle ) const
+        {
+            return isLiveLocked( handle ) && ( _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Connecting );
+        }
+
+        /** @brief 닫기 요청의 결정입니다. */
+        enum class CloseRequest : uint8
+        {
+            Ignore,   ///< 살아 있는 연결이 아니거나 이미 닫는 중 · 닫혔다
+            Abort,    ///< 바로 끊는다(끊기 요청이거나 아직 연결 중)
+            Graceful, ///< 우아한 종료로 들어갔다 — 받기 쉼을 풀었으니 플랫폼은 상대 FIN 을 읽고 큐를 비운다
+        };
+        /** @brief 닫기를 요청합니다. 끊기 · 연결 중이면 Abort, 열려 있으면 우아한 종료로 바꾸고 Graceful 입니다. */
+        CloseRequest requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds )
+        {
+            if ( isLiveLocked( handle ) == false || _phase == StreamConnectionPhase::Closed )
+                return CloseRequest::Ignore;
+            if ( mode == StreamCloseMode::Abort || _phase == StreamConnectionPhase::Connecting )
+                return CloseRequest::Abort;
+            if ( _phase != StreamConnectionPhase::Open )
+                return CloseRequest::Ignore;
+            beginGracefulCloseLocked( StreamCloseReason::LocalClose, closeLingerNanoseconds );
+            _bReceivePaused = SW_FALSE; // 상대의 FIN 을 받아야 끝난다.
+            return CloseRequest::Graceful;
+        }
+
+        /** @brief 받기 쉼을 바꿉니다. 살아 있는 연결이 아니거나 우아한 종료 중이면 받아들이지 않고 false 입니다(종료는 상대 FIN 을 읽어야 끝난다). */
+        bool setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused )
+        {
+            if ( isLiveLocked( handle ) == false || _phase == StreamConnectionPhase::Closing )
+                return false;
+            _bReceivePaused = bPaused ? SW_TRUE : SW_FALSE;
+            return true;
+        }
+
+        /** @brief 닫혔고(플랫폼이 더 기다릴 것이 없다) 닫힘을 낼 차례면 정리 상태로 바꾸고 핸들 · 사유를 담아 true 입니다. 부르는 쪽이 잠금을 푼 뒤 알리고 `freeLocked` 한다. */
+        bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason )
+        {
+            if ( _phase != StreamConnectionPhase::Closed )
+                return false;
+            _phase    = StreamConnectionPhase::Retiring;
+            outHandle = makeHandle( index );
+            outReason = _closeReason;
+            return true;
+        }
+
+        /** @brief 슬롯을 비웁니다. 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
+        void freeLocked()
+        {
+            _generation = SlotHandle::nextGeneration( _generation ); // 핸들 표와 같은 세대 규칙(0 은 건너뛴다)
+            if ( _generation == 0 )
+                _generation = 1;
+            _phase = StreamConnectionPhase::Free;
+        }
+
+    protected:
+        /** @brief 빈 슬롯을 새 연결로 엽니다. 플랫폼은 그 앞뒤에 소켓 칸을 채운다. */
+        void openStateLocked( const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, const StreamTransportConfig& settings )
+        {
+            _sendQueue.clear();
+            _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
+            _remote                 = remote;
+            _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
+            _deadlineNanoseconds    = _lastReceiveNanoseconds + MonotonicClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
+            _closeReason            = StreamCloseReason::None;
+            _phase                  = phase;
+            _bAccepted              = bAccepted ? SW_TRUE : SW_FALSE;
+            _bReceivePaused         = SW_FALSE;
+            _bShutdownSent          = SW_FALSE;
+            _bRemoteFinished        = SW_FALSE;
+        }
+
+        /** @brief 소켓을 닫았음을 적습니다. 처음 정한 닫기 사유를 지키고 큐를 버린다. 플랫폼은 소켓을 닫은 직후 부른다. */
+        void markClosedLocked( StreamCloseReason reason )
+        {
+            if ( _closeReason == StreamCloseReason::None )
+                _closeReason = reason;
+            _phase = StreamConnectionPhase::Closed;
+            _sendQueue.clear();
+        }
+
+        StreamCloseReason getCloseReasonLocked() const { return _closeReason; }
+
+    private:
+        void beginGracefulCloseLocked( StreamCloseReason reason, int64 closeLingerNanoseconds )
+        {
+            _phase               = StreamConnectionPhase::Closing;
+            _closeReason         = reason;
+            _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
+        }
+
+    protected:
+        StreamSendQueue _sendQueue; ///< 보낼 바이트(플랫폼이 조각을 모아 제출하고 보낸 만큼 소비한다)
+        NetAddress      _remote;
+
+    private:
+        int64                 _lastReceiveNanoseconds;
+        int64                 _deadlineNanoseconds; ///< 연결 시한과 우아한 종료 상한
+        uint32                _generation;
+        StreamCloseReason     _closeReason;
+        StreamConnectionPhase _phase;
+        uint8                 _bAccepted       : 1;
+        uint8                 _bReceivePaused  : 1;
+        uint8                 _bShutdownSent   : 1;
+        uint8                 _bRemoteFinished : 1;
+    };
+} // namespace sw
