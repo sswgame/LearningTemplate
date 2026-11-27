@@ -154,6 +154,7 @@ namespace sw
         hashed_string _decalFirst{ "g_DecalFirst" };                     ///< 데칼 인스턴스 그리기 묶음의 첫 원소(decal.hlsl — SV_InstanceID 에 더한다)
         hashed_string _decalCount{ "g_DecalCount" };                     ///< 데칼 구조 버퍼의 원소 수 — 셰이더가 그 밖을 읽지 않는다
         hashed_string _swDecals{ "SwDecals" };                           ///< 데칼 구조 버퍼(decal.hlsl g_SwDecals, `FrameRenderState::_decalBuffer`)
+        hashed_string _swLocalFogVolumes{ "SwLocalFogVolumes" };         ///< 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl g_SwLocalFogVolumes, `FrameRenderState::_localFogVolumeBuffer`)
         hashed_string _lensFlareTexture{ "g_LensFlareTexture" };         ///< 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 없으면 kInvalidIndex)
         hashed_string _deferredTileCapacity{ "g_DeferredTileCapacity" }; ///< 디퍼드 조명 타일 목록의 종류 하나 칸 수(타일 그리기 — deferred_lighting.hlsl VSTile)
         hashed_string _shadowParams{ "g_ShadowParams" };

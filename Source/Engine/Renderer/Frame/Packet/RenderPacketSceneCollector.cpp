@@ -119,6 +119,7 @@ namespace sw
         packet._skyLight    = _lightProbeElement.getSkyLight();
         collectLensFlares( packet, activeScene );
         collectDecals( packet, activeScene );
+        collectLocalFogVolumes( packet, activeScene );
         // 표면 변형 층도 씬이 갖는다 — 없으면 빈 값이라 셰이더가 정점을 옮기지 않는다.
         if ( pEnvironment == nullptr || pEnvironment->findSurfaceDeform( packet._surfaceDeform ) == false )
             packet._surfaceDeform = SurfaceDeformBinding{};
@@ -186,6 +187,20 @@ namespace sw
         // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
         VectorUtil::stableSort( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
         { return left._sortOrder < right._sortOrder; } );
+    }
+
+    void RenderPacketSceneCollector::collectLocalFogVolumes( RenderFramePacket& packet, const Scene& activeScene )
+    {
+        packet._listLocalFogVolume.clear();
+        const GameObjectManager* pObjects = activeScene.getObjectManager();
+        if ( pObjects == nullptr )
+            return;
+        for ( const LocalFogVolumeComponent* pVolume : pObjects->getComponentRegistry().getAll<LocalFogVolumeComponent>() )
+        {
+            if ( pVolume == nullptr || pVolume->isActive() == false )
+                continue;
+            pVolume->writeDrawData( packet._listLocalFogVolume.emplace_back() );
+        }
     }
 
     void RenderPacketSceneCollector::applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera )

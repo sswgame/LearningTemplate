@@ -98,7 +98,8 @@
         },
         "_volumetricFog": {
             "_historyWeight": 0.9,
-            "_shadowSampleCount": 1
+            "_shadowSampleCount": 1,
+            "_maxLocalVolumeCount": 16
         },
         "_probeVisibility": {
             "_normalBias": 0.1,

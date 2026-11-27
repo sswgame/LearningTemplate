@@ -345,6 +345,7 @@ namespace sw
         _state._listFrameRealtimeProbe = packet._listRealtimeProbe;
         _state._listFrameLensFlare     = packet._listLensFlare;
         std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
+        std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
         _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
 
         ensurePassResources();
@@ -548,6 +549,64 @@ namespace sw
             return;
         }
         _state._decalBuffer.upload( _pDevice, _state._listDecalUploadScratch.data(), decalCount * static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ) );
+    }
+
+    void FrameRenderer::uploadLocalFogVolumes( const float4x4& mainViewProj, bool bVolumetricFog )
+    {
+        // 상자 꼭짓점 여덟을 주 시점에 투영한 화면 사각형으로 거른다 — froxel 은 자기 칸이 사각형 밖이면 상자를 보지 않는다(라이트 그리드 대신 쓰는 간단한 화면 거르기).
+        _state._listLocalFogVolumeUploadScratch.clear();
+        _fog.setLocalVolumeCount( 0 );
+        if ( bVolumetricFog == false || _pDevice == nullptr )
+            return;
+        const uint32 maxCount = engine::getSubsystem<EngineConfig>()._render._volumetricFog._maxLocalVolumeCount;
+        for ( const LocalFogVolumeDrawData& volume : _state._listFrameLocalFogVolume )
+        {
+            if ( volume._density <= 0.0f )
+                continue;
+            float2 rectMin{ 1.0f, 1.0f };
+            float2 rectMax{ 0.0f, 0.0f };
+            bool   bBehind = false;
+            for ( uint32 corner = 0; corner < 8u; ++corner )
+            {
+                const float4 local{ ( corner & 1u ) != 0 ? 0.5f : -0.5f, ( corner & 2u ) != 0 ? 0.5f : -0.5f, ( corner & 4u ) != 0 ? 0.5f : -0.5f, 1.0f };
+                const float4 clip = float4::transform( float4::transform( local, volume._world ), mainViewProj );
+                if ( clip._w <= MathUtil::kEpsilon )
+                {
+                    bBehind = true; // 카메라 면을 넘은 상자 — 화면 전체로 둔다
+                    break;
+                }
+                const float2 uv{ clip._x / clip._w * 0.5f + 0.5f, clip._y / clip._w * -0.5f + 0.5f };
+                rectMin = float2{ MathUtil::min( rectMin._x, uv._x ), MathUtil::min( rectMin._y, uv._y ) };
+                rectMax = float2{ MathUtil::max( rectMax._x, uv._x ), MathUtil::max( rectMax._y, uv._y ) };
+            }
+            if ( bBehind )
+            {
+                rectMin = float2{ 0.0f, 0.0f };
+                rectMax = float2{ 1.0f, 1.0f };
+            }
+            if ( rectMax._x < 0.0f || rectMax._y < 0.0f || rectMin._x > 1.0f || rectMin._y > 1.0f )
+                continue; // 화면 밖
+            if ( _state._listLocalFogVolumeUploadScratch.size() >= maxCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "FrameRenderer.LocalFogVolumeLimit", "More than %# local fog volumes are on screen - the rest are not drawn (EngineConfig _render._volumetricFog._maxLocalVolumeCount)", maxCount );
+                break;
+            }
+            FrameRenderState::GPULocalFogVolume& element = _state._listLocalFogVolumeUploadScratch.emplace_back();
+            element._worldToLocal                        = volume._worldToLocal;
+            element._colorDensity                        = float4{ volume._color._x, volume._color._y, volume._color._z, volume._density };
+            element._heightParams                        = float4{ volume._heightFalloff, volume._height, 0.0f, 0.0f };
+            element._screenRect                          = float4{ rectMin._x, rectMin._y, rectMax._x, rectMax._y };
+        }
+        // 볼륨이 없어도 원소 하나짜리 버퍼를 둔다 — froxel 주입 PSO 가 늘 t11 을 선언하므로 걸 것이 있어야 한다(수가 0 이라 셰이더는 읽지 않는다).
+        const uint32             count        = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
+        constexpr RHIBufferUsage kVolumeUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        constexpr uint32         kStride      = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
+        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kVolumeUsage, true, false, nullptr ) == false )
+            return; // ensureCapacity 가 오류를 남겼다 — 지역 볼륨 없이 그린다
+        if ( count == 0 )
+            return;
+        _state._localFogVolumeBuffer.upload( _pDevice, _state._listLocalFogVolumeUploadScratch.data(), count * kStride );
+        _fog.setLocalVolumeCount( count );
     }
 
     void FrameRenderer::updateLightBuffer( IRHIDevice* pDevice )
@@ -769,6 +828,7 @@ namespace sw
         // 주 시점 뷰-투영은 호출자가 카메라에서 만들어 넘긴다(씬 직접 경로는 씬의 게임 카메라, 패킷 경로는 패킷의 주 시점).
         // 그림자는 `applyFrameShadow` 가 준비한 주 시점의 것이다(그림자 빛이 없으면 그림자 없는 뷰).
         _passExecutor.applyViewShadowConstants( context, _state.getMainView()._shadow );
+        uploadLocalFogVolumes( mainViewProj, sceneState._bVolumetricFog == SW_TRUE );
         _state.getMainView()._shadowCullInput.setViewProjection( _state.getMainView()._shadow._cullViewProj );
 
         _state.getMainView().beginViewHistory();
@@ -933,6 +993,7 @@ namespace sw
         _state._probeUpdater.release( _pDevice );
         _state._lensFlare.release( _pDevice );
         _state._decalBuffer.release( _pDevice );
+        _state._localFogVolumeBuffer.release( _pDevice );
         _state._cookieAtlas.release( _pDevice );
         _state._pathTextures.release();
         _postProcessMaterials.release();

@@ -118,7 +118,7 @@ namespace sw
 
     float4 FrameFog::makeTemporalParams( bool bHistoryReadable ) const
     {
-        return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), 0.0f, 0.0f };
+        return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), static_cast<float32>( _localVolumeCount ), 0.0f };
     }
 
     bool FrameFog::isVolumeExtent( uint32 width, uint32 height )

@@ -13,6 +13,7 @@
 #include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
@@ -199,13 +200,29 @@ namespace sw
         vector<FrameDecalDraw> _listFrameDecalDraw{};
         vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
-        LensFlareSpriteBuffer  _lensFlare{};              ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
-        SkyGradient            _frameSkySource{};         ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
-        hashed_string          _skyHdriPath{};            ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
-        TextureHandle          _skyHdriLoad{};            ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
-        SurfaceDeformBinding   _surfaceDeform{};          ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updatePassConstants`)
-        FrameRainOcclusion     _rainOcclusion{};          ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
-        MaterialGlobals        _materialGlobals{};        ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updatePassConstants`)
+        /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
+        vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
+        /**
+         * @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다 — 셰이더 `LocalFogVolumeData` 와 같은 배치(112 바이트, 행렬은 행 우선).
+         */
+        struct GPULocalFogVolume
+        {
+            float4x4 _worldToLocal{}; ///< 월드 → 상자 공간(-0.5..0.5)
+            float4   _colorDensity{}; ///< rgb 산란 색, a 바닥의 소멸 계수(1/m)
+            float4   _heightParams{}; ///< x 높이 감쇠(1/m), y 상자 월드 높이(m), zw 0
+            float4   _screenRect{};   ///< 주 시점 화면 uv 의 사각형(최소 xy, 최대 zw) — froxel 이 이 밖이면 상자를 보지 않는다
+        };
+        static constexpr uint32 kGPULocalFogVolumeShaderBytes = 112; ///< volumetric_fog.hlsl LocalFogVolumeData 의 크기(행렬 하나 + float4 셋)
+        static_assert( sizeof( GPULocalFogVolume ) == kGPULocalFogVolumeShaderBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
+        vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
+        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
+        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
+        SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
+        hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
+        TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
+        SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updatePassConstants`)
+        FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
+        MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updatePassConstants`)
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
         Light2DCookieAtlas _cookieAtlas{};
         /** @brief 셋업이 경로로 빌리는 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크 · 데칼 · 렌즈 플레어 스프라이트)의 로드 핸들입니다. 셋업이 뷰마다 묻고 프레임 시작에 안 쓰인 것을 놓는다. */

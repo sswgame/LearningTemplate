@@ -7,6 +7,7 @@
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Environment/Fog/FogSettings.h"
+#include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
@@ -113,6 +114,8 @@ namespace sw
         float4 _skyLight;
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
         FogSettings _fog;
+        /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLocalFogVolumes`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
+        vector<LocalFogVolumeDrawData> _listLocalFogVolume;
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform;
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
@@ -180,6 +183,7 @@ namespace sw
             , _sky{}
             , _skyLight{}
             , _fog{}
+            , _listLocalFogVolume{}
             , _surfaceDeform{}
             , _rainOcclusion{}
             , _materialGlobals{}
@@ -240,9 +244,10 @@ namespace sw
             _listRealtimeProbe.clear();
             _listLensFlare.clear();
             _listDecal.clear();
-            _sky             = SkyGradient{};
-            _skyLight        = float4{};
-            _fog             = FogSettings{};
+            _sky      = SkyGradient{};
+            _skyLight = float4{};
+            _fog      = FogSettings{};
+            _listLocalFogVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};

@@ -11,7 +11,7 @@
  * (텍셀 (x, 조각 × Y + y) — FogMath::computeAtlasUv). 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
  *
  * 주입(기본 변형): 칸 안 자리를 프레임마다 비켜(텍셀 안 xy 는 g_TemporalSample.xy — TemporalJitterSequence 의 Halton, 깊이는 interleaved gradient noise + 황금비 걸음 g_TemporalSample.z)
- *   σt = 그 높이의 안개 밀도, 빛 L = 1(앰비언트: 안개 색이 곧 앰비언트라 빛이 없으면 평범한 안개와 같다) + 산란 배율 × ( 해 × 그림자 + 지역 빛 ) 을 구해 (σt × 안개 색 × L, σt) 를 쓴다.
+ *   σt = 그 높이의 안개 밀도 + 그 자리를 덮는 지역 안개 볼륨(LocalFogVolumeData — 상자 안 높이 감쇠 밀도, 산란 색은 볼륨마다), 빛 L = 1(앰비언트: 안개 색이 곧 앰비언트라 빛이 없으면 평범한 안개와 같다) + 산란 배율 × ( 해 × 그림자 + 지역 빛 ) 을 구해 (σt × 안개 색 × L, σt) 를 쓴다.
  *   해: 키 라이트 색 × 세기 × 위상(FogMath::computePhase) × 방향광 그림자 맵(Shadow::sampleAtWorld — 표면과 같은 캐스케이드 · 필터, 조각 깊이를 따라 g_FogVolumeTemporal.y 번).
  *   지역 빛: 점광 · 스폿을 라이트 그리드에서 읽는다(LightCursor — 조명 식과 같은 순서). 감쇠는 lighting.hlsli 와 같은 역제곱 + 스폿 원뿔이고 그림자는 읽지 않는다.
  *   기록: 칸 중심을 지난 뷰-투영(g_PrevViewProj)과 지난 눈(g_PrevViewPosition)으로 지난 칸에 옮겨 아틀라스 기록(GBufferAlbedo 역할 — TAA 와 같은 칸)을 조각 둘 사이 선형으로 읽고
@@ -21,19 +21,55 @@
  *   빛이 1 이면 합이 안개 색 × (1 - 전체 투과율) 이라 평범한 안개 식(fog.hlsl)과 같다. 시작 거리 안쪽은 조각 길이에서 뺀다.
  *
  * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogVolumeParams(y 볼륨 거리, z 산란 배율, w 이방성) · g_FogVolumeTemporal · g_KeyLight* · g_Shadow* · g_TemporalSample ·
- * g_PrevViewProj · g_PrevViewPosition, 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
+ * g_PrevViewProj · g_PrevViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
  */
 
 static const float kFogMinExtinction = 1.0e-6f; // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
 
+/**
+ * @brief 지역 안개 볼륨 하나(C++ FrameRenderState::GPULocalFogVolume, 112 바이트) — 언리얼 Local Fog Volume 과 같은 자리다. 상자(-0.5..0.5) 안에서 바닥부터 높이 감쇠한 밀도를 더한다.
+ * @details 셋업이 상자를 주 시점에 투영한 화면 사각형(_screenRect)을 실었다 — 칸이 그 밖이면 상자를 보지 않는다(라이트 그리드 대신 쓰는 간단한 화면 거르기).
+ */
+struct LocalFogVolumeData
+{
+    float4x4 _worldToLocal;
+    float4   _colorDensity; // rgb 산란 색, a 바닥의 소멸 계수(1/m)
+    float4   _heightParams; // x 높이 감쇠(1/m), y 상자 월드 높이(m)
+    float4   _screenRect;   // 화면 uv 사각형(최소 xy, 최대 zw)
+};
+SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_PASS_SRV );
+
 /** @brief froxel 패스의 식 묶음입니다. */
 struct VolumetricFog
 {
+    static void addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering );
     static void computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
     static float3 computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy );
     static float computeSunVisibility( float3 origin, float3 direction, float startDistance, float endDistance, float jitter );
     static float4 loadHistory( float3 worldPosition, float centerDistance, bool bPerspective, out bool outValid );
 };
+
+/**
+ * @brief 이 자리를 덮는 지역 안개 볼륨의 소멸 계수와 산란(σ × 색)을 더합니다. 볼륨 수는 g_FogVolumeTemporal.z 이고 0 이면 버퍼를 읽지 않는다(C++ 가 걸지 않은 프레임).
+ */
+static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering )
+{
+    const uint count = (uint)( g_FogVolumeTemporal.z + 0.5f );
+    SW_LOOP for ( uint volumeIndex = 0u; volumeIndex < count; ++volumeIndex )
+    {
+        const LocalFogVolumeData volume  = g_SwLocalFogVolumes[volumeIndex];
+        const bool               bOnTile = all( screenUv >= volume._screenRect.xy ) && all( screenUv <= volume._screenRect.zw );
+        SW_BRANCH if ( bOnTile )
+        {
+            const float3 local   = mul( float4( worldPosition, 1.0f ), volume._worldToLocal ).xyz;
+            const bool   bInside = all( abs( local ) <= 0.5f );
+            const float  above   = ( local.y + 0.5f ) * volume._heightParams.y; // 바닥에서 잰 월드 높이(m)
+            const float  density = bInside ? volume._colorDensity.a * exp( -volume._heightParams.x * above ) : 0.0f;
+            inoutExtinction += density;
+            inoutScattering += volume._colorDensity.rgb * density;
+        }
+    }
+}
 
 /** @brief 화면 uv 의 시선입니다 — 원근은 눈에서, 직교는 화면 점의 가까운 면 점에서 쏜다(fog.hlsl 과 같다). */
 static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective )
@@ -134,10 +170,14 @@ float4 PSMain( PSInput input ) : SV_TARGET
     float3       origin;
     float3       direction;
     bool         bPerspective;
-    VolumetricFog::computeRay( ( float2( tile ) + 0.5f + g_TemporalSample.xy ) / grid, origin, direction, bPerspective );
+    const float2 sampleUv = ( float2( tile ) + 0.5f + g_TemporalSample.xy ) / grid;
+    VolumetricFog::computeRay( sampleUv, origin, direction, bPerspective );
     const float  sampleDistance = lerp( startDistance, endDistance, depthJitter );
     const float3 position       = origin + direction * sampleDistance;
-    const float  extinction     = FogMath::computeDensityAt( g_FogColorDensity, g_FogHeightParams, position.y );
+    // 소멸 계수와 산란 — 전역 안개(색 × 밀도)에 지역 안개 볼륨을 더한다. 빛은 둘이 같다.
+    float  extinction = FogMath::computeDensityAt( g_FogColorDensity, g_FogHeightParams, position.y );
+    float3 scattering = g_FogColorDensity.rgb * extinction;
+    VolumetricFog::addLocalVolumes( position, sampleUv, extinction, scattering );
 
     // 빛 — 앰비언트 1 + 산란 배율 × ( 해 × 그림자 + 지역 빛 ). 키 라이트가 없으면 세기 0 이라 방향은 무엇이든 기여가 없다.
     const float3 lightTravel  = g_KeyLightDirIntensity.xyz;
@@ -154,7 +194,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
         light += VolumetricFog::computeLocalLight( localLight, position, direction, g_FogVolumeParams.w );
     }
     const float3 lighting = float3( 1.0f, 1.0f, 1.0f ) + g_FogVolumeParams.z * light;
-    float4       result   = float4( g_FogColorDensity.rgb * lighting * extinction, extinction );
+    float4       result   = float4( scattering * lighting, extinction );
 
     // 기록 — 칸 중심(지터 없음)을 지난 칸으로 옮긴다. 기록 비율 0(처음 · 컷 · 쉬던 패스)이면 읽지 않는다.
     SW_BRANCH if ( g_FogVolumeTemporal.x > 0.0f )

@@ -78,10 +78,14 @@ namespace sw
         /** @brief 이번 프레임의 볼륨 상태(켜졌거나 왜 꺼졌는지)입니다. `prepareVolumetricFog` 가 정한다. */
         FogVolumeState getVolumeState() const { return _volumeState; }
         /**
-         * @brief froxel 주입 패스의 `g_FogVolumeTemporal` 입니다 — (기록 비율, 방향광 그림자 표본 수, 0, 0).
+         * @brief froxel 주입 패스의 `g_FogVolumeTemporal` 입니다 — (기록 비율, 방향광 그림자 표본 수, 지역 안개 볼륨 수, 0).
          * @param bHistoryReadable 지난 froxel 기록을 읽을 수 있다(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임은 false — 기록 비율 0 으로 이번 표본만 남는다)
          */
         float4 makeTemporalParams( bool bHistoryReadable ) const;
+        /** @brief 이번 프레임 froxel 주입이 읽는 지역 안개 볼륨 수입니다(`FrameRenderer::uploadLocalFogVolumes` 가 올린 수 — `g_FogVolumeTemporal.z`). */
+        void setLocalVolumeCount( uint32 count ) { _localVolumeCount = count; }
+        /** @brief 그 수입니다. 0 이면 froxel 패스가 지역 볼륨 버퍼를 걸지 않는다. */
+        uint32 getLocalVolumeCount() const { return _localVolumeCount; }
         /** @brief froxel 첨부가 격자 크기가 아니어서 froxel 패스를 그리지 않았다고 알립니다(`isVolumeExtent`). 주 시점의 그 패스 하나만 부른다. */
         void reportVolumeExtentMismatch() { _volumeState = FogVolumeState::BufferFailed; }
         /**
@@ -103,6 +107,7 @@ namespace sw
         FrameFogState  _frameFog{};
         float32        _historyWeight{ 0.0f };  ///< `VolumetricFogConfig::_historyWeight`
         uint32         _shadowSampleCount{ 0 }; ///< `VolumetricFogConfig::_shadowSampleCount` — 설정이 그림자를 끄면 0
+        uint32         _localVolumeCount{ 0 };  ///< 이번 프레임 올린 지역 안개 볼륨 수(`setLocalVolumeCount`)
         uint8          _bHasFrameFog{ SW_FALSE };
         FogVolumeState _volumeState{ FogVolumeState::NoFog };
     };

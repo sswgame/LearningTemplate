@@ -487,6 +487,11 @@ namespace sw
         void prepareFrameDecals();
         /** @brief (셋업) 그리기 목록의 데칼 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다. 버퍼를 못 만들면 그리기 목록을 비운다. */
         void uploadFrameDecals();
+        /**
+         * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogConfig::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
+         * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
+         */
+        void uploadLocalFogVolumes( const float4x4& mainViewProj, bool bVolumetricFog );
         /** @brief GPU 장면(인스턴스 · 배치 표)을 올립니다 — 간접 인자 방식 · 모프 풀 · 정점 풀을 먼저 맞춘다(그리는 패킷 · 그리지 않는 패킷 공통). */
         void uploadGPUScene( IRHIDevice* pDevice );
         /**

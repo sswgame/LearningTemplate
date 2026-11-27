@@ -1095,6 +1095,9 @@ namespace sw
             const RenderGraphTextureCopyDest historyResource{ input._declaredColor[0]._historyResource };
             const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && context._pGraphPass->isRegistered( historyResource );
             context._passValues.setFloat4( passConstantNames()._fogVolumeTemporal, _fog.makeTemporalParams( bReadable ) );
+            // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
+            if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
+                context._resourceRegistry.registerBuffer( passConstantNames()._swLocalFogVolumes, _state._localFogVolumeBuffer );
         }
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
     }

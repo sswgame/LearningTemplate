@@ -402,6 +402,10 @@ namespace sw
         /** @brief froxel 하나가 방향광 그림자 맵을 읽는 횟수입니다(조각 깊이를 따라 나눈 자리). 0 이면 그림자를 읽지 않는다. 비용이 이것에 비례한다. */
         PROPERTY( Required, Min = 0, Max = 4 )
         uint32 _shadowSampleCount{};
+
+        /** @brief froxel 주입이 한 프레임에 읽는 지역 안개 볼륨(`LocalFogVolumeComponent`)의 상한입니다 — 주 시점 화면에 걸린 것을 등록 순서로 이만큼. 넘친 볼륨은 그리지 않는다(경고 한 번). */
+        PROPERTY( Required, Min = 0, Max = 64 )
+        uint32 _maxLocalVolumeCount{};
     };
 } // namespace sw
 
