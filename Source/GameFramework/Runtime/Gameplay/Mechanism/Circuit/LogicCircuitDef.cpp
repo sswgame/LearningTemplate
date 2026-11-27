@@ -60,12 +60,9 @@ namespace sw
         ValidationContext context;
         const bool        bFound = XMLReadUtil::loadRootOrWarn( doc, assetID, LogicCircuitDefInternal::kRootName, root, context );
         _sourceName              = context.getSourceLabel();
-        if ( bFound == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return loadRoot( XMLCatalogRoot{ root } );
+        const bool bLoaded       = bFound && loadRoot( XMLCatalogRoot{ root }, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     bool LogicCircuitDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -74,36 +71,33 @@ namespace sw
         XMLNode     root;
         _sourceName = string( sourceName.empty() ? string_view( "<logic circuit xml>" ) : sourceName );
         ValidationContext context( _sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, LogicCircuitDefInternal::kRootName, root ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return loadRoot( XMLCatalogRoot{ root } );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, LogicCircuitDefInternal::kRootName, root ) && loadRoot( XMLCatalogRoot{ root }, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool LogicCircuitDef::loadRoot( const XMLCatalogRoot& root )
+    bool LogicCircuitDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         clear();
         // 적지 않으면 clear() 가 둔 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
         LogicCircuitRootParams rootParams{ _stepTime };
-        const bool             bRoot           = root.readProperties( rootParams, _sourceName ); // stepTime > 0 은 PROPERTY 가 본다
+        const bool             bRoot           = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                              = bRoot ? rootParams._stepTime : _stepTime;
         using Element                          = XMLCatalogElement<LogicCircuitDef>;
         static constexpr Element kArrElement[] = {
             Element::of<&LogicCircuitDef::loadNode>( "Node" ).uncounted(),
             Element::of<&LogicCircuitDef::loadWire>( "Wire" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, _sourceName, kArrElement ).isClean() && bRoot;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
-    bool LogicCircuitDef::loadNode( const XMLNode& element, string_view sourceName )
+    bool LogicCircuitDef::loadNode( const XMLNode& element, ValidationContext& context )
     {
         const utf8* pID   = element.findAttribute( "id" );
         const utf8* pKind = element.findAttribute( "kind" );
         if ( pID == nullptr || pKind == nullptr )
         {
-            SW_LOG_WARNING_ID( "LogicCircuitDef.NodeNeedsBothId", "%#: <Node> needs both id and kind", sourceName );
+            context.addWarning( "LogicCircuitDef.NodeNeedsBothId", "<Node> needs both id and kind" );
             return false;
         }
         LogicCircuitNodeDef& node = addNode( hashed_string( pID ), hashed_string( pKind ) );
@@ -116,14 +110,14 @@ namespace sw
         return true;
     }
 
-    bool LogicCircuitDef::loadWire( const XMLNode& element, string_view sourceName )
+    bool LogicCircuitDef::loadWire( const XMLNode& element, ValidationContext& context )
     {
         LogicCircuitWireParams wire;
-        if ( XMLFields::readProperties( element, wire, sourceName ) == false )
+        if ( XMLFields::readProperties( element, wire, context ) == false )
             return false;
         if ( addWire( wire._from, wire._to, wire._bInvert ) == false )
         {
-            SW_LOG_WARNING_ID( "LogicCircuitDef.WireNeedsNodePort", "%#: <Wire from=\"%#\" to=\"%#\"> needs node.port on both ends", sourceName, wire._from, wire._to );
+            context.addWarning( "LogicCircuitDef.WireNeedsNodePort", "<Wire from=\"%#\" to=\"%#\"> needs node.port on both ends", wire._from, wire._to );
             return false;
         }
         return true;

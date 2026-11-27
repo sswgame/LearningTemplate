@@ -100,32 +100,32 @@ namespace sw
     {
     }
 
-    uint32 WeaponCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 WeaponCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<WeaponCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&WeaponCatalog::loadWeapon>( "Weapon" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool WeaponCatalog::loadWeapon( const XMLNode& node, string_view sourceName )
+    bool WeaponCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
 
         // 적지 않은 칸은 WeaponDef 의 초기값이다. 깨진 값 · 범위 밖 값(최소 <= 최대 퍼짐 · 감쇠 시작 <= 끝 — 필드 경계)은 그 무기를 넣지 않는 오류다(자르지 않는다).
         WeaponDef weapon;
-        bool      bValid = XMLFields::readProperties( node, weapon, sourceName );
+        bool      bValid = XMLFields::readProperties( node, weapon, context );
         if ( weapon._id.empty() )
             return false;
         const utf8* const pID = weapon._id.c_str();
         if ( weapon._name.empty() )
             weapon._name = pID;
-        bValid = weapon.compileAccepts( sourceName ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Modifier", sourceName, weapon._listModifier ) && bValid;
+        bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._listModifier ) && bValid;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "Weapon.WeaponInvalidFieldsSkipped", "%#: weapon '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );
             return false;
         }
         add( weapon );

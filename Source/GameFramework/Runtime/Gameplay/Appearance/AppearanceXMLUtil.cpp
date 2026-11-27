@@ -67,7 +67,12 @@ namespace sw
     bool AppearanceXMLUtil::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
                                             std::initializer_list<string_view> listHandRead )
     {
-        return XMLFields::readProperties( node, pInstance, typeInfo, sourceName, listHandRead, nullptr, &context );
+        // 외형 문맥 하나가 여러 파일을 모으므로(글마다 파일 이름을 단다) 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
+        const string previousLabel = context.getSourceLabel();
+        context.setSource( 0, sourceName );
+        const bool bRead = XMLFields::readProperties( node, pInstance, typeInfo, context, listHandRead );
+        context.setSource( 0, previousLabel );
+        return bRead;
     }
 
     bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName )

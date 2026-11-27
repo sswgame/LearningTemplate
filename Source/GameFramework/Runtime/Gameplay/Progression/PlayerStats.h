@@ -118,9 +118,9 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "StatCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadStat( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadAchievement( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadStat( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadAchievement( const XMLNode& node, ValidationContext& context );
 
     private:
         vector<StatDef>                      _listStat;

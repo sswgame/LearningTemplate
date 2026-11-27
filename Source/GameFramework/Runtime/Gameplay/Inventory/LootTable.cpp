@@ -21,15 +21,15 @@ namespace sw
          * @brief `<Entry>` · `<Always>` 하나를 스키마(`LootEntryRowDef`)로 읽어 @p outEntry 를 채웁니다.
          * @return 모르는 속성 · 범위 밖 값 · `max` < `min` 이면 false 입니다(오류는 이름과 함께 남긴다).
          */
-        [[nodiscard]] bool readLootEntry( const XMLNode& node, string_view sourceName, LootEntry& outEntry )
+        [[nodiscard]] bool readLootEntry( const XMLNode& node, ValidationContext& context, LootEntry& outEntry )
         {
             LootEntryRowDef row;
-            if ( XMLFields::readProperties( node, row, sourceName ) == false )
+            if ( XMLFields::readProperties( node, row, context ) == false )
                 return false;
             const bool bHasMax = node.findAttribute( "max" ) != nullptr;
             if ( bHasMax && row._max < row._min )
             {
-                SW_LOG_ERROR_ID( "LootTable.MaxLessMin", "%#: <%# max=\"%#\"> is less than min=\"%#\"", sourceName, node.getName(), row._max, row._min );
+                context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), row._max, row._min );
                 return false;
             }
             outEntry._itemID   = row._item.empty() ? hashed_string{} : hashed_string( row._item );
@@ -45,43 +45,41 @@ namespace sw
 
 namespace sw
 {
-    uint32 LootCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<LootCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&LootCatalog::loadTable>( "Table" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         for ( const LootTableDef& table : getAll() )
         {
             for ( const LootEntry& entry : table._listEntry )
             {
                 if ( entry._tableID.empty() == false && find( entry._tableID ) == nullptr )
-                    SW_LOG_WARNING_ID( "LootTable.TableRefersUnknownTable", "%#: table '%#' refers to unknown table '%#'", sourceName, table._id.c_str(), entry._tableID.c_str() );
+                    context.addWarning( "LootTable.TableRefersUnknownTable", "table '%#' refers to unknown table '%#'", table._id.c_str(), entry._tableID.c_str() );
             }
         }
         return result._loadedCount;
     }
 
-    bool LootCatalog::loadTable( const XMLNode& node, string_view sourceName )
+    bool LootCatalog::loadTable( const XMLNode& node, ValidationContext& context )
     {
-        // 테이블 판정은 문맥에 적는다. 칸 · 항목 읽기는 아직 출처 이름을 받아 바로 로그한다.
-        ValidationContext context( sourceName );
-        const utf8*       pID = XMLReadUtil::findRequiredID( node, context );
+        // 테이블 판정은 문맥에 적는다.
+        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
         if ( pID == nullptr )
         {
-            (void)context.report();
             return false;
         }
         // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
         LootTableRowDef row;
-        if ( XMLFields::readProperties( node, row, sourceName, { "id" } ) == false )
+        if ( XMLFields::readProperties( node, row, context, { "id" } ) == false )
             return false;
         const bool bHasRollsMax = node.findAttribute( "rollsMax" ) != nullptr;
         if ( bHasRollsMax && row._rollsMax < row._rolls )
         {
             context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, row._rollsMax, row._rolls );
-            return context.report();
+            return false;
         }
         LootTableDef table;
         table._id            = hashed_string( pID );
@@ -89,7 +87,7 @@ namespace sw
         table._maxRolls      = bHasRollsMax ? row._rollsMax : row._rolls;
         table._noneWeight    = row._none;
         const auto readEntry = [&]( const XMLNode& child, LootEntry& outEntry )
-        { return readLootEntry( child, sourceName, outEntry ); };
+        { return readLootEntry( child, context, outEntry ); };
         (void)GameDataXML::readChildrenInto( node, "Entry", table._listEntry, readEntry );   // 틀린 줄은 읽기가 오류를 남기고 그 줄만 빠진다(테이블은 선다)
         (void)GameDataXML::readChildrenInto( node, "Always", table._listAlways, readEntry ); // 위와 같다
         add( table );

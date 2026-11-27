@@ -44,7 +44,7 @@ namespace sw
             {
                 SlotOccupancyDef occupancy;
                 (void)AppearanceXMLUtil::readProperties( child, occupancy, context, sourceName, { "slots" } );
-                AppearanceXMLUtil::readNameList( child, "slots", occupancy._listSlot );
+                AppearanceXMLUtil::readNameList( child, "slots", occupancy._listSlot, context );
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", sourceName );
                 else if ( findOccupancy( occupancy._id ) != nullptr )

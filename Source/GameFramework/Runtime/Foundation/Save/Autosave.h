@@ -18,6 +18,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct LocalStoreCompletion;
 
     class GameLocalStore;
@@ -83,7 +84,7 @@ namespace sw
         string makeInfoSlotName( int32 slot ) const;
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw
 

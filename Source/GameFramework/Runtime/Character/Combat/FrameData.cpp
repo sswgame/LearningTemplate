@@ -79,22 +79,22 @@ namespace sw
     {
     }
 
-    uint32 MoveCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MoveCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<MoveCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool MoveCatalog::loadMove( const XMLNode& node, string_view sourceName )
+    bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
 
         // 적지 않은 칸은 MoveFrameData 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
         MoveFrameData move;
-        bool          bValid = XMLFields::readProperties( node, move, sourceName );
+        bool          bValid = XMLFields::readProperties( node, move, context );
         if ( move._id.empty() )
             return false;
         const utf8* const pID = move._id.c_str();
@@ -107,11 +107,11 @@ namespace sw
             // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값).
             outHitbox._fromFrame = move._startup;
             outHitbox._toFrame   = move.getLastActiveFrame();
-            if ( XMLFields::readProperties( child, outHitbox, sourceName ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
+            if ( XMLFields::readProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
                 return false;
             if ( outHitbox._fromFrame > lastFrame )
             {
-                SW_LOG_ERROR_ID( "FrameData.MoveHitboxOutsideFrames", "%#: move '%#' has a hitbox outside its frames", sourceName, pID );
+                context.addError( "FrameData.MoveHitboxOutsideFrames", "move '%#' has a hitbox outside its frames", pID );
                 return false;
             }
             return true;
@@ -122,11 +122,11 @@ namespace sw
             // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
             outWindow._fromFrame = move.getLastActiveFrame() + 1;
             outWindow._toFrame   = lastFrame;
-            if ( XMLFields::readProperties( child, outWindow, sourceName ) == false ) // to >= from 은 PROPERTY 가 본다
+            if ( XMLFields::readProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
                 return false;
             if ( outWindow._listMoveID.empty() || outWindow._toFrame < outWindow._fromFrame )
             {
-                SW_LOG_ERROR_ID( "FrameData.MoveEmptyCancelWindow", "%#: move '%#' has an empty cancel window", sourceName, pID );
+                context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
                 return false;
             }
             return true;
@@ -134,7 +134,7 @@ namespace sw
 
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "FrameData.MoveInvalidFieldsSkipped", "%#: move '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "FrameData.MoveInvalidFieldsSkipped", "move '%#' has invalid fields - skipped", pID );
             return false;
         }
         (void)add( move );

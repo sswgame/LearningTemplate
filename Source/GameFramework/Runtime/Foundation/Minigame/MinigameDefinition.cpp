@@ -58,13 +58,12 @@ namespace sw
         return true;
     }
 
-    bool MinigameDefinition::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool MinigameDefinition::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 루트 속성은 스키마(빠진 필수 · 모르는 속성 · 깨진 값은 오류)다. 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다.
-        const bool        bValid = root.readProperties( *this, sourceName );
-        ValidationContext context( sourceName );
-        const bool        bNoChild = root.getRawNode().reportUnknownChildren( nullptr, 0, context );
-        return context.report() && bNoChild && bValid;
+        const bool bValid   = root.readProperties( *this, context );
+        const bool bNoChild = root.getRawNode().reportUnknownChildren( nullptr, 0, context );
+        return bNoChild && bValid;
     }
 
     bool MinigameDefinition::validate( const GameFeatureRegistry& features, string_view sourceName ) const

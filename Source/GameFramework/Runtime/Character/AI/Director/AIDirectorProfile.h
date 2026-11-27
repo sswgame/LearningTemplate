@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;
 
@@ -290,12 +291,12 @@ namespace sw
     private:
         /** @brief 에셋 경로의 프로필을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AIDirectorProfile>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool readIntensity( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool readPhase( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool readPool( const XMLNode& node, const ScheduleConditionSchema& vocabulary, string_view sourceName );
-        [[nodiscard]] bool resolveReferences( string_view sourceName );
-        bool               validatePacingNames( const vector<hashed_string>& listPacing, const hashed_string& ownerID, string_view sourceName ) const;
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool readIntensity( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readPhase( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readPool( const XMLNode& node, const ScheduleConditionSchema& vocabulary, ValidationContext& context );
+        [[nodiscard]] bool resolveReferences( ValidationContext& context );
+        bool               validatePacingNames( const vector<hashed_string>& listPacing, const hashed_string& ownerID, ValidationContext& context ) const;
 
     private:
         AIDirectorIntensityDef     _intensity;

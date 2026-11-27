@@ -25,20 +25,19 @@ namespace sw
         } );
     }
 
-    bool TimingJudge::loadFromXML( const XMLNode& node, string_view sourceName, bool ( *pfnHandRead )( const utf8* pName ) )
+    bool TimingJudge::loadFromXML( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) )
     {
         // 적지 않은 칸은 TimingWindow 의 초기값이다. `width` 는 앞뒤 폭을 함께 정하고, `early` · `late` 가 각자 덮는다.
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
-        ValidationContext context( sourceName );
-        const auto        readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
+        const auto readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
         {
             const bool bWidth    = XMLReadUtil::readOptionalNumber( child, "width", context, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth );
             outWindow._lateWidth = outWindow._earlyWidth;
-            return XMLFields::readProperties( child, outWindow, sourceName, { "width" }, pfnHandRead ) && bWidth;
+            return XMLFields::readProperties( child, outWindow, context, { "width" }, pfnHandRead ) && bWidth;
         };
         vector<TimingWindow> listWindow;
         const bool           bRead  = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );
-        const bool           bValid = context.report() && bRead;
+        const bool           bValid = bRead;
         if ( bValid )
             setWindows( listWindow );
         return bValid;
@@ -49,12 +48,9 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return loadFromXML( root, sourceName ) && _listWindow.empty() == false;
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) && loadFromXML( root, context ) && _listWindow.empty() == false;
+        (void)context.report();
+        return bLoaded;
     }
 
     TimingResult TimingJudge::judge( float32 targetTime, float32 pressTime ) const

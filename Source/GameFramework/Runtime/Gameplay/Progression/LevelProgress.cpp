@@ -49,15 +49,12 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "ExperienceCurve", root ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return loadFromXML( root, sourceName );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "ExperienceCurve", root ) && loadFromXML( root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool ExperienceCurve::loadFromXML( const XMLNode& node, string_view sourceName )
+    bool ExperienceCurve::loadFromXML( const XMLNode& node, ValidationContext& context )
     {
         // 표(`<Level xp>`)가 있으면 표, 없으면 공식이다. 표의 xp 는 필수이고 1 이상, 공식의 빠진 칸은 생성자의 초기값이다.
         // 깨진 값 · 범위 밖 값은 오류이고 곡선을 바꾸지 않는다(자르지 않는다).
@@ -66,7 +63,7 @@ namespace sw
         for ( XMLNode child = node.findChild( "Level" ); child; child = child.findNextSibling( "Level" ) )
         {
             ExperienceLevelParams level; // xp 필수 · >= 1 은 PROPERTY 가 본다
-            if ( XMLFields::readProperties( child, level, sourceName ) )
+            if ( XMLFields::readProperties( child, level, context ) )
                 listXPToNext.push_back( level._xp );
             else
                 bValid = false;
@@ -79,7 +76,7 @@ namespace sw
             return true;
         }
         ExperienceCurveParams params{ _base, _exponent, _linear, _maxLevel };
-        return XMLFields::readProperties( node, params, sourceName ) && setFormula( params._base, params._exponent, params._linear, params._maxLevel );
+        return XMLFields::readProperties( node, params, context ) && setFormula( params._base, params._exponent, params._linear, params._maxLevel );
     }
 
     int64 ExperienceCurve::getXPToNext( int32 level ) const

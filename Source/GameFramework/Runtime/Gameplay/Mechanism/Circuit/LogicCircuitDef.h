@@ -31,6 +31,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 회로 루트(`<LogicCircuit stepTime>`)의 칸입니다. 회로가 지금 값(기본 스텝)으로 채운 뒤 읽는다. */
     REFLECT()
     struct SW_GF_API LogicCircuitRootParams
@@ -145,11 +146,11 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<LogicCircuitDef>::acquire` 로 한 벌을 쥐고 회로 실행 상태(`LogicCircuit`)는 자기가 짓는다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        [[nodiscard]] bool loadNode( const XMLNode& element, string_view sourceName );
-        [[nodiscard]] bool loadWire( const XMLNode& element, string_view sourceName );
+        [[nodiscard]] bool loadNode( const XMLNode& element, ValidationContext& context );
+        [[nodiscard]] bool loadWire( const XMLNode& element, ValidationContext& context );
 
     public:
     private:

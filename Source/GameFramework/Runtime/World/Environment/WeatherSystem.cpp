@@ -32,7 +32,7 @@ namespace sw
 
     WeatherCatalogRootParams::WeatherCatalogRootParams() = default;
 
-    uint32 WeatherCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 WeatherCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않은 칸은 초기값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         _listMaterialBinding.clear(); // 다시 읽기는 같은 카탈로그에 읽는다 — 옛 바인딩을 남기지 않는다
@@ -41,7 +41,7 @@ namespace sw
         WeatherCatalogRootParams rootParams;
         rootParams._transition         = _transitionTime;
         rootParams._materialCollection = _materialCollection;
-        if ( root.readProperties( rootParams, sourceName ) == false )
+        if ( root.readProperties( rootParams, context ) == false )
             return 0;
         _transitionTime                        = rootParams._transition;
         _materialCollection                    = rootParams._materialCollection.path();
@@ -52,18 +52,18 @@ namespace sw
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool WeatherCatalog::loadWeather( const XMLNode& node, string_view sourceName )
+    bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
     {
         WeatherDef  weather;
-        bool        bValid = XMLFields::readProperties( node, weather, sourceName, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
+        bool        bValid = XMLFields::readProperties( node, weather, context, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
         const utf8* pID    = weather._id.c_str();
         if ( bValid && weather._maxDuration < weather._minDuration )
         {
-            SW_LOG_ERROR_ID( "WeatherSystem.WeatherDurationOrder", "%#: weather '%#' needs maxDuration >= minDuration", sourceName, pID );
+            context.addError( "WeatherSystem.WeatherDurationOrder", "weather '%#' needs maxDuration >= minDuration", pID );
             bValid = false;
         }
         // "Spring:3,Summer:1" — 계절:가중치(가중치를 빼면 그 날씨의 `weight`). 읽히지 않거나 음수인 가중치는 오류다.
@@ -72,7 +72,7 @@ namespace sw
         {
             if ( bNumberValid == false || weight < 0.0f )
             {
-                SW_LOG_ERROR_ID( "WeatherSystem.WeatherInvalidSeasonWeight", "%#: weather '%#' has an invalid season weight '%#'", sourceName, pID, token );
+                context.addError( "WeatherSystem.WeatherInvalidSeasonWeight", "weather '%#' has an invalid season weight '%#'", pID, token );
                 bValid = false;
                 return;
             }
@@ -83,7 +83,7 @@ namespace sw
         } );
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "WeatherSystem.WeatherInvalidFieldsSkipped", "%#: weather '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "WeatherSystem.WeatherInvalidFieldsSkipped", "weather '%#' has invalid fields - skipped", pID );
             return false;
         }
         const XMLNode valueNode = node.findChild( "Values" );
@@ -93,34 +93,34 @@ namespace sw
         return true;
     }
 
-    bool WeatherCatalog::loadMaterialBinding( const XMLNode& node, string_view sourceName )
+    bool WeatherCatalog::loadMaterialBinding( const XMLNode& node, ValidationContext& context )
     {
         WeatherMaterialBinding binding;
-        if ( XMLFields::readProperties( node, binding, sourceName ) == false )
+        if ( XMLFields::readProperties( node, binding, context ) == false )
             return false;
         if ( _materialCollection.empty() )
         {
-            SW_LOG_ERROR_ID( "WeatherSystem.MaterialBindingNoCollection", "%#: <MaterialBinding parameter='%#'> needs materialCollection on <WeatherCatalog>", sourceName,
-                             binding._parameter.c_str() );
+            context.addError( "WeatherSystem.MaterialBindingNoCollection", "<MaterialBinding parameter='%#'> needs materialCollection on <WeatherCatalog>",
+                              binding._parameter.c_str() );
             return false;
         }
         _listMaterialBinding.push_back( binding );
         return true;
     }
 
-    bool WeatherCatalog::loadSceneBinding( const XMLNode& node, string_view sourceName )
+    bool WeatherCatalog::loadSceneBinding( const XMLNode& node, ValidationContext& context )
     {
         WeatherSceneBinding binding;
-        if ( XMLFields::readProperties( node, binding, sourceName ) == false )
+        if ( XMLFields::readProperties( node, binding, context ) == false )
             return false;
         _listSceneBinding.push_back( binding );
         return true;
     }
 
-    bool WeatherCatalog::loadSoundBinding( const XMLNode& node, string_view sourceName )
+    bool WeatherCatalog::loadSoundBinding( const XMLNode& node, ValidationContext& context )
     {
         WeatherSoundBinding binding;
-        if ( XMLFields::readProperties( node, binding, sourceName ) == false )
+        if ( XMLFields::readProperties( node, binding, context ) == false )
             return false;
         _listSoundBinding.push_back( binding );
         return true;

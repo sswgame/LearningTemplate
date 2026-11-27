@@ -41,6 +41,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;
 
@@ -271,18 +272,18 @@ namespace sw
         void                              setStepTime( float32 stepTime ) { _stepTime = stepTime; }
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool loadFlag( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStatus( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadMaterial( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStimulus( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStep( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, string_view sourceName ) const;
-        [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, string_view sourceName ) const;
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadFlag( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStatus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadMaterial( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStimulus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const;
+        [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const;
         /** @brief 이름 속성을 테이블의 번호로 읽습니다. 속성이 없으면 비워 두고 true 를 반환하고, 알 수 없는 이름이면 경고를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool readIndex( const hashed_string& name, const XMLNode& node, const utf8* pAttribute, optional<int32> ( ElementRuleCatalog::*pFind )( const hashed_string& ) const,
-                                      optional<int32>& outIndex,
-                                      string_view      sourceName ) const;
+                                      optional<int32>&   outIndex,
+                                      ValidationContext& context ) const;
 
     private:
         vector<hashed_string>      _listFlag{};

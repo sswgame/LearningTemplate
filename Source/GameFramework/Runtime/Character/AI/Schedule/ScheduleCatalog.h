@@ -295,38 +295,38 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "Schedules"; ///< 루트 원소(`XMLCatalog`)
 
-        uint32 loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32 loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief 원소 종류별 읽기입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다. `loadNPC` 는 NPC 를 더했으면 true 입니다. */
-        void               loadCalendar( const XMLNode& node, string_view sourceName );
-        void               loadPlace( const XMLNode& node, string_view sourceName, const utf8* pID );
-        void               loadSpot( const XMLNode& node, string_view sourceName, const utf8* pID );
-        void               loadInterrupt( const XMLNode& node, string_view sourceName, const utf8* pID );
-        void               loadAppointment( const XMLNode& node, string_view sourceName, const utf8* pID );
-        void               loadArchetype( const XMLNode& node, string_view sourceName, const utf8* pID );
-        [[nodiscard]] bool loadNPC( const XMLNode& node, string_view sourceName, const utf8* pID );
-        void               loadEvent( const XMLNode& node, string_view sourceName, const utf8* pID );
+        void               loadCalendar( const XMLNode& node, ValidationContext& context );
+        void               loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadArchetype( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadNPC( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadEvent( const XMLNode& node, ValidationContext& context, const utf8* pID );
         /** @brief `Routine` 자식을 모두 읽어 쓸 수 있는 것만 더합니다. 그 밖의 자식은 @p ownerKind 로 경고합니다. */
-        void readRoutineChildren( const XMLNode& node, string_view sourceName, string_view ownerKind, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
+        void readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerKind, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
         /** @brief 루틴 하나를 읽습니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 false 입니다(부르는 쪽이 넣지 않는다). */
-        [[nodiscard]] bool readRoutine( const XMLNode& node, string_view sourceName, string_view ownerName, ScheduleRoutineDef& outRoutine ) const;
+        [[nodiscard]] bool readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName, ScheduleRoutineDef& outRoutine ) const;
         /**
          * @brief 블록을 읽어 @p inoutListBlock 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
          * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눠 더합니다.
          *          조건은 두 블록이 같고, 각 블록이 그날에 대해 따로 판정합니다.
          *          `overnight` 표시가 없는 start ≥ end 는 실수라서 경고하고 뺍니다.
          */
-        void readBlock( const XMLNode& node, string_view sourceName, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
+        void readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
         /** @brief 블록 하나를 읽습니다. 자정을 넘는 블록이면 @p outTailEndMinute 에 다음 날 새벽 블록의 끝(분)을 적고 `outBlock` 은 24:00 에서 끝납니다. 아니면 -1 입니다. */
-        [[nodiscard]] bool readSingleBlock( const XMLNode& node, string_view sourceName, string_view ownerName, bool bInRoutine, ScheduleBlockDef& outBlock,
+        [[nodiscard]] bool readSingleBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, ScheduleBlockDef& outBlock,
                                             int32& outTailEndMinute ) const;
-        void               warnOverlappingBlocks( const vector<ScheduleBlockDef>& listBlock, string_view sourceName, string_view ownerName ) const;
+        void               warnOverlappingBlocks( const vector<ScheduleBlockDef>& listBlock, ValidationContext& context, string_view ownerName ) const;
         /**
          * @brief 원문의 모든 `Block` 의 `activity` 가 활동 레지스트리에 있는지 봅니다(NPC 의 `idle` 은 `loadNPC` 가 보고 `_bUnknownIdleActivity` 에 적는다).
          * @return 모르는 이름이 있으면 오류를 남기고 false 입니다(로드 실패 — 코드 등록 이름은 참조 표에 적을 수 없다).
          */
-        [[nodiscard]] bool validateActivityNames( const XMLNode& root, string_view sourceName ) const;
+        [[nodiscard]] bool validateActivityNames( const XMLNode& root, ValidationContext& context ) const;
         /** @brief NPC 마다 아키타입 체인의 루틴을 이어 붙이고 약속 참가자를 모읍니다. 순환이나 모르는 이름은 경고합니다. */
-        void resolveReferences( string_view sourceName );
+        void resolveReferences( ValidationContext& context );
 
     private:
         GameCatalog<SchedulePlaceDef>       _placeCatalog;

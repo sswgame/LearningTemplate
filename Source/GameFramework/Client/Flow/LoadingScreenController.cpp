@@ -57,12 +57,12 @@ namespace sw
             vector<string> _listTip;
 
             /** @brief `<Tip text="원문"/>` 하나를 읽습니다. `text` 가 없거나 빈 팁은 읽기 오류입니다(조용히 건너뛰지 않는다). */
-            bool readTip( const XMLNode& node, string_view sourceName )
+            bool readTip( const XMLNode& node, ValidationContext& context )
             {
                 const utf8* pText = node.findAttribute( "text" );
                 if ( pText == nullptr || pText[0] == '\0' )
                 {
-                    SW_LOG_ERROR_ID( "LoadingScreen.TipNeedsNonEmpty", "%#: <Tip> needs a non-empty text", sourceName );
+                    context.addError( "LoadingScreen.TipNeedsNonEmpty", "<Tip> needs a non-empty text" );
                     return false;
                 }
                 _listTip.push_back( pText );
@@ -71,14 +71,14 @@ namespace sw
         };
 
         /** @brief 팁 파일 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
-        [[nodiscard]] bool readTips( const XMLNode& root, string_view sourceName, vector<string>& outListTip )
+        [[nodiscard]] bool readTips( const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
         {
             TipList list;
             using Element                          = XMLCatalogElement<TipList>;
             static constexpr Element kArrElement[] = {
                 Element::of<&TipList::readTip>( "Tip" ).uncounted(), // 팁이 없는 파일도 맞다 — 팁 위젯을 접는다
             };
-            if ( XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ root }, sourceName, kArrElement ).isClean() == false )
+            if ( XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ root }, context, kArrElement ).isClean() == false )
                 return false;
             outListTip = std::move( list._listTip );
             return true;
@@ -287,12 +287,9 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return readTips( root, context.getSourceLabel(), outListTip );
+        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) && readTips( root, context, outListTip );
+        (void)context.report();
+        return bLoaded;
     }
 
     bool LoadingScreenController::loadTipsFromXMLText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
@@ -301,12 +298,9 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
-        return readTips( root, sourceName, outListTip );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) && readTips( root, context, outListTip );
+        (void)context.report();
+        return bLoaded;
     }
 
     bool LoadingScreenController::isShowing() const
