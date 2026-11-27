@@ -3,6 +3,8 @@
  * @brief 범용 버퍼 서술체와 버퍼 부분 갱신 조각입니다.
  */
 #pragma once
+#include "Core/Foundation/EnumUtil.h"
+
 #include "Engine/Graphics/RHI/RHIFormat.h"
 
 #include <initializer_list>
@@ -40,7 +42,7 @@ namespace sw
         [[nodiscard]] constexpr bool contains( RHIBufferKind kind ) const { return ( _bits & toBit( kind ) ) != 0; }
 
     private:
-        static constexpr uint8 toBit( RHIBufferKind kind ) { return static_cast<uint8>( 1u << static_cast<uint8>( kind ) ); }
+        static constexpr uint8 toBit( RHIBufferKind kind ) { return EnumUtil::bit<uint8>( kind ); }
 
     private:
         uint8 _bits;

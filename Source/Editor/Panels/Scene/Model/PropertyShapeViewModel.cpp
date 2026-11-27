@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
@@ -105,7 +106,7 @@ namespace sw::editor
             }
 
             /** @brief 모양 @p kind 의 표식 비트입니다(`PropertyShapeDecl::_kindMask`). */
-            static constexpr uint16 toKindBit( PropertyShapeKind kind ) { return static_cast<uint16>( 1u << static_cast<uint32>( kind ) ); }
+            static constexpr uint16 toKindBit( PropertyShapeKind kind ) { return EnumUtil::bit<uint16>( kind ); }
 
             /** @brief 모양 @p kind 가 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이)을 쓰면 true 입니다. */
             static constexpr bool usesRange( PropertyShapeKind kind ) { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Capsule || kind == PropertyShapeKind::Rect; }

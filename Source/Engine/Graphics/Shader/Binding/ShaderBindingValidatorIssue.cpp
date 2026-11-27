@@ -7,6 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -64,7 +65,7 @@ namespace sw
             } );
 
             /** @brief `_vulkanKindMask` 의 종류 비트입니다. */
-            static constexpr uint32 makeKindBit( ShaderBindingKind kind ) { return 1u << static_cast<uint32>( kind ); }
+            static constexpr uint32 makeKindBit( ShaderBindingKind kind ) { return EnumUtil::bit<uint32>( kind ); }
 
             /** @brief 레지스터 종류 하나에 딸린 값입니다. */
             struct RegisterClassRow

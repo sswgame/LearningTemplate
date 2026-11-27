@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -112,7 +113,7 @@ namespace sw
         constexpr VFXSimulationTargetSet intersect( VFXSimulationTargetSet other ) const { return VFXSimulationTargetSet{ static_cast<uint8>( _bits & other._bits ) }; }
 
     private:
-        static constexpr uint8 makeBit( VFXSimulationTarget target ) { return static_cast<uint8>( 1u << static_cast<uint32>( target ) ); }
+        static constexpr uint8 makeBit( VFXSimulationTarget target ) { return EnumUtil::bit<uint8>( target ); }
     };
 } // namespace sw
 

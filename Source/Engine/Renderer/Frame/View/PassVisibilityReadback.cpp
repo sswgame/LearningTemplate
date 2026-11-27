@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/View/PassVisibilityReadback.h"
 
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -18,7 +19,7 @@ namespace sw
         {
             static constexpr uint32 kArgsSize = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
 
-            static constexpr uint8 kindBit( RenderPassVisibility kind ) { return static_cast<uint8>( 1u << static_cast<uint32>( kind ) ); }
+            static constexpr uint8 kindBit( RenderPassVisibility kind ) { return EnumUtil::bit<uint8>( kind ); }
 
             static uint8 batchBits( const GPUScene::ScreenEffectBatch& batch )
             {

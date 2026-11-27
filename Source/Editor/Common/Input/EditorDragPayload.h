@@ -6,6 +6,7 @@
  *          언리얼의 타입 있는 `FDragDropOperation` 과 같은 선이다(기억).
  */
 #pragma once
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -59,6 +60,6 @@ namespace sw::editor
         constexpr bool isEmpty() const { return _bits == 0; }
 
     private:
-        static constexpr uint32 makeBit( EditorPayloadKind kind ) { return 1u << static_cast<uint32>( kind ); }
+        static constexpr uint32 makeBit( EditorPayloadKind kind ) { return EnumUtil::bit<uint32>( kind ); }
     };
 } // namespace sw::editor
