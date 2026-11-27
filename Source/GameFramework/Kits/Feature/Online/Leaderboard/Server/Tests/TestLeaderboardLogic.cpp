@@ -1139,3 +1139,38 @@ SW_TEST_CASE( LeaderboardLogicTest, KitConfigRequiresTheReadPolicy )
     LeaderboardKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 }
+
+/** @brief [LeaderboardLogicTest] 클라이언트 제출 보드에 시즌 보상이 붙으면 등록을 거절한다 — 위조한 순위가 보상(발행)으로 화폐를 만들지 못한다. 보상 없는 시즌 · 서버 점수 보드는 받는다 */
+SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
+{
+    ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
+    MemoryServiceDatabase database;
+    LeaderboardFixture    rig( clock, database );
+    LeaderboardRewardTier tier;
+    tier._assetID      = "cur.gem";
+    tier._mailTitleKey = "lb.first";
+    tier._amount       = 100;
+    tier._rankFrom     = 1;
+    tier._rankTo       = 1;
+    LeaderboardSeason season;
+    season._seasonID = 1;
+    season._startMs  = kSeasonStartMs;
+    season._endMs    = kSeasonEndMs;
+    season._listRewardTier.push_back( tier );
+    LeaderboardDef board;
+    board._boardID       = "casual";
+    board._reset         = LeaderboardReset::Season;
+    board._bClientSubmit = true;
+    board._listSeason.push_back( season );
+    {
+        SW_EXPECT_LOG( "LeaderboardLogic.ClientSubmitBoardHasReward" );
+        SW_EXPECT_FALSE( rig._service.registerBoard( board ) );
+    }
+
+    board._listSeason[0]._listRewardTier.clear();
+    SW_EXPECT_TRUE( rig._service.registerBoard( board ) ); // 보상 없는 기록용 시즌
+    board._boardID       = "ranked";
+    board._bClientSubmit = false;
+    board._listSeason[0]._listRewardTier.push_back( tier );
+    SW_EXPECT_TRUE( rig._service.registerBoard( board ) ); // 서버가 낸 점수만 받는 보드
+}
