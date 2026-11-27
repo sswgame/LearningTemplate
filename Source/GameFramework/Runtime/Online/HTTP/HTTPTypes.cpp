@@ -11,6 +11,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
+#include "Engine/Network/HTTPStatus.h"
+
 namespace sw
 {
     namespace
@@ -704,7 +706,7 @@ namespace sw
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );
         Internal::appendText( outBytes, " " );
-        Internal::appendText( outBytes, getReasonPhrase( response._statusCode ) );
+        Internal::appendText( outBytes, HTTPStatus::getReasonPhrase( response._statusCode ) );
         Internal::appendText( outBytes, "\r\n" );
         Internal::appendHeader( outBytes, "Connection", "close" );
         if ( response._bChunked == SW_TRUE )
@@ -732,30 +734,5 @@ namespace sw
             Internal::appendText( outBytes, "\r\n" );
         }
         Internal::appendText( outBytes, "0\r\n\r\n" );
-    }
-
-    const utf8* HTTPServerResponse::getReasonPhrase( int32 statusCode )
-    {
-        switch ( statusCode )
-        {
-            case 200:
-                return "OK";
-            case 302:
-                return "Found";
-            case 400:
-                return "Bad Request";
-            case 401:
-                return "Unauthorized";
-            case 403:
-                return "Forbidden";
-            case 404:
-                return "Not Found";
-            case 500:
-                return "Internal Server Error";
-            case 503:
-                return "Service Unavailable";
-            default:
-                return "Status";
-        }
     }
 } // namespace sw

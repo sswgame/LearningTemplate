@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Network/HTTPStatus.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
@@ -22,36 +23,13 @@ namespace sw
             static constexpr string_view kMetricContentType  = "text/plain; version=0.0.4; charset=utf-8";
             static constexpr string_view kTextContentType    = "text/plain; charset=utf-8";
 
-            static const utf8* findReason( int32 status )
-            {
-                switch ( status )
-                {
-                    case 200:
-                        return "OK";
-                    case 400:
-                        return "Bad Request";
-                    case kStatusUnauthorized:
-                        return "Unauthorized";
-                    case 404:
-                        return "Not Found";
-                    case 405:
-                        return "Method Not Allowed";
-                    case 431:
-                        return "Request Header Fields Too Large";
-                    case 503:
-                        return "Service Unavailable";
-                    default:
-                        return "Error";
-                }
-            }
-
             static int32 writeResponse( int32 status, string_view contentType, string_view body, string& outResponse )
             {
                 outResponse.clear();
                 outResponse += "HTTP/1.1 ";
                 StringUtil::appendNumber( outResponse, static_cast<uint64>( status ) );
                 outResponse.push_back( ' ' );
-                outResponse += findReason( status );
+                outResponse += HTTPStatus::getReasonPhrase( status );
                 outResponse += "\r\nContent-Type: ";
                 outResponse += contentType;
                 outResponse += "\r\nContent-Length: ";
