@@ -1,7 +1,7 @@
 /**
  * @file GameplayContext.h
  * @brief 조건 · 동작이 세계를 읽고 쓰는 문맥입니다. 형식 있는 칸(slot) 몇 개와 확률 씨앗만 듭니다.
- * @details 어휘는 Engine 에 있고 세계 상태(플래그 · 태그 · 블랙보드 · 달력)는 위층에 있다. 칸 형식은 그 값을 가진 층이 정한다(`struct GameFlagsSlot { using Type = const GameFlags; static constexpr uint32 kSlotID = ...; }`).
+ * @details 조건 · 동작 등록은 Engine 에 있고 세계 상태(플래그 · 태그 · 블랙보드 · 달력)는 위층에 있다. 칸 형식은 그 값을 가진 층이 정한다(`struct GameFlagsSlot { using Type = const GameFlags; static constexpr uint32 kSlotID = ...; }`).
  *          없는 칸은 nullptr 이다 — 조건은 "모름" 으로 거짓을, 동작은 실패를 돌려준다. 실행기(행동 트리 · 스케줄 · 대화)는 자기가 아는 칸만 채운다.
  *          언리얼 Gameplay Ability 의 `FGameplayEffectContext` 처럼 실행기마다 다른 문맥을 한 형식으로 넘기는 자리이고, 이름이 아니라 칸 형식으로 찾아 틀린 형식을 꺼낼 수 없다.
  */

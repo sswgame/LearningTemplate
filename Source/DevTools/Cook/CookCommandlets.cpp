@@ -66,34 +66,34 @@ namespace sw
             [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookStore& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
                                                       bool bCrowdSettingsLoaded )
             {
-                const AbsolutePath resourceRoot     = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
                 // 쿠킹용 씬도 런타임 씬과 같은 엔진 서비스 묶음(씬 매니저의 것 — 의존 칸에 있다)으로 짓는다.
                 const SceneEngineSubsystems& sceneServices = engine::getSubsystem<SceneManager>().getSceneEngineSubsystems();
                 // 쿠커별 시간(`Headless.CookStageTimes`) — 씬 쿠킹 병렬화가 빌드 시간을 줄일 수 있는지의 근거다.
                 Stopwatch    stageStopwatch;
-                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, resourceRoot, cookedDir, cookStore, reflectionDigest, sceneFailedCount );
+                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, sceneFailedCount );
                 const int64  sceneMs           = stageStopwatch.getElapsedMilliseconds();
                 uint32       prefabFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( resourceRoot, cookedDir, cookStore, reflectionDigest, prefabFailedCount );
+                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, prefabFailedCount );
                 const int64                   prefabMs                   = stageStopwatch.getElapsedMilliseconds();
                 uint32                        vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
                 stageStopwatch.restart();
                 [[maybe_unused]] const uint32 vertexAnimationCount =
                     bCrowdSettingsLoaded
-                        ? VertexAnimationCooker::cookAll( resourceRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
+                        ? VertexAnimationCooker::cookAll( contentRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
                         : 0u;
                 const int64 vertexAnimationMs = stageStopwatch.getElapsedMilliseconds();
                 // 내비메시 — 표면이 놓인 씬마다 런타임 베이크와 같은 함수로 `<씬>.navmesh` 를 쓴다.
                 uint32 navMeshFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, resourceRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
+                [[maybe_unused]] const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
                 const int64                   navMeshMs    = stageStopwatch.getElapsedMilliseconds();
                 // 이진 번역 표 — 배포본은 저작 XML 대신 조회 사슬의 표만 읽는다(감사 A-16).
                 uint32 localizationFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 localizationCount = LocalizationCooker::cookAll( resourceRoot, cookedDir, cookStore, localizationFailedCount );
+                [[maybe_unused]] const uint32 localizationCount = LocalizationCooker::cookAll( contentRoot, cookedDir, cookStore, localizationFailedCount );
                 SW_LOG_INFO_ID( "Headless.CookStageTimes", "Cook stage times: scenes %# ms, prefabs %# ms, vertex animations %# ms, navmeshes %# ms, localization tables %# ms", sceneMs,
                                 prefabMs, vertexAnimationMs, navMeshMs, stageStopwatch.getElapsedMilliseconds() );
                 SW_LOG_INFO_ID( "Headless.CookedScenesFailuresPrefabs", "Cooked %# scenes (%# failures), %# prefabs (%# failures), %# vertex animations (%# failures), "
@@ -138,9 +138,9 @@ namespace sw
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
                 PackCookParams params;
-                params._projectRoot  = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._resourceRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._cookedDir    = cookedDir;
+                params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
+                params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._cookedDir   = cookedDir;
                 (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? "Server" : "Client";
@@ -161,7 +161,7 @@ namespace sw
             /**
              * @brief 팩에 담을 셰이더를 쿠킹 스테이징에 굽고(바뀐 것만 — 내용 해시) 소스와 맞는지 판정합니다. 맞지 않으면 false 입니다.
              * @details 쿠킹본은 소스 트리가 아니라 스테이징에만 있으므로 팩을 구울 때 늘 굽는다 — 굽지 않은 채 팩을 만들면 셰이더 없는 팩이 된다.
-             *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 리소스를 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
+             *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 에셋을 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
              *          팩이 담을 원본(@p packConfig · @p params 의 리치)을 먼저 모아 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
              *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
              */
@@ -393,7 +393,7 @@ namespace sw
                 // 리플렉션 지문은 세션 밖에서 한 번 — 기본 인스턴스를 만들며 게임 설정의 `<Defaults>` 를 읽을 수 있다(그 값은 지문에 든다).
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
-                // 세션 안에서는 작업(`CookJob`) 밖의 리소스 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
+                // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
                 const CookSession cookSession{ engine::getSubsystem<AssetPaths>() };
                 bool              bSucceeded = true;
                 if ( bCooksScenes )

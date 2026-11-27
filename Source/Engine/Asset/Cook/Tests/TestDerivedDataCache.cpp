@@ -191,7 +191,7 @@ SW_TEST_CASE( DerivedDataCacheTest, RecordsRoundTripBesideEntries )
     SW_EXPECT_FALSE( cache.readRecord( 9, record ) );
     record._key        = 0x1234u;
     record._outputHash = 0x5678u;
-    record._listInput.push_back( CookInput{ CookInputKind::Resource, "engine/shaders/x.hlsli", "", 0 } );
+    record._listInput.push_back( CookInput{ CookInputKind::Asset, "engine/shaders/x.hlsli", "", 0 } );
     SW_REQUIRE_TRUE( cache.writeRecord( 9, record ) );
     SW_REQUIRE_TRUE( cache.store( 9, "job", kPayload ) );
     CookRecord read;

@@ -389,7 +389,7 @@ namespace sw::editor
     void RetargetPanel::drawNewDocumentRow()
     {
         EditorChrome::setNextItemWidthColumns( 48.0f );
-        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<resource id>.retarget.xml", "retarget.newPath" );
+        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<asset id>.retarget.xml", "retarget.newPath" );
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( string_view( _newDocumentPath.c_str() ) );
         ImGui::BeginDisabled( bPathValid == false );
@@ -397,7 +397,7 @@ namespace sw::editor
             requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.new" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisResource" ) );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisAsset" ) );
     }
 
     void RetargetPanel::drawSkeletonRows()

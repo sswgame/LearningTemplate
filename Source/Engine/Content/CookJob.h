@@ -1,19 +1,19 @@
 /**
  * @file CookJob.h
- * @brief 쿠킹 작업 하나(씬 하나, 프리팹 하나, 팩 하나)의 범위입니다. 범위 안의 모든 리소스 읽기가 그 작업의 입력으로 기록됩니다.
+ * @brief 쿠킹 작업 하나(씬 하나, 프리팹 하나, 팩 하나)의 범위입니다. 범위 안의 모든 에셋 읽기가 그 작업의 입력으로 기록됩니다.
  * @details 쿠커는 의존 목록을 따로 적지 않는다 — 씬이 프리팹을 읽고 프리팹이 머티리얼을 읽으면 그 읽기가 모두 씬 작업의 입력이 된다(`AssetIO` 가 기록).
  *          빠뜨릴 수 있는 손 목록이 없으므로 "의존을 잊은 낡은 결과" 가 형식으로 생기지 않는다(유니티 Asset Database v2 의 동적 의존과 같은 방식).
  *          - 범위는 스레드 지역 값이다. 병렬 쿠킹에서도 읽기가 다른 작업에 섞이지 않는다. 안쪽 범위의 입력은 바깥 범위에도 기록된다.
  *            그래서 쿠킹 중의 에셋 로드는 워커로 넘기지 않고 요청한 스레드에서 읽는다(`requiresCallingThreadRead` — `AssetLoadOperation::startLoad` 가 본다).
  *          - 쿠킹 세션(`CookSession`)이 열려 있는 동안 범위 밖에서 일어난 읽기는 오류다(읽기가 실패한다). 전역 캐시가 미리 읽어 둔 것을 쓰면 기록이 빠지기 때문이다.
  *          - 작업 키 = 해시(쿠커 이름, 쿠커 버전, 대상, 설정 해시, 출력 이름, 정렬한 입력 목록)이다(`computeKey`). 쿠커 버전은 쿠커 소스 옆의 사람이 올리는 상수다.
- *          - 입력은 셋이다(`CookInputKind`): 리소스(에셋 id 의 내용 해시), 디스크 파일(콘텐츠 루트 밖 절대 경로의 내용 해시), 목록(폴더 아래 확장자가 같은 파일 이름들의 해시, `collectFiles`).
+ *          - 입력은 셋이다(`CookInputKind`): 에셋(에셋 id 의 내용 해시), 디스크 파일(콘텐츠 루트 밖 절대 경로의 내용 해시), 목록(폴더 아래 확장자가 같은 파일 이름들의 해시, `collectFiles`).
  *            없는 것을 찾은 것도 해시 0 으로 남는다. 종류는 기록할 때 정하고 다시 풀 때 그 종류의 규칙으로만 푼다 — 예전에는 한 칸(`_source`)에 다섯 종류를 담고 다시 풀 때
  *            `findLooseFile` 이 글 모양으로 추측했다(절대 경로 갈래를 지우면 디스크 · 목록 입력이 조용히 0 이 되어 늘 다시 구웠다).
  *            폴더를 훑어 정한 출력(레지스트리)은 파일이 하나 더 생겨도 읽은 파일이 바뀌지 않으므로 목록이 입력이어야 한다.
- *          - 디스크 읽기가 콘텐츠 루트 · 붙인 도메인 아래면 리소스 입력으로 기록한다(`AssetPaths::toAssetID`). 같은 파일을 절대 경로와 id 로 읽어도 입력 하나다.
+ *          - 디스크 읽기가 콘텐츠 루트 · 붙인 도메인 아래면 에셋 입력으로 기록한다(`AssetPaths::toAssetID`). 같은 파일을 절대 경로와 id 로 읽어도 입력 하나다.
  *            루트 밖으로 나가는 에셋 id(`..`)는 입력이 될 수 없어 그 읽기가 실패한다(받은 글 그대로 기록하던 폴백을 없앴다).
- *          - 리소스 읽기(`AssetID`)와 디스크 읽기(경로 글)는 입구가 다르다. 디스크 경로는 작업 폴더 기준이어도 절대 경로로 바꿔 기록한다 — 상대 글을 그대로 두면
+ *          - 에셋 읽기(`AssetID`)와 디스크 읽기(경로 글)는 입구가 다르다. 디스크 경로는 작업 폴더 기준이어도 절대 경로로 바꿔 기록한다 — 상대 글을 그대로 두면
  *            다시 풀 때(`CookInput::computeCurrentHash`) 에셋 id 로 읽혀 다른 파일이나 없음이 되고, 기록이 늘 낡거나 엉뚱한 파일과 비교된다.
  */
 #pragma once
@@ -37,15 +37,15 @@ namespace sw
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식 판입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 이 값 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에 함께 든다. 판이 다른 기록 · DDC 항목은 경고 없이 미스가 되어 다시 굽는다.
-     *          판이 같은데 읽지 못하는 기록만 깨진 것으로 경고한다. 4: 내용 해시가 원시 바이트(CR 을 건너뛰지 않는다). 5: 입력 종류 줄 머리가 열거자 이름(Resource · DiskFile · Listing).
+     *          판이 같은데 읽지 못하는 기록만 깨진 것으로 경고한다. 4: 내용 해시가 원시 바이트(CR 을 건너뛰지 않는다). 5: 입력 종류 줄 머리가 열거자 이름(Resource · DiskFile · Listing). 6: 콘텐츠 입력의 열거자가 Asset.
      */
-    inline constexpr uint32 kCookFormatVersion = 5;
+    inline constexpr uint32 kCookFormatVersion = 6;
 
     /** @brief 입력의 종류입니다. 작업 키 · 쿠킹 기록에는 열거자 이름(`getEnumName`)을 적는다. */
     ENUM()
     enum class CookInputKind : uint8
     {
-        Resource, ///< 리소스 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 0
+        Asset,    ///< 에셋 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 0
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 0
         Listing,  ///< 폴더(`_source`, 절대 경로) 아래(하위 폴더 포함) 확장자(`_extension`)가 같은 파일의 상대 경로 목록
     };
@@ -53,8 +53,8 @@ namespace sw
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */
     struct CookInput
     {
-        CookInputKind _kind{ CookInputKind::Resource };
-        string        _source;    ///< 에셋 id(`Resource`) 또는 절대 경로(`DiskFile` · `Listing`) - 종류가 정한다
+        CookInputKind _kind{ CookInputKind::Asset };
+        string        _source;    ///< 에셋 id(`Asset`) 또는 절대 경로(`DiskFile` · `Listing`) - 종류가 정한다
         string        _extension; ///< 목록일 때만 쓴다(예: ".material")
         uint64        _contentHash{ 0 };
 
@@ -76,7 +76,7 @@ namespace sw
             key.append( _extension );
             return key;
         }
-        /** @brief 이 입력의 지금 해시입니다. 리소스 · 디스크 파일은 내용 해시(없으면 0), 목록은 지금 목록의 해시입니다. 종류의 규칙으로만 푼다. 기록이 새것인지 이 값으로 본다. */
+        /** @brief 이 입력의 지금 해시입니다. 에셋 · 디스크 파일은 내용 해시(없으면 0), 목록은 지금 목록의 해시입니다. 종류의 규칙으로만 푼다. 기록이 새것인지 이 값으로 본다. */
         SW_API uint64 computeCurrentHash() const;
     };
 } // namespace sw
@@ -111,7 +111,7 @@ namespace sw
 {
     /**
      * @class CookSession
-     * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 리소스 읽기가 오류가 됩니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
+     * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 됩니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
      */
     class SW_API CookSession
     {
@@ -145,7 +145,7 @@ namespace sw
         static CookJob* findCurrent();
 
         /**
-         * @brief 리소스 읽기 하나를 받아들입니다(`AssetIO` 가 읽은 바이트와 함께 부른다).
+         * @brief 에셋 읽기 하나를 받아들입니다(`AssetIO` 가 읽은 바이트와 함께 부른다).
          * @return 이 스레드에 작업이 있으면 입력으로 기록하고 true, 작업이 없고 세션도 없으면 true, 세션 안인데 작업 밖이면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool recordReadInput( const AssetID& id, const uint8* pData, size_t size );
@@ -155,7 +155,7 @@ namespace sw
          */
         [[nodiscard]] static bool allowDiskRead( const DiskPath& diskPath, const uint8* pData, size_t size );
         /**
-         * @brief 리소스를 요청한 스레드에서 읽어야 하면 true 입니다. 이 스레드에 작업이 있거나 쿠킹 세션이 열려 있을 때입니다.
+         * @brief 에셋을 요청한 스레드에서 읽어야 하면 true 입니다. 이 스레드에 작업이 있거나 쿠킹 세션이 열려 있을 때입니다.
          * @details 작업 범위는 스레드 지역 값이라 워커에서 읽으면 그 읽기가 입력에서 빠진다. 에셋 로드(`AssetLoadOperation::startLoad`)는 이때 `Async` 요청도
          *          요청한 자리에서 읽는다 — 쿠킹 중 씬을 세우면 컴포넌트가 비동기로 요청하는 메시 · 텍스처 · 프리팹이 모두 그 작업의 입력이 된다.
          */
@@ -166,7 +166,7 @@ namespace sw
          */
         [[nodiscard]] static bool allowAsyncRead( const AssetID& id );
         /**
-         * @brief 찾지 못한 리소스 읽기를 받아들입니다. 이 스레드에 작업이 있으면 해시 0 으로 기록합니다.
+         * @brief 찾지 못한 에셋 읽기를 받아들입니다. 이 스레드에 작업이 있으면 해시 0 으로 기록합니다.
          * @details 없는 파일을 찾은 결과로 출력이 정해질 수 있다 — 그 파일이 생기면 다시 베이크해야 한다.
          */
         static void allowMissingRead( const AssetID& id );
@@ -185,7 +185,7 @@ namespace sw
 
         /** @brief 디스크 파일 입력 하나를 기록합니다(쿠커가 `AssetIO` 를 거치지 않고 읽은 파일). 경로는 `allowDiskRead` 처럼 맞춥니다. 절대 경로를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool recordDiskInput( const DiskPath& diskPath, uint64 contentHash );
-        /** @brief 디스크 파일 @p diskPath 의 입력 값입니다(`recordDiskInput` 이 기록하는 것 — 붙인 도메인 · 콘텐츠 루트 아래면 리소스). 만들지 못하면 오류를 남기고 빈 값입니다. */
+        /** @brief 디스크 파일 @p diskPath 의 입력 값입니다(`recordDiskInput` 이 기록하는 것 — 붙인 도메인 · 콘텐츠 루트 아래면 에셋). 만들지 못하면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] static optional<CookInput> makeDiskInput( const DiskPath& diskPath, uint64 contentHash );
         /** @brief 입력 하나를 기록합니다. 같은 입력이 있으면 처음 것만 둡니다. 바깥 작업에도 기록합니다. */
         void recordInput( const CookInput& input );

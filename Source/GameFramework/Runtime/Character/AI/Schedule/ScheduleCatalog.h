@@ -1,7 +1,7 @@
 /**
  * @file ScheduleCatalog.h
  * @brief NPC 하루 일정의 데이터를 정의합니다.
- * @details 달력 어휘, 장소, 활동 슬롯, 끼어들기 종류, 약속, 아키타입, NPC 루틴, 축제와 행사를 담는다.
+ * @details 달력 이름, 장소, 활동 슬롯, 끼어들기 종류, 약속, 아키타입, NPC 루틴, 축제와 행사를 담는다.
  *          사람이 고치는 데이터(`*.schedules.xml`)이다.
  *          루틴은 조건, 우선순위, 시간 블록으로 이루어진다. 시간마다 조건이 맞는 블록 중 우선순위가 가장 높은 것이 이긴다.
  *          축제는 우선순위가 높은 행사 블록이라서, 그 시간만 덮고 나머지는 평소 루틴이 그대로 남는다.
@@ -276,7 +276,7 @@ namespace sw
         const ScheduleActivityRegistry& getActivityRegistry() const;
         /** @brief 활동 이름을 검사할 레지스트리를 정합니다. 주지 않으면 기본 종류만 가진 레지스트리를 쓰며, 읽기 전에 정해야 합니다. */
         void                                  setActivityRegistry( const ScheduleActivityRegistry* pRegistry ) { _pActivityRegistry = pRegistry; }
-        const ScheduleConditionSchema&        getVocabulary() const { return _vocabulary; }
+        const ScheduleConditionSchema&        getConditionSchema() const { return _conditionSchema; }
         const SchedulePlaceDef*               findPlace( const hashed_string& id ) const { return _placeCatalog.find( id ); }
         const NPCScheduleDef*                 findNPC( const hashed_string& id ) const { return _npcCatalog.find( id ); }
         const ScheduleArchetypeDef*           findArchetype( const hashed_string& id ) const { return _archetypeCatalog.find( id ); }
@@ -336,7 +336,7 @@ namespace sw
         GameCatalog<ScheduleArchetypeDef>   _archetypeCatalog;
         GameCatalog<NPCScheduleDef>         _npcCatalog;
         GameCatalog<ScheduleEventDef>       _eventCatalog;
-        ScheduleConditionSchema             _vocabulary;
+        ScheduleConditionSchema             _conditionSchema;
         const ScheduleActivityRegistry*     _pActivityRegistry;
         uint8                               _bUnknownIdleActivity : 1; ///< 이번 읽기에서 집 활동이 아닌 `idle` 을 만났다 — 로드 실패다(`loadRoot` 가 지우고 본다)
     };

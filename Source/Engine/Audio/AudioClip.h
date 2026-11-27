@@ -73,7 +73,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 공통 디코더가 다루지 않는 형식(MP3 등)을 디코드하는 백엔드 함수입니다. @p path 는 리소스 상대 경로이거나 절대 경로입니다. */
+    /** @brief 공통 디코더가 다루지 않는 형식(MP3 등)을 디코드하는 백엔드 함수입니다. @p path 는 에셋 상대 경로이거나 절대 경로입니다. */
     using AudioFallbackDecodeFunction = bool ( * )( const AssetID& assetID, AudioPCM& outPCM );
 
     /**
@@ -147,7 +147,7 @@ namespace sw
         uint64 getCachedBytes() const;
 
     private:
-        /** @brief 바이트를 읽어 디코드합니다(리소스 → 파일 → 대체 디코더 순). 소리 그래프 파일이면 `decodeGraph` 로 넘깁니다. */
+        /** @brief 바이트를 읽어 디코드합니다(에셋 → 파일 → 대체 디코더 순). 소리 그래프 파일이면 `decodeGraph` 로 넘깁니다. */
         shared_ptr<const AudioClipData> decodeClip( const hashed_string& path ) const;
         /** @brief 소리 그래프 파일을 읽어 굳히고 그래뉼러 소스 클립을 풉니다. 읽기 · 검사 · 소스 실패면 오류를 남기고 nullptr 입니다. */
         shared_ptr<const AudioClipData> decodeGraph( const hashed_string& path ) const;

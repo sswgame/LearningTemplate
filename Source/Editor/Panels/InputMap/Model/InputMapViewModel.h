@@ -159,7 +159,7 @@ namespace sw::editor
         /** @brief 확정한 맵 경로에서 다시 읽습니다. 읽지 못하면 편집 중인 바인딩을 그대로 둡니다. */
         [[nodiscard]] bool reload();
         /**
-         * @brief 확정한 맵 경로에 리소스의 기본 바인딩(`<InputMap>`)을 씁니다.
+         * @brief 확정한 맵 경로에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
          */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
@@ -325,8 +325,8 @@ namespace sw::editor
         InputReplay                 _replay;
         Subscription                _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
         vector<InputMapConflict>    _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
-        EditableAssetPath           _inputMapPath;   ///< 편집하는 InputMap 리소스. 처음 값은 enginedefaultassets 의 디버그 키 맵, 칸에서 고친 글은 확정해야 읽기 · 쓰기에 쓰인다
-        EditableAssetPath           _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 리소스. 처음 값은 editortooldefaults 의 `_inputReplayFile`
+        EditableAssetPath           _inputMapPath;   ///< 편집하는 InputMap 에셋. 처음 값은 enginedefaultassets 의 디버그 키 맵, 칸에서 고친 글은 확정해야 읽기 · 쓰기에 쓰인다
+        EditableAssetPath           _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
         string                      _selectedAction;
         InputMapPlotSamples         _plot;
         uint32                      _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputManager::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다

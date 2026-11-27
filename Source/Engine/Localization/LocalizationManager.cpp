@@ -33,7 +33,7 @@ namespace sw
             /**
              * @brief 에셋 id 의 글을 읽습니다(낱개 파일 또는 팩).
              * @details 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain`
-             *          으로 붙여 id 로 부른다 — 예전에는 디스크를 먼저 보고 없으면 리소스로 다시 찾아 두 종류의 경로가 한 입구로 들어왔다.
+             *          으로 붙여 id 로 부른다 — 예전에는 디스크를 먼저 보고 없으면 에셋으로 다시 찾아 두 종류의 경로가 한 입구로 들어왔다.
              */
             [[nodiscard]] static bool readLocalizationFile( const AssetID& assetID, string& outText ) { return AssetIO::readTextAsset( assetID, outText ); }
 
@@ -613,7 +613,7 @@ namespace sw
         return true;
     }
 
-    bool LocalizationManager::loadBinaryTableResource( const AssetID& assetID )
+    bool LocalizationManager::loadBinaryTableAsset( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();
         vector<uint8>     bytes;

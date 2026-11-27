@@ -417,7 +417,7 @@ namespace sw
             effectivePriority = PackManagerInternal::computePackDefaultPriority( packFilePath, mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
         if ( effectivePriority <= 0 )
         {
-            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') matches no token of the resource search priority - add it to EngineConfig._listResourcePriority or mount it with a priority",
+            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') matches no token of the asset search priority - add it to EngineConfig._listAssetSearchPriority or mount it with a priority",
                              packFilePath, mountDomain );
             return false;
         }
@@ -480,7 +480,7 @@ namespace sw
             refreshPatchPackCount();
         }
 
-        SW_LOG_INFO_ID( "PackManager.MountedResourcePackPriority", "Mounted resource pack: %# (Priority: %#)", normalizedPath, effectivePriority );
+        SW_LOG_INFO_ID( "PackManager.MountedPackPriority", "Mounted pack: %# (Priority: %#)", normalizedPath, effectivePriority );
         return true;
     }
 
@@ -507,7 +507,7 @@ namespace sw
             return false;
         // 파일을 닫고 찾기 표(팩 항목 수만큼)를 푸는 일과 로그는 잠금을 놓은 뒤에 한다 — 모든 파일 찾기가 이 잠금을 지난다.
         pUnmounted->close();
-        SW_LOG_INFO_ID( "PackManager.UnmountedResourcePack", "Unmounted resource pack: %#", packFilePath );
+        SW_LOG_INFO_ID( "PackManager.UnmountedPack", "Unmounted pack: %#", packFilePath );
         return true;
     }
 

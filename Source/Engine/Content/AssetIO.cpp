@@ -48,7 +48,7 @@ namespace sw
         {
             if ( FileUtil::isAbsolutePath( relativePath ) == false )
                 return false;
-            SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not a resource id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
+            SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not an asset id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
                                                        "*FromDiskFile entry, or mount the folder with AssetPaths::mountDiskDomain",
                              relativePath );
             return true;
@@ -81,8 +81,8 @@ namespace sw
         }
 
         template <typename DiskReadFn, typename PackReadFn>
-        [[nodiscard]] bool readResourceCommon( string_view requestedPath, string* pOutAbsPath,
-                                               const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )
+        [[nodiscard]] bool readAssetCommon( string_view requestedPath, string* pOutAbsPath,
+                                            const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )
         {
             if ( requestedPath.empty() || shouldRejectOSPath( requestedPath ) )
                 return false;
@@ -93,7 +93,7 @@ namespace sw
                 return false;
             if ( AssetPaths::hasParentDirectoryComponent( relativePath ) )
             {
-                SW_LOG_WARNING_ID( "AssetIO.RefusingResourceIdWould", "Refusing resource id '%#' — '..' would leave the content root", relativePath );
+                SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing asset id '%#' — '..' would leave the content root", relativePath );
                 return false;
             }
 
@@ -164,7 +164,7 @@ namespace sw
     bool AssetIO::readTextAsset( const AssetID& id, string& outText, string* pOutAbsPath )
     {
         const string_view relativePath = id.view();
-        const bool        bRead        = readResourceCommon(
+        const bool        bRead        = readAssetCommon(
             relativePath, pOutAbsPath,
             [&outText]( string_view absPath )
         { return IContentFileSource::getCurrent().readTextFile( absPath, outText ); },
@@ -203,7 +203,7 @@ namespace sw
     bool AssetIO::readBinaryAsset( const AssetID& id, vector<uint8>& outBytes )
     {
         const string_view relativePath = id.view();
-        const bool        bRead        = readResourceCommon(
+        const bool        bRead        = readAssetCommon(
             relativePath, nullptr,
             [&outBytes]( string_view absPath )
         { return IContentFileSource::getCurrent().readFile( absPath, outBytes ); },
@@ -226,7 +226,7 @@ namespace sw
         if ( CookJob::allowAsyncRead( id ) == false )
             return handle;
         // 찾는 순서는 동기 읽기와 같은 함수 하나다 — 두 벌이면 한쪽만 고쳐 동기와 비동기가 다른 파일을 읽는다.
-        (void)readResourceCommon(
+        (void)readAssetCommon(
             relativePath, nullptr,
             [&io, &handle, priority, &onComplete]( string_view absPath )
         {
@@ -248,7 +248,7 @@ namespace sw
     optional<uint64> AssetIO::findAssetSize( const AssetID& id )
     {
         optional<uint64> size;
-        (void)readResourceCommon(
+        (void)readAssetCommon(
             id.view(), nullptr,
             [&size]( string_view absPath )
         {
@@ -274,7 +274,7 @@ namespace sw
         if ( CookJob::allowAsyncRead( id ) == false )
             return handle; // 쿠킹 작업의 입력으로 기록할 수 없다(`readBinaryAssetAsync` 와 같다)
         // 찾는 순서는 전체 읽기와 같은 함수 하나다 — 구간 읽기만 다른 파일을 읽는 길이 없다.
-        (void)readResourceCommon(
+        (void)readAssetCommon(
             relativePath, nullptr,
             [&io, &handle, offset, size, priority, &onComplete]( string_view absPath )
         {
@@ -301,7 +301,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
             return false;
         }
-        const bool bRead = readResourceCommon(
+        const bool bRead = readAssetCommon(
             id.view(), nullptr,
             [&outBytes, offset, size]( string_view absPath )
         {
@@ -320,7 +320,7 @@ namespace sw
 
     bool AssetIO::hasAsset( const AssetID& id )
     {
-        // 찾는 규칙은 읽기(`readResourceCommon`)와 같다 — 경로 교체, OS 경로는 오류, 붙인 디스크 도메인은 디스크만, 나머지는 낱개 파일(허용될 때) · 팩.
+        // 찾는 규칙은 읽기(`readAssetCommon`)와 같다 — 경로 교체, OS 경로는 오류, 붙인 디스크 도메인은 디스크만, 나머지는 낱개 파일(허용될 때) · 팩.
         if ( id.view().empty() || shouldRejectOSPath( id.view() ) )
             return false;
         string            remappedPath;
@@ -352,7 +352,7 @@ namespace sw
         const bool bNotAssetID = relativeFolder.empty() || FileUtil::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentDirectoryComponent( relativeFolder );
         if ( bNotAssetID )
         {
-            SW_LOG_ERROR_ID( "AssetIO.CannotListResourceFolder", "Cannot list '%#' - a resource folder is a relative resource id without '..'", relativeFolder );
+            SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
             return AssetFolderListing::Failed;
         }
         const string folder = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( relativeFolder ) );
@@ -371,7 +371,7 @@ namespace sw
                 vector<string> listDiskFile;
                 if ( IContentFileSource::getCurrent().collectFiles( diskFolder.str(), listDiskFile ) == false )
                 {
-                    SW_LOG_ERROR_ID( "AssetIO.CannotListResourceFolder2", "Cannot list the resource folder '%#' (%#)", folder, diskFolder.str() );
+                    SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
                 }
                 bFolderFound = true;

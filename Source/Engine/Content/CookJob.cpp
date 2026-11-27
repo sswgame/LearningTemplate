@@ -24,13 +24,13 @@ namespace sw
         {
             inline static thread_local CookJob* _t_pCurrent{ nullptr };
 
-            /** @brief 리소스 읽기 입력의 id 입니다(`normalizeAssetID` 로 맞춘다). 루트 밖으로 나가는 id(`..`)는 입력이 될 수 없어 오류를 남기고 false 입니다. */
+            /** @brief 에셋 읽기 입력의 id 입니다(`normalizeAssetID` 로 맞춘다). 루트 밖으로 나가는 id(`..`)는 입력이 될 수 없어 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool makeInputID( const AssetID& id, string& outID )
             {
                 outID = AssetPaths::normalizeAssetID( id.view() );
                 if ( outID.empty() == false )
                     return true;
-                SW_LOG_ERROR_ID( "CookJob.CookInputLeavesResource", "Cook input '%#' leaves the resource tree - it cannot be recorded, so the read fails", id.view() );
+                SW_LOG_ERROR_ID( "CookJob.CookInputLeavesContent", "Cook input '%#' leaves the content tree - it cannot be recorded, so the read fails", id.view() );
                 return false;
             }
 
@@ -44,14 +44,14 @@ namespace sw
                 return nullopt;
             }
 
-            /** @brief 디스크 읽기 입력의 종류와 출처입니다. 붙인 도메인 · 콘텐츠 루트 아래면 리소스(id), 밖이면 디스크 파일(절대 경로)입니다. */
+            /** @brief 디스크 읽기 입력의 종류와 출처입니다. 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)입니다. */
             [[nodiscard]] static bool makeDiskInput( const DiskPath& diskPath, CookInputKind& outKind, string& outSource )
             {
                 const optional<AbsolutePath> absPath = collapseDiskPath( diskPath );
                 if ( absPath.has_value() == false )
                     return false;
                 outSource = engine::getSubsystem<AssetPaths>().toAssetID( *absPath );
-                outKind   = CookInputKind::Resource;
+                outKind   = CookInputKind::Asset;
                 if ( outSource.empty() )
                 {
                     outSource = absPath->str();
@@ -60,7 +60,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 작업에 내용 입력(리소스 · 디스크 파일) 하나를 기록합니다. */
+            /** @brief 작업에 내용 입력(에셋 · 디스크 파일) 하나를 기록합니다. */
             static void recordContentInput( CookJob& job, CookInputKind kind, string source, uint64 contentHash )
             {
                 CookInput input;
@@ -119,7 +119,7 @@ namespace sw
     {
         switch ( _kind )
         {
-            case CookInputKind::Resource:
+            case CookInputKind::Asset:
             {
                 const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 0
                 return absPath.has_value() ? ContentHash::computeFile( *absPath ) : 0;
@@ -143,7 +143,7 @@ namespace sw
         string inputID;
         if ( CookJobInternal::makeInputID( id, inputID ) == false )
             return false;
-        CookJobInternal::recordContentInput( *pJob, CookInputKind::Resource, std::move( inputID ), ContentHash::computeBytes( pData, size ) );
+        CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), ContentHash::computeBytes( pData, size ) );
         return true;
     }
 
@@ -174,7 +174,7 @@ namespace sw
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         string   inputID;
         if ( pJob != nullptr && CookJobInternal::makeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
-            CookJobInternal::recordContentInput( *pJob, CookInputKind::Resource, std::move( inputID ), 0 );
+            CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), 0 );
     }
 
     void CookJob::allowMissingDiskRead( const DiskPath& diskPath )

@@ -112,7 +112,7 @@ namespace sw
             const string& root = listRoot[index];
             if ( StringUtil::trim( root ).empty() || StringUtil::endsWith( root, "/" ) )
             {
-                SW_LOG_ERROR_ID( "AssetLayers.InvalidRoot", "Asset layer root '%#' is not a resource folder id (empty or ends with '/') - layers unchanged", root );
+                SW_LOG_ERROR_ID( "AssetLayers.InvalidRoot", "Asset layer root '%#' is not an asset folder id (empty or ends with '/') - layers unchanged", root );
                 return false;
             }
             for ( size_t other = 0; other < index; ++other )

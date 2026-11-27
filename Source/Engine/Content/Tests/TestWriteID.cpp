@@ -23,7 +23,7 @@ SW_TEST_CASE( WriteIDTest, GlobalIDKeepsItsDomain )
  * @details 사용자 규칙("에셋 경로 아래에 저장할 때는 무조건 소문자")의 그물. 비교 자리를 OS 대소문자 규칙으로 바꿔도 쓰는 자리는 이 규칙을 지킨다.
  *          변이: `toDiskPath` 가 id 를 접지 않고(`normalizeAssetID` 를 건너뛰고) 이으면 리눅스 · Windows 모두 `Test/MixedCase.XML` 이 남아 진다.
  */
-SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheResourceTree )
+SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheContentTree )
 {
     const AssetPaths&        assetPaths = engine::getSubsystem<AssetPaths>();
     const optional<DiskPath> domainRoot = assetPaths.toDiskPath( "engine" );
@@ -44,13 +44,13 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     const AbsolutePath                       content = ProcessRoots::get()._content;
     StringBuilder<constant::buffer::kMax512> engineUpper;
     engineUpper.appendFormat( "%#/engine/write_id_test_not_yet/Upper.txt", content.str() );
-    SW_EXPECT_FALSE( AssetPaths::validateLowercaseResourceName( engineUpper.view() ).has_value() );
+    SW_EXPECT_FALSE( AssetPaths::validateLowercaseAssetName( engineUpper.view() ).has_value() );
     StringBuilder<constant::buffer::kMax512> engineLower;
     engineLower.appendFormat( "%#/engine/write_id_test_not_yet/lower.txt", content.str() );
-    SW_EXPECT_TRUE( AssetPaths::validateLowercaseResourceName( engineLower.view() ).has_value() );
+    SW_EXPECT_TRUE( AssetPaths::validateLowercaseAssetName( engineLower.view() ).has_value() );
     StringBuilder<constant::buffer::kMax512> savedUpper;
     savedUpper.appendFormat( "%#/Automation/Upper.txt", ProcessRoots::get()._saved.str() );
-    SW_EXPECT_TRUE( AssetPaths::validateLowercaseResourceName( savedUpper.view() ).has_value() );
+    SW_EXPECT_TRUE( AssetPaths::validateLowercaseAssetName( savedUpper.view() ).has_value() );
 
     // 쓰기 경로가 그 규칙을 지난다(엔진이 선 프로세스는 규칙이 걸려 있다) — 파일이 생기지 않는다.
     StringBuilder<constant::buffer::kMax512> upperFileBuilder;
@@ -99,14 +99,14 @@ SW_TEST_CASE( WriteIDTest, MissingRelativeKeyHasNoDomain )
 
 SW_TEST_CASE( WriteIDTest, ParentComponentLeavesTheTree )
 {
-    SW_EXPECT_LOG( "AssetPaths.WriteNotResourceID" );
+    SW_EXPECT_LOG( "AssetPaths.WriteNotAssetID" );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().toDiskPath( "engine/../../x.txt" ).has_value() );
 }
 
-SW_TEST_CASE( WriteIDTest, DiskPathIsNotAResourceID )
+SW_TEST_CASE( WriteIDTest, DiskPathIsNotAnAssetID )
 {
     // 디스크 경로는 쓰기 입구에 들어오지 않는다 — 디스크에 쓰는 쪽은 `save*(AbsolutePath)` 를 바로 부른다.
-    SW_EXPECT_LOG( "AssetPaths.WriteNotResourceID" );
+    SW_EXPECT_LOG( "AssetPaths.WriteNotAssetID" );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().toDiskPath( ProcessRoots::get()._content.join( "engine/x.txt" ).str() ).has_value() );
     SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( ProcessRoots::get()._content.str() ).empty() );
 }

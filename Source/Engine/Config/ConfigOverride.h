@@ -45,7 +45,7 @@ namespace sw
 
         /**
          * @brief 구운 엔진 설정(`shipping_host::kEngineConfigJSON`)에 구운 이 플랫폼의 덮어쓰기를 덮은 글입니다. 덮어쓰기가 없으면 바탕 그대로입니다.
-         * @details 구운 사본을 읽는 곳(정적 구성의 설정 표 · 리소스 검색 순서)이 모두 이것을 써서 같은 값을 본다. 구운 글은 configure 가 JSON 객체인지 이미 봤다.
+         * @details 구운 사본을 읽는 곳(정적 구성의 설정 표 · 에셋 검색 순서)이 모두 이것을 써서 같은 값을 본다. 구운 글은 configure 가 JSON 객체인지 이미 봤다.
          * @return 합치지 못하면(오류를 남겼다) false 입니다.
          */
         [[nodiscard]] static bool composeBakedEngineConfig( string& outJSON );

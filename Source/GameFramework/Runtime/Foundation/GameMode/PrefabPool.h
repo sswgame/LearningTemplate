@@ -56,7 +56,7 @@ namespace sw
         using SpawnDelegate = Delegate<GameObject*( GameObjectManager& manager, const utf8* pInstanceName )>;
 
         /**
-         * @param prefabPath 리소스 상대 경로(`.prefab.xml`)입니다. 비면 `acquire` 가 오류를 남기고 nullptr 를 돌려준다.
+         * @param prefabPath 에셋 상대 경로(`.prefab.xml`)입니다. 비면 `acquire` 가 오류를 남기고 nullptr 를 돌려준다.
          * @param lifetime 꺼낸 것이 상태인지 모습인지입니다(`SpawnLifetime`).
          */
         PrefabPool( string prefabPath, uint32 maxIdleCount, SpawnLifetime lifetime );

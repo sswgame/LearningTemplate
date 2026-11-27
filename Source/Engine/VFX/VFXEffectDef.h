@@ -408,7 +408,7 @@ namespace sw
 
     private:
         /**
-         * @brief 리소스 상대 경로의 효과를 읽습니다. 모르는 이름 · 범위 밖 값 · 필수 칸 누락이면 오류를 남기고 false 이며 효과가 빕니다.
+         * @brief 에셋 상대 경로의 효과를 읽습니다. 모르는 이름 · 범위 밖 값 · 필수 칸 누락이면 오류를 남기고 false 이며 효과가 빕니다.
          * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다(컴포넌트마다 파일을 다시 읽지 않는다).
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

@@ -97,7 +97,7 @@ namespace sw
                     outCondition._kind = pBodyShape != nullptr ? AppearanceRuleConditionKind::BodyShape : AppearanceRuleConditionKind::BodyType;
                     AppearanceXMLUtil::readNameList( node, pBodyShape != nullptr ? "bodyShape" : "bodyType", outCondition._listName );
                 }
-                // 속성은 공통 어휘의 줄임말이다.
+                // 속성은 공통 조건 · 동작의 줄임말이다.
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( outCondition._bNegate == SW_TRUE )
                     text.append( '!' );

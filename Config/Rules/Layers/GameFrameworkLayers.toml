@@ -6,9 +6,9 @@
 # 키는 `Source/GameFramework/Runtime/` 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 것이 이긴다. 같은 층끼리는 include 해도 된다.
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
 # 층 순서는 include 집계로 정했다: Online 은 Foundation 만 보고(언리얼 OnlineSubsystem 이 게임 코드를 모르는 자리), Gameplay 가 맨 위다
-# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향 — 조건 · 깃발 어휘는 Foundation/Condition 에 둔다).
+# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향 — 조건 · 깃발는 Foundation/Condition 에 둔다).
 [layer]
-# 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발 어휘
+# 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발
 Foundation = 0
 "Foundation/Save/Local/Tests" = 1      # 로컬 저장 계약 테스트의 봉인 케이스는 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처가 든다 — 통합 테스트라 그 위에 둔다
 # 1 — 온라인: 세션 · HTTP · 보안 제공자(Foundation 만 본다)

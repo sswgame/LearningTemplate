@@ -133,7 +133,7 @@ namespace sw
         if ( file.isValid() == false )
         {
             lock.unlock();
-            SW_LOG_ERROR_ID( "PackReader.FailedOpenResourcePack", "Failed to open resource pack file: %#", packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.FailedOpenPack", "Failed to open pack file: %#", packFilePath );
             return false;
         }
 

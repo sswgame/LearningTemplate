@@ -101,18 +101,18 @@ namespace sw
         bool bValid = Internal::validateAttributes( root.getRawNode(), Internal::kArrRootAttribute, false, sourceName ); // 손 읽기: 루트 속성 이름만 본다
         _startPhase = hashed_string( root.getAttributeText( "startPhase" ) );
 
-        /** 풀은 달력 어휘를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
+        /** 풀은 달력 이름를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct DirectorElementReader
         {
             AIDirectorProfile&      _profile;
-            ScheduleConditionSchema _vocabulary;
+            ScheduleConditionSchema _conditionSchema;
 
-            bool loadCalendar( const XMLNode& node, string_view sourceName ) { return XMLFields::readProperties( node, _vocabulary, sourceName ); }
+            bool loadCalendar( const XMLNode& node, string_view sourceName ) { return XMLFields::readProperties( node, _conditionSchema, sourceName ); }
             bool loadIntensity( const XMLNode& node, string_view sourceName ) { return _profile.readIntensity( node, sourceName ); }
             bool loadPhase( const XMLNode& node, string_view sourceName ) { return _profile.readPhase( node, sourceName ); }
-            bool loadPool( const XMLNode& node, string_view sourceName ) { return _profile.readPool( node, _vocabulary, sourceName ); }
+            bool loadPool( const XMLNode& node, string_view sourceName ) { return _profile.readPool( node, _conditionSchema, sourceName ); }
         };
-        // 조건 이름의 어휘는 풀보다 먼저 읽는다(파일 안 순서와 상관없이).
+        // 조건 이름 표는 풀보다 먼저 읽는다(파일 안 순서와 상관없이).
         using Element                          = XMLCatalogElement<DirectorElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&DirectorElementReader::loadCalendar>( "Calendar" ).uncounted(),
@@ -168,7 +168,7 @@ namespace sw
         return bValid;
     }
 
-    bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& vocabulary, string_view sourceName )
+    bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, string_view sourceName )
     {
         using Internal                               = AIDirectorProfileInternal;
         static constexpr const utf8* kArrPoolChild[] = { "Encounter" };
@@ -191,7 +191,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            bValid = encounter._condition.loadFromXML( child, vocabulary, sourceName, encounter._id.c_str() ) && bValid;
+            bValid = encounter._condition.loadFromXML( child, conditionSchema, sourceName, encounter._id.c_str() ) && bValid;
             for ( const AIDirectorEncounterDef& other : pool._listEncounter )
             {
                 if ( other._id == encounter._id )

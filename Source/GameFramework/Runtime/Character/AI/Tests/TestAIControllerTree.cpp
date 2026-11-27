@@ -11,7 +11,7 @@
 
 using namespace sw;
 
-// AIControllerTreeTest — AI 조종자의 판단을 데이터 트리로 옮긴 모양(nogpu): 동작 어휘 `ai.*` · `blackboard.add` · `blackboard.copy` 가 블랙보드 값으로 조종자의 목표를 정하고,
+// AIControllerTreeTest — AI 조종자의 판단을 데이터 트리로 옮긴 모양(nogpu): 동작 `ai.*` · `blackboard.add` · `blackboard.copy` 가 블랙보드 값으로 조종자의 목표를 정하고,
 // 판단마다 루트부터 다시 고르는 트리가 옛 상태 기계 `switch` 와 같은 결과를 낸다. 칸이 틀린 트리는 읽기 오류다.
 
 namespace

@@ -216,7 +216,7 @@
 		<entry key="EdCommon.CurveNoKeys" text="(키 없음)" sourceHash="ea810e2305d393cb" />
 		<entry key="EdCommon.CurvePreviewEdit" text="클릭하면 곡선을 편집합니다" sourceHash="d2457db110d81830" />
 		<entry key="EdCommon.DataPathHint"
-		       text="리소스 id 를 치거나 에셋을 끌어 놓기"
+		       text="에셋 id 를 치거나 에셋을 끌어 놓기"
 		       sourceHash="090d3d4162f693cb" />
 		<entry key="EdCommon.DebugHUDNotRunning"
 		       text="디버그 HUD 가 실행 중이 아닙니다"
@@ -1017,7 +1017,7 @@
 		<entry key="EdSection.PinnedFavorites" text="고정 · 즐겨찾기" sourceHash="af15e3b9fa2ab8f7" />
 		<entry key="EdSection.PromptGlyphs" text="입력 안내 글리프" sourceHash="81084883101c2a1e" />
 		<entry key="EdSection.ReplayInject" text="재생 · 주입" sourceHash="03c812948bade9d9" />
-		<entry key="EdSection.ResourceCatalogSummary" text="리소스 카탈로그 요약" sourceHash="4ff989f238561472" />
+		<entry key="EdSection.AssetKindSummary" text="에셋 종류 요약" sourceHash="4ff989f238561472" />
 		<entry key="EdSection.Scenarios" text="시나리오" sourceHash="ee0ed65dc7b709d4" />
 		<entry key="EdSection.Sections" text="구역" sourceHash="0337d90cf703df0d" />
 		<entry key="EdSection.SkeletonView" text="스켈레톤 보기" sourceHash="60cd3f9c211db7e3" />
@@ -1242,7 +1242,7 @@
 		<entry key="EdText.SaveToRig" text="리그에 저장" sourceHash="e49812ae1db8dbfb" />
 		<entry key="EdText.SaveTrace" text="추적 저장" sourceHash="8c000006c87b91f1" />
 		<entry key="EdText.SavedPresets" text="저장한 프리셋:" sourceHash="2e723ef595657cce" />
-		<entry key="EdText.ScanResources" text="리소스 훑기" sourceHash="d7b92af2a2447d3d" />
+		<entry key="EdText.ScanAssets" text="에셋 훑기" sourceHash="d7b92af2a2447d3d" />
 		<entry key="EdText.SceneHasUnsavedChangesPlayAnyway"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?"
 		       sourceHash="acb7f6b840766aee" />
@@ -1847,7 +1847,7 @@
 		<entry key="EditorCatalog.SaveOrRevertFirst"
 		       text="열린 파일을 먼저 저장하거나 되돌리세요"
 		       sourceHash="5b15694f18c528ae" />
-		<entry key="EditorCatalog.Scanning" text="리소스를 훑는 중..." sourceHash="4841a1ca2af64c10" />
+		<entry key="EditorCatalog.Scanning" text="에셋을 훑는 중..." sourceHash="4841a1ca2af64c10" />
 		<entry key="EditorCatalog.UseInherited" text="물려받기" sourceHash="ec2c159686f468e6" />
 		<entry key="EditorCollision.PairsTitle" text="프로필 사이의 결과 응답" sourceHash="89d1a0b9b518702b" />
 		<entry key="EditorCollision.Profile" text="프로필" sourceHash="b061ff5a347a296e" />
@@ -1956,14 +1956,14 @@
 		<entry key="EditorContentBrowser.NoReferencers"
 		       text="이 에셋을 참조하는 텍스트 에셋이 없습니다."
 		       sourceHash="a1e43a944d879523" />
-		<entry key="EditorContentBrowser.NoResourceRoots"
-		       text="리소스 루트를 찾지 못했습니다."
+		<entry key="EditorContentBrowser.NoContentRoots"
+		       text="콘텐츠 루트를 찾지 못했습니다."
 		       sourceHash="ff1ba14a033ed99c" />
 		<entry key="EditorContentBrowser.OpenOnDoubleClick"
 		       text="더블클릭하면 엽니다"
 		       sourceHash="5a4812ee395db0a2" />
 		<entry key="EditorContentBrowser.Refresh"
-		       text="디스크 파일 및 리소스 루트 목록을 새로고침합니다"
+		       text="디스크 파일 및 콘텐츠 루트 목록을 새로고침합니다"
 		       sourceHash="e351299aebb05930" />
 		<entry key="EditorContentBrowser.SaveSearchTooltip"
 		       text="검색어와 종류 필터를 이름을 붙여 남깁니다"
@@ -2195,7 +2195,7 @@
 		       text="리플레이 파일에서 프레임을 읽어 지금 기록을 바꿉니다. 재생 중이면 먼저 멈춥니다."
 		       sourceHash="7904278dd8250a83" />
 		<entry key="EditorInputMap.MapPathTip"
-		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 리소스 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
+		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
 		       sourceHash="ccf996b4857df290" />
 		<entry key="EditorInputMap.NewActionNameTip"
 		       text="게임 코드가 새 액션을 조회할 때 쓰는 이름입니다(예: Jump, Move)."
@@ -2259,7 +2259,7 @@
 		       text="이 바인딩을 액션에서 지웁니다. 저장하기 전에는 다시 읽기로 되돌릴 수 있습니다."
 		       sourceHash="66671787c8653b09" />
 		<entry key="EditorInputMap.ReplayFileTip"
-		       text="Save 와 Load 가 쓰는 .swreplay 파일의 리소스 경로입니다."
+		       text="Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다."
 		       sourceHash="0b6468cb3ba984d5" />
 		<entry key="EditorInputMap.ReplayHint"
 		       text="재생은 리플레이를 전용 가상 입력으로 붙입니다. 기록된 n번째 프레임은 n번째 입력 프레임에 적용됩니다."
@@ -2742,7 +2742,7 @@
 		       text="구성 · 빌드를 건너뛰고 이 에디터의 Bin 을 스테이징합니다"
 		       sourceHash="c0e5b3fc1be138d4" />
 		<entry key="EditorPackaging.SkipCook"
-		       text="리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)"
+		       text="팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)"
 		       sourceHash="bba8dcb3e928d64f" />
 		<entry key="EditorPackaging.Target"
 		       text="클라이언트(게임) 또는 전용 서버를 패키징합니다"
@@ -3554,7 +3554,7 @@
 		       text="칠할 높이 단계(0~255)입니다."
 		       sourceHash="116637dc6c5aadee" />
 		<entry key="EditorTileMap.PathTip"
-		       text="Load 와 Save 가 쓰는 타일맵 파일의 리소스 경로입니다."
+		       text="Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다."
 		       sourceHash="22d6a2231575e084" />
 		<entry key="EditorTileMap.PickerTip"
 		       text="누른 칸의 값을 칠할 값으로 가져옵니다 (I)"
@@ -3587,7 +3587,7 @@
 		       text="타일셋을 읽지 못했습니다: {path}"
 		       sourceHash="f15b299c334eec59" />
 		<entry key="EditorTileMap.TileSetTip"
-		       text="이 맵이 칠할 브러시를 담은 타일셋의 리소스 경로입니다. 적용하려면 Use 를 누릅니다."
+		       text="이 맵이 칠할 브러시를 담은 타일셋의 에셋 경로입니다. 적용하려면 Use 를 누릅니다."
 		       sourceHash="0a89a6d58690e055" />
 		<entry key="EditorTileMap.TintTip" text="칸의 틴트로 칠할 색입니다." sourceHash="96a02d76271056fd" />
 		<entry key="EditorTileMap.UseTileSetTip"
@@ -3719,7 +3719,7 @@
 		       text="문서를 만들지 못했습니다(로그를 확인합니다)."
 		       sourceHash="d17190e882579c0a" />
 		<entry key="EditorUIPreview.DocumentPathTip"
-		       text="미리 볼 UI 문서(*.ui.xml)의 리소스 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
+		       text="미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
 		       sourceHash="b2069b8f0f101fdb" />
 		<entry key="EditorUIPreview.EnterPathHint"
 		       text="UI 문서 경로(*.ui.xml)를 입력합니다."

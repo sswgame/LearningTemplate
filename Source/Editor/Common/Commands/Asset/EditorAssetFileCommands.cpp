@@ -393,15 +393,15 @@ namespace sw::editor
         outSuffix = string{ fileName.substr( dot ) };
     }
 
-    optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view resourceID )
+    optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( resourceID );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
         return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
-    optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view resourceID )
+    optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( resourceID );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
         return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
@@ -545,7 +545,7 @@ namespace sw::editor
             if ( oldID.empty() || newID.empty() || oldID == newID )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the resource tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
+                failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
                 outPlan._failure = string( failureBuilder.view() );
                 return false;
             }
@@ -876,7 +876,7 @@ namespace sw::editor
         AssetIdentityRules rules;
         if ( assetID.empty() )
         {
-            SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideResources", "'%#' is outside the resource tree - only an asset has an identity to keep", string( targetAbs.str() ) );
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideContent", "'%#' is outside the content tree - only an asset has an identity to keep", string( targetAbs.str() ) );
             return false;
         }
         if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || rules.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )

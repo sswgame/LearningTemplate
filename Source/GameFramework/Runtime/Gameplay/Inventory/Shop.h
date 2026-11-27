@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Name = "item", Required )
         hashed_string _itemID{};
         PROPERTY( Name = "requires" )
-        string        _requirement{}; ///< 잠금 조건 식입니다(공통 어휘, `ConditionExpr`). 비어 있으면 항상 열려 있습니다
+        string        _requirement{}; ///< 잠금 조건 식입니다(공통 조건 · 동작, `ConditionExpr`). 비어 있으면 항상 열려 있습니다
         ConditionExpr _condition{};   ///< 읽을 때 `_requirement` 를 컴파일한 식
         /** @brief `_price` 가 이 값이면 아이템 정의의 값(`ItemDef::_value`)을 단가로 쓴다(적지 않음). */
         static constexpr int32 kUseItemValue = -1;

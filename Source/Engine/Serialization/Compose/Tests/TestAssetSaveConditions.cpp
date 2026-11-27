@@ -175,7 +175,7 @@ SW_TEST_CASE( AssetSaveConditionTest, BrokenConditionsAndOtherRootsAreNotSaved )
 }
 
 /** @brief [AssetSaveConditionTest] 덮어쓰기 층을 얹어 읽은 에셋은 원본 자리에 쓰지 않는다 — 층 값이 원본에 박힌다 */
-SW_TEST_CASE( AssetSaveConditionTest, LayeredResourceIsNotSavedOverTheOriginal )
+SW_TEST_CASE( AssetSaveConditionTest, LayeredAssetIsNotSavedOverTheOriginal )
 {
     const ScopedScratchDomain domain;
     const XSaveTagScope       scope;

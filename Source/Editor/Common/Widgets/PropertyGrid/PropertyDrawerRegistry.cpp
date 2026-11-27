@@ -71,7 +71,7 @@ namespace sw::editor
         /** @brief 에셋 선택 팝업의 상태입니다. 위젯 하나가 열린 팝업 하나의 상태를 든다(열린 팝업은 한 번에 하나다). */
         struct AssetPickerState
         {
-            vector<EditorAssetIndexEntry>          _listEntry; ///< 팝업을 열 때 한 번 모은 리소스다. 파일 목록을 프레임마다 스캔하지 않는다
+            vector<EditorAssetIndexEntry>          _listEntry; ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
             fixed_string<constant::buffer::kMax64> _search;
         };
 

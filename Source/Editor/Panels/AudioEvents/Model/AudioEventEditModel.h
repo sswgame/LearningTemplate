@@ -63,7 +63,7 @@ namespace sw::editor
     private:
         const DocumentEditRecorder* _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
         AudioEventLibrary           _library;
-        hashed_string               _libraryName; ///< `_library` 를 읽은 리소스
+        hashed_string               _libraryName; ///< `_library` 를 읽은 에셋
         hashed_string               _eventName;   ///< 사본에서 고치는 이벤트
     };
 } // namespace sw::editor

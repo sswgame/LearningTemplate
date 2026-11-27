@@ -43,14 +43,14 @@ namespace sw
             {
                 if ( listPriority.empty() )
                 {
-                    SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _listResourcePriority (EngineConfig.json) is empty" );
+                    SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) is empty" );
                     return false;
                 }
                 for ( const utf8* pKind : { constant::path::kEnginePack, constant::path::kCommonPack } )
                 {
                     if ( VectorUtil::contains( listPriority, string( pKind ) ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _listResourcePriority (EngineConfig.json) has no '%#' (the shader include root kind)", pKind );
+                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) has no '%#' (the shader include root kind)", pKind );
                         return false;
                     }
                 }

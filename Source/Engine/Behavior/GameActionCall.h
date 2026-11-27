@@ -1,7 +1,7 @@
 /**
  * @file GameActionCall.h
  * @brief 읽을 때 칸까지 해석해 들고 있는 동작 호출(`GameActionCall`)과 그 문맥 · 결과입니다. 동작의 등록은 `ActionRegistry.h` 다.
- * @details 행동 트리 잎, 대화 Action 노드, 스케줄 칸의 시작 · 끝, 퀘스트 보상이 같은 이름을 부른다. 실행기를 합치지 않고 어휘만 나눈다(언리얼이 BT · StateTree · GAS 를 나누고 Gameplay Tag 를 나누는 것과 같다).
+ * @details 행동 트리 잎, 대화 Action 노드, 스케줄 칸의 시작 · 끝, 퀘스트 보상이 같은 이름을 부른다. 실행기를 합치지 않고 조건 · 동작만 나눈다(언리얼이 BT · StateTree · GAS 를 나누고 Gameplay Tag 를 나누는 것과 같다).
  *          칸은 읽을 때 한 번 해석하므로 실행에 글이 없다.
  */
 #pragma once

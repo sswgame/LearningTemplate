@@ -150,7 +150,7 @@ namespace sw::editor
         /** @brief 노드 이름을 만듭니다. 이름이 없으면 "node<번호>" 입니다. */
         static string makeNodeName( const cgltf_data& data, const cgltf_node& node );
 
-        /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 리소스 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
+        /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 에셋 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
         static string makeFileStem( string_view name );
 
         /** @brief 같은 이름이 두 번째부터 번호를 받은 파일 이름을 만듭니다("sword", "sword_1"). */

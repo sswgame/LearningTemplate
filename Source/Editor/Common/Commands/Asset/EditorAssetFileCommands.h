@@ -23,7 +23,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorAssetFileCommands
-     * @brief 에셋 파일을 만들고 옮기고 지웁니다. 이름은 리소스 규칙(소문자, 숫자, `_`, `-`, `.`)을 지키고, 겹치면 `_2` · `_3` 을 붙입니다.
+     * @brief 에셋 파일을 만들고 옮기고 지웁니다. 이름은 에셋 이름 규칙(소문자, 숫자, `_`, `-`, `.`)을 지키고, 겹치면 `_2` · `_3` 을 붙입니다.
      * @details 옮기기와 이름 바꾸기는 참조 역색인(`EditorAssetIndex`)이 아는 텍스트 에셋의 글을 새 에셋 id 로 고칩니다(언리얼 Fix Up Redirectors 를 바로 하는 것과 같다).
      *          참조 칸은 아직 경로로 가리키므로 고치는 자리는 경로 칸(`AssetReferenceFields` —
      *          커밋 전 검사 · `py -3 -m Scripts move-asset` 과 같은 `Config/Dev/AssetReferenceFields.json`)의 값이다.
@@ -32,14 +32,14 @@ namespace sw::editor
      */
     struct EditorAssetFileCommands
     {
-        /** @brief 리소스 이름 규칙에 맞는 이름이면 true 입니다(비어 있지 않고 `[a-z0-9_.-]` 만, `.` 로 시작하지 않는다). */
+        /** @brief 에셋 이름 규칙에 맞는 이름이면 true 입니다(비어 있지 않고 `[a-z0-9_.-]` 만, `.` 로 시작하지 않는다). */
         static bool isValidAssetName( string_view name );
         /** @brief 파일 이름을 줄기와 붙은 확장자로 나눕니다. 확장자는 첫 `.` 부터입니다(`a.scene.xml` → `a`, `.scene.xml`). */
         static void splitAssetName( string_view fileName, string& outStem, string& outSuffix );
         /** @brief 에셋 id 가 가리키는 있는 파일 · 폴더의 자리입니다 — 옮기기 · 지우기 · 복제 · 가져오기의 대상(내용을 쓰는 자리는 `AssetWriter` 다). 없으면 빈 값입니다. */
-        [[nodiscard]] static optional<AbsolutePath> findOperationPath( string_view resourceID );
+        [[nodiscard]] static optional<AbsolutePath> findOperationPath( string_view assetID );
         /** @brief 에셋 id 의 새 자리입니다(옮길 곳 · 가져올 폴더 — 아직 없어도 된다). 풀지 못하면 빈 값입니다. */
-        [[nodiscard]] static optional<AbsolutePath> makeOperationPath( string_view resourceID );
+        [[nodiscard]] static optional<AbsolutePath> makeOperationPath( string_view assetID );
         /** @brief @p folderAbs 안에 `<stem><suffix>`(있으면 `<stem>_2<suffix>` 부터)를 만들어 자리를 잡고 그 경로를 돌려줍니다(`FileUtil::reserveUniquePath`, 접미사가 비면 폴더). 못 잡으면 빈 글입니다. */
         static AbsolutePath makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix );
         /**
@@ -108,7 +108,7 @@ namespace sw::editor
         static uint32 importFiles( const AbsolutePath& destFolderAbs, const vector<AbsolutePath>& listSourcePath );
         /**
          * @brief 콘솔 명령의 원본 파일 인자를 읽습니다 - 절대 경로면 그 디스크 파일, 아니면 에셋 id(`engine/automation/…`)의 파일이다. 둘 중 무엇인지는 글의 모양(엄격한 절대 경로인지)이 정한다.
-         * @details 예전에는 리소스로 찾아보고 없으면 작업 폴더 상대 경로로 다시 풀었다(같은 글이 작업 폴더에 따라 다른 파일). `scene.open` · `asset.import` 가 같은 입구로 읽는다.
+         * @details 예전에는 에셋으로 찾아보고 없으면 작업 폴더 상대 경로로 다시 풀었다(같은 글이 작업 폴더에 따라 다른 파일). `scene.open` · `asset.import` 가 같은 입구로 읽는다.
          */
         [[nodiscard]] static bool readSourceFileArgument( const string& argument, AbsolutePath& outAbsolutePath, string& outReply );
 

@@ -97,7 +97,7 @@ SW_TEST_CASE( ModManifestTest, ReadsEveryField )
     SW_EXPECT_EQUAL( string( "mods/lantern_2/" ), ModManifest::makeContentPrefix( manifest._id ) );
 }
 
-// 층은 덮어쓰기와 같은 경로 규칙이고 같은 정책을 받는다 — 한 리소스를 덮어쓰면서 층을 얹지 않고, 층 뿌리는 모드 도메인 안이다.
+// 층은 덮어쓰기와 같은 경로 규칙이고 같은 정책을 받는다 — 한 에셋을 덮어쓰면서 층을 얹지 않고, 층 뿌리는 모드 도메인 안이다.
 SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
 {
     ModManifest manifest;
@@ -111,7 +111,7 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
     SW_EXPECT_TRUE( manifest._listOverride.empty() );
     SW_EXPECT_EQUAL( string( "mods/tide/layer" ), ModManifest::makeLayerRoot( manifest._id ) );
 
-    SW_EXPECT_LOG( "ModManifest.DuplicateOverride" ); // 같은 리소스를 덮어쓰면서 층을 얹는다
+    SW_EXPECT_LOG( "ModManifest.DuplicateOverride" ); // 같은 에셋을 덮어쓰면서 층을 얹는다
     SW_EXPECT_FALSE( ModManifest::parseXMLText(
         R"(<Mod id="a" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Override path="game/test/data/q.xml"/><Layer path="game/test/data/q.xml"/></Mod>)", "test",
         manifest ) );
@@ -171,8 +171,8 @@ SW_TEST_CASE( ModManifestTest, RejectsMalformedManifests )
         manifest ) );
 }
 
-// 덮어쓰기는 정규형 기본 에셋 id 만 — 경로 탈출 · 절대 경로 · 대문자 · 다른 모드의 리소스는 거절한다.
-SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseResources )
+// 덮어쓰기는 정규형 기본 에셋 id 만 — 경로 탈출 · 절대 경로 · 대문자 · 다른 모드의 에셋은 거절한다.
+SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseContent )
 {
     using Internal = TestModManifestInternal;
     SW_EXPECT_LOG( "ModManifest.BadOverride" );
@@ -241,7 +241,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
                                                                      Internal::makeManifest( "m4", 0 ), Internal::makeManifest( "m5", 0 ) } ) );
 }
 
-// 두 모드가 같은 기본 리소스를 덮어쓰면 우선순위 숫자의 우연으로 정하지 않는다 — 뒤 모드가 앞 모드에 의존할 때만 받는다.
+// 두 모드가 같은 기본 에셋을 덮어쓰면 우선순위 숫자의 우연으로 정하지 않는다 — 뒤 모드가 앞 모드에 의존할 때만 받는다.
 SW_TEST_CASE( ModResolverTest, OverrideCollisionNeedsADependency )
 {
     using Internal  = TestModManifestInternal;

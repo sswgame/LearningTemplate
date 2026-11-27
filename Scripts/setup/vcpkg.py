@@ -35,10 +35,10 @@ from common.host_platform import platform_key, platform_script_command
 from common.paths import get_project_root
 from common.run_process import run_process
 from common.tool_search import is_vcpkg_root
-from setup.toolchain_detect import ToolSpec, find_tool_root
+from setup.toolchain_detect import ToolDesc, find_tool_root
 from common.exit_code import ExitCode  # noqa: E402
 
-VCPKG_TOOL_SPEC = ToolSpec(
+VCPKG_TOOL_DESC = ToolDesc(
     name="Vcpkg",
     tools_subdir_key=KEY_VCPKG_TOOLS_SUBDIR,
     search_roots_key=KEY_VCPKG_SEARCH_ROOTS,
@@ -128,7 +128,7 @@ def find_vcpkg_executable() -> Path | None:
     (연결된 워크트리에는 Tools 가 없고, 빌드 도구는 메인 작업 폴더 하나에만 깐다).
     """
     search = load_search_paths()
-    list_root = [find_tool_root(VCPKG_TOOL_SPEC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
+    list_root = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
     for root in list_root:
         if root is not None and has_vcpkg_executable(Path(root)):
             return Path(root) / _vcpkg_file_name()
@@ -219,7 +219,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     """
     search = load_search_paths()
     tools_dir = resolve_tools_subdir(KEY_VCPKG_TOOLS_SUBDIR, search)
-    if found_root := find_tool_root(VCPKG_TOOL_SPEC, search):
+    if found_root := find_tool_root(VCPKG_TOOL_DESC, search):
         if found_root == tools_dir:
             git_commit = _resolve_vcpkg_commit(search)
             if ensure_git_on_path() is not None and git_commit:

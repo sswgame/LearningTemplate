@@ -82,7 +82,7 @@ namespace sw
             }
 
             /**
-             * @brief @p relativePath(리소스 기준)가 에디터만 여는 씬이면 true 입니다 — 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`).
+             * @brief @p relativePath(콘텐츠 루트 기준)가 에디터만 여는 씬이면 true 입니다 — 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`).
              * @details 에디터는 Dev 에만 있고 Dev 런타임은 쿠킹 폴더를 마운트하지 않으므로 쓰일 곳이 없다(언리얼 `DirectoriesToNeverCook`).
              *          에디터 시나리오 픽스처에는 일부러 틀린 씬(`mapcheck_expect_error`)이 있어 쿠킹하면 검증 경고가 빌드 로그에 남는다.
              */
@@ -422,8 +422,8 @@ namespace sw
             return 0;
         }
 
-        const AbsolutePath resourceRoot( sourceRoot );
-        if ( resourceRoot.empty() )
+        const AbsolutePath contentRoot( sourceRoot );
+        if ( contentRoot.empty() )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
             ++outFailedCount;
@@ -446,15 +446,15 @@ namespace sw
         }
 
         vector<AbsolutePath> listSceneFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listSceneFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listSceneFile ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
         VectorUtil::sort( listSceneFile );
 
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( contentRoot.str() ) );
         const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
         const CookJobDesc preloadDesc    = makePreloadCookJobDesc( reflectionDigest );

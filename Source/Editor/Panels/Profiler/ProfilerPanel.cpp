@@ -805,13 +805,13 @@ namespace sw::editor
 
         drawSceneDistributionSection();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "ResourceCatalogSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AssetKindSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
             _performance.pollCatalog();
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanResources" ) ) )
+            if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanAssets" ) ) )
                 _performance.requestCatalogScan();
 
-            for ( const EditorResourceCatalogCount& row : _performance.getCatalogCounts()._listKindCount )
+            for ( const EditorAssetKindCount& row : _performance.getKindCounts()._listKindCount )
             {
                 ImGui::BulletText( "%s: %zu", row._pLabel, row._count );
             }

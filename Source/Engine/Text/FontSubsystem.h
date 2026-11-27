@@ -142,7 +142,7 @@ namespace sw
         };
         /** @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다. */
         FontFaceID openFamilyFace( string_view family, FontWeight weight, FontSlant slant, uint8& outFauxBold, uint8& outFauxItalic );
-        /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 리소스, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
+        /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
         bool markWarnedOnce( const string& key );

@@ -135,7 +135,7 @@ namespace sw::editor
             // 스프라이트가 텍스처를 찾지 못하고 흰 사각형으로 그려지므로 주의한다.
             const string textureID = AssetPaths::normalizeAssetID( pPath );
             if ( textureID.empty() )
-                SW_LOG_WARNING_ID( "EditorAssetCommands.SpriteDropNotInside", "Sprite drop: '%#' is not inside the resource tree - the sprite has no texture", pPath );
+                SW_LOG_WARNING_ID( "EditorAssetCommands.SpriteDropNotInside", "Sprite drop: '%#' is not inside the content tree - the sprite has no texture", pPath );
             pSprite->setTextureName( textureID );
             // 편집 모드에서는 시작(onBeginPlay)이 없다. 드롭한 위치에서 바로 그려지도록 렌더 에셋을 해석한다.
             pSprite->resolveRenderAssets();
@@ -157,7 +157,7 @@ namespace sw::editor
         const string meshID = AssetPaths::normalizeAssetID( pPath ); // 드롭한 것은 콘텐츠 브라우저의 에셋 id 다
         if ( meshID.empty() )
         {
-            SW_LOG_WARNING_ID( "EditorAssetCommands.MeshDropNotInside", "Mesh drop: '%#' is not inside the resource tree - nothing was placed", pPath );
+            SW_LOG_WARNING_ID( "EditorAssetCommands.MeshDropNotInside", "Mesh drop: '%#' is not inside the content tree - nothing was placed", pPath );
             return nullptr;
         }
         const string name     = FileUtil::removeExtension( FileUtil::getFileNamePart( pPath ) );

@@ -82,7 +82,7 @@ namespace sw
                 return ActionResult::Failed; // 아직 서지 않았다 — 뒤따르는 잎(도구 쓰기)을 돌리지 않는다
             }
 
-            static ActionResult runStop( ActionContext& context, const VocabularyNoParams& /*params*/ )
+            static ActionResult runStop( ActionContext& context, const EmptyParams& /*params*/ )
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
@@ -105,7 +105,7 @@ namespace sw
                 return ActionResult::Succeeded;
             }
 
-            static ActionResult runClearFocus( ActionContext& context, const VocabularyNoParams& /*params*/ )
+            static ActionResult runClearFocus( ActionContext& context, const EmptyParams& /*params*/ )
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
@@ -146,7 +146,7 @@ namespace sw
             }
 
             /** @brief 조종자에 걸린 목적지가 있으면 참입니다. 조종자 칸이 없으면 거짓입니다. */
-            static bool hasDestination( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static bool hasDestination( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const AIControllerComponent* pController = context.find<AIControllerSlot>();
                 return pController != nullptr && pController->hasDestination();
@@ -158,11 +158,11 @@ namespace sw
     SW_GAME_ACTION( AIMoveTo, "ai.moveTo", AIMoveToParams, &AIControllerActionsInternal::runMoveTo );
     SW_GAME_ACTION( AIMoveAway, "ai.moveAway", AIMoveAwayParams, &AIControllerActionsInternal::runMoveAway );
     SW_GAME_ACTION( AIArrive, "ai.arrive", AIArriveParams, &AIControllerActionsInternal::runArrive );
-    SW_GAME_ACTION( AIStop, "ai.stop", VocabularyNoParams, &AIControllerActionsInternal::runStop );
+    SW_GAME_ACTION( AIStop, "ai.stop", EmptyParams, &AIControllerActionsInternal::runStop );
     SW_GAME_ACTION( AIFocus, "ai.focus", AIFocusParams, &AIControllerActionsInternal::runFocus );
-    SW_GAME_ACTION( AIClearFocus, "ai.clearFocus", VocabularyNoParams, &AIControllerActionsInternal::runClearFocus );
+    SW_GAME_ACTION( AIClearFocus, "ai.clearFocus", EmptyParams, &AIControllerActionsInternal::runClearFocus );
     SW_GAME_ACTION( AIPress, "ai.press", AIPressParams, &AIControllerActionsInternal::runPress );
     SW_GAME_ACTION( AIHold, "ai.hold", AIHoldParams, &AIControllerActionsInternal::runHold );
     SW_GAME_ACTION( AIState, "ai.state", AIStateParams, &AIControllerActionsInternal::runState );
-    SW_CONDITION( aiHasDestination, VocabularyNoParams, &AIControllerActionsInternal::hasDestination );
+    SW_CONDITION( aiHasDestination, EmptyParams, &AIControllerActionsInternal::hasDestination );
 } // namespace sw

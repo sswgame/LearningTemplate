@@ -171,7 +171,7 @@ SW_TEST_CASE( GameStateSnapshotTest, RejectsTruncatedBuffers )
 
 /**
  * @brief [GameStateSnapshotTest] 봉투 머리는 이 세이브를 만든 콘텐츠 구성(켠 모드)을 싣고, 읽을 때 구성이 맞지 않으면 씬을 건드리기 전에 거절한다
- * @details 구성이 없는 실행은 모드를 켠 세이브를 받지 않는다(없는 리소스를 가리킨다). 모드 없는 세이브는 구성이 있는 실행에서도 구성의 판정을 지난다.
+ * @details 구성이 없는 실행은 모드를 켠 세이브를 받지 않는다(없는 에셋을 가리킨다). 모드 없는 세이브는 구성이 있는 실행에서도 구성의 판정을 지난다.
  */
 SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
 {

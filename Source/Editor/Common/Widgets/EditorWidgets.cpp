@@ -876,16 +876,16 @@ namespace sw::editor
         (void)EditorInputGUI::beginDragSource( payload, pRelativePath, bAllowNullID ); // 끌기가 시작됐는지는 쓰지 않는다
     }
 
-    uint64 EditorWidgets::registerAssetPayload( string_view resourceID )
+    uint64 EditorWidgets::registerAssetPayload( string_view assetID )
     {
         // 한 에셋은 한 id — 디스크 경로를 올리면 같은 에셋이 다른 id 가 된다.
-        SW_ASSERT( FileUtil::isAbsolutePath( resourceID ) == false );
-        return EditorInputGUI::registerPayloadName( EditorPayloadKind::Asset, resourceID );
+        SW_ASSERT( FileUtil::isAbsolutePath( assetID ) == false );
+        return EditorInputGUI::registerPayloadName( EditorPayloadKind::Asset, assetID );
     }
 
-    bool EditorWidgets::findAssetPayload( uint64 id, string& outResourceID )
+    bool EditorWidgets::findAssetPayload( uint64 id, string& outAssetID )
     {
-        return EditorInputGUI::findPayloadName( EditorPayloadKind::Asset, id, outResourceID );
+        return EditorInputGUI::findPayloadName( EditorPayloadKind::Asset, id, outAssetID );
     }
 
     bool EditorWidgets::acceptAssetDrop( string& outPath )

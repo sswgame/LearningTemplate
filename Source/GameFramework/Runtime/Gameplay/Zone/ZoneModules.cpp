@@ -2,7 +2,7 @@
  * @file ZoneModules.cpp
  * @brief 기본 모듈 종류(처리기) — 할 일(`Action`), 물리 필드(`PhysicsField`), NPC 판단 질의(`Blackboard`), 내비 비용(`NavArea`), 표면 채널(`SurfaceChannel`),
  *        표면 도장(`SurfaceStamp` — 변형 층의 파묻힘 테두리 · 깔때기 · 끌린 자국).
- * @details 처리기는 서로를 모른다. 가라앉음 · 감속 · 화상 · 버프 · 스킬 · 즉사 · 이동 · 규칙 신호는 모두 `Action` 의 동작 어휘(이펙트가 정본 — 스택 · 속성 · 태그)이고,
+ * @details 처리기는 서로를 모른다. 가라앉음 · 감속 · 화상 · 버프 · 스킬 · 즉사 · 이동 · 규칙 신호는 모두 `Action` 의 동작(이펙트가 정본 — 스택 · 속성 · 태그)이고,
  *          무중력 · 부력 · 해류 · 당김 · 소용돌이 · 빙판은 `PhysicsField` 의 값이다. 외형 내리기 · 점프 탈출은 대상 쪽 반응 컴포넌트가 속성 · 태그만 읽어 한다
  *          (`SinkOffsetComponent` · `RemoveStacksOnJumpComponent` · `TagPostProcessComponent`). 새 효과는 처리기 하나를 더한다.
  */

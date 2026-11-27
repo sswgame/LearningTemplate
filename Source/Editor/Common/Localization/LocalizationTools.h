@@ -90,7 +90,7 @@ namespace sw
          * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
          */
         [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, bool bWrite, LocalizationGatherResult& outResult );
-        /** @brief 리소스 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다. */
+        /** @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다. */
         static void gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin );
         /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
         static void logGatherResult( const LocalizationGatherResult& result );

@@ -874,8 +874,8 @@ namespace sw
 
     ScheduleConditionContext ScheduleSystem::makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const
     {
-        const ScheduleConditionSchema& vocabulary = _pCatalog->getVocabulary();
-        const WorldClockSettings&      clock      = _settings._clock;
+        const ScheduleConditionSchema& conditionSchema = _pCatalog->getConditionSchema();
+        const WorldClockSettings&      clock           = _settings._clock;
         ScheduleConditionContext       context;
         context._pFlags       = _services._pFlags;
         context._pNPCTags     = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
@@ -887,8 +887,8 @@ namespace sw
         context._pSeasonOrder = &clock._listSeason;
         context._season       = clock._listSeason[static_cast<size_t>( ( day / clock._daysPerSeason ) % static_cast<int32>( clock._listSeason.size() ) )];
         context._chanceKey    = ScheduleHash::mixKey( chanceKey, _settings._seed );
-        if ( vocabulary._listWeekday.empty() == false )
-            context._weekday = vocabulary._listWeekday[static_cast<size_t>( day % static_cast<int32>( vocabulary._listWeekday.size() ) )];
+        if ( conditionSchema._listWeekday.empty() == false )
+            context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;
     }
 } // namespace sw

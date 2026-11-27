@@ -62,7 +62,7 @@ namespace sw
          *          한 바이트도 읽기 전에 그 resize 에서 메모리가 바닥납니다. 압축 파일 몇 바이트로 프로세스를 죽일 수 있다는 뜻입니다.
          *          이 값은 절대 상한이고, 해제는 그 전에 코덱의 팽창률 상한(`ICompressionCodec::decompressBound`, RLE 65배 ·
          *          LZ4 255배 · Deflate 1032배 · Zstd 32768배)과도 비교합니다. 팽창률 상한만으로는 Zstd 100 KB 가 3 GB 를 요구해도 통과하므로
-         *          둘 다 둡니다. 이 컨테이너가 다루는 가장 큰 데이터(씬 · 세이브 · 리소스 팩 조각)보다 넉넉히 크면서, 기계를 멈춰 세우지는
+         *          둘 다 둡니다. 이 컨테이너가 다루는 가장 큰 데이터(씬 · 세이브 · 팩 조각)보다 넉넉히 크면서, 기계를 멈춰 세우지는
          *          않을 만큼 작은 값으로 고정합니다. 여기에 걸린다면 스트림이 잘못된 것이 아니라 그 데이터가 이 컨테이너에 맞지 않는 것입니다.
          */
         static constexpr uint64 kMaxUncompressedSize = constant::memory::kBytesPerGigabyte;

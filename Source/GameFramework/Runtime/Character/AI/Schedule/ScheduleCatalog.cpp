@@ -73,7 +73,7 @@ namespace sw
         , _archetypeCatalog{}
         , _npcCatalog{}
         , _eventCatalog{}
-        , _vocabulary{}
+        , _conditionSchema{}
         , _pActivityRegistry{ nullptr }
         , _bUnknownIdleActivity{ SW_FALSE }
     {
@@ -88,7 +88,7 @@ namespace sw
         _archetypeCatalog.clear();
         _npcCatalog.clear();
         _eventCatalog.clear();
-        _vocabulary           = ScheduleConditionSchema{};
+        _conditionSchema      = ScheduleConditionSchema{};
         _bUnknownIdleActivity = SW_FALSE;
     }
 
@@ -207,7 +207,7 @@ namespace sw
 
     void ScheduleCatalog::loadCalendar( const XMLNode& node, string_view sourceName )
     {
-        (void)XMLFields::readProperties( node, _vocabulary, sourceName );
+        (void)XMLFields::readProperties( node, _conditionSchema, sourceName );
     }
 
     void ScheduleCatalog::loadPlace( const XMLNode& node, string_view sourceName, const utf8* pID )
@@ -248,7 +248,7 @@ namespace sw
         bool bValid              = XMLFields::readProperties( node, appointment, sourceName, { "start", "end" }, &ScheduleCondition::isConditionAttribute );
         appointment._startMinute = Internal::readClock( node, "start", sourceName, pID, bValid ).value_or( -1 );
         appointment._endMinute   = Internal::readClock( node, "end", sourceName, pID, bValid ).value_or( -1 );
-        bValid                   = appointment._condition.loadFromXML( node, _vocabulary, sourceName, pID ) && bValid;
+        bValid                   = appointment._condition.loadFromXML( node, _conditionSchema, sourceName, pID ) && bValid;
         if ( bValid && ( appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute ) )
         {
             SW_LOG_ERROR_ID( "Schedule.AppointmentTimeOrder", "%#: appointment '%#' needs start < end - skipped", sourceName, pID );
@@ -308,7 +308,7 @@ namespace sw
     {
         ScheduleEventDef event;
         bool             bValid = XMLFields::readProperties( node, event, sourceName, {}, &ScheduleCondition::isConditionAttribute );
-        bValid                  = event._condition.loadFromXML( node, _vocabulary, sourceName, pID ) && bValid;
+        bValid                  = event._condition.loadFromXML( node, _conditionSchema, sourceName, pID ) && bValid;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "ScheduleCatalog.EventInvalidFieldsSkipped", "%#: event '%#' has invalid fields - skipped", sourceName, pID );
@@ -335,7 +335,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ScheduleCatalog.RoutineWithoutIdSkipped", "%#: '%#' has a <Routine> without an id - skipped", sourceName, ownerName );
             bValid = false;
         }
-        bValid = outRoutine._condition.loadFromXML( node, _vocabulary, sourceName, ownerName ) && bValid;
+        bValid = outRoutine._condition.loadFromXML( node, _conditionSchema, sourceName, ownerName ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( StringUtil::equals( child.getName(), "Block" ) == false )
@@ -375,7 +375,7 @@ namespace sw
         outTailEndMinute = -1;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
         bool bPropertiesValid = XMLFields::readProperties( node, outBlock, sourceName, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
-        bPropertiesValid      = outBlock._condition.loadFromXML( node, _vocabulary, sourceName, ownerName ) && bPropertiesValid;
+        bPropertiesValid      = outBlock._condition.loadFromXML( node, _conditionSchema, sourceName, ownerName ) && bPropertiesValid;
         if ( const utf8* const pOnStart = node.findAttribute( "onStart" ); pOnStart != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnStart, sourceName, outBlock._onStart ) && bPropertiesValid;
         if ( const utf8* const pOnEnd = node.findAttribute( "onEnd" ); pOnEnd != nullptr )

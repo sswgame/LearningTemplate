@@ -197,7 +197,7 @@ namespace sw
         Internal::addGrowth( outListLeak, "pause requests", _before._pauseRequestCount, after._pauseRequestCount );
         Internal::addGrowth( outListLeak, "scenes of the engine scene manager", _before._sceneCount, after._sceneCount );
         Internal::addChange( outListLeak, "mounted disk domains changed", _before._domainHash, after._domainHash );
-        Internal::addChange( outListLeak, "resource tags changed", _before._tagHash, after._tagHash );
+        Internal::addChange( outListLeak, "asset tags changed", _before._tagHash, after._tagHash );
         Internal::addChange( outListLeak, "deterministic run policy changed", _before._policyHash, after._policyHash );
         if ( after._variableHash != _before._variableHash )
             refreshVariableTexts( &outListLeak );

@@ -69,7 +69,7 @@ namespace sw
                     case BehaviorNodeKind::ForceSuccess:
                         break;
                 }
-                return InstancedStructOps::of<VocabularyNoParams>();
+                return InstancedStructOps::of<EmptyParams>();
             }
 
             /** @brief 잎 노드(자식을 가질 수 없는 종류)인지 판정합니다. */

@@ -236,7 +236,7 @@ namespace sw
             }
         }
         if ( reloadedCount > 0 )
-            SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose resource tags or layers changed", reloadedCount );
+            SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose asset tags or layers changed", reloadedCount );
         return reloadedCount;
     }
 
@@ -413,7 +413,7 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._listResourcePriority, source );
+        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._listAssetSearchPriority, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );

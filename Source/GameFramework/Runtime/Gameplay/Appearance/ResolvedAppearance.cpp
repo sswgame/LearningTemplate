@@ -95,7 +95,7 @@ namespace sw
                 }
             };
 
-            /** @brief 외형 규칙의 어휘(`targetTag` · `anyTag` · `occupied`)가 읽는 칸입니다. 규칙 판정에 든 외형 목록입니다. */
+            /** @brief 외형 규칙의 조건(`targetTag` · `anyTag` · `occupied`)가 읽는 칸입니다. 규칙 판정에 든 외형 목록입니다. */
             struct AppearanceEntriesSlot
             {
                 using Type                      = const vector<Entry>;

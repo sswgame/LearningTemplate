@@ -68,8 +68,8 @@ namespace sw::editor
         static void listThemeNames( vector<string>& outListName );
         /** @brief @p name 벌을 읽고 해석합니다 — 코드가 쓰는 키(`EditorThemeKey.h`)가 모두 있어야 한다. 실패하면 그 이유입니다(대상은 파일 경로 · 키). */
         [[nodiscard]] static expected<EditorThemeConfig> loadTheme( string_view name );
-        /** @brief 에셋 id(`editor/theme/dark.tokens.json`)의 벌을 읽고 해석합니다(리소스 데이터 종류 `editortheme` 의 로더). */
-        [[nodiscard]] static bool loadThemeResource( const AssetID& id, EditorThemeConfig& outConfig );
+        /** @brief 에셋 id(`editor/theme/dark.tokens.json`)의 벌을 읽고 해석합니다(에셋 데이터 종류 `editortheme` 의 로더). */
+        [[nodiscard]] static bool loadThemeAsset( const AssetID& id, EditorThemeConfig& outConfig );
         /** @brief 파일 하나를 부모(`_base`)까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). */
         [[nodiscard]] static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
         /** @brief 읽은 토큰을 실행 값으로 해석합니다. 키가 `Namespace.Key` 모양이 아니거나 색 글자가 형식에 맞지 않거나 필수 수치가 양수가 아니면 그 키가 대상인 오류입니다. */

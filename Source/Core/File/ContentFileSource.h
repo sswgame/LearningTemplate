@@ -1,6 +1,6 @@
 /**
  * @file ContentFileSource.h
- * @brief 콘텐츠(팩 · 낱개 리소스)를 읽는 자리입니다. 실제 파일 경로를 가정하지 않습니다.
+ * @brief 콘텐츠(팩 · 낱개 에셋)를 읽는 자리입니다. 실제 파일 경로를 가정하지 않습니다.
  * @details Android 는 팩이 APK 안이라 경로로 열리지 않고, 웹은 파일이 없어 기동 때 내려받은 바이트를 메모리에 듭니다. 자리가 없으면 `#if` 가 `AssetIO` · `PackReader` 로 번진다.
  *          언리얼 `IPlatformFile` 체인 · Godot `FileAccess` + `PackedData` 와 같은 자리다(기억). 콘텐츠만 여기를 지난다 — 사용자 저장 · 로그 · 개발 도구는 `FileUtil` 그대로다(웹 OPFS · 앱 전용 폴더가 경로로 보인다).
  */

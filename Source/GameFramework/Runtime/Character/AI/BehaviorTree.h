@@ -87,7 +87,7 @@ namespace sw
 
     /**
      * @brief 코드로 짓는 트리의 작업과 조건 함수입니다. 작업은 끝날 때까지 `Running` 을 반환하고, 중단되면 `_bAborted` 로 한 번 더 불려 뒷정리합니다.
-     * @details 데이터 트리의 잎은 공통 어휘(`GameActionCall` · `ConditionExpr`)를 쓴다. 이 함수 형식은 코드로 트리를 짓는 쪽(언리얼 C++ `UBTTask`)을 위해 남긴다 — 이름이 필요 없다.
+     * @details 데이터 트리의 잎은 공통 조건 · 동작(`GameActionCall` · `ConditionExpr`)를 쓴다. 이 함수 형식은 코드로 트리를 짓는 쪽(언리얼 C++ `UBTTask`)을 위해 남긴다 — 이름이 필요 없다.
      */
     using BehaviorTaskFunction = BehaviorStatus ( * )( BehaviorContext& context );
 

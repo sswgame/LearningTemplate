@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 장착 어휘가 읽는 판정 상태입니다. */
+        /** @brief 장착 조건가 읽는 판정 상태입니다. */
         struct EquipmentConditionState
         {
             const vector<EquipmentSlot>* _pListSlot;

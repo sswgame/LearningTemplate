@@ -1,7 +1,7 @@
 /**
  * @file IGameFlagsOwner.h
  * @brief 씬의 월드 플래그(`GameFlags`)를 가진 컴포넌트가 내보내는 리플렉션 인터페이스입니다. 아래 층(볼륨 · 캐릭터)이 판 상태 형식을 모른 채 열린 플래그를 찾습니다.
- * @details 판 상태(`GameStateComponent`)는 게임플레이 층(맨 위)이라 바닥 층의 트리거가 include 할 수 없다. 플래그 어휘는 바닥(Foundation/Condition)에 있으므로
+ * @details 판 상태(`GameStateComponent`)는 게임플레이 층(맨 위)이라 바닥 층의 트리거가 include 할 수 없다. 플래그 조건 · 동작는 바닥(Foundation/Condition)에 있으므로
  *          "플래그를 가진 것" 도 여기에 두고 위 층이 포트 멤버로 내보낸다 — 언리얼에서 게임 코드가 인터페이스(`UInterface`)로 저장 객체를 찾는 자리다.
  *          예전에는 리플렉션 베이스(`Component` 파생)가 등록 때 레지스트리 칸에 손으로 올랐다 — 지금은 형식의 인터페이스 표가 레지스트리 인터페이스 칸에 저절로 올린다.
  */

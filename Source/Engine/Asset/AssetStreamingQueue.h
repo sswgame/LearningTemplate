@@ -156,7 +156,7 @@ namespace sw
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.
          */
         void completeRequestLocked( const string& pathStr, bool bSuccess, vector<uint8>&& bytes );
-        /** @brief 리소스를 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
+        /** @brief 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
         void issueDataRead( const string& pathStr, uint64 generation, StreamingPriority priority );
         /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 맞으면 요청을 끝냅니다. */
         void onDataRead( const string& pathStr, uint64 generation, bool bSuccess, vector<uint8>& bytes );

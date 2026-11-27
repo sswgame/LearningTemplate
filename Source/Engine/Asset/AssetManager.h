@@ -100,7 +100,7 @@ namespace sw
         /** @brief 스트리밍 큐의 완료 기록을 비웁니다. 캐시는 참조가 0 이 되는 시점에 스스로 지우므로 여기서는 할 일이 없습니다. */
         void garbageCollectUnusedAssets();
         /**
-         * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 리소스(`AssetComposition::takePendingReload`)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
+         * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 에셋(`AssetComposition::takePendingReload`)을 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다 — 태그는 틱 중에도 바뀌고(데이터 레이어) 공유 캐시의 다시 읽기(표에서 떼어 냄)는 틱 밖에서만 한다. 배포 구성에도 있다.
          */
         uint32 reloadComposedDependents();
@@ -110,7 +110,7 @@ namespace sw
          */
         size_t collectRetiredAssetVersions();
         /**
-         * @brief 내용이 바뀐 리소스 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
+         * @brief 내용이 바뀐 에셋 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outListStale 뒤에 덧붙인다.
          *          그 캐시는 옛 내용을 계속 내준다. 부르는 쪽이 오류로 멈출지 정한다(모드는 적용을 거절한다). 게임 스레드, 틱 밖에서 부른다(`reloadComposedDependents` 와 같다).
          */
@@ -185,7 +185,7 @@ namespace sw
          */
         [[nodiscard]] PackChunkState prepareSceneChunks( string_view sceneID );
 
-        /** @brief VFS 에 팩을 마운트하는 리소스 팩 매니저를 반환합니다. */
+        /** @brief VFS 에 팩을 마운트하는 팩 매니저를 반환합니다. */
         PackManager&       getPackManager();
         const PackManager& getPackManager() const;
 

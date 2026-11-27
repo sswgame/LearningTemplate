@@ -194,7 +194,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 액션, 레이어, 바인딩을 모두 비웁니다. */
         void clear();
-        /** @brief 리소스 상대 경로에서 InputMap XML 을 로드합니다. */
+        /** @brief 에셋 상대 경로에서 InputMap XML 을 로드합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
          * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 기본 맵에 액션을 보탠다).

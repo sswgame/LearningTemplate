@@ -3,7 +3,7 @@ Scripts/setup/toolchain_detect.py
 
 도구 · SDK 경로 탐색. 두 층이다.
 
-1. 선언적 도구 탐색(`ToolSpec` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
+1. 선언적 도구 탐색(`ToolDesc` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
    search_paths.json 탐색 루트 → 프로젝트 로컬 `Tools/<subdir>` 키트. 없으면 부르는 쪽이 부트스트랩 · 다운로드한다.
 2. 호스트 SDK/컴파일러 경로 탐색(MSVC, Windows SDK, DXC, vcpkg installed, Ninja 설치).
 """
@@ -31,7 +31,7 @@ from common.toolchain_config import load_search_paths, record_engine_path
 
 
 @dataclass(frozen=True)
-class ToolSpec:
+class ToolDesc:
     """
     외부 빌드/호스트 도구의 탐색 및 설정 규격을 정의하는 데이터클래스입니다.
 
@@ -59,17 +59,17 @@ class ToolSpec:
 
 
 def find_tool_root(
-    spec: ToolSpec,
+    desc: ToolDesc,
     search: dict[str, Any] | None = None,
     *,
     logger: logging.Logger | None = None,
 ) -> Path | None:
     """
-    선언된 ToolSpec에 따라 환경변수 -> 시스템 PATH -> search_paths -> 로컬 Tools 디렉터리 순서로
+    선언된 ToolDesc에 따라 환경변수 -> 시스템 PATH -> search_paths -> 로컬 Tools 디렉터리 순서로
     도구의 설치 루트 디렉터리를 탐색합니다.
 
     Args:
-        spec: 도구 명세 (ToolSpec).
+        desc: 도구 명세 (ToolDesc).
         search: search_paths 딕셔너리 (None일 경우 load_search_paths() 호출).
         logger: 로깅에 사용할 Logger 객체 (선택 사항).
 
@@ -77,44 +77,44 @@ def find_tool_root(
         유효한 도구 루트 Path 객체. 찾지 못한 경우 None.
     """
     search_config = search if search is not None else load_search_paths()
-    log = logger or logging.getLogger(spec.name)
-    tools_dir = resolve_tools_subdir(spec.tools_subdir_key, search_config)
-    extras = {spec.tools_subdir_key: search_config[spec.tools_subdir_key]}
+    log = logger or logging.getLogger(desc.name)
+    tools_dir = resolve_tools_subdir(desc.tools_subdir_key, search_config)
+    extras = {desc.tools_subdir_key: search_config[desc.tools_subdir_key]}
 
     def is_valid(candidate: Path) -> bool:
-        if spec.validate_func is not None:
-            return spec.validate_func(candidate)
+        if desc.validate_func is not None:
+            return desc.validate_func(candidate)
         return candidate.is_dir()
 
     # 1. 환경변수 확인
-    for env_var in spec.env_vars:
+    for env_var in desc.env_vars:
         if (env_val := os.environ.get(env_var)) and is_valid(Path(env_val)):
-            log.info(f"[{spec.name}] Using {env_var}: {env_val}")
+            log.info(f"[{desc.name}] Using {env_var}: {env_val}")
             return Path(normalize_path(env_val))
 
     # 2. 시스템 PATH 상의 바이너리 확인
-    for bin_name in spec.bin_names:
+    for bin_name in desc.bin_names:
         if found_bin := shutil.which(bin_name):
             bin_path = Path(found_bin).resolve()
             for parent_candidate in (bin_path.parent, bin_path.parent.parent):
                 if is_valid(parent_candidate):
-                    log.info(f"[{spec.name}] Using PATH: {parent_candidate}")
+                    log.info(f"[{desc.name}] Using PATH: {parent_candidate}")
                     return Path(normalize_path(str(parent_candidate)))
 
     # 3. search_paths.json 탐색 루트 확인
     found = find_first_valid_root(
-        platform_search_roots(search_config, spec.search_roots_key),
+        platform_search_roots(search_config, desc.search_roots_key),
         is_valid,
         extras=extras,
         skip=tools_dir,
     )
     if found:
-        log.info(f"[{spec.name}] Using search root: {found}")
+        log.info(f"[{desc.name}] Using search root: {found}")
         return Path(normalize_path(str(found)))
 
     # 4. 로컬 Tools/<subdir> 키트 확인
     if is_valid(tools_dir):
-        log.info(f"[{spec.name}] Using project kit: {tools_dir}")
+        log.info(f"[{desc.name}] Using project kit: {tools_dir}")
         return tools_dir
 
     return None
@@ -217,14 +217,14 @@ def _setup_build_tool(tool_name: str,
         exe_path = root if root.is_file() else root / exe_name
         return exe_path.is_file()
 
-    spec = ToolSpec(
+    desc = ToolDesc(
         name=tool_name,
         tools_subdir_key=subdir_key,
         search_roots_key=search_roots_key,
         bin_names=(exe_name, exe_name.replace(".exe", "") if is_windows_host() else exe_name),
         validate_func=_is_usable,
     )
-    if found := find_tool_root(spec, search, logger=logger):
+    if found := find_tool_root(desc, search, logger=logger):
         resolved_exe = found if found.is_file() else (found / exe_name if (found / exe_name).is_file() else found)
         return record_engine_path(f"{tool_name.lower()}_path", resolved_exe)
 

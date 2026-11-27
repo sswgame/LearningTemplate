@@ -52,7 +52,7 @@ namespace sw
         float32 _seconds{ 1.0f };
     };
 
-    /** @brief `BlackboardCondition`(조건 데코레이터)의 칸입니다. 식은 공통 어휘입니다(`hasBlackboard(Threat)`, `blackboard(Hp) < 5 && flag(alarm)`). */
+    /** @brief `BlackboardCondition`(조건 데코레이터)의 칸입니다. 식은 공통 조건 · 동작입니다(`hasBlackboard(Threat)`, `blackboard(Hp) < 5 && flag(alarm)`). */
     REFLECT()
     struct SW_GF_API BehaviorConditionDecoratorParams
     {

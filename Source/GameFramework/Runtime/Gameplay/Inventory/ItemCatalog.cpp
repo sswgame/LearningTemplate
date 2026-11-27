@@ -38,7 +38,7 @@ namespace sw
                 EquipmentRequiresParams params;
                 if ( XMLFields::readProperties( node, params, sourceName, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
-                // 속성은 공통 어휘의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.
+                // 속성은 공통 조건 · 동작의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( pSet != nullptr )
                 {

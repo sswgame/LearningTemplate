@@ -162,7 +162,7 @@ namespace sw
          * @return 미리 읽는 중이면 true, 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐으면 false 입니다(그 씬은 열 때 읽는다).
          */
         [[nodiscard]] bool preloadScene( string_view path );
-        /** @brief 활성 씬을 그 씬이 온 리소스(소스 id)에 저장합니다. 소스가 없으면(새 씬) 쓰지 않고 false 입니다 — `saveActiveSceneAs` 로 자리를 정한다. */
+        /** @brief 활성 씬을 그 씬이 온 에셋(소스 id)에 저장합니다. 소스가 없으면(새 씬) 쓰지 않고 false 입니다 — `saveActiveSceneAs` 로 자리를 정한다. */
         [[nodiscard]] bool saveActiveScene();
         /**
          * @brief 활성 씬을 디스크 경로 @p absPath 에 저장하고 그 자리를 씬의 소스로 삼습니다(다른 이름 저장).

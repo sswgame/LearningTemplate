@@ -183,7 +183,7 @@ namespace sw
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
         void          setSourcePath( string_view path ) { _sourcePath = string{ path }; }
         const string& getSourcePath() const { return _sourcePath; }
-        /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 리소스(`<씬>.navmesh`)를 찾지 않고 이것을 씁니다. */
+        /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 에셋(`<씬>.navmesh`)을 찾지 않고 이것을 씁니다. */
         void setCookedAsset( shared_ptr<const NavMeshAsset> pAsset ) { _pCookedAsset = std::move( pAsset ); }
         /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 `EngineDefaultAssets::_navMeshSettings` 를 읽습니다. 이미 베이크한 내비메시는 버린다. */
         void setSettings( const NavMeshSettings& settings );

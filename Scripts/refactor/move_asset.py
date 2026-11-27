@@ -331,7 +331,7 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
     """한 쌍을 옮기고 참조 · 이름 · 옛 경로 표를 고칩니다(끊어진 참조 검사는 부르는 쪽이 끝에 한 번). 옮길 수 없으면 까닭을 찍고 USAGE_ERROR."""
     old_path, new_path = f"{CONTENT_FOLDER}/{old_id}", f"{CONTENT_FOLDER}/{new_id}"
     if not set(new_id) <= NAME_CHARACTERS:
-        print(f"[move-asset] '{new_id}' 는 리소스 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다")
+        print(f"[move-asset] '{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다")
         return ExitCode.USAGE_ERROR
     moved_path = new_path if resume else old_path   # 다시 돌기면 옮긴 자리가 있고 옛 자리가 없어야 한다
     if not (root / moved_path).exists() or (resume and (root / old_path).exists()):

@@ -127,7 +127,7 @@ namespace sw
         float3 _extent;
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )
         float32 _spacing;
-        PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes resource path (written by the probe bake)", Validate = validateProbeData )
+        PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)", Validate = validateProbeData )
         AssetRef<LightProbeGrid> _probeDataPath;
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Samples Per Probe", Min = 16, Max = 65536, Tooltip = "Uniform sphere rays each probe casts while baking" )
         uint32 _bakeSampleCount;

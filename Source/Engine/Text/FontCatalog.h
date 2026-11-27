@@ -109,7 +109,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Tooltip = "Family used when a style names none and at the end of every fallback chain" )
         string _defaultFamily{};
-        PROPERTY( Tooltip = "Font families shipped in the resource packs" )
+        PROPERTY( Tooltip = "Font families shipped in the packs" )
         vector<FontFamilyDef> _listFamily;
         PROPERTY( Tooltip = "Families looked up in the operating system font folders" )
         vector<SystemFontFamilyDef> _listSystemFamily;

@@ -734,7 +734,7 @@
 				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.DataPathHint" source="Resource id, or drop an asset">
+		<entry key="EdCommon.DataPathHint" source="Asset id, or drop an asset">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp</item>
 			</origins>
@@ -3122,7 +3122,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.ResourceCatalogSummary" source="Resource Catalog Summary">
+		<entry key="EdSection.AssetKindSummary" source="Asset Kind Summary">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -4029,7 +4029,7 @@
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdText.ScanResources" source="Scan Resources">
+		<entry key="EdText.ScanAssets" source="Scan Assets">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -5873,7 +5873,7 @@
 				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorCatalog.Scanning" source="Scanning Resource...">
+		<entry key="EditorCatalog.Scanning" source="Scanning Assets...">
 			<origins>
 				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
 			</origins>
@@ -6101,7 +6101,7 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorContentBrowser.NoResourceRoots" source="No content roots found.">
+		<entry key="EditorContentBrowser.NoContentRoots" source="No content roots found.">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
@@ -6617,7 +6617,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorInputMap.MapPathTip"
-		       source="Resource path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it.">
+		       source="Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it.">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -6740,7 +6740,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInputMap.ReplayFileTip" source="Resource path of the .swreplay file that Save and Load use.">
+		<entry key="EditorInputMap.ReplayFileTip" source="Asset path of the .swreplay file that Save and Load use.">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -7777,7 +7777,7 @@
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorPackaging.SkipCook" source="Skip cooking the resource packs (a build cooks them itself)">
+		<entry key="EditorPackaging.SkipCook" source="Skip cooking the packs (a build cooks them itself)">
 			<origins>
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
@@ -9626,7 +9626,7 @@
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.PathTip" source="Resource path of the tile map file that Load and Save use.">
+		<entry key="EditorTileMap.PathTip" source="Asset path of the tile map file that Load and Save use.">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -9693,7 +9693,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorTileMap.TileSetTip"
-		       source="Resource path of the tile set whose brushes this map paints with. Press Use to apply it.">
+		       source="Asset path of the tile set whose brushes this map paints with. Press Use to apply it.">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -10039,7 +10039,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorUIPreview.DocumentPathTip"
-		       source="Resource path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes.">
+		       source="Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes.">
 			<origins>
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>

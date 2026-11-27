@@ -3482,14 +3482,14 @@ namespace sw
         // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
         //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). DX12 의 정적 샘플러와 같은 표.
         {
-            struct SamplerSpec
+            struct StaticSamplerDesc
             {
                 VkFilter             _filter;
                 VkSamplerAddressMode _address;
                 VkBool32             _bCompare;
                 float32              _anisotropy;
             };
-            const SamplerSpec arrSpec[shaderslot::kStaticSamplerCount] = {
+            const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerCount] = {
                 { VK_FILTER_LINEAR,          VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_FALSE, 1.0f}, // LINEAR_WRAP
                 { VK_FILTER_LINEAR,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_FALSE, 1.0f}, // LINEAR_CLAMP
                 {VK_FILTER_NEAREST,          VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_FALSE, 1.0f}, // POINT_WRAP
@@ -3503,17 +3503,17 @@ namespace sw
             {
                 VkSamplerCreateInfo samplerInfo{};
                 samplerInfo.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-                samplerInfo.magFilter    = arrSpec[samplerIndex]._filter;
-                samplerInfo.minFilter    = arrSpec[samplerIndex]._filter;
-                samplerInfo.mipmapMode   = arrSpec[samplerIndex]._filter == VK_FILTER_LINEAR ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
-                samplerInfo.addressModeU = arrSpec[samplerIndex]._address;
-                samplerInfo.addressModeV = arrSpec[samplerIndex]._address;
-                samplerInfo.addressModeW = arrSpec[samplerIndex]._address;
+                samplerInfo.magFilter    = arrSamplerDesc[samplerIndex]._filter;
+                samplerInfo.minFilter    = arrSamplerDesc[samplerIndex]._filter;
+                samplerInfo.mipmapMode   = arrSamplerDesc[samplerIndex]._filter == VK_FILTER_LINEAR ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
+                samplerInfo.addressModeU = arrSamplerDesc[samplerIndex]._address;
+                samplerInfo.addressModeV = arrSamplerDesc[samplerIndex]._address;
+                samplerInfo.addressModeW = arrSamplerDesc[samplerIndex]._address;
                 // 기능이 꺼져 있으면(samplerAnisotropy 미지원) 이방성만 끈다. 세트 생성 자체가 실패하면 아무것도 못 그린다.
-                const bool bAniso            = arrSpec[samplerIndex]._anisotropy > 1.0f && _bSamplerAnisotropy != 0;
+                const bool bAniso            = arrSamplerDesc[samplerIndex]._anisotropy > 1.0f && _bSamplerAnisotropy != 0;
                 samplerInfo.anisotropyEnable = bAniso ? VK_TRUE : VK_FALSE;
-                samplerInfo.maxAnisotropy    = bAniso ? arrSpec[samplerIndex]._anisotropy : 1.0f;
-                samplerInfo.compareEnable    = arrSpec[samplerIndex]._bCompare;
+                samplerInfo.maxAnisotropy    = bAniso ? arrSamplerDesc[samplerIndex]._anisotropy : 1.0f;
+                samplerInfo.compareEnable    = arrSamplerDesc[samplerIndex]._bCompare;
                 samplerInfo.compareOp        = VK_COMPARE_OP_LESS_OR_EQUAL;
                 samplerInfo.borderColor      = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
                 samplerInfo.maxLod           = 1000.0f;
@@ -4227,9 +4227,9 @@ namespace sw
         }
     }
 
-    VkRenderPass VulkanRHIDevice::createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& spec ) const
+    VkRenderPass VulkanRHIDevice::createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& passKey ) const
     {
-        return VulkanRHIRenderPassCache::createFromKey( _device, spec );
+        return VulkanRHIRenderPassCache::createFromKey( _device, passKey );
     }
 
     bool VulkanRHIDevice::ensureOffscreenRenderPass( uint32 vkFormat )
@@ -4244,9 +4244,9 @@ namespace sw
         if ( vkFormat != 0 && vkFormat != sharedFormat )
             return false;
 
-        VulkanRHIRenderPassCache::VulkanRenderPassKey spec{};
-        spec.addColor( sharedFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-        _offscreenRenderPass = createRenderPassFromKey( spec );
+        VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+        passKey.addColor( sharedFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+        _offscreenRenderPass = createRenderPassFromKey( passKey );
         return _offscreenRenderPass != VK_NULL_HANDLE;
     }
 
@@ -4265,9 +4265,9 @@ namespace sw
         else
         {
             // 포맷별 전용 RP. beginRenderPass 가 전이를 먼저 걸어 두므로 COLOR_ATTACHMENT_OPTIMAL 에서 시작한다.
-            VulkanRHIRenderPassCache::VulkanRenderPassKey spec{};
-            spec.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-            record._renderPass = createRenderPassFromKey( spec );
+            VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+            passKey.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+            record._renderPass = createRenderPassFromKey( passKey );
             if ( record._renderPass == VK_NULL_HANDLE )
                 return false;
         }
@@ -4358,15 +4358,15 @@ namespace sw
         }
 
         // PSO 호환용. 파이프라인은 이 RP 와 "호환되는" RP 어디에서든 쓰인다(포맷 · 개수 · 샘플 수만 같으면 된다).
-        VulkanRHIRenderPassCache::VulkanRenderPassKey spec{};
+        VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            spec.addColor( key._arrColorFormat[colorIndex], VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+            passKey.addColor( key._arrColorFormat[colorIndex], VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
         }
         if ( key._depthFormat != 0 )
-            spec.setDepth( key._depthFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
+            passKey.setDepth( key._depthFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
 
-        return _renderPassCache.ensurePipelineRenderPass( _device, key, spec );
+        return _renderPassCache.ensurePipelineRenderPass( _device, key, passKey );
     }
 
     bool VulkanRHIDevice::ensureCompositeFramebuffer( const VulkanRHIRenderPassCache::CompositeKey& key,
@@ -4377,7 +4377,7 @@ namespace sw
         uint32      width{ 0 };
         uint32      height{ 0 };
         // beginRenderPass 가 첨부를 미리 COLOR_ATTACHMENT / DEPTH_STENCIL_ATTACHMENT 로 전이해 두므로 그 레이아웃에서 시작·종료한다.
-        VulkanRHIRenderPassCache::VulkanRenderPassKey spec{};
+        VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             VulkanTextureRecord* pTex                    = resolveTexture( key._arrColor[colorIndex] );
@@ -4388,9 +4388,9 @@ namespace sw
             arrFbAttachment[colorIndex] = pTex->findAttachmentView( key._arrColorSlice[colorIndex], mip );
             width                       = MathUtil::max( pTex->_width >> mip, 1u );
             height                      = MathUtil::max( pTex->_height >> mip, 1u );
-            spec.addColor( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._arrColorLoadOp[colorIndex] ) ),
-                           VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-            spec._arrColorStoreOp[colorIndex] = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._arrColorStoreOp[colorIndex] ) );
+            passKey.addColor( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._arrColorLoadOp[colorIndex] ) ),
+                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+            passKey._arrColorStoreOp[colorIndex] = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._arrColorStoreOp[colorIndex] ) );
         }
 
         uint32 attachCount = key._colorCount;
@@ -4407,14 +4407,14 @@ namespace sw
                 width  = MathUtil::max( pTex->_width >> key._depthMip, 1u );
                 height = MathUtil::max( pTex->_height >> key._depthMip, 1u );
             }
-            spec.setDepth( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._depthLoadOp ) ),
-                           VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
-            spec._depthStoreOp = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._depthStoreOp ) );
+            passKey.setDepth( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._depthLoadOp ) ),
+                              VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
+            passKey._depthStoreOp = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._depthStoreOp ) );
         }
         if ( attachCount == 0 )
             return false;
 
-        return _renderPassCache.ensureComposite( _device, key, spec, arrFbAttachment, attachCount, width, height, outRecord );
+        return _renderPassCache.ensureComposite( _device, key, passKey, arrFbAttachment, attachCount, width, height, outRecord );
     }
 
     void VulkanRHIDevice::destroyCompositeFramebuffersUsing( RHITextureHandle texture )
