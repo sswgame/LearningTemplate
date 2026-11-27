@@ -62,7 +62,7 @@ namespace sw
      * @struct ActionTrace
      * @brief 모든 동작 호출(대화 · 스케줄 · 보상 · 행동 트리 · 퀘스트 — 모두 `GameActionCall::invoke` 를 지난다)의 고정 용량 추적입니다.
      * @details 꺼져 있으면 호출마다 원자 읽기 하나다(`action.trace on|off`). 켜면 잠금 하나로 고리 `kCapacity` 칸에 이름 · 결과 · 시작/중단을 적는다.
-     *          동작의 저작(어휘 · 칸)은 그대로이고 이것은 실행 기록만이다 — 언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 와 같은 자리.
+     *          동작의 저작(이름 · 칸)은 그대로이고 이것은 실행 기록만이다 — 언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 와 같은 자리.
      */
     struct SW_API ActionTrace
     {

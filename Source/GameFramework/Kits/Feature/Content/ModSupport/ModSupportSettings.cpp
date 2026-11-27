@@ -30,7 +30,7 @@ namespace sw
         PROPERTY()
         string _prefix{}; ///< 기본 에셋 폴더(끝 `/`) — 폴더는 정체성이 없어 글이다
         PROPERTY()
-        DataPath _path; ///< 기본 리소스 파일 하나
+        DataPath _path; ///< 기본 에셋 파일 하나
     };
 
     bool ModSupportSettings::parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings )
@@ -80,7 +80,7 @@ namespace sw
             const bool bFile = prefix.empty() && StringUtil::endsWith( path, "/" ) == false && AssetPaths::normalizeAssetID( path ) == path;
             if ( bFile == false || StringUtil::startsWith( path, "mods/" ) )
             {
-                SW_LOG_ERROR_ID( "ModSupportSettings.BadPath", "Mod support settings '%#': overridable path '%#' must be one normal-form resource file outside 'mods/', without a prefix on the same line", sourceName,
+                SW_LOG_ERROR_ID( "ModSupportSettings.BadPath", "Mod support settings '%#': overridable path '%#' must be one normal-form asset file outside 'mods/', without a prefix on the same line", sourceName,
                                  path );
                 return false;
             }
@@ -92,7 +92,7 @@ namespace sw
         const bool        bFolder = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
         if ( bFolder == false || StringUtil::startsWith( prefix, "mods/" ) )
         {
-            SW_LOG_ERROR_ID( "ModSupportSettings.BadPrefix", "Mod support settings '%#': overridable prefix '%#' must be a normal-form resource folder ending in '/' outside 'mods/'", sourceName,
+            SW_LOG_ERROR_ID( "ModSupportSettings.BadPrefix", "Mod support settings '%#': overridable prefix '%#' must be a normal-form asset folder ending in '/' outside 'mods/'", sourceName,
                              prefix );
             return false;
         }

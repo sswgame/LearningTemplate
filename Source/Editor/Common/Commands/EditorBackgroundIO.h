@@ -101,12 +101,12 @@ namespace sw::editor
 {
     /**
      * @class EditorAssetIndexJob
-     * @brief Resource 트리 분류 인덱스를 워커에서 만듭니다.
+     * @brief 콘텐츠 트리 분류 인덱스를 워커에서 만듭니다.
      */
     class EditorAssetIndexJob final : public EditorBackgroundJob<EditorBackgroundNoInput, vector<EditorAssetIndexEntry>>
     {
     public:
-        /** @brief 워커에 Resource 스캔을 요청합니다. */
+        /** @brief 워커에 에셋 스캔을 요청합니다. */
         void request();
 
     private:
@@ -135,7 +135,7 @@ namespace sw::editor
 {
     /**
      * @class EditorAssetKindCountJob
-     * @brief 프로파일러 리소스 카탈로그 개수를 워커에서 셉니다.
+     * @brief 프로파일러 에셋 종류별 개수를 워커에서 셉니다.
      */
     class EditorAssetKindCountJob final : public EditorBackgroundJob<EditorBackgroundNoInput, EditorAssetKindCounts>
     {

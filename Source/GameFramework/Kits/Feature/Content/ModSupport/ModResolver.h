@@ -24,7 +24,7 @@ namespace sw
          * @brief @p listManifest(켤 모드 전부, id 가 겹치지 않는다)를 검증하고 마운트 순서(낮은 우선순위 → 높은)의 색인을 @p outListOrder 에 담습니다.
          * @return 하나라도 어기면 첫 이유를 오류로 남기고 false 입니다 — 일부만 켜지 않는다(서버와 다른 구성으로 조용히 돌지 않는다).
          *         어기는 것: 모드 수 상한, 같은 id, 콘텐츠 판 범위 밖, 허락하지 않은 덮어쓰기, 켜지 않은 필수 의존, 낮은 의존 판, 함께 켠 충돌 모드, 의존 순환,
-         *         의존 관계가 없는 두 모드가 같은 리소스를 덮어씀(뒤 모드가 앞 모드에 직접 의존하면 받는다 — 알고 위에 쌓은 것이다).
+         *         의존 관계가 없는 두 모드가 같은 에셋을 덮어씀(뒤 모드가 앞 모드에 직접 의존하면 받는다 — 알고 위에 쌓은 것이다).
          */
         [[nodiscard]] static bool resolveOrder( const vector<ModManifest>& listManifest, const ModSupportSettings& settings, vector<size_t>& outListOrder );
     };

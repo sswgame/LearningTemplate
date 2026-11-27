@@ -378,7 +378,7 @@ namespace sw
         outTest = AssetTagTest{};
         if ( StringUtil::trim( text ).empty() )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: a resource condition has an empty test - write the tags it asks for", sourceName );
+            SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: an asset condition has an empty test - write the tags it asks for", sourceName );
             return false;
         }
         AssetTagTest compiled;
@@ -393,7 +393,7 @@ namespace sw
                 return;
             if ( function != pTagEntry->_function )
             {
-                error = "it calls a game condition - a resource condition only asks for tags (axis.value)";
+                error = "it calls a game condition - an asset condition only asks for tags (axis.value)";
                 return;
             }
             const string_view   tag   = static_cast<const ConditionNameArg*>( pArgs )->_name.c_str();
@@ -431,7 +431,7 @@ namespace sw
         } );
         if ( error.empty() == false )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid resource condition '%#': %#", sourceName, text, error.c_str() );
+            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid asset condition '%#': %#", sourceName, text, error.c_str() );
             return false;
         }
         outTest = std::move( compiled );

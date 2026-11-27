@@ -51,7 +51,7 @@ namespace sw
                 const string normalized = AssetPaths::normalizeAssetID( path );
                 if ( normalized.empty() || normalized != path || path.find( '/' ) == string_view::npos || StringUtil::endsWith( path, "/" ) )
                 {
-                    SW_LOG_ERROR_ID( "ModManifest.BadOverride", "Mod manifest '%#': override '%#' is not a resource id in normal form (lowercase, '/', a file under a domain, no '..')",
+                    SW_LOG_ERROR_ID( "ModManifest.BadOverride", "Mod manifest '%#': override '%#' is not an asset id in normal form (lowercase, '/', a file under a domain, no '..')",
                                      sourceName, path );
                     return false;
                 }
@@ -59,7 +59,7 @@ namespace sw
                 formatstring( modRoot.data(), modRoot.capacity(), "%#/", ModManifest::kModDomainRoot );
                 if ( StringUtil::startsWith( path, modRoot.view() ) )
                 {
-                    SW_LOG_ERROR_ID( "ModManifest.OverridesModContent", "Mod manifest '%#': override '%#' is under '%#/' - a mod overrides base game resources, not another mod's",
+                    SW_LOG_ERROR_ID( "ModManifest.OverridesModContent", "Mod manifest '%#': override '%#' is under '%#/' - a mod overrides base game assets, not another mod's",
                                      sourceName, path, ModManifest::kModDomainRoot );
                     return false;
                 }
@@ -230,7 +230,7 @@ namespace sw
 
     bool ModManifest::readLayer( const XMLNode& node, string_view sourceName )
     {
-        // 층은 덮어쓰기와 같은 경로 규칙이다(정규형 · 기본 리소스만) — 한 리소스를 통째로 바꾸면서 그 위에 차이를 얹는 것은 뜻이 없어 겹치면 거절한다.
+        // 층은 덮어쓰기와 같은 경로 규칙이다(정규형 · 기본 에셋만) — 한 에셋을 통째로 바꾸면서 그 위에 차이를 얹는 것은 뜻이 없어 겹치면 거절한다.
         ModPathDef def;
         if ( XMLFields::readProperties( node, def, sourceName ) == false || ModManifestInternal::validateOverridePath( def._path, sourceName ) == false )
             return false;

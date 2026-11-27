@@ -19,7 +19,7 @@ namespace sw
      * @brief 활성자가 들어오면(`TriggerComponent` — 겹침 또는 거리) `_destination` 오브젝트의 자리로 옮기고 운동을 지웁니다(`TeleportType::ResetPhysics`).
      * @details 판정은 서버다(옮기기는 게임 상태다) — 예측하는 클라이언트는 서버의 자리로 바로잡힌다(언리얼 텔레포터가 `HasAuthority` 뒤에서 `TeleportTo` 를 부르는 자리).
      *          `_bMatchFacing` 이면 몸 요와 조종 요를 도착 오브젝트의 앞(+Z)에 맞춘다. 도착 오브젝트가 다른 텔레포트 볼륨이면(짝 포털) 그 볼륨은 도착한 것이 나갈 때까지 그것의 진입을 세지 않는다 —
-     *          나갔다 다시 들어와야 돌아간다. 도착 자리가 그 볼륨 밖이면(겹침이 생기지 않으면) 물리가 한 걸음 돈 뒤 기다림을 버린다. 안에 선 채 저장 · 복원해도 되돌아가지 않는다. 동작 어휘의 순간이동은 `object.teleport`(`ObjectActions`)이다.
+     *          나갔다 다시 들어와야 돌아간다. 도착 자리가 그 볼륨 밖이면(겹침이 생기지 않으면) 물리가 한 걸음 돈 뒤 기다림을 버린다. 안에 선 채 저장 · 복원해도 되돌아가지 않는다. 동작의 순간이동은 `object.teleport`(`ObjectActions`)이다.
      */
     REFLECT( Category = "Mechanism", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); paired portals do not bounce" )
     class SW_GF_API TeleportTriggerComponent : public TriggerComponent

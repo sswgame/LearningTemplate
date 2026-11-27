@@ -901,7 +901,7 @@ namespace sw
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
-            SW_LOG_ERROR_ID( "Net.AssetDigestMismatch", "Net session client %# composed '%#' differently from the server (load-axis conditions or resource layers differ) - disconnecting it",
+            SW_LOG_ERROR_ID( "Net.AssetDigestMismatch", "Net session client %# composed '%#' differently from the server (load-axis conditions or asset layers differ) - disconnecting it",
                              mismatch._peer, mismatch._assetID );
             _peers.disconnect( mismatch._peer, NetLinger::none() );
             _digestComparer.removePeer( mismatch._peer );
@@ -919,7 +919,7 @@ namespace sw
         {
             if ( static_cast<int32>( entry._assetID.size() ) > GameNetSessionMessage::kMaxDigestIDBytes )
             {
-                SW_LOG_ERROR_ID( "GameNetSession.DigestIDTooLong", "Resource id '%#' is longer than %# bytes - its composition is not compared with the server", entry._assetID, GameNetSessionMessage::kMaxDigestIDBytes );
+                SW_LOG_ERROR_ID( "GameNetSession.DigestIDTooLong", "Asset id '%#' is longer than %# bytes - its composition is not compared with the server", entry._assetID, GameNetSessionMessage::kMaxDigestIDBytes );
                 continue;
             }
             GameAssetDigestBody body;
@@ -929,7 +929,7 @@ namespace sw
                  _tickWriter.sendMessage( _peers, connectionID ) )
                 ++sentCount;
         }
-        SW_LOG_INFO_ID( "GameNetSession.DigestSent", "Net session sent %# resource composition digest(s) to the server", sentCount );
+        SW_LOG_INFO_ID( "GameNetSession.DigestSent", "Net session sent %# asset composition digest(s) to the server", sentCount );
     }
 
     NetHandleResult GameNetSession::receive( GameNetSessionMessage::AssetDigest, const NetMessageContext& context, const GameAssetDigestBody& body )
@@ -940,7 +940,7 @@ namespace sw
         entry._hash    = body._hash;
         if ( _digestComparer.addPeerLine( context._connectionID, entry, MonotonicClock::nowNanoseconds() ) == false )
         {
-            SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# resource composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
+            SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# asset composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
             _peers.disconnect( context._connectionID, NetLinger::none() );
             _digestComparer.removePeer( context._connectionID );
         }

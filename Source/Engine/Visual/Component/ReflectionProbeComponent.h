@@ -83,7 +83,7 @@ namespace sw
         float3 _extent;
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )
         float32 _blendDistance;
-        PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe resource path (written by the reflection bake)", Validate = validateProbeData )
+        PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)", Validate = validateProbeData )
         AssetRef<ReflectionProbeAsset> _probeDataPath;
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Resolution", Min = 4, Max = 256, Tooltip = "Octahedral texels per side of each roughness level" )
         uint32 _resolution;

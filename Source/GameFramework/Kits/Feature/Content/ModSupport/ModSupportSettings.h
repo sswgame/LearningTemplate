@@ -1,6 +1,6 @@
 /**
  * @file ModSupportSettings.h
- * @brief 게임이 모드에 허락하는 것(콘텐츠 판, 덮어쓸 수 있는 기본 리소스 접두 · 파일)과 바깥 입력의 크기 한계입니다. 게임 팩 데이터(`game/<팩>/data/modsupport.xml`)에서 읽는다.
+ * @brief 게임이 모드에 허락하는 것(콘텐츠 판, 덮어쓸 수 있는 기본 에셋 접두 · 파일)과 바깥 입력의 크기 한계입니다. 게임 팩 데이터(`game/<팩>/data/modsupport.xml`)에서 읽는다.
  * @details 정책 값은 코드 표가 아니라 데이터다(데이터 종류 `kDataKind`). 모든 칸이 필수이고 빠지면 읽기가 실패한다(기본값으로 물러나지 않는다).
  *
  *          <ModSupportSettings contentVersion="0" maxModCount="16" maxManifestBytes="16384" maxPackBytes="67108864" maxEntryCount="2048" maxEntryBytes="16777216" packBlockSize="131072">
@@ -57,10 +57,10 @@ namespace sw
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings );
         /** @brief 읽은 문서(조건을 푼 글)를 설정으로 옮깁니다. 글 입구와 에셋 입구가 함께 쓴다. */
         [[nodiscard]] static bool parseDocument( const XMLDocument& doc, string_view sourceName, ModSupportSettings& outSettings );
-        /** @brief 리소스 @p assetID 의 설정을 읽습니다(데이터 종류의 로더). */
+        /** @brief 에셋 @p assetID 의 설정을 읽습니다(데이터 종류의 로더). */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, ModSupportSettings& outSettings );
 
-        /** @brief 기본 리소스 @p assetID 를 모드가 덮어써도 되면 true 입니다(허락한 접두 아래거나 허락한 파일). */
+        /** @brief 기본 에셋 @p assetID 를 모드가 덮어써도 되면 true 입니다(허락한 접두 아래거나 허락한 파일). */
         bool isOverridable( string_view assetID ) const;
 
     private:

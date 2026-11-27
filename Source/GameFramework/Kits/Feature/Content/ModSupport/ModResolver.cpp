@@ -37,7 +37,7 @@ namespace sw
                         return false;
                     }
                 }
-                // 층도 기본 리소스를 바꾸므로 같은 허락을 받는다. 여러 모드가 한 리소스에 층을 얹는 것은 충돌이 아니다(차이가 차례로 얹힌다).
+                // 층도 기본 에셋을 바꾸므로 같은 허락을 받는다. 여러 모드가 한 에셋에 층을 얹는 것은 충돌이 아니다(차이가 차례로 얹힌다).
                 for ( const string& path : manifest._listLayer )
                 {
                     if ( settings.isOverridable( path ) == false )
@@ -143,8 +143,8 @@ namespace sw
             outListOrder.push_back( *nextIndex );
         }
 
-        // 같은 리소스를 덮어쓰는 두 모드 — 뒤(위) 모드가 앞 모드에 직접 의존할 때만 받는다. 아니면 어느 쪽이 이길지가 우선순위 숫자의 우연이 된다.
-        unordered_map<string, vector<size_t>> mapPathToModIndex; // 리소스 → 그것을 덮어쓰는 모드(세운 순서) — 모드 쌍마다 목록을 맞대지 않는다
+        // 같은 에셋을 덮어쓰는 두 모드 — 뒤(위) 모드가 앞 모드에 직접 의존할 때만 받는다. 아니면 어느 쪽이 이길지가 우선순위 숫자의 우연이 된다.
+        unordered_map<string, vector<size_t>> mapPathToModIndex; // 에셋 → 그것을 덮어쓰는 모드(세운 순서) — 모드 쌍마다 목록을 맞대지 않는다
         for ( const size_t upperIndex : outListOrder )
         {
             const ModManifest& upperMod = listManifest[upperIndex];

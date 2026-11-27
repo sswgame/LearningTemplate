@@ -236,7 +236,7 @@ namespace sw
             }
         }
         if ( reloadedCount > 0 )
-            SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose resource tags or layers changed", reloadedCount );
+            SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose asset tags or layers changed", reloadedCount );
         return reloadedCount;
     }
 

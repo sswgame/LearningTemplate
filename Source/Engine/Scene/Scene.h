@@ -254,7 +254,7 @@ namespace sw
         void   setHandleSerial( uint64 serial ) { _handleSerial = serial; }
         /** @brief 씬 이름을 반환합니다. */
         const string& getName() const { return _name; }
-        /** @brief 마지막 로드/저장 경로(리소스 상대 또는 절대)를 반환합니다. */
+        /** @brief 마지막 로드/저장 경로(에셋 상대 또는 절대)를 반환합니다. */
         const string& getSourcePath() const { return _sourcePath; }
         /** @brief 씬이 소유한 GameObjectManager 를 반환합니다. */
         GameObjectManager* getObjectManager() const { return _objectManager.get(); }

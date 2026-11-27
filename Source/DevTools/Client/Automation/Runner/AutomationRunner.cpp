@@ -323,7 +323,7 @@ namespace sw
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
         }
-        acquireWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 리소스 원본 쓰기를 오류로 만든다
+        acquireWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 에셋 원본 쓰기를 오류로 만든다
         return true;
     }
 

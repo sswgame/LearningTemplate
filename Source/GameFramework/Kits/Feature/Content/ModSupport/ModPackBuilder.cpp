@@ -83,7 +83,7 @@ namespace sw
             relativePath = FileUtil::normalizeSeparators( relativePath );
             if ( AssetPaths::normalizeAssetID( relativePath ) != relativePath )
             {
-                SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not a resource id in normal form (lowercase, '/', no '..')", relativePath );
+                SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not an asset id in normal form (lowercase, '/', no '..')", relativePath );
                 return false;
             }
             uint64 size = 0;
@@ -142,7 +142,7 @@ namespace sw
         VectorUtil::sort( listOrdered, []( const std::pair<uint64, AbsolutePath>& left, const std::pair<uint64, AbsolutePath>& right )
         { return left.first < right.first; } );
 
-        PackWriterDesc desc; // 도메인 없음 — 항목이 전체 에셋 경로인 패치 팩이다(`mods/<id>/…` 와 덮어쓰는 기본 리소스가 한 팩에 든다)
+        PackWriterDesc desc; // 도메인 없음 — 항목이 전체 에셋 경로인 패치 팩이다(`mods/<id>/…` 와 덮어쓰는 기본 에셋이 한 팩에 든다)
         desc._blockSize        = settings._packBlockSize;
         desc._writeWindowBytes = settings._maxEntryBytes; // 창은 항목 하나의 한계와 같다 — 모드 팩의 메모리 상한이 이미 받아들인 값이다
         PackStreamWriter writer;

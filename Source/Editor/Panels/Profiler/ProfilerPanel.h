@@ -130,7 +130,7 @@ namespace sw::editor
     private:
         ProfilerCaptureViewModel     _capture;           ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
         ProfilerTimelineViewModel    _timeline;          ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
-        ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 리소스 카탈로그
+        ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
         ProfilerViewModel            _viewModel;         ///< 서비스 · 활성 씬 · Tracy 열기
         ProfilerSceneViewState       _sceneState;        ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
         vector<ProfilerScopeRow>     _listScratchRow;    ///< 테이블 행(프레임마다 다시 채운다)

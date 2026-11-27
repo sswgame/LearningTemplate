@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    /** @class IVoiceDecoder @brief 음성 리소스를 모노 샘플로 풉니다. 어느 스레드에서 불러도 됩니다(상태가 없다). */
+    /** @class IVoiceDecoder @brief 음성 에셋을 모노 샘플로 풉니다. 어느 스레드에서 불러도 됩니다(상태가 없다). */
     class SW_API IVoiceDecoder
     {
     public:

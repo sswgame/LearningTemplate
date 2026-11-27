@@ -224,7 +224,7 @@ namespace sw
                     PackEngineSettings settings;
                     if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromXMLText( text, settingsID.view() ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the resource layers of '%#' are unknown", settingsID.view(), domain );
+                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the asset layers of '%#' are unknown", settingsID.view(), domain );
                         return false;
                     }
                     vector<string>& listRoot = outSelection._listGameLayerRoot.emplace_back();
@@ -287,7 +287,7 @@ namespace sw
                         XMLDocument doc;
                         if ( bMerged && doc.parse( mergedText, target ) && references.validateDocument( doc.getRoot(), target ) )
                             continue;
-                        SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its resource layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
+                        SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its asset layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
                                          mapTargetLayer[target].back(), DataCatalogReferenceRules::kTableAssetID );
                         bValid = false;
                     }
@@ -390,7 +390,7 @@ namespace sw
                             continue;
                         if ( isLayerFile( selection, file._assetID ) )
                         {
-                            SW_LOG_ERROR_ID( "PackCooker.LayerOverCookedSource", "Pack cook: '%#' is a resource layer over a scene or prefab - a cooked build reads the cooked copy and never applies it", file._assetID );
+                            SW_LOG_ERROR_ID( "PackCooker.LayerOverCookedSource", "Pack cook: '%#' is an asset layer over a scene or prefab - a cooked build reads the cooked copy and never applies it", file._assetID );
                             bValid = false;
                             continue;
                         }
@@ -1240,7 +1240,7 @@ namespace sw
                 writerDesc._blockSize        = config._compression._blockSize;
                 writerDesc._writeWindowBytes = config._compression._writeWindowBytes;
 
-                // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(리소스 읽기). 못 읽으면 검사 없이 굽지 않는다.
+                // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(에셋 읽기). 못 읽으면 검사 없이 굽지 않는다.
                 DataCatalogReferenceRules references;
                 if ( references.loadFromAsset() == false )
                     return kFailed;
@@ -1712,7 +1712,7 @@ namespace sw
         unordered_map<string, vector<string>> mapChunkPack;   // 미루는 청크(`<도메인 줄기>.<청크>`) → 팩 파일 이름
         for ( const string& domain : listDomain )
         {
-            // 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 리소스 읽기가 아니라
+            // 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
             // 쿠킹 세션의 작업 밖 읽기 막기(`CookJob::recordReadInput` · `allowDiskRead` — `AssetIO` 읽기만 본다)에 걸리지 않는다. 몫의 경로 해시가 몫 작업의
             // 설정 해시에 들어가 파일이 생기거나 사라지거나 다른 몫의 크기가 바뀌어 경계가 옮겨지면 다시 굽는다.
             PackCookerInternal::DomainListing listing;

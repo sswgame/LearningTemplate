@@ -158,7 +158,7 @@ namespace sw::editor
             const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pNewComp, *pNewComp->getTypeInfo(), string{ xml } );
             pNewComp->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
             ComponentStableKey::assignFreshLocalID( pNewComp ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
-            // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 리소스로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
+            // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 에셋으로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
             pNewComp->notifyStateWritten();
 
             // 이 결과를 버리면 값이 하나도 안 들어간 컴포넌트와 "붙여넣기" 실행 취소 항목만

@@ -72,9 +72,9 @@ namespace sw
         void reset();
 
         /**
-         * @brief 디버그 키 액션 맵을 @p inputMapPath 의 InputMap 리소스에서 만듭니다.
+         * @brief 디버그 키 액션 맵을 @p inputMapPath 의 InputMap 에셋에서 만듭니다.
          * @details 경로가 비었거나 읽지 못하면 오류를 남기고 빈 맵을 돌려줍니다. 손으로 적은 바인딩으로 바꿔 끼우지 않습니다 —
-         *          그 내용은 리소스와 따로 낡고, 실패를 가립니다.
+         *          그 내용은 에셋과 따로 낡고, 실패를 가립니다.
          */
         static unique_ptr<InputMap> createInputMap( const AssetID& assetID );
 
@@ -96,13 +96,13 @@ namespace sw
         /**
          * @brief @p map 에서 기본 바인딩과 다른 슬롯만 @p filePath 에 씁니다. 다른 것이 없으면 파일을 지웁니다. 키보드 키 · 단축키는 수정 키(`modifier`)도 함께 적습니다.
          * @details 디버그 키 맵과 에디터 입력 맵(`EditorInputActions`)이 같은 형식 · 같은 함수로 사용자 재배치를 저장한다.
-         *          전체 스냅샷(`InputRemapSerializer::save`)을 두지 않는 까닭: 읽을 때 `bind*` 가 기본 바인딩 위에 더해져 재배치가 아니라 중복이 되고, 그 뒤 리소스의 기본 키를 바꿔도
+         *          전체 스냅샷(`InputRemapSerializer::save`)을 두지 않는 까닭: 읽을 때 `bind*` 가 기본 바인딩 위에 더해져 재배치가 아니라 중복이 되고, 그 뒤 에셋의 기본 키를 바꿔도
          *          스냅샷이 옛 기본 키를 붙든다. 사용자가 바꾼 슬롯만 적으면 사용자 설정(`applyKeyBinding`)처럼 "기본값에서의 차이" 가 된다.
          */
         [[nodiscard]] static bool saveUserBindings( const InputMap& map, const AbsolutePath& filePath );
         /**
          * @brief @p filePath 의 재배치를 @p map 에 적용합니다(`InputMap::rebindSlot`). 파일이 없으면 아무것도 하지 않고 true 입니다.
-         * @details 없는 액션, 읽지 못하는 슬롯, 키 하나로 바꿀 수 없는 바인딩은 경고하고 건너뜁니다 — 리소스의 맵이 바뀌어도 낡은 파일이 기동을 막지 않는다.
+         * @details 없는 액션, 읽지 못하는 슬롯, 키 하나로 바꿀 수 없는 바인딩은 경고하고 건너뜁니다 — 에셋의 맵이 바뀌어도 낡은 파일이 기동을 막지 않는다.
          * @return 파일을 읽었으면(없는 것 포함) true, 읽지 못했으면 false 입니다.
          */
         [[nodiscard]] static bool loadUserBindings( InputMap& map, const AbsolutePath& filePath );

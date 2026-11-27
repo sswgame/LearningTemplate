@@ -1,6 +1,6 @@
 /**
  * @file EditorAutomationAssetCommands.cpp
- * @brief 시나리오가 저장소 리소스를 바꾸지 않고 에셋 편집 · 임포트 · 프리팹 만들기를 거치게 하는 콘솔 명령입니다(`asset.open` · `asset.import` · `prefab.create` …).
+ * @brief 시나리오가 저장소 에셋을 바꾸지 않고 에셋 편집 · 임포트 · 프리팹 만들기를 거치게 하는 콘솔 명령입니다(`asset.open` · `asset.import` · `prefab.create` …).
  * @details 쓰는 자리는 작업 폴더의 `Saved/Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
  *          예전 `EditorDevCommands.cpp`(여러 기능의 콘솔 명령을 모은 파일)에서 뗐다. 플레이 · 씬 · 선택 명령은 그 기능의 명령 파일로 갔다.
  */
@@ -78,7 +78,7 @@ namespace sw::editor
 
             /**
              * @brief 임시 에셋 인자를 읽습니다. 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리 밖인 절대 경로일 때만 true 입니다.
-             * @details 시나리오가 저장 단계를 밟아도 저장소 리소스가 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다).
+             * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다).
              */
             [[nodiscard]] static bool resolveTempAssetPath( const string& path, AbsolutePath& outAbsolutePath, string& outReply )
             {
@@ -97,7 +97,7 @@ namespace sw::editor
                 if ( contentRoot.empty() == false && FileUtil::isPathAtOrUnderRoot( contentRoot, absolutePath.str() ) )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "temp assets must not be in the resource tree: '%#'", absolutePath.str() );
+                    replyBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath.str() );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
@@ -146,7 +146,7 @@ namespace sw::editor
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.openScratch takes one resource id under %#", scratchPrefix );
+                    replyBuilder.appendFormat( "asset.openScratch takes one asset id under %#", scratchPrefix );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
@@ -186,7 +186,7 @@ namespace sw::editor
                 if ( listArgument.size() != 2 || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.overwriteScratch takes two resource ids under %# (source, target)", scratchPrefix );
+                    replyBuilder.appendFormat( "asset.overwriteScratch takes two asset ids under %# (source, target)", scratchPrefix );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
@@ -230,7 +230,7 @@ namespace sw::editor
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
                 if ( bBadID )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one resource id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( FileUtil::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ) == false )
@@ -296,7 +296,7 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                 {
-                    outReply = "asset.select takes one resource id";
+                    outReply = "asset.select takes one asset id";
                     return false;
                 }
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( listArgument[0] );
@@ -325,7 +325,7 @@ namespace sw::editor
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.expectScratchMissing takes one resource id under %#", scratchPrefix );
+                    replyBuilder.appendFormat( "asset.expectScratchMissing takes one asset id under %#", scratchPrefix );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
@@ -347,7 +347,7 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 2 )
                 {
-                    outReply = "asset.expectScratchContains takes a resource id under the scratch folder and one word";
+                    outReply = "asset.expectScratchContains takes an asset id under the scratch folder and one word";
                     return false;
                 }
                 const expected<string> text = readScratchText( vector<string>{ listArgument[0] }, "asset.expectScratchContains" );
@@ -377,7 +377,7 @@ namespace sw::editor
                 const auto isScratchID = [&scratchPrefix]( const string& id )
                 { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentDirectoryComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two resource ids under the scratch folder first)", pCommand } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( FileUtil::normalizePath( listArgument[0] ).str() );
                 const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( FileUtil::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )
@@ -505,14 +505,14 @@ namespace sw::editor
             /**
              * @brief 임포트 대상 폴더(에셋 id)를 절대 경로로 바꿉니다. 임시 에셋 폴더(`kImportTempFolder`) 아래일 때만 true 입니다.
              * @details 임포트한 에셋은 에셋 id 가 있어야 씬이 쓸 수 있다 — 작업 도메인의 가져오기 그릇 하나만 받는다.
-             *          시나리오가 처음과 끝에 지운다(`asset.removeImportFolder`). 이 검사가 저장소 리소스를 지킨다.
+             *          시나리오가 처음과 끝에 지운다(`asset.removeImportFolder`). 이 검사가 저장소 에셋을 지킨다.
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
                 const PathKey folderKey        = FileUtil::normalizePath( folderID );
                 const bool    bOutsideTempArea = FileUtil::startsWithPathComponent( folderKey, kImportTempFolder ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
                 if ( bOutsideTempArea )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary resource folder", kImportTempFolder }.appendDetail( "/: " ).appendDetail( folderID ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", kImportTempFolder }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
                 const optional<AbsolutePath> folder = EditorAssetFileCommands::makeOperationPath( folderKey.str() );
                 if ( folder.has_value() == false )
@@ -641,7 +641,7 @@ namespace sw::editor
             /**
              * @brief 고른 오브젝트(주 선택)를 임시 프리팹 파일로 저장하고 그 오브젝트를 프리팹 인스턴스로 연결합니다(유니티의 "오브젝트를 Project 로 끌어 프리팹 만들기").
              * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Saved/Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml` · `.prefab.json`)가
-             *          형식을 정한다. 시나리오가 저장소 리소스를 바꾸지 않고 프리팹 만들기, 고치기, 적용을 거치는 경로다. 시나리오를 반복하므로 이미 있는 파일은 덮어쓴다.
+             *          형식을 정한다. 시나리오가 저장소 에셋을 바꾸지 않고 프리팹 만들기, 고치기, 적용을 거치는 경로다. 시나리오를 반복하므로 이미 있는 파일은 덮어쓴다.
              */
             static bool runCreatePrefab( const vector<string>& listArgument, string& outReply )
             {
@@ -740,24 +740,24 @@ namespace sw::editor
     SW_DEV_COMMAND( OpenTempAsset, "asset.open", "asset.open <path>",
                     "Open a new document at a temp path under Saved/Automation/ in its editor panel (an old file there is removed first)",
                     &EditorAutomationAssetCommandsInternal::runOpenTempAsset );
-    SW_DEV_COMMAND( OpenScratchAsset, "asset.openScratch", "asset.openScratch <scratch/...resource id>",
-                    "Open an asset of a scenario's <Scratch> copy in its editor panel by resource id (Quick Open matches by file name and can pick the original)",
+    SW_DEV_COMMAND( OpenScratchAsset, "asset.openScratch", "asset.openScratch <scratch/...asset id>",
+                    "Open an asset of a scenario's <Scratch> copy in its editor panel by asset id (Quick Open matches by file name and can pick the original)",
                     &EditorAutomationAssetCommandsInternal::runOpenScratchAsset );
     SW_DEV_COMMAND( OverwriteScratchAsset, "asset.overwriteScratch", "asset.overwriteScratch <scratch/...source id> <scratch/...target id>",
                     "Overwrite a scratch asset with another scratch file's text the way an outside editor saves (atomic write, the file watch reports it)",
                     &EditorAutomationAssetCommandsInternal::runOverwriteScratchAsset );
-    SW_DEV_COMMAND( SnapshotScratchAsset, "asset.snapshotScratch", "asset.snapshotScratch <scratch/...resource id>",
+    SW_DEV_COMMAND( SnapshotScratchAsset, "asset.snapshotScratch", "asset.snapshotScratch <scratch/...asset id>",
                     "Remember the current text of a scratch asset (save round trips compare against it with asset.expectScratchUnchanged)",
                     &EditorAutomationAssetCommandsInternal::runSnapshotScratchAsset );
-    SW_DEV_COMMAND( ExpectScratchUnchanged, "asset.expectScratchUnchanged", "asset.expectScratchUnchanged <scratch/...resource id>",
+    SW_DEV_COMMAND( ExpectScratchUnchanged, "asset.expectScratchUnchanged", "asset.expectScratchUnchanged <scratch/...asset id>",
                     "Fail unless a scratch asset still has the text asset.snapshotScratch remembered (save, reload and save again must give the same bytes)",
                     &EditorAutomationAssetCommandsInternal::runExpectScratchUnchanged );
-    SW_DEV_COMMAND( SelectAsset, "asset.select", "asset.select <resource id>",
+    SW_DEV_COMMAND( SelectAsset, "asset.select", "asset.select <asset id>",
                     "Clear the object selection and select one asset the way the Content Browser does (the inspector shows an import source's Import Settings)",
                     &EditorAutomationAssetCommandsInternal::runSelectAsset );
-    SW_DEV_COMMAND( ExpectScratchMissing, "asset.expectScratchMissing", "asset.expectScratchMissing <scratch/...resource id>",
+    SW_DEV_COMMAND( ExpectScratchMissing, "asset.expectScratchMissing", "asset.expectScratchMissing <scratch/...asset id>",
                     "Fail if a scratch asset exists (a save after a move must not bring the old file back)", &EditorAutomationAssetCommandsInternal::runExpectScratchMissing );
-    SW_DEV_COMMAND( ExpectScratchContains, "asset.expectScratchContains", "asset.expectScratchContains <scratch/...resource id> <word>",
+    SW_DEV_COMMAND( ExpectScratchContains, "asset.expectScratchContains", "asset.expectScratchContains <scratch/...asset id> <word>",
                     "Fail unless a scratch asset's text contains the word", &EditorAutomationAssetCommandsInternal::runExpectScratchContains );
     SW_DEV_COMMAND( MoveScratchAsset, "asset.moveScratch", "asset.moveScratch <scratch/...source id> <scratch/...destination id>",
                     "Move or rename a scratch asset the way the Content Browser does (fixes references, open documents follow)",
@@ -770,13 +770,13 @@ namespace sw::editor
     SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Saved/Automation/",
                     &EditorAutomationAssetCommandsInternal::runRemoveTempAsset );
     SW_DEV_COMMAND( ImportAsset, "asset.import", "asset.import <source file> <scratch/import/...folder>",
-                    "Import a file into a temp resource folder the way Content Browser Import does, without the file dialog",
+                    "Import a file into a temp asset folder the way Content Browser Import does, without the file dialog",
                     &EditorAutomationAssetCommandsInternal::runImportAsset );
     SW_DEV_COMMAND( ReplaceAssetContent, "asset.replaceContent", "asset.replaceContent <scratch/import/...target id> <source file>",
                     "Replace an imported asset's content with another file the way the editor's Replace Content does - fails unless the asset keeps its GUID",
                     &EditorAutomationAssetCommandsInternal::runReplaceAssetContent );
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
-                    "Remove a temp resource folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
+                    "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
                          &EditorAutomationAssetCommandsInternal::readTempAssetExists );
     SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Saved/Automation/...prefab.xml>",

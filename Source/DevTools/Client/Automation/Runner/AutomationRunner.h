@@ -366,7 +366,7 @@ namespace sw
          * @details 부하 시나리오도 본다 — 측정 창 길이는 상한(`computeWallLimitSeconds`)에 든다. 스레드는 `endRun` 이 내린다.
          */
         void startHangWatchdog();
-        /** @brief 쓰기 입구 게이트를 쥡니다(이미 쥐었으면 아무것도 하지 않습니다). 시나리오가 `scratch/` 밖의 리소스 원본에 쓰면 거절된다. */
+        /** @brief 쓰기 입구 게이트를 쥡니다(이미 쥐었으면 아무것도 하지 않습니다). 시나리오가 `scratch/` 밖의 에셋 원본에 쓰면 거절된다. */
         void acquireWriteFilter();
         /** @brief 쥔 쓰기 입구 게이트를 놓습니다. 쥐지 않았으면 아무것도 하지 않습니다. */
         void releaseWriteFilter();

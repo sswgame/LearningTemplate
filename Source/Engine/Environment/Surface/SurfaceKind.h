@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( Tooltip = "Surface kinds; one per physics material" )
         vector<SurfaceKindDef> _listKind;
 
-        /** @brief 표를 디스크 파일에서 읽습니다(테스트의 임시 파일). 검사는 리소스 읽기와 같습니다. */
+        /** @brief 표를 디스크 파일에서 읽습니다(테스트의 임시 파일). 검사는 에셋 읽기와 같습니다. */
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /** @brief 이름의 종류입니다. 없으면 nullptr 입니다. */
         const SurfaceKindDef* findKind( const hashed_string& name ) const;
@@ -162,7 +162,7 @@ namespace sw
         static shared_ptr<const SurfaceKindTable> findDefault();
 
     private:
-        /** @brief 리소스 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
+        /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 읽은 표를 검사합니다. 읽기(@p bRead)나 검사가 실패하면 표를 비우고 false 입니다. */
         [[nodiscard]] bool finishLoad( string_view path, bool bRead );

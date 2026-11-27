@@ -81,7 +81,7 @@ namespace sw
         PROPERTY()
         string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 그냥 이름은 태그(`tag`)다
         PROPERTY( Required )
-        string _call{}; ///< 동작 어휘의 호출(`flag.add(hits, 1)`)
+        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
     };
 
     /** @brief 컴파일한 맞음 동작 하나입니다. 부를 때 글을 보지 않습니다. */

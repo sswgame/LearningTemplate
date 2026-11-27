@@ -1099,7 +1099,7 @@ namespace sw::editor
         }
 
         if ( _model.getRoots().empty() )
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoResourceRoots" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
 
         EditorChrome::endSection();
     }

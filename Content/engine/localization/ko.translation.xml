@@ -77,11 +77,11 @@
 		<entry key="Enum.SequenceHistoryKind.UnboundBinding" text="묶이지 않음" sourceHash="e7a38a6492965c7a" />
 		<entry key="Enum.SequenceItemField.Clip" text="클립" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
-		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 		       sourceHash="6f17aa73e43916d3" />
 		<entry key="Enum.SequenceItemField.Prefab" text="프리팹" sourceHash="a2d5fac94c77c683" />
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
-		       text="이 구간 동안 스폰할 프리팹입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+		       text="이 구간 동안 스폰할 프리팹입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 		       sourceHash="96f837eff09a3e8a" />
 		<entry key="Enum.SequenceItemField.Preset" text="프리셋" sourceHash="57ce5bc9b2b4287e" />
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
@@ -89,7 +89,7 @@
 		       sourceHash="8925b878bba0302e" />
 		<entry key="Enum.SequenceItemField.Scenario" text="시나리오" sourceHash="8a0834f3db621caf" />
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 		       sourceHash="4698e99a85e6a8d3" />
 		<entry key="Enum.SequenceItemField.Sound" text="소리" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"

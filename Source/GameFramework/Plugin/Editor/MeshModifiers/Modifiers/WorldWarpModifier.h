@@ -33,7 +33,7 @@ namespace sw::editor
 
         /** @brief 스택 @p stack 을 워프 정의 파일 @p absPath 로 씁니다(스택 저장 문서 글). 묶음(`DeformableModifier`)의 하위 스택을 워프로 내보낼 때 씁니다. 글로 못 만들면 오류를 남기고 `Failed` 입니다. */
         [[nodiscard]] static AssetWriteResult writeWarpFile( AssetWriter& writer, const MeshModifierStack& stack, const DiskPath& path );
-        /** @brief 워프 정의 리소스 @p assetID 를 @p outStack 으로 읽습니다(`AssetIO`). 못 읽거나 형식이 틀리면 false 입니다. */
+        /** @brief 워프 정의 에셋 @p assetID 를 @p outStack 으로 읽습니다(`AssetIO`). 못 읽거나 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool readWarpFile( string_view assetID, MeshModifierStack& outStack );
 
         const utf8* getDescription() const override { return "Applies a shared warp definition file in the space of a scene object, so many meshes bend together."; }

@@ -102,7 +102,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 어휘가 있으면 목록의 이름이 어휘에 있는지 봅니다. */
+            /** @brief 이름 표가 있으면 목록의 이름이 표에 있는지 봅니다. */
             static void warnUnknownNames( const vector<hashed_string>& listName, const vector<hashed_string>& listKnown, const utf8* pKind, const utf8* pID, string_view sourceName,
                                           string_view ownerName )
             {
@@ -340,7 +340,7 @@ namespace sw
             bValid = false;
         }
 
-        // 속성은 공통 어휘의 줄임말이다 — 절마다 식 하나로 컴파일한다. 이름 · 수는 위에서 검사한 값이고, 여기서 틀릴 수 있는 것은 `flags` 뿐이다.
+        // 속성은 공통 조건 · 동작의 줄임말이다 — 절마다 식 하나로 컴파일한다. 이름 · 수는 위에서 검사한 값이고, 여기서 틀릴 수 있는 것은 `flags` 뿐이다.
         const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, string_view arguments )
         {
             if ( arguments.empty() )

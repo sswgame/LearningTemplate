@@ -109,7 +109,7 @@ namespace sw::editor
         const string loadPath = AssetPaths::normalizeAssetID( path );
         if ( loadPath.empty() )
         {
-            SW_LOG_ERROR_ID( "EditorSceneFileCommands.OpenSceneNotScene", "Open Scene: '%#' is not a scene resource id", path );
+            SW_LOG_ERROR_ID( "EditorSceneFileCommands.OpenSceneNotScene", "Open Scene: '%#' is not a scene asset id", path );
             return false;
         }
 
@@ -377,7 +377,7 @@ namespace sw::editor
     SW_DEV_COMMAND( SaveSceneAs, "scene.saveAs", "scene.saveAs <absolute path>", "Save the active scene to a file (an absolute path - scenarios use {out}/...)",
                     &EditorSceneFileConsoleInternal::runSaveSceneAs );
     SW_DEV_COMMAND( OpenScene, "scene.open", "scene.open <path>",
-                    "Open a scene file without the unsaved-changes prompt (a resource id, or a path relative to the working folder)",
+                    "Open a scene file without the unsaved-changes prompt (an asset id, or a path relative to the working folder)",
                     &EditorSceneFileConsoleInternal::runOpenScene );
 } // namespace sw::editor
 

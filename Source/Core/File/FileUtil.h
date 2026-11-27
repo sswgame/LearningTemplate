@@ -229,7 +229,7 @@ namespace sw
         static bool isDirectory( const DiskPath& path );
         /**
          * @brief 경로에 일반 파일이 있는지 반환합니다(디렉터리 · 없는 경로는 false, 링크는 가리키는 쪽 기준).
-         * @details 후보 경로 여럿 중 처음 있는 것을 골라 파일로 읽는 곳(설정 · 리소스 낱개 · 셰이더 include · 폰트 찾기)이 씁니다 — 같은 이름의 폴더가
+         * @details 후보 경로 여럿 중 처음 있는 것을 골라 파일로 읽는 곳(설정 · 낱개 에셋 · 셰이더 include · 폰트 찾기)이 씁니다 — 같은 이름의 폴더가
          *          있으면 `exists` 는 그것을 골라 다음 후보로 넘어가지 못합니다.
          */
         static bool isRegularFile( const DiskPath& path );

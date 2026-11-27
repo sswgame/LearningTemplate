@@ -11,7 +11,7 @@
 
 using namespace sw;
 
-// BehaviorTreeVariantTest — 행동 트리 데이터의 공통 어휘(조건식 · 등록된 동작)와 변형(`_base` 가지 교체 · SubTree 펼침 · 슬롯)을 값으로 본다(nogpu).
+// BehaviorTreeVariantTest — 행동 트리 데이터의 공통 조건 · 동작(조건식 · 등록된 동작)와 변형(`_base` 가지 교체 · SubTree 펼침 · 슬롯)을 값으로 본다(nogpu).
 
 namespace
 {
@@ -68,7 +68,7 @@ namespace
     };
 } // namespace
 
-/** @brief [BehaviorTreeVariantTest] 데이터 트리의 조건 잎과 작업 잎은 공통 어휘다 — 같은 플래그 표를 읽고 쓴다 */
+/** @brief [BehaviorTreeVariantTest] 데이터 트리의 조건 잎과 작업 잎은 공통 조건 · 동작다 — 같은 플래그 표를 읽고 쓴다 */
 SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 {
     XTestSource       source;

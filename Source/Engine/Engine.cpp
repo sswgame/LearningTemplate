@@ -468,7 +468,7 @@ namespace sw
                 _pRenderDriver->flushSubmittedPackets();
             engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
         }
-        // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 리소스를 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
+        // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         {
             SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
             (void)engine::getSubsystem<AssetManager>().reloadComposedDependents();

@@ -692,7 +692,7 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
 
 /**
  * @brief [FileTest] isRegularFile 은 파일에만 true 이고, exists 는 파일과 폴더 모두에 true 다
- * @details 후보 경로를 차례로 보는 곳(설정 · 리소스 낱개 · 폰트)은 같은 이름의 폴더를 건너뛰어야 다음 후보로 간다.
+ * @details 후보 경로를 차례로 보는 곳(설정 · 낱개 에셋 · 폰트)은 같은 이름의 폴더를 건너뛰어야 다음 후보로 간다.
  */
 SW_TEST_CASE( FileTest, RegularFileExcludesDirectories )
 {

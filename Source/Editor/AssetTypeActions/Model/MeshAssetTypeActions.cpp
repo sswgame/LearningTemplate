@@ -24,7 +24,7 @@ namespace sw::editor
 
             virtual void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override
             {
-                (void)EditorAssetCommands::spawnMesh( pManager, pPath, pose ); // 실패는 spawnMesh 가 알린다(편집 금지 · 리소스 밖 경로)
+                (void)EditorAssetCommands::spawnMesh( pManager, pPath, pose ); // 실패는 spawnMesh 가 알린다(편집 금지 · 콘텐츠 트리 밖 경로)
             }
         };
 

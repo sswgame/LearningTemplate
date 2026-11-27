@@ -266,9 +266,9 @@ namespace sw::editor
         uint8                             _bFenceSeen           : 1;       ///< 표지 파일의 사건이 왔다
         uint64                            _finishedImportCount;            ///< 끝난 원본 임포트의 누적 수
         int64                             _fenceImportDeadlineNanoseconds; ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 0)
-        Subscription                      _assetWatch;                     ///< 리소스 종류 감시 구독
+        Subscription                      _assetWatch;                     ///< 에셋 종류 감시 구독
         Subscription                      _contentWatch;                   ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                      _scratchAssetWatch;              ///< 작업 도메인의 리소스 종류 감시 구독(`_assetWatch` 와 같은 처리)
+        Subscription                      _scratchAssetWatch;              ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                      _scratchContentWatch;            ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
         uint64                            _contentChangeSerial;
         vector<string>                    _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)

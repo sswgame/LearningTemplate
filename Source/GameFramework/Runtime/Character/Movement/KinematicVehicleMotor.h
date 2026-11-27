@@ -234,7 +234,7 @@ namespace sw
         [[nodiscard]] bool validate( string_view sourceName ) const;
 
     private:
-        /** @brief 리소스 파일에서 읽습니다(상속 `_base` 를 펼친다). 종류의 로더(공유 캐시)만 부른다. */
+        /** @brief 에셋 파일에서 읽습니다(상속 `_base` 를 펼친다). 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };
 

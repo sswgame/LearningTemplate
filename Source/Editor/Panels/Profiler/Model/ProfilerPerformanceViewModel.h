@@ -1,6 +1,6 @@
 /**
  * @file ProfilerPerformanceViewModel.h
- * @brief 프로파일러 패널 Performance 탭의 상태입니다 — 벽시계 프레임 시간 기록과 그 통계, 리소스 카탈로그 개수 잡(ImGui 없음).
+ * @brief 프로파일러 패널 Performance 탭의 상태입니다 — 벽시계 프레임 시간 기록과 그 통계, 에셋 종류별 개수 잡(ImGui 없음).
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
@@ -24,7 +24,7 @@ namespace sw::editor
 
     /**
      * @class ProfilerPerformanceViewModel
-     * @brief 최근 120 프레임의 벽시계 프레임 시간과 리소스 카탈로그 개수를 가집니다.
+     * @brief 최근 120 프레임의 벽시계 프레임 시간과 에셋 종류별 개수를 가집니다.
      * @details ImGui 경과는 엔진 경과(자동화에서는 고정 프레임 시간)라 프레임 비용을 재려면 벽시계를 따로 읽는다. 시계는 받는다 — 운영은 실제 단조 시계,
      *          테스트는 `ManualClock` 을 밀어 잠들지 않고 경과를 정한다.
      */
@@ -47,7 +47,7 @@ namespace sw::editor
 
         /** @brief 카탈로그 잡의 결과를 받고, 다시 셀 차례면 잡을 띄웁니다. 카탈로그 구역을 그릴 때 부릅니다. */
         void pollCatalog();
-        /** @brief 다음 `pollCatalog` 에서 리소스를 다시 셉니다. */
+        /** @brief 다음 `pollCatalog` 에서 에셋을 다시 셉니다. */
         void requestCatalogScan() { _bCatalogDirty = SW_TRUE; }
         /** @brief 마지막으로 센 종류별 개수입니다. */
         const EditorAssetKindCounts& getKindCounts() const { return _kindCounts; }

@@ -367,7 +367,7 @@ namespace sw
                     result._listPriority.push_back( priority.at( index ).asString() );
                 }
                 if ( result._listPriority.empty() )
-                    result._error = "EngineConfig.json has no _listAssetSearchPriority - resource paths cannot be initialized";
+                    result._error = "EngineConfig.json has no _listAssetSearchPriority - asset paths cannot be initialized";
                 return result;
             }
 
@@ -519,7 +519,7 @@ namespace sw
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
         { return 'A' <= ch && ch <= 'Z'; } );
         if ( bUppercase )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a new file under Content/ must be lowercase - resource ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
         return {};
     }
 
@@ -733,7 +733,7 @@ namespace sw
         const string id = normalizeAssetID( assetID );
         if ( id.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not a resource id (a disk path, empty or leaving the tree with '..') - nothing is written there", assetID );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not an asset id (a disk path, empty or leaving the tree with '..') - nothing is written there", assetID );
             return nullopt;
         }
         // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.

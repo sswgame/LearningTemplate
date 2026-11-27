@@ -75,7 +75,7 @@ namespace sw::editor
         static void setActive( EditorTransaction& transaction, GameObject* pObj, bool bActive );
         /**
          * @brief 타입 이름으로 컴포넌트를 붙이고 Undo 에 기록합니다. 붙이지 못하면 nullptr 입니다.
-         * @details 새 컴포넌트에 `onPostLoad` 를 호출한다. 기본값이 그 상태이고, 값을 리소스로 바꾸는 곳이 거기다(메시, 머티리얼).
+         * @details 새 컴포넌트에 `onPostLoad` 를 호출한다. 기본값이 그 상태이고, 값을 에셋으로 바꾸는 곳이 거기다(메시, 머티리얼).
          *          에디터에서 컴포넌트를 만드는 경로는 모두 이 함수(또는 `onPostLoad` 를 호출하는 붙여넣기)를 지난다. 매니저에 바로 붙이면
          *          기록도 dirty 도 남지 않아 되돌릴 수 없고 저장을 묻지 않고 사라지며, 붙인 메시는 플레이 전까지 그려지지 않는다.
          */

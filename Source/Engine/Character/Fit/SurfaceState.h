@@ -81,7 +81,7 @@ namespace sw
         const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }
 
     private:
-        /** @brief 리소스 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
+        /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
 

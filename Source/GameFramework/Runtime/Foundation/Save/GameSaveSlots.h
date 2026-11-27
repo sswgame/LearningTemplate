@@ -111,7 +111,7 @@ namespace sw
         void publishSlotLoaded( const string& slot, bool bLoaded, const AppliedFunction& onApplied, uint32 sessionTravel );
         /** @brief 봉투를 지금 활성 씬에 풀고, 성공하면 그 세이브의 플레이 시간부터 이어 셉니다. */
         [[nodiscard]] bool restoreSlot( const string& slot, const vector<uint8>& bytes );
-        /** @brief 교체에서 진 복원 뒤 활성 씬을 그 리소스에서 다시 엽니다. 리소스가 없거나 요청이 실패하면 알리고 막기는 남는다. */
+        /** @brief 교체에서 진 복원 뒤 활성 씬을 그 에셋에서 다시 엽니다. 에셋이 없거나 요청이 실패하면 알리고 막기는 남는다. */
         void reopenBrokenScene();
         /** @brief 깨진 씬이 다시 열린 뒤입니다 — 섰으면 깨진 복원의 세이브 막기를 풉니다. */
         void onBrokenSceneReopened( Scene* pScene );

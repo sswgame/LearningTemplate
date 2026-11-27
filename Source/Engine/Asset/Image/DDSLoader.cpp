@@ -250,7 +250,7 @@ namespace sw
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false || bytes.empty() )
         {
-            SW_LOG_ERROR_ID( "DDS.ReadFailed", "Failed to read DDS resource: %#", relativePath );
+            SW_LOG_ERROR_ID( "DDS.ReadFailed", "Failed to read DDS asset: %#", relativePath );
             return false;
         }
 

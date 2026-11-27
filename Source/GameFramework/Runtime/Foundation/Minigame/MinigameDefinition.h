@@ -96,7 +96,7 @@ namespace sw
         /** @brief 매치형이면 true 입니다 — 매칭 줄에 서고 배정받아 매치 세션으로 들어간다. */
         bool isMatch() const { return _matchMode.empty() == false; }
 
-        /** @brief 리소스 @p assetID 의 XML 을 읽습니다. 실패하면 이유를 알리고 false 이며, @p outDefinition 은 그대로입니다. */
+        /** @brief 에셋 @p assetID 의 XML 을 읽습니다. 실패하면 이유를 알리고 false 이며, @p outDefinition 은 그대로입니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, MinigameDefinition& outDefinition );
         /** @brief `loadFromAsset` 의 글 버전입니다(테스트). @p sourceName 은 오류에 적는 이름입니다. */
         [[nodiscard]] static bool loadFromXMLText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition );

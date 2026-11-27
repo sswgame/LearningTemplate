@@ -198,7 +198,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
 }
 
 /**
- * @brief [ScheduleConditionTest] 줄임말과 같은 이름을 식으로 적어도 값이 같다 — 스케줄이 공통 어휘를 쓴다
+ * @brief [ScheduleConditionTest] 줄임말과 같은 이름을 식으로 적어도 값이 같다 — 스케줄이 공통 조건 · 동작를 쓴다
  */
 SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
 {

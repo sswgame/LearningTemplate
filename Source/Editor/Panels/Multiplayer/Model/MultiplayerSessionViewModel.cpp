@@ -196,7 +196,7 @@ namespace sw::editor
                               &MultiplayerSessionViewModelInternal::readObjectHashReports, nullptr );
     SW_AUTOMATION_WATCH( editorNetPlayConnectedClients, "Editor.NetPlayConnectedClients", "Clients of the multiplayer session that logged a connection to the server and have not lost it since",
                          &MultiplayerSessionViewModelInternal::readConnectedClients );
-    SW_DEV_COMMAND( NetPlayStart, "netplay.start", "netplay.start [dedicated|listen] [<players>] [scene=<resource path>]", "Start the editor's multi-process play session",
+    SW_DEV_COMMAND( NetPlayStart, "netplay.start", "netplay.start [dedicated|listen] [<players>] [scene=<asset path>]", "Start the editor's multi-process play session",
                     &MultiplayerSessionViewModelInternal::runStart );
     SW_DEV_COMMAND( NetPlayStop, "netplay.stop", "netplay.stop", "Stop every process of the multi-process play session and merge their traces",
                     &MultiplayerSessionViewModelInternal::runStop );

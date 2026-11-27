@@ -1,6 +1,6 @@
 /**
  * @file GameConditions.h
- * @brief 게임플레이 문맥의 칸과, 어느 실행기든 쓸 수 있는 기본 어휘입니다. 조건 `flag` · `tag` · `chance` · `bodyShape` · `bodyType`, 동작 `flag.set` · `flag.add` · `event` 를 등록합니다.
+ * @brief 게임플레이 문맥의 칸과, 어느 실행기든 쓸 수 있는 기본 조건 · 동작입니다. 조건 `flag` · `tag` · `chance` · `bodyShape` · `bodyType`, 동작 `flag.set` · `flag.add` · `event` 를 등록합니다.
  * @details 행동 트리 · 스케줄 · 대화 · 장착 · 외형이 같은 이름을 쓴다. 칸이 없으면 조건은 거짓(값은 0), 동작은 실패다 — 실행기는 아는 칸만 채운다.
  */
 #pragma once

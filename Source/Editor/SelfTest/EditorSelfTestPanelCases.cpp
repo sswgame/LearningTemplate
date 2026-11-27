@@ -223,7 +223,7 @@ namespace sw::editor
                         return EditorSelfTestStep::Done;
                     if ( stepIndex > kMaxTotalStepCount )
                     {
-                        (void)context.expect( false, "the resource folder kept changing - could not measure the folder tree" );
+                        (void)context.expect( false, "the asset folder kept changing - could not measure the folder tree" );
                         return EditorSelfTestStep::Done;
                     }
 

@@ -157,7 +157,7 @@ namespace sw
         }
         if ( def.getSourcePath().empty() )
         {
-            SW_LOG_ERROR_ID( "PairedAnimationReplication.PairedAnimationSessionNot2", "Paired animation session %# is not replicated: its asset was not loaded from a resource path, so clients cannot load the same asset", session.getID() );
+            SW_LOG_ERROR_ID( "PairedAnimationReplication.PairedAnimationSessionNot2", "Paired animation session %# is not replicated: its asset was not loaded from an asset path, so clients cannot load the same asset", session.getID() );
             return false;
         }
         outState._assetPath = def.getSourcePath();

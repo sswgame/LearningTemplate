@@ -112,7 +112,7 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( ModStatus, "mod.status", "mod.status", "Show the mods of this session: count, id@version#content hash list and the config hash", &ModSessionDevCommandsInternal::runStatus );
-    SW_DEV_COMMAND( ModRead, "mod.read", "mod.read <resource id>", "Read a text resource through the resource entrance (mod packs included) and reply its text on one line",
+    SW_DEV_COMMAND( ModRead, "mod.read", "mod.read <asset id>", "Read a text asset through the asset entrance (mod packs included) and reply its text on one line",
                     &ModSessionDevCommandsInternal::runRead );
     SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into Saved/ModPacks/<id> (mod.xml + content.pack) for a shipping package",
                     &ModSessionDevCommandsInternal::runPack );

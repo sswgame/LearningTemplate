@@ -48,7 +48,7 @@ namespace sw
         {
             if ( FileUtil::isAbsolutePath( relativePath ) == false )
                 return false;
-            SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not a resource id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
+            SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not an asset id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
                                                        "*FromDiskFile entry, or mount the folder with AssetPaths::mountDiskDomain",
                              relativePath );
             return true;
@@ -93,7 +93,7 @@ namespace sw
                 return false;
             if ( AssetPaths::hasParentDirectoryComponent( relativePath ) )
             {
-                SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing resource id '%#' — '..' would leave the content root", relativePath );
+                SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing asset id '%#' — '..' would leave the content root", relativePath );
                 return false;
             }
 
@@ -352,7 +352,7 @@ namespace sw
         const bool bNotAssetID = relativeFolder.empty() || FileUtil::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentDirectoryComponent( relativeFolder );
         if ( bNotAssetID )
         {
-            SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - a resource folder is a relative resource id without '..'", relativeFolder );
+            SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
             return AssetFolderListing::Failed;
         }
         const string folder = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( relativeFolder ) );
@@ -371,7 +371,7 @@ namespace sw
                 vector<string> listDiskFile;
                 if ( IContentFileSource::getCurrent().collectFiles( diskFolder.str(), listDiskFile ) == false )
                 {
-                    SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the resource folder '%#' (%#)", folder, diskFolder.str() );
+                    SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
                 }
                 bFolderFound = true;

@@ -68,8 +68,8 @@ namespace sw
         DataPath _uiPauseMenu; ///< 일시정지 메뉴 문서입니다. 없으면 엔진 기본(`EngineDefaultAssets::_uiPauseMenu`)이고, `_bUIPauseMenu` 가 켜졌을 때만 씁니다
 
         /**
-         * @brief 이 게임의 덮어쓰기 층 뿌리(에셋 id 폴더, 아래 층이 먼저)입니다(`AssetLayers`). 리소스 `X` 를 읽을 때 `<뿌리>/X` 가 있으면 원본 위에 얹는다.
-         * @details 공용 도메인(`common` · `engine`)의 리소스를 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
+         * @brief 이 게임의 덮어쓰기 층 뿌리(에셋 id 폴더, 아래 층이 먼저)입니다(`AssetLayers`). 에셋 `X` 를 읽을 때 `<뿌리>/X` 가 있으면 원본 위에 얹는다.
+         * @details 공용 도메인(`common` · `engine`)의 에셋을 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
          */
         PROPERTY()
         vector<string> _listAssetLayer{};

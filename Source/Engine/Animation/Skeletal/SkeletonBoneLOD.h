@@ -68,7 +68,7 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 을 읽습니다(`_base` 는 리소스에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 비웁니다. */
+        /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 비웁니다. */
         [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
         /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
         [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );

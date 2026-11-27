@@ -126,7 +126,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <resource folder>", "Show a resource folder in the Content Browser (e.g. game/playground/models)",
+    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <asset folder>", "Show an asset folder in the Content Browser (e.g. game/playground/models)",
                     &ContentBrowserCommandsInternal::runContentOpen );
     // 순서 칸(`*.commands.xml`): 100 탐색기 · 경로, 200 참조, 300 버전 관리, 900 파일 편집.
     SW_EDITOR_CONTEXT_COMMAND( AssetShowInExplorer, "asset.showInExplorer", &ContentBrowserCommandsInternal::showInExplorer, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );

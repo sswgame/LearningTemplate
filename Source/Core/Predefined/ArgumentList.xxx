@@ -62,7 +62,7 @@ SW_REGISTER_ARGUMENT( COOK_SHADERS_SAMPLE, Dev, false, "cook-shaders-sample" )
 // 씬과 프리팹을 바이너리(SCN1, PFB2)로 쿠킹하고 끝낸다(VAT · 내비메시 포함). 쓸 폴더는 `-cooked-dir=<폴더>` 다
 SW_REGISTER_ARGUMENT( COOK_SCENES, Dev, false, "cook-scenes" )
 
-// 리소스 팩(engine · common · game_<팩>.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. `-game=` 을 주면 그 게임 팩만, 없으면 모든 게임 팩이다
+// 팩(engine · common · game_<팩>.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. `-game=` 을 주면 그 게임 팩만, 없으면 모든 게임 팩이다
 SW_REGISTER_ARGUMENT( COOK_PACKS, Dev, false, "cook-packs" )
 
 // 씬 쿠킹(`-cook-scenes`)과 팩 쿠킹(`-cook-packs`)을 차례로 하고 끝낸다 — 빌드의 CookAssets 타깃과 배포 패키징이 부른다
@@ -148,7 +148,7 @@ SW_REGISTER_ARGUMENT( IMPORT_MODELS, Dev, false, "import-models" )
 SW_REGISTER_ARGUMENT( CHECK_MODELS, Dev, false, "check-models" )
 
 // 음성(`voice/` 폴더의 .wav · .ogg)을 분석해 곁에 비즘 트랙(`.visemes.xml`)을 쓴다 — 립백엔드 오프라인 분석(엔진 일, 헤드리스).
-// `-lipsync-dir` 을 주면 곁이 아니라 그 폴더 아래 같은 리소스 상대 경로에 쓴다(소스 트리를 건드리지 않는 실행 — ctest `Tool.ImportLipSync`)
+// `-lipsync-dir` 을 주면 곁이 아니라 그 폴더 아래 같은 에셋 상대 경로에 쓴다(소스 트리를 건드리지 않는 실행 — ctest `Tool.ImportLipSync`)
 SW_REGISTER_ARGUMENT( IMPORT_LIPSYNC, Dev, false, "import-lipsync" )
 SW_REGISTER_ARGUMENT( LIPSYNC_DIR, Dev, CommandLineDiskPath{}, "lipsync-dir" )
 

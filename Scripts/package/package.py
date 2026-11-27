@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 @file pack.py
-@brief 배포 패키지 하나를 만든다 — Shipping 빌드, 리소스 팩 쿠킹, 스테이징(실행 파일 · DLL · 팩 · 서버 설정 · 서드파티 고지), 검사.
+@brief 배포 패키지 하나를 만든다 — Shipping 빌드, 팩 쿠킹, 스테이징(실행 파일 · DLL · 팩 · 서버 설정 · 서드파티 고지), 검사.
 
 에디터의 Packaging 창과 사람이 같은 진입점을 쓴다(언리얼 Package Project, 유니티 Build Settings 의 Build). 단계마다
 `[package] step k/4 <단계>` 한 줄을 찍고, 끝나면 `[package] done <폴더> <바이트>` 또는 `[package] FAILED <단계> <이유>` 와 종료 코드(0 · 1)다.
@@ -175,7 +175,7 @@ def _make_configure_definitions(request: PackageRequest) -> list[str]:
 
 
 def run_build(request: PackageRequest, project_root: Path) -> None:
-    """Shipping 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 리소스 팩 쿠킹이 든다)."""
+    """Shipping 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 팩 쿠킹이 든다)."""
     preset = find_preset(request)
     if run_cmake(["--preset", preset, *_make_configure_definitions(request)], cwd=project_root, capture=False).return_code != 0:
         raise PackageError(f"cmake --preset {preset} failed")
@@ -184,7 +184,7 @@ def run_build(request: PackageRequest, project_root: Path) -> None:
 
 
 def run_cook(request: PackageRequest, project_root: Path, bin_dir: Path) -> None:
-    """리소스 팩을 그 빌드의 쿠킹 타깃(`CookAssets`)으로 다시 쿠킹해 Bin/Packs 에 둔다(빌드를 건너뛰고 쿠킹만 새로 할 때).
+    """팩을 그 빌드의 쿠킹 타깃(`CookAssets`)으로 다시 쿠킹해 Bin/Packs 에 둔다(빌드를 건너뛰고 쿠킹만 새로 할 때).
 
     배포 실행 파일에는 쿠커가 없다 — 빌드와 같은 길(호스트 개발 빌드가 굽는다, cmake/Modules/Build/CookTargets.cmake)을 지난다. 구성되지 않은 폴더면 다른 빌드로 대신하지 않고 멈춘다.
     """

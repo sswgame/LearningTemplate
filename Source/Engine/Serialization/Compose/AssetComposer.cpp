@@ -812,7 +812,7 @@ namespace sw
         const XMLNode root = layerDoc.getRoot();
         if ( root.hasAttribute( DataInheritance::kBaseAttribute ) )
         {
-            SW_LOG_ERROR_ID( "AssetLayer.HasBase", "Asset layer '%#' writes %# - a layer's base is the resource it lies over ('%#')", layerID, DataInheritance::kBaseAttribute, assetID );
+            SW_LOG_ERROR_ID( "AssetLayer.HasBase", "Asset layer '%#' writes %# - a layer's base is the asset it lies over ('%#')", layerID, DataInheritance::kBaseAttribute, assetID );
             return false;
         }
         root.setAttribute( DataInheritance::kBaseAttribute, assetID );
@@ -820,7 +820,7 @@ namespace sw
         string               mergedText;
         if ( AssetComposerInternal::flattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
         {
-            SW_LOG_ERROR_ID( "AssetLayer.NotMerged", "Asset layer '%#' could not be laid over '%#' - the resource is not loaded", layerID, assetID );
+            SW_LOG_ERROR_ID( "AssetLayer.NotMerged", "Asset layer '%#' could not be laid over '%#' - the asset is not loaded", layerID, assetID );
             return false;
         }
         inoutText = std::move( mergedText );
@@ -850,7 +850,7 @@ namespace sw
             return false;
         if ( rootDecision._bRemoved == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.RootRemoved", "'%#': a condition removes the root <%#> - a resource cannot remove itself", id, root.getName() );
+            SW_LOG_ERROR_ID( "AssetCondition.RootRemoved", "'%#': a condition removes the root <%#> - an asset cannot remove itself", id, root.getName() );
             return false;
         }
         XMLDocument outDoc;
@@ -876,7 +876,7 @@ namespace sw
         XMLDocument savedDoc;
         if ( savedDoc.parse( savedText, id ) == false || savedDoc.getRoot().isValid() == false || string_view( savedDoc.getRoot().getName() ) != string_view( sourceDoc.getRoot().getName() ) )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.SaveShapeChanged", "'%#' holds resource conditions but the text to save has another root - not saved, the conditions would be lost", id );
+            SW_LOG_ERROR_ID( "AssetCondition.SaveShapeChanged", "'%#' holds asset conditions but the text to save has another root - not saved, the conditions would be lost", id );
             return false;
         }
         XMLDocument completeDoc;
@@ -903,7 +903,7 @@ namespace sw
             const string      id     = pPaths != nullptr ? pPaths->toAssetID( absPath ) : string{};
             if ( id.empty() == false && engine::getSubsystem<AssetComposition>().isLayered( id ) )
             {
-                SW_LOG_ERROR_ID( "AssetLayer.SaveWouldBake", "'%#' was read with a resource layer over it - not saved, the layer's values would be written into the original (edit the layer file instead)", id );
+                SW_LOG_ERROR_ID( "AssetLayer.SaveWouldBake", "'%#' was read with an asset layer over it - not saved, the layer's values would be written into the original (edit the layer file instead)", id );
                 return false;
             }
         }

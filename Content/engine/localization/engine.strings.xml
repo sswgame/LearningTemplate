@@ -314,7 +314,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
-		       source="Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser.">
+		       source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
@@ -325,7 +325,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
-		       source="Prefab spawned for this span. Type its resource id or drop it from the content browser.">
+		       source="Prefab spawned for this span. Type its asset id or drop it from the content browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
@@ -346,7 +346,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser.">
+		       source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>

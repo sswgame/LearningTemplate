@@ -63,7 +63,7 @@ namespace sw
 
     /**
      * @brief 조건 하나입니다.
-     * @details 판정은 공통 어휘의 식(`_expr`)입니다. `<When tag="…" not="true"/>` 는 `!anyTag(…)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` · `bodyType` 은 장착 조건과 같은 이름입니다.
+     * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<When tag="…" not="true"/>` 는 `!anyTag(…)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` · `bodyType` 은 장착 조건과 같은 이름입니다.
      *          나머지 칸은 충돌 검사가 "같은 질문을 뒤집었는가" 를 볼 때 읽습니다(`isSameQuestion`).
      */
     struct SW_GF_API AppearanceRuleCondition
