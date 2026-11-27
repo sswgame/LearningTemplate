@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
@@ -53,8 +52,7 @@ namespace sw
 
     span<const utf8* const> ConfigHotReloadSubsystem::getSubsystemDependencies() const
     {
-        // 감시를 걸면 FileWatchService 가 첫 훑기를 태스크로 낸다 — 그 서비스는 서브시스템이 아니라 이 서브시스템이 Task 를 의존으로 든다.
-        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
