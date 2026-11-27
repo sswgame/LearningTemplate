@@ -246,17 +246,15 @@ namespace sw
 
     void SplineRoadComponent::flattenTerrain()
     {
-        const GameObject* const      pOwner   = getOwner();
-        const SplineComponent* const pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-        TerrainComponent* const      pTerrain = findTerrain();
-        // 지형이 바뀌었거나(길을 옮겼다) 깎기를 껐으면 옛 지형의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
-        if ( _pLayerTerrain != nullptr && ( _pLayerTerrain != pTerrain || _bFlattenTerrain == false ) )
-        {
-            if ( pTerrain != nullptr && pTerrain == _pLayerTerrain )
-                (void)pTerrain->removeHeightLayer( this ); // 없었으면 뺄 것이 없다
-            _pLayerTerrain = nullptr;
-        }
-        if ( _bFlattenTerrain == false || pSpline == nullptr || pTerrain == nullptr )
+        const GameObject* const        pOwner   = getOwner();
+        const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        TerrainComponent* const        pTerrain = _bFlattenTerrain ? findTerrain() : nullptr;
+        // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
+        if ( pManager != nullptr )
+            (void)TerrainComponent::removeHeightLayerExcept( *pManager, this, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
+        _pLayerTerrain = nullptr;
+        if ( pSpline == nullptr || pTerrain == nullptr )
             return;
         TerrainHeightLayer layer;
         if ( buildTerrainLayer( pSpline->getWorldPath(), _shape, _terrainFalloff, pTerrain->getHeightfield(), layer ) == false )
@@ -281,9 +279,7 @@ namespace sw
 
     void SplineRoadComponent::onUnregister( GameObjectManager& manager )
     {
-        TerrainComponent* const pTerrain = findTerrain();
-        if ( pTerrain != nullptr && pTerrain == _pLayerTerrain )
-            (void)pTerrain->removeHeightLayer( this ); // 없었으면 뺄 것이 없다
+        (void)TerrainComponent::removeHeightLayerExcept( manager, this, nullptr ); // 넣은 적이 없는 지형은 뺄 것이 없다
         _pLayerTerrain = nullptr;
         Component::onUnregister( manager );
     }

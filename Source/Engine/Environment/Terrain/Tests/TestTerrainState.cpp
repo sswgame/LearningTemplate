@@ -162,3 +162,32 @@ SW_TEST_CASE( TerrainStateTest, HeightLayersKeepTheOriginalGround )
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
     SW_EXPECT_FALSE( pReopened->removeHeightLayer( &source ) );
 }
+
+/**
+ * @brief [TerrainStateTest] 길이 다른 지형으로 옮겨 가면 새 지형을 뺀 모든 지형에서 그 길의 레이어가 빠져 옛 지형은 원래 땅이다. 다른 낸 쪽의 레이어는 남는다
+ */
+SW_TEST_CASE( TerrainStateTest, HeightLayerLeavesTheTerrainItMovedOff )
+{
+    namespace Util = TerrainStateTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent*               pOld = Util::addTerrain( manager, "Old", heightfieldID );
+    TerrainComponent*               pNew = Util::addTerrain( manager, "New", heightfieldID );
+    SW_REQUIRE_NOT_NULL( pOld );
+    SW_REQUIRE_NOT_NULL( pNew );
+    const float32 ground = pOld->getHeightfield().getSampleHeight( 4, 3 );
+    const int32   road   = 0;
+    const int32   other  = 0;
+    SW_REQUIRE_TRUE( pOld->setHeightLayer( Util::makeColumnLayer( &road, 4, ground + 3.0f ) ) );
+    SW_REQUIRE_TRUE( pOld->setHeightLayer( Util::makeColumnLayer( &other, 8, ground + 2.0f ) ) );
+    SW_REQUIRE_TRUE( pNew->setHeightLayer( Util::makeColumnLayer( &road, 4, ground + 3.0f ) ) );
+
+    SW_EXPECT_EQUAL( 1u, TerrainComponent::removeHeightLayerExcept( manager, &road, pNew ) );
+    SW_EXPECT_NEAR( ground, pOld->getHeightfield().getSampleHeight( 4, 3 ), 1.0e-4f );
+    SW_EXPECT_NEAR( ground + 2.0f, pOld->getHeightfield().getSampleHeight( 8, 3 ), 1.0e-4f ); // 다른 낸 쪽은 그대로
+    SW_EXPECT_NEAR( ground + 3.0f, pNew->getHeightfield().getSampleHeight( 4, 3 ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 1u, TerrainComponent::removeHeightLayerExcept( manager, &road, nullptr ) ); // 등록 해제: 모든 지형에서
+    SW_EXPECT_NEAR( ground, pNew->getHeightfield().getSampleHeight( 4, 3 ), 1.0e-4f );
+}

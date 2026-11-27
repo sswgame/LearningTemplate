@@ -281,6 +281,11 @@ namespace sw
          * @details 포인터는 이 호출 안에서만 씁니다(빌린 것). 병렬 틱 안에서 불러도 됩니다(읽기만 합니다).
          */
         static TerrainComponent* findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
+        /**
+         * @brief @p manager 의 지형 가운데 @p pKeep 이 아닌 모든 지형에서 @p pSource 의 높이 레이어를 뺍니다. 뺀 지형 수를 돌려줍니다. 틱 밖에서만 부른다.
+         * @details 레이어를 낸 쪽이 넣은 지형 포인터를 들고 있지 않게 한다 — 지형이 먼저 사라져도 레지스트리를 돌아 살아 있는 지형만 본다.
+         */
+        static uint32 removeHeightLayerExcept( const GameObjectManager& manager, const void* pSource, const TerrainComponent* pKeep );
 
         const string& getHeightfieldPath() const { return _heightfieldPath.path(); }
         const string& getLayerWeightsPath() const { return _layerWeightsPath.path(); }

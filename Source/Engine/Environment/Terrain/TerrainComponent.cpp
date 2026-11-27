@@ -1174,4 +1174,15 @@ namespace sw
         }
         return nullptr;
     }
+
+    uint32 TerrainComponent::removeHeightLayerExcept( const GameObjectManager& manager, const void* pSource, const TerrainComponent* pKeep )
+    {
+        uint32 removedCount = 0;
+        for ( TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
+        {
+            if ( pTerrain != pKeep && pTerrain->isPendingDestroy() == false && pTerrain->removeHeightLayer( pSource ) )
+                ++removedCount;
+        }
+        return removedCount;
+    }
 } // namespace sw
