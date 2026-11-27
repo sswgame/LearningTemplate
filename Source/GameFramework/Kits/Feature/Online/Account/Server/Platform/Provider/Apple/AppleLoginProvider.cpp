@@ -117,7 +117,7 @@ namespace sw
         const string      body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
-        request._url       = url;
+        request._url       = SecureURL::parseFromConfig( url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _settings._requestTimeoutMs;
         request._bodyBytes = StringUtil::toBytes( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );

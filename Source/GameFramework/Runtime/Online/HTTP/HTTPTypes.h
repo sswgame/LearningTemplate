@@ -77,23 +77,6 @@ namespace sw
 
 namespace sw
 {
-    struct HTTPAddress;
-
-    /** @brief 나가는 요청 하나입니다. */
-    struct SW_GF_API HTTPClientRequest
-    {
-        vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
-        vector<uint8>      _bodyBytes{};
-        string             _url{}; ///< `http://` · `https://` + 호스트[:포트] + 경로[?쿼리]
-        int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
-        HTTPMethod         _method{ HTTPMethod::Get };
-
-        static void write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes );
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
     enum class HTTPResponseKind : uint8
     {
@@ -220,17 +203,40 @@ namespace sw
          */
         [[nodiscard]] static expected<SecureURL> parseFromConfig( string_view url );
 
+        /** @brief 빈 주소입니다(요청을 채우기 전). HTTP 클라이언트는 빈 주소의 요청을 보내지 않고 전송 실패로 끝냅니다. */
+        SecureURL() = default;
+
+        /**
+         * @brief 이 주소와 방식 · 호스트 · 포트가 같은 @p url 을 읽습니다. 기반 주소에 경로 · 쿼리를 붙인 요청 주소가 씁니다.
+         * @details 붙인 글(거래 id · 토큰)이 호스트를 바꾸면(`https://a` + `.evil/…`) 오류다. 평문 기반(개발 빌드의 루프백)이면 결과도 그 호스트의 평문이다.
+         */
+        [[nodiscard]] expected<SecureURL> parseSameOrigin( string_view url ) const;
+
+        bool               empty() const { return _text.empty(); }
         const string&      str() const { return _text; }
         const HTTPAddress& getAddress() const { return _address; }
 
     private:
-        SecureURL() = default;
-
         [[nodiscard]] static expected<SecureURL> parseDevelopmentLoopback( string_view url );
 
     private:
         string      _text{};
         HTTPAddress _address{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 나가는 요청 하나입니다. */
+    struct SW_GF_API HTTPClientRequest
+    {
+        vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
+        vector<uint8>      _bodyBytes{};
+        SecureURL          _url{}; ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
+        int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        HTTPMethod         _method{ HTTPMethod::Get };
+
+        static void write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes );
     };
 } // namespace sw
 

@@ -171,7 +171,7 @@ namespace sw
     {
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
-        request._url       = _sendURL;
+        request._url       = SecureURL::parseFromConfig( _sendURL ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _requestTimeoutMs;
         request._bodyBytes = bodyBytes;
         StringBuilder<constant::buffer::kMax2048> authorization;

@@ -154,7 +154,7 @@ namespace sw
         request._method = HTTPMethod::Post;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#%#", _deviceURLPrefix, deviceToken );
-        request._url       = string( url.view() );
+        request._url       = SecureURL::parse( url.view() ).value_or( SecureURL{} ); // HTTP/2 는 https 만이다. 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _settings._requestTimeoutMs;
         request._bodyBytes = StringUtil::toBytes( makePayloadJSON( message ) );
         StringBuilder<constant::buffer::kMax1024> authorization;

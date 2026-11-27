@@ -28,7 +28,7 @@ namespace sw
             {
                 HTTPClientRequest request;
                 request._method    = method;
-                request._url       = url;
+                request._url       = SecureURL::parseFromConfig( url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
                 request._timeoutMs = timeoutMs;
                 StringBuilder<constant::buffer::kMax2048> authorization;
                 authorization.appendFormat( "Bearer %#", token );

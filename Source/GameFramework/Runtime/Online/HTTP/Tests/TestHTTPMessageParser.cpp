@@ -158,6 +158,24 @@ SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
 }
 
 /**
+ * @brief [HTTPMessageParserTest] 요청 주소는 `SecureURL` 이라 평문을 담지 못하고(빈 요청은 보내지 않는다), 기반 주소에 붙인 글은 그 호스트 · 포트 · 방식을 벗어나지 못한다
+ * @details 변이: HTTP 클라이언트가 요청의 `http://` 글을 그대로 보내던 결함이다. 등록하지 않은 평문 주소로도 나갔다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, RequestURLIsASecureURL )
+{
+    const sw::HTTPClientRequest request;
+    SW_EXPECT_TRUE( request._url.empty() );
+
+    const sw::expected<sw::SecureURL> base = sw::SecureURL::parse( "https://api.test" );
+    SW_REQUIRE_TRUE( base.has_value() );
+    SW_EXPECT_TRUE( base->parseSameOrigin( "https://api.test/v1/tx?id=7" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "https://api.test.evil/v1" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "https://api.test:8443/v1" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "http://api.test/v1" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL{}.parseSameOrigin( "https://api.test/v1" ).has_value() );
+}
+
+/**
  * @brief [HTTPMessageParserTest] URL 나누기는 사용자 정보 · 조각 · 빈 호스트 · 틀린 포트를 거절하고, 퍼센트 풀기는 틀린 `%` 를 거절한다
  */
 SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )

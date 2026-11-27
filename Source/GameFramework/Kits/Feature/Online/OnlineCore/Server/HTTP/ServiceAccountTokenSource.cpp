@@ -123,7 +123,7 @@ namespace sw
         string            body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest httpRequest;
         httpRequest._method    = HTTPMethod::Post;
-        httpRequest._url       = _credentials._tokenURL;
+        httpRequest._url       = SecureURL::parseFromConfig( _credentials._tokenURL ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
         httpRequest._timeoutMs = _requestTimeoutMs;
         httpRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );

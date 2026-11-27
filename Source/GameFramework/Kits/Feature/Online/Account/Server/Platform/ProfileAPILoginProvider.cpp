@@ -72,11 +72,11 @@ namespace sw
                 verification._bRejected                 = SW_TRUE;
                 return verificationID;
             }
-            request._url = makeRequestURL( ticket );
+            request._url = SecureURL::parseFromConfig( makeRequestURL( ticket ) ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
         }
         else
         {
-            request._url = _settings._profileURL;
+            request._url = SecureURL::parseFromConfig( _settings._profileURL ).value_or( SecureURL{} );
             StringBuilder<constant::buffer::kMax2048> authorization;
             authorization.appendFormat( "Bearer %#", ticket );
             request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );

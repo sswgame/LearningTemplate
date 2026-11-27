@@ -28,13 +28,13 @@ namespace sw
     /** @brief 제공자 하나의 PKCE 설정입니다. 앱 등록에서 받은 client id 와 주소를 담은 데이터입니다. */
     struct PkceLoginProviderConfig
     {
-        string _provider{};         ///< 계정 서버의 제공자 이름과 같은 값이다
-        string _authorizationURL{}; ///< 인증 주소이다. 브라우저가 연다
-        string _tokenURL{};         ///< 토큰 주소이다. 이 객체가 POST 한다
-        string _clientID{};
-        string _scope{ "openid" };
-        int64  _timeoutMs{ 300000 };    ///< 사용자가 브라우저에서 끝낼 때까지 기다리는 시간이다(5분)
-        uint8  _bUseIDToken{ SW_TRUE }; ///< true 이면 티켓이 id_token|nonce(OIDC)이고, 아니면 access_token(프로필 API 방식)이다
+        string    _provider{};         ///< 계정 서버의 제공자 이름과 같은 값이다
+        string    _authorizationURL{}; ///< 인증 주소이다. 브라우저가 연다
+        SecureURL _tokenURL{};         ///< 토큰 주소이다. 이 객체가 POST 한다(인가 코드와 code_verifier 를 싣는다)
+        string    _clientID{};
+        string    _scope{ "openid" };
+        int64     _timeoutMs{ 300000 };    ///< 사용자가 브라우저에서 끝낼 때까지 기다리는 시간이다(5분)
+        uint8     _bUseIDToken{ SW_TRUE }; ///< true 이면 티켓이 id_token|nonce(OIDC)이고, 아니면 access_token(프로필 API 방식)이다
     };
 } // namespace sw
 

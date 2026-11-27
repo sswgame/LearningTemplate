@@ -94,7 +94,7 @@ namespace
             settings._authorizationURL = "https://accounts.example/o/oauth2/v2/auth?prompt=select_account";
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "http://127.0.0.1:%#/token", static_cast<int32>( _tokenServer.getListenPort() ) );
-            settings._tokenURL    = string( tokenURL.view() );
+            settings._tokenURL    = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._clientID    = "desktop-client";
             settings._scope       = "openid profile";
             settings._timeoutMs   = 5000;
@@ -126,7 +126,7 @@ namespace
             HTTPClientRequest                        request;
             StringBuilder<constant::buffer::kMax256> url;
             url.appendFormat( "http://127.0.0.1:%#/callback?%#", static_cast<int32>( _login.getRedirectPort() ), query );
-            request._url = string( url.view() );
+            request._url = SecureURL::parseFromConfig( url.view() ).value();
             (void)_redirectSender.submitRequest( request );
             poll();
         }
@@ -256,7 +256,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, CraftedStateIsIgnoredAndDenialCancels
     HTTPClientRequest                       other;
     StringBuilder<constant::buffer::kMax64> otherURL;
     otherURL.appendFormat( "http://127.0.0.1:%#/favicon.ico", static_cast<int32>( rig._login.getRedirectPort() ) );
-    other._url = string( otherURL.view() );
+    other._url = SecureURL::parseFromConfig( otherURL.view() ).value();
     (void)rig._redirectSender.submitRequest( other );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listRedirectResponse.size() );

@@ -289,6 +289,18 @@ namespace sw
         return s_pDevelopment != nullptr ? s_pDevelopment( url ) : parse( url );
     }
 
+    expected<SecureURL> SecureURL::parseSameOrigin( string_view url ) const
+    {
+        SecureURL result;
+        if ( empty() || HTTPAddress::parse( url, result._address ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        const bool bSameOrigin = result._address._bSecure == _address._bSecure && result._address._host == _address._host && result._address._port == _address._port;
+        if ( bSameOrigin == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the request URL leaves the scheme, host or port of its configured base URL", url } );
+        result._text = string( url );
+        return result;
+    }
+
     expected<SecureURL> SecureURL::parseDevelopmentLoopback( string_view url )
     {
         SecureURL result;

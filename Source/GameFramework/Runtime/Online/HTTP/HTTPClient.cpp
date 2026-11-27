@@ -76,17 +76,17 @@ namespace sw
 
     uint64 HTTPClient::submitRequest( const HTTPClientRequest& request )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const uint64      requestID = _requestIDAllocator.allocate();
-        HTTPAddress       url;
+        ScopedLock<mutex>  lock{ _mutex };
+        const uint64       requestID = _requestIDAllocator.allocate();
+        const HTTPAddress& url       = request._url.getAddress();
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
         {
             failImmediately( requestID, "client is not running" );
             return requestID;
         }
-        if ( HTTPAddress::parse( request._url, url ) == false )
+        if ( request._url.empty() )
         {
-            failImmediately( requestID, "malformed URL" );
+            failImmediately( requestID, "the request has no URL (only https, or plain http to a loopback host in a development build, is taken)" );
             return requestID;
         }
         if ( static_cast<int32>( _mapCall.size() ) >= _settings->_maxConcurrentRequests )

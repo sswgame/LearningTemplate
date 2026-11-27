@@ -60,7 +60,7 @@ namespace sw
             outRequest._method = HTTPMethod::Get;
         else
             return false;
-        outRequest._url = request._url;
+        outRequest._url = SecureURL::parseFromConfig( request._url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다(응답은 전송 실패)
         outRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( request._body.data() ), reinterpret_cast<const uint8*>( request._body.data() ) + request._body.size() );
         outRequest._listHeader.clear();
         outRequest._listHeader.reserve( request._listHeader.size() );

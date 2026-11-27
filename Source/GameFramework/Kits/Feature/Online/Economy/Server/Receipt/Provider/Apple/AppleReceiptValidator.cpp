@@ -143,7 +143,7 @@ namespace sw
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( call._kind != ReceiptCall::Kind::RefundPage )
         {
-            request._url = makeTransactionURL( call._query._transactionID );
+            request._url = SecureURL::parseFromConfig( makeTransactionURL( call._query._transactionID ) ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
             return request;
         }
         string     body;
@@ -157,7 +157,7 @@ namespace sw
         writer.valueString( "REFUND" );
         writer.endObject();
         request._method    = HTTPMethod::Post;
-        request._url       = makeHistoryURL( call._pageToken );
+        request._url       = SecureURL::parseFromConfig( makeHistoryURL( call._pageToken ) ).value_or( SecureURL{} );
         request._bodyBytes = StringUtil::toBytes( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;

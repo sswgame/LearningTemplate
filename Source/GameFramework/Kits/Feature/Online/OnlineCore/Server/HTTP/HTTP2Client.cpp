@@ -78,22 +78,17 @@ namespace sw
 
     uint64 HTTP2Client::submitRequest( const HTTPClientRequest& request )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const uint64      requestID = _requestIDAllocator.allocate();
-        HTTPAddress       url;
+        ScopedLock<mutex>  lock{ _mutex };
+        const uint64       requestID = _requestIDAllocator.allocate();
+        const HTTPAddress& url       = request._url.getAddress();
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
         {
             failImmediately( requestID, "client is not running" );
             return requestID;
         }
-        if ( HTTPAddress::parse( request._url, url ) == false )
+        if ( request._url.empty() || url._bSecure == SW_FALSE )
         {
-            failImmediately( requestID, "malformed URL" );
-            return requestID;
-        }
-        if ( url._bSecure == SW_FALSE )
-        {
-            failImmediately( requestID, "HTTP/2 needs an https:// URL" );
+            failImmediately( requestID, "HTTP/2 needs an https:// URL" ); // ALPN 이 있어야 하므로 개발 빌드의 평문 루프백도 받지 않는다
             return requestID;
         }
         int32 pendingCount = 0;
