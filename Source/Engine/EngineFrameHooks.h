@@ -18,7 +18,7 @@
 namespace sw
 {
     class InputSubsystem;
-    class SubsystemScope;
+    class SubsystemCollection;
 
     /** @brief 프레임 앞 · 씬 틱 뒤 · 프레임 뒤와 창 닫힘에서 관찰자에게 넘기는 문맥입니다. */
     struct EngineFrameContext
@@ -134,5 +134,5 @@ namespace sw
      *          선언한 의존 순서로 서고 엔진 종료 때 역순으로 내려간다. 배포 빌드에 없는 기능(셰이더 · 설정 리로드 · HUD)을 엔진 쪽에
      *          `#if` 로 두지 않고 그 기능의 단위가 여기로 붙는다(언리얼의 모듈이 엔진 서브시스템을 기여하는 자리와 같다). 하나만 건다.
      */
-    using EngineStartupExtensionDelegate = Delegate<void( SubsystemScope& startup )>;
+    using EngineStartupExtensionDelegate = Delegate<void( SubsystemCollection& startup )>;
 } // namespace sw

@@ -2,7 +2,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -21,7 +21,7 @@ namespace sw::editor
     /**
      * @class EditorContext
      * @brief 에디터의 중앙 컨텍스트입니다. 에디터 셸(ImGuiEditor)이 직접 만들고 파괴합니다.
-     * @details 에디터 범위(`SubsystemScope`)를 가지고, 하위 객체(선택, 패널, 뷰 렌더 타깃, 플레이 세션, 테마 등)를 만들어 그 범위에 넣는 얇은 껍데기다.
+     * @details 에디터 범위(`SubsystemCollection`)를 가지고, 하위 객체(선택, 패널, 뷰 렌더 타깃, 플레이 세션, 테마 등)를 만들어 그 범위에 넣는 얇은 껍데기다.
      *          상태는 하위 객체가 가지고 있고, 컨텍스트에는 범위와 생명 주기 처리만 있다. 언리얼의 `UEditorEngine` 이 `UEditorSubsystem` 컬렉션을
      *          보관하는 것에 해당한다.
      */
@@ -29,7 +29,7 @@ namespace sw::editor
     {
     public:
         /** @brief 범위에 하위 객체를 넣는 조립점입니다(`initialize` 가 범위를 세우기 전에 부른다). */
-        using SubsystemInstaller = void ( * )( SubsystemScope& scope, EditorContext& context );
+        using SubsystemInstaller = void ( * )( SubsystemCollection& scope, EditorContext& context );
 
         EditorContext();
         ~EditorContext();
@@ -56,7 +56,7 @@ namespace sw::editor
         /**
          * @brief 에디터 범위의 하위 객체 @p T 입니다(`EditorSelectionSubsystem`, `EditorWorkspaceSubsystem`, `EditorPanelRegistrySubsystem`, `IEditorPanelSubsystem` 등). `initialize` 뒤에는 늘 있습니다.
          * @details 언리얼의 `GEditor->GetEditorSubsystem<T>()` 에 해당한다. 하위 객체마다 포인터나 접근자를 두지 않고 범위가 타입으로 찾는다.
-         *          `initialize` 전이나 `shutdown` 뒤에 부르면 부른 쪽의 잘못이므로 모든 구성에서 오류 로그를 남기고 멈춘다(`SubsystemScope::get` 의 `SW_ASSERT` 는
+         *          `initialize` 전이나 `shutdown` 뒤에 부르면 부른 쪽의 잘못이므로 모든 구성에서 오류 로그를 남기고 멈춘다(`SubsystemCollection::get` 의 `SW_ASSERT` 는
          *          Release 에서 사라져 널 참조가 되므로 쓰지 않는다). 없을 수 있는 곳에서는 `findSubsystem` 을 쓴다.
          *          조회는 하위 객체 수만큼의 선형 검색이므로, 프레임마다 자주 부르는 곳은 한 번 얻은 참조를 보관한다.
          */
@@ -92,7 +92,7 @@ namespace sw::editor
 
     private:
         /** @brief 에디터 범위입니다. 하위 객체(`EditorSubsystem`)를 소유하고 타입으로 찾게 하며, 선언된 의존 순서로 초기화하고 역순으로 종료하고 소멸합니다. `getSubsystem<T>()` 가 여기서 찾습니다. */
-        SubsystemScope           _scope;
+        SubsystemCollection      _scope;
         vector<EditorSubsystem*> _listSubsystem; ///< 범위가 소유한 하위 객체(넣은 순서, 빌림 — `shutdown` 이 비운다)
     };
 } // namespace sw::editor

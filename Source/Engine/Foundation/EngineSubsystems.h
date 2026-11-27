@@ -13,12 +13,12 @@
  *          여기서는 타입마다 가진 칸(`T::s_subsystemSlot`, `Core/Subsystem/SubsystemSlot.h`)을 바인딩 때 한 번 채우고 창구는 그 칸만 읽는다 —
  *          캐스트마다 타입 레지스트리를 묻는 자리가 이름 조회를 하지 않는다. 중앙 목록은 없다: 칸은 타입 헤더가 선언하고, 그 객체를 범위에 넣는 .cpp 의
  *          등록 줄(`Engine/Foundation/EngineSubsystemRegistration.h`)이 정의한다. 칸을 선언하지 않은 타입은 `findSubsystem<T>()` 가 범위를 올라가며 찾고
- *          (선형 검색 — 핫 패스면 칸을 선언한다), `getSubsystem<T>()` 는 컴파일 오류다. 소유는 범위(`SubsystemScope`)이고 칸은 아무것도 소유하지 않습니다.
+ *          (선형 검색 — 핫 패스면 칸을 선언한다), `getSubsystem<T>()` 는 컴파일 오류다. 소유는 범위(`SubsystemCollection`)이고 칸은 아무것도 소유하지 않습니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Foundation/EngineScope.h"
@@ -59,7 +59,7 @@ namespace sw
          * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뜁니다 — 테스트가 자기 서브시스템(예: 씬 매니저)을 먼저 걸고 나머지를 채울 때만 쓴다. false 면 겹침은 결함이라 멈춘다.
          * @note 빈 칸은 걸지 않는다. 호스트 전용 서브시스템(모듈 컴파일러)은 호스트가 그 뒤에 더 건다.
          */
-        SW_API void bindModuleSubsystems( SubsystemScope& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
+        SW_API void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
 
         /** @brief 묶인 범위(모듈이 매단 자식 · 상위 범위까지)의 초기화된 서브시스템을 낮은 범위(먼저 서는 쪽)부터 채웁니다. 엔진이 묶이지 않았으면 비운다. */
         SW_API void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem );

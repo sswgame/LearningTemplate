@@ -1,7 +1,7 @@
 // HubSimulationComponentTest — 허브 서버는 세션이 접속 티켓을 요구할 때만 선다(세션 설정이 씬 넷 링크의 `_bTicketRequired` 로 온다). 공장은 세는 가짜다(nogpu, 연결 없음).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -61,7 +61,7 @@ namespace
         rules._remoteCallRefillMilliseconds = 50;
         rules._listPlacement.push_back( HubPlacement{} );
 
-        SubsystemScope scope;
+        SubsystemCollection scope;
         SW_EXPECT_TRUE( scope.bind<IHubServerFactory>( &factory ) );
         game::ScopedGameScope   scopedScope( scope );
         GameObjectManager       manager;

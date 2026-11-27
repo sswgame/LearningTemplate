@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -43,7 +43,7 @@ namespace
     struct HintVolumeRig
     {
         CountingNotificationSink      _sink;
-        SubsystemScope                _scope; ///< 게임 범위 — 힌트 설정만 든 사용자 설정 서비스를 둔다(없으면 엔진 범위의 서비스가 보여 그 실행의 스키마에 달린다)
+        SubsystemCollection           _scope; ///< 게임 범위 — 힌트 설정만 든 사용자 설정 서비스를 둔다(없으면 엔진 범위의 서비스가 보여 그 실행의 스키마에 달린다)
         GameObjectManager             _manager;
         GameObject*                   _pVolumeObject{ nullptr };
         GameObject*                   _pWalker{ nullptr };

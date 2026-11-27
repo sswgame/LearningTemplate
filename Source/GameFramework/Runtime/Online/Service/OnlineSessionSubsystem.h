@@ -17,7 +17,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 

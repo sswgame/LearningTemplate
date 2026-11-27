@@ -4,7 +4,7 @@
  * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`ModuleTypeRegistry.cpp`)의 상태는 모두 여기 있다 — 예전에는 그 파일의
  *          `ScopeOwned` 정적 맵 둘이 들었다(소유자 없는 엔진 수명 값 → 서비스 범위의 서브시스템이 소유). 모듈을 올리는 길(`engine::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
  *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
- *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemScope::destroyAll` 이 자식을 먼저 지운다).
+ *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameModuleManager::fillModuleSubsystemScope`)
  *          게임 모듈이 호스트 전용 서비스는 못 보고 모듈이 공개한 구현(암호 제공자 …)만 찾게 한다. 에디터 모듈의 창구(`getHostModuleLocator`)는 거기에 더해
  *          호스트 모듈에 보인다고 스스로 선언한 서브시스템(`SubsystemModuleVisibility::HostModules` — 개발 도구의 HUD · 리로드 집계 …)을 엔진 범위부터 상위로 찾는다.
@@ -16,7 +16,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw
 {
@@ -40,7 +40,7 @@ namespace sw
          * @param engineScope 엔진 범위(기동 단계)입니다.
          * @param hostMask 자식 범위의 서브시스템을 세울 호스트 종류입니다(엔진 범위와 같다).
          */
-        ModuleRegistrationHostSubsystem( SubsystemScope& processScope, SubsystemScope& engineScope, SubsystemHostMask hostMask );
+        ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask );
 
         /**
          * @brief @p pHead 사슬의 등록자를 만든 순서로 걷어, 고른 범위마다 모듈 @p moduleName 의 자식 범위를 매달고 그 서브시스템을 세웁니다.
@@ -105,7 +105,7 @@ namespace sw
 
     private:
         /** @brief @p scope 의 범위입니다. */
-        SubsystemScope& resolveScope( uint8 scope ) const;
+        SubsystemCollection& resolveScope( uint8 scope ) const;
         /**
          * @brief @p kind 창구의 모듈이 보는 칸에서 @p typeHash 를 찾습니다 — 매단 자식이 공개한 칸(프로세스 범위의 자식이 먼저), 호스트 모듈이면 이어서
          *        엔진 범위부터 상위로 호스트 모듈에 보인다고 선언한 서브시스템. 없으면 nullptr 입니다.
@@ -113,8 +113,8 @@ namespace sw
         void* findForModule( uint64 typeHash, ModuleLocatorKind kind ) const;
 
     private:
-        SubsystemScope*                                       _pProcessScope;     ///< 프로세스 범위(엔진보다 오래 산다)
-        SubsystemScope*                                       _pEngineScope;      ///< 엔진 범위(엔진 기동 단계)
+        SubsystemCollection*                                  _pProcessScope;     ///< 프로세스 범위(엔진보다 오래 산다)
+        SubsystemCollection*                                  _pEngineScope;      ///< 엔진 범위(엔진 기동 단계)
         SubsystemHostMask                                     _hostMask;          ///< 자식 서브시스템을 세울 호스트 종류
         unordered_map<string, HeadRecord>                     _mapHead;           ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
         unordered_map<string, vector<ModuleObjectRegistrar*>> _mapAttachedObject; ///< 모듈 이름 → 붙인 모듈 객체 등록자

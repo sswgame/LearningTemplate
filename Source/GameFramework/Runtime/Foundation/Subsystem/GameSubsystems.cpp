@@ -21,7 +21,7 @@ namespace sw
         struct GameSubsystemState
         {
             const ISubsystemLocator* _pHostSubsystems{ nullptr };
-            SubsystemScope*          _pGameScope{ nullptr };
+            SubsystemCollection*     _pGameScope{ nullptr };
         };
 
         GameSubsystemState s_gameSubsystemState{};
@@ -66,12 +66,12 @@ namespace sw
             s_gameSubsystemState._pHostSubsystems = nullptr;
         }
 
-        SW_GAMESERVICE_API SubsystemScope* findGameScope()
+        SW_GAMESERVICE_API SubsystemCollection* findGameScope()
         {
             return s_gameSubsystemState._pGameScope;
         }
 
-        SW_GAMESERVICE_API void setGameScope( SubsystemScope* pScope )
+        SW_GAMESERVICE_API void setGameScope( SubsystemCollection* pScope )
         {
             s_gameSubsystemState._pGameScope = pScope;
         }

@@ -3,7 +3,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 
@@ -84,7 +84,7 @@ namespace sw
             }
         }
 
-        void bindModuleSubsystems( SubsystemScope& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
+        void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
         {
             EngineRegistrationList::getGlobal().bindModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
         }

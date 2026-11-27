@@ -1,6 +1,6 @@
 /**
  * @file EditorSubsystems.h
- * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemScope`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
+ * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
  * @details 에디터 범위는 에디터 컨텍스트(`EditorContext`)가 소유하고, 컨텍스트가 활성이 될 때 "지금 범위" 로 등록한다.
  *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 에디터 컨텍스트 없이 도는 테스트는 자기 범위를 만들어
  *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameService.h` 다.
@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -68,9 +68,9 @@ namespace sw::editor
      *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()`(에디터 컨텍스트를 찾는 `getSubsystem<EditorContext>()` 포함)도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
      *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
      */
-    SW_EDITOR_API SubsystemScope* findEditorScope();
+    SW_EDITOR_API SubsystemCollection* findEditorScope();
     /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 에디터 컨텍스트가 활성이 될 때(`EditorContext::setActive`) 부릅니다. */
-    SW_EDITOR_API void setEditorScope( SubsystemScope* pScope );
+    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
 
     /**
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
@@ -111,7 +111,7 @@ namespace sw::editor
     class ScopedEditorScope
     {
     public:
-        explicit ScopedEditorScope( SubsystemScope& scope )
+        explicit ScopedEditorScope( SubsystemCollection& scope )
             : _pPrevious{ findEditorScope() }
         {
             scope.setParentScope( _pPrevious );
@@ -123,7 +123,7 @@ namespace sw::editor
         ScopedEditorScope& operator=( const ScopedEditorScope& ) = delete;
 
     private:
-        SubsystemScope* _pPrevious; ///< 등록하기 전의 지금 범위
+        SubsystemCollection* _pPrevious; ///< 등록하기 전의 지금 범위
     };
 
     /**

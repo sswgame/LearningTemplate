@@ -4,7 +4,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -65,7 +65,7 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         const test::ScopedScratchDomain   _domain;
         KartTrackCatalog                  _tracks{};
         RecordingSoundPlayer              _soundPlayer{};
-        SubsystemScope                    _scope{};
+        SubsystemCollection               _scope{};
         unique_ptr<game::ScopedGameScope> _pScopeBinding{};
         GameObjectManager                 _manager{};
         KartGameModeComponent*            _pGameMode{ nullptr };

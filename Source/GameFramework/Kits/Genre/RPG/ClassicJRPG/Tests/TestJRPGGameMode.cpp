@@ -1,7 +1,7 @@
 // JRPGGameModeTest — 클래식 JRPG 디렉터(타이밍 · 장비 · 전직 · 자동 플레이 포함): 명령은 판이 열린 동안만 받고, 씬 데이터가 비었으면 판을 열지 않으며, 걸음 조우 → 멤버마다 명령 → 승리 → 보스 → 승리와 상태 왕복(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -103,7 +103,7 @@ namespace
         JRPGCatalog            _catalog;
         ItemCatalog            _itemCatalog;
         RecordingSoundPlayer   _soundPlayer{};
-        SubsystemScope         _scope;
+        SubsystemCollection    _scope;
         GameObjectManager      _manager;
         JRPGGameModeComponent* _pGameMode{ nullptr };
 
@@ -160,9 +160,9 @@ SW_TEST_CASE( JRPGGameModeTest, CommandsBeforeTheTrailOpensAreRefused )
 SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
 {
     SW_EXPECT_LOG( "JRPG.SetupIncomplete" );
-    JRPGCatalog    catalog;
-    ItemCatalog    items;
-    SubsystemScope scope;
+    JRPGCatalog         catalog;
+    ItemCatalog         items;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const JRPGCatalog>( &catalog ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope  scopedScope( scope );

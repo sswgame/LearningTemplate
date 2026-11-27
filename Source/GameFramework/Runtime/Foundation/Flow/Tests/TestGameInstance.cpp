@@ -54,11 +54,11 @@ namespace
 
         uint32 getInitializeCount() const { return _initializeCount; }
         /** @brief 준비 훅이 불린 차례(1 부터, 0 은 안 불림)와 그때 선언한 데이터(gamesettings 의 서비스)가 이미 걸려 있었는지입니다. */
-        uint32                    getPrepareOrder() const { return _prepareOrder; }
-        uint32                    getInitializeOrder() const { return _initializeOrder; }
-        bool                      wasContentConfigVisibleAtInitialize() const { return _pContentAtInitialize == &_contentConfig; }
-        uint32                    getShutdownCount() const { return _shutdownCount; }
-        const sw::SubsystemScope& getOwnScope() { return getGameScope(); }
+        uint32                         getPrepareOrder() const { return _prepareOrder; }
+        uint32                         getInitializeOrder() const { return _initializeOrder; }
+        bool                           wasContentConfigVisibleAtInitialize() const { return _pContentAtInitialize == &_contentConfig; }
+        uint32                         getShutdownCount() const { return _shutdownCount; }
+        const sw::SubsystemCollection& getOwnScope() { return getGameScope(); }
         /** @brief 파생 프레임 훅이 불린 차례를 @p pOrder 에 적습니다. */
         void recordUpdateOrder( sw::vector<sw::string>* pOrder ) { _pUpdateOrder = pOrder; }
 
@@ -156,7 +156,7 @@ namespace
     /** @brief 지금 게임 범위와 넷 세션의 보안 제공자입니다 — 인스턴스가 서고 진 뒤에 같아야 하는 프로세스 상태다. */
     struct ProcessGameState
     {
-        sw::SubsystemScope*       _pGameScope;
+        sw::SubsystemCollection*  _pGameScope;
         sw::INetSecurityProvider* _pSecurity;
         size_t                    _inputActionCount; ///< 엔진의 통합 입력 맵 — 종료한 게임의 묶음이 남으면 다음 게임 · 테스트가 그 바인딩을 본다
 
@@ -263,7 +263,7 @@ SW_TEST_CASE( GameInstanceTest, SecondInstanceIsRejectedWhileOneRuns )
 SW_TEST_CASE( GameInstanceTest, InstanceChainsOntoTheCurrentScopeAndRestoresIt )
 {
     LifecycleTestService outerService{ 3 };
-    SubsystemScope       testScope;
+    SubsystemCollection  testScope;
     SW_REQUIRE_TRUE( testScope.bind( &outerService ) );
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
@@ -314,7 +314,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_EXPECT_LOG( "GameNetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( GameNetWireContent{} );
-    SubsystemScope testScope;
+    SubsystemCollection testScope;
     SW_REQUIRE_TRUE( testScope.bind( &timeScale ) );
     SW_REQUIRE_TRUE( testScope.bind( &session ) );
     const game::ScopedGameScope scoped{ testScope };
@@ -354,7 +354,7 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     RecordingDevPartFactory devFactory{ order };
     GameTimeScaleSubsystem  timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    SubsystemScope testScope;
+    SubsystemCollection testScope;
     SW_REQUIRE_TRUE( testScope.bind<IGameDevPartFactory>( &devFactory ) );
     SW_REQUIRE_TRUE( testScope.bind( &timeScale ) );
     const game::ScopedGameScope scoped{ testScope };

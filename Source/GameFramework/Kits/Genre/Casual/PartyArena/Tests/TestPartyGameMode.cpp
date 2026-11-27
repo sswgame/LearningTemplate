@@ -1,7 +1,7 @@
 // PartyGameModeTest — 파티 아레나 디렉터: 열기 전 명령 거절, 조작 명령과 상태 왕복, 무대 밖으로 나간 사람의 탈락 · 순위, 라운드 상한에서 끝나기. 봇 입력(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -30,7 +30,7 @@ namespace
     {
         PartyRoundSeries                  _rounds{};
         RecordingSoundPlayer              _soundPlayer{};
-        SubsystemScope                    _scope{};
+        SubsystemCollection               _scope{};
         unique_ptr<game::ScopedGameScope> _pScopeBinding{};
         GameObjectManager                 _manager{};
         PartyGameModeComponent*           _pGameMode{ nullptr };

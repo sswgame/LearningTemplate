@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 

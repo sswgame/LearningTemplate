@@ -24,7 +24,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/FactoryRegistration.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Server/IServerService.h"
@@ -106,7 +106,7 @@ namespace sw
         // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAfterDeleteAccount` 를 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 키트가 소유한다.
         vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{};
 
-        OnlineServerKitContext( SubsystemScope& kits, const IClock& clock )
+        OnlineServerKitContext( SubsystemCollection& kits, const IClock& clock )
             : _clock{ clock }
             , _kits{ kits }
             , _listImplementation{}
@@ -125,7 +125,7 @@ namespace sw
             const utf8* _pProviderKit{ nullptr }; ///< 건 키트(`kProviderKits` 의 한 칸)
         };
 
-        SubsystemScope&        _kits;               ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
+        SubsystemCollection&   _kits;               ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
         vector<Implementation> _listImplementation; ///< 키트가 `initialize` 에서 건 구현이다. 문맥과 함께 사라진다(지역 범위의 칸과 같은 수명)
     };
 } // namespace sw

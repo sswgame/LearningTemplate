@@ -16,7 +16,7 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Module/EngineABIDigest.h"

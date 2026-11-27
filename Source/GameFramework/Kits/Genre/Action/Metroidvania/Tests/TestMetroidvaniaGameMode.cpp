@@ -1,7 +1,7 @@
 // MetroidvaniaGameModeTest — 메트로배니아 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 배치가 틀리면 열지 않으며, 쉬기 · 줍기 · 보스 격파로 이기고 통화를 결과 값으로 내며, 상태 바이트를 왕복하고, 죽으면 쉰 곳에서 되살아난다(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -62,7 +62,7 @@ namespace
     {
         MetroidvaniaCatalog            _catalog{};
         RecordingSoundPlayer           _soundPlayer{};
-        SubsystemScope                 _scope{};
+        SubsystemCollection            _scope{};
         GameObjectManager              _manager{};
         MetroidvaniaGameModeComponent* _pGameMode{ nullptr };
 

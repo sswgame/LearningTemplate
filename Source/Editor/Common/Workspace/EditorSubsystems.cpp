@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 지금 에디터 범위와 그 범위를 등록한 스레드입니다. 둘은 `setEditorScope` 가 함께 바꾸는 한 칸이다. */
         struct EditorScopeSlot
         {
-            SubsystemScope* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 컨텍스트 · 테스트가 건다)
+            SubsystemCollection* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 컨텍스트 · 테스트가 건다)
             /// 지금 범위를 등록한 스레드(에디터 UI 가 도는 스레드)입니다. 범위가 없으면 기본값입니다. 읽는 쪽이 다른 스레드일 수 있어 atomic 입니다.
             atomic<std::thread::id> _ownerThreadID{};
         };
@@ -115,13 +115,13 @@ namespace sw::editor
         s_pHostSubsystems = nullptr;
     }
 
-    SubsystemScope* findEditorScope()
+    SubsystemCollection* findEditorScope()
     {
         assertEditorThread();
         return s_editorScope._pScope;
     }
 
-    void setEditorScope( SubsystemScope* pScope )
+    void setEditorScope( SubsystemCollection* pScope )
     {
         s_editorScope._ownerThreadID.store( pScope != nullptr ? std::this_thread::get_id() : std::thread::id{} );
         s_editorScope._pScope = pScope;

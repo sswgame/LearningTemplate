@@ -36,7 +36,7 @@
 #include "Core/Process/Process.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 

@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "DevTools/Client/Audio/AudioDumpSubsystem.h"
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
@@ -345,7 +345,7 @@ namespace sw
             {
             }
 
-            void addStartupSubsystems( SubsystemScope& startup ) override
+            void addStartupSubsystems( SubsystemCollection& startup ) override
             {
                 (void)startup.emplaceSubsystem<AudioDumpSubsystem>();         // `-gv_audioDumpPath` 의 쌓은 렌더
                 (void)startup.emplaceSubsystem<AutomationScratchSubsystem>(); // 시나리오 사본을 끝까지 만든 횟수(세대 번호)

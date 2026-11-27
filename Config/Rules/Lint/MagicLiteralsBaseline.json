@@ -82,7 +82,7 @@
     "Source/Core/String/StringUtil.h": {"minus-one": 2, "integer": 4, "hex": 10},
     "Source/Core/String/fixed_string.h": {"hex": 2},
     "Source/Core/String/formatString.h": {"integer": 12},
-    "Source/Core/Subsystem/SubsystemScope.h": {"integer": 1},
+    "Source/Core/Subsystem/SubsystemCollection.h": {"integer": 1},
     "Source/Core/Task/LockFreeObjectPool.h": {"integer": 2},
     "Source/Core/Task/TaskNode.h": {"integer": 2},
     "Source/Core/Task/TaskSubsystem.cpp": {"minus-one": 8, "integer": 1},

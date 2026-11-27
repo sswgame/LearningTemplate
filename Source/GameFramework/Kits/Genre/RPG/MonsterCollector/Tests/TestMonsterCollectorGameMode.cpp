@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -42,7 +42,7 @@ namespace
     {
         MonsterCollectorCatalog            _catalog;
         RecordingSoundPlayer               _soundPlayer{};
-        SubsystemScope                     _scope;
+        SubsystemCollection                _scope;
         GameObjectManager                  _manager;
         MonsterCollectorGameModeComponent* _pGameMode{ nullptr };
 
@@ -103,7 +103,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
 {
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
     MonsterCollectorCatalog catalog;
-    SubsystemScope          scope;
+    SubsystemCollection     scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const MonsterCollectorCatalog>( &catalog ) );
     game::ScopedGameScope              scopedScope( scope );

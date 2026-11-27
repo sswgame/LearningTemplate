@@ -11,7 +11,7 @@
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -56,7 +56,7 @@ namespace sw
         ShooterAutoPlayOptions   _options;
         WeaponCatalog            _weapons;
         ProjectileCatalog        _projectiles;
-        SubsystemScope           _scope;
+        SubsystemCollection      _scope;
         GameObjectManager        _manager;
         GameObject*              _pPlayer;
         ShooterNetPawnComponent* _pNetPawn;

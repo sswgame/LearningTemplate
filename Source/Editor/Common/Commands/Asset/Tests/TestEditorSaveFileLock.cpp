@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
@@ -27,7 +27,7 @@ namespace
 SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 {
     EditorStateSubsystem store;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
@@ -45,7 +45,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 {
     EditorStateSubsystem store;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
@@ -66,7 +66,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 SW_TEST_CASE( EditorSaveFileLockTest, LedgerLeftoversAreRestored )
 {
     EditorStateSubsystem store;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 

@@ -13,7 +13,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
@@ -94,9 +93,9 @@ namespace sw
         /** @brief 개발 도구의 프레임 훅을 떼고 엔진을 내립니다. 엔진 범위를 내린 뒤 코어 범위(종료 누수 보고)보다 먼저 호스트 범위를 비웁니다(`Engine::shutdown`). `stopHostSubsystems` 뒤에 부릅니다. */
         void shutdownEngine();
 
-        SubsystemScope& getHostScope() { return _host; }
-        Engine&         getEngine() { return _engine; }
-        const Engine&   getEngine() const { return _engine; }
+        SubsystemCollection& getHostScope() { return _host; }
+        Engine&              getEngine() { return _engine; }
+        const Engine&        getEngine() const { return _engine; }
         /**
          * @brief 개발 계층입니다. 배포는 상수 nullptr 이다(`build::kShipping`) — 호스트의 `if ( pDevLayer != nullptr )` 갈래가 배포에서 버려져 개발 계층을 부르는 코드가 남지 않는다.
          */
@@ -117,7 +116,7 @@ namespace sw
          * @brief 호스트 범위입니다 — 엔진 범위의 부모입니다.
          * @details 모듈 라이브러리 창구(엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 찾아 부른다)를 듭니다. 개발 도구는 이 범위에 호스트가 직접 넣습니다(호스트 종류 비트를 두지 않는다).
          */
-        SubsystemScope _host;
+        SubsystemCollection _host;
         /** @brief 호스트 범위의 모듈 라이브러리 창구입니다(`_host` 소유 — 빌려 쓴다). */
         ModuleLoaderSubsystem* _pModuleLoader;
         /** @brief 개발 계층입니다. 엔진보다 앞에 선언해 나중에 사라진다. */

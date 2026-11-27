@@ -118,7 +118,7 @@ namespace sw
             explicit Runtime( AutomationSessionSubsystem& owner );
             ~Runtime() override; // 재생기(`ScenarioPlayer`)는 앞 선언뿐이다 — 만들기 · 소멸은 .cpp 에서(예외 정리 길도 완전한 형식을 요구한다)
 
-            [[nodiscard]] bool                                 start( Engine& engine, SubsystemScope& host, const CommandLine& commandLine ) override;
+            [[nodiscard]] bool                                 start( Engine& engine, SubsystemCollection& host, const CommandLine& commandLine ) override;
             bool                                               isBusy() const override;
             void                                               runPerBackend( string_view backends, CommandLine& commandLine, CommandletState& inoutState ) override;
             const AutomationRunStatus*                         findRunStatus() const override;
@@ -128,7 +128,7 @@ namespace sw
 
         private:
             AutomationSessionSubsystem& _owner;
-            SubsystemScope*             _pHost{ nullptr };    ///< 재생기를 건 호스트 범위(`start` 전에는 nullptr)
+            SubsystemCollection*        _pHost{ nullptr };    ///< 재생기를 건 호스트 범위(`start` 전에는 nullptr)
             Subscription                _frameSubscription{}; ///< 세션을 엔진 프레임 관찰자로 붙인 구독
             unique_ptr<ScenarioPlayer>  _pPlayer;             ///< 기본 재생기(`ScenarioPlayback` 이 호스트 범위에서 찾는다) — 세션과 따로 프레임 훅에 붙는다
         };

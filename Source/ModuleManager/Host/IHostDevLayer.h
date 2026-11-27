@@ -28,7 +28,7 @@ namespace sw
     class IModuleHotReloadManager;
     class ModuleCatalog;
     class ModuleLoaderSubsystem;
-    class SubsystemScope;
+    class SubsystemCollection;
 
     /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */
     using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
@@ -51,7 +51,7 @@ namespace sw
         virtual ~IHostDevLayer() = default;
 
         /** @brief 개발 도구를 호스트 범위에 더하고 엔진 기동 확장을 겁니다. 엔진을 세우기 전에 부릅니다. */
-        virtual void addToHostScope( SubsystemScope& host, Engine& engine ) = 0;
+        virtual void addToHostScope( SubsystemCollection& host, Engine& engine ) = 0;
         /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 @p bEnableEditor 일 때만 받는다. */
         virtual void pollShellActions( float32 deltaTime, bool bEnableEditor ) = 0;
         // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 리로드가 없다고 답한다(매니저 nullptr, 요청 · 갱신은 하지 않는다) ----
@@ -60,7 +60,7 @@ namespace sw
          * @param targetMask 이 호스트가 올릴 모듈 대상(`ModuleTarget` 비트)입니다.
          * @return 매니페스트를 읽지 못했으면 false 입니다(기동 실패).
          */
-        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, SubsystemScope& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
+        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
                                                            ModuleResolution& outResolution ) = 0;
         /** @brief 핫 리로드 매니저입니다(`initializeModuleReload` 전에는 nullptr). 모듈 관리자가 라이브러리를 올릴 때 넘긴다. */
         virtual IModuleHotReloadManager* getModuleHotReloadManager() const = 0;

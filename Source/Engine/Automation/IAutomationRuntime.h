@@ -43,7 +43,7 @@ namespace sw
 {
     class CommandLine;
     class Engine;
-    class SubsystemScope;
+    class SubsystemCollection;
     struct CommandletState;
 
     /**
@@ -71,7 +71,7 @@ namespace sw
          *          게임 · 콘솔의 재생(`ScenarioPlayback::play`)은 기동 뒤 아무 때나 시작하므로 시나리오가 없어도 붙인다.
          * @return 기동을 이어 가도 되면 true 입니다.
          */
-        [[nodiscard]] virtual bool start( Engine& engine, SubsystemScope& host, const CommandLine& commandLine ) = 0;
+        [[nodiscard]] virtual bool start( Engine& engine, SubsystemCollection& host, const CommandLine& commandLine ) = 0;
         /** @brief 무인 시나리오를 돌리는 중인가입니다(재생은 사람이 보는 화면이라 세지 않는다). 프레임 페이싱이 읽는다. */
         virtual bool isBusy() const = 0;
         /**

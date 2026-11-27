@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw
 {

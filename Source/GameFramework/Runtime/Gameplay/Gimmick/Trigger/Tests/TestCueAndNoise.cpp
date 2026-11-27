@@ -4,7 +4,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -55,7 +55,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     catalog.addCue( blastCue );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
@@ -115,8 +115,8 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     AbilityPresentationDef noiseCue;
     noiseCue._cueTag = TagID::request( "Noise" );
     catalog.addCue( noiseCue );
-    RecordingCueSink sink;
-    SubsystemScope   scope;
+    RecordingCueSink    sink;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
     game::ScopedGameScope scopedScope( scope );

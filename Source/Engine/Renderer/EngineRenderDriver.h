@@ -34,7 +34,7 @@ namespace sw
     class RenderThreadSubsystem;
     class RHISubsystem;
     class SceneSubsystem;
-    class SubsystemScope;
+    class SubsystemCollection;
     class UISubsystem;
 
     /**
@@ -45,7 +45,7 @@ namespace sw
     {
     public:
         /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 드라이버를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
-        EngineRenderDriver( SubsystemScope& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        EngineRenderDriver( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
         void                              onStartupFinished() override;
         void                              onShutdownBegin() override;
@@ -103,7 +103,7 @@ namespace sw
         DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& requested );
 
     private:
-        SubsystemScope&         _startupScope;
+        SubsystemCollection&    _startupScope;
         RHISubsystem&           _rhiSubsystem;
         FrameRendererSubsystem& _frameRendererSubsystem;
         RenderThreadSubsystem&  _renderThreadSubsystem;
@@ -129,7 +129,7 @@ namespace sw
 
     /**
      * @class EngineRenderDriverSubsystem
-     * @brief `EngineRenderDriver` 를 멤버로 들고 기동 범위의 수명 짝을 맡는 서브시스템입니다. 기동이 그 멤버를 `IEngineRenderDriver` 로 건다(`SubsystemScope::exposeMember`).
+     * @brief `EngineRenderDriver` 를 멤버로 들고 기동 범위의 수명 짝을 맡는 서브시스템입니다. 기동이 그 멤버를 `IEngineRenderDriver` 로 건다(`SubsystemCollection::exposeMember`).
      */
     class EngineRenderDriverSubsystem final : public Subsystem
     {
@@ -138,7 +138,7 @@ namespace sw
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /** @brief 인자는 `EngineRenderDriver` 의 것입니다. */
-        EngineRenderDriverSubsystem( SubsystemScope& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        EngineRenderDriverSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}

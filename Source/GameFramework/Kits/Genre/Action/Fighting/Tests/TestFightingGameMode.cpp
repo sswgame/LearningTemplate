@@ -1,7 +1,7 @@
 // FightingGameModeTest — 격투 디렉터: 명령은 대전이 열린 동안만 받고, 카탈로그가 없거나 모르는 캐릭터면 열지 않으며, 플레이어의 하단으로 이긴 대전은 기술 표의 소리와 결과 값을 내고 상태 바이트를 왕복한다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -61,7 +61,7 @@ namespace
         MoveCatalog                _moves{};
         FighterCatalog             _fighters{};
         RecordingSoundPlayer       _soundPlayer{};
-        SubsystemScope             _scope{};
+        SubsystemCollection        _scope{};
         GameObjectManager          _manager{};
         FightingGameModeComponent* _pGameMode{ nullptr };
 

@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Module/ModuleObjectRegistrar.h"
 

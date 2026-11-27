@@ -1,7 +1,7 @@
 // MechArenaGameModeTest — 기체 대전 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 모르는 기체면 열지 않으며, 플레이어의 사격으로 적 게이지가 바닥나면 이겨 결과 값을 내고 상태 바이트를 왕복한다(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -88,7 +88,7 @@ namespace
         WeaponCatalog               _weapons{};
         ProjectileCatalog           _projectiles{};
         RecordingSoundPlayer        _soundPlayer{};
-        SubsystemScope              _scope{};
+        SubsystemCollection         _scope{};
         GameObjectManager           _manager{};
         MechArenaGameModeComponent* _pGameMode{ nullptr };
 

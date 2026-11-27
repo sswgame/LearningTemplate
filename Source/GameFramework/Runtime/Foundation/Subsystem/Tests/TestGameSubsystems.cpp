@@ -29,12 +29,12 @@ using namespace sw;
 /** @brief [GameServiceTest] 안 범위가 같은 타입을 가리고, 안 범위에 없는 타입은 바깥 범위에서 찾는다. 안 범위를 풀면 바깥 범위가 지금 범위로 돌아온다 */
 SW_TEST_CASE( GameServiceTest, NestedScopesShadowAndRestore )
 {
-    SubsystemScope* const pBefore = game::findGameScope();
-    ScopeTestService      outerService{ 1 };
-    OuterOnlyTestService  outerOnly{ 2 };
-    ScopeTestService      innerService{ 3 };
-    SubsystemScope        outerScope;
-    SubsystemScope        innerScope;
+    SubsystemCollection* const pBefore = game::findGameScope();
+    ScopeTestService           outerService{ 1 };
+    OuterOnlyTestService       outerOnly{ 2 };
+    ScopeTestService           innerService{ 3 };
+    SubsystemCollection        outerScope;
+    SubsystemCollection        innerScope;
     SW_REQUIRE_TRUE( outerScope.bind( &outerService ) );
     SW_REQUIRE_TRUE( outerScope.bind( &outerOnly ) );
     SW_REQUIRE_TRUE( innerScope.bind( &innerService ) );
@@ -61,7 +61,7 @@ SW_TEST_CASE( GameServiceTest, FallsThroughToHostServices )
 {
     const ISubsystemLocator* const pHost = game::internal::findHostSubsystems();
     SW_REQUIRE_NOT_NULL( pHost );
-    SubsystemScope              emptyScope;
+    SubsystemCollection         emptyScope;
     const game::ScopedGameScope scoped{ emptyScope };
     // 엔진이 서 있으면 호스트 표에 무엇이든 있다 — 범위에 없는 타입을 범위가 막지 않는지만 본다.
     SW_EXPECT_TRUE( game::findSubsystem<ScopeTestService>() == findSubsystemFrom<ScopeTestService>( pHost ) );

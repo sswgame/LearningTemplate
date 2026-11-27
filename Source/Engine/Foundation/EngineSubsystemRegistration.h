@@ -32,7 +32,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
@@ -51,7 +51,7 @@ namespace sw
 
         /**
          * @brief 공장 하나가 받는 값입니다. 서브시스템 범위 공장은 비어 있고, 기동 단계 공장은 `_pStartupSetup` 이 채워져 있다.
-         * @details 호스트가 직접 쓰는 서브시스템을 공장이 여기에 적어 돌려주지 않는다 — 호스트는 범위에서 타입으로 찾는다(`SubsystemScope::find`). 적는 칸과 범위의 칸이 두 벌이었다.
+         * @details 호스트가 직접 쓰는 서브시스템을 공장이 여기에 적어 돌려주지 않는다 — 호스트는 범위에서 타입으로 찾는다(`SubsystemCollection::find`). 적는 칸과 범위의 칸이 두 벌이었다.
          */
         struct EngineSubsystemBuild
         {
@@ -108,15 +108,15 @@ namespace sw::engine
      */
     struct SW_API EngineSubsystemSlotRegistration
     {
-        const utf8*    _pTypeName;                           ///< 오류 문구 · 정렬에 쓰는 타입 이름
-        uint64         _typeHash;                            ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
-        SubsystemSlot* _pSlot;                               ///< 그 타입의 칸(`T::s_subsystemSlot`)
-        bool ( *_pfnBind )( SubsystemScope& scope, void* );  ///< 모듈 범위에 그 타입으로 건다(`SubsystemScope::bind<T>`)
-        Requirement                            _requirement; ///< 헤더의 칸 선언이 정한 필수 여부
-        EngineSubsystemVisibility              _visibility;  ///< 게임 모듈 노출
-        const EngineSubsystemSlotRegistration* _pNext;       ///< 목록의 다음(먼저 단 쪽)
+        const utf8*    _pTypeName;                               ///< 오류 문구 · 정렬에 쓰는 타입 이름
+        uint64         _typeHash;                                ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
+        SubsystemSlot* _pSlot;                                   ///< 그 타입의 칸(`T::s_subsystemSlot`)
+        bool ( *_pfnBind )( SubsystemCollection& scope, void* ); ///< 모듈 범위에 그 타입으로 건다(`SubsystemCollection::bind<T>`)
+        Requirement                            _requirement;     ///< 헤더의 칸 선언이 정한 필수 여부
+        EngineSubsystemVisibility              _visibility;      ///< 게임 모듈 노출
+        const EngineSubsystemSlotRegistration* _pNext;           ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemScope&, void* ),
+        EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemCollection&, void* ),
                                          Requirement requirement, EngineSubsystemVisibility visibility );
         EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
         EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
@@ -154,35 +154,35 @@ namespace sw::engine
     class SW_API EngineSubsystemFactoryScope
     {
     public:
-        EngineSubsystemFactoryScope( SubsystemScope& scope, const EngineSubsystemRegistration& record );
+        EngineSubsystemFactoryScope( SubsystemCollection& scope, const EngineSubsystemRegistration& record );
         EngineSubsystemFactoryScope( const EngineSubsystemFactoryScope& )            = delete;
         EngineSubsystemFactoryScope& operator=( const EngineSubsystemFactoryScope& ) = delete;
 
-        /** @brief `SubsystemScope::emplaceSubsystem` 과 같습니다. */
+        /** @brief `SubsystemCollection::emplaceSubsystem` 과 같습니다. */
         template <class TSubsystem, class... TArgs>
         TSubsystem& emplaceSubsystem( TArgs&&... args )
         {
             return _scope.emplaceSubsystem<TSubsystem>( std::forward<TArgs>( args )... );
         }
-        /** @brief `SubsystemScope::addSubsystem` 과 같습니다(호스트가 넘긴 대역). */
+        /** @brief `SubsystemCollection::addSubsystem` 과 같습니다(호스트가 넘긴 대역). */
         template <class TSubsystem>
         TSubsystem& addSubsystem( unique_ptr<TSubsystem> subsystem )
         {
             return _scope.addSubsystem( std::move( subsystem ) );
         }
-        /** @brief `SubsystemScope::bind` 와 같습니다. */
+        /** @brief `SubsystemCollection::bind` 와 같습니다. */
         template <class T>
         [[nodiscard]] bool bind( T* pObject )
         {
             return _scope.bind( pObject );
         }
-        /** @brief `SubsystemScope::expose` 와 같습니다. */
+        /** @brief `SubsystemCollection::expose` 와 같습니다. */
         template <class TInterface, class TObject>
         [[nodiscard]] bool expose( TObject& object )
         {
             return _scope.expose<TInterface>( object );
         }
-        /** @brief `SubsystemScope::exposeMember` 와 같습니다. */
+        /** @brief `SubsystemCollection::exposeMember` 와 같습니다. */
         template <class TInterface, class TOwner>
         [[nodiscard]] bool exposeMember( TOwner& owner, TInterface& member )
         {
@@ -198,7 +198,7 @@ namespace sw::engine
             return _scope.get<T>();
         }
         /** @brief 만든 객체가 기동 뒤에 쓰려고 들고 가는 범위입니다. 공장 안의 찾기에는 `get` 을 쓴다. */
-        SubsystemScope& getScope() { return _scope; }
+        SubsystemCollection& getScope() { return _scope; }
         /** @brief 타입 해시 @p typeHash 가 이 등록의 먼저 만들 타입에 있으면 true 입니다(`get` 이 묻는다). */
         [[nodiscard]] bool isDeclared( uint64 typeHash ) const;
 
@@ -207,7 +207,7 @@ namespace sw::engine
         void requireDeclared( uint64 typeHash, const utf8* pLookup ) const;
 
     private:
-        SubsystemScope&                    _scope;  ///< 넣는 범위
+        SubsystemCollection&               _scope;  ///< 넣는 범위
         const EngineSubsystemRegistration& _record; ///< 지금 도는 공장의 등록(먼저 만들 타입)
     };
 
@@ -246,7 +246,7 @@ namespace sw::engine
          * @param bGameModuleOnly true 면 `GameVisible` 칸만 건다.
          * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뛴다. false 면 겹침은 결함이라 멈춘다.
          */
-        void bindModuleSubsystems( SubsystemScope& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
+        void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
 
         /**
          * @brief @p stage 의 공장을 만드는 순서로 늘어놓습니다(선언한 먼저 만들 타입으로 위상 정렬, 동점은 이름 순).
@@ -256,7 +256,7 @@ namespace sw::engine
         /**
          * @brief @p stage 의 공장을 만드는 순서로 부릅니다. 순서를 정하지 못하거나 수명 의존이 만드는 순서와 어긋나면(`findLifetimeMismatch`) 이유를 남기고 멈춘다 — 폴백이 없다.
          */
-        void buildSubsystems( EngineSubsystemStage stage, SubsystemScope& scope, EngineSubsystemBuild& build ) const;
+        void buildSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const;
 
         /**
          * @brief 만드는 순서와 수명 의존이 어긋난 곳을 찾습니다. @p listBuilt 는 공장마다 그 공장이 @p collection 에 더한 서브시스템 번호입니다(`orderSubsystems` 의 순서).
@@ -280,7 +280,7 @@ namespace sw::engine
     struct EngineRegistrationOps
     {
         /** @brief @p pObject 를 @p scope 에 타입 @p T 로 겁니다. */
-        static bool bind( SubsystemScope& scope, void* pObject ) { return scope.bind( static_cast<T*>( pObject ) ); }
+        static bool bind( SubsystemCollection& scope, void* pObject ) { return scope.bind( static_cast<T*>( pObject ) ); }
         /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
         static void emplace( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& build )
         {

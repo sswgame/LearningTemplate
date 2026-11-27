@@ -80,7 +80,7 @@ namespace sw
         };
     } // namespace
 
-    MinigameSubsystem::MinigameSubsystem( SubsystemScope& gameScope, const GamePackConfig& packConfig, GameInstance& owner )
+    MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePackConfig& packConfig, GameInstance& owner )
         : _gameScope( gameScope )
         , _packConfig( packConfig )
         , _owner( owner )

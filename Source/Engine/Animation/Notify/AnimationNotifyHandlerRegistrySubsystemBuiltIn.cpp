@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"

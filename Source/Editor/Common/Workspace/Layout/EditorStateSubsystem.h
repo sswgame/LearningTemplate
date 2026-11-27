@@ -3,7 +3,7 @@
  * @brief 에디터 범위가 소유하는 "타입 하나에 값 하나" 상태 저장소입니다. `.cpp` 안의 함수 정적 접근자(`static T s; return s;`)를 대신합니다.
  * @details 그리는 함수 · 감시 값이 읽는 값 · 프레임 사이에 남는 캐시처럼 한 파일 안에서만 쓰는 상태에는 패널 인스턴스처럼 눈에 띄는 주인이 없다.
  *          함수 안 정적 지역은 프로세스에 하나라 서비스 접근 게이트가 보지 못하고, 에디터를 둘 띄우거나 테스트를 병렬로 돌리면 섞이고, 모듈을
- *          다시 불러도 값이 남거나 사라지는 때가 코드로 정해지지 않는다. 이 저장소는 상태를 에디터 범위(`EditorContext` 의 `SubsystemScope`)에 둔다 —
+ *          다시 불러도 값이 남거나 사라지는 때가 코드로 정해지지 않는다. 이 저장소는 상태를 에디터 범위(`EditorContext` 의 `SubsystemCollection`)에 둔다 —
  *          컨텍스트와 함께 생기고 사라지고, 범위마다 따로이며, 테스트는 자기 범위를 만들어 건다(`ScopedEditorScope`).
  *          값은 처음 물을 때 `TState{}` 로 만든다. 주인이 분명한 상태(패널만 쓰는 값은 패널 멤버, 테마는 `EditorThemeSubsystem`)는 그 주인에게 두고 여기 넣지 않는다.
  *          EditorModule 안의 코드만 쓴다. 확장 모듈(플러그인) 코드는 모듈이 언로드될 때 vtable 이 사라지므로 `SW_EDITOR_SUBSYSTEM` 서브시스템을 쓴다.
@@ -14,7 +14,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"

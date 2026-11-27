@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -44,8 +44,8 @@ namespace
 /** @brief [EditorPlaySessionRestoreTest] 파괴가 예약된 채(일시정지 중 삭제 · onEndPlay) Stop 하면 오브젝트가 원래 id 로 돌아온다 — 새 id 를 받으면 선택 · 되돌리기 기록이 끊긴다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 {
-    SubsystemScope scope;
-    SceneSubsystem sceneManager;
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
@@ -68,7 +68,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 {
     const test::ScopedScratchDomain domain;
     SceneSubsystem                  sceneManager;
-    SubsystemScope                  scope;
+    SubsystemCollection             scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
@@ -91,8 +91,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 /** @brief [EditorPlaySessionRestoreTest] 씬 없이 시작한 플레이의 Stop 은 게임이 연 씬을 내린다 — 남으면 플레이 상태가 편집 씬이 되어 저장이 그 레벨 파일을 덮는다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 {
-    SubsystemScope scope;
-    SceneSubsystem sceneManager;
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
@@ -114,8 +114,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 /** @brief [EditorPlaySessionRestoreTest] 오브젝트 하나라도 스냅샷에 저장하지 못하면 Play 를 거절한다 — 시작하면 Stop 이 그 오브젝트를 되돌리지 못한다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
 {
-    SubsystemScope scope;
-    SceneSubsystem sceneManager;
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
@@ -135,8 +135,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
 /** @brief [EditorPlaySessionRestoreTest] Stop 은 시작 때 있던 id 집합 밖의 오브젝트만 지운다 — 스냅샷 바이트가 빠진 오브젝트를 "플레이 중 생긴 것" 으로 지우면 편집 씬에서 사라진다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuringPlay )
 {
-    SubsystemScope scope;
-    SceneSubsystem sceneManager;
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
@@ -163,7 +163,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 {
     const test::ScopedScratchDomain domain;
     SceneSubsystem                  sceneManager;
-    SubsystemScope                  scope;
+    SubsystemCollection             scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
@@ -219,8 +219,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDir
 /** @brief [EditorPlaySessionRestoreTest] 되돌린 뒤 여러 선택이 id 로 이어진다 — 예전에는 주 선택 하나를 이름으로 다시 골라 나머지를 잃고, 이름이 같은 다른 오브젝트를 골랐다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
 {
-    SubsystemScope scope;
-    SceneSubsystem sceneManager;
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pFirst = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );

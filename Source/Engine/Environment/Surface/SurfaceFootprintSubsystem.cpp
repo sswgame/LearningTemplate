@@ -3,7 +3,7 @@
 #include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 
 #include "Core/Foundation/BuildConfig.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"

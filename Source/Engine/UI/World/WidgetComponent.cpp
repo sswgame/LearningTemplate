@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"

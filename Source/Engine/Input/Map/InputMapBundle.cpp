@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineConstants.h"

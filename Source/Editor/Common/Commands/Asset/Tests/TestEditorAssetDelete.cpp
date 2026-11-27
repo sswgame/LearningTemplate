@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
@@ -32,7 +32,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteRefusesAReadOnlyFile )
 SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
 {
     SW_EXPECT_LOG( "EditorAssetFileCommands.DeleteRefusedImportBusy" );
-    SubsystemScope          scope;
+    SubsystemCollection     scope;
     AssetHotReloadSubsystem hotReload;
     SW_REQUIRE_TRUE( scope.bind( &hotReload ) );
     const ScopedEditorScope scopedEditor( scope );

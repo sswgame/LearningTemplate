@@ -2,7 +2,7 @@
 // 버튼 한 번에 집기 · 놓기를 번갈아 하는 길(가장 가까운 태그 대상 · 닿는 거리 · 던지는 방향)(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -201,7 +201,7 @@ SW_TEST_CASE( GrabberTest, KinematicBodyStaysKinematicAfterTheHand )
 SW_TEST_CASE( GrabberTest, BoundBackendReceivesTheCalls )
 {
     RecordingGrabPhysics backend;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
@@ -231,7 +231,7 @@ SW_TEST_CASE( GrabberTest, BoundBackendReceivesTheCalls )
 SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
 {
     RecordingGrabPhysics backend;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
@@ -263,7 +263,7 @@ SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
 SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
 {
     RecordingGrabPhysics backend;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;

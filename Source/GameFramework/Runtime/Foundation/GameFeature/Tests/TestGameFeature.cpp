@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Map/InputMap.h"
@@ -59,7 +59,7 @@ namespace
     /** @brief 범위 테스트의 바탕 — 게임 범위 · 전역 변수 하나 · 팩 설정 · 입력 맵을 지역으로 든다(엔진 서비스와 섞이지 않는다). */
     struct GameFeatureScopeFixture
     {
-        SubsystemScope        _gameScope;
+        SubsystemCollection   _gameScope;
         GlobalVariableManager _variables;
         GamePackConfig        _packConfig;
         InputMap              _inputMap;

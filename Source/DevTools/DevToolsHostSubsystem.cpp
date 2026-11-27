@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
@@ -179,7 +179,7 @@ namespace sw
         DevToolsHostSubsystemInternal::dumpPendingReflection(); // `-gv_dumpReflection` — 첫 프레임이라 게임 · 에디터 모듈의 타입까지 등록된 뒤다
     }
 
-    void DevToolsHostSubsystem::addStartupSubsystems( SubsystemScope& startup )
+    void DevToolsHostSubsystem::addStartupSubsystems( SubsystemCollection& startup )
     {
         // 엔진이 방금 넣은 서브시스템은 범위에서 타입으로 찾는다 — 서지 않는 것(전용 서버의 렌더러)은 nullptr 다.
         IEngineRenderDriver* const pRenderDriver = startup.find<IEngineRenderDriver>();

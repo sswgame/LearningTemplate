@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -47,7 +47,7 @@ namespace
         RecipeCatalog                _recipes;
         ItemCatalog                  _items;
         RecordingSoundPlayer         _soundPlayer{};
-        SubsystemScope               _scope;
+        SubsystemCollection          _scope;
         GameObjectManager            _manager;
         RestaurantGameModeComponent* _pGameMode{ nullptr };
 
@@ -106,10 +106,10 @@ SW_TEST_CASE( RestaurantGameModeTest, CommandsBeforeTheRestaurantOpensAreRefused
 SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
 {
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
-    RestaurantCatalog catalog;
-    RecipeCatalog     recipes;
-    ItemCatalog       items;
-    SubsystemScope    scope;
+    RestaurantCatalog   catalog;
+    RecipeCatalog       recipes;
+    ItemCatalog         items;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const RestaurantCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope        scopedScope( scope );

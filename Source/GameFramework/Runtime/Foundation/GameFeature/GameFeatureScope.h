@@ -19,7 +19,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -61,7 +61,7 @@ namespace sw
          * @param listDeclaredCatalog `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
          * @details 만들 때 해제 검사의 "켜기 전" 사본을 찍는다 — 기능 켜기보다 먼저 만든다.
          */
-        GameFeatureScope( SubsystemScope& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
+        GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
                           vector<hashed_string> listDeclaredCatalog );
         /** @brief 아직 켜져 있으면 `deactivate` 합니다. */
         ~GameFeatureScope();
@@ -232,7 +232,7 @@ namespace sw
         uint32 reportLeaks( const StateSnapshot& after ) const;
 
     private:
-        SubsystemScope&                _gameScope;           ///< 서비스를 거는 게임 범위
+        SubsystemCollection&           _gameScope;           ///< 서비스를 거는 게임 범위
         GlobalVariableManager&         _variables;           ///< 전역 변수 덮어쓰기의 매니저
         const GamePackConfig&          _packConfig;          ///< 카탈로그 경로의 팩 설정
         InputMap*                      _pInputMap;           ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)

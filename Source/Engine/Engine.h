@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Content/AssetID.h"
@@ -90,7 +90,7 @@ namespace sw
          *                   이 범위가 프로세스 범위(범위 사슬의 뿌리)라, 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Process, Process, … )`)이 여기에 모듈 이름의 자식 범위로 선다 —
          *                   그래서 쓰기 가능한 범위로 받는다. 없으면 코어 범위가 뿌리다.
          */
-        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemScope* pHostScope );
+        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope );
         /**
          * @brief 매니저들을 종료하고 정리합니다.
          * @param hostScope `initialize` 에 넘긴 호스트 범위입니다. 엔진 범위(기동 · 공용)를 내린 뒤, 코어 범위보다 먼저 비웁니다(`destroyAll`).
@@ -98,7 +98,7 @@ namespace sw
          *          `shutdownDependents`), 창보다 늦게 비우면 그 저장소가 "창 안에서 태어나 살아 있는 블록" 으로 보고됩니다. 호스트의 서브시스템도
          *          로거 · 이름 풀(코어)이 아직 있을 때 소멸합니다.
          */
-        void shutdown( SubsystemScope& hostScope );
+        void shutdown( SubsystemCollection& hostScope );
 
         /**
          * @brief 입력 등을 시작하는 프레임의 첫 단계입니다.
@@ -193,9 +193,9 @@ namespace sw
          * @brief 코어 범위입니다 — 진단 도구 · 이름 풀 · 로거 · 명령줄(전역 변수) · 크래시 핸들러 · 정적 저장소. 가장 먼저 서고 가장 나중에 사라진다.
          * @details 멤버 중 맨 앞이라 소멸도 맨 마지막이다(기동이 중간에 멈춰 `shutdown` 없이 소멸해도 위 범위가 먼저 사라진다).
          */
-        SubsystemScope _coreScope;
+        SubsystemCollection _coreScope;
         /** @brief 공용 범위입니다 — 엔진 범위의 어느 것보다 오래 사는 공용 서브시스템(이벤트 · 지역화 · 디버그 도구 · 프로파일러 · 백엔드 레지스트리 …). 부모는 `_coreScope`. */
-        SubsystemScope _sharedScope;
+        SubsystemCollection _sharedScope;
         /** @brief 코어 범위의 명령줄 서브시스템입니다(`_coreScope` 소유 — 빌려 쓴다). */
         CommandLineSubsystem* _pCommandLineSubsystem;
         /** @brief 공용 범위의 이벤트 디스패처입니다(`_sharedScope` 소유 — 빌려 쓴다). 프레임마다 큐를 비운다. */
@@ -237,7 +237,7 @@ namespace sw
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
-        SubsystemScope _startup;
+        SubsystemCollection _startup;
         /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */
         IEngineRenderDriver* _pRenderDriver;
         /** @brief 서브시스템 `RHI` 의 RHI 입니다(`_startup` 소유 — 그 단계가 선 뒤부터 빌려 쓴다). 서지 않았으면(전용 서버 · 헤드리스) nullptr 입니다. */

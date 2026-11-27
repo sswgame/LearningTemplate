@@ -4,7 +4,7 @@
  * @details 언리얼은 모듈이 올라오면 그 모듈의 `UEngineSubsystem` · `UGameInstanceSubsystem` 클래스를 훑어 컬렉션에 더하고, 내릴 때 뺀다. 여기서는 클래스 순회 대신
  *          링크 때 목록(`getChain`)에 달린 등록자를 모듈을 올린 쪽(`engine::registerModuleTypes`)이 걷어 `ModuleRegistrationHostSubsystem` 에 넘긴다 — 타입 ·
  *          모듈 객체 등록자와 같은 사슬(`ModuleRegistrarHeads`)이다. 서브시스템은 고른 범위(`ModuleSubsystemScope`) 아래 모듈 이름의 자식 범위에 서고,
- *          등록이 공개한 타입(`SubsystemScope::publish`)만 그 범위의 조회에 보인다. 그래서 낮은 층(엔진)이 높은 층(GameFramework)의 구현을 함수 칸 · 정적 객체 없이
+ *          등록이 공개한 타입(`SubsystemCollection::publish`)만 그 범위의 조회에 보인다. 그래서 낮은 층(엔진)이 높은 층(GameFramework)의 구현을 함수 칸 · 정적 객체 없이
  *          인터페이스로 찾는다. Godot 의 엔진 싱글턴 등록(`Engine::add_singleton`)과 달리 이름이 아니라 타입으로 찾고, 모듈이 내려가면 자식 범위째 사라져 남는 칸이 없다.
  *          스레드: 모듈을 올리고 내리는 스레드만 부른다.
  */
@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw
 {
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 서브시스템이 설 범위입니다. */
         ModuleSubsystemScope getTargetScope() const { return _targetScope; }
         /** @brief 서브시스템을 만들어 모듈의 자식 범위 @p moduleScope 에 더하고, 등록이 고른 타입으로 공개합니다. 초기화는 부른 쪽이 범위째 한다. */
-        virtual void addTo( SubsystemScope& moduleScope ) const = 0;
+        virtual void addTo( SubsystemCollection& moduleScope ) const = 0;
 
     protected:
         explicit ModuleSubsystemRegistrar( ModuleSubsystemScope targetScope );
@@ -69,7 +69,7 @@ namespace sw
         {
         }
 
-        void addTo( SubsystemScope& moduleScope ) const override
+        void addTo( SubsystemCollection& moduleScope ) const override
         {
             TSubsystem& subsystem  = moduleScope.addSubsystem( make_unique<TSubsystem>() );
             const bool  bPublished = ( publishOne<TPublished>( moduleScope, subsystem ) && ... );
@@ -80,7 +80,7 @@ namespace sw
     private:
         /** @brief @p TOne 을 상속했으면 서브시스템을, 아니면 서브시스템이 멤버로 든 부분을 그 타입으로 공개합니다. */
         template <class TOne>
-        [[nodiscard]] static bool publishOne( SubsystemScope& moduleScope, TSubsystem& subsystem )
+        [[nodiscard]] static bool publishOne( SubsystemCollection& moduleScope, TSubsystem& subsystem )
         {
             if constexpr ( std::is_base_of_v<TOne, TSubsystem> )
                 return moduleScope.template publish<TOne>( subsystem );

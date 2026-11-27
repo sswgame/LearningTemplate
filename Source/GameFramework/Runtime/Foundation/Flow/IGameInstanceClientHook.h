@@ -19,7 +19,7 @@ namespace sw
     class GameSceneSubsystem;
     class ILoadingScreen;
     class ScreenTransitionSubsystem;
-    class SubsystemScope;
+    class SubsystemCollection;
     struct MinigameDefinition;
 
     /** @class IGameInstanceClientHook @brief 게임 인스턴스의 클라이언트 전용 부분을 세우는 쪽입니다. */
@@ -29,7 +29,7 @@ namespace sw
         virtual ~IGameInstanceClientHook() = default;
 
         /** @brief 게임 범위 @p gameScope 에 로딩 화면을 세우고 돌려줍니다(게임 인스턴스 생성자가 씬 흐름보다 먼저 부른다). */
-        virtual ILoadingScreen* emplaceLoadingScreen( SubsystemScope& gameScope ) = 0;
+        virtual ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) = 0;
         /** @brief UI 가 있으면 씬 흐름 @p flow 의 세션 명령(타이틀로)을 UI 전역 명령 표에 겁니다(`onInitialize` 뒤). 거둘 때는 `GameSceneSubsystem::unregisterSessionCommands`. */
         virtual void bindSessionCommands( GameSceneSubsystem& flow ) = 0;
         /**

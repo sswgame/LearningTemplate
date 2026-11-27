@@ -1,7 +1,7 @@
 // GameStateSnapshotTest — 상태 스냅샷 봉투: 왕복, 머리(SWST) · 판이 다른 버퍼, 잘린 버퍼, 실패한 읽기가 실어 둔 상태를 남기지 않고 씬을 건드리지 않는 것, 머리의 콘텐츠 구성(켠 모드) · 씬 정체(nogpu, 씬 테스트만 지역 씬 매니저).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetRegistry.h"
@@ -141,7 +141,7 @@ SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
 SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
 {
     const ScopedSceneStateRegistration codec;
-    SubsystemScope                     scope;
+    SubsystemCollection                scope;
     SceneSubsystem&                    sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
@@ -177,7 +177,7 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
 {
     FakeContentConfiguration modded;
     modded._text = "lantern@1.0.0#000000000000abcd";
-    SubsystemScope moddedScope;
+    SubsystemCollection moddedScope;
     SW_REQUIRE_TRUE( moddedScope.bind<IContentConfiguration>( &modded ) );
     GameStateSnapshot snapshot;
     vector<uint8>     moddedSave;
@@ -190,7 +190,7 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
 
     FakeContentConfiguration other;
     other._text = "lantern@2.0.0#000000000000abcd";
-    SubsystemScope otherScope;
+    SubsystemCollection otherScope;
     SW_REQUIRE_TRUE( otherScope.bind<IContentConfiguration>( &other ) );
     {
         const game::ScopedGameScope scoped{ otherScope };
@@ -198,7 +198,7 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
         SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, moddedSave.data(), static_cast<uint32>( moddedSave.size() ) ) );
     }
 
-    SubsystemScope plainScope; // 구성 없음 — 모드를 켠 세이브를 받지 않는다
+    SubsystemCollection plainScope; // 구성 없음 — 모드를 켠 세이브를 받지 않는다
     {
         const game::ScopedGameScope scoped{ plainScope };
         SW_EXPECT_LOG( "GameStateSnapshot.SaveNeedsContent" );
@@ -212,8 +212,8 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
  */
 SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
 {
-    SubsystemScope  scope;
-    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -241,8 +241,8 @@ SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
  */
 SW_TEST_CASE( GameStateSnapshotTest, ReadSceneIDPeeksTheHeaderOnly )
 {
-    SubsystemScope  scope;
-    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -276,8 +276,8 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadSceneIDPeeksTheHeaderOnly )
  */
 SW_TEST_CASE( GameStateSnapshotTest, FailedRestoreKeepsScene )
 {
-    SubsystemScope  scope;
-    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -314,8 +314,8 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
  } ) ); };
     AssetRegistry previous = AssetRegistry::install( makeOne( "scenes/a.scene.xml" ) );
 
-    SubsystemScope  scope;
-    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     vector<uint8> bytes;
     {

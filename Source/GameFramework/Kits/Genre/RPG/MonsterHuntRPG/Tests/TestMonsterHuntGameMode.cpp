@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -60,7 +60,7 @@ namespace
         RecipeCatalog                 _recipes;
         ItemCatalog                   _items;
         RecordingSoundPlayer          _soundPlayer{};
-        SubsystemScope                _scope;
+        SubsystemCollection           _scope;
         GameObjectManager             _manager;
         MonsterHuntGameModeComponent* _pGameMode{ nullptr };
 
@@ -128,10 +128,10 @@ SW_TEST_CASE( MonsterHuntGameModeTest, CommandsBeforeTheContractOpensAreRefused 
 SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
 {
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
-    MonsterHuntCatalog catalog;
-    RecipeCatalog      recipes;
-    ItemCatalog        items;
-    SubsystemScope     scope;
+    MonsterHuntCatalog  catalog;
+    RecipeCatalog       recipes;
+    ItemCatalog         items;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const MonsterHuntCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope         scopedScope( scope );

@@ -2,7 +2,7 @@
  * @file GameObjectManager.h
  * @brief 씬 하나의 오브젝트 수명(생성 · 파괴 · 플레이 시작)을 관리합니다. 오브젝트 저장소 · 틱 디스패치 · 틱 중 규칙 · 레지스트리 · 물리를 소유하고, 게임이 부르는 API 를 전달합니다.
  * @details 템플릿의 몸체는 순회가 `GameObjectManager.inl`, 타입 핸들 찾기 · 틱 뒤 컴포넌트 작업이 `GameObjectManagerResolve.inl` 에 있고 부르는 파일만 포함합니다. `getSubsystem<T>` 만은 여기 둔다 —
- *          몸체가 보는 형식이 서비스 범위(`SubsystemScope.h`, pch 밖 셋) 하나이고 .inl 을 포함하던 TU 의 절반 가까이가 이것만 불렀다(헤더 팬인 점수로 정했다).
+ *          몸체가 보는 형식이 서비스 범위(`SubsystemCollection.h`, pch 밖 셋) 하나이고 .inl 을 포함하던 TU 의 절반 가까이가 이것만 불렀다(헤더 팬인 점수로 정했다).
  */
 #pragma once
 #include "Core/Container/span.h"
@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -545,7 +545,7 @@ namespace sw
          * @brief 이 씬의 범위입니다 — 씬 서브시스템을 소유하고, 부모가 엔진 범위라 엔진 서비스도 타입으로 찾는다(`findSubsystemFrom<T>( &scope )`).
          * @details 언리얼 `UWorld` 의 서브시스템 컬렉션과 같은 자리입니다.
          */
-        const SubsystemScope& getSceneScope() const;
+        const SubsystemCollection& getSceneScope() const;
         /**
          * @brief 이 씬의 서비스 @p TService 입니다(`ISceneSubsystem.h`). 레지스트리의 서비스는 매니저마다 하나씩 늘 있습니다.
          * @details 언리얼 `UWorld::GetSubsystem<T>()` 와 같은 자리입니다. 코어는 서비스 타입을 모르고, 부르는 쪽이 그 타입의 헤더를 듭니다

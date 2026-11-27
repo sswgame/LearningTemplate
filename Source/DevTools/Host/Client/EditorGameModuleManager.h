@@ -167,12 +167,12 @@ namespace sw
             EditorGameModuleManager& _owner;
         };
 
-        Engine&                       _engine;
-        EditorReloadClient            _editorReloadClient{ *this };
-        EditorAPI                     _editorAPI;
-        EditorHandle                  _editor;
-        unique_ptr<SubsystemScope>    _editorServices;      ///< 에디터 모듈에 넘긴 호스트 서비스 범위(`rebindModuleSubsystems` 가 새로 만든다)
-        vector<EditorExtensionModule> _listEditorExtension; ///< 켜진 확장 모듈(로드 순서이며, `loadModuleLibraries` 가 모은다).
+        Engine&                         _engine;
+        EditorReloadClient              _editorReloadClient{ *this };
+        EditorAPI                       _editorAPI;
+        EditorHandle                    _editor;
+        unique_ptr<SubsystemCollection> _editorServices;      ///< 에디터 모듈에 넘긴 호스트 서비스 범위(`rebindModuleSubsystems` 가 새로 만든다)
+        vector<EditorExtensionModule>   _listEditorExtension; ///< 켜진 확장 모듈(로드 순서이며, `loadModuleLibraries` 가 모은다).
 
         uint8                  _bEditorModuleActive  : 1; ///< 매니페스트가 에디터 모듈을 켰는가(`loadModuleLibraries` 가 정한다).
         uint8                  _bFreshEditorInstance : 1; ///< 인스턴스를 새로 만든 뒤 첫 UI 프레임 전이다(`updateHostModuleUI` 가 렌더 스레드를 기다린 뒤 내린다).

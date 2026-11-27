@@ -221,7 +221,7 @@ namespace sw
         const IClock&                     _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
         unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
-        SubsystemScope                    _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
+        SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
         OnlineServerKitContext            _context{ _kitScope, _clock };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
@@ -361,7 +361,7 @@ namespace sw
         if ( parts._pHealthRegistry != nullptr )
             parts._healthCheckIndex = parts._pHealthRegistry->registerCheck( kHealthCheckName, true );
 
-        SubsystemCollection& collection = parts._kitScope.getCollection();
+        SubsystemCollection& collection = parts._kitScope;
         const Subsystem&     baseNode   = collection.add( make_unique<BaseNode>( *this, settings, nowMs ) );
         if ( expected<void> kits = addKits( settings._bReverseIndependentKitOrder == SW_TRUE ); kits.has_value() == false )
             return kits;
@@ -607,7 +607,7 @@ namespace sw
             OnlineServerKitSubsystem::chainReverseNameOrder( listNode );
         for ( unique_ptr<OnlineServerKitSubsystem>& node : listNode )
         {
-            (void)parts._kitScope.getCollection().add( std::move( node ) );
+            (void)parts._kitScope.add( std::move( node ) );
         }
         return {};
     }
@@ -803,7 +803,7 @@ namespace sw
         return _parts->_context;
     }
 
-    SubsystemScope& OnlineServerRuntime::getKitScope() const
+    SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
         if ( _parts == nullptr )
             ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );

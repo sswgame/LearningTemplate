@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/Ray.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -195,7 +195,7 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
 SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
 {
     RecordingSoundPlayer player;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind<ISoundPlayer>( &player ) );
     game::ScopedGameScope scopedScope( scope );
     WeaponDef             weapon = WeaponTestUtil::makeRifle();

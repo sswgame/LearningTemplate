@@ -77,7 +77,7 @@ namespace sw
                 _startupPhases.begin();
             }
 
-            void addToHostScope( SubsystemScope& host, Engine& engine ) override
+            void addToHostScope( SubsystemCollection& host, Engine& engine ) override
             {
                 _pHost   = &host;
                 _pEngine = &engine;
@@ -97,7 +97,7 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            bool initializeModuleReload( uint8 targetMask, SubsystemScope& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
+            bool initializeModuleReload( uint8 targetMask, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
                                          ModuleResolution& outResolution ) override
             {
                 return _moduleReload.initialize( targetMask, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
@@ -109,7 +109,7 @@ namespace sw
             void                     updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 매니저 nullptr 로 정적 표를 쓴다.
-            bool                     initializeModuleReload( uint8, SubsystemScope&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            bool                     initializeModuleReload( uint8, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
             IModuleHotReloadManager* getModuleHotReloadManager() const override { return nullptr; }
             Subscription             addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
             void                     requestReload( const utf8* pModuleName ) override
@@ -197,13 +197,13 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
             ModuleReloadDriver _moduleReload;
 #endif
-            SubsystemScope*     _pHost       = nullptr;  ///< 호스트 범위(`addToHostScope` — 호스트의 부팅 열 소유)
-            Engine*             _pEngine     = nullptr;  ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
-            IAutomationRuntime* _pAutomation = nullptr;  ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
-            PhaseTimings        _startupPhases;          ///< 기동 단계표(만든 때부터)
-            int64               _startMicro;             ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
-            int64               _mainLoopStartMicro = 0; ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
-            uint32              _startupFrameCount  = 0; ///< 로그로 찍은 첫 프레임 수
+            SubsystemCollection* _pHost       = nullptr;  ///< 호스트 범위(`addToHostScope` — 호스트의 부팅 열 소유)
+            Engine*              _pEngine     = nullptr;  ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
+            IAutomationRuntime*  _pAutomation = nullptr;  ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
+            PhaseTimings         _startupPhases;          ///< 기동 단계표(만든 때부터)
+            int64                _startMicro;             ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
+            int64                _mainLoopStartMicro = 0; ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
+            uint32               _startupFrameCount  = 0; ///< 로그로 찍은 첫 프레임 수
         };
     } // namespace
 

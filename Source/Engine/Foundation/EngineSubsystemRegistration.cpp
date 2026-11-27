@@ -72,7 +72,7 @@ namespace sw::engine
         };
     } // namespace
 
-    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemScope&, void* ),
+    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemCollection&, void* ),
                                                                       Requirement requirement, EngineSubsystemVisibility visibility )
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
@@ -99,7 +99,7 @@ namespace sw::engine
         list._pSubsystemHead = this;
     }
 
-    EngineSubsystemFactoryScope::EngineSubsystemFactoryScope( SubsystemScope& scope, const EngineSubsystemRegistration& record )
+    EngineSubsystemFactoryScope::EngineSubsystemFactoryScope( SubsystemCollection& scope, const EngineSubsystemRegistration& record )
         : _scope{ scope }
         , _record{ record }
     {
@@ -187,7 +187,7 @@ namespace sw::engine
         return pMissing;
     }
 
-    void EngineRegistrationList::bindModuleSubsystems( SubsystemScope& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
+    void EngineRegistrationList::bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
     {
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
@@ -303,7 +303,7 @@ namespace sw::engine
         return {};
     }
 
-    void EngineRegistrationList::buildSubsystems( EngineSubsystemStage stage, SubsystemScope& scope, EngineSubsystemBuild& build ) const
+    void EngineRegistrationList::buildSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const
     {
         vector<const EngineSubsystemRegistration*> listOrder;
         if ( const expected<void> ordered = orderSubsystems( stage, listOrder ); ordered.has_value() == false )
@@ -313,18 +313,18 @@ namespace sw::engine
         for ( size_t recordIndex = 0; recordIndex < listOrder.size(); ++recordIndex )
         {
             const EngineSubsystemRegistration& record     = *listOrder[recordIndex];
-            const uint32                       countStart = scope.getCollection().getSubsystemCount();
+            const uint32                       countStart = scope.getSubsystemCount();
             EngineSubsystemFactoryScope        factoryScope{ scope, record };
             {
                 const ScopedMemoryTag factoryMemoryTag{ record._memoryTag }; // 공장 본문(형식 밖 객체 · 노출 칸)도 그 서브시스템의 용도로 센다 — 공장이 태그를 적지 않는다
                 record._pfnFactory( factoryScope, build );
             }
-            for ( uint32 index = countStart; index < scope.getCollection().getSubsystemCount(); ++index )
+            for ( uint32 index = countStart; index < scope.getSubsystemCount(); ++index )
             {
                 listBuilt[recordIndex].push_back( index );
             }
         }
-        if ( const expected<void> lifetime = findLifetimeMismatch( listOrder, listBuilt, scope.getCollection() ); lifetime.has_value() == false )
+        if ( const expected<void> lifetime = findLifetimeMismatch( listOrder, listBuilt, scope ); lifetime.has_value() == false )
             reportFatalError( "Engine subsystem lifetime: %# (%#)", lifetime.error().message(), lifetime.error().detail() );
     }
 } // namespace sw::engine
