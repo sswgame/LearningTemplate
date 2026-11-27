@@ -64,6 +64,10 @@ namespace
             *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<float32>( pDirector )                 = killerReleaseSeconds;
             *pType->findPropertyInHierarchy( "_resultHoldSeconds" )->getValuePtr<float32>( pDirector )         = 1000.0f; // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
             *pType->findProperty( "_escapeReward" )->getValuePtr<int32>( pDirector )                           = 10;
+            *pType->findProperty( "_checkPassedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
+            *pType->findProperty( "_checkFailedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );
+            *pType->findProperty( "_wonSound" )->getValuePtr<hashed_string>( pDirector )                       = hashed_string( "AsymmetricHorrorWon" );
+            *pType->findProperty( "_lostSound" )->getValuePtr<hashed_string>( pDirector )                      = hashed_string( "AsymmetricHorrorLost" );
             return pDirector;
         }
 

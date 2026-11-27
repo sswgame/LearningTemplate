@@ -11,6 +11,8 @@
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
@@ -108,6 +110,12 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
     GameObjectManager                  manager;
     MonsterCollectorGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    const TypeInfo* const pType                                                        = MonsterCollectorGameModeComponent::StaticType(); // 상성표만 빠진 디렉터 — 필수 소리 칸은 씬과 같은 값이다
+    *pType->findProperty( "_encounterSound" )->getValuePtr<hashed_string>( pGameMode ) = hashed_string( "MonsterCollectorEncounter" );
+    *pType->findProperty( "_evolvedSound" )->getValuePtr<hashed_string>( pGameMode )   = hashed_string( "MonsterCollectorEvolved" );
+    *pType->findProperty( "_restSound" )->getValuePtr<hashed_string>( pGameMode )      = hashed_string( "MonsterCollectorRest" );
+    *pType->findProperty( "_wonSound" )->getValuePtr<hashed_string>( pGameMode )       = hashed_string( "MonsterCollectorWon" );
+    *pType->findProperty( "_lostSound" )->getValuePtr<hashed_string>( pGameMode )      = hashed_string( "MonsterCollectorLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

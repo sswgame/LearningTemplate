@@ -80,7 +80,11 @@ namespace
                               setProperty( *pDirector, "_weatherCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/moon.weather.xml" ).str() ) &&
                               setProperty( *pDirector, "_shopCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/terminal.shops.xml" ).str() ) && setProperty( *pDirector, "_unlockItem", "lockpick" ) &&
                               setProperty( *pDirector, "_speedItem", "boots" ) && setProperty( *pDirector, "_speedItemStepScale", "0.5" ) &&
-                              setProperty( *pDirector, "_stepSeconds", "0.1" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" ) && setProperty( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" );
+                              setProperty( *pDirector, "_stepSeconds", "0.1" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" ) && setProperty( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
+                              setProperty( *pDirector, "_pickupSound", "ScavengerPickup" ) && setProperty( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
+                              setProperty( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && setProperty( *pDirector, "_boughtSound", "ScavengerBought" ) &&
+                              setProperty( *pDirector, "_refusedSound", "ScavengerRefused" ) && setProperty( *pDirector, "_wonSound", "ScavengerWon" ) &&
+                              setProperty( *pDirector, "_lostSound", "ScavengerLost" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
         }
     };

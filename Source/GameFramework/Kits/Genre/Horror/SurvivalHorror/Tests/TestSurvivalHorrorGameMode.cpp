@@ -83,7 +83,11 @@ namespace
         {
             SurvivalHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SurvivalHorrorGameModeComponent>();
             const bool                       bSet      = pDirector != nullptr && setProperty( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "survival/data/house.areas.xml" ).str() ) &&
-                              setProperty( *pDirector, "_winReward", "20" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" );
+                              setProperty( *pDirector, "_winReward", "20" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" ) &&
+                              setProperty( *pDirector, "_flashlightSound", "SurvivalHorrorFlashlight" ) && setProperty( *pDirector, "_pickupSound", "SurvivalHorrorPickup" ) &&
+                              setProperty( *pDirector, "_healSound", "SurvivalHorrorHeal" ) && setProperty( *pDirector, "_fightSound", "SurvivalHorrorFight" ) &&
+                              setProperty( *pDirector, "_shotSound", "SurvivalHorrorShot" ) && setProperty( *pDirector, "_hurtSound", "SurvivalHorrorHurt" ) &&
+                              setProperty( *pDirector, "_wonSound", "SurvivalHorrorWon" ) && setProperty( *pDirector, "_lostSound", "SurvivalHorrorLost" );
             if ( bSet == false )
                 return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
             *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_stage" )->getValuePtr<SurvivalHorrorStage>( pDirector ) = stage;

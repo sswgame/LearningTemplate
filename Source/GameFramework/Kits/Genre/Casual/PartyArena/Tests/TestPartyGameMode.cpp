@@ -45,6 +45,11 @@ namespace
             set( "_roundLimit", "2" );
             set( "_intermissionSeconds", "0.5" );
             set( "_resultHoldSeconds", "0.5" );
+            set( "_roundSound", "PartyArenaRound" );
+            set( "_itemSpawnedSound", "PartyArenaItemSpawned" );
+            set( "_itemExpiredSound", "PartyArenaItemExpired" );
+            set( "_wonSound", "PartyArenaWon" );
+            set( "_lostSound", "PartyArenaLost" );
         }
 
         void set( const utf8* pProperty, string_view text )
