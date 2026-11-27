@@ -151,6 +151,20 @@ namespace sw
         }
 
         /**
+         * @brief Hinge 관절이고 한계를 켰으면 아래 [-0.99π, 0] · 위 [0, 0.99π] · 아래 < 위인 유한한 값인지 봅니다. 다른 종류 · 끈 한계는 true 입니다.
+         * @details 두 백엔드가 다 받는 교집합이다. 0 은 지을 때의 각이다. Jolt 5.6 `HingeConstraint::SetLimits` 는 아래 [-π, 0] · 위 [0, π] 를, 생성자는 아래 != 위(같으면
+         *          Fixed 를 쓰라)를 단언하고, Box2D 3.1 `b2CreateRevoluteJoint` 는 ±0.99π 안의 아래 <= 위를 단언한다. 같은 한계는 Jolt 단언에 걸리므로 아래 < 위로 둔다.
+         */
+        [[nodiscard]] bool isHingeUsable() const
+        {
+            if ( _type != PhysicsJointType::Hinge || _bLimitsEnabled == false )
+                return true;
+            constexpr float32 kMaxAngle = 0.99f * MathUtil::kPi;
+            return MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && -kMaxAngle <= _minLimit && _minLimit <= 0.0f && 0.0f <= _maxLimit && _maxLimit <= kMaxAngle &&
+                   _minLimit < _maxLimit;
+        }
+
+        /**
          * @brief Slider 관절이면 이동축이 유한하고 길이가 있으며, 한계를 켰으면 아래 <= 0 <= 위 · 아래 < 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details 0 은 지을 때의 자리(저작한 자리)다. 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Jolt 5.6 은 `SliderConstraint::SetLimits` 에서 아래 <= 0 <= 위를,
          *          생성자에서 아래 != 위를 단언하고 0 축은 `NormalizedOr` 로 Y 축이 된다. Box2D 3.1 은 아래 <= 위만 단언하고 0 축은 `b2Normalize` 가 0 으로 둔다.

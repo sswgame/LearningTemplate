@@ -239,21 +239,15 @@ namespace sw
             /**
              * @brief Box2D 가 받지 않는 관절 값이면 오류를 남기고 false 입니다(Jolt 입구의 `validateJointDesc` 와 같은 자리).
              * @details Box2D 3.1 은 이 조건(b2CreateRevoluteJoint 의 [-0.99π, 0.99π] 와 아래 <= 위, b2CreatePrismaticJoint 의 아래 <= 위, b2CreateDistanceJoint 의 0 보다 긴 길이)을
-             *          Debug 단언으로만 본다. Slider · Distance 규칙은 Jolt 와 같은 `PhysicsJointDesc::isSliderUsable` · `isDistanceUsable` 이다. Release 에서는 뒤집힌 한계 · 0 이동축(b2Normalize 가 0 을 돌려준다) · 0 길이로 관절을 짓는다.
+             *          Debug 단언으로만 본다. Hinge · Slider · Distance 규칙은 Jolt 와 같은 `PhysicsJointDesc::isHingeUsable` · `isSliderUsable` · `isDistanceUsable` 이다. Release 에서는 뒤집힌 한계 · 0 이동축(b2Normalize 가 0 을 돌려준다) · 0 길이로 관절을 짓는다.
              */
             [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc2D& desc )
             {
-                constexpr float32 kMaxHingeAngle = 0.99f * MathUtil::kPi;
-                const bool        bFiniteLimits  = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
-                if ( desc._type == PhysicsJointType::Hinge && desc._bLimitsEnabled )
+                if ( desc.isHingeUsable() == false )
                 {
-                    const bool bLimitsValid = bFiniteLimits && desc._minLimit >= -kMaxHingeAngle && desc._maxLimit <= kMaxHingeAngle && desc._minLimit <= desc._maxLimit;
-                    if ( bLimitsValid == false )
-                    {
-                        SW_LOG_ERROR_ID( "Box2DPhysicsScene.HingeLimitsInvalid", "createJoint: 2D hinge limits [%#, %#] are not usable - both must be in [-0.99 pi, 0.99 pi] with lower <= upper",
-                                         desc._minLimit, desc._maxLimit );
-                        return false;
-                    }
+                    SW_LOG_ERROR_ID( "Box2DPhysicsScene.HingeLimitsInvalid", "createJoint: 2D hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower",
+                                     desc._minLimit, desc._maxLimit );
+                    return false;
                 }
                 if ( desc.isSliderUsable() == false )
                 {

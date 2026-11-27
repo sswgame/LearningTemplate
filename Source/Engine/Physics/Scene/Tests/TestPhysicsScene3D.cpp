@@ -644,6 +644,20 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     hinge._minLimit = 0.0f;
     hinge._maxLimit = 0.0f; // 같은 한계는 Fixed 다
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeUsable`)
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._maxLimit                    = 3.1f; // 0.99π 안
+    const PhysicsJointHandle wideHinge = pScene->createJoint( hinge );
+    SW_EXPECT_TRUE( wideHinge.isValid() );
+    pScene->destroyJoint( wideHinge );
+    PhysicsJointDesc2D flatHinge; // 2D 서술자도 같은 함수다
+    flatHinge._type           = PhysicsJointType::Hinge;
+    flatHinge._bLimitsEnabled = true;
+    flatHinge._minLimit       = 0.2f;
+    flatHinge._maxLimit       = 0.5f;
+    SW_EXPECT_FALSE( flatHinge.isHingeUsable() );
+    flatHinge._minLimit = -0.2f;
+    SW_EXPECT_TRUE( flatHinge.isHingeUsable() );
 
     PhysicsJointDesc3D cone;
     cone._bodyA                        = body;

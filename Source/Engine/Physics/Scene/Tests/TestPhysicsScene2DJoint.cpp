@@ -44,6 +44,9 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
     hinge._minLimit = -3.2f; // -0.99π 아래
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._minLimit = 0.2f; // 지을 때의 각(0)이 한계 밖 — Box2D 는 받지만 Jolt 는 단언한다(공용 규칙 `isHingeUsable`)
+    hinge._maxLimit = 0.5f;
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
     hinge._bLimitsEnabled              = false; // 끈 한계는 보지 않는다
     const PhysicsJointHandle freeHinge = pScene->createJoint( hinge );
     SW_EXPECT_TRUE( freeHinge.isValid() );
