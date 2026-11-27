@@ -9,6 +9,7 @@
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Object/Component/TagSystem.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -264,11 +265,6 @@ namespace sw
         return false;
     }
 
-    void ScheduleCondition::parseNameList( string_view text, vector<hashed_string>& outListName )
-    {
-        XMLReadUtil::parseNameList( text, outListName );
-    }
-
     uint8 ScheduleCondition::parsePhaseMask( string_view text, string_view sourceName, string_view ownerName )
     {
         uint8 mask = 0;
@@ -298,9 +294,11 @@ namespace sw
         vector<hashed_string> listWeekday;
         vector<hashed_string> listSeason;
         vector<hashed_string> listWeather;
-        parseNameList( node.getAttributeText( "days" ), listWeekday );
-        parseNameList( node.getAttributeText( "seasons" ), listSeason );
-        parseNameList( node.getAttributeText( "weathers" ), listWeather );
+        // 이 함수의 판정은 문맥에 적고 끝에서 낸다. 이름 · 날짜 · 절 도우미는 아직 출처 이름을 받아 바로 로그한다.
+        ValidationContext context( sourceName );
+        XMLReadUtil::parseNameList( node.getAttributeText( "days" ), context, listWeekday );
+        XMLReadUtil::parseNameList( node.getAttributeText( "seasons" ), context, listSeason );
+        XMLReadUtil::parseNameList( node.getAttributeText( "weathers" ), context, listWeather );
         Internal::warnUnknownNames( listWeekday, vocabulary._listWeekday, "day", "Schedule.DayUnknown", sourceName, ownerName );
         Internal::warnUnknownNames( listSeason, vocabulary._listSeason, "season", "Schedule.SeasonUnknown", sourceName, ownerName );
         Internal::warnUnknownNames( listWeather, vocabulary._listWeather, "weather", "Schedule.WeatherUnknown", sourceName, ownerName );
@@ -326,17 +324,17 @@ namespace sw
         optional<int32>   minAffinity;
         optional<int32>   maxAffinity;
         optional<float32> chance;
-        bValid = node.readOptionalAttribute( "minAffinity", minAffinity ) && bValid;
-        bValid = node.readOptionalAttribute( "maxAffinity", maxAffinity ) && bValid;
-        bValid = node.readOptionalAttribute( "chance", chance ) && bValid;
+        bValid = node.readOptionalAttribute( "minAffinity", minAffinity, context ) && bValid;
+        bValid = node.readOptionalAttribute( "maxAffinity", maxAffinity, context ) && bValid;
+        bValid = node.readOptionalAttribute( "chance", chance, context ) && bValid;
         if ( minAffinity.has_value() && maxAffinity.has_value() && *minAffinity > *maxAffinity )
         {
-            SW_LOG_ERROR_ID( "Schedule.AffinityRangeEmpty", "%#: '%#' has minAffinity %# above maxAffinity %# - it can never match", sourceName, ownerName, *minAffinity, *maxAffinity );
+            context.addError( "Schedule.AffinityRangeEmpty", "'%#' has minAffinity %# above maxAffinity %# - it can never match", ownerName, *minAffinity, *maxAffinity );
             bValid = false;
         }
         if ( chance.has_value() && ( *chance < 0.0f || *chance > 1.0f ) )
         {
-            SW_LOG_ERROR_ID( "ScheduleCondition.ChanceOutside", "%#: '%#' has chance %# outside [0, 1]", sourceName, ownerName, *chance );
+            context.addError( "ScheduleCondition.ChanceOutside", "'%#' has chance %# outside [0, 1]", ownerName, *chance );
             bValid = false;
         }
 
@@ -385,7 +383,7 @@ namespace sw
         const string_view flags = node.getAttributeText( "flags" );
         if ( StringUtil::trim( flags ).empty() == false && Internal::addClause( *this, ScheduleConditionClause::Flags, flags, sourceName ) == false )
         {
-            SW_LOG_ERROR_ID( "Schedule.FlagsInvalid", "%#: '%#' has an invalid flags expression '%#'", sourceName, ownerName, flags );
+            context.addError( "Schedule.FlagsInvalid", "'%#' has an invalid flags expression '%#'", ownerName, flags );
             bValid = false;
         }
 
@@ -403,7 +401,7 @@ namespace sw
 
         if ( chance.has_value() && *chance < 1.0f && *chance >= 0.0f )
             addCall( ScheduleConditionClause::Chance, "chance", node.getAttributeText( "chance" ) );
-        return bValid;
+        return context.report() && bValid;
     }
 
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const

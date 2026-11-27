@@ -171,8 +171,6 @@ namespace sw
 
         /** @brief 조건 속성 이름이면 true 입니다. 읽는 쪽이 모르는 속성을 가려낼 때 씁니다. */
         static bool isConditionAttribute( const utf8* pName );
-        /** @brief "a, b;c" 를 이름 목록으로 읽습니다. */
-        static void parseNameList( string_view text, vector<hashed_string>& outListName );
         /** @brief "Dawn,Day" 를 때 마스크로 읽습니다. 모르는 이름은 @p ownerName 과 함께 경고합니다. */
         static uint8 parsePhaseMask( string_view text, string_view sourceName, string_view ownerName );
 
