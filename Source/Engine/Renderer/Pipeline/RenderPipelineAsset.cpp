@@ -1286,7 +1286,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputSignature* pContract = findRenderPassInputSignature( pass._type );
+                    const RenderPassInputSignature* pContract = RenderPassInputSignature::find( pass._type );
                     if ( pContract == nullptr )
                         continue;
 
@@ -1594,7 +1594,7 @@ namespace sw
                                              getEnumName( pass._type ) );
                             ++issueCount;
                         }
-                        const RenderPassInputSignature* pContract = findRenderPassInputSignature( other._type );
+                        const RenderPassInputSignature* pContract = RenderPassInputSignature::find( other._type );
                         for ( const RenderGraphPassDesc::ResolvedAttachment& input : other._listResolvedInput )
                         {
                             if ( input._attachment != output )

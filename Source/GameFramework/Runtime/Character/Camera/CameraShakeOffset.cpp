@@ -150,11 +150,11 @@ namespace sw
         if ( _elapsed < 0.0f || isFinished() )
             return 0.0f;
         if ( _elapsed < _def._attackTime )
-            return evaluateBlendWeight( smooth, _elapsed / _def._attackTime );
+            return smooth.evaluateWeight( _elapsed / _def._attackTime );
         const float32 released = _elapsed - _def._attackTime - _def._holdTime;
         if ( released <= 0.0f )
             return 1.0f;
-        return _def._releaseTime > 0.0f ? 1.0f - evaluateBlendWeight( smooth, released / _def._releaseTime ) : 0.0f;
+        return _def._releaseTime > 0.0f ? 1.0f - smooth.evaluateWeight( released / _def._releaseTime ) : 0.0f;
     }
 
     CameraFieldOfViewKickListener::CameraFieldOfViewKickListener()

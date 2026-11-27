@@ -155,37 +155,37 @@ namespace sw
 
 namespace sw
 {
-    bool importAssetsWithEditorModule( EditorModuleHeadlessSession& session, EditorImportKind kind, bool bCheckOnly )
+    bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, bool bCheckOnly )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
         return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_ImportEditorAssets>(
-            session, kImportEditorAssetsSymbol, "Asset importing", [kind, bCheckOnly]( PFN_ImportEditorAssets pfnImport, const ISubsystemLocator& service )
+            *this, kImportEditorAssetsSymbol, "Asset importing", [kind, bCheckOnly]( PFN_ImportEditorAssets pfnImport, const ISubsystemLocator& service )
         {
             return pfnImport( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
         } );
     }
 
-    bool runLocalizationWithEditorModule( EditorModuleHeadlessSession& session, EditorLocalizationTask task, string_view poPath, string_view projectArgument )
+    bool EditorModuleHeadlessSession::runLocalization( EditorLocalizationTask task, string_view poPath, string_view projectArgument )
     {
         const string poPathText( poPath );
         const string projectText( projectArgument );
         return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_RunEditorLocalizationTask>(
-            session, kRunEditorLocalizationTaskSymbol, "Localization tools", [task, &poPathText, &projectText]( PFN_RunEditorLocalizationTask pfnRun, const ISubsystemLocator& service )
+            *this, kRunEditorLocalizationTaskSymbol, "Localization tools", [task, &poPathText, &projectText]( PFN_RunEditorLocalizationTask pfnRun, const ISubsystemLocator& service )
         {
             return pfnRun( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
         } );
     }
 
-    bool validateAssetReferencesWithEditorModule( EditorModuleHeadlessSession& session )
+    bool EditorModuleHeadlessSession::validateAssetReferences()
     {
         return EditorModuleCommandletsInternal::callEditorModuleEntry<PFN_CheckEditorAssetReferences>(
-            session, kCheckEditorAssetReferencesSymbol, "Asset reference check", []( PFN_CheckEditorAssetReferences pfnCheck, const ISubsystemLocator& service )
+            *this, kCheckEditorAssetReferencesSymbol, "Asset reference check", []( PFN_CheckEditorAssetReferences pfnCheck, const ISubsystemLocator& service )
         {
             return pfnCheck( &service ) == 0;
         } );
     }
 
-    bool runUnitTestsWithEditorModule( EditorModuleHeadlessSession& session, const CommandLine& commandLine )
+    bool EditorModuleHeadlessSession::runUnitTests( const CommandLine& commandLine )
     {
         if ( commandLine.isAutomatedRun() == false )
         {
@@ -193,8 +193,8 @@ namespace sw
             return false;
         }
         EditorAPI                 api{};
-        const PFN_ExportEditorAPI pfnExport = reinterpret_cast<PFN_ExportEditorAPI>( session.findEntry( kEditorModuleSymbols._pExportSymbol, "Editor unit tests" ) );
-        if ( pfnExport == nullptr || pfnExport( &api ) == false || session.loadExtensions() == false )
+        const PFN_ExportEditorAPI pfnExport = reinterpret_cast<PFN_ExportEditorAPI>( findEntry( kEditorModuleSymbols._pExportSymbol, "Editor unit tests" ) );
+        if ( pfnExport == nullptr || pfnExport( &api ) == false || loadExtensions() == false )
             return false;
         // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemScope services;
@@ -290,12 +290,12 @@ namespace sw
                     if ( bGatherText || bCheckText )
                     {
                         const EditorLocalizationTask gatherTask = bCheckText ? EditorLocalizationTask::CheckText : EditorLocalizationTask::GatherText;
-                        bSucceeded                              = runLocalizationWithEditorModule( editorModule, gatherTask, {}, projectPath ) && bSucceeded;
+                        bSucceeded                              = editorModule.runLocalization( gatherTask, {}, projectPath ) && bSucceeded;
                     }
                     if ( importPoPath.empty() == false )
-                        bSucceeded = runLocalizationWithEditorModule( editorModule, EditorLocalizationTask::ImportPo, importPoPath, projectPath ) && bSucceeded;
+                        bSucceeded = editorModule.runLocalization( EditorLocalizationTask::ImportPo, importPoPath, projectPath ) && bSucceeded;
                     if ( bExportPo )
-                        bSucceeded = runLocalizationWithEditorModule( editorModule, EditorLocalizationTask::ExportPo, {}, projectPath ) && bSucceeded;
+                        bSucceeded = editorModule.runLocalization( EditorLocalizationTask::ExportPo, {}, projectPath ) && bSucceeded;
                     return bSucceeded;
                 }
             }
@@ -314,7 +314,7 @@ namespace sw
                 }
                 else
                 {
-                    return validateAssetReferencesWithEditorModule( editorModule );
+                    return editorModule.validateAssetReferences();
                 }
             }
 
@@ -332,7 +332,7 @@ namespace sw
                 }
                 else
                 {
-                    return runUnitTestsWithEditorModule( editorModule, commandLine );
+                    return editorModule.runUnitTests( commandLine );
                 }
             }
 
@@ -358,7 +358,7 @@ namespace sw
                 {
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
                     const LocalContentHashCacheScope hashCacheScope{ bCheck ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
-                    return importAssetsWithEditorModule( editorModule, kKind, bCheck );
+                    return editorModule.importAssets( kKind, bCheck );
                 }
             }
 

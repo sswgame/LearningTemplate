@@ -102,6 +102,17 @@ namespace sw
         /** @brief 객체에 키가 있으면 true 입니다. */
         bool has( string_view key ) const;
         /**
+         * @brief 이 객체 안의 이름 붙은 배열을 돌며 객체 원소만 넘겨줍니다.
+         * @param pArrayName 배열 멤버 이름("nodes", "links" 등). 없거나 배열이 아니면 아무것도 하지 않습니다.
+         * @param visit `(const JSONValue& element, size_t index)` 를 받는 호출 가능 객체입니다.
+         * @details 손으로 읽는 JSON 에셋이 함께 쓴다. 배열을 얻고, 배열인지 묻고, 개수를 세고, 원소가 객체가 아니면
+         *          건너뛰는 일을 한 곳에 모았다. `isObject` 검사를 빠뜨리면 망가진 파일 하나로 그 에셋이 통째로 깨지므로, 검사를
+         *          여기 한 번만 둔다.
+         * @note 인덱스를 함께 넘기는 이유는 id 가 없는 원소에 순번을 기본값으로 쓰는 에셋이 있기 때문입니다.
+         */
+        template <typename VisitFn>
+        void forEachObjectInArray( const utf8* pArrayName, VisitFn&& visit ) const;
+        /**
          * @brief 점으로 이은 경로(`response.params.status`)의 값을 글로 읽습니다. 글이나 수면 그 글이고, 경로가 끊기거나 다른 형식이면 false 이고 @p outText 는 그대로입니다.
          * @details 외부 공급자 응답(로그인 프로필 · 영수증)이 경로를 설정으로 받는다 — 공급자마다 같은 걸음을 손으로 적었다.
          */
@@ -238,19 +249,10 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief `parent` 안의 이름 붙은 배열을 돌며 객체 원소만 넘겨줍니다.
-     * @param pArrayName 배열 멤버 이름("nodes", "links" 등). 없거나 배열이 아니면 아무것도 하지 않습니다.
-     * @param visit `(const JSONValue& element, size_t index)` 를 받는 호출 가능 객체입니다.
-     * @details 손으로 읽는 JSON 에셋이 함께 쓴다. 배열을 얻고, 배열인지 묻고, 개수를 세고, 원소가 객체가 아니면
-     *          건너뛰는 일을 한 곳에 모았다. `isObject` 검사를 빠뜨리면 망가진 파일 하나로 그 에셋이 통째로 깨지므로, 검사를
-     *          여기 한 번만 둔다.
-     * @note 인덱스를 함께 넘기는 이유는 id 가 없는 원소에 순번을 기본값으로 쓰는 에셋이 있기 때문입니다.
-     */
     template <typename VisitFn>
-    void forEachObjectInArray( const JSONValue& parent, const utf8* pArrayName, VisitFn&& visit )
+    void JSONValue::forEachObjectInArray( const utf8* pArrayName, VisitFn&& visit ) const
     {
-        const JSONValue arrayValue = parent.get( pArrayName );
+        const JSONValue arrayValue = get( pArrayName );
         if ( arrayValue.isArray() == false )
             return;
 

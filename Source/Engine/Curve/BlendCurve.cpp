@@ -61,10 +61,11 @@ namespace sw
 
 namespace sw
 {
-    float32 evaluateBlendWeight( const BlendCurveDef& curveDef, float32 normalizedTime )
+    float32 BlendCurveDef::evaluateWeight( float32 normalizedTime ) const
     {
-        const float32 time     = MathUtil::saturate( normalizedTime );
-        const float32 exponent = MathUtil::max( 0.01f, curveDef._exponent );
+        const BlendCurveDef& curveDef = *this;
+        const float32        time     = MathUtil::saturate( normalizedTime );
+        const float32        exponent = MathUtil::max( 0.01f, curveDef._exponent );
         switch ( curveDef._curve )
         {
             case BlendCurve::Cut:

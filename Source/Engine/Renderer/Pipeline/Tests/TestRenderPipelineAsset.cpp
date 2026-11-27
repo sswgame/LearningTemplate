@@ -1253,7 +1253,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 왜곡이 없다
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
     SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::Distortion, nullptr, nullptr, assets )._listDefine, string( kPassDistortionDefine ) ) );
-    const RenderPassInputSignature* pApply = findRenderPassInputSignature( RenderPassKind::DistortionApply );
+    const RenderPassInputSignature* pApply = RenderPassInputSignature::find( RenderPassKind::DistortionApply );
     SW_REQUIRE_TRUE( pApply != nullptr );
     SW_EXPECT_TRUE( pApply->hasRole( RenderPassInputRole::SceneColorCopy ) );
     SW_EXPECT_TRUE( pApply->hasRole( RenderPassInputRole::Distortion ) );

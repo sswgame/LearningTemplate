@@ -118,7 +118,7 @@ namespace sw
      * @brief 시야각 킥 · 줌 펀치 하나의 모양입니다. 언리얼 Camera Modifier 의 FOV 효과, Cinemachine Impulse 의 렌즈 채널에 해당합니다.
      * @details 시야각(직교는 화면 높이)에 `1 + amount × 포락선` 을 곱한다. + 는 넓어지고(달리기나 부스트 킥), - 는 좁아진다(사격이나 착탄 줌 펀치).
      *          포락선은 오르기(`_attackTime`), 버티기(`_holdTime`), 내리기(`_releaseTime`)이고, 오르내림은 블렌드 곡선과 같은 보간 함수
-     *          (`evaluateBlendWeight`, SmoothStep)를 쓴다. 그래서 끝에서 정확히 0 이고 툭 끊기지 않는다.
+     *          (`BlendCurveDef::evaluateWeight`, SmoothStep)를 쓴다. 그래서 끝에서 정확히 0 이고 툭 끊기지 않는다.
      */
     struct CameraFieldOfViewKickDef
     {

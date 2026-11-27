@@ -194,7 +194,7 @@ SW_TEST_CASE( JSONDocumentTest, ExtractStringFieldReadsTopLevelScalars )
 }
 
 /**
- * @brief [JSONDocumentTest] `forEachObjectInArray` 는 이름 붙은 배열의 객체 원소만 원래 순번과 함께 넘긴다 — 객체가 아닌 원소는 건너뛰고, 배열이 없거나 배열이 아니면 부르지 않는다
+ * @brief [JSONDocumentTest] `JSONValue::forEachObjectInArray` 는 이름 붙은 배열의 객체 원소만 원래 순번과 함께 넘긴다 — 객체가 아닌 원소는 건너뛰고, 배열이 없거나 배열이 아니면 부르지 않는다
  * @details 순번은 건너뛴 원소도 센 배열 안 자리다(id 가 없는 원소에 순번을 기본값으로 쓰는 에셋이 있다).
  */
 SW_TEST_CASE( JSONDocumentTest, ForEachObjectInArraySkipsNonObjects )
@@ -205,7 +205,7 @@ SW_TEST_CASE( JSONDocumentTest, ForEachObjectInArraySkipsNonObjects )
 
     sw::vector<size_t> listIndex;
     sw::vector<int32>  listID;
-    sw::forEachObjectInArray( root, "nodes", [&]( const sw::JSONValue& element, size_t index )
+    root.forEachObjectInArray( "nodes", [&]( const sw::JSONValue& element, size_t index )
     {
         listIndex.push_back( index );
         listID.push_back( element.readRequired<int32>( "id" ).value_or( -1 ) );
@@ -217,11 +217,11 @@ SW_TEST_CASE( JSONDocumentTest, ForEachObjectInArraySkipsNonObjects )
     SW_EXPECT_EQUAL( 2, listID[1] );
 
     uint32 callCount = 0;
-    sw::forEachObjectInArray( root, "scalar", [&]( const sw::JSONValue&, size_t )
+    root.forEachObjectInArray( "scalar", [&]( const sw::JSONValue&, size_t )
     {
         ++callCount;
     } );
-    sw::forEachObjectInArray( root, "absent", [&]( const sw::JSONValue&, size_t )
+    root.forEachObjectInArray( "absent", [&]( const sw::JSONValue&, size_t )
     {
         ++callCount;
     } );

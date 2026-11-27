@@ -92,7 +92,7 @@ namespace sw
                 enterState( SocketBindingState::ReleasedAnimated );
             return;
         }
-        const float32 weight = evaluateBlendWeight( _returnBlend, progress );
+        const float32 weight = _returnBlend.evaluateWeight( progress );
         pScene->setWorldTransform( CharacterGeometryUtil::blendTransforms( _returnFrom, target, weight ) );
     }
 
