@@ -157,7 +157,7 @@ namespace sw
         deque<Queued>                   _listQueued; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
         EventBuffer<HTTPClientResponse> _responseBuffer;
         SecretBuffer                    _inBytes;         ///< 아직 프레임으로 끊지 못한 받은 평문
-        vector<uint8>                   _listHeaderBlock; ///< 이어 받는 헤더 블록
+        SecretBuffer                    _listHeaderBlock; ///< 이어 받는 헤더 블록(Set-Cookie 같은 자격 머리가 실릴 수 있다). 풀고 나면 지운다
         uint32                          _headerStreamID;
         int64                           _connectionSendWindow;
         int64                           _peerInitialWindow;

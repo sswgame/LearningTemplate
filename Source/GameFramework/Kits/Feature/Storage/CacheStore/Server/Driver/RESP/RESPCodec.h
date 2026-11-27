@@ -33,7 +33,7 @@ namespace sw
     /** @brief RESP2 값 하나입니다. */
     struct SW_KIT_SERVER_API RESPValue
     {
-        vector<uint8>     _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다
+        SecretBuffer      _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
         vector<RESPValue> _listElement{}; ///< Array
         int64             _integer{ 0 };  ///< Integer
         RespType          _type{ RespType::Null };
@@ -119,9 +119,9 @@ namespace sw
         RESPParseResult fail( const utf8* pFailureText );
 
     private:
-        vector<uint8> _buffer;
-        const utf8*   _pFailureText;
-        size_t        _readOffset;
-        uint8         _bFailed;
+        SecretBuffer _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다
+        const utf8*  _pFailureText;
+        size_t       _readOffset;
+        uint8        _bFailed;
     };
 } // namespace sw

@@ -24,7 +24,7 @@ namespace
         {
             RESPValue value;
             value._type = RespType::BulkString;
-            value._bytes.assign( text.begin(), text.end() );
+            value._bytes.assign( text.data(), text.size() );
             return value;
         }
     };
@@ -90,7 +90,7 @@ SW_TEST_CASE( RESPCodecTest, ByteByByteGivesTheSameValues )
         const RESPParseResult result = parser.next( value );
         SW_REQUIRE_TRUE( result != RESPParseResult::Error );
         if ( result == RESPParseResult::Complete )
-            listValue.push_back( value );
+            listValue.push_back( std::move( value ) ); // 값은 옮기기만 한다(몸이 지우는 버퍼다)
     }
     SW_REQUIRE_EQUAL( listValue.size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( string( listValue[0]._listElement[0].getText() ), string( "he\r\no" ) );

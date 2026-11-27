@@ -352,7 +352,7 @@ namespace sw
             offset += Internal::kPrioritySize;
         if ( header._length < offset + padding )
             return failConnection( "malformed HEADERS" );
-        _listHeaderBlock.assign( pBody + offset, pBody + header._length - padding );
+        _listHeaderBlock.assign( pBody + offset, header._length - padding - offset );
         _headerStreamID   = header._streamID;
         _bHeaderEndStream = ( header._flags & HTTP2FrameHeader::kFlagEndStream ) != 0 ? SW_TRUE : SW_FALSE;
         if ( static_cast<int32>( _listHeaderBlock.size() ) > _settings._maxHeaderBlockBytes )
@@ -367,7 +367,7 @@ namespace sw
     {
         if ( _continuationStreamID == 0 )
             return failConnection( "CONTINUATION without HEADERS" );
-        _listHeaderBlock.insert( _listHeaderBlock.end(), pBody, pBody + header._length );
+        _listHeaderBlock.append( pBody, header._length );
         if ( static_cast<int32>( _listHeaderBlock.size() ) > _settings._maxHeaderBlockBytes )
             return failConnection( "header block is too large" );
         if ( ( header._flags & HTTP2FrameHeader::kFlagEndHeaders ) == 0 )
@@ -380,7 +380,7 @@ namespace sw
     {
         vector<HTTPHeader>   listHeader;
         const expected<void> decoded = _decoder.decode( _listHeaderBlock.data(), _listHeaderBlock.size(), listHeader ); // 동적 표가 바뀐다 — 스트림을 알든 모르든 읽어야 한다
-        _listHeaderBlock.clear();
+        _listHeaderBlock.wipe();
         if ( decoded.has_value() == false )
             return failConnection( decoded.error() );
         const auto streamIt = _mapStream.find( _headerStreamID );
