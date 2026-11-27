@@ -733,6 +733,30 @@ namespace sw
         return false;
     }
 
+    bool XMLNode::reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown ) const
+    {
+        vector<const utf8*> listName;
+        if ( collectUnknownAttributes( ppKnown, knownCount, listName, pfnAlsoKnown ) == 0 )
+            return true;
+        for ( const utf8* pName : listName )
+        {
+            context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", getName(), pName );
+        }
+        return false;
+    }
+
+    bool XMLNode::reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const
+    {
+        vector<const utf8*> listName;
+        if ( collectUnknownChildren( ppKnown, knownCount, listName ) == 0 )
+            return true;
+        for ( const utf8* pName : listName )
+        {
+            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", getName(), pName );
+        }
+        return false;
+    }
+
     void XMLNode::reportMissing( const utf8* pKind, const utf8* pName, ValidationContext* const pIssues ) const
     {
         if ( pIssues != nullptr )

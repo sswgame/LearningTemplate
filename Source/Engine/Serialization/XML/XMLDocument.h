@@ -132,6 +132,13 @@ namespace sw
                                                     AcceptNameFunction pfnAlsoKnown = nullptr ) const;
         /** @brief 표에 없는 자식 원소마다 `<sourceName>: <원소> has unknown element <이름>` 을 @p level 로 남깁니다. 모두 알면 true 입니다. */
         [[nodiscard]] bool reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, string_view sourceName, LogLevel level = LogLevel::Error ) const;
+        /**
+         * @brief 표(와 @p pfnAlsoKnown)에 없는 속성마다 `<원소> has unknown attribute '이름'` 을 @p context 에 오류로 적습니다(id `Xml.UnknownAttribute`).
+         * @return 모두 알면 true 입니다. 첫 것에서 멈추지 않고 모두 적습니다.
+         */
+        [[nodiscard]] bool reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
+        /** @brief 표에 없는 자식 원소마다 `<원소> has unknown element <이름>` 을 @p context 에 오류로 적습니다(id `Xml.UnknownElement`). 모두 알면 true 입니다. */
+        [[nodiscard]] bool reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const;
 
         template <size_t Count>
         static bool isKnownName( const utf8* pName, const utf8* const ( &arrKnown )[Count] )
@@ -156,6 +163,18 @@ namespace sw
         [[nodiscard]] bool reportUnknownChildren( const utf8* const ( &arrKnown )[Count], string_view sourceName, LogLevel level = LogLevel::Error ) const
         {
             return reportUnknownChildren( arrKnown, static_cast<uint32>( Count ), sourceName, level );
+        }
+
+        template <size_t Count>
+        [[nodiscard]] bool reportUnknownAttributes( const utf8* const ( &arrKnown )[Count], ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const
+        {
+            return reportUnknownAttributes( arrKnown, static_cast<uint32>( Count ), context, pfnAlsoKnown );
+        }
+
+        template <size_t Count>
+        [[nodiscard]] bool reportUnknownChildren( const utf8* const ( &arrKnown )[Count], ValidationContext& context ) const
+        {
+            return reportUnknownChildren( arrKnown, static_cast<uint32>( Count ), context );
         }
 
         // ------------------------------------------------------------------------------
@@ -226,6 +245,32 @@ namespace sw
             }
             inoutValue = value;
             return true;
+        }
+
+        template <typename T>
+        [[nodiscard]] optional<T> readRequiredAttribute( const utf8* pName, ValidationContext& context ) const
+        {
+            return readRequiredAttribute<T>( pName, &context );
+        }
+        template <typename T>
+        [[nodiscard]] bool readOptionalAttribute( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
+        {
+            return readOptionalAttribute( pName, outValue, &context );
+        }
+        template <typename T>
+        [[nodiscard]] optional<T> readRequiredChild( const utf8* pName, ValidationContext& context ) const
+        {
+            return readRequiredChild<T>( pName, &context );
+        }
+        template <typename T>
+        [[nodiscard]] bool readOptionalChild( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
+        {
+            return readOptionalChild( pName, outValue, &context );
+        }
+        template <typename T>
+        [[nodiscard]] bool readOptionalAttributeInRange( const utf8* pName, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
+        {
+            return readOptionalAttributeInRange( pName, minValue, maxValue, inoutValue, &context );
         }
 
         /** @brief 첫 속성을 반환합니다. */
