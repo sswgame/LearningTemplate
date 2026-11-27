@@ -18,7 +18,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityHandles.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilitySpecHandle.h"
+#include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 
 namespace sw
 {

@@ -6,7 +6,7 @@
 #include "Core/Task/TaskManager.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginTypes.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 

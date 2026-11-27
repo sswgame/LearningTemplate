@@ -1,5 +1,5 @@
 /**
- * @file HTTPTypes.h
+ * @file HTTPUtil.h
  * @brief 최소 HTTP/1.1 타입을 정의합니다.
  * @details 요청, 응답, 머리, URL, 폼과 쿼리 글, 증분 메시지 파서가 있다.
  *          외부 로그인 제공자(JWKS, 토큰, 프로필 API)와 영수증 검증과 푸시가 쓰는 바깥 HTTPS 호출에 쓴다.

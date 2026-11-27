@@ -17,7 +17,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 #include "GameFramework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw

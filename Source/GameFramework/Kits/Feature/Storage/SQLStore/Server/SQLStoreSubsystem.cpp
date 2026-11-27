@@ -1,5 +1,5 @@
 /**
- * @file ServiceStoreFactory.cpp
+ * @file SQLStoreSubsystem.cpp
  * @brief 서버 설정의 저장소 항목(`ServerStoreEntry`) 하나로 서비스 저장소를 만듭니다. 저장소 항목은 드라이버 이름, 접속 문자열, 비밀로 이루어집니다.
  * @details "memory" 는 기반 계층의 메모리 구현이며 테스트와 개발에 쓴다. 같은 프로세스의 저장소끼리 데이터를 나눠 쓴다.
  *          그 밖의 이름은 `SQLServiceStore` 로 만들며 드라이버 레지스트리에서 드라이버를 찾는다.

@@ -1,6 +1,6 @@
 /**
  * @file DamageAppliedEvent.h
- * @brief 유닛이 피해를 받았음을 알리는 이벤트입니다. 채널은 GameEvents.h 의 `gameEventChannel()`("game")입니다.
+ * @brief 유닛이 피해를 받았음을 알리는 이벤트입니다. 채널은 GameEventUtil.h 의 `gameEventChannel()`("game")입니다.
  */
 #pragma once
 #include "Core/Event/EventBase.h"

@@ -8,7 +8,7 @@
  *          - 게임플레이 어빌리티(`Ability`): 발동 조건(태그, 비용, 쿨다운)을 통과하면 실행되는 행동. 지연 작업은 `AbilityTask` 가 맡는다.
  *          - 어빌리티 시스템 컴포넌트(`AbilitySystemComponent`): 위 셋을 한 오브젝트에서 함께 돌리고, 시간과 태그와 이벤트를 처리한다.
  *
- *          핸들은 AbilityHandles.h, 발동 실패 이유는 AbilityActivationResult.h, 레벨 수치는 ScalableFloat.h 다. 이 파일들은 다른 어빌리티 헤더를 include 하지 않는다.
+ *          핸들은 ActiveEffectHandle.h, 발동 실패 이유는 AbilityActivationResult.h, 레벨 수치는 ScalableFloat.h 다. 이 파일들은 다른 어빌리티 헤더를 include 하지 않는다.
  */
 #pragma once
 #include "Core/Container/string.h"

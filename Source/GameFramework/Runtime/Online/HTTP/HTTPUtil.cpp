@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct HTTPTypesInternal
+        struct HTTPUtilInternal
         {
             static constexpr int32 kMaxChunkLine   = 64;
             static constexpr int64 kMaxChunkSize   = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );
@@ -255,7 +255,7 @@ namespace sw
         if ( afterHost.empty() == false )
         {
             int64      port         = 0;
-            const bool bInvalidPort = afterHost.front() != ':' || HTTPTypesInternal::parseUnsigned( afterHost.substr( 1 ), 10, port ) == false || port <= 0 || port > 65535;
+            const bool bInvalidPort = afterHost.front() != ':' || HTTPUtilInternal::parseUnsigned( afterHost.substr( 1 ), 10, port ) == false || port <= 0 || port > 65535;
             if ( bInvalidPort )
                 return false;
             outAddress._port = static_cast<uint16>( port );
@@ -287,7 +287,7 @@ namespace sw
         encoded.reserve( text.size() );
         for ( const utf8 ch : text )
         {
-            if ( HTTPTypesInternal::isUnreserved( ch ) )
+            if ( HTTPUtilInternal::isUnreserved( ch ) )
             {
                 encoded.push_back( ch );
                 continue;
@@ -317,8 +317,8 @@ namespace sw
             }
             if ( index + 2 >= text.size() )
                 return false;
-            const optional<uint32> high = HTTPTypesInternal::findHexValue( text[index + 1] );
-            const optional<uint32> low  = HTTPTypesInternal::findHexValue( text[index + 2] );
+            const optional<uint32> high = HTTPUtilInternal::findHexValue( text[index + 1] );
+            const optional<uint32> low  = HTTPUtilInternal::findHexValue( text[index + 2] );
             if ( high.has_value() == false || low.has_value() == false )
                 return false;
             outText.push_back( static_cast<utf8>( *high * 16 + *low ) );
@@ -451,7 +451,7 @@ namespace sw
             if ( firstLine.substr( 0, 7 ) != "HTTP/1." || firstLine.size() < space + 4 )
                 return false;
             int64 statusCode = 0;
-            if ( HTTPTypesInternal::parseUnsigned( firstLine.substr( space + 1, 3 ), 10, statusCode ) == false )
+            if ( HTTPUtilInternal::parseUnsigned( firstLine.substr( space + 1, 3 ), 10, statusCode ) == false )
                 return false;
             _statusCode = static_cast<int32>( statusCode );
         }
@@ -468,7 +468,7 @@ namespace sw
             else
                 return false;
             _target                   = string( firstLine.substr( space + 1, secondSpace - space - 1 ) );
-            const bool bInvalidTarget = _target.empty() || _target.front() != '/' || static_cast<int32>( _target.size() ) > HTTPTypesInternal::kMaxTargetBytes;
+            const bool bInvalidTarget = _target.empty() || _target.front() != '/' || static_cast<int32>( _target.size() ) > HTTPUtilInternal::kMaxTargetBytes;
             if ( bInvalidTarget )
                 return false;
         }
@@ -531,7 +531,7 @@ namespace sw
         }
         else if ( pLength != nullptr )
         {
-            if ( HTTPTypesInternal::parseUnsigned( pLength->_value, 10, _remainingBytes ) == false )
+            if ( HTTPUtilInternal::parseUnsigned( pLength->_value, 10, _remainingBytes ) == false )
             {
                 fail( "malformed Content-Length" );
                 return false;
@@ -574,7 +574,7 @@ namespace sw
 
     bool HTTPMessageParser::advanceChunkSize()
     {
-        using Internal       = HTTPTypesInternal;
+        using Internal       = HTTPUtilInternal;
         const size_t lineEnd = Internal::findLineEnd( _buffer, 0 );
         if ( lineEnd == string::npos )
         {
@@ -641,7 +641,7 @@ namespace sw
                 }
                 case Phase::Trailer:
                 {
-                    const size_t lineEnd = HTTPTypesInternal::findLineEnd( _buffer, 0 );
+                    const size_t lineEnd = HTTPUtilInternal::findLineEnd( _buffer, 0 );
                     if ( lineEnd == string::npos )
                     {
                         if ( static_cast<int32>( _buffer.size() ) > HTTPConstant::kMaxHeaderBytes )
@@ -676,7 +676,7 @@ namespace sw
 
     void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes )
     {
-        using Internal = HTTPTypesInternal;
+        using Internal = HTTPUtilInternal;
         outBytes.clear();
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
@@ -699,7 +699,7 @@ namespace sw
 
     void HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )
     {
-        using Internal = HTTPTypesInternal;
+        using Internal = HTTPUtilInternal;
         outBytes.clear();
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );

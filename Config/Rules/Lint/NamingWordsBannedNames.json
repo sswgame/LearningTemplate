@@ -3519,6 +3519,7 @@
     "loadTipsFromResource": "loadTipsFromAsset — 팁 목록은 에셋에서 읽는다 — resource 는 GPU 자원 · RTS 자원만(2026-11-27)",
     "ScopedSceneStateCodec": "ScopedSceneStateRegistration — 부호화 짝이 없는 테스트 RAII — 컴포넌트 상태 등록을 잡았다 놓는다(Codec 은 write/read 짝만)(2026-11-27)",
     "ZoneModuleOriginUtil": "ZoneModuleOriginClassifier — 주인 ZoneModuleOrigin 은 열거형이라 멤버를 못 붙인다 — 출처를 가르는 기전 이름으로(2026-11-27)",
-    "MeshModifierUtil": "MeshModifier — 주인 MeshModifier 가 같은 헤더에 있다 — 정적 멤버로 옮겼다(CppStyle Helpers)(2026-11-27)"
+    "MeshModifierUtil": "MeshModifier — 주인 MeshModifier 가 같은 헤더에 있다 — 정적 멤버로 옮겼다(CppStyle Helpers)(2026-11-27)",
+    "HTTPTypesInternal": "HTTPUtilInternal — HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)(2026-11-27)"
   }
 }

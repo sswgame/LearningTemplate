@@ -15,7 +15,7 @@
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
 #include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"

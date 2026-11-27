@@ -374,5 +374,10 @@
     "new": "MeshModifier",
     "why": "주인 MeshModifier 가 같은 헤더에 있다 — 정적 멤버로 옮겼다(CppStyle Helpers)",
     "allowExisting": true
+  },
+  {
+    "old": "HTTPTypesInternal",
+    "new": "HTTPUtilInternal",
+    "why": "HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)"
   }
 ]
