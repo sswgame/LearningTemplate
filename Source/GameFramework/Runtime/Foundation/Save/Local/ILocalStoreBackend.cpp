@@ -45,15 +45,18 @@ namespace sw
                 vector<uint8> envelopeBytes;
                 completion._result = storage.readSlot( request._slot, envelopeBytes );
                 if ( completion._result == LocalStoreResult::Ok )
-                    completion._result = LocalSealContext::open( sealContext, envelopeBytes.data(), envelopeBytes.size(), completion._bytes, completion._formatVersion );
-                if ( completion._result == LocalStoreResult::Corrupt )
+                    completion._result = LocalSealContext::open( sealContext, request._options._seal, envelopeBytes.data(), envelopeBytes.size(), completion._bytes,
+                                                                 completion._formatVersion );
+                // 봉인 슬롯은 직전 세대로 돌아가지 않는다. 지금 파일을 일부러 깨면 앞서 봉인한 옛 내용으로 되감을 수 있기 때문이다.
+                if ( completion._result == LocalStoreResult::Corrupt && request._options._seal == LocalStoreSeal::None )
                 {
                     // 지금 봉투가 깨졌다(장치 결함 · 밖에서 고친 파일) — 바닥이 남긴 직전 세대로 돌아간다. 그것도 지면 Corrupt 그대로다.
                     vector<uint8> previousBytes;
                     vector<uint8> previousBody;
                     uint32        previousVersion = 0;
                     const bool    bRecovered      = storage.readPreviousSlot( request._slot, previousBytes ) == LocalStoreResult::Ok &&
-                                            LocalSealContext::open( sealContext, previousBytes.data(), previousBytes.size(), previousBody, previousVersion ) == LocalStoreResult::Ok;
+                                            LocalSealContext::open( sealContext, LocalStoreSeal::None, previousBytes.data(), previousBytes.size(), previousBody, previousVersion ) ==
+                                                LocalStoreResult::Ok;
                     if ( bRecovered )
                     {
                         SW_LOG_WARNING_ID( "LocalStore.ReadPreviousGeneration", "Local store slot '%#' is corrupt - read its previous generation instead (the last write is lost)",

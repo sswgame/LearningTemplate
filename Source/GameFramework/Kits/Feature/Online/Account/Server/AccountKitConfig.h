@@ -93,7 +93,7 @@ namespace sw
         /** @brief 게임 접속 티켓 주 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 비우면 개발 키(DevOnline 단위), 그 단위가 없는 구성(배포)은 기동 실패입니다. */
         PROPERTY()
         string _ticketKeySecretEnvironment{};
-        /** @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). */
+        /** @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 버킷을 쓴다. */
         PROPERTY( Required, Min = 1 )
         int32 _attemptBurst{ 0 };
         /**
@@ -105,7 +105,7 @@ namespace sw
         /** @brief 자리를 기다리는 비밀번호 해시 수입니다. 넘는 가입 · 로그인 · 연동은 저장소를 읽기 전에 `kBusy`(다시 시도)로 끝난다. "기다릴 시간 × 해시 처리율" 로 정한다. */
         PROPERTY( Required, Min = 1 )
         int32 _maxQueuedPasswordHashes{ 0 };
-        /** @brief 서버 전체(휘발 저장소)에서 창 하나에 주소마다 받는 로그인 · 가입 시도 수입니다. 서버마다의 버킷(`_attemptBurst`)은 서버 여럿이면 곱해지므로 이 셈이 한도다(감사 O-14). */
+        /** @brief 서버 전체(휘발 저장소)에서 창 하나에 주소마다 받는 로그인 · 가입 · 이름 연동 시도 수입니다. 서버마다의 버킷(`_attemptBurst`)은 서버 여럿이면 곱해지므로 이 셈이 한도다(감사 O-14). */
         PROPERTY( Required, Min = 1, Max = 100000000 )
         int32 _sharedAttemptLimit{ 0 };
         /** @brief 위 시도 창의 길이(초)입니다. */

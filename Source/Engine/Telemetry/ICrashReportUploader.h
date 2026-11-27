@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Network/SecureURL.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -79,12 +80,13 @@ namespace sw
     public:
         static constexpr const utf8* kBoundary = "----SwCrashReportBoundary7d1f3a";
 
-        HTTPCrashReportUploader( IHTTPClient& client, string_view endpoint );
+        /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
+        HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );
 
         CrashReportUploadResult upload( const CrashReportUploadBundle& bundle ) override;
 
     private:
-        string       _endpoint;
+        SecureURL    _endpoint;
         IHTTPClient* _pClient;
     };
 } // namespace sw

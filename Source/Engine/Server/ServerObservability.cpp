@@ -16,6 +16,7 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Observability/ProcessMetrics.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Server/OpsHTTPEndpoint.h"
 #include "Engine/Server/ServerFrameHistory.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
@@ -90,7 +91,7 @@ namespace sw
         }
         opsSettings._bindAddress._port = static_cast<uint16>( config._opsPort ); // 포트는 `_opsPort` 가 기준이다(주소 필드에 포트를 적어도 무시한다).
         // 토큰은 환경에서만 읽는다(관리 채널과 같다). 없으면 인증 없이 열고, 그때 엔드포인트가 루프백 · 사설 밖 바인드를 거절한다.
-        (void)Process::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsSettings._bearerToken );
+        (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsSettings._bearerToken );
         _opsTransport = StreamTransportFactory::createPlatformTransport();
         if ( _opsTransport == nullptr )
         {

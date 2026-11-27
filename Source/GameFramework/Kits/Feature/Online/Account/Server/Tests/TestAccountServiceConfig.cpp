@@ -9,6 +9,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
 using namespace sw;
 
@@ -64,6 +65,16 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     string notHex = text;
     notHex[10]    = 'g';
     SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( notHex, arrBad ) );
+
+    // 뒤쪽 글자가 틀리면 앞에서 채운 바이트도 지운다 — 반쪽 키가 남지 않는다.
+    string lateBad = text;
+    lateBad[40]    = 'z';
+    uint8 arrPartial[LoginTicketAuthority::kMasterKeySize]{};
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( lateBad, arrPartial ) );
+    for ( const uint8 value : arrPartial )
+    {
+        SW_EXPECT_EQUAL( uint8( 0 ), value );
+    }
 }
 
 /** @brief [PlatformLoginProviderConfigTest] 방식마다 필수 키를 읽고, 주체 경로의 기본값은 OIDC 가 `sub` · 프로필이 `id` 다 */
@@ -79,13 +90,14 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachKind )
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"naver","kind":"profile","profileUrl":"https://p","subjectPath":"response.id"})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"profile","profileUrl":"https://p","subjectPath":"response.id","audiencePath":"app_id","clientIds":["1234"]})", settings ) );
         SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::AccessTokenProfile );
         SW_EXPECT_EQUAL( string( "response.id" ), settings._subjectPath );
+        SW_EXPECT_EQUAL( string( "app_id" ), settings._audiencePath );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","kind":"profile","profileUrl":"https://p"})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","kind":"profile","profileUrl":"https://p","audiencePath":"app_id","clientIds":["1"]})", settings ) );
         SW_EXPECT_EQUAL( string( "id" ), settings._subjectPath );
     }
     {
@@ -114,6 +126,9 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
               R"({"name":"","kind":"profile","profileUrl":"https://p"})",
               R"({"name":"averyveryverylongname","kind":"profile","profileUrl":"https://p"})",
               R"({"name":"naver","kind":"profile"})",
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p"})",                         // 받은 앱을 확인할 길이 없다 — 토큰 치환
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p","audiencePath":"app_id"})", // 받아들일 앱 id 가 없다
+              R"({"name":"naver","kind":"profile","profileUrl":"https://p","clientIds":["1"]})",       // 앱 id 경로가 없다
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","identityParam":"identity","identity":"swlogin","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"ticketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
@@ -126,16 +141,61 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
     }
 }
 
+/**
+ * @brief [PlatformLoginProviderConfigTest] 주소 칸 넷은 설정을 읽을 때 https 만 받는다(개발 빌드도 루프백 밖의 평문은 거절). 읽은 주소는 나눈 값으로 남아 요청마다 다시 읽지 않는다
+ * @details 변이: 칸을 글로 두고 요청마다 `parseFromConfig` 하던 때는 평문 주소가 기동을 지나 요청이 빈 주소로 조용히 끝났다.
+ */
+SW_TEST_CASE( PlatformLoginProviderConfigTest, URLsAreCheckedWhenRead )
+{
+    for ( const utf8* pText : {
+              R"({"name":"google","kind":"oidc","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
+              R"({"name":"kakao","kind":"profile","profileUrl":"http://p","audiencePath":"app_id","clientIds":["1"]})",
+              R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"http://t"})",
+              R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","revokeUrl":"ftp://r"})",
+          } )
+    {
+        PlatformLoginProviderConfig settings;
+        SW_EXPECT_FALSE_MSG( AccountConfigTestUtil::readProvider( pText, settings ), pText );
+    }
+    PlatformLoginProviderConfig settings;
+    SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider(
+        R"({"name":"apple","kind":"appleSignIn","issuer":"https://i","jwksUrl":"https://j/keys","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"https://t/token"})", settings ) );
+    SW_EXPECT_EQUAL( string( "j" ), settings._jwksURL.getAddress()._host );
+    SW_EXPECT_EQUAL( string( "https://t/token" ), AppleLoginProvider::resolveTokenURL( settings ).str() );
+    SW_EXPECT_EQUAL( string( AppleLoginProvider::kDefaultRevokeURL ), AppleLoginProvider::resolveRevokeURL( settings ).str() ); // 비우면 공식 주소
+}
+
 /** @brief [PlatformLoginProviderConfigTest] 공장은 틀린 설정이나 HTTP 클라이언트 없이는 만들지 않는다. 애플 로그인은 공장이 아니라 제공자 묶음이 만든다 */
 SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
 {
     PlatformLoginProviderConfig settings;
     settings._name       = "naver";
     settings._kind       = PlatformLoginProviderKind::AccessTokenProfile;
-    settings._profileURL = "https://p";
+    settings._profileURL = SecureURL::parse( "https://p" ).value();
+    SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
+    settings._audiencePath = "app_id";
+    settings._listClientID = { "1234" };
     SW_EXPECT_TRUE( PlatformLoginProviderConfig::isValidSettings( settings ) );
     SW_EXPECT_NULL( PlatformLoginProviderConfig::create( settings, nullptr, nullptr ) );
 
     settings._subjectPath.clear();
     SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) );
+}
+
+/**
+ * @brief [PlatformLoginProviderConfigTest] 받은 앱 칸을 공식 문서로 확인하지 못한 프로필 API(네이버)는 앱 id 칸을 적어도 액세스 토큰 로그인으로 세우지 않는다. 대소문자가 달라도 같은 호스트다
+ * @details 변이: 호스트 확인을 빼면 `audiencePath` 를 지어내 적은 설정이 통과해, 응답에 없는 칸을 대조하는 제공자가 선다.
+ */
+SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesProfileHostsWithoutAppCheck )
+{
+    for ( const utf8* pText : {
+              R"({"name":"naver","kind":"profile","profileUrl":"https://openapi.naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+              R"({"name":"naver","kind":"profile","profileUrl":"https://OpenAPI.Naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+          } )
+    {
+        PlatformLoginProviderConfig settings;
+        SW_EXPECT_FALSE_MSG( AccountConfigTestUtil::readProvider( pText, settings ), pText );
+    }
+    PlatformLoginProviderConfig verified; // 앱 칸(`app_id`)을 문서로 확인한 프로필 API
+    SW_EXPECT_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"profile","profileUrl":"https://kapi.kakao.com/v1/user/access_token_info","audiencePath":"app_id","clientIds":["1"]})", verified ) );
 }

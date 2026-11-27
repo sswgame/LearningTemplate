@@ -62,7 +62,12 @@ namespace
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
         {
-            _listRequest.push_back( request );
+            HTTPServerRequest& record = _listRequest.emplace_back(); // 몸은 복사되지 않는 형식이라 칸마다 옮겨 적는다
+            record._listHeader        = request._listHeader;
+            record._listQuery         = request._listQuery;
+            record._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
+            record._path   = request._path;
+            record._method = request._method;
             string body;
             if ( request._path == "/jwks" )
             {
@@ -196,7 +201,7 @@ namespace
             settings._issuer = kIssuer;
             StringBuilder<constant::buffer::kMax128> jwksURL;
             jwksURL.appendFormat( "%#/jwks", rig._baseURL );
-            settings._jwksURL         = string( jwksURL.view() );
+            settings._jwksURL         = SecureURL::parseFromConfig( jwksURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._listClientID    = { kClientID };
             settings._displayNamePath = "name";
             return settings;
@@ -311,7 +316,7 @@ SW_TEST_CASE( OidcLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
     }
 }
 
-/** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 프로필 주소에 보내고, 점 경로의 주체 · 표시 이름을 읽는다 */
+/** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 토큰 정보 주소에 보내고, 받은 앱 id 를 확인한 뒤 점 경로의 주체 · 표시 이름을 읽는다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
 {
     ProviderHTTPFixture         rig;
@@ -320,11 +325,13 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/v1/nid/me", rig._baseURL );
-    settings._profileURL      = string( profileURL.view() );
+    settings._profileURL      = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath     = "response.id";
     settings._displayNamePath = "response.nickname";
+    settings._audiencePath    = "app_id";
+    settings._listClientID    = { "1234" };
     ProfileAPILoginProvider provider( settings, &rig._client );
-    rig._profileBody = R"({"resultcode":"00","response":{"id":"naver-9","nickname":"Lee"}})";
+    rig._profileBody = R"({"app_id":1234,"response":{"id":"naver-9","nickname":"Lee"}})";
 
     const PlatformLoginVerification verification = rig.verify( provider, "access-token-1" );
     SW_EXPECT_TRUE( verification.isVerified() );
@@ -337,7 +344,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     SW_EXPECT_EQUAL( string( "application/json" ), TestUtil::findHeader( *pRequest, "Accept" ) );
 }
 
-/** @brief [ProfileAPILoginProviderTest] 401 · 403 · 주체 없는 200 은 거절이고, 5xx · 깨진 JSON 은 쓸 수 없음이다 */
+/** @brief [ProfileAPILoginProviderTest] 다른 앱이 받은 토큰 · 앱 id 없는 응답 · 401 · 403 · 주체 없는 200 은 거절이고, 5xx · 깨진 JSON 은 쓸 수 없음이다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavailable )
 {
     ProviderHTTPFixture         rig;
@@ -346,9 +353,17 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/me", rig._baseURL );
-    settings._profileURL  = string( profileURL.view() );
-    settings._subjectPath = "response.id";
+    settings._profileURL   = SecureURL::parseFromConfig( profileURL.view() ).value();
+    settings._subjectPath  = "response.id";
+    settings._audiencePath = "app_id";
+    settings._listClientID = { "1234" };
     ProfileAPILoginProvider provider( settings, &rig._client );
+
+    rig._profileStatus = HTTPConstant::kStatusOk;
+    rig._profileBody   = R"({"app_id":9999,"response":{"id":"victim"}})"; // 다른 앱이 받은 토큰(치환)
+    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
+    rig._profileBody = R"({"response":{"id":"victim"}})"; // 앱 id 가 없다
+    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
 
     rig._profileStatus = HTTPConstant::kStatusUnauthorized;
     SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
@@ -360,7 +375,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     rig._profileBody = "not json";
     SW_EXPECT_TRUE( rig.verify( provider, "t" )._bUnavailable == SW_TRUE );
     rig._profileStatus                     = HTTPConstant::kStatusServerError;
-    rig._profileBody                       = R"({"response":{"id":"x"}})";
+    rig._profileBody                       = R"({"app_id":1234,"response":{"id":"x"}})";
     const PlatformLoginVerification failed = rig.verify( provider, "t" );
     SW_EXPECT_TRUE( failed._bUnavailable == SW_TRUE );
     SW_EXPECT_TRUE( failed._subject.empty() );
@@ -375,7 +390,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     settings._kind = PlatformLoginProviderKind::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480", rig._baseURL );
-    settings._profileURL    = string( profileURL.view() );
+    settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
     settings._identityParam = "identity";
@@ -428,7 +443,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     settings._kind = PlatformLoginProviderKind::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/verify", rig._baseURL );
-    settings._profileURL    = string( profileURL.view() );
+    settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
     settings._identityParam = "identity";
@@ -465,8 +480,8 @@ namespace
             tokenURL.appendFormat( "%#/auth/token", _http._baseURL );
             StringBuilder<constant::buffer::kMax128> revokeURL;
             revokeURL.appendFormat( "%#/auth/revoke", _http._baseURL );
-            settings._tokenURL  = string( tokenURL.view() );
-            settings._revokeURL = string( revokeURL.view() );
+            settings._tokenURL  = SecureURL::parseFromConfig( tokenURL.view() ).value();
+            settings._revokeURL = SecureURL::parseFromConfig( revokeURL.view() ).value();
             _pProvider          = make_unique<AppleLoginProvider>( settings, "fake-p8-pem", &_http._security, &_http._client, &_http._appleClient );
         }
 
@@ -565,7 +580,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
     const PlatformLoginVerification verification = rig._http.verify( *rig._pProvider, ticket.view() );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "player-7" ), verification._subject );
-    SW_EXPECT_EQUAL( string( "R-1" ), verification._linkSecret );
+    SW_EXPECT_TRUE( verification._linkSecret.reveal() == "R-1" );
 
     const HTTPServerRequest* pExchange = rig._http.findLastRequest( "/auth/token" );
     SW_REQUIRE_TRUE( pExchange != nullptr );

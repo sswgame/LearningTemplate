@@ -49,6 +49,49 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 서버가 낸 외부 로그인 nonce(`IssueLoginNonce`, 소문자 16진 `LoginConstant::kLoginNonceTextSize` 글자)입니다.
+     * @details `parse` 만 만들므로 클라이언트가 스스로 지은 nonce 를 제공자 요청에 실을 자리가 없다. 서버는 그 nonce 를 휘발 저장소에서 지워 한 번만 받는다(`LoginLogic::beginVerification`).
+     */
+    class LoginNonce
+    {
+    public:
+        /** @brief 서버가 낸 모양이면 true 입니다. 캐시 키 규칙 밖의 글자가 키에 들어가지 않게 서버도 먼저 본다. */
+        static bool isValidText( string_view text )
+        {
+            if ( text.size() != static_cast<size_t>( LoginConstant::kLoginNonceTextSize ) )
+                return false;
+            for ( const utf8 character : text )
+            {
+                const bool bHex = ( character >= '0' && character <= '9' ) || ( character >= 'a' && character <= 'f' );
+                if ( bHex == false )
+                    return false;
+            }
+            return true;
+        }
+        /** @brief 서버가 준 글(`AccountClientReply::_loginNonce`)을 읽습니다. 모양이 틀리면 비어 있다. */
+        static optional<LoginNonce> parse( string_view text )
+        {
+            if ( isValidText( text ) == false )
+                return nullopt;
+            return LoginNonce( text );
+        }
+
+        const string& getText() const { return _text; }
+
+    private:
+        explicit LoginNonce( string_view text )
+            : _text{ text }
+        {
+        }
+
+    private:
+        string _text;
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 계정 호출의 결과입니다. 와이어 형식이며 새 값은 뒤에만 추가합니다. */
     ENUM()
     enum class LoginResult : uint8

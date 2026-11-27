@@ -54,7 +54,7 @@ namespace
             return SW_DELEGATE_LAMBDA( sw::AutosaveController::LoadDelegate, [this, &store]( const sw::string& slot, const sw::AutosaveController::RestoreCompletedFunction& onCompleted )
             {
                 _deferredCompleted = onCompleted;
-                _readRequest       = store.submitRead( slot, SW_DELEGATE_METHOD( sw::LocalStoreSubsystem::CompletionFunction, &FakeGame::onSlotRead, this ) );
+                _readRequest       = store.submitRead( slot, sw::LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_METHOD( sw::LocalStoreSubsystem::CompletionFunction, &FakeGame::onSlotRead, this ) );
                 return true;
             } );
         }

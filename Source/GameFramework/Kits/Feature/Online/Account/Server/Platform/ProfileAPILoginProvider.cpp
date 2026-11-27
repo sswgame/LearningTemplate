@@ -2,6 +2,9 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -14,23 +17,23 @@ namespace sw
     {
         if ( settings._kind != PlatformLoginProviderKind::TicketQuery )
             return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient );
-        string key;
+        SecretText key;
         if ( ServerSecret::read( settings._keySecretEnvironment, key ) == false || key.empty() )
         {
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyEnvironment", "Login provider '%#': the key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
         }
-        if ( isQuerySafe( key ) == false )
+        if ( isQuerySafe( key.reveal() ) == false )
         {
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyCharacters", "Login provider '%#': the key has characters that cannot go into a query", settings._name );
             return nullptr;
         }
-        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, std::move( key ) );
+        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, key );
     }
 
-    ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, string key )
+    ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, const SecretText& key )
         : _settings{ settings }
-        , _key{ std::move( key ) }
+        , _key{ key }
         , _mapRequestToVerification{}
         , _verificationBuffer{}
         , _pHTTPClient{ pHTTPClient }
@@ -38,10 +41,7 @@ namespace sw
     {
     }
 
-    ProfileAPILoginProvider::~ProfileAPILoginProvider()
-    {
-        Memory::wipe( _key.data(), _key.size() ); // 비밀 키를 메모리에 남기지 않는다
-    }
+    ProfileAPILoginProvider::~ProfileAPILoginProvider() = default;
 
     bool ProfileAPILoginProvider::isQuerySafe( string_view text )
     {
@@ -51,7 +51,8 @@ namespace sw
     string ProfileAPILoginProvider::makeRequestURL( string_view ticket ) const
     {
         StringBuilder<constant::buffer::kMax2048> url;
-        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", _settings._profileURL, _settings._profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key,
+        const string&                             profileURL = _settings._profileURL.str();
+        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", profileURL, profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key.reveal(),
                           _settings._ticketParam, ticket, _settings._identityParam, _settings._identity );
         return string( url.view() );
     }
@@ -73,14 +74,14 @@ namespace sw
                 verification._bRejected                 = SW_TRUE;
                 return verificationID;
             }
-            request._url = makeRequestURL( ticket );
+            string requestURL = makeRequestURL( ticket );
+            request._url      = _settings._profileURL.parseSameOrigin( requestURL ).value_or( SecureURL{} ); // 호스트를 바꾸는 글이면 비워 두어 클라이언트가 보내지 않는다
+            StringUtil::wipeSecret( requestURL );                                                            // 서버 비밀 키가 든 사본이다
         }
         else
         {
             request._url = _settings._profileURL;
-            StringBuilder<constant::buffer::kMax2048> authorization;
-            authorization.appendFormat( "Bearer %#", ticket );
-            request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );
+            request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( ticket ) );
         }
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _mapRequestToVerification[_pHTTPClient->submitRequest( request )] = verificationID;
@@ -130,6 +131,12 @@ namespace sw
         {
             string result;
             bResultOk = document.getRoot().findPathText( _settings._resultPath, result ) && result == _settings._resultValue;
+        }
+        else
+        {
+            // 액세스 토큰은 그 토큰을 받은 앱이 우리 앱일 때만 받는다 — 다른 앱이 받은 토큰으로 로그인하는 치환을 막는다.
+            string audience;
+            bResultOk = document.getRoot().findPathText( _settings._audiencePath, audience ) && VectorUtil::contains( _settings._listClientID, audience );
         }
         const bool bSubject = bResultOk && document.getRoot().findPathText( _settings._subjectPath, outVerification._subject );
         if ( bSubject == false || outVerification._subject.empty() )

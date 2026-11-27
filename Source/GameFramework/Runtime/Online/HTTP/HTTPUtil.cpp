@@ -22,6 +22,8 @@ namespace sw
             static constexpr int32 kMaxChunkLine   = 64;
             static constexpr int64 kMaxChunkSize   = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );
             static constexpr int32 kMaxTargetBytes = 8192;
+            static constexpr uint8 kNibbleBits     = 4;
+            static constexpr uint8 kLowNibbleMask  = 0x0Fu;
 
             static bool isUnreserved( utf8 ch )
             {
@@ -46,17 +48,19 @@ namespace sw
             }
 
             /** @brief @p bytes 에서 "\r\n" 의 위치입니다(없으면 npos). */
-            static size_t findLineEnd( const vector<uint8>& bytes, size_t from )
+            static size_t findLineEnd( const SecretBuffer& bytes, size_t from )
             {
+                const uint8* const pBytes = bytes.data();
                 for ( size_t index = from; index + 1 < bytes.size(); ++index )
                 {
-                    if ( bytes[index] == '\r' && bytes[index + 1] == '\n' )
+                    if ( pBytes[index] == '\r' && pBytes[index + 1] == '\n' )
                         return index;
                 }
                 return string::npos;
             }
 
             static void   appendText( vector<uint8>& outBytes, string_view text ) { outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() ); }
+            static void   appendText( SecretBuffer& outBytes, string_view text ) { outBytes.append( text ); }
             static string makeHex( size_t value )
             {
                 string text;
@@ -64,7 +68,8 @@ namespace sw
                 return text;
             }
 
-            static void appendHeader( vector<uint8>& outBytes, string_view name, string_view value )
+            template <typename TBytes>
+            static void appendHeader( TBytes& outBytes, string_view name, string_view value )
             {
                 appendText( outBytes, name );
                 appendText( outBytes, ": " );
@@ -210,79 +215,6 @@ namespace sw
         return VectorUtil::findBy<&HTTPHeader::_name>( _listQuery, name );
     }
 
-    bool HTTPAddress::parse( string_view url, HTTPAddress& outAddress )
-    {
-        outAddress = HTTPAddress{};
-        string_view rest;
-        if ( url.substr( 0, 8 ) == "https://" )
-        {
-            outAddress._bSecure = SW_TRUE;
-            outAddress._port    = kDefaultHTTPSPort;
-            rest                = url.substr( 8 );
-        }
-        else if ( url.substr( 0, 7 ) == "http://" )
-        {
-            outAddress._port = kDefaultHTTPPort;
-            rest             = url.substr( 7 );
-        }
-        else
-        {
-            return false;
-        }
-        if ( rest.find( '#' ) != string_view::npos )
-            return false;
-        const size_t      slash     = rest.find_first_of( "/?" );
-        const string_view authority = rest.substr( 0, slash );
-        if ( authority.empty() || authority.find( '@' ) != string_view::npos )
-            return false;
-        // 호스트와 그 뒤(`:포트` 또는 없음)로 가른다. IPv6 의 쌍점은 대괄호 안에서만 나온다.
-        string_view afterHost;
-        if ( authority.front() == '[' )
-        {
-            const size_t close = authority.find( ']' );
-            NetAddress   literal{};
-            if ( close == string_view::npos || NetAddress::parse( authority.substr( 0, close + 1 ), 0, literal ) == false )
-                return false;
-            outAddress._host = string( authority.substr( 1, close - 1 ) );
-            afterHost        = authority.substr( close + 1 );
-        }
-        else
-        {
-            const string_view host = authority.substr( 0, authority.find( ':' ) );
-            if ( host.find_first_of( "[]" ) != string_view::npos )
-                return false;
-            outAddress._host = string( host );
-            afterHost        = authority.substr( host.size() );
-        }
-        if ( afterHost.empty() == false )
-        {
-            int64      port         = 0;
-            const bool bInvalidPort = afterHost.front() != ':' || HTTPUtilInternal::parseUnsigned( afterHost.substr( 1 ), 10, port ) == false || port <= 0 || port > 65535;
-            if ( bInvalidPort )
-                return false;
-            outAddress._port = static_cast<uint16>( port );
-        }
-        if ( outAddress._host.empty() )
-            return false;
-        if ( slash != string_view::npos )
-        {
-            outAddress._target = string( rest.substr( slash ) );
-            if ( outAddress._target.front() == '?' )
-                outAddress._target.insert( outAddress._target.begin(), '/' );
-        }
-        return true;
-    }
-
-    string HTTPAddress::makeAuthority() const
-    {
-        const bool                               bIpv6 = _host.find( ':' ) != string::npos;
-        StringBuilder<constant::buffer::kMax256> authority;
-        authority.appendFormat( "%#%#%#", bIpv6 ? "[" : "", _host, bIpv6 ? "]" : "" );
-        if ( _port != ( _bSecure == SW_TRUE ? kDefaultHTTPSPort : kDefaultHTTPPort ) )
-            authority.appendFormat( ":%#", static_cast<int32>( _port ) );
-        return string( authority.view() );
-    }
-
     string HTTPUtil::encodePercent( string_view text )
     {
         string encoded;
@@ -329,16 +261,33 @@ namespace sw
         return true;
     }
 
-    string HTTPUtil::encodeForm( const vector<HTTPHeader>& listPair )
+    void HTTPUtil::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
     {
-        StringBuilder<constant::buffer::kMax1024> text;
+        constexpr string_view kHexDigits    = "0123456789ABCDEF";
+        const auto            appendEncoded = [&outBytes, kHexDigits]( string_view text )
+        {
+            for ( const utf8 ch : text )
+            {
+                if ( HTTPUtilInternal::isUnreserved( ch ) )
+                {
+                    outBytes.appendByte( static_cast<uint8>( ch ) );
+                    continue;
+                }
+                const uint8 byte = static_cast<uint8>( ch );
+                outBytes.appendByte( '%' );
+                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte >> HTTPUtilInternal::kNibbleBits] ) );
+                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte & HTTPUtilInternal::kLowNibbleMask] ) );
+            }
+        };
+        outBytes.wipe();
         for ( const HTTPHeader& pair : listPair )
         {
-            if ( text.size() > 0 )
-                text.append( '&' );
-            text.appendFormat( "%#=%#", encodePercent( pair._name ), encodePercent( pair._value ) );
+            if ( outBytes.empty() == false )
+                outBytes.appendByte( '&' );
+            appendEncoded( pair._name );
+            outBytes.appendByte( '=' );
+            appendEncoded( pair._value );
         }
-        return string( text.view() );
     }
 
     bool HTTPUtil::decodeForm( string_view text, vector<HTTPHeader>& outListPair )
@@ -359,6 +308,46 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    HTTPHeader& HTTPHeader::operator=( const HTTPHeader& other )
+    {
+        if ( this != &other )
+        {
+            StringUtil::wipeSecret( _name ); // 짧은 글로 덮으면 앞 글의 꼬리가 버퍼에 남는다
+            StringUtil::wipeSecret( _value );
+            _name  = other._name;
+            _value = other._value;
+        }
+        return *this;
+    }
+
+    HTTPHeader& HTTPHeader::operator=( HTTPHeader&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            StringUtil::wipeSecret( _name );
+            StringUtil::wipeSecret( _value );
+            _name  = std::move( other._name );
+            _value = std::move( other._value );
+        }
+        return *this;
+    }
+
+    HTTPHeader::~HTTPHeader()
+    {
+        StringUtil::wipeSecret( _name );
+        StringUtil::wipeSecret( _value );
+    }
+
+    HTTPHeader HTTPHeader::makeBearerAuthorization( string_view token )
+    {
+        constexpr string_view kScheme = "Bearer ";
+        HTTPHeader            header;
+        header._name = "Authorization";
+        header._value.reserve( kScheme.size() + token.size() ); // 한 번에 잡는다 — 늘리며 옮기면 옛 블록에 토큰이 남는다
+        header._value.append( kScheme.data(), kScheme.size() ).append( token.data(), token.size() );
+        return header;
     }
 
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
@@ -398,8 +387,8 @@ namespace sw
     void HTTPMessageParser::reset( HTTPMessageKind kind, int32 maxBodyBytes )
     {
         _listHeader.clear();
-        _buffer.clear();
-        _bodyBytes.clear();
+        _buffer.wipe();
+        _bodyBytes.wipe();
         _target.clear();
         _failureText.clear();
         _remainingBytes = 0;
@@ -415,7 +404,7 @@ namespace sw
     {
         if ( _state != HTTPParseState::NeedMore )
             return _state;
-        _buffer.insert( _buffer.end(), pData, pData + size );
+        _buffer.append( pData, size );
         return advance();
     }
 
@@ -436,7 +425,7 @@ namespace sw
     {
         _failureText = pReason;
         _state       = HTTPParseState::Failed;
-        _buffer.clear();
+        _buffer.wipe();
         return _state;
     }
 
@@ -494,10 +483,11 @@ namespace sw
 
     bool HTTPMessageParser::advanceHead()
     {
-        size_t headEnd = string::npos;
+        size_t             headEnd = string::npos;
+        const uint8* const pBuffer = _buffer.data();
         for ( size_t index = 0; index + 3 < _buffer.size(); ++index )
         {
-            const bool bHeaderTerminator = _buffer[index] == '\r' && _buffer[index + 1] == '\n' && _buffer[index + 2] == '\r' && _buffer[index + 3] == '\n';
+            const bool bHeaderTerminator = pBuffer[index] == '\r' && pBuffer[index + 1] == '\n' && pBuffer[index + 2] == '\r' && pBuffer[index + 3] == '\n';
             if ( bHeaderTerminator )
             {
                 headEnd = index;
@@ -519,7 +509,7 @@ namespace sw
             fail( "malformed head" );
             return false;
         }
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( headEnd + 4 ) );
+        _buffer.consumeFront( headEnd + 4 );
         const HTTPHeader* pEncoding = HTTPHeader::find( _listHeader, "Transfer-Encoding" );
         const HTTPHeader* pLength   = HTTPHeader::find( _listHeader, "Content-Length" );
         if ( pEncoding != nullptr && HTTPUtil::isEqualIgnoreCase( pEncoding->_value, "chunked" ) )
@@ -565,8 +555,8 @@ namespace sw
     bool HTTPMessageParser::takeBodyBytes( Phase nextPhase )
     {
         const size_t take = MathUtil::min( _buffer.size(), static_cast<size_t>( _remainingBytes ) );
-        _bodyBytes.insert( _bodyBytes.end(), _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( take ) );
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( take ) );
+        _bodyBytes.append( _buffer.data(), take );
+        _buffer.consumeFront( take );
         _remainingBytes -= static_cast<int64>( take );
         if ( _remainingBytes > 0 )
             return false;
@@ -591,7 +581,7 @@ namespace sw
             fail( "malformed chunk size" );
             return false;
         }
-        _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( lineEnd + 2 ) );
+        _buffer.consumeFront( lineEnd + 2 );
         if ( static_cast<int64>( _bodyBytes.size() ) + _remainingBytes > _maxBodyBytes )
         {
             fail( "body is too large" );
@@ -635,9 +625,9 @@ namespace sw
                         bProgress = false;
                         break;
                     }
-                    if ( _buffer[0] != '\r' || _buffer[1] != '\n' )
+                    if ( _buffer.data()[0] != '\r' || _buffer.data()[1] != '\n' )
                         return fail( "chunk is not terminated" );
-                    _buffer.erase( _buffer.begin(), _buffer.begin() + 2 );
+                    _buffer.consumeFront( 2 );
                     _phase = Phase::ChunkSize;
                     break;
                 }
@@ -651,7 +641,7 @@ namespace sw
                         bProgress = false;
                         break;
                     }
-                    _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( lineEnd + 2 ) );
+                    _buffer.consumeFront( lineEnd + 2 );
                     if ( lineEnd == 0 )
                         _phase = Phase::Done;
                     break;
@@ -660,14 +650,14 @@ namespace sw
                 {
                     if ( static_cast<int64>( _bodyBytes.size() + _buffer.size() ) > _maxBodyBytes )
                         return fail( "body is too large" );
-                    _bodyBytes.insert( _bodyBytes.end(), _buffer.begin(), _buffer.end() );
-                    _buffer.clear();
+                    _bodyBytes.append( _buffer.data(), _buffer.size() );
+                    _buffer.wipe();
                     bProgress = false;
                     break;
                 }
                 case Phase::Done:
                 {
-                    _buffer.clear();
+                    _buffer.wipe();
                     _state = HTTPParseState::Complete;
                     break;
                 }
@@ -676,10 +666,10 @@ namespace sw
         return _state;
     }
 
-    void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes )
+    void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
         using Internal = HTTPUtilInternal;
-        outBytes.clear();
+        outBytes.wipe();
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
         Internal::appendText( outBytes, url._target );
@@ -696,7 +686,7 @@ namespace sw
                 Internal::appendHeader( outBytes, header._name, header._value );
         }
         Internal::appendText( outBytes, "\r\n" );
-        outBytes.insert( outBytes.end(), request._bodyBytes.begin(), request._bodyBytes.end() );
+        outBytes.append( request._bodyBytes.data(), request._bodyBytes.size() );
     }
 
     void HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )

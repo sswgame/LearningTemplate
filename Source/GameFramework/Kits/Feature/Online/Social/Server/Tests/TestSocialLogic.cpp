@@ -250,18 +250,34 @@ SW_TEST_CASE( SocialLogicTest, RequestByName )
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
 }
 
-/** @brief [SocialLogicTest] 차단 조회: 관계를 바꾸면 이 서버 메모리가 따라가고, 막은 쪽에서만 true 다 */
+/** @brief [SocialLogicTest] 차단 조회: 관계를 바꾸면 이 서버 메모리가 따라가고, 막은 쪽에서만 Blocked 다. 관계를 읽지 않은 계정은 Unknown 이다 */
 SW_TEST_CASE( SocialLogicTest, BlockedLookupFollowsChanges )
 {
     SocialWorld    world;
     SocialFixture& rig = world._rig;
     (void)rig.links( kAlice );
-    SW_EXPECT_FALSE( rig._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    SW_EXPECT_TRUE( rig._service.isBlockedLocal( kAlice, kBob ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedLocal( kBob, kAlice ) );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Unknown ); // 밥의 관계는 이 서버가 읽지 않았다
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Unblock, kAlice, kBob ) == SocialResult::Ok );
-    SW_EXPECT_FALSE( rig._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
+}
+
+/** @brief [SocialLogicTest] 로그인 직후: 관계를 읽기 전 차단 조회는 Unknown 이고(막지 않음으로 접지 않는다), 로그인 때 건 읽기가 끝나면 친구 기능을 부르지 않아도 Blocked 다 */
+SW_TEST_CASE( SocialLogicTest, BlockIsUnknownUntilTheLoginLoadEnds )
+{
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)rig.takeAll();
+
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    rig._service.attachAccount( kAlice );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽는 중
+    rig.poll();
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
 }
 
 /** @brief [SocialLogicTest] 다른 서버가 관계를 바꾸면 버스 알림으로 다시 읽는다. 읽는 도중 알림이 와도 끝난 뒤 한 번 더 읽어 새 값이 된다 — 막음이 빠지면 차단이 샌다 */
@@ -271,19 +287,19 @@ SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
     SocialFixture  rigB( world._database, world._cacheData, &world._hub, kServerB );
     SocialFixture& rigA = world._rig;
     (void)rigA.links( kAlice );
-    SW_EXPECT_FALSE( rigA._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
 
     // A 가 읽기를 맡겨(이미 이전 값을 읽었다) 완료를 기다리는 동안 B 에서 막음을 쓴다
     rigA._service.listLinks( kAlice, 7 );
     SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
     rigA.pollBus();
     (void)rigA.takeAll();
-    SW_EXPECT_TRUE( rigA._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
     SW_EXPECT_EQUAL( 0, rigA._service.getPendingCount() );
 
     SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Unblock, kAlice, kBob ) == SocialResult::Ok ); // 평소의 길
     rigA.poll();
-    SW_EXPECT_FALSE( rigA._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
 }
 
 /** @brief [SocialLogicTest] 저장소 실패: 쓰기는 Unavailable 이고 알림이 없다. 읽기 실패는 메모리를 비우지 않는다 */
@@ -301,7 +317,7 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
     world._database.armFault( ServiceStoreFault::RejectRead );
     rig._service.listLinks( kAlice, 9 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig._service.isBlockedLocal( kAlice, kBob ) );
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
 }
 
 /** @brief [SocialLogicTest] 접속 상태: 친구에게 알리고, 친구가 아니면 안 알린다. 조회는 이 서버 계정은 메모리, 다른 서버 계정은 캐시에서 읽는다. 틀린 값은 Invalid 다 */

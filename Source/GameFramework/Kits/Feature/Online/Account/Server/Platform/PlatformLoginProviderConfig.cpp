@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -10,6 +11,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
 {
@@ -19,11 +21,42 @@ namespace sw
         {
             static constexpr const utf8* kKnownKeys[] = { "name", "kind", "issuer", "jwksUrl",
                                                           "clientIds", "requireNonce", "profileUrl", "subjectPath",
-                                                          "displayNamePath", "ticketParam", "keyParam", "keySecretEnvironment",
+                                                          "displayNamePath", "audiencePath", "ticketParam", "keyParam", "keySecretEnvironment",
                                                           "identityParam", "identity", "resultPath", "resultValue",
                                                           "teamId", "signingKeyId", "tokenUrl", "revokeUrl" };
 
             static bool isKnownKey( string_view key ) { return VectorUtil::contains( kKnownKeys, key ); }
+
+            /**
+             * @brief 프로필 API 가 토큰을 받은 앱을 알려 주는지 공식 문서로 확인하지 못한 호스트입니다. 이 호스트의 액세스 토큰 로그인은 세우지 않는다.
+             * @details 네이버(`openapi.naver.com/v1/nid/me`)는 응답의 앱 id 칸을 확인하지 못했다(2026-11-27, developers.naver.com 에 닿지 못함). 앱을 모르면 다른 앱이 받은
+             *          피해자의 토큰으로 로그인할 수 있다(토큰 치환). 문서로 칸을 확인하면 여기서 빼고 `audiencePath` 를 적는다. 카카오는 `access_token_info` 의 `app_id` 로 확인했다.
+             */
+            static constexpr const utf8* kArrUnverifiedAudienceHost[] = { "openapi.naver.com" };
+
+            [[nodiscard]] static bool hasUnverifiedAudience( const PlatformLoginProviderConfig& settings )
+            {
+                return settings._kind == PlatformLoginProviderKind::AccessTokenProfile && settings._profileURL.empty() == false &&
+                       VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
+            }
+
+            /** @brief 주소 칸 @p key 를 읽습니다. 없으면 빈 주소이고, 규칙 밖 글이면 제공자 이름을 붙인 오류입니다. */
+            [[nodiscard]] static expected<void> readURL( const JSONValue& entry, const utf8* key, const string& providerName, SecureURL& outURL )
+            {
+                outURL           = SecureURL{};
+                const string url = OnlineProviderFile::readText( entry, key );
+                if ( url.empty() )
+                    return {};
+                expected<SecureURL> parsed = SecureURL::parseFromConfig( url );
+                if ( parsed.has_value() == false )
+                {
+                    Error error{ ErrorKind::InvalidArgument, "the login provider URL must be https", providerName };
+                    error.appendDetail( " " ).appendDetail( key );
+                    return unexpected( error );
+                }
+                outURL = std::move( *parsed );
+                return {};
+            }
         };
     } // namespace
 } // namespace sw
@@ -70,11 +103,19 @@ namespace sw
             error.appendDetail( " " ).appendDetail( kind );
             return unexpected( error );
         }
+        const expected<void> urlsRead = Internal::readURL( entry, "jwksUrl", outSettings._name, outSettings._jwksURL )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "profileUrl", outSettings._name, outSettings._profileURL ); } )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "tokenUrl", outSettings._name, outSettings._tokenURL ); } )
+                                            .and_then( [&]
+        { return Internal::readURL( entry, "revokeUrl", outSettings._name, outSettings._revokeURL ); } );
+        if ( urlsRead.has_value() == false )
+            return urlsRead;
         outSettings._issuer               = OnlineProviderFile::readText( entry, "issuer" );
-        outSettings._jwksURL              = OnlineProviderFile::readText( entry, "jwksUrl" );
-        outSettings._profileURL           = OnlineProviderFile::readText( entry, "profileUrl" );
         outSettings._subjectPath          = OnlineProviderFile::readText( entry, "subjectPath", ( outSettings._kind == PlatformLoginProviderKind::Oidc || outSettings._kind == PlatformLoginProviderKind::AppleSignIn ) ? "sub" : "id" );
         outSettings._displayNamePath      = OnlineProviderFile::readText( entry, "displayNamePath" );
+        outSettings._audiencePath         = OnlineProviderFile::readText( entry, "audiencePath" );
         outSettings._ticketParam          = OnlineProviderFile::readText( entry, "ticketParam" );
         outSettings._keyParam             = OnlineProviderFile::readText( entry, "keyParam" );
         outSettings._keySecretEnvironment = OnlineProviderFile::readText( entry, "keySecretEnvironment" );
@@ -84,8 +125,6 @@ namespace sw
         outSettings._resultValue          = OnlineProviderFile::readText( entry, "resultValue" );
         outSettings._teamID               = OnlineProviderFile::readText( entry, "teamId" );
         outSettings._signingKeyID         = OnlineProviderFile::readText( entry, "signingKeyId" );
-        outSettings._tokenURL             = OnlineProviderFile::readText( entry, "tokenUrl" );
-        outSettings._revokeURL            = OnlineProviderFile::readText( entry, "revokeUrl" );
         bool bRequireNonce                = outSettings._bRequireNonce != SW_FALSE; // 없으면 설정의 초기값이다
         if ( entry.readOptionalInto( "requireNonce", bRequireNonce ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has a requireNonce that is not true or false", outSettings._name } );
@@ -95,6 +134,8 @@ namespace sw
         {
             outSettings._listClientID.push_back( clientIDs.at( clientIndex ).asString() );
         }
+        if ( Internal::hasUnverifiedAudience( outSettings ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (kind oidc) instead", outSettings._name } );
         if ( isValidSettings( outSettings ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
         return {};
@@ -121,6 +162,8 @@ namespace sw
             const bool bHasIdentity = ProfileAPILoginProvider::isQuerySafe( settings._identityParam ) && ProfileAPILoginProvider::isQuerySafe( settings._identity );
             return bHasQuery && bHasKey && bHasResult && bHasIdentity;
         }
-        return settings._profileURL.empty() == false;
+        // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없거나, 앱 id 칸을 문서로 확인하지 못한 호스트면 제공자를 세우지 않는다(폴백 없음).
+        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false &&
+               PlatformLoginProviderSettingsInternal::hasUnverifiedAudience( settings ) == false;
     }
 } // namespace sw

@@ -134,10 +134,10 @@ namespace sw
     }
 
     int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
-                                         string_view bearerToken, string& outResponse )
+                                         const SecretText& bearerToken, string& outResponse )
     {
         // 탐침(쿠버네티스 kubelet 은 비밀 머리를 실을 수 없다)은 상태 코드만 받는다 — 지표와 준비 보고 본문은 토큰이 있어야 한다.
-        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( requestHead, bearerToken );
+        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( requestHead, bearerToken.reveal() );
         const string_view requestLine = requestHead.substr( 0, requestHead.find( "\r\n" ) );
         const size_t      firstSpace  = requestLine.find( ' ' );
         const size_t      secondSpace = firstSpace == string_view::npos ? string_view::npos : requestLine.find( ' ', firstSpace + 1 );

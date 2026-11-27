@@ -105,7 +105,7 @@ namespace sw
         if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
             return false;
         NetGameTicketClaim claim;
-        if ( computeSecret( pToken, claim._arrSecret ) == false )
+        if ( computeSecret( pToken, claim._secret.reveal() ) == false )
             return false;
         claim._accountID   = accountID;
         claim._sessionID   = sessionID;
@@ -135,8 +135,22 @@ namespace sw
     {
         struct LoginTicketMasterKeyInternal
         {
-            static constexpr int32 kHexDigitsPerChunk = ServiceKeyUtil::kHexWidth;
-            static constexpr int32 kBytesPerChunk     = 8;
+            static constexpr int32  kNotHexDigit      = -1;
+            static constexpr int32  kHexLetterValue   = 10; ///< 'a' · 'A' 의 값
+            static constexpr int32  kBitsPerHexDigit  = 4;
+            static constexpr size_t kHexDigitsPerByte = 2;
+
+            /** @brief 16 진 숫자 하나(대소문자 무시)의 값이거나 `kNotHexDigit` 입니다. 키 글을 소문자 사본으로 바꾸지 않으려고 글자마다 읽는다. */
+            static int32 parseHexDigit( utf8 character )
+            {
+                if ( character >= '0' && character <= '9' )
+                    return character - '0';
+                if ( character >= 'a' && character <= 'f' )
+                    return character - 'a' + kHexLetterValue;
+                if ( character >= 'A' && character <= 'F' )
+                    return character - 'A' + kHexLetterValue;
+                return kNotHexDigit;
+            }
         };
     } // namespace
 
@@ -144,19 +158,20 @@ namespace sw
     {
         using Internal            = LoginTicketMasterKeyInternal;
         const string_view trimmed = StringUtil::trim( text );
-        if ( trimmed.size() != static_cast<size_t>( LoginTicketAuthority::kMasterKeySize ) * 2 )
+        if ( trimmed.size() != static_cast<size_t>( LoginTicketAuthority::kMasterKeySize ) * Internal::kHexDigitsPerByte )
             return false;
-        const string lower = StringUtil::toLower( trimmed );
-        for ( int32 chunkIndex = 0; chunkIndex < LoginTicketAuthority::kMasterKeySize / Internal::kBytesPerChunk; ++chunkIndex )
+        // 사본 없이 글자에서 바로 바이트로 옮긴다 — 실패하면 반쯤 채운 키를 지운다.
+        for ( int32 byteIndex = 0; byteIndex < LoginTicketAuthority::kMasterKeySize; ++byteIndex )
         {
-            uint64 value = 0;
-            if ( ServiceKeyUtil::parseHex64( string_view( lower ).substr( static_cast<size_t>( chunkIndex * Internal::kHexDigitsPerChunk ), Internal::kHexDigitsPerChunk ), value ) == false )
-                return false;
-            for ( int32 byteIndex = 0; byteIndex < Internal::kBytesPerChunk; ++byteIndex )
+            const size_t offset = static_cast<size_t>( byteIndex ) * Internal::kHexDigitsPerByte;
+            const int32  high   = Internal::parseHexDigit( trimmed[offset] );
+            const int32  low    = Internal::parseHexDigit( trimmed[offset + 1] );
+            if ( high == Internal::kNotHexDigit || low == Internal::kNotHexDigit )
             {
-                const int32 shift                                            = ( Internal::kBytesPerChunk - 1 - byteIndex ) * 8;
-                outArrKey[chunkIndex * Internal::kBytesPerChunk + byteIndex] = static_cast<uint8>( ( value >> shift ) & 0xFFu );
+                Memory::wipe( outArrKey, sizeof( outArrKey ) );
+                return false;
             }
+            outArrKey[byteIndex] = static_cast<uint8>( ( high << Internal::kBitsPerHexDigit ) | low );
         }
         return true;
     }
@@ -173,12 +188,10 @@ namespace sw
             Memory::set( outArrKey, ( *devOptions )->_devTicketKeyByte, sizeof( outArrKey ) );
             return {};
         }
-        string secret;
+        SecretText secret;
         if ( ServerSecret::read( environment, secret ) == false || secret.empty() )
             return unexpected( Error{ ErrorKind::NotFound, "the game ticket master key environment variable is not set", environment } );
-        const bool bParsed = parseMasterKeyHex( secret, outArrKey );
-        Memory::wipe( secret.data(), secret.size() );
-        if ( bParsed == false )
+        if ( parseMasterKeyHex( secret.reveal(), outArrKey ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
         return {};
     }

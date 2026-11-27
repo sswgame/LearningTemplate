@@ -12,10 +12,11 @@
 SW_TEST_CASE( HTTP2FrameTest, HeaderRoundTripsAndKeepsBitLimits )
 {
     const sw::HTTP2FrameHeader header{ 0x123456u, 0x7FFFFFFFu, 0x1, sw::HTTP2FrameHeader::kFlagEndStream };
-    sw::vector<uint8>          bytes;
-    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeHeader( header, bytes ) );
-    SW_REQUIRE_EQUAL( sw::HTTP2FrameHeader::kHeaderSize, bytes.size() );
+    sw::SecretBuffer           written;
+    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeHeader( header, written ) );
+    SW_REQUIRE_EQUAL( sw::HTTP2FrameHeader::kHeaderSize, written.size() );
 
+    sw::vector<uint8> bytes( written.data(), written.data() + written.size() );
     bytes[5] |= 0x80; // 예약 비트를 켠다 — 받는 쪽은 버린다
     sw::HTTP2FrameHeader read;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readHeader( bytes.data(), bytes.size(), read ) );
@@ -25,7 +26,7 @@ SW_TEST_CASE( HTTP2FrameTest, HeaderRoundTripsAndKeepsBitLimits )
     SW_EXPECT_EQUAL( header._flags, read._flags );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readHeader( bytes.data(), 8, read ) ); // 아직 다 오지 않았다
 
-    sw::vector<uint8> refused;
+    sw::SecretBuffer refused;
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeHeader( sw::HTTP2FrameHeader{ 0x1000000u, 1, 0, 0 }, refused ) );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeHeader( sw::HTTP2FrameHeader{ 1, 0x80000000u, 0, 0 }, refused ) );
     SW_EXPECT_TRUE( refused.empty() );
@@ -40,7 +41,7 @@ SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
         {sw::HTTP2FrameHeader::kSettingsMaxFrameSize, 32768u},
         {  sw::HTTP2FrameHeader::kSettingsEnablePush,     0u}
     };
-    sw::vector<uint8> bytes;
+    sw::SecretBuffer bytes;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeSettings( listSetting, false, bytes ) );
     sw::vector<sw::HTTP2Setting> read;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, read ) );
@@ -48,7 +49,7 @@ SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
     SW_EXPECT_EQUAL( uint32( 32768 ), read[0]._value );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, 7, read ) );
 
-    sw::vector<uint8> window;
+    sw::SecretBuffer window;
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeWindowUpdate( 1, 0, window ) );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeWindowUpdate( 1, 0x80000000u, window ) );
     SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeWindowUpdate( 0, 65535, window ) );
@@ -60,8 +61,8 @@ SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
     SW_EXPECT_EQUAL( uint32( 2 ), goAway._errorCode );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readGoAway( arrGoAway, 7, goAway ) );
 
-    const uint8       arrData[4] = { 1, 2, 3, 4 };
-    sw::vector<uint8> data;
+    const uint8      arrData[4] = { 1, 2, 3, 4 };
+    sw::SecretBuffer data;
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 3, data ) );
     SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 4, data ) );
 }

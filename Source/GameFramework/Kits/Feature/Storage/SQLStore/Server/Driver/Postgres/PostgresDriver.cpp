@@ -2,7 +2,8 @@
  * @file PostgresDriver.cpp
  * @brief PostgreSQL 드라이버(libpq)입니다. 이 폴더(`Driver/Postgres/`)만 libpq 를 알며 서버 전용입니다(GF_Server_SQLStore).
  * @details 문장 · 값 · SQLSTATE 변환은 libpq 없이 테스트하도록 `PostgresCodec` 에 있다.
- *          접속 문자열은 libpq 의 키워드 형식(`host=127.0.0.1 port=5432 dbname=game user=game`)이나 URI(`postgresql://user@host:5432/db?sslmode=require`)를 쓴다.
+ *          접속 문자열은 libpq 의 키워드 형식(`host=127.0.0.1 port=5432 dbname=game user=game`)이나 URI(`postgresql://user@db.example:5432/db?sslmode=verify-full`)를 쓴다.
+ *          이 기계 밖의 host 는 `sslmode=verify-full` 이 있어야 연다(`PostgresCodec::validateTransportSecurity`).
  *          비밀번호는 접속 문자열이 아니라 `secret` 으로 따로 받는다. 서버 설정의 환경 변수에서 읽은 값이다.
  *          자리표시자 `?` 는 SQL 문마다 한 번 `$1..$n` 으로 바꿔 준비된 문장으로 캐시한다.
  *          결과는 이진 형식(int8, int4, int2, bytea, text)으로 받고, bytea 매개변수도 이진으로 보낸다.
@@ -29,6 +30,36 @@ namespace sw
     {
         struct PostgresDriverInternal
         {
+            /** @brief 접속 문자열을 libpq 로 풀어 `host` · `hostaddr` · `sslmode` 를 `PostgresCodec::validateTransportSecurity` 에 넘깁니다. 풀 수 없으면 그 까닭입니다. */
+            [[nodiscard]] static expected<void> validateTransportSecurity( const string& connection )
+            {
+                utf8*             pError   = nullptr;
+                PQconninfoOption* pOptions = PQconninfoParse( connection.c_str(), &pError );
+                if ( pOptions == nullptr )
+                {
+                    const Error error{ ErrorKind::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
+                    if ( pError != nullptr )
+                        PQfreemem( pError );
+                    return unexpected( error );
+                }
+                string_view host;
+                string_view hostAddress;
+                string_view sslMode;
+                for ( const PQconninfoOption* pOption = pOptions; pOption->keyword != nullptr; ++pOption )
+                {
+                    const string_view value = pOption->val != nullptr ? string_view( pOption->val ) : string_view{}; // 적지 않은 칸은 NULL 이다(기본값을 넣지 않는다)
+                    if ( string_view( pOption->keyword ) == "host" )
+                        host = value;
+                    else if ( string_view( pOption->keyword ) == "hostaddr" )
+                        hostAddress = value;
+                    else if ( string_view( pOption->keyword ) == "sslmode" )
+                        sslMode = value;
+                }
+                expected<void> result = PostgresCodec::validateTransportSecurity( host, hostAddress, sslMode );
+                PQconninfoFree( pOptions ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
+                return result;
+            }
+
             static const SQLDialect& getDialect()
             {
                 static const SQLDialect s_dialect{ "postgres",
@@ -262,10 +293,12 @@ namespace sw
         // connect_timeout 은 기본값이고 뒤에 펼치는 접속 문자열이 덮는다 - libpq 기본은 무한 대기라 망이 막히면 워커와 shutdown 의 join 이 멈춘다.
         // statement_timeout 은 여기서 정하지 않는다 - 시작 옵션은 PgBouncer 가 거절할 수 있어, 운영 DB 의 `ALTER ROLE ... SET statement_timeout` 이 정할 자리다.
         const string connectionText( connection );
-        string       secretText( secret );
-        const utf8*  arrKeyword[] = { "connect_timeout", "dbname", secretText.empty() ? nullptr : "password", nullptr };
-        const utf8*  arrValue[]   = { "10", connectionText.c_str(), secretText.empty() ? nullptr : secretText.c_str(), nullptr };
-        PGconn*      pConnection  = PQconnectdbParams( arrKeyword, arrValue, 1 );
+        if ( expected<void> transport = PostgresDriverInternal::validateTransportSecurity( connectionText ); transport.has_value() == false )
+            return unexpected( transport.error() );
+        string      secretText( secret );
+        const utf8* arrKeyword[] = { "connect_timeout", "dbname", secretText.empty() ? nullptr : "password", nullptr };
+        const utf8* arrValue[]   = { "10", connectionText.c_str(), secretText.empty() ? nullptr : secretText.c_str(), nullptr };
+        PGconn*     pConnection  = PQconnectdbParams( arrKeyword, arrValue, 1 );
         StringUtil::wipeSecret( secretText );
         if ( pConnection == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "postgres connection failed: out of memory" } );

@@ -6,22 +6,28 @@
  *          - 보이는 내용(기간 안의 점검과 공지)의 해시가 바뀌면 `takeStatusChange` 가 true 이다. 다시 읽기나 기간 경계에서 바뀌며, 시작과 끝은 다시 읽지 않아도 보이는 내용이 바뀐다. 바인딩이 이 서버의 모든 클라이언트에 알린다.
  *          - 배정은 서버 종류마다 기반 계층의 `ServerDirectoryReader` 하나(설정 `_listServerKind`)의 스냅샷으로 고른다. 기반 계층의 `ServerSelectionQuery` 규칙을 따른다.
  *            점검이 걸린 종류는 허용 계정만 배정받으며, 그들은 Maintenance 상태의 서버도 후보가 된다.
+ *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
+ *            바로 붙는 연결을 그 정책으로 거절한다.
  *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(GF_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
  *            같은 프로세스의 다른 코드와 테스트는 `setMaintenance` 등을 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다.
  *
  *          PlayFab Title News(공지)와 타이틀 점검, 국내 MMO 의 "서버 선택과 점검 화이트리스트" 와 같은 구조이다.
  */
 #pragma once
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
 #include "GameFramework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryTypes.h"
@@ -42,7 +48,43 @@ namespace sw
     struct ServerDirectoryLogicConfig : ServerDirectoryPolicy
     {
         vector<string> _listServerKind{};          ///< 배정과 목록을 받는 서버 종류이다(예: "game")
+        string         _connectKind{};             ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
         int64          _seatReservationTTLMs{ 0 }; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class MaintenanceConnectAdmission
+     * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
+     * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceWindows`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
+     *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 키트는 `start` 에서 표를 읽어야 서므로(`ServerDirectoryLogic::loadNow`) 운영에서 이 상태로 묻는 일은 없다.
+     */
+    class SW_KIT_SERVER_API MaintenanceConnectAdmission final : public IConnectAdmission
+    {
+    public:
+        MaintenanceConnectAdmission();
+
+        MaintenanceConnectAdmission( const MaintenanceConnectAdmission& )            = delete;
+        MaintenanceConnectAdmission& operator=( const MaintenanceConnectAdmission& ) = delete;
+
+        /** @brief 이 서버의 종류를 받습니다. 창을 넘기기 전에 서비스 스레드에서 부릅니다. */
+        void setServerKind( string_view kind ) { _kind = string( kind ); }
+        /** @brief 다시 읽은 점검 창 전체 @p listWindow 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
+        void replaceWindows( const vector<MaintenanceWindow>& listWindow );
+        void setNowMs( UnixMilliseconds nowMs ) { _nowMs.store( nowMs.count(), std::memory_order_relaxed ); }
+
+        bool isAccepted( AccountID accountID ) const override;
+        /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
+        bool isLoaded() const;
+
+    private:
+        mutable mutex                         _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
+        vector<MaintenanceWindow> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
+        string                                _kind;                   ///< 서비스 스레드만 쓴다
+        atomic<int64>                         _nowMs;
+        uint8 _bLoaded                        SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
 } // namespace sw
 
@@ -103,6 +145,11 @@ namespace sw
         ServerDirectoryLogic& operator=( const ServerDirectoryLogic& ) = delete;
 
         void initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicConfig& settings );
+        /**
+         * @brief 점검 · 공지 표를 지금 읽고 끝날 때까지 저장소를 비웁니다(키트 `start`). 읽지 못했거나 @p deadline 이 지나면 false 이고, 키트는 기동을 멈춥니다.
+         * @details 게임 포트의 인증기는 이 뒤에 묶인다(`gameConnect` 는 구현 목록의 제공 키트인 이 키트 다음에 선다). 점검을 모르는 채로 받거나 모두 거절하는 창이 없다.
+         */
+        [[nodiscard]] bool loadNow( UnixMilliseconds nowMs, const Deadline& deadline );
         /** @brief 끝난 공지(`sd_notice`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 공지는 남긴다). */
         static ServiceTTLRule makeAnnouncementTTLRule( int64 expireAfterMs );
         /** @brief 끝난 점검 창(`sd_maintenance`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 점검은 남긴다). */
@@ -122,8 +169,10 @@ namespace sw
         /** @brief 서버를 고릅니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownKind`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
         [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds nowMs, ServerAssignment& outAssignment );
         [[nodiscard]] ServerDirectoryServiceResult listServers( string_view kind, UnixMilliseconds nowMs, vector<ServerListEntry>& outListEntry ) const;
-        /** @brief 지금 @p kind 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 계정 서버와 게임 서버가 조립 단계에서 물을 수 있습니다. 막으면 그 점검 창을 @p pOutWindow 에 채웁니다. */
+        /** @brief 지금 @p kind 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutWindow 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */
         bool isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds nowMs, MaintenanceWindow* pOutWindow = nullptr ) const;
+        /** @brief 게임 포트의 점검 받아들이기 정책입니다. 키트가 `initialize` 에서 문맥에 내놓습니다(로직과 수명이 같다). */
+        IConnectAdmission& getConnectAdmission() { return _connectAdmission; }
 
         // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p actor 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
         void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag );
@@ -165,6 +214,7 @@ namespace sw
         uint64                                    _statusRevision;
         ServicePeriodicJob                        _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
         ServiceStoreTracker                       _store;     ///< 저장소에 맡긴 일의 앞이다
+        MaintenanceConnectAdmission               _connectAdmission;
         uint8                                     _bStatusChanged;
     };
 } // namespace sw

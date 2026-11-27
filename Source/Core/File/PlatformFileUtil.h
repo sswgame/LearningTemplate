@@ -98,6 +98,11 @@ namespace sw
          *          열므로 쓰기와 읽기가 같은 파일을 봅니다.
          */
         static FILE* openFile( const DiskPath& filePath, const utf8* pMode );
+        /**
+         * @brief 소유자만 읽고 쓰는 새 파일을 쓰기("wb")로 엽니다. POSIX 는 `open( O_CREAT | O_EXCL, 0600 )` 이라 이미 있으면(남은 임시 파일) 지우고 한 번 더 만듭니다.
+         * @details 만든 뒤 `chmod` 로 줄이지 않는다 — 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 `openFile` 과 같다(사용자 프로필 폴더의 상속 ACL).
+         */
+        static FILE* createOwnerOnlyFile( const AbsolutePath& filePath );
 
         /**
          * @brief @p sourcePath 를 @p targetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).

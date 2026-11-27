@@ -107,7 +107,7 @@ namespace
                 return;
             Peer& peer = *peerIt->second;
             SW_EXPECT_TRUE_MSG( peer._link->readReceived( *_transport, pData, size, peer._inBytes ), peer._link->getFailureText() );
-            vector<uint8> outBytes;
+            SecretBuffer outBytes;
             processFrames( peer, outBytes );
             if ( outBytes.empty() == false )
                 SW_EXPECT_TRUE( peer._link->writePlain( *_transport, outBytes.data(), outBytes.size() ) );
@@ -130,7 +130,7 @@ namespace
         {
             unique_ptr<HTTPLink>          _link{};
             HPACKDecoder                  _decoder{};
-            vector<uint8>                 _inBytes{};
+            SecretBuffer                  _inBytes{};
             unordered_map<uint32, Stream> _mapStream{};
             uint8                         _bPrefaceRead{ SW_FALSE };
         };
@@ -145,15 +145,15 @@ namespace
             return {};
         }
 
-        void processFrames( Peer& peer, vector<uint8>& outBytes )
+        void processFrames( Peer& peer, SecretBuffer& outBytes )
         {
             const string_view preface = HTTP2FrameHeader::kConnectionPreface;
             if ( peer._bPrefaceRead == SW_FALSE )
             {
                 if ( peer._inBytes.size() < preface.size() )
                     return;
-                SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( peer._inBytes.data() ), preface.size() ) == preface );
-                peer._inBytes.erase( peer._inBytes.begin(), peer._inBytes.begin() + static_cast<ptrdiff_t>( preface.size() ) );
+                SW_EXPECT_TRUE( peer._inBytes.view().substr( 0, preface.size() ) == preface );
+                peer._inBytes.consumeFront( preface.size() );
                 peer._bPrefaceRead = SW_TRUE;
                 SW_EXPECT_TRUE( HTTP2FrameHeader::writeSettings( {}, false, outBytes ) );
             }
@@ -164,11 +164,11 @@ namespace
                 if ( peer._inBytes.size() < total )
                     return;
                 handleFrame( peer, header, peer._inBytes.data() + HTTP2FrameHeader::kHeaderSize, outBytes );
-                peer._inBytes.erase( peer._inBytes.begin(), peer._inBytes.begin() + static_cast<ptrdiff_t>( total ) );
+                peer._inBytes.consumeFront( total );
             }
         }
 
-        void handleFrame( Peer& peer, const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+        void handleFrame( Peer& peer, const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
         {
             const HTTP2FrameType type = static_cast<HTTP2FrameType>( header._type );
             if ( type == HTTP2FrameType::Settings )
@@ -203,7 +203,7 @@ namespace
                 respond( peer, header._streamID, outBytes );
         }
 
-        void respond( Peer& peer, uint32 streamID, vector<uint8>& outBytes )
+        void respond( Peer& peer, uint32 streamID, SecretBuffer& outBytes )
         {
             const auto streamIt = peer._mapStream.find( streamID );
             if ( streamIt == peer._mapStream.end() )
@@ -216,7 +216,7 @@ namespace
             record._pushType                     = findHeaderValue( listHeader, "apns-push-type" );
             record._body                         = streamIt->second._body;
             peer._mapStream.erase( streamIt );
-            vector<uint8> block;
+            SecretBuffer block;
             SW_EXPECT_TRUE( HPACKEncoder::encode( {
                                                       HTTPHeader{ ":status", to_string( _status ) }
             },
@@ -231,7 +231,7 @@ namespace
         string                                  _trustFile{};
     };
 
-    /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 HTTP 입니다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
+    /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 루프백이라 개발 빌드의 설정 읽기(`SecureURL::parseFromConfig`)만 받는다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
     struct FakeFCMEndpoint
     {
         HTTPServer     _server{};
@@ -411,7 +411,7 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
     SW_EXPECT_EQUAL( string( expectedPath.view() ), request._path );
     SW_EXPECT_EQUAL( string( kTopic ), request._topic );
     SW_EXPECT_EQUAL( string( "alert" ), request._pushType );
-    SW_EXPECT_TRUE( StringUtil::startsWith( request._authorization, "bearer " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( request._authorization, "Bearer " ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1)
     SW_EXPECT_TRUE( request._body.find( "body.key" ) != string::npos );
 }
 

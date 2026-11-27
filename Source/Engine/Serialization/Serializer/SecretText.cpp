@@ -4,6 +4,7 @@
 
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -31,6 +32,38 @@ namespace sw
     void SecretText::registerSerializeHandler( SerializeContext& context )
     {
         registerSecretRedactedTextHandler( context, "SecretText" );
+    }
+
+    void SecretBytes::registerSerializeHandler( SerializeContext& context )
+    {
+        registerSecretRedactedTextHandler( context, "SecretBytes" );
+    }
+
+    SecretBytes::SecretBytes( const void* pData, size_t size )
+        : _bytes( static_cast<const uint8*>( pData ), static_cast<const uint8*>( pData ) + size )
+    {
+    }
+
+    SecretBytes::~SecretBytes()
+    {
+        wipe();
+    }
+
+    SecretBytes& SecretBytes::operator=( const SecretBytes& other )
+    {
+        if ( this != &other )
+        {
+            wipe(); // 짧은 값으로 덮으면 앞 값의 꼬리가 버퍼에 남는다
+            _bytes = other._bytes;
+        }
+        return *this;
+    }
+
+    void SecretBytes::wipe()
+    {
+        if ( _bytes.empty() == false )
+            Memory::wipe( _bytes.data(), _bytes.size() );
+        _bytes.clear();
     }
 
     Secret32::~Secret32()
@@ -81,5 +114,16 @@ namespace sw
     void SecretText::wipe()
     {
         StringUtil::wipeSecret( _text );
+    }
+
+    bool SecretText::tryReadEnvironmentNonEmpty( string_view environmentName, SecretText& outSecret )
+    {
+        outSecret.wipe();
+        string     value;
+        const bool bSet = environmentName.empty() == false && Process::tryReadEnvironmentNonEmpty( environmentName, value );
+        if ( bSet )
+            outSecret = SecretText( value );
+        StringUtil::wipeSecret( value );
+        return bSet;
     }
 } // namespace sw

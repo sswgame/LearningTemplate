@@ -17,6 +17,19 @@ namespace sw
         struct JSONWebTokenInternal
         {
             static constexpr int32 kMaxCompactSize = 16 * 1024;
+            /** @brief JSON 숫자(IEEE double)가 정수를 잃지 않는 상한 2^53 입니다. 넘는 값은 int64 로 옮기면 정의되지 않거나 뭉개지므로 클레임을 거절한다. */
+            static constexpr float64 kMaxSafeInteger = 9007199254740992.0;
+            /** @brief NumericDate(초)의 상한입니다. 밀리초로 바꿔도 2^53 안에 남아 시각 비교의 덧셈 · 곱셈이 넘치지 않는다. */
+            static constexpr float64 kMaxNumericDateSeconds = kMaxSafeInteger / static_cast<float64>( constant::time::kMillisecondsPerSecond );
+
+            /** @brief 클레임 숫자를 읽습니다. 없거나 숫자가 아니거나 유한하지 않거나 ±@p limit 밖이면 비어 있다. */
+            static optional<float64> readBoundedNumber( const JSONValue& value, float64 limit )
+            {
+                const optional<float64> number = value.isNumber() ? value.read<float64>() : nullopt;
+                if ( number.has_value() == false || ( *number >= -limit && *number <= limit ) == false ) // NaN 은 비교가 모두 거짓이라 여기서 걸린다
+                    return nullopt;
+                return number;
+            }
 
             static const utf8* getAlgorithmName( NetSignatureAlgorithm algorithm ) { return algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 ? "RS256" : "ES256"; }
 
@@ -135,8 +148,9 @@ namespace sw
         {
             bAudience = bAudience || verified.hasAudience( audience );
         }
-        const bool bExpiresOk = verified.findInteger( "exp", expiresAt ) && rule._nowMs < expiresAt * constant::time::kMillisecondsPerSecond + rule._clockSkewMs;
-        const bool bIssuedOk  = verified.findInteger( "iat", issuedAt ) == false || issuedAt * constant::time::kMillisecondsPerSecond <= rule._nowMs + rule._clockSkewMs;
+        // 시각은 범위를 확인한 밀리초로만 비교한다. iat 는 없어도 되지만, 있는데 범위 밖이면 토큰을 거절한다.
+        const bool bExpiresOk = verified.findNumericDateMs( "exp", expiresAt ) && rule._nowMs < expiresAt + rule._clockSkewMs;
+        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.findNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._nowMs + rule._clockSkewMs );
         const bool bClaimsOk  = bIssuerOk && bAudience && bExpiresOk && bIssuedOk;
         if ( bClaimsOk == false )
             return nullopt;
@@ -172,14 +186,29 @@ namespace sw
         return true;
     }
 
+    bool JWTVerified::hasClaim( string_view claim ) const
+    {
+        return _payload->getRoot().get( claim ).isValid();
+    }
+
     bool JWTVerified::findInteger( string_view claim, int64& outValue ) const
     {
-        // 시각 클레임(NumericDate)은 소수 초도 허용된다(RFC 7519 2절) — 실수로 읽어 초 단위로 버린다. 값은 2^53 보다 작다.
-        const JSONValue         value  = _payload->getRoot().get( claim );
-        const optional<float64> number = value.isNumber() ? value.read<float64>() : nullopt;
-        if ( number.has_value() == false )
-            return false;
+        using Internal                 = JSONWebTokenInternal;
+        const optional<float64> number = Internal::readBoundedNumber( _payload->getRoot().get( claim ), Internal::kMaxSafeInteger );
+        if ( number.has_value() == false || static_cast<float64>( static_cast<int64>( *number ) ) != *number )
+            return false; // 범위 밖이거나 소수다
         outValue = static_cast<int64>( *number );
+        return true;
+    }
+
+    bool JWTVerified::findNumericDateMs( string_view claim, int64& outMs ) const
+    {
+        // NumericDate 는 소수 초도 허용된다(RFC 7519 2절). 범위를 본 뒤 밀리초로 바꾸므로 곱셈이 넘치지 않는다.
+        using Internal                  = JSONWebTokenInternal;
+        const optional<float64> seconds = Internal::readBoundedNumber( _payload->getRoot().get( claim ), Internal::kMaxNumericDateSeconds );
+        if ( seconds.has_value() == false )
+            return false;
+        outMs = static_cast<int64>( *seconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
         return true;
     }
 
@@ -200,7 +229,7 @@ namespace sw
     }
 
     bool JWTUtil::makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
-                              const string& privateKeyPem, string& outCompact )
+                              string_view privateKeyPem, string& outCompact )
     {
         using Internal = JSONWebTokenInternal;
         string     header;

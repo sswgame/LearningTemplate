@@ -90,12 +90,11 @@ namespace sw
             Ready          ///< HTTP/2 가 섰다
         };
 
-        /** @brief 연결 전에 기다리는 요청입니다. */
+        /** @brief 연결 전에 기다리는 요청입니다. 맡을 때 HPACK 으로 써 두므로 `HTTPClientRequest` 사본(머리 · 본문의 평문)을 들지 않는다. */
         struct Pending
         {
-            HTTPClientRequest _request{};
-            HTTPAddress       _url{};
-            uint64            _requestID{ 0 };
+            HTTP2EncodedRequest _request{};
+            uint64              _requestID{ 0 };
         };
 
         /** @brief 호스트 · 포트 하나의 연결입니다. */
@@ -106,8 +105,8 @@ namespace sw
             unique_ptr<HTTP2Connection>                  _connection{};
             vector<Pending>                              _listWaiting{}; ///< 연결이 설 때까지 기다리는 요청
             unordered_map<uint64, MonotonicMilliseconds> _mapDeadline{}; ///< 끝나지 않은 요청(기다리는 것 + 날아가는 것)의 시한
-            vector<uint8>                                _plainBytes{};
-            vector<uint8>                                _outBytes{};
+            SecretBuffer                                 _plainBytes{};  ///< TLS 가 푼 받은 프레임. 연결에 먹인 뒤 지운다
+            SecretBuffer                                 _outBytes{};    ///< 보낼 프레임(토큰이 든 HEADERS · 본문 DATA). 쓸 때마다 지운다
             string                                       _key{};
             string                                       _host{};
             NetAddress                                   _address{};

@@ -159,6 +159,7 @@ namespace sw
             return false;
         }
         LocalStoreWriteOptions options{}; // 판은 바이트(스냅샷 봉투)의 머리에 있다 — 그릇에 또 적지 않는다
+        options._seal = LocalStoreSubsystem::kGameSaveSeal;
         holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitWrite( slotName, std::move( snapshotBytes ), options,
                                                                                  SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &SaveGameSubsystem::onSlotWritten, this ) ) );
         return true;
@@ -194,7 +195,7 @@ namespace sw
         if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) )
             return false;
         const uint32 sessionTravel = _owner.getSubsystem<GameSceneSubsystem>().beginSessionTravel();
-        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitRead( slot, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
+        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitRead( slot, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
         { onSlotRead( completion, onApplied, sessionTravel ); } ) ) );
         return true;
     }

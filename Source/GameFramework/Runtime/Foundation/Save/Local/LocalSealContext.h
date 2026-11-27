@@ -7,7 +7,8 @@
  *          - Authenticated: `[본문][nonce 12][태그 16]`. 태그는 AEAD(빈 평문, 연관 데이터 = 헤더 ‖ 본문)다
  *          - Encrypted: `[nonce 12][암호문 = 본문 크기][태그 16]`. 연관 데이터는 헤더다
  *          압축 → 봉인 순서. 줄지 않으면 코덱 0(원문). 원래 크기 상한은 `ILocalStore::kMaxSlotSize`(압축 폭탄 막기).
- *          봉인 키와 키 표시는 장치 키에서 HKDF 로 파생한다. 키 표시가 다르면 WrongKey, 같은데 태그가 틀리면 Corrupt 다.
+ *          봉인 키와 키 표시는 장치 키에서 HKDF 로 파생한다. 키 표시가 다르면 WrongKey, 같은데 태그가 틀리면 Tampered 다.
+ *          봉인 종류는 읽는 쪽이 정한다. 머리의 봉인 바이트는 None 봉투의 CRC 와 함께 열쇠 없이 다시 쓸 수 있기 때문이다.
  *          장치 키는 그 PC 에 있으므로 치트는 막지 못한다. 실수와 가벼운 변조를 막는 용도다(경쟁 데이터의 원본은 서버).
  */
 #pragma once
@@ -35,7 +36,8 @@ namespace sw
 
         static LocalStoreResult seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteOptions& options,
                                       vector<uint8>& outEnvelopeBytes );
-        static LocalStoreResult open( const LocalSealContext& context, const uint8* pEnvelopeBytes, size_t envelopeByteCount, vector<uint8>& outBodyBytes,
-                                      uint32& outFormatVersion );
+        /** @brief 봉투를 엽니다. 머리의 봉인이 @p expectedSeal 과 다르거나 AEAD 태그가 틀리면 Tampered 입니다(머리를 믿지 않는다). */
+        static LocalStoreResult open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,
+                                      vector<uint8>& outBodyBytes, uint32& outFormatVersion );
     };
 } // namespace sw

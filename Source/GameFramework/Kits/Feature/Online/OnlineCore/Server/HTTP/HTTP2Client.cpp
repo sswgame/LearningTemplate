@@ -78,22 +78,17 @@ namespace sw
 
     uint64 HTTP2Client::submitRequest( const HTTPClientRequest& request )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const uint64      requestID = _requestIDAllocator.allocate();
-        HTTPAddress       url;
+        ScopedLock<mutex>  lock{ _mutex };
+        const uint64       requestID = _requestIDAllocator.allocate();
+        const HTTPAddress& url       = request._url.getAddress();
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
         {
             failImmediately( requestID, "client is not running" );
             return requestID;
         }
-        if ( HTTPAddress::parse( request._url, url ) == false )
+        if ( request._url.empty() || url._bSecure == SW_FALSE )
         {
-            failImmediately( requestID, "malformed URL" );
-            return requestID;
-        }
-        if ( url._bSecure == SW_FALSE )
-        {
-            failImmediately( requestID, "HTTP/2 needs an https:// URL" );
+            failImmediately( requestID, "HTTP/2 needs an https:// URL" ); // ALPN 이 있어야 하므로 개발 빌드의 평문 루프백도 받지 않는다
             return requestID;
         }
         int32 pendingCount = 0;
@@ -111,6 +106,12 @@ namespace sw
         if ( contextIt == _mapHostToTLSContext.end() || contextIt->second == nullptr )
         {
             failImmediately( requestID, "no TLS context for this host" );
+            return requestID;
+        }
+        HTTP2EncodedRequest encoded;
+        if ( HTTP2Connection::encodeRequest( request, url, encoded ) == false )
+        {
+            failImmediately( requestID, "malformed request header" );
             return requestID;
         }
         StringBuilder<constant::buffer::kMax256> keyBuilder;
@@ -132,8 +133,7 @@ namespace sw
             return requestID;
         }
         Pending& pending      = pSession->_listWaiting.emplace_back();
-        pending._request      = request;
-        pending._url          = url;
+        pending._request      = std::move( encoded );
         pending._requestID    = requestID;
         const int64 timeoutMs = request._timeoutMs > 0 ? request._timeoutMs : HTTPConstant::kDefaultTimeoutMs;
         pSession->_mapDeadline.insert_or_assign( requestID, _clock.nowMilliseconds() + timeoutMs );
@@ -270,7 +270,7 @@ namespace sw
     {
         for ( Pending& pending : session._listWaiting )
         {
-            session._connection->submit( pending._requestID, pending._request, pending._url, session._outBytes );
+            session._connection->submit( pending._requestID, std::move( pending._request ), session._outBytes );
         }
         session._listWaiting.clear();
         return pollLocked( session );
@@ -281,7 +281,7 @@ namespace sw
         bool bWritten = true;
         if ( session._outBytes.empty() == false )
             bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.clear();
+        session._outBytes.wipe();
         collectLocked( session );
         return bWritten;
     }
@@ -475,7 +475,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
-        session._plainBytes.clear();
+        session._plainBytes.wipe();
         if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
             failSessionLocked( session, session._link->getFailureText() );
@@ -490,8 +490,9 @@ namespace sw
         }
         if ( session._state != SessionState::Ready || session._plainBytes.empty() )
             return;
-        const expected<void> fed      = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), session._outBytes );
-        const bool           bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
+        const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), session._outBytes );
+        session._plainBytes.wipe();
+        const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {
             failSessionLocked( session, fed.has_value() ? "could not send the request" : fed.error().message().data() ); // 문장은 리터럴이라 널로 끝난다

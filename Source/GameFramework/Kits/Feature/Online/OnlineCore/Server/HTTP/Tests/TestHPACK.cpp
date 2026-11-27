@@ -84,7 +84,7 @@ SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
         {"content-type", "application/json"},
         {     "x-trace",           "abc123"}
     };
-    sw::vector<uint8> block;
+    sw::SecretBuffer block;
     SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( listHeader, block ) );
 
     sw::HPACKDecoder           decoder;
@@ -96,7 +96,7 @@ SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
         expectHeader( decoded, index, listHeader[index]._name, listHeader[index]._value );
     }
 
-    sw::vector<uint8> refused;
+    sw::SecretBuffer refused;
     SW_EXPECT_FALSE( sw::HPACKEncoder::encode( {
                                                    { "Content-Type", "x" }
     },
@@ -105,24 +105,50 @@ SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
 }
 
 /**
+ * @brief [HPACKTest] 자격 머리(authorization · cookie)는 "절대 색인하지 않음"(0001xxxx, RFC 7541 6.2.3)으로 쓰고, 다른 머리는 "색인에 더하지 않음"(0000xxxx)이다. 둘 다 같은 값으로 풀린다
+ */
+SW_TEST_CASE( HPACKTest, CredentialHeadersAreNeverIndexed )
+{
+    for ( const sw::string_view name : { sw::string_view( "authorization" ), sw::string_view( "cookie" ), sw::string_view( "x-trace" ) } )
+    {
+        sw::SecretBuffer block;
+        SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( {
+                                                       sw::HTTPHeader{ sw::string( name ), "test-value" }
+        },
+                                                   block ) );
+        SW_REQUIRE_TRUE( block.empty() == false );
+        const uint8 expectedFlags = name == "x-trace" ? 0x00 : 0x10;
+        SW_EXPECT_EQUAL( expectedFlags, static_cast<uint8>( block.data()[0] & 0xF0u ) );
+        sw::HPACKDecoder           decoder;
+        sw::vector<sw::HTTPHeader> decoded;
+        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decoded ).has_value() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), decoded.size() );
+        expectHeader( decoded, 0, name, "test-value" );
+        SW_EXPECT_EQUAL( size_t( 0 ), decoder.getDynamicTableCount() );
+    }
+}
+
+/**
  * @brief [HPACKTest] 작은 블록이 큰 목록으로 풀리면 거절한다 — 표의 큰 항목 하나를 색인 한 바이트로 되풀이하면 블록 상한(64 KiB) 안에서 수백 메가가 풀린다(RFC 9113 6.5.2)
  */
 SW_TEST_CASE( HPACKTest, RefusesAHeaderListThatExpandsPastTheLimit )
 {
-    constexpr uint32  kEntryValueBytes = 4000;
-    constexpr uint32  kRepeatCount     = 60000;
-    sw::vector<uint8> block;
-    block.push_back( 0x40 ); // 색인에 더하는 글자 그대로, 이름도 글자
-    block.push_back( 0x01 );
-    block.push_back( 'x' );
+    constexpr uint32 kEntryValueBytes = 4000;
+    constexpr uint32 kRepeatCount     = 60000;
+    sw::SecretBuffer block;
+    block.appendByte( 0x40 ); // 색인에 더하는 글자 그대로, 이름도 글자
+    block.appendByte( 0x01 );
+    block.appendByte( 'x' );
     sw::HPACKEncoder::writeInteger( kEntryValueBytes, 7, 0x00, block );
-    block.insert( block.end(), kEntryValueBytes, static_cast<uint8>( 'v' ) );
+    const sw::vector<uint8> listValue( kEntryValueBytes, static_cast<uint8>( 'v' ) );
+    block.append( listValue.data(), listValue.size() );
     sw::vector<sw::HTTPHeader> listHeader;
     sw::HPACKDecoder           oneEntry;
     SW_REQUIRE_TRUE( oneEntry.decode( block.data(), block.size(), listHeader ).has_value() ); // 항목 하나는 받는다
     SW_EXPECT_EQUAL( size_t( 1 ), oneEntry.getDynamicTableCount() );
 
-    block.insert( block.end(), kRepeatCount, static_cast<uint8>( 0xBE ) ); // 색인 62 — 방금 더한 항목
+    const sw::vector<uint8> listRepeat( kRepeatCount, static_cast<uint8>( 0xBE ) ); // 색인 62 — 방금 더한 항목
+    block.append( listRepeat.data(), listRepeat.size() );
     sw::HPACKDecoder bomb;
     SW_EXPECT_FALSE( bomb.decode( block.data(), block.size(), listHeader ).has_value() );
     SW_EXPECT_TRUE( listHeader.empty() );

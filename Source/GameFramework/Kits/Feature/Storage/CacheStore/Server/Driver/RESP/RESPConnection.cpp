@@ -20,6 +20,7 @@ namespace sw
         , _pushValueBuffer{}
         , _pendingSendBytes{}
         , _plainBytes{}
+        , _receivedPlainBytes{}
         , _cipherBytes{}
         , _tlsSession{}
         , _handle{}
@@ -41,7 +42,7 @@ namespace sw
         _bAnswered    = SW_FALSE;
         _parser.reset();
         _listAwaitTag.clear();
-        _pendingSendBytes.clear();
+        _pendingSendBytes.wipe();
         _bAuthRejected = SW_FALSE;
         _tlsSession.reset();
         // TLS 세션은 연결을 시작하기 전에 만든다. 열림 콜백이 다른 스레드에서 먼저 와도 평문이 그대로 전송되지 않게 하려는 것이다.
@@ -63,7 +64,7 @@ namespace sw
         if ( _handle.isValid() == false )
         {
             _listAwaitTag.clear();
-            _pendingSendBytes.clear();
+            _pendingSendBytes.wipe();
             _state = RESPConnectionState::Closed;
             holdReconnect();
             return false;
@@ -82,9 +83,11 @@ namespace sw
             command.appendTo( _pendingSendBytes );
             return true;
         }
-        _plainBytes.clear();
+        _plainBytes.wipe();
         command.appendTo( _plainBytes );
-        if ( writePlainLocked( transport, _plainBytes.data(), _plainBytes.size() ) == false )
+        const bool bWritten = writePlainLocked( transport, _plainBytes.data(), _plainBytes.size() );
+        _plainBytes.wipe(); // TLS 세션 · 전송이 바이트를 옮겼다
+        if ( bWritten == false )
         {
             abort( transport, "send failed" );
             return false;
@@ -118,10 +121,9 @@ namespace sw
             return false;
         _state = RESPConnectionState::Open;
         // TLS 세션은 핸드셰이크 전의 평문을 모았다가 핸드셰이크가 끝나면 보낸다. 클라이언트 Hello 와 함께 지금 넘긴다.
-        const vector<uint8> pendingBytes = std::move( _pendingSendBytes );
-        _pendingSendBytes.clear();
-        const bool bWritten = pendingBytes.empty() ? ( _tlsSession == nullptr || flushCiphertext( transport ) )
-                                                   : writePlainLocked( transport, pendingBytes.data(), pendingBytes.size() );
+        const SecretBuffer pendingBytes = std::move( _pendingSendBytes ); // 옮기면 원본은 빈다 — 이 함수를 벗어날 때 지운다
+        const bool         bWritten     = pendingBytes.empty() ? ( _tlsSession == nullptr || flushCiphertext( transport ) )
+                                                               : writePlainLocked( transport, pendingBytes.data(), pendingBytes.size() );
         if ( bWritten == false )
             abort( transport, "could not write the queued commands" );
         return true;
@@ -139,15 +141,16 @@ namespace sw
         {
             const bool bFed = _tlsSession->feedCiphertext( pData, size );
             (void)flushCiphertext( transport ); // 핸드셰이크 답과 세션 티켓을 보낸다
-            _plainBytes.clear();
-            const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( _plainBytes );
+            _receivedPlainBytes.wipe();
+            const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( _receivedPlainBytes );
             if ( bRead == false )
             {
                 abort( transport, _tlsSession->getFailureText() );
                 return true;
             }
             (void)flushCiphertext( transport );
-            _parser.append( _plainBytes.data(), _plainBytes.size() );
+            _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
+            _receivedPlainBytes.wipe();
         }
         if ( pollParsedValues() == false )
             abort( transport, _parser.hasFailed() ? _parser.getFailureText() : "unexpected reply" );
@@ -270,7 +273,7 @@ namespace sw
             record._bFailed         = SW_TRUE;
         }
         _listAwaitTag.clear();
-        _pendingSendBytes.clear();
+        _pendingSendBytes.wipe();
         _tlsSession.reset();
     }
 } // namespace sw

@@ -6,7 +6,7 @@
  *            두 사람이 동시에 서로 신청해도 하나만 이기고, 진 쪽은 다시 읽어 "상대가 이미 신청함" 을 보고 자동 수락한다. 상한은 경합이 나도 넘지 않는다.
  *          - 이 서버에 접속한 계정의 관계는 메모리에 로드한다. 그 계정의 첫 요청에서 로드하며, 클라이언트는 로그인 뒤 `kListLinks` 를 먼저 부른다.
  *            다른 서버가 관계를 바꾸면 버스 `social.links` 로 그 계정을 다시 읽는다.
- *            `isBlockedLocal` 은 채팅 정책과 귓속말이 부른다. 키트끼리는 서로 모르므로 서버 조립(`SocialOnlineServerKit`)이 기반의 `IAccountBlockList` 로 내놓는다.
+ *            `queryBlockLocal` 은 채팅 정책과 귓속말이 부른다. 키트끼리는 서로 모르므로 서버 조립(`SocialOnlineServerKit`)이 기반의 `IAccountBlockList` 로 내놓는다.
  *          - 접속 상태는 캐시 `social/rp/<계정>` 에 시한 90초로 저장하고 30초마다 연장한다. 버스 `social.presence` 로 알리면 받은 서버마다 그 계정을 친구로 둔 이 서버의 계정에게 전달한다.
  *          - 이름으로 친구 신청은 계정 이름 인덱스(`IAccountNameIndex`, 정식 계정만)를 같은 저장소 작업 안에서 읽는다. 찾기와 쓰기가 한 번의 왕복으로 끝난다.
  *          - 서비스 스레드 하나에서 쓴다. 결과는 `takeCompletions` 로 회수하며 요청 태그 0은 내부에서 건 작업이라 완료가 없다. 알림은 `pollNotifications` 로 회수하며 받는 사람을 포함한다.
@@ -29,6 +29,7 @@
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialCounts.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
+#include "GameFramework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 namespace sw
@@ -119,8 +120,10 @@ namespace sw
         /** @brief 계정이 이 서버를 떠났을 때 부릅니다. 오프라인을 알리고 캐시와 메모리에서 뺍니다. */
         void removeAccount( AccountID accountID );
 
-        /** @brief 이 서버에 접속한 @p ownerID 가 @p otherID 를 막았으면 true 입니다. 관계를 아직 읽지 않았으면 false 입니다. */
-        bool isBlockedLocal( AccountID ownerID, AccountID otherID ) const;
+        /** @brief 계정이 이 서버에 붙었을 때 부릅니다. 관계 읽기를 걸어 차단 조회가 Unknown 에서 벗어나게 한다. */
+        void attachAccount( AccountID accountID );
+        /** @brief 이 서버에 접속한 @p ownerID 가 @p otherID 를 막았는지입니다. 관계를 아직 읽지 않았으면 Unknown 입니다. */
+        AccountBlockState queryBlockLocal( AccountID ownerID, AccountID otherID ) const;
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBusMessage& message );
 

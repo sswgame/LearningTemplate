@@ -14,7 +14,15 @@ namespace
 
     struct PlatformLoginTestUtil
     {
-        static string toText( const vector<uint8>& bytes ) { return string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ); }
+        static string toText( const SecretBuffer& bytes ) { return string( bytes.view() ); }
+
+        /** @brief 계정 서버가 낸 모양의 nonce 입니다. */
+        static LoginNonce makeServerNonce()
+        {
+            const optional<LoginNonce> nonce = LoginNonce::parse( "0123456789abcdef0123456789abcdef" );
+            SW_EXPECT_TRUE( nonce.has_value() );
+            return *nonce;
+        }
     };
 } // namespace
 
@@ -23,7 +31,7 @@ SW_TEST_CASE( PlatformLoginClientTest, PresetProviderSucceedsOnNextUpdate )
 {
     FakePlatformLoginClient client;
     client.setTicket( "google", "id-token|nonce" );
-    const uint64 requestID = client.beginLogin( "google", kNowMs );
+    const uint64 requestID = client.beginLogin( "google", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
     SW_EXPECT_TRUE( requestID != 0 );
 
     vector<PlatformLoginClientResult> listResult;
@@ -47,7 +55,7 @@ SW_TEST_CASE( PlatformLoginClientTest, UnknownProviderFailsWithReason )
 {
     FakePlatformLoginClient client;
     client.setTicket( "google", "id-token|nonce" );
-    const uint64 requestID = client.beginLogin( "steam", kNowMs );
+    const uint64 requestID = client.beginLogin( "steam", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
     client.update( kNowMs );
 
     vector<PlatformLoginClientResult> listResult;
@@ -64,8 +72,8 @@ SW_TEST_CASE( PlatformLoginClientTest, ResetTicketAndDistinctRequests )
     FakePlatformLoginClient client;
     client.setTicket( "apple", "old" );
     client.setTicket( "apple", "new" );
-    const uint64 firstID  = client.beginLogin( "apple", kNowMs );
-    const uint64 secondID = client.beginLogin( "apple", kNowMs );
+    const uint64 firstID  = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
+    const uint64 secondID = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
     SW_EXPECT_TRUE( firstID != secondID );
     client.update( kNowMs );
 

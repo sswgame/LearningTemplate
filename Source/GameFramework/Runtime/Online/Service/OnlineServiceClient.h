@@ -19,6 +19,7 @@
  */
 #pragma once
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -281,7 +282,7 @@ namespace sw
     private:
         struct QueuedCall
         {
-            vector<uint8>          _bodyBytes{};
+            SecretBuffer           _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
             NetRequestOptions      _options{};
             OnlineResponseDelegate _onResponse{};
             uint64                 _requestID{ 0 };
@@ -305,7 +306,8 @@ namespace sw
         void               updateRetries();
 
         void sendHello();
-        void sendQueuedCall( QueuedCall& call );
+        /** @brief @p call 을 보내고 진행 표로 옮깁니다(몸의 사본을 두지 않는다). */
+        void sendQueuedCall( QueuedCall&& call );
         void flushQueuedCalls();
         /** @brief 세션 요청 보류에 걸리는 요청인지입니다. */
         bool isHeld( OnlineRequestKind kind ) const;

@@ -42,16 +42,11 @@ namespace sw
     {
         SW_ASSERT( _settings._tokenRefreshMinMs > 0 ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
         StringBuilder<constant::buffer::kMax256> prefix;
-        prefix.appendFormat( "%#/3/device/", _settings._baseURL );
+        prefix.appendFormat( "%#/3/device/", _settings._baseURL.str() );
         _deviceURLPrefix = string( prefix.view() );
     }
 
-    APNSPushSettings::~APNSPushSettings()
-    {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
-    }
-
-    APNSPushProvider::~APNSPushProvider() = default; // 키는 _settings 의 소멸자가 지운다
+    APNSPushProvider::~APNSPushProvider() = default; // 키는 _settings 의 SecretText 가 지운다
 
     bool APNSPushProvider::isValidDeviceToken( string_view token )
     {
@@ -125,7 +120,7 @@ namespace sw
         const auto payload = writer.finish();
         string     token;
         const bool bSigned = payload.has_value() &&
-                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem, token );
+                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "ApnsPushProvider.CouldNotSignAPNs", "Could not sign the APNs provider token with the key '%#' - check the authentication key", _settings._keyID.c_str() );
@@ -159,12 +154,10 @@ namespace sw
         request._method = HTTPMethod::Post;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#%#", _deviceURLPrefix, deviceToken );
-        request._url       = string( url.view() );
+        request._url       = _settings._baseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 장치 토큰이 호스트를 바꾸면 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _settings._requestTimeoutMs;
-        request._bodyBytes = StringUtil::toBytes( makePayloadJSON( message ) );
-        StringBuilder<constant::buffer::kMax1024> authorization;
-        authorization.appendFormat( "bearer %#", _providerToken );
-        request._listHeader.push_back( HTTPHeader{ "authorization", string( authorization.view() ) } );
+        request._bodyBytes.append( makePayloadJSON( message ) );
+        request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
         request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
         if ( bAlert == false )

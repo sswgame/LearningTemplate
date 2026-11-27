@@ -165,12 +165,12 @@ namespace sw
         const size_t colon = secret.find( ':' );
         if ( colon == string_view::npos )
         {
-            settings._password = string( secret );
+            settings._password = SecretText( secret );
         }
         else
         {
             settings._userName = string( secret.substr( 0, colon ) );
-            settings._password = string( secret.substr( colon + 1 ) );
+            settings._password = SecretText( secret.substr( colon + 1 ) );
         }
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount       = 1;
@@ -178,7 +178,7 @@ namespace sw
         transportSettings._idleTimeoutSeconds  = 0.0; // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
         unique_ptr<RESPCacheStore> store       = make_unique<RESPCacheStore>( CacheStoreFactoryInternal::getRESPClock() );
         const expected<void>       initialized = store->initialize( std::move( transport ), transportSettings, settings, std::move( tlsContext ) );
-        StringUtil::wipeSecret( settings._password ); // 다시 이을 때 쓰는 사본은 저장소가 지닌다
+        settings._password.wipe(); // 다시 이을 때 쓰는 사본은 저장소가 지닌다
         if ( initialized.has_value() == false )
             return unexpected( initialized.error() );
         return unique_ptr<ICacheStore>( std::move( store ) );

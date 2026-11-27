@@ -12,6 +12,7 @@
  *          - 호스트는 IPv4 글자나 `localhost` 만 쓸 수 있다. Core 주소에 이름 해석이 없기 때문이며, 실제 제공자 호스트 이름은 후보 절(`Candidates-network.md`)에 있다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -19,6 +20,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Time/UnixMilliseconds.h"
+
+#include "Engine/Network/SecureURL.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -35,12 +38,25 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다. */
+    /**
+     * @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다.
+     * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
+     *          요청 · 응답 · 파서 · HPACK 표가 모두 이 형식으로 들므로 쓰는 곳마다 지우기를 기억하지 않는다.
+     */
     struct SW_GF_API HTTPHeader
     {
         string _name{};
         string _value{};
 
+        HTTPHeader()                    = default;
+        HTTPHeader( const HTTPHeader& ) = default;
+        HTTPHeader( HTTPHeader&& )      = default; // 짧은 글은 옮겨도 원본에 남는다 — 원본이 사라질 때 지운다
+        HTTPHeader& operator=( const HTTPHeader& other );
+        HTTPHeader& operator=( HTTPHeader&& other ) noexcept;
+        ~HTTPHeader();
+
+        /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
+        static HTTPHeader makeBearerAuthorization( string_view token );
         /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가립니다. */
         static const HTTPHeader* find( const vector<HTTPHeader>& listHeader, string_view name );
     };
@@ -77,23 +93,6 @@ namespace sw
 
 namespace sw
 {
-    struct HTTPAddress;
-
-    /** @brief 나가는 요청 하나입니다. */
-    struct SW_GF_API HTTPClientRequest
-    {
-        vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
-        vector<uint8>      _bodyBytes{};
-        string             _url{}; ///< `http://` · `https://` + 호스트[:포트] + 경로[?쿼리]
-        int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
-        HTTPMethod         _method{ HTTPMethod::Get };
-
-        static void write( const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes );
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
     enum class HTTPResponseKind : uint8
     {
@@ -111,7 +110,7 @@ namespace sw
     struct SW_GF_API HTTPClientResponse
     {
         vector<HTTPHeader> _listHeader{};
-        vector<uint8>      _bodyBytes{};
+        SecretBuffer       _bodyBytes{}; ///< 토큰 응답(OAuth 액세스 토큰 · 서비스 계정 토큰)이 실린다. 응답이 사라질 때 지워지고 복사되지 않는다
         uint64             _requestID{ 0 };
 
         /** @brief 상태 줄을 받았습니다(HTTP 클라이언트가 부른다). */
@@ -137,7 +136,7 @@ namespace sw
         const string& getFailureText() const { return _failureText; }
 
         const HTTPHeader* findHeader( string_view name ) const;
-        string_view       getBodyText() const { return string_view( reinterpret_cast<const utf8*>( _bodyBytes.data() ), _bodyBytes.size() ); }
+        string_view       getBodyText() const { return _bodyBytes.view(); }
 
         /** @brief HTTP 날짜(IMF-fixdate, `Sun, 06 Nov 1994 08:49:37 GMT`)를 유닉스 시각(밀리초)으로 읽습니다. 꼴이 다르면 비어 있습니다. */
         [[nodiscard]] static optional<int64> parseDate( string_view text );
@@ -155,13 +154,13 @@ namespace sw
     {
         vector<HTTPHeader> _listHeader{};
         vector<HTTPHeader> _listQuery{}; ///< 경로 뒤 `?` 의 이름 = 값(퍼센트 풀림)
-        vector<uint8>      _bodyBytes{};
-        string             _path{}; ///< `?` 앞(퍼센트 그대로)
+        SecretBuffer       _bodyBytes{}; ///< 파서가 받은 몸을 그대로 옮긴다(폼에 비밀이 실릴 수 있다)
+        string             _path{};      ///< `?` 앞(퍼센트 그대로)
         HTTPMethod         _method{ HTTPMethod::Get };
 
         const HTTPHeader* findHeader( string_view name ) const;
         const HTTPHeader* findQuery( string_view name ) const;
-        string_view       getBodyText() const { return string_view( reinterpret_cast<const utf8*>( _bodyBytes.data() ), _bodyBytes.size() ); }
+        string_view       getBodyText() const { return _bodyBytes.view(); }
     };
 } // namespace sw
 
@@ -181,24 +180,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 나눈 URL 입니다. */
-    struct SW_GF_API HTTPAddress
+    /** @brief 나가는 요청 하나입니다. */
+    struct SW_GF_API HTTPClientRequest
     {
-        static constexpr uint16 kDefaultHTTPPort  = 80;
-        static constexpr uint16 kDefaultHTTPSPort = 443;
+        vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
+        SecretBuffer       _bodyBytes{};  ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
+        SecureURL          _url{};        ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
+        int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        HTTPMethod         _method{ HTTPMethod::Get };
 
-        string _host{};        ///< 이름 · IPv4 · 대괄호 없는 IPv6(TLS 서버 이름 · 주소 풀이가 그대로 쓴다). 머리에 쓸 때는 `makeAuthority`
-        string _target{ "/" }; ///< 경로 + 쿼리(요청 줄에 그대로)
-        uint16 _port{ 0 };
-        uint8  _bSecure{ SW_FALSE };
-
-        /**
-         * @brief `http(s)://호스트[:포트][/경로][?쿼리]` 를 나눕니다. 사용자 정보, 조각(`#`), 빈 호스트, 틀린 포트가 있으면 false 입니다.
-         * @details IPv6 호스트는 대괄호로 감싼다(`https://[2001:db8::1]:8443/`, RFC 3986) — 대괄호 없는 쌍점 여럿 · 닫지 않은 대괄호 · IPv6 가 아닌 대괄호 글은 false 다.
-         */
-        [[nodiscard]] static bool parse( string_view url, HTTPAddress& outAddress );
-        /** @brief `Host` · `:authority` 머리의 글입니다 — IPv6 는 대괄호로 감싸고, 그 방식의 기본 포트면 포트를 뺍니다. */
-        [[nodiscard]] string makeAuthority() const;
+        /** @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다. */
+        static void write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };
 } // namespace sw
 
@@ -211,8 +203,8 @@ namespace sw
         static string encodePercent( string_view text );
         /** @brief `%XX` 를 풀고(폼이면 `+` 를 공백으로) 씁니다. 틀린 `%` 는 false 입니다. */
         [[nodiscard]] static bool decodePercent( string_view text, bool bForm, string& outText );
-        /** @brief `이름=값&…` 형식(application/x-www-form-urlencoded, 쿼리)으로 씁니다. */
-        static string encodeForm( const vector<HTTPHeader>& listPair );
+        /** @brief `이름=값&…` 형식(application/x-www-form-urlencoded, 쿼리)으로 @p outBytes 를 바꿉니다. 폼에 코드 · 검증자 · 어서션이 실리므로 지우는 버퍼에 바로 쓴다. */
+        static void encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes );
         /** @brief `이름=값&…` 을 풉니다. 틀린 퍼센트 인코딩이 있으면 false 입니다. */
         [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
         static bool               isEqualIgnoreCase( string_view left, string_view right );
@@ -261,7 +253,7 @@ namespace sw
         HTTPMethod                getMethod() const { return _method; }
         const string&             getTarget() const { return _target; }
         const vector<HTTPHeader>& getHeaders() const { return _listHeader; }
-        vector<uint8>&            getBody() { return _bodyBytes; }
+        SecretBuffer&             getBody() { return _bodyBytes; }
 
     private:
         enum class Phase : uint8
@@ -293,8 +285,8 @@ namespace sw
 
     private:
         vector<HTTPHeader> _listHeader;
-        vector<uint8>      _buffer; ///< 아직 해석하지 않은 바이트
-        vector<uint8>      _bodyBytes;
+        SecretBuffer       _buffer; ///< 아직 해석하지 않은 바이트. 앞을 덜 때 밀려 빈 꼬리를 지운다(머리 · 몸에 토큰이 실린다)
+        SecretBuffer       _bodyBytes;
         string             _target;
         string             _failureText;
         int64              _remainingBytes;

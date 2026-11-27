@@ -48,9 +48,11 @@ SW_TEST_CASE( LoginSecretVaultTest, SealThenOpenRoundTrips )
     SW_EXPECT_EQUAL( listSealed.size(), size_t( 1 + NetSecurityConstant::kAEADNonceSize + 17 + NetSecurityConstant::kAEADTagSize ) );
     SW_EXPECT_EQUAL( listSealed[0], LoginSecretVault::kFormatVersion );
 
-    string plain;
+    SecretText plain;
     SW_REQUIRE_TRUE( rig._vault.open( listSealed, "apple", plain ) );
-    SW_EXPECT_EQUAL( string( "refresh-token-abc" ), plain );
+    SW_EXPECT_TRUE( plain.reveal() == "refresh-token-abc" );
+    SW_EXPECT_FALSE( rig._vault.open( listSealed, "google", plain ) );
+    SW_EXPECT_TRUE( plain.empty() ); // 실패한 풀기는 앞 값을 남기지 않는다
 
     vector<uint8> listSecond;
     SW_REQUIRE_TRUE( rig._vault.seal( "refresh-token-abc", "apple", listSecond ) );
@@ -64,7 +66,7 @@ SW_TEST_CASE( LoginSecretVaultTest, OtherContextOrKeyDoesNotOpen )
     vector<uint8> listSealed;
     SW_REQUIRE_TRUE( rig._vault.seal( "secret", "apple", listSealed ) );
 
-    string plain;
+    SecretText plain;
     SW_EXPECT_FALSE( rig._vault.open( listSealed, "google", plain ) );
     VaultFixture otherKey( 99 );
     SW_EXPECT_FALSE( otherKey._vault.open( listSealed, "apple", plain ) );
@@ -77,7 +79,7 @@ SW_TEST_CASE( LoginSecretVaultTest, TamperedShortOrOtherVersionIsRejected )
     VaultFixture  rig;
     vector<uint8> listSealed;
     SW_REQUIRE_TRUE( rig._vault.seal( "secret", "apple", listSealed ) );
-    string plain;
+    SecretText plain;
 
     vector<uint8> listTampered = listSealed;
     listTampered[1 + NetSecurityConstant::kAEADNonceSize] ^= 0x01; // 암호문 첫 바이트
@@ -102,7 +104,7 @@ SW_TEST_CASE( LoginSecretVaultTest, NotReadyOrMissingCryptoRefuses )
 {
     LoginSecretVault idle;
     vector<uint8>    listSealed;
-    string           plain;
+    SecretText       plain;
     SW_EXPECT_FALSE( idle.isReady() );
     SW_EXPECT_FALSE( idle.seal( "secret", "apple", listSealed ) );
     SW_EXPECT_TRUE( listSealed.empty() );

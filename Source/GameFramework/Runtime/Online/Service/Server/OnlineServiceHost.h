@@ -52,6 +52,16 @@ namespace sw
     class OnlineServiceHost;
     class RemoteConfig;
 
+    /** @brief `OnlineServiceHost::bindAccount` 의 결과입니다. 까닭마다 계정 키트가 할 일이 다르므로 bool 로 줄이지 않는다. */
+    enum class AccountBindResult : uint8
+    {
+        Bound = 0,
+        ConnectionGone,           ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
+        InvalidAccount,           ///< `kInvalidAccountID`
+        AccountBoundElsewhere,    ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
+        ConnectionHasOtherAccount ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
+    };
+
     /** @brief 서비스가 요청 하나를 받을 때의 문맥입니다. 콜백 동안만 유효하므로, 나중에 답할 요청은 `_token` 을 복사해 두어야 합니다. */
     struct OnlineCallContext
     {
@@ -226,8 +236,8 @@ namespace sw
         bool respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail = nullptr );
 
         // 계정과 연결을 잇는다. 계정 키트가 로그인과 재접속 때 부른다.
-        /** @brief 연결에 계정을 붙입니다. 그 계정이 다른 연결에 붙어 있으면 false 이며, 계정 키트가 먼저 `unbindAccount` 를 불러야 합니다. */
-        [[nodiscard]] bool bindAccount( StreamConnectionHandle connection, AccountID accountID );
+        /** @brief 연결에 계정을 붙입니다. 실패하면 그 까닭이며, `AccountBoundElsewhere` 일 때만 계정 키트가 앞 연결을 `unbindAccount` 로 밀어낼 수 있습니다. */
+        [[nodiscard]] AccountBindResult bindAccount( StreamConnectionHandle connection, AccountID accountID );
         /** @brief 계정의 연결을 닫고 서비스들에 `onAccountLeft` 를 알립니다. */
         void               unbindAccount( AccountID accountID );
         [[nodiscard]] bool findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;

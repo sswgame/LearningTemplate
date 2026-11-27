@@ -172,6 +172,51 @@ namespace sw
 
 namespace sw
 {
+    MaintenanceConnectAdmission::MaintenanceConnectAdmission()
+        : _mutex{}
+        , _listWindow{}
+        , _kind{}
+        , _nowMs{ 0 }
+        , _bLoaded{ SW_FALSE }
+    {
+    }
+
+    void MaintenanceConnectAdmission::replaceWindows( const vector<MaintenanceWindow>& listWindow )
+    {
+        vector<MaintenanceWindow> listApplicable;
+        for ( const MaintenanceWindow& window : listWindow )
+        {
+            if ( window.isApplicableTo( _kind ) )
+                listApplicable.push_back( window );
+        }
+        ScopedLock<mutex> lock{ _mutex };
+        _listWindow = std::move( listApplicable );
+        _bLoaded    = SW_TRUE;
+    }
+
+    bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
+    {
+        const int64       nowMs = _nowMs.load( std::memory_order_relaxed );
+        ScopedLock<mutex> lock{ _mutex };
+        if ( _bLoaded == SW_FALSE )
+            return false;
+        for ( const MaintenanceWindow& window : _listWindow )
+        {
+            if ( window.isActive( nowMs ) && window.allowsAccount( accountID ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool MaintenanceConnectAdmission::isLoaded() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _bLoaded == SW_TRUE;
+    }
+} // namespace sw
+
+namespace sw
+{
     ServerDirectoryLogic::ServerDirectoryLogic()
         : _listReader{}
         , _listMaintenance{}
@@ -183,6 +228,7 @@ namespace sw
         , _statusRevision{ 0 }
         , _reloadJob{}
         , _store{}
+        , _connectAdmission{}
         , _bStatusChanged{ SW_FALSE }
     {
     }
@@ -197,6 +243,7 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
         _dependencies = dependencies;
         _settings     = settings;
+        _connectAdmission.setServerKind( settings._connectKind );
         for ( const string& kind : settings._listServerKind )
         {
             unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
@@ -221,6 +268,7 @@ namespace sw
 
     void ServerDirectoryLogic::update( UnixMilliseconds nowMs )
     {
+        _connectAdmission.setNowMs( nowMs );
         if ( _store.hasStore() == false || _dependencies._pRouter == nullptr )
             return;
         for ( unique_ptr<ServerDirectoryReader>& reader : _listReader )
@@ -230,6 +278,16 @@ namespace sw
         if ( _reloadJob.tryStart( nowMs ) )
             startReload( nowMs );
         markStatusIfChanged( nowMs ); // 기간 경계(공지 시작과 끝, 점검 시작과 끝)는 다시 읽지 않아도 보이는 내용이 바뀐다
+    }
+
+    bool ServerDirectoryLogic::loadNow( UnixMilliseconds nowMs, const Deadline& deadline )
+    {
+        _connectAdmission.setNowMs( nowMs );
+        if ( _store.hasStore() == false || _reloadJob.tryStart( nowMs ) == false )
+            return false;
+        startReload( nowMs );
+        // 앞서 선 키트가 맡긴 일도 함께 거둔다. 완료는 틱과 같은 서비스 스레드(여기)에서 돈다
+        return _dependencies._pStore->drain( deadline ) && _connectAdmission.isLoaded();
     }
 
     void ServerDirectoryLogic::startReload( UnixMilliseconds nowMs )
@@ -247,6 +305,7 @@ namespace sw
             return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
         _listMaintenance  = std::move( listMaintenance );
         _listAnnouncement = std::move( listAnnouncement );
+        _connectAdmission.replaceWindows( _listMaintenance );
         VectorUtil::sort( _listAnnouncement, ServerDirectoryLogicInternal::AnnouncementOrder{} );
         markStatusIfChanged( nowMs );
     }

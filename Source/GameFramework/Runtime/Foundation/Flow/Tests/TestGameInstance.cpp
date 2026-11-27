@@ -362,7 +362,7 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
     game.recordUpdateOrder( &order );
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
+    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
     { order.push_back( "saveCompletion" ); } ) );
     game.update( 1.0f / 60.0f );
     game.shutdown();

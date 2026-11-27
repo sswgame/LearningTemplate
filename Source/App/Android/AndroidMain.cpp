@@ -67,6 +67,10 @@ namespace
             return mount;
         if ( sw::PlainHTTPClient::isServerRootURL( baseURL ) == false )
             sw::reportFatalError( "AndroidMain: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
+        // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.
+        const sw::expected<sw::SecureURL> serverURL = sw::SecureURL::parseFromConfig( baseURL );
+        if ( serverURL.has_value() == false )
+            sw::reportFatalError( "AndroidMain: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error().message() );
         // 엔진 설정 전체가 아니라 `_fileServe` 하위만 읽는다 — 다른 칸의 오류가 이 개발 전송을 막지 않고, 읽기 비용이 작다.
         sw::string          engineJSON;
         sw::JSONDocument    document;
@@ -88,7 +92,7 @@ namespace
                                   sw::FileServeContentSource::kChunkBytes );
         mount._pClient                    = sw::make_unique<sw::PlainHTTPClient>( settings );
         const sw::AbsolutePath mirrorRoot = sw::FileUtil::toDiskPath( pInternalDataPath ).join( kFileServeMirrorFolder ); // OS 가 준 앱 폴더 글이다
-        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, baseURL, sw::ProcessRoots::get()._packs, mirrorRoot );
+        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, *serverURL, sw::ProcessRoots::get()._packs, mirrorRoot );
         SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Android: packs come from Fileserve %# (mirror %#/%#)", baseURL, pInternalDataPath, kFileServeMirrorFolder );
         return mount;
     }

@@ -1,6 +1,7 @@
 // SecretValueTest — 비밀 값 형식: 글(JSON · XML)에 값이 나가지 않고 가린 글은 값으로 읽히지 않으며, 바이너리 · 고정 배치로는 왕복한다. 지우기와 비교.
 #include "pch.h"
 
+#include "Core/Process/Process.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -31,6 +32,7 @@ namespace
             sample._digest.reveal()[index] = static_cast<uint8>( 200 + index % 50 );
         }
         sample._password = "hunter2-plain";
+        sample._ticket   = SecretBytes( "test-ticket", 11 );
         return sample;
     }
 } // namespace
@@ -67,6 +69,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *SecretValueSample::StaticType(), bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( fromBinary._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromBinary._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( fromBinary._ticket.reveal() == sample._ticket.reveal() );
 
     BitWriter writer;
     SW_REQUIRE_TRUE( LayoutSerializer::write( sample, writer ) );
@@ -76,6 +79,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_REQUIRE_TRUE( LayoutSerializer::read( reader, fromFixed ) == LayoutReadResult::Ok );
     SW_EXPECT_TRUE( fromFixed._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromFixed._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( fromFixed._ticket.reveal() == sample._ticket.reveal() );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */
@@ -93,4 +97,19 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
     left._digest.wipe();
     SW_EXPECT_TRUE( left._password.empty() );
     SW_EXPECT_TRUE( left._digest.isEqual( Secret32{} ) );
+}
+
+/** @brief [SecretValueTest] 켜고 끄는 키 · 토큰: 변수가 있으면 `SecretText` 에 담고, 없으면 앞 값을 지운 채 false 이며 로그를 남기지 않는다(서버 운영 토큰 · 클라이언트 텔레메트리 키) */
+SW_TEST_CASE( SecretValueTest, OptionalEnvironmentTokenIsReadIntoASecretText )
+{
+    constexpr const utf8* kName = "SW_TEST_SECRET_TOKEN_VALUE_7F3C";
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( kName, "ops-token-abc" ) );
+    SecretText token;
+    SW_EXPECT_TRUE( SecretText::tryReadEnvironmentNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.reveal() == "ops-token-abc" );
+
+    SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kName ) );
+    SW_EXPECT_FALSE( SecretText::tryReadEnvironmentNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.empty() );
+    SW_EXPECT_FALSE( SecretText::tryReadEnvironmentNonEmpty( "", token ) );
 }

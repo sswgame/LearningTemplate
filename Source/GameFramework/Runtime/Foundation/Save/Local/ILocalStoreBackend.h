@@ -48,7 +48,7 @@ namespace sw
     {
         vector<uint8>          _bytes{};
         string                 _slot{};
-        LocalStoreWriteOptions _options{};
+        LocalStoreWriteOptions _options{}; ///< Read 에서는 `_seal` 만 쓴다(슬롯이 바라는 봉인)
         uint64                 _requestID{ 0 };
         LocalStoreOperation    _operation{ LocalStoreOperation::Read };
 

@@ -20,6 +20,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Network/SecureURL.h"
+
 #include <condition_variable>
 
 namespace sw
@@ -42,11 +44,11 @@ namespace sw
 
         /**
          * @param client 호출자가 소유한다. 이 소스보다 오래 살아야 한다. 여러 스레드가 불러도 되는 것이어야 한다(`PlainHTTPClient` 는 요청마다 연결 하나라 상태가 없다).
-         * @param baseURL 서버 주소(`http://127.0.0.1:1112` — 끝 `/` 없음)입니다.
+         * @param baseURL 서버 주소(`http://127.0.0.1:1112` — 끝 `/` 없음)입니다. 평문은 개발 빌드의 루프백만 담긴다(USB · 무선 adb 는 `adb reverse`). 요청 주소는 이 주소의 `parseSameOrigin` 으로만 만든다.
          * @param mountRoot 엔진이 묻는 폴더 경로(`ProcessRoots::_packs`)입니다.
          * @param mirrorRoot 받은 파일을 둘 쓰기 가능한 폴더(앱 전용 폴더 아래)입니다.
          */
-        FileServeContentSource( IHTTPClient& client, string_view baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot );
+        FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot );
 
         /** @brief 질의 값 글자를 퍼센트 인코딩합니다(RFC 3986 의 예약하지 않은 글자와 `/` 는 그대로). */
         static string encodeQueryValue( string_view text );
@@ -98,7 +100,7 @@ namespace sw
 
     private:
         IHTTPClient&                                   _client;
-        string                                         _baseURL;
+        SecureURL                                      _baseURL;
         DiskPath                                       _mountRoot;  ///< 엔진이 묻는 폴더(`ProcessRoots::_packs`)
         AbsolutePath                                   _mirrorRoot; ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
         DiskContentFileSource                          _disk;

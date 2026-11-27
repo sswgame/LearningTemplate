@@ -332,15 +332,18 @@ namespace sw
             return unexpected( pStore.error() );
         outSettings._store._driver     = ( *pStore )->_driver;
         outSettings._store._connection = ( *pStore )->_connection;
-        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, outSettings._store._secret ) == false )
+        SecretText secret;
+        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", ( *pStore )->_name } );
+        outSettings._store._secret                     = string( secret.reveal() ); // 런타임이 드라이버에 넘긴 뒤 비운다
         const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._listCache, onlineConfig._cacheName, "_cacheName", "_listCache" );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
         outSettings._cache._driver     = ( *pCache )->_driver;
         outSettings._cache._connection = ( *pCache )->_endpoint;
-        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, outSettings._cache._secret ) == false )
+        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", ( *pCache )->_name } );
+        outSettings._cache._secret = string( secret.reveal() );
         return {};
     }
 

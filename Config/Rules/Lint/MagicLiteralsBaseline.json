@@ -865,7 +865,7 @@
     "Source/GameFramework/Runtime/Gameplay/Vehicle/MountMovementComponent.cpp": {"float": 1},
     "Source/GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.cpp": {"integer": 2},
     "Source/GameFramework/Runtime/Online/HTTP/HTTPServer.cpp": {"integer": 1},
-    "Source/GameFramework/Runtime/Online/HTTP/HTTPUtil.cpp": {"integer": 8},
+    "Source/GameFramework/Runtime/Online/HTTP/HTTPUtil.cpp": {"integer": 6},
     "Source/GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.cpp": {"integer": 4},
     "Source/GameFramework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"minus-one": 8, "integer": 11, "hex": 6},
     "Source/GameFramework/Runtime/Online/Service/OnlineMethodTable.h": {"hex": 2},

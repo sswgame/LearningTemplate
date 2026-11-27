@@ -12,6 +12,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/UnixMilliseconds.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
@@ -25,18 +27,18 @@ namespace sw
     {
         static constexpr const utf8* kDefaultTokenURL = "https://oauth2.googleapis.com/token";
 
-        string _projectID{};
-        string _clientEmail{};
-        string _keyID{};
-        string _privateKeyPem{};
-        string _tokenURL{ kDefaultTokenURL };
+        string     _projectID{};
+        string     _clientEmail{};
+        string     _keyID{};
+        SecretText _privateKeyPem{};                                          ///< 사라질 때 지워진다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
+        SecureURL  _tokenURL{ SecureURL::parse( kDefaultTokenURL ).value() }; ///< 서명 어서션을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
 
-        /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. */
+        /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
         /** @brief 서명 키를 메모리에서 지웁니다. */
         void wipe();
 
-        /** @brief 서명 키를 지웁니다(`Memory::wipe`) — 만든 함수가 중간에 돌아가도 · 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
+        /** @brief 서명 키를 지웁니다. 만든 함수가 중간에 돌아가도, 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
         ~ServiceAccountCredentials();
         ServiceAccountCredentials()                                                  = default;
         ServiceAccountCredentials( const ServiceAccountCredentials& )                = default;
@@ -73,7 +75,7 @@ namespace sw
 
         /** @brief 쓸 수 있는 토큰이 있고 만료 1분 전이 아니면 true 입니다. */
         bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now.count() + kRefreshMarginMs < _expiresMs; }
-        const string& getToken() const { return _accessToken; }
+        string_view   getToken() const { return _accessToken.reveal(); }
         bool          isRequesting() const { return _requestID != 0; }
         const string& getProjectID() const { return _credentials._projectID; }
 
@@ -93,7 +95,7 @@ namespace sw
 
         ServiceAccountCredentials _credentials;
         string                    _scope;
-        string                    _accessToken;
+        SecretText                _accessToken; ///< 한 시간 쓰는 액세스 토큰. 덮이거나 사라질 때 지운다
         INetSecurityProvider*     _pSecurity;
         HTTPClient*               _pHTTPClient;
         int64                     _requestTimeoutMs;

@@ -29,6 +29,9 @@ namespace sw
 
         PROPERTY()
         SecretText _password{};
+
+        PROPERTY()
+        SecretBytes _ticket{};
     };
 
     /** @brief 이름 · 강제 변환 샘플의 열거형입니다. */

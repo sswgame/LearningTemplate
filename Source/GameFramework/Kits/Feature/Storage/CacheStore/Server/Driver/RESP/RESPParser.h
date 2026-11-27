@@ -6,6 +6,7 @@
  *          - 상한은 벌크 1 MiB, 줄 64 KiB, 배열 원소 2^20, 중첩 8이다. 넘으면 `Error` 를 반환하고 연결을 닫는다. 계약의 값 상한 64 KiB 보다 충분히 크다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -32,7 +33,7 @@ namespace sw
     /** @brief RESP2 값 하나입니다. */
     struct SW_KIT_SERVER_API RESPValue
     {
-        vector<uint8>     _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다
+        SecretBuffer      _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
         vector<RESPValue> _listElement{}; ///< Array
         int64             _integer{ 0 };  ///< Integer
         RespType          _type{ RespType::Null };
@@ -65,13 +66,13 @@ namespace sw
         RESPCommand& addInteger( int64 value );
 
         /** @brief 인자 수를 알리는 헤더 줄(`*N` + CRLF)과 인자들을 @p outBytes 뒤에 붙입니다. */
-        void appendTo( vector<uint8>& outBytes ) const;
+        void appendTo( SecretBuffer& outBytes ) const;
 
         int32 getArgumentCount() const { return _argumentCount; }
 
     private:
-        vector<uint8> _argumentBytes;
-        int32         _argumentCount;
+        SecretBuffer _argumentBytes; ///< `AUTH` 의 비밀번호 · 캐시 값이 실린다. 명령이 사라질 때 지운다(명령은 옮기기만 한다)
+        int32        _argumentCount;
     };
 } // namespace sw
 
@@ -118,9 +119,9 @@ namespace sw
         RESPParseResult fail( const utf8* pFailureText );
 
     private:
-        vector<uint8> _buffer;
-        const utf8*   _pFailureText;
-        size_t        _readOffset;
-        uint8         _bFailed;
+        SecretBuffer _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다
+        const utf8*  _pFailureText;
+        size_t       _readOffset;
+        uint8        _bFailed;
     };
 } // namespace sw

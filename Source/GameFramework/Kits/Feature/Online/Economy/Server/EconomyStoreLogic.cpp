@@ -33,11 +33,11 @@ namespace sw
 
             using ReceiptState = EconomyReceiptState;
 
-            /** @brief 읽은 영수증 상태와 그 버전입니다. 쓰기는 이 버전을 커밋 조건으로 건다. */
+            /** @brief 읽은 영수증 레코드와 그 버전입니다. 쓰기는 이 버전을 커밋 조건으로 건다. */
             struct ReceiptRecord
             {
-                uint64       _version{ ServiceRecord::kAbsentVersion };
-                ReceiptState _state{ ReceiptState::None };
+                uint64               _version{ ServiceRecord::kAbsentVersion };
+                EconomyReceiptRecord _value{}; ///< 레코드가 없으면 상태가 `None` 이다
             };
 
             [[nodiscard]] static bool isRefunded( ReceiptState state )
@@ -52,20 +52,85 @@ namespace sw
                 return record;
             }
 
-            /** @brief 영수증 상태를 읽습니다. 레코드가 없으면 `Ok` 와 `None` 입니다. 값이 깨졌으면(표가 오류 로그를 남긴다) `Invalid` 입니다 — 지급 · 환불 · 철회는 고칠 때까지 기다린다. */
+            /** @brief 상태에 맞는 줄이 있으면 true 입니다. 지급한 줄은 산 수가 1 이상이고 돌려준 수가 그 안이며, 지급 전 부분 환불의 줄은 돌려준 수만 있다. */
+            [[nodiscard]] static bool hasValidLines( const EconomyReceiptRecord& record )
+            {
+                const bool bPending = record._state == ReceiptState::PartialRefundFirst;
+                if ( ( record._state == ReceiptState::Redeemed || bPending ) && record._listLine.empty() )
+                    return false;
+                for ( const EconomyReceiptLine& line : record._listLine )
+                {
+                    const bool bLineOk = bPending ? line._quantity == 0 && line._refundedQuantity >= 1 : line._quantity >= 1 && line._refundedQuantity <= line._quantity;
+                    if ( bLineOk == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 영수증 레코드를 읽습니다. 레코드가 없으면 `Ok` 와 `None` 입니다. 값이 깨졌거나 상태와 줄이 맞지 않으면 `Invalid` 입니다(지급 · 환불 · 철회는 고칠 때까지 기다린다).
+             * @details 줄 없는 `Redeemed`(줄을 적기 전의 레코드)도 여기서 거절한다. 판 번호 0 이고 운영 데이터가 없어 옮기는 길을 두지 않는다.
+             */
             [[nodiscard]] static ServiceStoreResult readReceipt( IServiceStoreConnection& connection, string_view redeemKey, ReceiptRecord& outRecord )
             {
-                outRecord = ReceiptRecord{};
-                EconomyReceiptRecord     record;
-                const ServiceStoreResult read = EconomyStoreLogic::getReceiptTable().read( connection, redeemKey, record, &outRecord._version );
+                outRecord                     = ReceiptRecord{};
+                const ServiceStoreResult read = EconomyStoreLogic::getReceiptTable().read( connection, redeemKey, outRecord._value, &outRecord._version );
                 if ( read == ServiceStoreResult::NotFound )
+                {
+                    outRecord = ReceiptRecord{};
                     return ServiceStoreResult::Ok;
-                if ( read == ServiceStoreResult::Ok && record._state == ReceiptState::None )
-                    return ServiceStoreResult::Invalid; // 없음은 저장하지 않는다
+                }
                 if ( read != ServiceStoreResult::Ok )
                     return read == ServiceStoreResult::Corrupt ? ServiceStoreResult::Invalid : read;
-                outRecord._state = record._state;
+                if ( outRecord._value._state == ReceiptState::None || hasValidLines( outRecord._value ) == false )
+                {
+                    SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptRecordShape", "The receipt record '%#' has a state that does not match its lines - grants and refunds of it wait until it is fixed", redeemKey );
+                    return ServiceStoreResult::Invalid; // 없음은 저장하지 않는다
+                }
                 return ServiceStoreResult::Ok;
+            }
+
+            [[nodiscard]] static bool hasRefundMark( const EconomyReceiptRecord& record, string_view refundID )
+            {
+                for ( const EconomyReceiptRefundMark& mark : record._listRefund )
+                {
+                    if ( mark._refundID == refundID )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief @p productID 의 줄을 찾습니다. 비어 있으면 줄이 하나일 때만 그 줄입니다(구글 취소 목록은 상품을 말하지 않는다). */
+            static EconomyReceiptLine* findLine( EconomyReceiptRecord& record, string_view productID )
+            {
+                if ( productID.empty() )
+                    return record._listLine.size() == 1 ? &record._listLine.front() : nullptr;
+                for ( EconomyReceiptLine& line : record._listLine )
+                {
+                    if ( line._productID == productID )
+                        return &line;
+                }
+                return nullptr;
+            }
+
+            /** @brief 줄마다 @p listDelta 개를 거두는 다리를 자산마다 하나로 모아 @p outListPosting 에 붙입니다(보유자 @p account 에서 소각으로). */
+            static void appendRevokeLegs( const EconomyReceiptRecord& record, const vector<int64>& listDelta, const LedgerHolder& account, vector<LedgerPosting>& outListPosting )
+            {
+                for ( size_t index = 0; index < record._listLine.size(); ++index )
+                {
+                    for ( const EconomyReceiptGrant& grant : record._listLine[index]._listGrant )
+                    {
+                        const int64 amount = grant._amountPerUnit * listDelta[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
+                        if ( amount <= 0 )
+                            continue;
+                        const LedgerAssetID assetID  = LedgerAssetID::parseOrEmpty( grant._assetID ); // 빈 id 는 원장이 이동 앞에서 거절한다
+                        LedgerPosting*      pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( outListPosting, assetID );
+                        if ( pPosting == nullptr )
+                            outListPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), assetID, amount } );
+                        else
+                            pPosting->_amount += amount;
+                    }
+                }
             }
 
             /** @brief 지급의 원장 결과를 업무 결과로 바꿉니다. 분개 키를 다른 내용(다른 계정)으로 쓰려 했으면 이미 받은 거래다. */
@@ -130,17 +195,24 @@ namespace sw
             /**
              * @brief 주문의 모든 줄을 지급 분개로 짭니다. 하나라도 지급할 수 없으면 아무것도 지급하지 않습니다(주문 하나가 분개 하나라 나머지를 나중에 더 지급할 길이 없다).
              * @details 다시 보내기가 같은 분개 내용이 되도록 줄을 상품 id 순으로 세우고(스토어는 항목 순서를 약속하지 않는다) 같은 자산은 한 다리로 모은다.
-             *          한 다리로 모으면 환불 회수도 남은 잔액을 자산마다 한 번만 센다. 환불 · 청약철회는 저장된 분개의 다리를 되돌리므로 곱한 수가 그대로 회수된다.
+             *          한 다리로 모으면 환불 회수도 남은 잔액을 자산마다 한 번만 센다. 줄마다 한 개에 준 것을 @p outRecord 에 적어, 부분 환불이 그 상품의 그 수만 거두게 한다.
+             *          @p pending 이 지급 전 부분 환불(`PartialRefundFirst`)이면 그 줄의 돌려준 수를 빼고 지급하고 처리한 환불 id 를 옮겨 적는다. 다 돌려준 주문이면 ReceiptRefunded 다.
              */
             [[nodiscard]] static EconomyServiceResult buildRedeemRequest( const OfferCatalog& offers, const ReceiptValidationResult& receipt, const LedgerHolder& account,
-                                                                          LedgerTransferRequest& inoutRequest )
+                                                                          const EconomyReceiptRecord& pending, LedgerTransferRequest& inoutRequest, EconomyReceiptRecord& outRecord )
             {
                 vector<ReceiptLineItem> listItem = receipt._listItem;
                 if ( listItem.empty() )
                     return EconomyResult::ReceiptInvalid;
                 VectorUtil::stableSort( listItem, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
                 { return left._productID < right._productID; } );
-                bool bFits = true;
+                const bool bPending = pending._state == ReceiptState::PartialRefundFirst;
+                outRecord           = makeReceipt( ReceiptState::Redeemed );
+                if ( bPending )
+                    outRecord._listRefund = pending._listRefund;
+                size_t matchedPendingCount = 0;
+                bool   bFits               = listItem.size() <= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount );
+                int64  grantedUnitCount    = 0;
                 for ( const ReceiptLineItem& item : listItem )
                 {
                     if ( item.isValid() == false )
@@ -148,6 +220,20 @@ namespace sw
                     const OfferDef* pOffer = offers.findOfferByProduct( receipt._storeName, item._productID );
                     if ( pOffer == nullptr )
                         return EconomyResult::UnknownProduct;
+                    EconomyReceiptLine& line = outRecord._listLine.emplace_back();
+                    line._productID          = item._productID;
+                    line._quantity           = item._quantity;
+                    for ( const EconomyReceiptLine& refunded : pending._listLine )
+                    {
+                        if ( bPending == false || ( refunded._productID != item._productID && ( refunded._productID.empty() == false || listItem.size() != 1 ) ) )
+                            continue;
+                        line._refundedQuantity += refunded._refundedQuantity;
+                        ++matchedPendingCount;
+                    }
+                    if ( line._refundedQuantity > line._quantity )
+                        line._refundedQuantity = line._quantity; // 스토어가 산 수보다 많이 돌려줬다고 했다 — 줄 수 이상은 거두지 않는다
+                    const int64 grantedQuantity = line._quantity - line._refundedQuantity;
+                    grantedUnitCount += grantedQuantity;
                     for ( const OfferGrant& grant : pOffer->_listGrant )
                     {
                         if ( grant._amount > LedgerConstant::kMaxAmount / item._quantity )
@@ -155,7 +241,10 @@ namespace sw
                             bFits = false;
                             continue;
                         }
-                        const int64    amount   = grant._amount * item._quantity;
+                        line._listGrant.push_back( EconomyReceiptGrant{ grant._assetID, grant._amount } );
+                        const int64 amount = grant._amount * grantedQuantity;
+                        if ( amount <= 0 )
+                            continue;
                         LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, LedgerAssetID::parseOrEmpty( grant._assetID ) );
                         if ( pPosting == nullptr )
                             inoutRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, amount );
@@ -164,6 +253,8 @@ namespace sw
                         else
                             bFits = false;
                     }
+                    if ( line._listGrant.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+                        bFits = false;
                     if ( inoutRequest._memo.empty() == false )
                         inoutRequest._memo.push_back( ',' );
                     inoutRequest._memo.append( item._productID );
@@ -173,6 +264,14 @@ namespace sw
                     SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "The %# order '%#' does not fit in one journal - nothing is granted, refund the order or change its offers", receipt._storeName, receipt._transactionID );
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
                 }
+                if ( bPending && matchedPendingCount != pending._listLine.size() )
+                {
+                    // 지급 전에 돌려준 줄이 주문에 없다 — 빼지 못한 채 주면 돌려준 몫까지 지급한다
+                    SW_LOG_ERROR_ID( "EconomyStoreLogic.PendingRefundUnmatched", "A partial refund of the %# order '%#' came before its grant and names a line the order does not have - nothing is granted", receipt._storeName, receipt._transactionID );
+                    return EconomyResult::ReceiptInvalid;
+                }
+                if ( grantedUnitCount == 0 )
+                    return EconomyResult::ReceiptRefunded; // 지급 전에 모두 돌려줬다
                 inoutRequest._memo = inoutRequest._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 return EconomyResult::Ok;
             }
@@ -193,21 +292,26 @@ namespace sw
              *          분개가 남은 다시 보내기는 같은 결과(`_bReplayed`)이고 알림 레코드도 다시 쓴다(스토어가 아직 확인 전이라고 답했다) — 그 쓰기도 상태 버전을 건다.
              *          분개가 보존 정리로 지워진 뒤의 다시 보내기는 AlreadyRedeemed 다(감사 P0-7).
              */
-            [[nodiscard]] static EconomyServiceResult commitRedeem( IServiceStoreConnection& connection, const LedgerTransferRequest& request, const ReceiptValidationResult& receipt,
-                                                                    LedgerTransferResult& outServiceResult )
+            [[nodiscard]] static EconomyServiceResult commitRedeem( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest,
+                                                                    const ReceiptValidationResult& receipt, const LedgerHolder& account, LedgerTransferResult& outServiceResult )
             {
                 const ServiceRecordTable<EconomyReceiptRecord>& receiptTable = EconomyStoreLogic::getReceiptTable();
-                const EconomyReceiptRecord                      redeemed     = makeReceipt( ReceiptState::Redeemed );
                 ReceiptDeliveryTask                             task;
                 const bool                                      bDelivery      = EconomyStoreLogic::makeDeliveryTask( receipt, task );
                 const EconomyDeliveryRecord                     deliveryRecord = makeDeliveryRecord( task );
                 return ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.CommitRedeem", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
                 {
                     ReceiptRecord mark;
-                    if ( readReceipt( attempt, request._journalKey, mark ) != ServiceStoreResult::Ok )
+                    if ( readReceipt( attempt, baseRequest._journalKey, mark ) != ServiceStoreResult::Ok )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                    if ( isRefunded( mark._state ) )
+                    if ( isRefunded( mark._value._state ) )
                         return EconomyResult::ReceiptRefunded; // 지급 전에 환불이 왔거나 이미 돌려받은 거래이다
+                    // 분개는 지급 전 부분 환불을 뺀 수로 짠다. 이미 지급한 거래의 다시 보내기는 뺄 것이 없을 때 처음과 같은 분개가 된다(뺀 지급이었으면 내용이 달라 AlreadyRedeemed 다).
+                    LedgerTransferRequest      request = baseRequest;
+                    EconomyReceiptRecord       redeemed;
+                    const EconomyServiceResult built = buildRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
+                    if ( built != EconomyResult::Ok )
+                        return built;
                     ServiceTransaction transaction;
                     const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, outServiceResult );
                     if ( staged != LedgerResult::Ok )
@@ -215,9 +319,9 @@ namespace sw
                     const bool bReplayed = outServiceResult._bReplayed == SW_TRUE;
                     if ( bReplayed == false )
                     {
-                        if ( mark._state == ReceiptState::Redeemed )
-                            return EconomyResult::AlreadyRedeemed; // 분개는 보존 정리로 지워졌지만 이 거래는 이미 지급했다
-                        transaction.put( receiptTable, request._journalKey, redeemed, ServiceRecord::kAbsentVersion );
+                        if ( mark._value._state == ReceiptState::Redeemed )
+                            return EconomyResult::AlreadyRedeemed;                                     // 분개는 보존 정리로 지워졌지만 이 거래는 이미 지급했다
+                        transaction.put( receiptTable, request._journalKey, redeemed, mark._version ); // 없거나(지급 전 부분 환불이면) 읽은 버전이어야 한다
                     }
                     // 다시 보내기의 확인(분개가 남은 지급)은 상태 레코드를 쓰지 않는다 — 그사이 환불됐으면 저장소 입구의 읽기 집합이 읽은 상태 버전으로 커밋을 지게 한다.
                     if ( bReplayed && bDelivery == false )
@@ -487,16 +591,13 @@ namespace sw
         LedgerTransferRequest request;
         if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
-        request._reason                  = "iap.redeem";
-        request._pPolicy                 = &currencies.getLedgerPolicy();
-        request._timeMs                  = input._nowMs;
-        request._actorID                 = input._accountID;
-        request._actorKind               = LedgerActorKind::Player;
-        const EconomyServiceResult built = EconomyStoreLogicInternal::buildRedeemRequest( offers, receipt, LedgerHolder::makeAccount( input._accountID ), request );
-        if ( built != EconomyResult::Ok )
-            return EconomyStoreLogicInternal::finish( outReply, built );
+        request._reason    = "iap.redeem";
+        request._pPolicy   = &currencies.getLedgerPolicy();
+        request._timeMs    = input._nowMs;
+        request._actorID   = input._accountID;
+        request._actorKind = LedgerActorKind::Player;
         LedgerTransferResult       serviceResult;
-        const EconomyServiceResult result = EconomyStoreLogicInternal::commitRedeem( connection, request, receipt, serviceResult );
+        const EconomyServiceResult result = EconomyStoreLogicInternal::commitRedeem( connection, offers, request, receipt, LedgerHolder::makeAccount( input._accountID ), serviceResult );
         if ( result != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, result );
         collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
@@ -591,31 +692,87 @@ namespace sw
         if ( recovery >= EconomyRefundRecoveryMode::Count )
             return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 서비스가 기동 때 거절한다 — 바로 부른 쪽의 실수이므로 회수하지 않는다
         string redeemKey;
-        if ( Internal::makeRedeemKey( notification._storeName, notification._transactionID, redeemKey ) == false )
+        if ( notification.isValid() == false || Internal::makeRedeemKey( notification._storeName, notification._transactionID, redeemKey ) == false )
             return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
         return ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.RevokeRefund", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             Internal::ReceiptRecord mark;
             if ( Internal::readReceipt( attempt, redeemKey, mark ) != ServiceStoreResult::Ok )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
-            if ( Internal::isRefunded( mark._state ) )
-                return EconomyResult::AlreadyRefunded; // 이미 회수했거나 청약철회로 돌려받았다
-            ServiceTransaction transaction;
-            if ( mark._state == Internal::ReceiptState::None )
+            EconomyReceiptRecord next   = mark._value;
+            const bool           bUnits = notification._extent == ReceiptRefundExtent::Units;
+            if ( Internal::isRefunded( next._state ) || ( bUnits && Internal::hasRefundMark( next, notification._refundID ) ) )
+                return EconomyResult::AlreadyRefunded; // 이미 회수했거나, 청약철회로 돌려받았거나, 이 부분 환불을 처리했다
+            if ( bUnits && next._listRefund.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxRefundCount ) )
             {
-                // 지급 전에 환불이 왔다. 상태만 남겨 뒤에 온 지급을 막는다 — 지급도 이 레코드를 "없어야 함" 으로 쓰므로 먼저 커밋한 쪽이 이기고 다른 쪽은 다시 읽는다
-                transaction.put( getReceiptTable(), redeemKey, Internal::makeReceipt( Internal::ReceiptState::RefundedFirst ), ServiceRecord::kAbsentVersion );
+                SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has %# partial refunds already - this one is not revoked, handle it by hand", redeemKey, next._listRefund.size() );
+                return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+            }
+            if ( bUnits )
+                next._listRefund.push_back( EconomyReceiptRefundMark{ notification._refundID } );
+            ServiceTransaction transaction;
+            if ( next._state == Internal::ReceiptState::None || next._state == Internal::ReceiptState::PartialRefundFirst )
+            {
+                // 지급 전에 환불이 왔다. 상태(부분 환불이면 돌려준 수)만 남겨 뒤에 온 지급을 막거나 그 수를 빼게 한다. 지급도 이 레코드를 읽은 버전으로 쓰므로 먼저 커밋한 쪽이 이기고 다른 쪽은 다시 읽는다
+                if ( bUnits == false )
+                    next = Internal::makeReceipt( Internal::ReceiptState::RefundedFirst );
+                else
+                {
+                    next._state                   = Internal::ReceiptState::PartialRefundFirst;
+                    EconomyReceiptLine* pLine     = Internal::findLine( next, notification._productID );
+                    const bool          bSameLine = pLine != nullptr && pLine->_productID == notification._productID;
+                    if ( bSameLine == false && next._listLine.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount ) )
+                    {
+                        SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has refunds of %# products before its grant - this one is not recorded, handle it by hand", redeemKey, next._listLine.size() );
+                        return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+                    }
+                    EconomyReceiptLine& line = bSameLine ? *pLine : next._listLine.emplace_back();
+                    line._productID          = notification._productID;
+                    line._refundedQuantity += notification._quantity;
+                }
+                transaction.put( getReceiptTable(), redeemKey, next, mark._version );
                 const ServiceStoreResult committed = attempt.commit( transaction );
                 if ( committed == ServiceStoreResult::Conflict )
                     return nullopt;
                 return committed == ServiceStoreResult::Ok ? EconomyResult::Ok : EconomyServiceResult::fail( OnlineError::kUnavailable );
             }
-            transaction.put( getReceiptTable(), redeemKey, Internal::makeReceipt( Internal::ReceiptState::Revoked ), mark._version );
+
+            // 지급한 거래: 줄마다 거둘 수를 정한다. 남은 수보다 많이 돌려줬다는 알림도 남은 수까지만 거둔다(같은 몫을 두 번 거두지 않는다).
+            vector<int64> listDelta( next._listLine.size(), 0 );
+            if ( bUnits )
+            {
+                EconomyReceiptLine* pLine = Internal::findLine( next, notification._productID );
+                if ( pLine == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "EconomyStoreLogic.RefundUnknownLine", "A partial refund of '%#' names a product the receipt does not have - nothing is revoked, handle it by hand", redeemKey );
+                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+                }
+                const int64 remaining = pLine->_quantity - pLine->_refundedQuantity;
+                if ( notification._quantity > remaining )
+                    SW_LOG_WARNING_ID( "EconomyStoreLogic.RefundExceedsRemaining", "A partial refund of '%#' returns %# units but only %# remain - only the remaining units are revoked", redeemKey, notification._quantity, remaining );
+                listDelta[static_cast<size_t>( pLine - next._listLine.data() )] = notification._quantity < remaining ? notification._quantity : remaining;
+            }
+            else
+            {
+                for ( size_t index = 0; index < next._listLine.size(); ++index )
+                {
+                    listDelta[index] = next._listLine[index]._quantity - next._listLine[index]._refundedQuantity;
+                }
+            }
+            bool bAllRefunded = true;
+            for ( size_t index = 0; index < next._listLine.size(); ++index )
+            {
+                next._listLine[index]._refundedQuantity += listDelta[index];
+                bAllRefunded = bAllRefunded && next._listLine[index]._refundedQuantity == next._listLine[index]._quantity;
+            }
+            next._state = bAllRefunded ? Internal::ReceiptState::Revoked : Internal::ReceiptState::Redeemed;
+            transaction.put( getReceiptTable(), redeemKey, next, mark._version );
             LedgerJournalEntry       redeem;
             const ServiceStoreResult found = Ledger::findJournal( attempt, redeemKey, redeem );
-            if ( found == ServiceStoreResult::NotFound )
+            if ( found == ServiceStoreResult::NotFound || ( found == ServiceStoreResult::Ok && redeem._listPosting.empty() ) )
             {
-                SW_LOG_ERROR_ID( "EconomyStoreLogic.RefundAfterJournalSwept", "The refund of '%#' came after its grant journal was swept - nothing is revoked, only the receipt is marked refunded", redeemKey );
+                if ( found == ServiceStoreResult::NotFound )
+                    SW_LOG_ERROR_ID( "EconomyStoreLogic.RefundAfterJournalSwept", "The refund of '%#' came after its grant journal was swept - nothing is revoked, only the receipt is marked refunded", redeemKey );
                 const ServiceStoreResult committed = attempt.commit( transaction );
                 if ( committed == ServiceStoreResult::Conflict )
                     return nullopt;
@@ -623,30 +780,38 @@ namespace sw
             }
             if ( found != ServiceStoreResult::Ok )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            // 분개 키: 주문 전체는 거래 id, 부분 환불은 거래 id 뒤에 처리한 순번을 붙인다(레코드 버전 조건 아래에서 순번이 하나씩만 는다).
+            StringBuilder<constant::buffer::kMax128> token;
+            if ( bUnits )
+                token.appendFormat( "%#.%#", notification._transactionID, next._listRefund.size() );
+            else
+                token.appendFormat( "%#", notification._transactionID );
             LedgerTransferRequest                   request;
             StringBuilder<constant::buffer::kMax64> scope;
             scope.appendFormat( "%#%#", Internal::kRefundScopePrefix, notification._storeName );
-            if ( LedgerJournalKey::makeFromToken( scope.view(), notification._transactionID, request._journalKey ) == false )
+            if ( LedgerJournalKey::makeFromToken( scope.view(), token.view(), request._journalKey ) == false )
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-            request._reason     = "refund.revoke";
-            request._memo       = redeem._memo;
-            request._pPolicy    = &currencies.getLedgerPolicy();
-            request._timeMs     = nowMs;
-            request._actorKind  = LedgerActorKind::System;
-            request._bAllowDebt = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
-            for ( const LedgerPosting& posting : redeem._listPosting )
+            request._reason               = "refund.revoke";
+            request._memo                 = redeem._memo;
+            request._pPolicy              = &currencies.getLedgerPolicy();
+            request._timeMs               = nowMs;
+            request._actorKind            = LedgerActorKind::System;
+            request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
+            const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
+            vector<LedgerPosting> listRevoke;
+            Internal::appendRevokeLegs( next, listDelta, account, listRevoke );
+            for ( LedgerPosting& posting : listRevoke )
             {
-                int64 amount = posting._amount;
                 if ( recovery == EconomyRefundRecoveryMode::Unspent )
                 {
-                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID.getText() ); // 원장이 적은 분개의 다리다
+                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID.getText() ); // 영수증 줄이 적은 카탈로그 자산이다
                     LedgerBalance                 balance;
-                    if ( assetID.has_value() == false || Ledger::readBalance( attempt, posting._to, *assetID, balance ) != ServiceStoreResult::Ok )
+                    if ( assetID.has_value() == false || Ledger::readBalance( attempt, account, *assetID, balance ) != ServiceStoreResult::Ok )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                    amount = balance._amount < amount ? balance._amount : amount; // 남은 만큼만 — 이미 쓴 몫은 빚으로 만들지 않는다
+                    posting._amount = balance._amount < posting._amount ? balance._amount : posting._amount; // 남은 만큼만 — 이미 쓴 몫은 빚으로 만들지 않는다
                 }
-                if ( amount > 0 )
-                    request.addPosting( posting._to, LedgerHolder::makeSink(), posting._assetID, amount );
+                if ( posting._amount > 0 )
+                    request.addPosting( posting._from, posting._to, posting._assetID, posting._amount );
             }
             LedgerTransferResult serviceResult;
             if ( request._listPosting.empty() == false )
@@ -692,9 +857,9 @@ namespace sw
             Internal::ReceiptRecord mark;
             if ( Internal::readReceipt( attempt, redeemKey, mark ) != ServiceStoreResult::Ok )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            if ( Internal::isRefunded( mark._state ) )
+            if ( Internal::isRefunded( mark._value._state ) )
                 return Internal::finish( outReply, EconomyResult::AlreadyRefunded );
-            if ( mark._state != Internal::ReceiptState::Redeemed )
+            if ( mark._value._state != Internal::ReceiptState::Redeemed )
                 return Internal::finish( outReply, EconomyResult::NotPurchaser ); // 받은 계정은 아래에서 분개의 다리로 대조한다
             LedgerJournalEntry       redeem;
             const ServiceStoreResult found = Ledger::findJournal( attempt, redeemKey, redeem );
@@ -720,20 +885,34 @@ namespace sw
             {
                 if ( posting._to != account )
                     return Internal::finish( outReply, EconomyResult::NotPurchaser );
-                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( posting._assetID.getText() ); // 원장이 적은 분개의 다리다
+            }
+            // 부분 환불로 이미 거둔 줄은 빼고 남은 수의 몫만 돌려받는다.
+            EconomyReceiptRecord next = mark._value;
+            vector<int64>        listRemaining( next._listLine.size(), 0 );
+            for ( size_t index = 0; index < next._listLine.size(); ++index )
+            {
+                listRemaining[index]                    = next._listLine[index]._quantity - next._listLine[index]._refundedQuantity;
+                next._listLine[index]._refundedQuantity = next._listLine[index]._quantity;
+            }
+            next._state = Internal::ReceiptState::Withdrawn;
+            vector<LedgerPosting> listRemainingLeg;
+            Internal::appendRevokeLegs( mark._value, listRemaining, account, listRemainingLeg );
+            for ( const LedgerPosting& remainingLeg : listRemainingLeg )
+            {
+                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( remainingLeg._assetID.getText() ); // 영수증 줄이 적은 카탈로그 자산이다
                 LedgerBalance                 balance;
                 if ( assetID.has_value() == false || Ledger::readBalance( attempt, account, *assetID, balance ) != ServiceStoreResult::Ok )
                     return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-                const int64 unused = balance._amount < posting._amount ? balance._amount : posting._amount; // 쓰지 않은 만큼만 돌려받는다
+                const int64 unused = balance._amount < remainingLeg._amount ? balance._amount : remainingLeg._amount; // 쓰지 않은 만큼만 돌려받는다
                 if ( unused <= 0 )
                     continue;
-                request.addPosting( account, LedgerHolder::makeSink(), posting._assetID, unused );
-                outReply._listWithdrawn.push_back( LedgerBalance{ posting._assetID.getText(), unused } );
+                request.addPosting( account, LedgerHolder::makeSink(), remainingLeg._assetID, unused );
+                outReply._listWithdrawn.push_back( LedgerBalance{ remainingLeg._assetID.getText(), unused } );
             }
             if ( request._listPosting.empty() )
                 return Internal::finish( outReply, EconomyResult::NothingToWithdraw );
             ServiceTransaction transaction;
-            transaction.put( getReceiptTable(), redeemKey, Internal::makeReceipt( Internal::ReceiptState::Withdrawn ), mark._version ); // 그사이 온 환불과 같은 레코드를 다툰다
+            transaction.put( getReceiptTable(), redeemKey, next, mark._version ); // 그사이 온 환불과 같은 레코드를 다툰다
             LedgerTransferResult serviceResult;
             const LedgerResult   staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
             if ( staged != LedgerResult::Ok )

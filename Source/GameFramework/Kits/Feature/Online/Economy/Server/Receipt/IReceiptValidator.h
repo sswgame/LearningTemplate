@@ -101,12 +101,35 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 스토어가 알린 환불이나 결제 취소 하나입니다. */
+    /** @brief 환불 알림이 거두는 범위입니다. */
+    enum class ReceiptRefundExtent : uint8
+    {
+        WholeOrder = 0, ///< 아직 거두지 않은 모든 수(애플 환불, 구글 전체 취소, 스팀 주문 환불)
+        Units,          ///< 상품 하나의 일부 수(구글 수량 부분 환불, 스팀 품목 환불)
+        Count
+    };
+
+    /**
+     * @brief 스토어가 알린 환불이나 결제 취소 하나입니다. `makeWholeOrder` · `makeUnits` 로 만듭니다.
+     * @details 부분 환불은 그 수만 거둔다. 같은 거래에 부분 환불이 여럿 올 수 있어 `_refundID` 로 가르고, 영수증 레코드가 처리한 id 를 남겨 겹친 조회가 다시 알려도 한 번만 거둔다.
+     */
     struct ReceiptRefundNotification
     {
-        string _storeName{};
-        string _transactionID{}; ///< 지급 때의 거래 id 와 같다
-        int64  _refundedMs{ 0 };
+        static constexpr int32 kMaxRefundIDSize = 32;
+
+        string              _storeName{};
+        string              _transactionID{}; ///< 지급 때의 거래 id 와 같다
+        string              _refundID{};      ///< Units 만: 같은 거래의 부분 환불을 가르는 스토어 값(구글은 취소 시각과 수, 스팀은 품목 id)
+        string              _productID{};     ///< Units 만: 돌려준 상품. 비면 주문의 유일한 상품이다(구글 취소 목록은 상품을 말하지 않는다)
+        int64               _quantity{ 0 };   ///< Units 만: 이 환불로 돌려준 수(1 이상)
+        int64               _refundedMs{ 0 };
+        ReceiptRefundExtent _extent{ ReceiptRefundExtent::WholeOrder };
+
+        [[nodiscard]] static ReceiptRefundNotification makeWholeOrder( string_view storeName, string_view transactionID, int64 refundedMs );
+        [[nodiscard]] static ReceiptRefundNotification makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID, int64 quantity,
+                                                                  int64 refundedMs );
+        /** @brief 거래 id 가 있고, Units 면 id(`kMaxRefundIDSize` 이하)와 1 이상의 수가 있으면 true 입니다. */
+        [[nodiscard]] bool isValid() const;
     };
 } // namespace sw
 
@@ -170,7 +193,7 @@ namespace sw
         /** @brief 받은 환불 알림을 @p outListNotification 뒤에 붙입니다. 제공자마다 알림을 받는 길(웹훅, 구독, 보고 조회)이 다르므로 기본 구현을 두지 않습니다. */
         virtual void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) = 0;
         /** @brief 회수를 끝내지 못한 환불을 잊습니다 — 겹친 조회가 다시 알리게 한다. 다시 알릴 길이 없는 제공자는 할 일이 없습니다. */
-        virtual void removeRefund( string_view transactionID ) { (void)transactionID; }
+        virtual void removeRefund( const ReceiptRefundNotification& notification ) { (void)notification; }
         /** @brief 환불 조회 구간을 저장소에 남겨야 하는 제공자이면 true 입니다. 서비스가 기동 때 읽어 `restoreRefundCursor` 로 넘기고, 옮겨지면 `takeRefundCursor` 로 받아 씁니다. */
         virtual bool usesRefundCursor() const { return false; }
         /** @brief 저장소에 남은 조회 기준 시각(유닉스 밀리초, 없으면 0)을 넘깁니다. `usesRefundCursor` 인 제공자는 이것을 받기 전에 조회를 시작하지 않습니다 — 먼저 시작하면 재시작이 구간을 건너뛴다. */

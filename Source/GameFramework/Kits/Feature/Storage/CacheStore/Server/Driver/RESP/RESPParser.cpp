@@ -19,18 +19,14 @@ namespace sw
             static constexpr float64 kMaxExactScoreFloat = 9007199254740992.0;
             static constexpr size_t  kMinValueBytes      = 3; ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
 
-            static void appendDecimal( vector<uint8>& outBytes, int64 value )
+            static void appendDecimal( SecretBuffer& outBytes, int64 value )
             {
                 utf8                       arrBuffer[constant::buffer::kMax32];
                 const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( arrBuffer ), reinterpret_cast<const uint8*>( result.ptr ) );
+                outBytes.append( arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) );
             }
 
-            static void appendCrlf( vector<uint8>& outBytes )
-            {
-                outBytes.push_back( '\r' );
-                outBytes.push_back( '\n' );
-            }
+            static void appendCrlf( SecretBuffer& outBytes ) { outBytes.append( "\r\n" ); }
 
             /**
              * @brief RESP 의 길이 줄과 정수 줄을 읽습니다. `-` 와 숫자만 허용합니다.
@@ -105,11 +101,10 @@ namespace sw
 
     RESPCommand& RESPCommand::addBytes( const uint8* pData, size_t size )
     {
-        _argumentBytes.push_back( '$' );
+        _argumentBytes.appendByte( '$' );
         RESPCodecInternal::appendDecimal( _argumentBytes, static_cast<int64>( size ) );
         RESPCodecInternal::appendCrlf( _argumentBytes );
-        if ( size > 0 )
-            _argumentBytes.insert( _argumentBytes.end(), pData, pData + size );
+        _argumentBytes.append( pData, size );
         RESPCodecInternal::appendCrlf( _argumentBytes );
         ++_argumentCount;
         return *this;
@@ -122,12 +117,12 @@ namespace sw
         return addText( string_view{ arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) } );
     }
 
-    void RESPCommand::appendTo( vector<uint8>& outBytes ) const
+    void RESPCommand::appendTo( SecretBuffer& outBytes ) const
     {
-        outBytes.push_back( '*' );
+        outBytes.appendByte( '*' );
         RESPCodecInternal::appendDecimal( outBytes, _argumentCount );
         RESPCodecInternal::appendCrlf( outBytes );
-        outBytes.insert( outBytes.end(), _argumentBytes.begin(), _argumentBytes.end() );
+        outBytes.append( _argumentBytes.data(), _argumentBytes.size() );
     }
 } // namespace sw
 
@@ -149,10 +144,10 @@ namespace sw
         const bool bShouldCompact = _readOffset > 4096 && _readOffset * 2 > _buffer.size();
         if ( bShouldCompact )
         {
-            _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( _readOffset ) );
+            _buffer.consumeFront( _readOffset );
             _readOffset = 0;
         }
-        _buffer.insert( _buffer.end(), pData, pData + size );
+        _buffer.append( pData, size );
     }
 
     RESPParseResult RESPParser::next( RESPValue& outValue )
@@ -165,7 +160,7 @@ namespace sw
             _readOffset = offset;
         if ( _readOffset == _buffer.size() )
         {
-            _buffer.clear();
+            _buffer.wipe();
             _readOffset = 0;
         }
         return result;
@@ -173,7 +168,7 @@ namespace sw
 
     void RESPParser::reset()
     {
-        _buffer.clear();
+        _buffer.wipe();
         _pFailureText = "";
         _readOffset   = 0;
         _bFailed      = SW_FALSE;
@@ -188,11 +183,12 @@ namespace sw
         const RESPParseResult lineResult = findLine( inoutOffset, lineBegin, lineEnd );
         if ( lineResult != RESPParseResult::Complete )
             return lineResult;
-        const uint8  marker    = _buffer[lineBegin];
-        const uint8* pLineBody = _buffer.data() + lineBegin + 1;
-        const uint8* pLineEnd  = _buffer.data() + lineEnd;
+        const uint8* pBuffer   = _buffer.data();
+        const uint8  marker    = pBuffer[lineBegin];
+        const uint8* pLineBody = pBuffer + lineBegin + 1;
+        const uint8* pLineEnd  = pBuffer + lineEnd;
         const size_t afterLine = lineEnd + 2;
-        outValue._bytes.clear();
+        outValue._bytes.wipe();
         outValue._listElement.clear();
         outValue._integer = 0;
         switch ( marker )
@@ -201,7 +197,7 @@ namespace sw
             case '-':
             {
                 outValue._type = marker == '+' ? RespType::SimpleString : RespType::Error;
-                outValue._bytes.assign( pLineBody, pLineEnd );
+                outValue._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
                 inoutOffset = afterLine;
                 return RESPParseResult::Complete;
             }
@@ -229,10 +225,10 @@ namespace sw
                 const size_t bodyEnd = afterLine + static_cast<size_t>( size );
                 if ( _buffer.size() < bodyEnd + 2 )
                     return RESPParseResult::NeedMore;
-                if ( _buffer[bodyEnd] != '\r' || _buffer[bodyEnd + 1] != '\n' )
+                if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
                 outValue._type = RespType::BulkString;
-                outValue._bytes.assign( _buffer.begin() + static_cast<ptrdiff_t>( afterLine ), _buffer.begin() + static_cast<ptrdiff_t>( bodyEnd ) );
+                outValue._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
                 inoutOffset = bodyEnd + 2;
                 return RESPParseResult::Complete;
             }
@@ -278,12 +274,13 @@ namespace sw
 
     RESPParseResult RESPParser::findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd )
     {
-        const size_t limit = _buffer.size();
+        const size_t       limit   = _buffer.size();
+        const uint8* const pBuffer = _buffer.data();
         for ( size_t index = offset; index + 1 < limit; ++index )
         {
-            if ( _buffer[index] != '\r' )
+            if ( pBuffer[index] != '\r' )
                 continue;
-            if ( _buffer[index + 1] != '\n' )
+            if ( pBuffer[index + 1] != '\n' )
                 return fail( "RESP line has a CR without LF" );
             if ( index == offset )
                 return fail( "RESP line is empty" );

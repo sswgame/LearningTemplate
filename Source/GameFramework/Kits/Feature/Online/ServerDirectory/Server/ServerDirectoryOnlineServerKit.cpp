@@ -8,6 +8,7 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
 // 서버 디렉터리 키트의 서버 조립 — 점검 · 공지 · 접속 서버 배정 서비스와 바인딩을 만든다.
 // 이 서버를 디렉터리에 등록하는 일(하트비트)은 키트가 아니라 런타임이 온라인 설정의 `_publicAddress` 로 한다.
@@ -38,11 +39,13 @@ namespace sw
                     return result;
                 static_cast<ServerDirectoryPolicy&>( _settings ) = kitConfig._refresh;
                 _settings._listServerKind                        = std::move( kitConfig._listServerKind );
-                // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존).
+                // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
                 const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]
                 { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
+                    .and_then( [&]
+                { return exposeInterface<IConnectAdmission>( context, entry, _service.getConnectAdmission() ); } )
                     .and_then( [&]
                 { return addTTLRule( context, entry, ServerDirectoryLogic::makeAnnouncementTTLRule( announcementTTL.getExpireAfterMs() ), announcementTTL ); } )
                     .and_then( [&]
@@ -58,7 +61,14 @@ namespace sw
                 dependencies._pRouter           = context._pRouter;
                 dependencies._pBus              = context._pBus;
                 _settings._seatReservationTTLMs = static_cast<int64>( context._pConfig->_seatReservationSeconds ) * constant::time::kMillisecondsPerSecond;
+                _settings._connectKind          = context._serverDescriptor._kind;
                 _service.initialize( dependencies, _settings );
+                // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)
+                if ( _service.loadNow( context._nowMs, Deadline::afterMilliseconds( ServiceStore::kStopDrainMilliseconds ) ) == false )
+                {
+                    _service.shutdown();
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
+                }
                 _server.initialize( &_service, context._pMetricRegistry );
                 return {};
             }

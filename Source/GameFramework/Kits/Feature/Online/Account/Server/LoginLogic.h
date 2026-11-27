@@ -150,7 +150,7 @@ namespace sw
         void guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
                          uint64 requestTag );
         /** @brief 외부 제공자 티켓(ID 토큰, 액세스 토큰)으로 들어옵니다. 없는 제공자는 `ProviderUnavailable` 입니다. */
-        void platformLogin( string_view provider, const vector<uint8>& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 토큰으로 돌아옵니다. 같은 세션을 쓰고 비밀은 새로 받으며, 이전 토큰은 무효가 됩니다. */
         void resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 토큰을 확인합니다. 상태는 바꾸지 않습니다. */
@@ -160,8 +160,9 @@ namespace sw
         void issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 계정의 세션을 끊습니다. 운영, 제재, 게임 규칙에서 부릅니다. 이 프로세스에 접속해 있으면 `Revoked` 이벤트가 발생합니다. */
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, uint64 requestTag );
-        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
-        void linkPlatform( const LoginSessionToken& token, string_view provider, const vector<uint8>& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
+        /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
+        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. */
@@ -217,7 +218,21 @@ namespace sw
             uint64 computeHash() const { return HashUtil::makeHash( _pProvider, _requestID ); }
         };
 
+        /**
+         * @brief 해시 줄에 들어가도 된다는 증표입니다. 모든 계정이 같이 쓰는 해시 줄(`submitPasswordCall`)은 이것을 받으므로, 시도 제한을 거치지 않은 해시 경로를 만들 수 없다.
+         * @details 만드는 곳은 `consumePasswordAttempt`(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
+         */
+        class PasswordHashAdmission
+        {
+            friend class LoginLogic;
+            PasswordHashAdmission() {}
+        };
+
         [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        /** @brief `consumeAttempt` 와 같은 버킷에서 한 번을 쓰고, 남았으면 해시 줄 증표를 냅니다. */
+        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
+        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
         /**
          * @brief 주소 @p clientKey 의 서버 전체 시도 창을 하나 세고, 상한 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 완료를 쌓습니다.
          * @details 캐시가 없거나 닿지 못하면 이 서버의 버킷(`consumeAttempt`, 이미 지났다)만으로 막고 계속한다 — 캐시 장애가 로그인 전체를 멈추지 않게 한다.
@@ -225,14 +240,14 @@ namespace sw
         template <typename TContinue>
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
         /** @brief 제공자를 찾아 확인을 맡깁니다. 서버 nonce 를 쓰는 제공자면 그 앞에서 nonce 를 소비합니다(`beginVerification`). */
-        void startVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
+        void startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
                                 UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 철회할 제공자가 있으면 주기마다 철회 대기열을 읽고, 끝난 철회의 항목을 지웁니다. `update` 가 부릅니다. */
         void updateRevocations( UnixMilliseconds nowMs );
         void pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant );
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
-        void               beginVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+        void               beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                               const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag );
         void               finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
         void               removeOfflineIdentities();
@@ -242,7 +257,7 @@ namespace sw
          * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
          * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`commitLogin`).
          */
-        bool submitPasswordCall( LoginCallInput&& input );
+        bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */
         void submitLoginRead( uint64 callID );
         /** @brief 비밀번호 요청 @p callID 의 해시를 줄에 맡깁니다(자리는 요청이 든 티켓). */

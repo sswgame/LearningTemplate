@@ -5,9 +5,32 @@
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 // JSONDocumentTest — 네트워크 · 데이터 파일의 JSON 입구: 형 읽기(정수 범위 · 없는 멤버는 폴백 없이 오류), 키 순서 보존, 쓰기기와의 왕복,
 // 깨진 글과 아주 깊은 중첩(믿을 수 없는 입력이 스택을 다 쓰는 모양), 잘못된 UTF-8 쓰기(예외 대신 오류 값)(nogpu).
+
+/**
+ * @brief [JSONDocumentTest] 비밀 읽기는 글 멤버를 지우는 형식으로 바로 옮기고, 글이 아니거나 비면 false 다. `wipe` 뒤 문서는 비어 있다
+ */
+SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({"private_key": "-----BEGIN TEST-----", "empty": "", "count": 7, "nested": {"k": ["a", "b"]}})" ) );
+    const sw::JSONValue root = document.getRoot();
+    sw::SecretText      secret;
+    SW_EXPECT_TRUE( root.readSecret( "private_key", secret ) );
+    SW_EXPECT_TRUE( secret.reveal() == "-----BEGIN TEST-----" );
+    SW_EXPECT_FALSE( root.readSecret( "empty", secret ) );
+    SW_EXPECT_TRUE( secret.empty() ); // 실패한 읽기는 앞 값을 남기지 않는다
+    SW_EXPECT_FALSE( root.readSecret( "count", secret ) );
+    SW_EXPECT_FALSE( root.readSecret( "absent", secret ) );
+
+    document.wipe();
+    SW_EXPECT_TRUE( document.getRoot().isNull() );
+    SW_EXPECT_TRUE( document.parse( R"({"again": 1})" ) ); // 지운 뒤에도 다시 쓸 수 있다
+    SW_EXPECT_EQUAL( 1, document.getRoot().readRequired<int32>( "again" ).value_or( -1 ) );
+}
 
 /**
  * @brief [JSONDocumentTest] 형 읽기는 맞는 칸만 읽고, 범위 밖 정수 · 다른 형 · 없는 필수 멤버는 오류와 함께 비운다

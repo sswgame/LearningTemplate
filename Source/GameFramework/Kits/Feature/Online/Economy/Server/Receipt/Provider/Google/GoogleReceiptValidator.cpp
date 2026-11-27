@@ -24,21 +24,18 @@ namespace sw
                 return text.size() <= kMaxFieldSize && URLTextUtil::isSafeText( text, "-_." );
             }
 
-            static HTTPClientRequest makeRequest( const string& url, int64 timeoutMs, const string& token, HTTPMethod method )
+            static HTTPClientRequest makeRequest( const SecureURL& url, int64 timeoutMs, string_view token, HTTPMethod method )
             {
                 HTTPClientRequest request;
                 request._method    = method;
                 request._url       = url;
                 request._timeoutMs = timeoutMs;
-                StringBuilder<constant::buffer::kMax2048> authorization;
-                authorization.appendFormat( "Bearer %#", token );
-                request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );
+                request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( token ) );
                 request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
                 if ( method == HTTPMethod::Post )
                 {
                     request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
-                    request._bodyBytes.push_back( '{' );
-                    request._bodyBytes.push_back( '}' );
+                    request._bodyBytes.append( "{}" );
                 }
                 return request;
             }
@@ -88,7 +85,7 @@ namespace sw
     string GoogleReceiptValidator::makeProductURL( string_view productID, string_view purchaseToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL, HTTPUtil::encodePercent( _settings._packageName ),
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL.str(), HTTPUtil::encodePercent( _settings._packageName ),
                           HTTPUtil::encodePercent( productID ), HTTPUtil::encodePercent( purchaseToken ) );
         return string( url.view() );
     }
@@ -103,7 +100,7 @@ namespace sw
     string GoogleReceiptValidator::makeVoidedURL( int64 sinceUnixMs, string_view pageToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0", _settings._baseURL,
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL.str(),
                           HTTPUtil::encodePercent( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
         if ( pageToken.empty() == false )
             url.appendFormat( "&token=%#", HTTPUtil::encodePercent( pageToken ) );
@@ -157,7 +154,8 @@ namespace sw
                 break;
             }
         }
-        return Internal::makeRequest( url, _settings._requestTimeoutMs, _tokenSource.getToken(), method );
+        // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
+        return Internal::makeRequest( _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ), _settings._requestTimeoutMs, _tokenSource.getToken(), method );
     }
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )
@@ -206,7 +204,22 @@ namespace sw
             int64           parsedVoided = 0;
             if ( StringUtil::parseInt64( readText( entry, "voidedTimeMillis" ), parsedVoided ) )
                 voidedMs = parsedVoided;
-            addRefund( readText( entry, "orderId" ), voidedMs );
+            const string orderID        = readText( entry, "orderId" );
+            int64        voidedQuantity = 0; // 구글 문서: 수량 부분 환불에만 있다
+            if ( entry.readOptionalInto( "voidedQuantity", voidedQuantity ) == false )
+            {
+                outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄을 지나치면 그 환불을 영영 놓친다
+                continue;
+            }
+            if ( voidedQuantity <= 0 )
+            {
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, voidedMs ) );
+                continue;
+            }
+            // 같은 주문의 부분 환불은 따로 한 줄씩 온다. 취소 시각과 수로 서로 가른다.
+            StringBuilder<constant::buffer::kMax64> refundID;
+            refundID.appendFormat( "%#.%#", voidedMs, voidedQuantity );
+            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, voidedMs ) );
         }
         outPage._nextPageToken = readText( root, "tokenPagination.nextPageToken" );
         // 다음 쪽 토큰 없이 상한까지 찼으면 뒤쪽을 이을 길이 없다 — 틀이 구간을 옮기지 않는다.

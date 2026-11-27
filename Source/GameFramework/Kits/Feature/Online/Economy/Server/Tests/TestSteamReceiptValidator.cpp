@@ -58,7 +58,7 @@ namespace
                 baseURL.append( pBaseURL );
             else
                 baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
-            settings._baseURL              = string( baseURL.view() );
+            settings._baseURL              = SecureURL::parseFromConfig( baseURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._reportPollIntervalMs = kPollMs;
             settings._reportLookbackMs     = kLookbackMs;
             settings._bSandbox             = bSandbox ? SW_TRUE : SW_FALSE;
@@ -167,14 +167,21 @@ SW_TEST_CASE( SteamReceiptValidatorTest, OrderIDIsOneToTwentyDecimalDigits )
     SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( string_view( "1\0", 2 ) ) );
 }
 
-/** @brief [SteamReceiptValidatorTest] 상태 표: 성공만 Valid, 환불류는 Refunded, 마무리 전은 Retry, 그 밖과 대소문자가 다른 값 · 빈 값은 Invalid 다 */
+/** @brief [SteamReceiptValidatorTest] 상태 표: 성공과 부분 환불은 Valid(돌려준 품목은 환불 보고가 거둔다), 주문 전체 환불류는 Refunded, 마무리 전은 Retry, 그 밖과 대소문자가 다른 값 · 빈 값은 Invalid 다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, StatusTable )
 {
     SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Succeeded" ) == ReceiptStatus::Valid );
-    for ( const utf8* pStatus : { "Refunded", "PartialRefund", "Chargedback", "RefundedSuspected", "PartialRefundSuspected", "RefundedFraudulent" } )
+    for ( const utf8* pStatus : { "Refunded", "Chargedback", "RefundedSuspected", "RefundedFraudulent" } )
     {
         SW_EXPECT_TRUE( SteamReceiptValidator::isRefundStatus( pStatus ) );
+        SW_EXPECT_FALSE( SteamReceiptValidator::isPartialRefundStatus( pStatus ) );
         SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( pStatus ) == ReceiptStatus::Refunded );
+    }
+    for ( const utf8* pStatus : { "PartialRefund", "PartialRefundSuspected" } )
+    {
+        SW_EXPECT_FALSE( SteamReceiptValidator::isRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidator::isPartialRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( pStatus ) == ReceiptStatus::Valid );
     }
     SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Init" ) == ReceiptStatus::Retry );
     SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Approved" ) == ReceiptStatus::Retry );
@@ -257,15 +264,15 @@ SW_TEST_CASE( SteamReceiptValidatorTest, URLsPickTheInterface )
     SteamReceiptSettings settings;
     settings._appID   = "480";
     settings._key     = "KEY";
-    settings._baseURL = "http://steam";
+    settings._baseURL = SecureURL::parse( "https://steam" ).value();
     {
         const SteamReceiptValidator validator( settings, pNoClient );
-        SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
-        SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNowMs ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNowMs ) );
     }
     settings._bSandbox = SW_TRUE;
     const SteamReceiptValidator sandbox( settings, pNoClient );
-    SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), sandbox.makeQueryURL( kOrder ) );
+    SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), sandbox.makeQueryURL( kOrder ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 쿼리에 싣지 못하는 영수증은 스팀에 묻지 않고 Invalid 로 끝난다(다른 인자를 끼워 넣는 길) */
@@ -458,7 +465,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
         {"status":"Refunded"},
         {"orderid":"4&x=1","status":"Refunded"},
         {"orderid":"123456789012345678901","status":"Refunded"},
-        {"orderid":"1","status":"PartialRefund"},
+        {"orderid":"1","status":"Refunded"},
         7,
         []
     ]}}})";
@@ -468,6 +475,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
     SW_EXPECT_EQUAL( string( "steam" ), listNotification[0]._storeName );
     SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
     SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refundedMs );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::WholeOrder );
     SW_EXPECT_EQUAL( string( "3" ), listNotification[1]._transactionID );
     SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refundedMs );
 
@@ -598,10 +606,37 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ForgottenRefundIsReportedAgain )
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
 
-    rig._pValidator->removeRefund( "1" );
+    rig._pValidator->removeRefund( ReceiptRefundNotification::makeWholeOrder( "steam", "1", 0 ) );
     rig._nowMs += kPollMs;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
+}
+
+/** @brief [SteamReceiptValidatorTest] 부분 환불 주문은 돌려준 품목 줄만 그 품목 id 와 수로 알린다. 보고가 같은 상태를 다시 보내도 한 번이고, 뒤에 다른 품목이 더 돌려지면 그 품목만 더 알린다 */
+SW_TEST_CASE( SteamReceiptValidatorTest, PartialRefundReportsTheRefundedItems )
+{
+    SteamFixture rig;
+    rig._reportBody = R"({"response":{"result":"OK","params":{"orders":[
+        {"orderid":"5","status":"PartialRefund","items":[{"itemid":"100","qty":2,"itemstatus":"Refunded"},{"itemid":"200","qty":1,"itemstatus":"Succeeded"}]}
+    ]}}})";
+    rig.poll();
+    vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::Units );
+    SW_EXPECT_EQUAL( string( "5" ), listNotification[0]._transactionID );
+    SW_EXPECT_EQUAL( string( "100" ), listNotification[0]._refundID );
+    SW_EXPECT_EQUAL( string( "100" ), listNotification[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), listNotification[0]._quantity );
+
+    rig._reportBody = R"({"response":{"result":"OK","params":{"orders":[
+        {"orderid":"5","status":"PartialRefund","items":[{"itemid":"100","qty":2,"itemstatus":"Refunded"},{"itemid":"200","qty":1,"itemstatus":"Chargedback"}]}
+    ]}}})";
+    rig._nowMs += kPollMs;
+    rig.poll();
+    listNotification = rig.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_EQUAL( string( "200" ), listNotification[0]._refundID );
+    SW_EXPECT_EQUAL( int64( 1 ), listNotification[0]._quantity );
 }
 
 /** @brief [SteamReceiptValidatorTest] 답의 `steamid` 가 결과의 구매자가 되고 설정의 규칙이 결과에 실린다(대조는 지급 논리가 한다). 답에 없으면 비어 있다 */

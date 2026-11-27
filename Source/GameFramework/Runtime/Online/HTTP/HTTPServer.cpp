@@ -118,13 +118,14 @@ namespace sw
         if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
             return;
         Peer& peer = *peerIt->second;
-        peer._plainBytes.clear();
+        peer._plainBytes.wipe();
         if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
         {
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }
         const HTTPParseState state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
+        peer._plainBytes.wipe();
         if ( state == HTTPParseState::NeedMore )
             return;
         peer._bComplete     = SW_TRUE;

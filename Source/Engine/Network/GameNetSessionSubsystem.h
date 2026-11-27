@@ -8,6 +8,7 @@
  *
  *          - 전용 서버(`Server`): 서버 설정(`ServerConfig::_gamePort` · `_listenAddress`)의 게임 포트를 늘 연다(언리얼 전용 서버와 같다).
  *            설정은 전용 서버가 호스트 범위에 빌려 건 `const ServerConfig` 를 `engine::findSubsystem` 으로 찾아 받는다(서버 서비스 문맥은 서버 전용이라 보지 않는다). 포트 0 은 운영체제가 고른 포트다(한 기계에서 서버를 여럿 띄우는 테스트).
+ *            게임 인스턴스가 설 때는 소켓만 묶고, 전용 서버가 온라인 키트(인증기 · 점검 표)를 세운 뒤 `startListening` 으로 접속을 받는다.
  *          - 포트 샤딩(`ServerConfig::_gamePortShardCount` N): 샤드마다 소켓 · `NetEndpoint` · 네트워크 스레드가 하나씩 선다 — `_gamePort` 부터 N 개의 연이은 포트,
  *            리눅스에서 `_bGamePortReuse` 면 한 포트에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눈다). 키트는 샤드를 모른다 — `getPeers()` 가 연결 ID 에
  *            샤드 번호를 접어 넣은 묶음(`NetEndpointShardSet`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
@@ -122,6 +123,7 @@ namespace sw
         NetAddressFamily  _listenFamily{ NetAddressFamily::Ipv4 };               ///< 서버 — 리슨 소켓의 주소군(설정 `_listenAddress` 가 정한다). IPv6 는 이중 스택이라 IPv4 클라이언트도 받는다. 클라이언트는 서버 주소의 군을 쓴다
         bool              _bLoopbackOnly{ true };                                ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
         bool              _bShardsSharePort{ false };                            ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
+        bool              _bDeferListen{ false };                                ///< 서버 — 소켓만 묶고 접속은 `GameNetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
         bool              _bStreamLink{ PlatformSocketUtil::kbHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
         /**
          * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`GameNetSessionSubsystem::makeTicketClientParams` 가 둘을 함께 채운다).
@@ -311,7 +313,7 @@ namespace sw
         /**
          * @brief 전용 서버 설정에서 서버 세션 인자를 만듭니다. `_listenAddress` 가 `127.0.0.1` 이면 루프백만, `0.0.0.0` 이면 모든 인터페이스입니다.
          * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
-         *          다른 값으로 대신 열지 않는다.
+         *          다른 값으로 대신 열지 않는다. 이 인자로 연 세션은 소켓만 묶고, 접속은 호스트가 `startListening` 을 부른 뒤에 받는다(`_bDeferListen`).
          */
         [[nodiscard]] bool makeServerParams( const ServerConfig& config, GameNetSessionParams& outParams );
         /**
@@ -338,6 +340,14 @@ namespace sw
          *          송신 상한과 속도 조절 계수는 @p requested 의 값 대신 `Config/Engine/NetSendThrottle.json` 이 정한다(`NetSendThrottleSettings`). 없거나 틀리면 열지 않는다.
          */
         [[nodiscard]] bool initialize( const GameNetSessionParams& requested );
+        /**
+         * @brief `_bDeferListen` 으로 연 서버가 접속을 받기 시작합니다(샤드마다 `NetEndpoint::listen` 과 네트워크 스레드). 그 전에 온 패킷은 소켓에 쌓였다가 이때 읽힌다.
+         * @details 기다리는 서버가 없거나, 티켓 게임 포트인데 인증기가 묶이지 않았으면(`GameConnectSecurity::bindAuthenticator`) 오류 로그와 false 이고 받지 않는다.
+         *          묶이기 전에 받으면 모든 접속을 거절하는 포트가 되기 때문이다. 샤드를 시작하지 못하면 세션을 닫고 false 다.
+         */
+        [[nodiscard]] bool startListening();
+        /** @brief `_bDeferListen` 으로 열고 아직 `startListening` 하지 않은 서버면 true 입니다. */
+        bool isListenPending() const { return _deferredListen.has_value(); }
         /** @brief 모든 연결을 끊고 네트워크 스레드와 소켓을 닫습니다. 라우터의 처리기 등록도 모두 풀립니다(`NetMessageRouter::closeSession`). 두 번 불러도 됩니다. */
         void shutdown();
         /** @brief 쌓인 연결 이벤트와 받은 메시지를 처리기에 나눠 주고, 연결과 끊김을 로그에 남깁니다. 게임 스레드에서 프레임마다 부릅니다. */
@@ -527,6 +537,10 @@ namespace sw
         static unique_ptr<INetTransport> createUDPTransport( const GameNetSessionParams& params, uint16 transportPort );
         /** @brief @p transport 위에 (건 데코레이터로 감싼) 호스트를 세웁니다. @p transport 가 없거나 호스트를 세우지 못하면 nullptr 입니다(까닭은 만든 쪽 · 호스트가 남긴다). */
         unique_ptr<Shard> createShard( const GameNetSessionParams& params, unique_ptr<INetTransport> transport, int32 shardIndex );
+        /** @brief 샤드를 돌립니다. 서버는 샤드마다 접속을 받기 시작하고, 모두 네트워크 스레드를 띄운다. 하나라도 지면 로그를 남기고 false 입니다(닫는 것은 부른 쪽). */
+        [[nodiscard]] bool startShards( const GameNetSessionParams& params );
+        /** @brief 서버가 받기 시작한 포트를 로그에 남깁니다. 멀티 프로세스 재생과 세션 스크립트가 이 줄을 기다려 클라이언트를 띄운다. */
+        void logListening( const GameNetSessionParams& params ) const;
         /** @brief 클라이언트 연결이 끝났으면 로그에 남깁니다. 시간 초과면 다시 시도하는데, 같이 띄운 서버가 아직 기동 중일 수 있기 때문입니다. */
         void reportConnectResult();
         /** @brief 클라이언트의 유일한 호스트입니다(클라이언트는 샤드가 하나다). */
@@ -567,6 +581,7 @@ namespace sw
         NetConnectCredentials             _credentials;      ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
         uint64                            _latestServerTick; ///< 클라이언트 — 받은 가장 새 서버 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
         optional<GameNetWireContent>      _runWireContent;   ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
+        optional<GameNetSessionParams>    _deferredListen;   ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
         GameNetWireContent                _wireContent;      ///< 열린 세션에 섞은 와이어 내용(닫으면 비운다)
         uint16                            _listenPort;
         GameNetRole                       _role;

@@ -34,7 +34,7 @@ namespace sw
             {
             }
 
-            bool isBlocked( AccountID ownerID, AccountID otherID ) const override { return _pService->isBlockedLocal( ownerID, otherID ); }
+            AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override { return _pService->queryBlockLocal( ownerID, otherID ); }
 
         private:
             const SocialLogic* _pService;

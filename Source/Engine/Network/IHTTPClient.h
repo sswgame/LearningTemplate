@@ -12,6 +12,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Network/SecureURL.h"
+
 namespace sw
 {
     /** @brief HTTP 요청 하나입니다. */
@@ -19,7 +21,7 @@ namespace sw
     {
         vector<pair<string, string>> _listHeader{};
         string                       _method{ "POST" };
-        string                       _url{};
+        SecureURL                    _url{}; ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 창구가 보내지 않는다
         string                       _body{};
 
         /** @brief 이름의 헤더 값입니다(대소문자 무시). 없으면 빈 글입니다. */

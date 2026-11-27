@@ -17,6 +17,14 @@ namespace sw
         {
             static constexpr size_t kMaxNotifiedRefundCount = 100000; ///< 겹친 조회에서 같은 거래를 두 번 알리지 않으려고 기억하는 상한
 
+            /** @brief 겹친 조회에서 같은 환불을 가르는 키입니다. 같은 거래의 부분 환불은 id 가 달라 따로 알린다. */
+            static string makeNotifiedKey( const ReceiptRefundNotification& notification )
+            {
+                StringBuilder<constant::buffer::kMax256> key;
+                key.appendFormat( "%#/%#", notification._transactionID, notification._refundID );
+                return string( key.view() );
+            }
+
             static void reject( ReceiptValidationResult& inoutResult, const utf8* pText )
             {
                 inoutResult._status      = ReceiptStatus::Invalid;
@@ -200,20 +208,23 @@ namespace sw
         }
     }
 
-    void StoreReceiptValidator::addRefund( string_view transactionID, int64 refundedMs )
+    void StoreReceiptValidator::addRefund( ReceiptRefundNotification notification )
     {
-        const string text( transactionID );
-        if ( text.empty() || _uniqueSetNotifiedRefund.count( text ) != 0 )
+        notification._storeName = getStoreName();
+        if ( notification.isValid() == false )
+            return;
+        string key = StoreReceiptValidatorInternal::makeNotifiedKey( notification );
+        if ( _uniqueSetNotifiedRefund.count( key ) != 0 )
             return;
         if ( _uniqueSetNotifiedRefund.size() >= StoreReceiptValidatorInternal::kMaxNotifiedRefundCount )
-            _uniqueSetNotifiedRefund.clear(); // 상한 — 겹친 알림은 서비스가 거래 id 로 한 번만 처리한다
-        _uniqueSetNotifiedRefund.insert( text );
-        _refundBuffer.push( ReceiptRefundNotification{ getStoreName(), text, refundedMs } );
+            _uniqueSetNotifiedRefund.clear(); // 상한. 겹친 알림은 영수증 레코드가 한 번만 거둔다
+        _uniqueSetNotifiedRefund.insert( std::move( key ) );
+        _refundBuffer.push( std::move( notification ) );
     }
 
-    void StoreReceiptValidator::removeRefund( string_view transactionID )
+    void StoreReceiptValidator::removeRefund( const ReceiptRefundNotification& notification )
     {
-        _uniqueSetNotifiedRefund.erase( string( transactionID ) );
+        _uniqueSetNotifiedRefund.erase( StoreReceiptValidatorInternal::makeNotifiedKey( notification ) );
     }
 
     ReceiptValidationResult StoreReceiptValidator::makeResult( const ReceiptCall& call ) const

@@ -3,7 +3,8 @@
  * @brief 전용 서버 게임 포트(UDP)의 접속 보안 자리입니다 — 암호 제공자와 접속 인증기(접속 티켓 확인)를 서버 조립이 끼우는 곳입니다(OnlineKits F5).
  * @details 게임 포트는 게임 인스턴스가 설 때 열린다(`GameNetSessionSubsystem::openFromLaunch`). 그런데 티켓을 확인하는 인증기(계정 키트의 `AccountConnectAuthenticator`)는
  *          그 뒤에 서는 서버 서비스(온라인 키트)가 만든다. 그래서 세션은 이 객체를 인증기로 끼워 두고, 키트가 설 때 진짜 인증기를 묶는다(`bindAuthenticator`).
- *          - 묶이기 전에 온 접속은 거절한다(모르는 토큰과 같다 — 열린 채로 받지 않는다). `ServerApp` 은 서비스 시작 뒤 묶이지 않았으면 기동을 멈춘다.
+ *          - 서버 설정 세션은 묶이기 전에 접속을 받지 않는다(`GameNetSessionSubsystem::startListening` 이 묶인 뒤에만 받고, `ServerApp` 은 서비스 시작 뒤에 부른다).
+ *            묶이지 않은 채 온 접속(내려가며 푼 뒤)은 거절한다(모르는 토큰과 같다).
  *          - 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — GameFramework 의 게임 인스턴스가 설 때 `setProvider` 로 넣는다.
  *          - 서버 설정 `ServerConfig::_bGameConnectTicket` 이 켜졌을 때만 세션이 이 자리를 쓴다(그때 게임 포트는 암호화 · 토큰 결속이다).
  * @warning `findSessionSecret` 은 네트워크 스레드에서 `NetEndpoint` 잠금을 쥔 채 불린다. 묶기 · 풀기와는 이 객체의 잠금 하나로 맞물린다

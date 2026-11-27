@@ -34,9 +34,9 @@ namespace sw
         };
     } // namespace
 
-    FileServeContentSource::FileServeContentSource( IHTTPClient& client, string_view baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
+    FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
-        , _baseURL{ PathText::trimTrailingSlashes( baseURL ) }
+        , _baseURL{ baseURL }
         , _mountRoot{ mountRoot }
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
@@ -88,7 +88,7 @@ namespace sw
         outbMissing = false;
         HTTPRequest request;
         request._method       = "GET";
-        request._url          = url;
+        request._url          = _baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 경로 글이 호스트를 바꾸면 빈 주소라 보내지 않는다
         HTTPResponse response = _client.send( request );
         if ( response._status == FileServeContentSourceInternal::kStatusOK )
         {
@@ -107,7 +107,7 @@ namespace sw
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/stat?path=%#", _baseURL, encodeQueryValue( relative ) );
+        url.appendFormat( "%#/stat?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) )
         {
             const vector<string_view> listToken = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
@@ -134,7 +134,7 @@ namespace sw
             const uint64                             size     = sizeBytes - offset < kChunkBytes ? sizeBytes - offset : kChunkBytes;
             bool                                     bMissing = false;
             StringBuilder<constant::buffer::kMax512> url;
-            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL, encodeQueryValue( relative ), offset, size );
+            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), encodeQueryValue( relative ), offset, size );
             if ( fetch( string( url.view() ), chunk, bMissing ) == false || chunk.size() != size || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                 return false; // writer 가 소멸하며 임시 파일을 지운다 — 반쯤 받은 거울은 남지 않는다
             _receivedChunkCount.add();
@@ -214,7 +214,7 @@ namespace sw
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/list?path=%#", _baseURL, encodeQueryValue( relative ) );
+        url.appendFormat( "%#/list?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) == false )
             return false;
         const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );

@@ -119,7 +119,44 @@ namespace sw
     {
         IReceiptValidator* pValidator = findValidator( notification._storeName );
         if ( pValidator != nullptr )
-            pValidator->removeRefund( notification._transactionID );
+            pValidator->removeRefund( notification );
+    }
+
+    ReceiptRefundNotification ReceiptRefundNotification::makeWholeOrder( string_view storeName, string_view transactionID, int64 refundedMs )
+    {
+        ReceiptRefundNotification notification;
+        notification._storeName     = string( storeName );
+        notification._transactionID = string( transactionID );
+        notification._refundedMs    = refundedMs;
+        notification._extent        = ReceiptRefundExtent::WholeOrder;
+        return notification;
+    }
+
+    ReceiptRefundNotification ReceiptRefundNotification::makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID, int64 quantity,
+                                                                    int64 refundedMs )
+    {
+        ReceiptRefundNotification notification = makeWholeOrder( storeName, transactionID, refundedMs );
+        notification._refundID                 = string( refundID );
+        notification._productID                = string( productID );
+        notification._quantity                 = quantity;
+        notification._extent                   = ReceiptRefundExtent::Units;
+        return notification;
+    }
+
+    bool ReceiptRefundNotification::isValid() const
+    {
+        if ( _transactionID.empty() )
+            return false;
+        switch ( _extent )
+        {
+            case ReceiptRefundExtent::WholeOrder:
+                return true;
+            case ReceiptRefundExtent::Units:
+                return _refundID.empty() == false && _refundID.size() <= static_cast<size_t>( kMaxRefundIDSize ) && _quantity >= 1;
+            case ReceiptRefundExtent::Count:
+                return false;
+        }
+        return false;
     }
 
     bool ReceiptValidatorRegistry::usesDeliveryConfirmation() const

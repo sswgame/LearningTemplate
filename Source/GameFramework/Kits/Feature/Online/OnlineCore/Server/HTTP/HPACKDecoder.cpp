@@ -372,11 +372,14 @@ namespace sw
 
             static uint32 entrySize( const HTTPHeader& header ) { return static_cast<uint32>( header._name.size() + header._value.size() ) + kEntryOverhead; }
 
-            static void writeString( const string& text, vector<uint8>& outListBlock )
+            static void writeString( const string& text, SecretBuffer& outListBlock )
             {
                 HPACKEncoder::writeInteger( static_cast<uint32>( text.size() ), 7, 0x00, outListBlock ); // H 비트 0 — 허프만 없이 글자 그대로
-                outListBlock.insert( outListBlock.end(), text.begin(), text.end() );
+                outListBlock.append( text );
             }
+
+            /** @brief 자격이 실리는 머리입니다. RFC 7541 7.1.3 은 이런 값을 "절대 색인하지 않음" 으로 보내 중간 장치가 표에 넣지 않게 하라고 한다. */
+            static bool isSensitive( const string& name ) { return name == "authorization" || name == "proxy-authorization" || name == "cookie" || name == "set-cookie"; }
 
             static bool hasUppercase( const string& name )
             {
@@ -410,25 +413,25 @@ namespace sw
         }
     } // namespace
 
-    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, vector<uint8>& outListBlock )
+    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock )
     {
         const uint32 prefixMax = ( 1u << prefixBits ) - 1u;
         if ( value < prefixMax )
         {
-            outListBlock.push_back( static_cast<uint8>( firstByteFlags | value ) );
+            outListBlock.appendByte( static_cast<uint8>( firstByteFlags | value ) );
             return;
         }
-        outListBlock.push_back( static_cast<uint8>( firstByteFlags | prefixMax ) );
+        outListBlock.appendByte( static_cast<uint8>( firstByteFlags | prefixMax ) );
         value -= prefixMax;
         while ( value >= 128u )
         {
-            outListBlock.push_back( static_cast<uint8>( ( value & 0x7Fu ) | 0x80u ) );
+            outListBlock.appendByte( static_cast<uint8>( ( value & 0x7Fu ) | 0x80u ) );
             value >>= 7;
         }
-        outListBlock.push_back( static_cast<uint8>( value ) );
+        outListBlock.appendByte( static_cast<uint8>( value ) );
     }
 
-    bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, vector<uint8>& outListBlock )
+    bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock )
     {
         using Internal = HPACKInternal;
         for ( const HTTPHeader& header : listHeader )
@@ -452,18 +455,20 @@ namespace sw
                     break;
                 }
             }
-            if ( fullIndex != 0 )
+            const bool  bSensitive   = Internal::isSensitive( header._name );
+            const uint8 literalFlags = bSensitive ? 0x10 : 0x00; // 0x10 = 절대 색인하지 않음(RFC 7541 6.2.3), 0x00 = 색인에 더하지 않음(6.2.2)
+            if ( fullIndex != 0 && bSensitive == false )
             {
                 writeInteger( fullIndex, 7, 0x80, outListBlock ); // 색인된 헤더
                 continue;
             }
             if ( nameIndex != 0 )
             {
-                writeInteger( nameIndex, 4, 0x00, outListBlock ); // 색인에 더하지 않는 글자 그대로, 이름은 색인
+                writeInteger( nameIndex, 4, literalFlags, outListBlock ); // 글자 그대로, 이름은 색인
             }
             else
             {
-                outListBlock.push_back( 0x00 ); // 색인에 더하지 않는 글자 그대로, 이름도 글자
+                outListBlock.appendByte( literalFlags ); // 글자 그대로, 이름도 글자
                 Internal::writeString( header._name, outListBlock );
             }
             Internal::writeString( header._value, outListBlock );

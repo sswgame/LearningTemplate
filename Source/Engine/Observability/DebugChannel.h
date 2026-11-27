@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -20,6 +21,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 namespace sw
 {
@@ -30,7 +33,7 @@ namespace sw
     struct DebugChannelConfig
     {
         NetAddress _bindAddress{ NetAddress::makeLoopback( 0 ) }; ///< 루프백만 받는다(다른 주소면 시작을 거절). 포트 0 = 아무 포트
-        string     _token;                                        ///< 비면 시작을 거절한다
+        SecretText _token;                                        ///< 비면 시작을 거절한다. 사라질 때 지우고 로그 서식에 넘길 수 없다
         int32      _maxLineBytes{ 4096 };                         ///< 요청 한 줄의 상한(넘으면 끊는다)
         int32      _maxQueuedLines{ 64 };                         ///< 게임 스레드가 아직 못 돌린 줄의 상한(넘는 줄은 `ERR busy`)
     };
@@ -66,8 +69,8 @@ namespace sw
     private:
         struct Connection
         {
-            string _buffer{};
-            uint64 _packedHandle{ 0 };
+            SecretBuffer _buffer{}; ///< 줄마다 앞에 토큰이 온다. 덜어 내거나 닫으면 지운다
+            uint64       _packedHandle{ 0 };
         };
         struct Request
         {
@@ -118,7 +121,7 @@ namespace sw
 
     private:
         unique_ptr<IStreamTransport> _transport;
-        string                       _token;
+        SecretText                   _token;
         string _received             SW_GUARDED_BY( _mutex );
         mutable mutex                _mutex;
         StreamConnectionHandle       _handle;

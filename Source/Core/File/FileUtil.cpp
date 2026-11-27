@@ -97,9 +97,10 @@ namespace sw
              *          언리얼 `FFileHelper::SaveArrayToFile` 과 같은 방식(임시 파일 → 이름 바꾸기)입니다.
              *          @p durability 가 `Durable` 이면 닫기 전에 내용을, 바꿔 끼운 뒤 폴더 항목을 저장 장치까지 내린다 — 전원이 나가도 옛 것이거나 새 것이다.
              */
-            [[nodiscard]] static FileWriteResult writeAtomically( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability )
+            [[nodiscard]] static FileWriteResult writeAtomically( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
+                                                                  FileCreateAccess access = FileCreateAccess::Default )
             {
-                const FileWriteResult result = writeAtomicallyQuiet( fileName, pData, size, durability );
+                const FileWriteResult result = writeAtomicallyQuiet( fileName, pData, size, durability, access );
                 if ( result == FileWriteResult::WriteFailed )
                     SW_LOG_ERROR_ID( "File.WriteFailed", "Failed to write %# bytes to %# — the original file was left untouched", size, fileName.str() );
                 else
@@ -114,14 +115,15 @@ namespace sw
             }
 
             /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::requireWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
-            [[nodiscard]] static FileWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability )
+            [[nodiscard]] static FileWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
+                                                                       FileCreateAccess access = FileCreateAccess::Default )
             {
                 requireDiskIOAllowed( fileName.str() );
                 AbsolutePath tempPath;
                 if ( prepareAtomicWrite( fileName, tempPath ) == false )
                     return FileWriteResult::Refused;
 
-                FILE* pFile = PlatformFileUtil::openFile( tempPath, "wb" );
+                FILE* pFile = access == FileCreateAccess::OwnerOnly ? PlatformFileUtil::createOwnerOnlyFile( tempPath ) : PlatformFileUtil::openFile( tempPath, "wb" );
                 if ( pFile == nullptr )
                     return FileWriteResult::WriteFailed;
 
@@ -197,7 +199,8 @@ namespace sw
             }
 
             /** @brief `writeFile` · `writeFileDurable` 의 본체입니다 — 크기를 확인하고 원자적으로 씁니다. */
-            [[nodiscard]] static FileWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileSyncMode durability )
+            [[nodiscard]] static FileWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileSyncMode durability,
+                                                             const FileCreateAccess access = FileCreateAccess::Default )
             {
                 if ( size == 0 || pData == nullptr )
                     return FileWriteResult::WriteFailed;
@@ -210,7 +213,7 @@ namespace sw
                         return FileWriteResult::WriteFailed;
                     }
                 }
-                return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), durability );
+                return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), durability, access );
             }
 
             /**
@@ -503,6 +506,12 @@ namespace sw
     expected<void> FileUtil::writeFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
     {
         return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable ), "writeFileDurable", fileName.str() );
+    }
+
+    expected<void> FileUtil::writeOwnerOnlyFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
+    {
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable, FileCreateAccess::OwnerOnly ), "writeOwnerOnlyFileDurable",
+                                                fileName.str() );
     }
 
     expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )

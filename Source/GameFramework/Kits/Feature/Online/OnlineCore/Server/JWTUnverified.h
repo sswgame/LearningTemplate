@@ -27,7 +27,7 @@ namespace sw
     {
         /** @brief @p payload(`JSONWriter::finish` 의 결과만 받는다 — 클레임 값을 글로 이어 붙여 다른 클레임을 끼워 넣는 모양을 형식으로 막는다)를 본문으로 서명한 압축 JWT 를 만듭니다. 헤더에는 `alg`, `typ`, `kid` 를 넣습니다. */
         [[nodiscard]] static bool makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
-                                              const string& privateKeyPem, string& outCompact );
+                                              string_view privateKeyPem, string& outCompact );
     };
 } // namespace sw
 
@@ -80,8 +80,12 @@ namespace sw
         [[nodiscard]] bool findText( string_view claim, string& outValue ) const;
         /** @brief 본문의 중첩된 문자열 클레임을 점 경로(`data.signedTransactionInfo`)로 읽습니다. 없거나 문자열이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool findTextPath( string_view path, string& outValue ) const;
-        /** @brief 본문의 정수 클레임을 읽습니다(소수는 버린다). 없거나 숫자가 아니면 false 를 반환합니다. */
+        /** @brief 클레임이 있으면(값의 종류는 묻지 않는다) true 입니다. */
+        bool hasClaim( string_view claim ) const;
+        /** @brief 본문의 정수 클레임을 읽습니다. 없거나 숫자가 아니거나 소수이거나 ±2^53 밖이면 false 를 반환합니다(int64 로 옮길 수 없는 값을 받지 않는다). */
         [[nodiscard]] bool findInteger( string_view claim, int64& outValue ) const;
+        /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 밀리초로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
+        [[nodiscard]] bool findNumericDateMs( string_view claim, int64& outMs ) const;
         /** @brief `aud` 가 @p audience 와 같거나 그것을 담은 배열이면 true 입니다. */
         bool hasAudience( string_view audience ) const;
 

@@ -42,16 +42,6 @@ namespace sw
     {
     }
 
-    AppleReceiptSettings::~AppleReceiptSettings()
-    {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
-    }
-
-    AppleReceiptValidator::~AppleReceiptValidator()
-    {
-        Memory::wipe( _authorization.data(), _authorization.size() ); // 서명 키는 _settings 의 소멸자가 지운다
-    }
-
     bool AppleReceiptValidator::isTransactionID( string_view text )
     {
         if ( text.empty() || text.size() > AppleReceiptValidatorInternal::kMaxTransactionIDSize )
@@ -67,14 +57,14 @@ namespace sw
     string AppleReceiptValidator::makeTransactionURL( string_view transactionID ) const
     {
         StringBuilder<constant::buffer::kMax256> url;
-        url.appendFormat( "%#/inApps/v1/transactions/%#", _settings._baseURL, transactionID );
+        url.appendFormat( "%#/inApps/v1/transactions/%#", _settings._baseURL.str(), transactionID );
         return string( url.view() );
     }
 
     string AppleReceiptValidator::makeHistoryURL( string_view paginationToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL );
+        url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL.str() );
         if ( paginationToken.empty() == false )
             url.appendFormat( "?paginationToken=%#", HTTPUtil::encodePercent( paginationToken ) );
         return string( url.view() );
@@ -96,10 +86,10 @@ namespace sw
         return std::move( token ).verify( *_pSecurity, leafKey, JWTClaimRule::makeSignatureOnly() );
     }
 
-    string AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
+    const HTTPHeader& AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
     {
         using Internal = AppleReceiptValidatorInternal;
-        if ( _authorization.empty() == false && now.count() + Internal::kAuthRefreshMarginMs < _authExpiresWallMs )
+        if ( _authorization._value.empty() == false && now.count() + Internal::kAuthRefreshMarginMs < _authExpiresWallMs )
             return _authorization;
         const int64 issuedAtSec = now.toSeconds();
         const int64 expiresMs   = now.count() + Internal::kAuthLifetimeMs;
@@ -119,15 +109,15 @@ namespace sw
         const auto payload = writer.finish();
         string     token;
         const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem, token );
+            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "AppleReceiptValidator.CouldNotSignApp", "Could not sign the App Store Server API token with the key '%#'", _settings._keyID.c_str() );
-            return {};
+            _authorization = HTTPHeader{ "Authorization", "" }; // 빈 값이면 다음 요청이 다시 서명한다
+            return _authorization;
         }
-        StringBuilder<constant::buffer::kMax1024> authorization;
-        authorization.appendFormat( "Bearer %#", token );
-        _authorization     = string( authorization.view() );
+        _authorization = HTTPHeader::makeBearerAuthorization( token );
+        StringUtil::wipeSecret( token );
         _authExpiresWallMs = expiresMs;
         return _authorization;
     }
@@ -144,11 +134,11 @@ namespace sw
     {
         HTTPClientRequest request;
         request._timeoutMs = _settings._requestTimeoutMs;
-        request._listHeader.push_back( HTTPHeader{ "Authorization", makeAuthorization( now ) } );
+        request._listHeader.push_back( makeAuthorization( now ) );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( call._kind != ReceiptCall::Kind::RefundPage )
         {
-            request._url = makeTransactionURL( call._query._transactionID );
+            request._url = _settings._baseURL.parseSameOrigin( makeTransactionURL( call._query._transactionID ) ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
             return request;
         }
         string     body;
@@ -161,9 +151,9 @@ namespace sw
         writer.key( "notificationType" );
         writer.valueString( "REFUND" );
         writer.endObject();
-        request._method    = HTTPMethod::Post;
-        request._url       = makeHistoryURL( call._pageToken );
-        request._bodyBytes = StringUtil::toBytes( body );
+        request._method = HTTPMethod::Post;
+        request._url    = _settings._baseURL.parseSameOrigin( makeHistoryURL( call._pageToken ) ).value_or( SecureURL{} );
+        request._bodyBytes.append( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;
     }
@@ -257,7 +247,7 @@ namespace sw
             int64 revocationMs = 0;
             if ( transaction->findInteger( "revocationDate", revocationMs ) )
                 refundedMs = revocationMs;
-            addRefund( transactionID, refundedMs );
+            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refundedMs ) ); // 애플 환불은 거래 전체다
         }
         bool       bHasMore = false;
         string     paginationToken;
@@ -273,7 +263,7 @@ namespace sw
 
     void AppleReceiptValidator::onCredentialRejected( const HTTPClientResponse& response )
     {
-        _authorization.clear(); // 우리 토큰이 거절됐다 — 다음 요청이 새로 만든다
+        _authorization = HTTPHeader{}; // 우리 토큰이 거절됐다 — 다음 요청이 새로 만든다(옮겨 넣기가 앞 값을 지운다)
         SW_LOG_ERROR_ID( "AppleReceiptValidator.AppleRejectedAppStore", "Apple rejected the App Store Server API token (status %#, issuer '%#', key '%#') - check issuerId, keyId and the signing key", response.getStatusCode(), _settings._issuerID.c_str(),
                          _settings._keyID.c_str() );
     }

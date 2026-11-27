@@ -30,31 +30,30 @@ namespace sw
             static constexpr const utf8* kKeysFCM[]  = { "kind", "serviceAccountEnvironment", "tokenUrl", "sendUrl" };
             static constexpr const utf8* kKeysAPNS[] = { "kind", "keyEnvironment", "keyId", "teamId", "topic", "sendUrl", "tokenRefreshMinSeconds" };
             /** @brief 재서명 최소 간격의 허용 범위(초)입니다. APNs 는 20 분보다 자주 갱신하면 429 로, 60 분을 넘긴 토큰은 403 으로 거절한다. */
-            static constexpr int64 kTokenRefreshFloorSeconds   = 20 * constant::time::kSecondsPerMinute;
-            static constexpr int64 kTokenRefreshCeilingSeconds = 60 * constant::time::kSecondsPerMinute;
+            static constexpr int64 kTokenRefreshFloorSeconds = 20 * constant::time::kSecondsPerMinute;
+            // 최소 간격은 정기 재서명(`kTokenRefreshMs`)에도 걸린다 — 그보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
+            static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefreshMs / constant::time::kMillisecondsPerSecond;
 
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                string     serviceAccountJSON;
+                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
                 const bool bNamed      = config._serviceAccountEnvironment.empty() == false;
                 const bool bSecretRead = bNamed && ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) && serviceAccountJSON.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the FCM service account environment variable is not set", config._serviceAccountEnvironment } );
                 FCMPushSettings      settings;
-                const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON, settings._credentials );
-                Memory::wipe( serviceAccountJSON.data(), serviceAccountJSON.size() ); // 키가 든 글을 남기지 않는다
+                const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                if ( config._tokenURL.empty() == false )
-                    settings._credentials._tokenURL = config._tokenURL;
-                if ( config._sendBaseURL.empty() == false )
-                    settings._sendBaseURL = config._sendBaseURL;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "pushTrustFile" ).and_then( [&]
-                {
-                    return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, "pushTrustFile" );
-                } );
-                     tls.has_value() == false )
+                const expected<void> tls = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
+                                               .and_then( [&]
+                { return settings._sendBaseURL.overrideFromConfig( config._sendBaseURL ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "pushTrustFile" ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, "pushTrustFile" ); } );
+                if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
@@ -62,20 +61,27 @@ namespace sw
             /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const PushProviderConfig& config, string_view trustFile, OwnedHTTP2Client& httpClient )
             {
-                APNSPushSettings settings;
-                const bool       bNamed      = config._keyEnvironment.empty() == false;
-                const bool       bSecretRead = bNamed && ServerSecret::read( config._keyEnvironment, settings._privateKeyPem ) && settings._privateKeyPem.empty() == false;
+                SecretText privateKeyPem;
+                const bool bNamed      = config._keyEnvironment.empty() == false;
+                const bool bSecretRead = bNamed && ServerSecret::read( config._keyEnvironment, privateKeyPem ) && privateKeyPem.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", config._keyEnvironment } );
+                APNSPushSettings settings;
+                settings._privateKeyPem     = privateKeyPem;
                 settings._keyID             = config._keyID;
                 settings._teamID            = config._teamID;
                 settings._topic             = config._topic;
                 settings._tokenRefreshMinMs = config._tokenRefreshMinSeconds * constant::time::kMillisecondsPerSecond;
                 if ( config._sendBaseURL.empty() == false )
-                    settings._baseURL = config._sendBaseURL;
+                {
+                    expected<SecureURL> baseURL = SecureURL::parse( config._sendBaseURL ); // HTTP/2 라 개발 빌드의 평문 루프백도 받지 않는다
+                    if ( baseURL.has_value() == false )
+                        return unexpected( baseURL.error() );
+                    settings._baseURL = std::move( *baseURL );
+                }
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
-                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem, &probe, 1, probeSignature );
+                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                              config._keyEnvironment } ) };
@@ -131,7 +137,7 @@ namespace sw
         outConfig._topic                        = OnlineProviderFile::readText( entry, "topic" );
         const optional<int64> refreshMinSeconds = entry.get( "tokenRefreshMinSeconds" ).read<int64>();
         if ( refreshMinSeconds.has_value() == false || *refreshMinSeconds < Internal::kTokenRefreshFloorSeconds || *refreshMinSeconds > Internal::kTokenRefreshCeilingSeconds )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 3600] (APNs refuses refreshes more often than every 20 minutes)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 2400] (APNs refuses refreshes more often than every 20 minutes, and the token is re-signed every 40 minutes)" } );
         outConfig._tokenRefreshMinSeconds = *refreshMinSeconds;
         const bool bKeyMissing            = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
         const bool bIdentityMissing       = outConfig._teamID.empty() || outConfig._topic.empty();

@@ -10,6 +10,7 @@
  *          한 스레드가 쓴다(`HTTP2Client` 가 잠금 안에서 부른다).
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -38,6 +39,16 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief HPACK 으로 쓴 요청 하나(헤더 블록 + 본문)입니다. `HTTP2Connection::encodeRequest` 가 만듭니다.
+     * @details 헤더 블록에는 `authorization` 의 토큰이, 본문에는 키 · 토큰이 평문으로 실리므로 둘 다 지우는 버퍼다. 연결이 서기를 기다리는 요청도 이 꼴로 들어 `HTTPClientRequest` 사본을 두지 않는다.
+     */
+    struct HTTP2EncodedRequest
+    {
+        SecretBuffer _listHeaderBlock{};
+        SecretBuffer _bodyBytes{};
+    };
+
     /** @brief 연결 설정입니다. */
     struct HTTP2ConnectionConfig
     {
@@ -68,17 +79,23 @@ namespace sw
         HTTP2Connection( const HTTP2Connection& )            = delete;
         HTTP2Connection& operator=( const HTTP2Connection& ) = delete;
 
+        /**
+         * @brief @p request 를 HPACK 헤더 블록과 본문으로 씁니다. 연결 상태와 무관합니다(부호기가 동적 표를 쓰지 않는다). 헤더 이름이 비었으면 false 입니다.
+         * @param url 는 `https://` 로 나눈 주소(`:authority` · `:path` 가 된다).
+         */
+        [[nodiscard]] static bool encodeRequest( const HTTPClientRequest& request, const HTTPAddress& url, HTTP2EncodedRequest& outRequest );
+
         /** @brief 연결 서문과 첫 SETTINGS(푸시 끔)를 @p outBytes 에 씁니다. TLS 가 선 뒤 한 번 부릅니다. */
-        void start( vector<uint8>& outBytes );
+        void start( SecretBuffer& outBytes );
         /**
          * @brief 요청 하나를 보냅니다(동시 스트림 상한이면 줄을 선다). 보내지 못하는 요청(연결이 쓸 수 없음 · 헤더가 프레임을 넘음)은 실패 응답으로 끝납니다.
-         * @param requestID 0 이 아닌 요청 id(응답의 `_requestID`). @param url 는 `https://` 로 나눈 주소(`:authority` · `:path` 가 된다).
+         * @param requestID 0 이 아닌 요청 id(응답의 `_requestID`).
          */
-        void submit( uint64 requestID, const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes );
+        void submit( uint64 requestID, HTTP2EncodedRequest&& request, SecretBuffer& outBytes );
         /** @brief 받은 평문 바이트를 먹입니다. 실패면 연결 오류(그 이유)이고 요청은 모두 실패로 끝났습니다. */
-        [[nodiscard]] expected<void> feed( const uint8* pData, size_t size, vector<uint8>& outBytes );
+        [[nodiscard]] expected<void> feed( const uint8* pData, size_t size, SecretBuffer& outBytes );
         /** @brief 요청 하나를 실패(@p pFailure)로 끝내고 열린 스트림이면 RST_STREAM(CANCEL)을 씁니다. 모르는 요청 id 는 무시합니다. */
-        void cancel( uint64 requestID, const utf8* pFailure, vector<uint8>& outBytes );
+        void cancel( uint64 requestID, const utf8* pFailure, SecretBuffer& outBytes );
         /** @brief 남은 요청을 모두 실패로 끝내고 연결을 쓸 수 없게 합니다(전송이 닫혔다). */
         void failAll( const utf8* pFailure );
         /** @brief 끝난 응답을 @p outListResponse 뒤에 붙입니다. 붙인 수입니다. */
@@ -98,8 +115,8 @@ namespace sw
         struct Stream
         {
             vector<HTTPHeader> _listHeader{};
-            vector<uint8>      _responseBytes{};
-            vector<uint8>      _sendBytes{}; ///< 아직 보내지 않은 요청 본문(앞 `_sendOffset` 바이트는 보냈다)
+            SecretBuffer       _responseBytes{}; ///< 받은 본문(토큰 응답). 응답으로 옮긴다
+            SecretBuffer       _sendBytes{};     ///< 아직 보내지 않은 요청 본문(앞 `_sendOffset` 바이트는 보냈다). 앞을 덜지 않고 오프셋으로 넘긴다(프레임마다 남은 몫을 밀지 않는다)
             size_t             _sendOffset{ 0 };
             int64              _sendWindow{ 0 };
             uint64             _requestID{ 0 };
@@ -110,25 +127,24 @@ namespace sw
 
         struct Queued
         {
-            vector<uint8> _listHeaderBlock{};
-            vector<uint8> _bodyBytes{};
-            uint64        _requestID{ 0 };
+            HTTP2EncodedRequest _request{};
+            uint64              _requestID{ 0 };
         };
 
-        void                         openStream( Queued&& queued, vector<uint8>& outBytes );
-        void                         promoteQueued( vector<uint8>& outBytes );
-        void                         flushData( vector<uint8>& outBytes );
-        [[nodiscard]] expected<void> handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes );
-        [[nodiscard]] expected<void> handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes );
+        void                         openStream( Queued&& queued, SecretBuffer& outBytes );
+        void                         promoteQueued( SecretBuffer& outBytes );
+        void                         flushData( SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
         [[nodiscard]] expected<void> handleWindowUpdate( const HTTP2FrameHeader& header, const uint8* pBody );
-        [[nodiscard]] expected<void> handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes );
-        [[nodiscard]] expected<void> handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes );
-        [[nodiscard]] expected<void> handleData( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes );
-        [[nodiscard]] expected<void> finishHeaderBlock( vector<uint8>& outBytes );
+        [[nodiscard]] expected<void> handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleData( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> finishHeaderBlock( SecretBuffer& outBytes );
         void                         handleGoAway( const HTTP2GoAway& goAway );
-        void                         completeStream( uint32 streamID, vector<uint8>& outBytes );
+        void                         completeStream( uint32 streamID, SecretBuffer& outBytes );
         /** @brief 스트림 하나를 실패 응답으로 끝내고 지웁니다. @p bResetPeer 면 RST_STREAM(@p errorCode)을 씁니다. */
-        void                         failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, vector<uint8>& outBytes );
+        void                         failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes );
         void                         pushFailure( uint64 requestID, const utf8* pFailure );
         [[nodiscard]] expected<void> failConnection( const utf8* pReason );
         /** @brief @p error 로 연결을 실패시킵니다(모든 요청을 그 문장으로 끝낸다). */
@@ -140,8 +156,8 @@ namespace sw
         unordered_map<uint32, Stream>   _mapStream;
         deque<Queued>                   _listQueued; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
         EventBuffer<HTTPClientResponse> _responseBuffer;
-        vector<uint8>                   _inBytes;
-        vector<uint8>                   _listHeaderBlock; ///< 이어 받는 헤더 블록
+        SecretBuffer                    _inBytes;         ///< 아직 프레임으로 끊지 못한 받은 평문
+        SecretBuffer                    _listHeaderBlock; ///< 이어 받는 헤더 블록(Set-Cookie 같은 자격 머리가 실릴 수 있다). 풀고 나면 지운다
         uint32                          _headerStreamID;
         int64                           _connectionSendWindow;
         int64                           _peerInitialWindow;

@@ -68,12 +68,13 @@ namespace sw
         uint64 registerAccount( string_view loginName, string_view password );
         uint64 login( string_view loginName, string_view password );
         uint64 guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize] );
-        uint64 platformLogin( string_view provider, const vector<uint8>& ticketBytes );
+        /** @brief @p ticket 은 외부 로그인 결과(`PlatformLoginClientResult::_ticket`)다. 요청은 지우는 비밀 형식(`SecretBytes`)으로 싣는다. */
+        uint64 platformLogin( string_view provider, const SecretBuffer& ticket );
         /** @brief 보관 중인 토큰으로 재접속합니다. 토큰이 없으면 바로 InvalidToken 으로 응답합니다. */
         uint64 resume();
         uint64 logout();
         uint64 linkCredential( string_view loginName, string_view password );
-        uint64 linkPlatform( string_view provider, const vector<uint8>& ticketBytes );
+        uint64 linkPlatform( string_view provider, const SecretBuffer& ticket );
         uint64 issueGameTicket( string_view serverID );
         uint64 unlinkPlatform( string_view provider );
         uint64 listLinks();

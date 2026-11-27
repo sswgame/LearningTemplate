@@ -4,10 +4,13 @@
  * @details 길이 필드의 상한 검사는 몸을 받기 전에 한다 — 4 바이트만 와도 4 GB 를 잡지 않는다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -60,7 +63,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 받은 바이트를 붙여 프레임을 하나씩 꺼냅니다(연결마다 하나, I/O 스레드). */
+    /**
+     * @brief 받은 바이트를 붙여 프레임을 하나씩 꺼냅니다(연결마다 하나, I/O 스레드).
+     * @details 서비스 메시지(로그인 비밀번호 · 티켓 · 세션 토큰)가 이 버퍼를 지나므로 지우며 늘고 주는 `SecretBuffer` 에 든다.
+     */
     class SW_API StreamFrameDecoder
     {
     public:
@@ -71,9 +77,9 @@ namespace sw
         int32                   getBufferedBytes() const;
 
     private:
-        vector<uint8> _bytes;
-        int32         _readOffset;
-        int32         _maxBodySize;
+        SecretBuffer _bytes;
+        int32        _readOffset;
+        int32        _maxBodySize;
     };
 } // namespace sw
 
@@ -100,9 +106,17 @@ namespace sw
                 static_cast<uint8>( kind ),
                 flags,
             };
-            outBytes.insert( outBytes.end(), arrHeader, arrHeader + StreamFrameConstant::kHeaderSize );
-            if ( bodySize > 0 )
-                outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
+            if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
+            {
+                outBytes.append( arrHeader, StreamFrameConstant::kHeaderSize );
+                outBytes.append( pBody, static_cast<size_t>( bodySize ) );
+            }
+            else
+            {
+                outBytes.insert( outBytes.end(), arrHeader, arrHeader + StreamFrameConstant::kHeaderSize );
+                if ( bodySize > 0 )
+                    outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
+            }
             return true;
         }
     };
