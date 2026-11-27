@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-from common.layer_table import find_layer, get_editor_layer_name, read_layer_table
+from common.layer_table import find_core_layer, find_layer, get_editor_layer_name, read_core_layer_map, read_layer_table
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_text
 
@@ -41,16 +41,8 @@ class LayerModule:
 
 
 def make_core_layer(table: dict) -> Callable[[str, bool], int | None]:
-    map_layer = {**table["layer"], **table.get("sublayer", {})}
-    top_layer = max(map_layer.values())
-
-    def find_core_layer(relative: str, is_includer: bool) -> int | None:
-        if "/" not in relative:
-            return top_layer if is_includer else None   # 바로 아래 파일: 맨 위 부분이 짓고, 헤더는 가드가 없다
-        if "/Tests/" in f"/{relative}":
-            return top_layer                           # 테스트는 맨 위 부분이 짓는다
-        return find_layer(map_layer, relative)
-    return find_core_layer
+    map_layer = read_core_layer_map(table)
+    return lambda relative, is_includer: find_core_layer(map_layer, relative, is_includer)
 
 
 def make_module_layer(table: dict) -> Callable[[str, bool], int | None]:
