@@ -33,7 +33,7 @@ from common.host_platform import is_windows_host
 from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
 from common.paths import get_project_root
 from common.project_constants import SERVER_EXCLUDED_ENGINE_FOLDERS
-from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
+from generate.generator_output import CodeGenerator, GeneratorError, require_build_output_dir, write_generated_file
 
 TAG = "TargetLayers"
 RULE_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Layers" / "TargetLayers.toml"
@@ -191,6 +191,8 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
 
 
 def generate_target_guards(output_path: Path) -> None:
+    guard_dir = output_path.parents[3] / GUARD_FOLDER_NAME   # <빌드>/generated/sw/config/TargetLayers.cmake → <빌드>/guards
+    require_build_output_dir(guard_dir)   # 가드 7 만여 장을 저장소 추적 경로에 쓰지 않는다 — 읽기 전에 거절한다
     try:
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         map_rule: dict[str, list[str]] = table["guard"]
@@ -206,7 +208,6 @@ def generate_target_guards(output_path: Path) -> None:
     require_server_guard_covers_excluded_folders(list_server_prefix, SERVER_EXCLUDED_ENGINE_FOLDERS)
     source_dir = project_root / "Source"
     map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder)
-    guard_dir = output_path.parents[3] / GUARD_FOLDER_NAME   # <빌드>/generated/sw/config/TargetLayers.cmake → <빌드>/guards
     for guard_name, (list_denied, message) in map_guard.items():
         write_guard_files(guard_dir, guard_name, list_denied, f"#error \"{message}\"\n")
     for guard_name, list_header in collect_dev_allow_headers(map_rule, map_dev_allow, map_guard).items():

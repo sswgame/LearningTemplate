@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts — com
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from generate.generator_output import find_generators, record_read_files, write_input_list  # noqa: E402
+from generate.generator_output import find_generators, record_read_files, require_build_output_dir, write_input_list  # noqa: E402
 
 INPUT_LIST_FILE_NAME = "RunGenerators.deps"   # GenerateConfigConstants.cmake 가 읽어 CMAKE_CONFIGURE_DEPENDS 에 넣는다
 
@@ -34,6 +34,7 @@ class RunGeneratorsCommand(Command):
         parser.add_argument("--game", required=True, help="활성 게임(SW_ACTIVE_GAME) — 프리셋 Config/Game/<게임>.json")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        require_build_output_dir(args.output_dir)
         with record_read_files(context.root, args.output_dir) as read_files:
             for generator in find_generators():
                 generator.generate(args.output_dir, args.game)
