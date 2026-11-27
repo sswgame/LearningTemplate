@@ -46,7 +46,7 @@ namespace sw
 
         void onBeginPlay() override;
         /** @brief 세운 모습을 지웁니다. */
-        void onEndPlay() override;
+        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
@@ -195,16 +195,10 @@ namespace sw
         _lastStep = 0;
     }
 
-    void JRPGAvatarComponent::onEndPlay()
+    void JRPGAvatarComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager != nullptr )
-        {
-            _bodies.destroyAll( *pManager );
-            _markers.destroyAll( *pManager );
-        }
-        GameModeViewComponent::onEndPlay();
+        _bodies.destroyAll( manager );
+        _markers.destroyAll( manager );
     }
 
     void JRPGAvatarComponent::updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director )

@@ -3,8 +3,8 @@
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Content/AssetIO.h"
 
@@ -80,8 +80,8 @@ namespace sw
         const bool bHoles = _listHoleCell.empty() == false;
         outBytes.reserve( Internal::kHeaderBytes + _listHeight.size() * 2 + _listHoleCell.size() );
         kFormat.write( outBytes );
-        LittleEndianUtil::appendUint32( outBytes, _resolution );
-        LittleEndianUtil::appendUint32( outBytes, bHoles ? kFlagHoleMask : 0u );
+        ByteOrderCodec::appendUint32( outBytes, _resolution );
+        ByteOrderCodec::appendUint32( outBytes, bHoles ? kFlagHoleMask : 0u );
         for ( const uint16 height : _listHeight )
         {
             outBytes.push_back( static_cast<uint8>( height & 0xFFu ) );

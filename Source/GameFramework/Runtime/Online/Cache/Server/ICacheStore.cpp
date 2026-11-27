@@ -2,8 +2,9 @@
 
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
-#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -163,6 +164,6 @@ namespace sw
 
     bool CacheRequest::isValidKey( string_view key )
     {
-        return ServiceKeyUtil::isTokenText( key, OnlineLimit::kMaxKeySize, "_.:/-" );
+        return StringUtil::isTokenText( key, OnlineLimit::kMaxKeySize, "_.:/-" );
     }
 } // namespace sw

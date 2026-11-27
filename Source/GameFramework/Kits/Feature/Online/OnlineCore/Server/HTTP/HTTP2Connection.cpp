@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include <algorithm>
@@ -245,7 +246,7 @@ namespace sw
             {
                 if ( header._streamID == 0 || header._length != HTTP2ConnectionInternal::kRstStreamBodySize )
                     return failConnection( "malformed RST_STREAM" );
-                const uint32                            errorCode = HTTP2FrameHeader::readUint32( pBody );
+                const uint32                            errorCode = ByteReader( pBody, sizeof( uint32 ) ).readUint32<ByteOrder::Big>();
                 fixed_string<constant::buffer::kMax256> text;
                 formatstring( text.data(), text.capacity(), "stream was reset by the server (error %#)", errorCode );
                 failStream( header._streamID, text.c_str(), false, 0, outBytes );
@@ -316,7 +317,7 @@ namespace sw
     {
         if ( header._length != sizeof( uint32 ) )
             return failConnection( "malformed WINDOW_UPDATE" );
-        const uint32 increment = HTTP2FrameHeader::readUint32( pBody ) & HTTP2ConnectionInternal::kWindowMask;
+        const uint32 increment = ByteReader( pBody, sizeof( uint32 ) ).readUint32<ByteOrder::Big>() & HTTP2ConnectionInternal::kWindowMask;
         if ( increment == 0 )
             return failConnection( "WINDOW_UPDATE with a zero increment" );
         if ( header._streamID == 0 )

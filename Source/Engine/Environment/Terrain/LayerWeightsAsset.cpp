@@ -3,8 +3,8 @@
 #include "Engine/Environment/Terrain/LayerWeightsAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Content/AssetIO.h"
 
@@ -75,9 +75,9 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( Internal::kHeaderBytes + _bytes.size() );
         kFormat.write( outBytes );
-        LittleEndianUtil::appendUint32( outBytes, _width );
-        LittleEndianUtil::appendUint32( outBytes, _height );
-        LittleEndianUtil::appendUint32( outBytes, kLayerCount );
+        ByteOrderCodec::appendUint32( outBytes, _width );
+        ByteOrderCodec::appendUint32( outBytes, _height );
+        ByteOrderCodec::appendUint32( outBytes, kLayerCount );
         outBytes.insert( outBytes.end(), _bytes.begin(), _bytes.end() );
     }
 

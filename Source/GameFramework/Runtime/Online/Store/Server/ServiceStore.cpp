@@ -3,11 +3,11 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Core/Hash/HashUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
-#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -133,6 +133,6 @@ namespace sw
 
     bool ServiceTransaction::isValidKey( string_view key )
     {
-        return ServiceKeyUtil::isTokenText( key, OnlineLimit::kMaxKeySize, "_./-" );
+        return StringUtil::isTokenText( key, OnlineLimit::kMaxKeySize, "_./-" );
     }
 } // namespace sw

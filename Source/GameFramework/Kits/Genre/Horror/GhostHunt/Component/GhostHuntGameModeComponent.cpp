@@ -337,11 +337,7 @@ namespace sw
 
     bool GhostHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject   = GameObjectHandle{};
-        outFocusPosition = getPlayerPosition()._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( getPlayerPosition() );
-        return isStarted();
+        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     int32 GhostHuntGameModeComponent::countLitRooms() const

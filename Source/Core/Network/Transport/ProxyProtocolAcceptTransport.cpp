@@ -3,6 +3,8 @@
 #include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 namespace sw
 {
@@ -21,27 +23,6 @@ namespace sw
             static constexpr int32       kFamilyOffset     = 13;
             static constexpr int32       kLengthOffset     = 14;
             static constexpr int32       kSourcePortStart  = 8; ///< 주소 안에서 출처 포트의 자리
-
-            static uint32 readBigEndian32( const uint8* pData )
-            {
-                return ( static_cast<uint32>( pData[0] ) << 24 ) | ( static_cast<uint32>( pData[1] ) << 16 ) | ( static_cast<uint32>( pData[2] ) << 8 ) | pData[3];
-            }
-
-            static uint16 readBigEndian16( const uint8* pData ) { return static_cast<uint16>( ( static_cast<uint16>( pData[0] ) << 8 ) | pData[1] ); }
-
-            static void appendBigEndian32( vector<uint8>& outBytes, uint32 value )
-            {
-                outBytes.push_back( static_cast<uint8>( value >> 24 ) );
-                outBytes.push_back( static_cast<uint8>( value >> 16 ) );
-                outBytes.push_back( static_cast<uint8>( value >> 8 ) );
-                outBytes.push_back( static_cast<uint8>( value ) );
-            }
-
-            static void appendBigEndian16( vector<uint8>& outBytes, uint16 value )
-            {
-                outBytes.push_back( static_cast<uint8>( value >> 8 ) );
-                outBytes.push_back( static_cast<uint8>( value ) );
-            }
         };
     } // namespace
 } // namespace sw
@@ -67,7 +48,7 @@ namespace sw
         const uint8 command        = versionCommand & Internal::kLowNibbleMask;
         if ( ( versionCommand & Internal::kHighNibbleMask ) != Internal::kVersion2 || ( command != Internal::kCommandLocal && command != Internal::kCommandProxy ) )
             return ProxyHeaderResult::Invalid;
-        const int32 addressSize = static_cast<int32>( Internal::readBigEndian16( pData + Internal::kLengthOffset ) );
+        const int32 addressSize = static_cast<int32>( ByteReader( pData + Internal::kLengthOffset, sizeof( uint16 ) ).readUint16<ByteOrder::Big>() );
         const int32 headerSize  = kFixedSize + addressSize;
         if ( headerSize > kMaxHeaderSize )
             return ProxyHeaderResult::Invalid; // 거짓 길이 — 받기 버퍼를 묶지 못하게 바로 닫는다
@@ -82,8 +63,9 @@ namespace sw
             outHeader._bLocal = SW_TRUE; // 프록시 자신의 연결이다(건강 검사) — 주소 블록은 무시한다(명세 2.2)
             return ProxyHeaderResult::Parsed;
         }
-        const uint8* pAddress = pData + kFixedSize;
-        outHeader._source     = NetAddress::makeIpv4( Internal::readBigEndian32( pAddress ), Internal::readBigEndian16( pAddress + Internal::kSourcePortStart ) );
+        ByteReader addressReader( pData + kFixedSize, sizeof( uint32 ) );
+        ByteReader portReader( pData + kFixedSize + Internal::kSourcePortStart, sizeof( uint16 ) );
+        outHeader._source = NetAddress::makeIpv4( addressReader.readUint32<ByteOrder::Big>(), portReader.readUint16<ByteOrder::Big>() );
         if ( outHeader._source.getIpv4() == 0 || outHeader._source._port == 0 )
             return ProxyHeaderResult::Invalid; // 쓸 수 없는 출처다
         return ProxyHeaderResult::Parsed;
@@ -95,11 +77,11 @@ namespace sw
         outBytes.insert( outBytes.end(), Internal::kSignature.begin(), Internal::kSignature.end() );
         outBytes.push_back( static_cast<uint8>( Internal::kVersion2 | Internal::kCommandProxy ) );
         outBytes.push_back( Internal::kFamilyStreamIpv4 );
-        Internal::appendBigEndian16( outBytes, static_cast<uint16>( kIpv4AddressSize ) );
-        Internal::appendBigEndian32( outBytes, source.getIpv4() );
-        Internal::appendBigEndian32( outBytes, destination.getIpv4() );
-        Internal::appendBigEndian16( outBytes, source._port );
-        Internal::appendBigEndian16( outBytes, destination._port );
+        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, static_cast<uint16>( kIpv4AddressSize ) );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, source.getIpv4() );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, destination.getIpv4() );
+        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, source._port );
+        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, destination._port );
     }
 } // namespace sw
 

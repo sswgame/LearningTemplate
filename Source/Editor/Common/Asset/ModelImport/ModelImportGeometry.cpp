@@ -142,11 +142,11 @@ namespace sw::editor
                 rewrittenBytes.reserve( totalSize );
                 ByteReader   header( bytes.data(), bytes.size() );
                 const uint32 version = header.skipBytes( sizeof( uint32 ) ) ? header.readUint32() : 0u; // GLB 머리의 판 — 길이는 findJSONSpan 이 맞췄다
-                LittleEndianUtil::appendUint32( rewrittenBytes, ModelImportGeometry::kGlbMagic );
-                LittleEndianUtil::appendUint32( rewrittenBytes, version );
-                LittleEndianUtil::appendUint32( rewrittenBytes, static_cast<uint32>( totalSize ) );
-                LittleEndianUtil::appendUint32( rewrittenBytes, static_cast<uint32>( paddedJSONSize ) );
-                LittleEndianUtil::appendUint32( rewrittenBytes, ModelImportGeometry::kGlbJSONChunkType );
+                ByteOrderCodec::appendUint32( rewrittenBytes, ModelImportGeometry::kGlbMagic );
+                ByteOrderCodec::appendUint32( rewrittenBytes, version );
+                ByteOrderCodec::appendUint32( rewrittenBytes, static_cast<uint32>( totalSize ) );
+                ByteOrderCodec::appendUint32( rewrittenBytes, static_cast<uint32>( paddedJSONSize ) );
+                ByteOrderCodec::appendUint32( rewrittenBytes, ModelImportGeometry::kGlbJSONChunkType );
                 rewrittenBytes.insert( rewrittenBytes.end(), reinterpret_cast<const uint8*>( json.data() ), reinterpret_cast<const uint8*>( json.data() ) + json.size() );
                 rewrittenBytes.resize( span._jsonOffset + paddedJSONSize, static_cast<uint8>( ' ' ) );
                 rewrittenBytes.insert( rewrittenBytes.end(), bytes.begin() + static_cast<ptrdiff_t>( tailOffset ), bytes.end() );

@@ -3,10 +3,10 @@
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -36,7 +36,7 @@ namespace sw
 {
     bool IServerBusTransport::isValidTopic( string_view topic )
     {
-        return ServiceKeyUtil::isTokenText( topic, kMaxTopicSize, "_." );
+        return StringUtil::isTokenText( topic, kMaxTopicSize, "_." );
     }
 
     const SerializeContext& MixedBuildCodec::getReadContext()

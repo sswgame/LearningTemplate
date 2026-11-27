@@ -9,7 +9,7 @@
 #include "Core/Network/Tests/NetTestUtil.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstring>
@@ -337,7 +337,7 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
         reservedBody[static_cast<size_t>( index )] = 0xFF; // 패킷 번호 8 바이트(빅 엔디언) = 2^64-1
     }
     uint8 arrAad[NetPacketSealer::kAadSize]{};
-    LittleEndianUtil::writeUint32( arrAad, NetPacketSealerTestInternal::kProtocolID );
+    ByteOrderCodec::writeUint32( arrAad, NetPacketSealerTestInternal::kProtocolID );
     std::memcpy( arrAad + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
     uint8 arrNonce[NetSecurityConstant::kAEADNonceSize]{};
     NetSessionKeys::makeNonce( client._keys._clientToServer._arrIv, kReserved, arrNonce );

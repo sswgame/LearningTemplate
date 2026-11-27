@@ -141,23 +141,23 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( 12 + 8 + kFmtSize + 8 + static_cast<size_t>( dataSize ) );
         outBytes.insert( outBytes.end(), { 'R', 'I', 'F', 'F' } );
-        LittleEndianUtil::appendUint32( outBytes, 4 + 8 + kFmtSize + 8 + dataSize );
+        ByteOrderCodec::appendUint32( outBytes, 4 + 8 + kFmtSize + 8 + dataSize );
         outBytes.insert( outBytes.end(), { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' } );
-        LittleEndianUtil::appendUint32( outBytes, kFmtSize );
-        LittleEndianUtil::appendUint16( outBytes, Internal::kWaveFormatExtensible );
-        LittleEndianUtil::appendUint16( outBytes, static_cast<uint16>( channelCount ) );
-        LittleEndianUtil::appendUint32( outBytes, sampleRate );
-        LittleEndianUtil::appendUint32( outBytes, sampleRate * blockAlign );
-        LittleEndianUtil::appendUint16( outBytes, static_cast<uint16>( blockAlign ) );
-        LittleEndianUtil::appendUint16( outBytes, kBitsPerSample );
-        LittleEndianUtil::appendUint16( outBytes, 22 ); // cbSize: 확장 부분의 바이트 수
-        LittleEndianUtil::appendUint16( outBytes, kBitsPerSample );
-        LittleEndianUtil::appendUint32( outBytes, channelMask );
+        ByteOrderCodec::appendUint32( outBytes, kFmtSize );
+        ByteOrderCodec::appendUint16( outBytes, Internal::kWaveFormatExtensible );
+        ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( channelCount ) );
+        ByteOrderCodec::appendUint32( outBytes, sampleRate );
+        ByteOrderCodec::appendUint32( outBytes, sampleRate * blockAlign );
+        ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( blockAlign ) );
+        ByteOrderCodec::appendUint16( outBytes, kBitsPerSample );
+        ByteOrderCodec::appendUint16( outBytes, 22 ); // cbSize: 확장 부분의 바이트 수
+        ByteOrderCodec::appendUint16( outBytes, kBitsPerSample );
+        ByteOrderCodec::appendUint32( outBytes, channelMask );
         // 하위 형식 GUID: 앞 4 바이트가 형식 태그(IEEE float), 뒤 12 바이트는 KSDATAFORMAT_SUBTYPE_* 공통 꼬리다.
-        LittleEndianUtil::appendUint32( outBytes, Internal::kWaveFormatIeeeFloat );
+        ByteOrderCodec::appendUint32( outBytes, Internal::kWaveFormatIeeeFloat );
         outBytes.insert( outBytes.end(), Internal::kArrSubFormatTail, Internal::kArrSubFormatTail + sizeof( Internal::kArrSubFormatTail ) );
         outBytes.insert( outBytes.end(), { 'd', 'a', 't', 'a' } );
-        LittleEndianUtil::appendUint32( outBytes, dataSize );
+        ByteOrderCodec::appendUint32( outBytes, dataSize );
         const size_t sampleOffset = outBytes.size();
         outBytes.resize( sampleOffset + dataSize );
         if ( dataSize > 0 )

@@ -18,7 +18,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
@@ -93,7 +93,7 @@ namespace sw
     struct AssetTagSlot
     {
         using Type                      = const AssetTagSet;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "RTAG" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RTAG" );
     };
 
     /** @brief 컴파일한 에셋 조건 하나입니다(`AssetTags::compileTest`). */

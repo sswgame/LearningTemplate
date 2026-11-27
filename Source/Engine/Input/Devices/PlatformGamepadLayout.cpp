@@ -2,6 +2,8 @@
 
 #include "Engine/Input/Devices/PlatformGamepadLayout.h"
 
+#include "Core/Foundation/EnumUtil.h"
+
 namespace sw
 {
     GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )
@@ -36,7 +38,7 @@ namespace sw
         {
             const GamepadButton button = mapStandardButton( index );
             if ( pDigital[index] && button != GamepadButton::Count )
-                mask |= 1u << static_cast<uint32>( button );
+                mask |= EnumUtil::bit<uint32>( button );
         }
         return mask;
     }

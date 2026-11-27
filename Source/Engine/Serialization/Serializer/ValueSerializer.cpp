@@ -64,9 +64,9 @@ namespace sw
              */
             static void appendEnumEntry( vector<uint8>& buffer, uint32 nameHash, int64 unnamedValue )
             {
-                LittleEndianUtil::appendUint32( buffer, nameHash );
+                ByteOrderCodec::appendUint32( buffer, nameHash );
                 if ( nameHash == 0 )
-                    LittleEndianUtil::appendInt64( buffer, unnamedValue );
+                    ByteOrderCodec::appendInt64( buffer, unnamedValue );
             }
 
             /**
@@ -95,12 +95,12 @@ namespace sw
                 }
                 if ( bUnhashed )
                 {
-                    LittleEndianUtil::appendUint32( buffer, 1 );
+                    ByteOrderCodec::appendUint32( buffer, 1 );
                     appendEnumEntry( buffer, 0, value );
                     return;
                 }
                 VectorUtil::sort( listNameHash );
-                LittleEndianUtil::appendUint32( buffer, static_cast<uint32>( listNameHash.size() + ( unnamedBits != 0 ? 1 : 0 ) ) );
+                ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( listNameHash.size() + ( unnamedBits != 0 ? 1 : 0 ) ) );
                 for ( const uint32 nameHash : listNameHash )
                 {
                     appendEnumEntry( buffer, nameHash, 0 );
@@ -208,10 +208,10 @@ namespace sw
                 SerializeContext::OpaqueElementView opaque{};
                 if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeContext::OpaqueFormat::Binary )
                 {
-                    LittleEndianUtil::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
+                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
                     const auto* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
                     buffer.insert( buffer.end(), pNameBytes, pNameBytes + opaque._typeName.size() );
-                    LittleEndianUtil::appendUint32( buffer, static_cast<uint32>( opaque._byteCount ) );
+                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._byteCount ) );
                     if ( opaque._pBytes != nullptr && opaque._byteCount > 0 )
                         buffer.insert( buffer.end(), opaque._pBytes, opaque._pBytes + opaque._byteCount );
                     return true;
@@ -220,14 +220,14 @@ namespace sw
 
                 if ( pRuntimeType == nullptr )
                 {
-                    LittleEndianUtil::appendUint32( buffer, 0 ); // 이름 길이 0 은 빈 슬롯을 뜻한다
-                    LittleEndianUtil::appendUint32( buffer, 0 ); // 본문 길이 0
+                    ByteOrderCodec::appendUint32( buffer, 0 ); // 이름 길이 0 은 빈 슬롯을 뜻한다
+                    ByteOrderCodec::appendUint32( buffer, 0 ); // 본문 길이 0
                     return true;
                 }
 
                 const utf8*  pName   = pRuntimeType->_name.c_str();
                 const uint32 nameLen = ( pName != nullptr ) ? static_cast<uint32>( pRuntimeType->_name.size() ) : 0;
-                LittleEndianUtil::appendUint32( buffer, nameLen );
+                ByteOrderCodec::appendUint32( buffer, nameLen );
                 if ( nameLen > 0 )
                 {
                     const auto* pNameBytes = reinterpret_cast<const uint8*>( pName );
@@ -235,12 +235,12 @@ namespace sw
                 }
 
                 const size_t sizePos = buffer.size();
-                LittleEndianUtil::appendUint32( buffer, 0 );
+                ByteOrderCodec::appendUint32( buffer, 0 );
 
                 const size_t bodyStart = buffer.size();
                 const bool   bWritten  = NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context );
                 const uint32 bodySize  = static_cast<uint32>( buffer.size() - bodyStart );
-                LittleEndianUtil::writeUint32( buffer.data() + sizePos, bodySize );
+                ByteOrderCodec::writeUint32( buffer.data() + sizePos, bodySize );
                 return bWritten;
             }
 
@@ -311,9 +311,9 @@ namespace sw
                 {
                 }
 
-                void beginSequence( const size_t elementCount ) override { LittleEndianUtil::appendUint32( _listBuffer, static_cast<uint32>( elementCount ) ); }
+                void beginSequence( const size_t elementCount ) override { ByteOrderCodec::appendUint32( _listBuffer, static_cast<uint32>( elementCount ) ); }
                 void endSequence() override {}
-                void beginMap( const size_t entryCount ) override { LittleEndianUtil::appendUint32( _listBuffer, static_cast<uint32>( entryCount ) ); }
+                void beginMap( const size_t entryCount ) override { ByteOrderCodec::appendUint32( _listBuffer, static_cast<uint32>( entryCount ) ); }
                 void endMap() override {}
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
@@ -593,13 +593,13 @@ namespace sw
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
             const size_t sizePos = listBuffer.size();
-            LittleEndianUtil::appendUint32( listBuffer, 0 );
+            ByteOrderCodec::appendUint32( listBuffer, 0 );
 
             const size_t structStart = listBuffer.size();
             const bool   bWritten    = NestedObjectCodec::writeBinary( pValuePtr, *pStructInfo, listBuffer, context );
             const uint32 structSize  = static_cast<uint32>( listBuffer.size() - structStart );
 
-            LittleEndianUtil::writeUint32( listBuffer.data() + sizePos, structSize );
+            ByteOrderCodec::writeUint32( listBuffer.data() + sizePos, structSize );
             return bWritten;
         }
 
@@ -619,10 +619,10 @@ namespace sw
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
             const size_t sizePos = listBuffer.size();
-            LittleEndianUtil::appendUint32( listBuffer, 0 );
+            ByteOrderCodec::appendUint32( listBuffer, 0 );
             const size_t blockStart = listBuffer.size();
             StateIO::writeStateValue( codecs._pStateValue, pValuePtr, listBuffer );
-            LittleEndianUtil::writeUint32( listBuffer.data() + sizePos, static_cast<uint32>( listBuffer.size() - blockStart ) );
+            ByteOrderCodec::writeUint32( listBuffer.data() + sizePos, static_cast<uint32>( listBuffer.size() - blockStart ) );
             return true;
         }
 

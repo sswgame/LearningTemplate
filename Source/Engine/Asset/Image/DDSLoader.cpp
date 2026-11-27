@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Content/AssetIO.h"
@@ -21,15 +21,15 @@ namespace sw
     {
 
         // DXT 계열 FourCC 코드
-        constexpr uint32 kFourCC_DXT1 = LittleEndianUtil::makeFourCC( "DXT1" );
-        constexpr uint32 kFourCC_DXT2 = LittleEndianUtil::makeFourCC( "DXT2" );
-        constexpr uint32 kFourCC_DXT3 = LittleEndianUtil::makeFourCC( "DXT3" );
-        constexpr uint32 kFourCC_DXT4 = LittleEndianUtil::makeFourCC( "DXT4" );
-        constexpr uint32 kFourCC_DXT5 = LittleEndianUtil::makeFourCC( "DXT5" );
-        constexpr uint32 kFourCC_ATI1 = LittleEndianUtil::makeFourCC( "ATI1" );
-        constexpr uint32 kFourCC_BC4U = LittleEndianUtil::makeFourCC( "BC4U" );
-        constexpr uint32 kFourCC_ATI2 = LittleEndianUtil::makeFourCC( "ATI2" );
-        constexpr uint32 kFourCC_BC5U = LittleEndianUtil::makeFourCC( "BC5U" );
+        constexpr uint32 kFourCC_DXT1 = ByteOrderCodec::makeFourCC( "DXT1" );
+        constexpr uint32 kFourCC_DXT2 = ByteOrderCodec::makeFourCC( "DXT2" );
+        constexpr uint32 kFourCC_DXT3 = ByteOrderCodec::makeFourCC( "DXT3" );
+        constexpr uint32 kFourCC_DXT4 = ByteOrderCodec::makeFourCC( "DXT4" );
+        constexpr uint32 kFourCC_DXT5 = ByteOrderCodec::makeFourCC( "DXT5" );
+        constexpr uint32 kFourCC_ATI1 = ByteOrderCodec::makeFourCC( "ATI1" );
+        constexpr uint32 kFourCC_BC4U = ByteOrderCodec::makeFourCC( "BC4U" );
+        constexpr uint32 kFourCC_ATI2 = ByteOrderCodec::makeFourCC( "ATI2" );
+        constexpr uint32 kFourCC_BC5U = ByteOrderCodec::makeFourCC( "BC5U" );
 
         // D3DFMT 열거값이 그대로 들어앉은 FourCC — 네 글자 코드가 아니다.
         // D3D9 시절 DDS 라이터는 부동소수점 포맷에 네 글자 이름을 주지 않고 `D3DFORMAT` 의 정수를

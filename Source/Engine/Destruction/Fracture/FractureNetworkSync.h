@@ -14,7 +14,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 namespace sw
 {
@@ -47,7 +47,7 @@ namespace sw
     {
     public:
         static constexpr uint32 kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
-        static constexpr uint32 kMagic           = LittleEndianUtil::makeFourCC( "SWFS" );
+        static constexpr uint32 kMagic           = ByteOrderCodec::makeFourCC( "SWFS" );
         /**
          * @brief 받은 그룹 회전의 노름 제곱이 1 에서 이만큼 안이어야 합니다. 보내는 쪽은 바디 회전(단위)을 비트 그대로 실으므로 이보다 벗어나면 깨졌거나 손댄 패킷이다.
          * @details 정규화로 덮지 않는다 — (0,0,0,0) 같은 값을 받아 엉뚱한 자세로 바디를 짓지 않는다(바디 생성 · 키네마틱 목표는 단위 회전을 가정한다).

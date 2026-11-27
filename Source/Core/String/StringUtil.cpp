@@ -1521,4 +1521,17 @@ namespace sw
         }
     }
 
+    bool StringUtil::isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept
+    {
+        if ( text.empty() || maxSize < 0 || text.size() > static_cast<size_t>( maxSize ) )
+            return false;
+        for ( const utf8 ch : text )
+        {
+            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || extraCharacters.find( ch ) != string_view::npos;
+            if ( bAllowed == false )
+                return false;
+        }
+        return true;
+    }
+
 } // namespace sw

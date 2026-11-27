@@ -33,6 +33,15 @@ namespace sw
         _gameMode                = TComponentHandle<GameModeComponent>( pOwner != nullptr ? _binding._pFind( *pOwner ) : nullptr );
     }
 
+    void GameModeViewComponent::onEndPlay()
+    {
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( pManager != nullptr )
+            destroyViews( *pManager );
+        Component::onEndPlay();
+    }
+
     void GameModeViewComponent::onBeginPlay()
     {
         Component::onBeginPlay();

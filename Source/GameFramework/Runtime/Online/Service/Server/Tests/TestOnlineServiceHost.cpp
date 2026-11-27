@@ -390,7 +390,7 @@ namespace
             rest.writeBlob( nullptr, 0 );
             rest.writeBits( 0, 8 );
             vector<uint8> helloBytes;
-            LittleEndianUtil::appendUint64( helloBytes, schemaHash );
+            ByteOrderCodec::appendUint64( helloBytes, schemaHash );
             helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
             sendBytes( OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ) );
         }
@@ -585,7 +585,7 @@ SW_TEST_CASE( OnlineServiceHostTest, HelloRefusalsReadOnlyTheFixedHashFieldFirst
 
     // 해시가 다르고 뒤(게임 빌드, 플랫폼)가 없다. 뒤를 읽기 전에 해시로 거절된다
     vector<uint8> wrongHashBytes;
-    LittleEndianUtil::appendUint64( wrongHashBytes, schemaHash + 1 );
+    ByteOrderCodec::appendUint64( wrongHashBytes, schemaHash + 1 );
     wrongHashBrokenRest.sendBytes( OnlineHostMethod::kHello, wrongHashBytes.data(), static_cast<int32>( wrongHashBytes.size() ) );
     wrongHashBrokenRest.waitAnswer( rig );
     SW_REQUIRE_TRUE( wrongHashBrokenRest._bAnswered );
@@ -593,7 +593,7 @@ SW_TEST_CASE( OnlineServiceHostTest, HelloRefusalsReadOnlyTheFixedHashFieldFirst
 
     // 해시는 같고 뒤가 없다
     vector<uint8> sameHashBytes;
-    LittleEndianUtil::appendUint64( sameHashBytes, schemaHash );
+    ByteOrderCodec::appendUint64( sameHashBytes, schemaHash );
     sameHashBrokenRest.sendBytes( OnlineHostMethod::kHello, sameHashBytes.data(), static_cast<int32>( sameHashBytes.size() ) );
     sameHashBrokenRest.waitAnswer( rig );
     SW_REQUIRE_TRUE( sameHashBrokenRest._bAnswered );

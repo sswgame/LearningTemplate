@@ -70,6 +70,8 @@ namespace sw
 
         /** @brief 두 벡터 사이를 t(0.0 ~ 1.0)만큼 선형 보간합니다. */
         static float2 lerp( const float2& from, const float2& to, float32 t ) noexcept;
+        /** @brief 차이 꼴 선형 보간 `from + ( to - from ) * t` 입니다(`MathUtil::lerpDelta` 와 같은 식 — `lerp` 와 비트가 다르다). */
+        static float2 lerpDelta( const float2& from, const float2& to, float32 t ) noexcept;
 
         /** @brief 두 벡터 사이를 부드럽게 보간합니다(smoothstep). */
         static float2 smoothStep( const float2& from, const float2& to, float32 t ) noexcept;
@@ -365,6 +367,8 @@ namespace sw
 
         /** @brief 두 벡터 사이를 t 만큼 선형 보간합니다. */
         static float3 lerp( const float3& from, const float3& to, float32 t ) noexcept;
+        /** @brief 차이 꼴 선형 보간 `from + ( to - from ) * t` 입니다(`MathUtil::lerpDelta` 와 같은 식 — `lerp` 와 비트가 다르다). */
+        static float3 lerpDelta( const float3& from, const float3& to, float32 t ) noexcept;
 
         /** @brief 두 벡터 사이를 부드럽게 보간합니다(smoothstep). */
         static float3 smoothStep( const float3& from, const float3& to, float32 t ) noexcept;
@@ -827,6 +831,12 @@ namespace sw
         }
 
         template <typename T>
+        static SW_INLINE constexpr T lerpDelta( T x, T y, T a ) noexcept
+        {
+            return x + ( y - x ) * a;
+        }
+
+        template <typename T>
         static SW_INLINE constexpr T smoothstep( T edge0, T edge1, T x ) noexcept
         {
             const T t = MathUtil::saturate( MathUtil::inverseLerp( edge0, edge1, x ) );
@@ -881,6 +891,11 @@ namespace sw
     inline float2 float2::lerp( const float2& from, const float2& to, float32 t ) noexcept
     {
         return float2{ VectorMathInternal::lerp( from._x, to._x, t ), VectorMathInternal::lerp( from._y, to._y, t ) };
+    }
+
+    inline float2 float2::lerpDelta( const float2& from, const float2& to, float32 t ) noexcept
+    {
+        return float2{ VectorMathInternal::lerpDelta( from._x, to._x, t ), VectorMathInternal::lerpDelta( from._y, to._y, t ) };
     }
 
     inline float2 float2::smoothStep( const float2& from, const float2& to, float32 t ) noexcept
@@ -1057,6 +1072,11 @@ namespace sw
     inline float3 float3::lerp( const float3& from, const float3& to, float32 t ) noexcept
     {
         return float3{ VectorMathInternal::lerp( from._x, to._x, t ), VectorMathInternal::lerp( from._y, to._y, t ), VectorMathInternal::lerp( from._z, to._z, t ) };
+    }
+
+    inline float3 float3::lerpDelta( const float3& from, const float3& to, float32 t ) noexcept
+    {
+        return float3{ VectorMathInternal::lerpDelta( from._x, to._x, t ), VectorMathInternal::lerpDelta( from._y, to._y, t ), VectorMathInternal::lerpDelta( from._z, to._z, t ) };
     }
 
     inline float3 float3::smoothStep( const float3& from, const float3& to, float32 t ) noexcept

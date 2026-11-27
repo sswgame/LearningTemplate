@@ -66,8 +66,8 @@ namespace sw
         vector<uint8> envelopeBytes;
         envelopeBytes.reserve( CacheServerBusInternal::kEnvelopeSize + static_cast<size_t>( size ) );
         envelopeBytes.push_back( CacheServerBusInternal::kEnvelopeVersion );
-        LittleEndianUtil::appendUint64( envelopeBytes, _serverID );
-        LittleEndianUtil::appendUint64( envelopeBytes, _nextSequence++ );
+        ByteOrderCodec::appendUint64( envelopeBytes, _serverID );
+        ByteOrderCodec::appendUint64( envelopeBytes, _nextSequence++ );
         envelopeBytes.insert( envelopeBytes.end(), pData, pData + size );
         // 발행 답(받은 수)은 쓰지 않는다 — 최대 한 번 배달. 빈 델리게이트면 라우터가 답을 버린다.
         _pRouter->submit( CacheRequest::makePublish( CacheServerBusInternal::makeChannel( topic ), std::move( envelopeBytes ) ) );

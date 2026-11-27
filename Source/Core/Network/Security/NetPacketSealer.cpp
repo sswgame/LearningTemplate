@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include <cstring>
 
@@ -19,14 +19,14 @@ namespace sw
             /** @brief 키 확인 태그의 AAD입니다. 서버가 지정한 슬롯 번호(4바이트, 리틀 엔디언)와 서버 솔트(8바이트, 리틀 엔디언)를 이었습니다. */
             static void makeKeyConfirmAad( uint32 serverIndex, uint64 serverSalt, uint8* pOutAad )
             {
-                LittleEndianUtil::writeUint32( pOutAad, serverIndex );
-                LittleEndianUtil::writeUint64( pOutAad + 4, serverSalt );
+                ByteOrderCodec::writeUint32( pOutAad, serverIndex );
+                ByteOrderCodec::writeUint64( pOutAad + 4, serverSalt );
             }
 
             /** @brief 데이터 패킷과 끊기 패킷의 AAD입니다. 프로토콜 ID(4바이트, 리틀 엔디언)와 본문 헤더(종류, 연결 값, 패킷 번호)를 이었습니다. */
             static void makePacketAad( uint32 protocolID, const uint8* pBodyHead, uint8* pOutAad )
             {
-                LittleEndianUtil::writeUint32( pOutAad, protocolID );
+                ByteOrderCodec::writeUint32( pOutAad, protocolID );
                 std::memcpy( pOutAad + 4, pBodyHead, NetPacketSealer::kSecureHeadSize );
             }
 
@@ -38,8 +38,8 @@ namespace sw
             {
                 if ( tokenSize < 0 || NetSecurityConstant::kMaxTokenSize < tokenSize )
                     return nullopt;
-                LittleEndianUtil::writeUint64( pOutAad, clientSalt );
-                LittleEndianUtil::writeUint64( pOutAad + 8, serverSalt );
+                ByteOrderCodec::writeUint64( pOutAad, clientSalt );
+                ByteOrderCodec::writeUint64( pOutAad + 8, serverSalt );
                 std::memcpy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
                 if ( tokenSize > 0 )
                     std::memcpy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
@@ -106,7 +106,7 @@ namespace sw
         const uint64 packetNumber = security._sendPacketNumber++;
         uint8        arrHead[kSecureHeadSize]{};
         arrHead[0] = typeByte; // 종류 3비트와 0 5비트다. BitWriter 는 낮은 비트부터 쓰므로 받는 쪽의 readBits( 3 )과 peekPacketKind 이 그대로 읽는다.
-        LittleEndianUtil::writeUint32( arrHead + 1, connectionToken );
+        ByteOrderCodec::writeUint32( arrHead + 1, connectionToken );
         for ( int32 index = 0; index < 8; ++index )
         {
             arrHead[5 + index] = static_cast<uint8>( packetNumber >> ( 56 - index * 8 ) );
@@ -318,9 +318,9 @@ namespace sw
         constexpr int32 kLabelSize = static_cast<int32>( sizeof( Internal::kSessionLabel ) - 1 );
         uint8           arrInfo[kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ) + sizeof( protocolID )];
         std::memcpy( arrInfo, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
-        LittleEndianUtil::writeUint64( arrInfo + kLabelSize, clientSalt );
-        LittleEndianUtil::writeUint64( arrInfo + kLabelSize + sizeof( clientSalt ), serverSalt );
-        LittleEndianUtil::writeUint32( arrInfo + kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ), protocolID );
+        ByteOrderCodec::writeUint64( arrInfo + kLabelSize, clientSalt );
+        ByteOrderCodec::writeUint64( arrInfo + kLabelSize + sizeof( clientSalt ), serverSalt );
+        ByteOrderCodec::writeUint32( arrInfo + kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ), protocolID );
         const uint8  arrZeroSalt[NetSecurityConstant::kSHA256Size] = {};
         const uint8* pSalt                                         = pSessionSecret != nullptr ? pSessionSecret->_arrByte : arrZeroSalt;
         uint8        arrBlock[Internal::kKeyBlockSize];

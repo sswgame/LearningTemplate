@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -887,13 +887,13 @@ SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
     SW_EXPECT_FALSE( restored.deserialize( buffer.data(), 0 ) );
     SW_EXPECT_FALSE( restored.deserialize( buffer.data(), 12 ) ); // 머리 중간에서 잘렸다
 
-    const uint32 kMagic = sw::LittleEndianUtil::makeFourCC( "KGHT" );
+    const uint32 kMagic = sw::ByteOrderCodec::makeFourCC( "KGHT" );
     const auto   read   = [&restored]( const sw::vector<uint8>& bytes )
     { return restored.deserialize( bytes.data(), static_cast<int32>( bytes.size() ) ); };
     SW_EXPECT_TRUE( read( KartTestUtil::writeGhostHead( kMagic, 0.1f, 0.0f, 0 ) ) ); // 형식은 맞다
     SW_REQUIRE_TRUE( restored.deserialize( buffer.data(), static_cast<int32>( buffer.size() ) ) );
 
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( sw::LittleEndianUtil::makeFourCC( "NOPE" ), 0.1f, 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( sw::ByteOrderCodec::makeFourCC( "NOPE" ), 0.1f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, 0.0f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, -0.1f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0 ) ) );

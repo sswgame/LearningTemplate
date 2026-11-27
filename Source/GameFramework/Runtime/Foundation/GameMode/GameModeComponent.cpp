@@ -8,6 +8,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
 #include "Engine/Foundation/StateHashBuilder.h"
+#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -474,6 +475,16 @@ namespace sw
     {
         const GameObject* pOwner = getOwner();
         return pOwner != nullptr ? pOwner->getManager() : nullptr;
+    }
+
+    bool GameModeComponent::answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        outFocusObject                          = GameObjectHandle{};
+        const GameObjectManager* const pManager = getObjectManager();
+        if ( isStarted() == false || pManager == nullptr )
+            return false;
+        outFocusPosition = pManager->getWorldOrigin().toLocal( absoluteFocus );
+        return true;
     }
 
     GameObjectManager* GameModeComponent::getObjectManager()

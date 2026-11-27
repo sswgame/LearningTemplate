@@ -4,7 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -65,35 +65,35 @@ namespace sw
         using Internal = ImageFileWriterInternal;
         vector<uint8> bytes;
         bytes.reserve( 4 + DDSFormat::kHeaderSize + 20 + payload.size() );
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kMagic );
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kHeaderSize );
-        LittleEndianUtil::appendUint32( bytes, Internal::kDDSFlags );
-        LittleEndianUtil::appendUint32( bytes, height );
-        LittleEndianUtil::appendUint32( bytes, width );
-        LittleEndianUtil::appendUint32( bytes, rowBytes ); // 행 바이트 수
-        LittleEndianUtil::appendUint32( bytes, 0 );        // 깊이
-        LittleEndianUtil::appendUint32( bytes, mipCount ); // 밉 수
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kMagic );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kHeaderSize );
+        ByteOrderCodec::appendUint32( bytes, Internal::kDDSFlags );
+        ByteOrderCodec::appendUint32( bytes, height );
+        ByteOrderCodec::appendUint32( bytes, width );
+        ByteOrderCodec::appendUint32( bytes, rowBytes ); // 행 바이트 수
+        ByteOrderCodec::appendUint32( bytes, 0 );        // 깊이
+        ByteOrderCodec::appendUint32( bytes, mipCount ); // 밉 수
         for ( uint32 index = 0; index < 11; ++index )
         {
-            LittleEndianUtil::appendUint32( bytes, 0 ); // 예약
+            ByteOrderCodec::appendUint32( bytes, 0 ); // 예약
         }
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kPixelFormatSize );
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kDx10FourCC );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatSize );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kDx10FourCC );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            LittleEndianUtil::appendUint32( bytes, 0 ); // 비트 수 · 마스크(DX10 머리말이 포맷을 말한다)
+            ByteOrderCodec::appendUint32( bytes, 0 ); // 비트 수 · 마스크(DX10 머리말이 포맷을 말한다)
         }
-        LittleEndianUtil::appendUint32( bytes, Internal::kDDSCapsTexture );
+        ByteOrderCodec::appendUint32( bytes, Internal::kDDSCapsTexture );
         for ( uint32 index = 0; index < 4; ++index )
         {
-            LittleEndianUtil::appendUint32( bytes, 0 ); // caps2 · caps3 · caps4 · 예약
+            ByteOrderCodec::appendUint32( bytes, 0 ); // caps2 · caps3 · caps4 · 예약
         }
-        LittleEndianUtil::appendUint32( bytes, dxgiFormat );
-        LittleEndianUtil::appendUint32( bytes, Internal::kDimensionTexture2D );
-        LittleEndianUtil::appendUint32( bytes, 0 ); // misc
-        LittleEndianUtil::appendUint32( bytes, 1 ); // 배열 크기
-        LittleEndianUtil::appendUint32( bytes, 0 ); // misc2
+        ByteOrderCodec::appendUint32( bytes, dxgiFormat );
+        ByteOrderCodec::appendUint32( bytes, Internal::kDimensionTexture2D );
+        ByteOrderCodec::appendUint32( bytes, 0 ); // misc
+        ByteOrderCodec::appendUint32( bytes, 1 ); // 배열 크기
+        ByteOrderCodec::appendUint32( bytes, 0 ); // misc2
         bytes.insert( bytes.end(), payload.begin(), payload.end() );
         if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
         {

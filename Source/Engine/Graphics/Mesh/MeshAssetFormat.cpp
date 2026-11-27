@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -71,10 +71,10 @@ namespace sw
             /** @brief UV 경계를 머리 자리에 씁니다(최소 u · v, 최대 u · v). */
             static void appendUVBounds( vector<uint8>& outBytes, const UVBounds& bounds )
             {
-                LittleEndianUtil::appendFloat32( outBytes, bounds._arrMin[0] );
-                LittleEndianUtil::appendFloat32( outBytes, bounds._arrMin[1] );
-                LittleEndianUtil::appendFloat32( outBytes, bounds._arrMax[0] );
-                LittleEndianUtil::appendFloat32( outBytes, bounds._arrMax[1] );
+                ByteOrderCodec::appendFloat32( outBytes, bounds._arrMin[0] );
+                ByteOrderCodec::appendFloat32( outBytes, bounds._arrMin[1] );
+                ByteOrderCodec::appendFloat32( outBytes, bounds._arrMax[0] );
+                ByteOrderCodec::appendFloat32( outBytes, bounds._arrMax[1] );
             }
 
             /** @brief UV 경계를 머리에서 읽습니다. 유한하지 않거나 최대가 최소보다 작으면 false 입니다. */
@@ -104,8 +104,8 @@ namespace sw
             static void appendOctahedral( vector<uint8>& outBytes, const float3& direction )
             {
                 const OctahedralNormal packed = OctahedralNormal::fromNormal( direction );
-                LittleEndianUtil::appendUint16( outBytes, static_cast<uint16>( packed._u.getRaw() ) );
-                LittleEndianUtil::appendUint16( outBytes, static_cast<uint16>( packed._v.getRaw() ) );
+                ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( packed._u.getRaw() ) );
+                ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( packed._v.getRaw() ) );
             }
 
             /** @brief `appendOctahedral` 로 쓴 4 바이트를 단위 벡터로 풉니다. */
@@ -139,12 +139,12 @@ namespace sw
                 if ( impostor._framesPerAxis == 0u )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrImpostorChunk );
-                LittleEndianUtil::appendUint32( outBytes, impostor._framesPerAxis );
-                LittleEndianUtil::appendUint32( outBytes, impostor._frameResolution );
-                LittleEndianUtil::appendFloat32( outBytes, impostor._center._x );
-                LittleEndianUtil::appendFloat32( outBytes, impostor._center._y );
-                LittleEndianUtil::appendFloat32( outBytes, impostor._center._z );
-                LittleEndianUtil::appendFloat32( outBytes, impostor._radius );
+                ByteOrderCodec::appendUint32( outBytes, impostor._framesPerAxis );
+                ByteOrderCodec::appendUint32( outBytes, impostor._frameResolution );
+                ByteOrderCodec::appendFloat32( outBytes, impostor._center._x );
+                ByteOrderCodec::appendFloat32( outBytes, impostor._center._y );
+                ByteOrderCodec::appendFloat32( outBytes, impostor._center._z );
+                ByteOrderCodec::appendFloat32( outBytes, impostor._radius );
                 finishChunk( outBytes, lengthOffset );
             }
             /** @brief 임포스터 덩어리 내용을 읽습니다. 길이가 맞지 않거나 칸이 범위 밖이면(`MeshImpostor::isValid`) false 입니다. */
@@ -177,19 +177,19 @@ namespace sw
                 {
                     for ( const float32 value : vertex._arrPosition )
                     {
-                        LittleEndianUtil::appendFloat32( outBytes, value );
+                        ByteOrderCodec::appendFloat32( outBytes, value );
                     }
                     appendOctahedral( outBytes, float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
                     appendOctahedral( outBytes, float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
-                        LittleEndianUtil::appendUint16( outBytes, packUV( vertex._arrUV[axis], uvBounds._arrMin[axis], uvBounds._arrMax[axis] ) );
+                        ByteOrderCodec::appendUint16( outBytes, packUV( vertex._arrUV[axis], uvBounds._arrMin[axis], uvBounds._arrMax[axis] ) );
                     }
                     for ( const float32 value : vertex._arrColor )
                     {
                         outBytes.push_back( unorm8::fromFloat( value ).getRaw() );
                     }
-                    LittleEndianUtil::appendUint32( outBytes, ( vertex._arrTangent[3] < 0.0f ? kFlagBitangentNegative : 0u ) | ( vertex.isOnSeam() ? kFlagSeam : 0u ) | ( vertex.getSeamEdgeMask() << kSeamEdgeMaskShift ) );
+                    ByteOrderCodec::appendUint32( outBytes, ( vertex._arrTangent[3] < 0.0f ? kFlagBitangentNegative : 0u ) | ( vertex.isOnSeam() ? kFlagSeam : 0u ) | ( vertex.getSeamEdgeMask() << kSeamEdgeMaskShift ) );
                 }
             }
 
@@ -200,9 +200,9 @@ namespace sw
                 for ( const uint32 index : listIndex )
                 {
                     if ( bShort )
-                        LittleEndianUtil::appendUint16( outBytes, static_cast<uint16>( index ) );
+                        ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( index ) );
                     else
-                        LittleEndianUtil::appendUint32( outBytes, index );
+                        ByteOrderCodec::appendUint32( outBytes, index );
                 }
             }
 
@@ -225,12 +225,12 @@ namespace sw
                 if ( listLevel.empty() )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrLODChunk );
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( listLevel.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listLevel.size() ) );
                 for ( const MeshLODLevel& level : listLevel )
                 {
-                    LittleEndianUtil::appendFloat32( outBytes, level._error );
-                    LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( level._listVertex.size() ) );
-                    LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( level._listIndex.size() ) );
+                    ByteOrderCodec::appendFloat32( outBytes, level._error );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._listVertex.size() ) );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._listIndex.size() ) );
                     appendVertices( outBytes, level._listVertex, level._listIndex, uvBounds );
                     appendIndices( outBytes, level._listIndex, static_cast<uint32>( level._listVertex.size() ) );
                 }
@@ -260,11 +260,11 @@ namespace sw
                 {
                     for ( const uint16 joint : skin._arrJoint )
                     {
-                        LittleEndianUtil::appendUint16( outBytes, joint );
+                        ByteOrderCodec::appendUint16( outBytes, joint );
                     }
                     for ( const float32 weight : skin._arrWeight )
                     {
-                        LittleEndianUtil::appendFloat32( outBytes, weight );
+                        ByteOrderCodec::appendFloat32( outBytes, weight );
                     }
                 }
             }
@@ -280,10 +280,10 @@ namespace sw
                 if ( bAnySkin == false )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrLODSkinChunk );
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( listLevel.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listLevel.size() ) );
                 for ( const MeshLODLevel& level : listLevel )
                 {
-                    LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( level._listSkinVertex.size() ) );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._listSkinVertex.size() ) );
                     appendSkinVertices( outBytes, level._listSkinVertex );
                 }
                 finishChunk( outBytes, lengthOffset );
@@ -316,7 +316,7 @@ namespace sw
                     outBytes.push_back( letter );
                 }
                 const size_t lengthOffset = outBytes.size();
-                LittleEndianUtil::appendUint32( outBytes, 0u );
+                ByteOrderCodec::appendUint32( outBytes, 0u );
                 return lengthOffset;
             }
 
@@ -335,22 +335,22 @@ namespace sw
                 if ( listSection.empty() )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrSectionChunk );
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
                 for ( const MeshSection& section : listSection )
                 {
                     const string_view name = section._name.c_str();
-                    LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
                     outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( name.data() ), reinterpret_cast<const uint8*>( name.data() ) + name.size() );
-                    LittleEndianUtil::appendUint32( outBytes, section._firstIndex );
-                    LittleEndianUtil::appendUint32( outBytes, section._indexCount );
-                    LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( section._personVisibility ) );
+                    ByteOrderCodec::appendUint32( outBytes, section._firstIndex );
+                    ByteOrderCodec::appendUint32( outBytes, section._indexCount );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( section._personVisibility ) );
                 }
                 finishChunk( outBytes, lengthOffset );
             }
 
             static void appendString( vector<uint8>& outBytes, string_view text )
             {
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
                 outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() );
             }
 
@@ -365,7 +365,7 @@ namespace sw
                 if ( bAnySource == false )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrSectionSourceChunk );
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
                 for ( const MeshSection& section : listSection )
                 {
                     appendString( outBytes, section._sourceMaterial.c_str() );
@@ -479,12 +479,12 @@ namespace sw
             /** @brief 본 배치 지문과 역 바인드를 씁니다. */
             static void appendSkinBinding( vector<uint8>& outBytes, const MeshSkinBinding& skinBinding )
             {
-                LittleEndianUtil::appendUint64( outBytes, skinBinding._layoutHash );
+                ByteOrderCodec::appendUint64( outBytes, skinBinding._layoutHash );
                 for ( const float4x4& inverseBind : skinBinding._listInverseBind )
                 {
                     for ( uint32 element = 0; element < 16; ++element )
                     {
-                        LittleEndianUtil::appendFloat32( outBytes, ( &inverseBind._11 )[element] );
+                        ByteOrderCodec::appendFloat32( outBytes, ( &inverseBind._11 )[element] );
                     }
                 }
             }
@@ -649,11 +649,11 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( kHeaderSize + data._listVertex.size() * kVertexSize + skinByteCount + data._listIndex.size() * getIndexBytes( static_cast<uint32>( data._listVertex.size() ) ) );
         MeshAssetFormatInternal::kFormat.write( outBytes );
-        LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( data._listVertex.size() ) );
-        LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( data._listIndex.size() ) );
-        LittleEndianUtil::appendUint32( outBytes, kVertexSize );
-        LittleEndianUtil::appendFloat32( outBytes, MeshAssetFormatInternal::computeBoundingRadius( data._listVertex ) );
-        LittleEndianUtil::appendUint32( outBytes, skinBoneCount );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listVertex.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listIndex.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, kVertexSize );
+        ByteOrderCodec::appendFloat32( outBytes, MeshAssetFormatInternal::computeBoundingRadius( data._listVertex ) );
+        ByteOrderCodec::appendUint32( outBytes, skinBoneCount );
         // UV 경계는 기본 정점과 모든 LOD 를 덮는다(LOD 의 UV 가 같은 사각형으로 정규화된다).
         const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._listVertex, data._listLOD );
         MeshAssetFormatInternal::appendUVBounds( outBytes, uvBounds );
@@ -665,11 +665,11 @@ namespace sw
             {
                 for ( const uint16 joint : skin._arrJoint )
                 {
-                    LittleEndianUtil::appendUint16( outBytes, joint );
+                    ByteOrderCodec::appendUint16( outBytes, joint );
                 }
                 for ( const float32 weight : skin._arrWeight )
                 {
-                    LittleEndianUtil::appendFloat32( outBytes, weight );
+                    ByteOrderCodec::appendFloat32( outBytes, weight );
                 }
             }
             MeshAssetFormatInternal::appendSkinBinding( outBytes, data._skinBinding );
@@ -683,22 +683,22 @@ namespace sw
                 outBytes.push_back( letter );
             }
             const size_t lengthOffset = outBytes.size();
-            LittleEndianUtil::appendUint32( outBytes, 0u );
+            ByteOrderCodec::appendUint32( outBytes, 0u );
             const size_t contentStart = outBytes.size();
-            LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( data._listMorphTarget.size() ) );
+            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listMorphTarget.size() ) );
             for ( const MeshMorphTarget& target : data._listMorphTarget )
             {
                 const string_view name = target._name.c_str();
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
                 outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( name.data() ), reinterpret_cast<const uint8*>( name.data() ) + name.size() );
-                LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
                 for ( const MeshMorphDelta& delta : target._listDelta )
                 {
-                    LittleEndianUtil::appendUint32( outBytes, delta._vertexIndex );
+                    ByteOrderCodec::appendUint32( outBytes, delta._vertexIndex );
                     const float32 arrValue[6] = { delta._position._x, delta._position._y, delta._position._z, delta._normal._x, delta._normal._y, delta._normal._z };
                     for ( const float32 value : arrValue )
                     {
-                        LittleEndianUtil::appendFloat32( outBytes, value );
+                        ByteOrderCodec::appendFloat32( outBytes, value );
                     }
                 }
             }
