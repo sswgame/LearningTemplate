@@ -44,16 +44,10 @@ namespace sw
              */
             static ScreenshotRequestQueueSubsystem* findMailbox() { return engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); }
 
-            /** @brief 사진 쓰기를 맡긴 쪽입니다. 끝 알림 · 로그가 다르다. */
-            enum class ScreenshotWriteKind : uint8
-            {
-                Packet,    ///< 패킷 사진(`<Screenshot>` · 사진 모드) — 처리 수 `reportPacketCaptureCompleted`
-                Requested, ///< 실행 중 요청(개발 명령 · 편집기 버튼 · 시작 인자 사진) — `reportCompleted`
-            };
-
             /**
              * @brief 사진 한 장의 파일 쓰기입니다. 렌더 스레드가 GPU 에서 읽어 만들고, 워커가 RGBA 로 풀어 쓴 뒤 우편함에 알린다.
-             * @details 둘이 같은 모양이다(`ScreenshotWriteKind`) — 렌더 스레드는 파일을 쓰지 않는다(언리얼 `FScreenshotRequest` 도 읽은 픽셀을 파일로 쓰는 일은 게임 쪽 비동기 작업이다).
+             * @details 패킷 사진(`_packetScreenshot` 이 찼다 — 끝 알림은 그 의무가 한다)과 실행 중 요청(개발 명령 · 편집기 버튼 · 시작 인자 사진 — `reportCompleted`)이 같은 모양이다.
+             *          렌더 스레드는 파일을 쓰지 않는다(언리얼 `FScreenshotRequest` 도 읽은 픽셀을 파일로 쓰는 일은 게임 쪽 비동기 작업이다).
              */
             struct ScreenshotFileWrite
             {
@@ -62,9 +56,9 @@ namespace sw
                 vector<uint8>                    _bytes;    ///< GPU 에서 읽은 그대로의 바이트
                 RHITextureMipSpan                _layout{}; ///< `_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다
                 RHIFormat                        _format{ RHIFormat::R8G8B8A8_UNORM };
-                ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr }; ///< 다 쓰면 알린다 - 엔진 종료는 모듈을 내리기 전에 엔진 태스크를 모두 기다린다
-                shared_ptr<atomic<uint32>>       _pInFlight;           ///< 실행 중 요청: 쓰는 중인 수(0 이 될 때까지 다음 요청을 꺼내지 않는다)
-                ScreenshotWriteKind              _kind{ ScreenshotWriteKind::Requested };
+                ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr };              ///< 다 쓰면 알린다 - 엔진 종료는 모듈을 내리기 전에 엔진 태스크를 모두 기다린다
+                shared_ptr<atomic<uint32>>       _pInFlight;                        ///< 실행 중 요청: 쓰는 중인 수(0 이 될 때까지 다음 요청을 꺼내지 않는다)
+                PacketScreenshotClaim            _packetScreenshot;                 ///< 패킷 사진의 끝 알림 의무(잡이 버려져도 사라질 때 "쓰지 못함" 으로 알린다)
                 uint32                           _ticket{ 0 };                      ///< 실행 중 요청의 표(`ScreenshotRequestQueueSubsystem::put` · `putForPNGBytes`)
                 ScreenshotOutput                 _output{ ScreenshotOutput::File }; ///< 실행 중 요청: PNG 바이트면 파일을 쓰지 않는다
             };
@@ -88,7 +82,7 @@ namespace sw
             static void runScreenshotFileWrite( const TaskArgs& args )
             {
                 const shared_ptr<ScreenshotFileWrite> pWrite = args.get<shared_ptr<ScreenshotFileWrite>>( 0 );
-                const ScreenshotFileWrite&            write  = *pWrite;
+                ScreenshotFileWrite&                  write  = *pWrite;
                 if ( write._output == ScreenshotOutput::PNGBytes )
                 {
                     encodeRequestedPNGBytes( write );
@@ -96,12 +90,9 @@ namespace sw
                     return;
                 }
                 const bool bWritten = RenderTargetImageFile::writeImageFile( write._bytes, write._layout, write._format, write._path );
-                if ( write._kind == ScreenshotWriteKind::Packet )
+                if ( write._packetScreenshot.empty() == false )
                 {
-                    if ( bWritten == false )
-                        SW_LOG_WARNING_ID( "RenderThread.PacketScreenshotNotWritten", "Packet screenshot was not written: %#", write._path.c_str() );
-                    if ( write._pMailbox != nullptr )
-                        write._pMailbox->reportPacketCaptureCompleted();
+                    write._packetScreenshot.complete( bWritten );
                     return;
                 }
                 if ( bWritten )
@@ -467,11 +458,13 @@ namespace sw
         _pendingDeltas.appendFrom( packet._deltas );
         if ( _pFrameRenderer != nullptr )
             _pFrameRenderer->acceptCanvasAtlasUploads( _pendingDeltas );
+        // 패킷 사진도 첫 줄에서 옮긴다 — 본문이 워커에 넘기지 못하고 끝나면(어느 출구든) 이 함수를 나갈 때 의무가 "쓰지 못함" 을 알린다.
+        PacketScreenshotClaim screenshot = std::move( packet._screenshot );
         // 훅에 넘길 디바이스가 아예 없으면 할 수 있는 일이 없다.
         if ( _pDevice == nullptr )
             return;
 
-        std::ignore = executeFrameBody( packet );
+        std::ignore = executeFrameBody( packet, screenshot );
 
         // 프레임 본문이 중간에 멈추더라도 postPresent 통지는 반드시 보낸다.
         // 에디터는 이 신호로 그리기 스냅샷의 "그리는 중" 상태를 풀고, present 훅까지 가지 못한 프레임이면 낸 스냅샷을 건너뛴 것으로 친다.
@@ -574,7 +567,7 @@ namespace sw
         }
     }
 
-    bool RenderThread::executeFrameBody( RenderFramePacket& packet )
+    bool RenderThread::executeFrameBody( RenderFramePacket& packet, PacketScreenshotClaim& screenshot )
     {
         if ( packet._bValid == 0 )
             return false;
@@ -582,12 +575,14 @@ namespace sw
         if ( packet._drawMode == FrameDrawMode::SimulationOnly )
             return executeSimulationOnlyBody( packet );
 
-        // 사진을 찍을 때만(시나리오 실행 · Present 요청) Present 결과를 텍스처로 받아 둔다. 전체 화면 복사가 한 번 더 들어간다. 프레임마다 맞춘다.
+        // 사진을 찍을 때만(시나리오 실행 · Present 요청 · 패킷이 실은 사진) Present 결과를 텍스처로 받아 둔다. 전체 화면 복사가 한 번 더 들어간다. 프레임마다 맞춘다.
+        // 캡처를 읽는 쪽(아래 패킷 사진 · `writeRequestedScreenshot`)이 셋이라 켜는 판정도 여기 하나에서 셋을 다 본다 — 패킷 사진을 빼면 시나리오 깃발 없이 맡긴 사진(사진 모드)이 빈 캡처를 읽었다.
         takeScreenshotRequest();
         if ( _pFrameRenderer != nullptr )
         {
             const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == 0;
-            _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent );
+            const bool bPacketScreenshot = screenshot.empty() == false;
+            _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
 
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
@@ -646,9 +641,7 @@ namespace sw
                 _pFrameRenderer->executePacketWithoutDrawing( _pDevice, packet );
             _pDevice->endFrame( false, false );
             RenderPresentCounter::addOne(); // 그리기 길로 프레임 끝까지 왔다 — 최소화한 동안도 시나리오(engine.windowpresent)가 이 수로 그 길을 지났음을 본다
-            if ( packet._screenshotPath.empty() == false )
-                reportPacketScreenshotNotWritten( packet ); // 이 게임 프레임의 그림은 없다 — 지난 그림을 대신 쓰지 않는다
-            return false;
+            return false;                   // 이 게임 프레임의 그림은 없다 — 사진은 지난 그림을 대신 쓰지 않고 "쓰지 못함" 으로 끝난다(`executePacket`)
         }
 
         // 게임 뷰 렌더 타깃을 잡는다. 오프스크린도 프레임 스트림과 같은 스트림, 같은 제출이고, 순서는 큐 순서와
@@ -739,25 +732,21 @@ namespace sw
         // 대기 프레임 규칙은 적용하지 않는다(맡긴 쪽이 시점을 정했다).
         // 그 프레임의 화면은 지금만 있어 읽기는 여기서 하고, 파일 쓰기는 워커가 한다 - 기다리는 쪽(시나리오 `<Pass/>`)은 처리 수로 끝을 안다.
         // 예전에는 장마다 이 스레드(인라인 제출이면 게임 스레드)에서 써 다음 프레임이 그만큼 늦었다.
-        if ( packet._screenshotPath.empty() == false )
+        if ( screenshot.empty() == false )
         {
-            auto pWrite       = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
-            pWrite->_path     = packet._screenshotPath;
-            pWrite->_name     = packet._screenshotPath.str();
-            pWrite->_pMailbox = RenderThreadInternal::findMailbox();
-            pWrite->_format   = constant::render::kBackBufferFormat;
-            pWrite->_kind     = RenderThreadInternal::ScreenshotWriteKind::Packet;
+            auto pWrite     = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
+            pWrite->_path   = screenshot.getPath();
+            pWrite->_name   = screenshot.getPath().str();
+            pWrite->_format = constant::render::kBackBufferFormat;
             // 그래프가 그리지 않은 프레임의 캡처 텍스처에는 지난 프레임의 그림이 있다 — 이 프레임의 사진으로 쓰지 않는다(시나리오가 앞 씬의 그림을 통과로 봤을 자리).
+            // 읽지 못하면 의무는 여기 남아 `executePacket` 을 나갈 때 "쓰지 못함" 으로 알린다.
             if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, pWrite->_bytes, pWrite->_layout ) )
             {
-                pWrite->_layout._pData = nullptr;
+                pWrite->_layout._pData    = nullptr;
+                pWrite->_packetScreenshot = std::move( screenshot );
                 engine::getSubsystem<TaskSubsystem>()
                     .emplaceTask( "PacketScreenshotWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, RenderThreadInternal::runScreenshotFileWrite ), MakeTaskArgs( pWrite ) )
                     .submit();
-            }
-            else
-            {
-                reportPacketScreenshotNotWritten( packet );
             }
         }
 
@@ -875,13 +864,6 @@ namespace sw
         _requestedScreenshot = std::move( request );
         // 렌더 타깃은 이번 프레임에 그려지므로 기다리지 않는다. Present 캡처는 켠 뒤 한 프레임을 더 그린다.
         _requestedScreenshotWaitFrames = _requestedScreenshot._texture == 0 ? RenderThreadInternal::kPresentCaptureWaitFrames : 0;
-    }
-
-    void RenderThread::reportPacketScreenshotNotWritten( const RenderFramePacket& packet ) const
-    {
-        SW_LOG_WARNING_ID( "RenderThread.PacketScreenshotNotWritten", "Packet screenshot was not written: %#", packet._screenshotPath.c_str() );
-        if ( ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox() )
-            pMailbox->reportPacketCaptureCompleted();
     }
 
     void RenderThread::writeRequestedScreenshot( bool bGraphDrew )

@@ -120,6 +120,8 @@ namespace sw
                                     const OcclusionCullingConfig& occlusionConfig )
     {
         _pDevice = pDevice;
+        // 받은 판은 실패해도 든다 — 화면 밖 렌더러 표가 서지 못한 렌더러를 이 판으로 찾아 다시 짓지 않는다(`OffscreenSceneRenderers::getOrCreate`).
+        _pipeline = pipeline;
         // 첫 패킷 전에 파이프라인을 묶는 일(트랜지언트 나눔 · 비동기 큐 계획)이 읽을 설정 — 게임 스레드가 뜬 사본이다(화면 밖 렌더러는 주 렌더러의 사본).
         _state._settings        = settings;
         _state._occlusionConfig = occlusionConfig;
@@ -159,8 +161,8 @@ namespace sw
 
     bool FrameRenderer::selectPipeline( const RenderPipelineRequest& pipeline )
     {
-        if ( _status == FrameRendererStatus::Ready && pipeline._path == _pipeline._path )
-            return true; // 고른 결과가 같다(디퍼드를 켰지만 명령줄 파이프라인이 이긴다 등)
+        if ( _status == FrameRendererStatus::Ready && pipeline.isSameAs( _pipeline ) )
+            return true; // 고른 판이 같다(디퍼드를 켰지만 명령줄 파이프라인이 이긴다 등). 같은 경로를 다시 읽은 판은 다시 짓는다
 
         if ( rebuildPipeline( pipeline ) == false )
         {

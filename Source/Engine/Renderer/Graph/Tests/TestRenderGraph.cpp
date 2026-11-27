@@ -1034,22 +1034,28 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
 
     vector<RenderGraphBarrier> listBarrier; // 그래프의 콜백이 쥔다 — 마지막 실행까지 산다
     collectBarriers( graph, listBarrier );
-    for ( const bool bParallel : { false, true } )
+    // 직렬 · 병렬 · 큐 실행(`executeOnQueues`)이 모두 고른 계획을 돈다 — 큐 실행만 전체 순서를 돌면 블룸이 기록되고 톤맵의 원본 읽기 전이가 빠진다.
+    for ( const uint32 mode : { 0u, 1u, 2u } )
     {
         listBarrier.clear();
         RenderGraphExecutionContext context;
         test::FakeRHIDevice         device;
         test::FakeRHICommandList    cmd( 0 );
-        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) : graph.execute( context, &cmd ) );
+        if ( mode == 2u )
+            cmd.beginCommandList(); // 큐 실행은 열린 그래픽스 리스트를 받는다
+        const bool bExecuted = mode == 0u ? graph.execute( context, &cmd )
+                             : mode == 1u ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device )
+                                          : graph.executeOnQueues( context, device, cmd, nullptr );
+        SW_REQUIRE_TRUE( bExecuted );
         SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::RenderTarget ) );
         SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::ShaderRead ) ); // 톤맵이 블룸 대신 읽는다
         SW_EXPECT_FALSE( hasBarrier( listBarrier, bloom, RenderGraphAccess::RenderTarget ) );
         SW_EXPECT_FALSE( hasBarrier( listBarrier, bloom, RenderGraphAccess::ShaderRead ) );
         SW_EXPECT_FALSE( hasBarrier( listBarrier, ao, RenderGraphAccess::ShaderRead ) ); // 이번 뷰에 없는 출력 — 읽기가 빠진다
     }
-    SW_EXPECT_EQUAL( 2, lightingCount.load() );
+    SW_EXPECT_EQUAL( 3, lightingCount.load() );
     SW_EXPECT_EQUAL( 0, bloomCount.load() );
-    SW_EXPECT_EQUAL( 2, tonemapCount.load() );
+    SW_EXPECT_EQUAL( 3, tonemapCount.load() );
 
     // 전체 계획으로 돌아오면 블룸이 다시 돈다.
     SW_REQUIRE_TRUE( graph.selectPlan( { 0, 0, 0 } ) );

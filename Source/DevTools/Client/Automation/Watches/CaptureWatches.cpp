@@ -11,6 +11,8 @@
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Renderer/RenderThread.h"
+#include "Engine/Renderer/RenderThreadSubsystem.h"
 
 namespace sw
 {
@@ -29,6 +31,17 @@ namespace sw
             return AutomationCaptureUtil::countPendingJobs( pManager );
         }
 
+        /** @brief 감시 값 `Render.ScenarioPresentCapture` 입니다. 시나리오가 Present 캡처를 켜 두었으면 1 입니다(루트 `presentCapture`). 렌더 스레드가 없으면 false 입니다. */
+        [[nodiscard]] bool readScenarioPresentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const RenderThreadSubsystem* const pSubsystem    = engine::findSubsystem<RenderThreadSubsystem>();
+            const RenderThread* const          pRenderThread = pSubsystem != nullptr ? pSubsystem->findRenderThread() : nullptr;
+            if ( pRenderThread == nullptr )
+                return false;
+            outValue = pRenderThread->isScenarioCaptureEnabled() ? 1.0 : 0.0;
+            return true;
+        }
+
         /** @brief 받았지만 아직 쓰지 않은 스크린샷(에디터 툴바 · 개발 명령 `screenshot` · 패킷 사진)이 있으면 진행 중입니다 — 시나리오가 그 파일 · 로그를 보기 전에 끝나게 한다. */
         AutomationReadiness readScreenshotRequests()
         {
@@ -39,5 +52,8 @@ namespace sw
 
     SW_AUTOMATION_WALL_WATCH( assetsPending, "Assets.Pending", "Meshes still loading, waiting for animation or dithering in, plus textures still loading or uploading and batches waiting for their material PSO (0 = settled)",
                               &readAssetsPending, &readAssetsActivity );
+    SW_AUTOMATION_WATCH( renderScenarioPresentCapture, "Render.ScenarioPresentCapture",
+                         "1 while the scenario keeps the Present capture on (root presentCapture, default true); 0 means only frames that take a picture capture",
+                         &readScenarioPresentCapture );
     SW_AUTOMATION_FINISH_BLOCKER( screenshotRequests, "ScreenshotRequests", &readScreenshotRequests );
 } // namespace sw

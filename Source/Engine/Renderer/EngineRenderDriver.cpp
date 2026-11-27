@@ -357,7 +357,7 @@ namespace sw
             // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::putForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
             ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
             if ( pMailbox != nullptr )
-                (void)pMailbox->takeForPacket( packet._screenshotPath );
+                packet._screenshot = pMailbox->takeForPacket();
 
             _pPacketBuilder->populateScene( packet, views, sceneViewCameraProvider, pActiveScene, deltaTime, *_pRHI, _pFrameRenderer );
             // 미리보기 씬(에디터 툴 창)은 씬마다 자기 스냅샷 · 렌더 타깃으로 — 활성 씬과 섞이지 않는다.

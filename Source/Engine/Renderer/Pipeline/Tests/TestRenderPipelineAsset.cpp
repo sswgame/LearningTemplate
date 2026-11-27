@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -1793,4 +1794,40 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
     SW_REQUIRE_TRUE( ssaoIndex < listPass.size() && lightIndex < listPass.size() );
     SW_EXPECT_TRUE( ssaoIndex < lightIndex );
     SW_EXPECT_TRUE( bLightReadAO );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 같은 경로를 다시 읽은 판은 다른 파이프라인이다
+ * @details 렌더러(`FrameRenderer::selectPipeline`)와 화면 밖 렌더러 표(`OffscreenSceneRenderers`)가 이 판정으로 다시 지을지 정한다. 경로만 보면 핫 리로드한 XML 을 버린다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ReloadedPipelineIsNotSameRequest )
+{
+    RenderPipelineRequest current{};
+    current._path                  = "engine/pipeline/deferredpipeline.xml";
+    current._asset                 = make_shared<const RenderPipelineAsset>();
+    RenderPipelineRequest reloaded = current;
+    SW_EXPECT_TRUE( reloaded.isSameAs( current ) );
+
+    reloaded._asset = make_shared<const RenderPipelineAsset>(); // 같은 경로, 새 판
+    SW_EXPECT_FALSE( reloaded.isSameAs( current ) );
+
+    RenderPipelineRequest otherPath = current;
+    otherPath._path                 = "engine/pipeline/forwardpipeline.xml";
+    SW_EXPECT_FALSE( otherPath.isSameAs( current ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 서지 못한 렌더러도 받은 판을 든다 — 화면 밖 렌더러 표가 그 판으로 실패한 항목을 찾아 프레임마다 다시 짓지 않는다
+ * @details `OffscreenSceneRenderers::getOrCreate` 는 렌더러가 든 판(`FrameRenderer::getPipeline`)으로 항목을 찾는다. 실패한 렌더러의 판이 비면 같은 (씬, 판)을 못 찾아 새로 짓고 오류를 또 남겼다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
+{
+    SW_EXPECT_LOG( "FrameRenderer.Initialize" );
+    RenderPipelineRequest request{};
+    request._path  = "engine/pipeline/deferredpipeline.xml";
+    request._asset = make_shared<const RenderPipelineAsset>();
+    FrameRenderer renderer;
+    SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) ); // 장치가 없다
+    SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
+    SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
 }

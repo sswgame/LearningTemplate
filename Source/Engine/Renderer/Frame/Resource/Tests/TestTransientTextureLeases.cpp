@@ -7,6 +7,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+#include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/Resource/TransientTextureLeases.h"
 
 using namespace sw;
@@ -45,4 +46,40 @@ SW_TEST_CASE( TransientTextureLeasesTest, ViewsShareButOneViewDoesNotAlias )
     leases.release( &device, first, &viewB );
     SW_EXPECT_FALSE( leases.get( first ).isValid() );
     SW_EXPECT_EQUAL( 2u, leases.getLiveCount() );
+}
+
+/**
+ * @brief [TransientTextureLeasesTest] 지난 프레임 내용을 잇는 첨부(`Load`)는 빌려도 된다고 받아도 뷰끼리 나누지 않는다
+ * @details 앨리어싱 계획 · 쉰 첨부 놓기와 같은 판정(`RHIAttachmentOps::usesPreviousFrameContent`)을 본다. 나누면 같은 크기의 추가 뷰 둘(CCTV · 분할 화면)이
+ *          서로의 그림을 다음 프레임에 이어 그린다.
+ */
+SW_TEST_CASE( TransientTextureLeasesTest, LoadAttachmentsAreNotSharedBetweenViews )
+{
+    test::FakeRHIBufferFactory factory;
+    factory._nextTexture = 1;
+    test::FakeRHIDevice device;
+    device._pResourceFactory = &factory;
+    TransientTextureLeases  leases;
+    TransientAttachmentPool viewA;
+    TransientAttachmentPool viewB;
+    viewA.setLeases( &leases );
+    viewB.setLeases( &leases );
+    viewA.setSize( 64, 32, 64, 32 );
+    viewB.setSize( 64, 32, 64, 32 );
+
+    RHIAttachmentOps clear{};
+    RHIAttachmentOps load{};
+    load._loadOp = RHIRenderPassLoadOp::Load;
+    const hashed_string bloom( "Bloom" );
+    const hashed_string trail( "TrailColor" );
+    for ( TransientAttachmentPool* pPool : { &viewA, &viewB } )
+    {
+        SW_REQUIRE_TRUE( pPool->allocate( &device, bloom, RHIFormat::R16G16B16A16_FLOAT, false, clear, RenderResolutionSpace::Render, 1, false, true ) );
+        SW_REQUIRE_TRUE( pPool->allocate( &device, trail, RHIFormat::R16G16B16A16_FLOAT, false, load, RenderResolutionSpace::Render, 1, false, true ) );
+    }
+    SW_EXPECT_TRUE( viewA.findTexture( bloom ) == viewB.findTexture( bloom ) ); // 그래프 안에서만 사는 첨부는 나눈다
+    SW_EXPECT_TRUE( viewA.findTexture( trail ) != viewB.findTexture( trail ) );
+
+    viewA.release( &device );
+    viewB.release( &device );
 }

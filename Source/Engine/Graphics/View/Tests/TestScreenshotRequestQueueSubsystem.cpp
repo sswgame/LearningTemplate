@@ -77,11 +77,43 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketSlotHoldsOne )
     SW_EXPECT_TRUE( queue.putForNextPacket( first ) );
     SW_EXPECT_FALSE( queue.putForNextPacket( makeShotPath( "q.png" ) ) );
     SW_EXPECT_TRUE( queue.hasUnfinishedRequest() );
-    AbsolutePath path;
-    SW_REQUIRE_TRUE( queue.takeForPacket( path ) );
-    SW_EXPECT_TRUE( first == path );
+    PacketScreenshotClaim claim = queue.takeForPacket();
+    SW_REQUIRE_FALSE( claim.empty() );
+    SW_EXPECT_TRUE( first == claim.getPath() );
     SW_EXPECT_TRUE( queue.isPacketSlotFree() );
-    SW_EXPECT_FALSE( queue.takeForPacket( path ) );
+    SW_EXPECT_TRUE( queue.takeForPacket().empty() );
+    claim.complete( true );
+    SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() );
+}
+
+/**
+ * @brief [ScreenshotRequestQueueTest] 패킷 사진 의무는 끝내지 않고 사라지거나 덮여도 한 번만 처리 수를 올린다
+ * @details 그리지 않고 끝나는 렌더 스레드 출구(컨텍스트 실패 · 프레임 스트림 없음 · 장치 없는 제출)가 알림을 빠뜨리면 시나리오가 시간 초과까지 기다렸다.
+ */
+SW_TEST_CASE( ScreenshotRequestQueueTest, PacketClaimReportsOnEveryExit )
+{
+    SW_EXPECT_LOG( "PacketScreenshotClaim.NotWritten" );
+    ScreenshotRequestQueueSubsystem queue;
+    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "drop.png" ) ) );
+    {
+        const PacketScreenshotClaim dropped = queue.takeForPacket();
+    }
+    SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() ); // 사라질 때 "쓰지 못함"
+
+    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "over.png" ) ) );
+    PacketScreenshotClaim held = queue.takeForPacket();
+    held                       = PacketScreenshotClaim{}; // 패킷을 다시 채울 때(`RenderFramePacket::resetForFrame`) 덮인다
+    SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
+    SW_EXPECT_TRUE( held.empty() );
+
+    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "moved.png" ) ) );
+    PacketScreenshotClaim source = queue.takeForPacket();
+    PacketScreenshotClaim target = std::move( source ); // 워커에 넘긴다 — 옮긴 쪽은 알리지 않는다
+    SW_EXPECT_TRUE( source.empty() );
+    SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
+    target.complete( true );
+    target.complete( true ); // 두 번 세지 않는다
+    SW_EXPECT_EQUAL( 3u, queue.getCompletedPacketSerial() );
 }
 
 /** @brief [ScreenshotRequestQueueTest] 앞 요청의 결과는 뒤 요청이 끝난 뒤에도 제 표로 읽힌다 — 에디터 버튼과 시작 인자 사진이 겹쳐도 남의 경로를 제 결과로 읽지 않는다 */

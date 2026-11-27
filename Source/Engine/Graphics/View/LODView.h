@@ -50,5 +50,10 @@ namespace sw
          * @param outScaleY      투영의 y 배율(열 1 의 xyz 길이)
          */
         static void computeProjectionTerms( const float4x4& viewProj, float32 ( &outArrDepthRow )[4], float32& outScaleY );
+        /**
+         * @brief 화면 크기를 잴 뷰(이번 프레임 뷰 @p viewCount 개 또는 대기 뷰)가 있으면 true 입니다. 메시 LOD · 텍스처 스트리밍 · 애니메이션 LOD 가 이 판정 하나를 쓴다.
+         * @details 뷰가 0 개인 프레임(카메라를 지운 프레임 · 씬을 바꾸는 사이)은 "모른다" 이지 "멀다" 가 아니다 — 쓰는 쪽은 지난 단계 · 등급을 그대로 둔다. 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
+         */
+        static bool hasViewToMeasure( size_t viewCount, bool bHasPendingView ) { return viewCount > 0 || bHasPendingView; }
     };
 } // namespace sw

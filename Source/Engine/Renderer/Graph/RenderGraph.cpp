@@ -959,6 +959,14 @@ namespace sw
             graphicsList.beginCommandList();
         };
 
+        // 돌 패스와 그 접근은 `execute` · `executeParallel` 처럼 고른 계획이 정한다 — 큐 계획(포크 · 조인)은 컴파일 순서에 있으므로 그 순서를 돌며 계획에 없는 패스는 기록만 건너뛴다.
+        // 묶음의 시작 · 끝은 빠진 패스에서도 지켜 조인이 기다릴 신호가 늘 생긴다.
+        _listScratchPlanPassByNode.assign( _listNode.size(), nullptr );
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+        {
+            for ( const PlanPass& pass : listLevelPass )
+                _listScratchPlanPassByNode[pass._nodeIndex] = &pass;
+        }
         for ( size_t orderIndex = 0; orderIndex < _listCompiledExecutionOrder.size(); ++orderIndex )
         {
             const auto indexIt = _mapNameToIndex.find( _listCompiledExecutionOrder[orderIndex] );
@@ -967,22 +975,26 @@ namespace sw
                 SW_LOG_ERROR_ID( "RenderGraph.ExecuteUnknownPassOrder", "execute: unknown pass in order: %#", _listCompiledExecutionOrder[orderIndex].c_str() );
                 return false;
             }
-            RenderGraphNode&            node = _listNode[indexIt->second];
-            const RenderGraphQueueStep& step = _listQueueStep[orderIndex];
+            RenderGraphNode&            node  = _listNode[indexIt->second];
+            const PlanPass* const       pPass = _listScratchPlanPassByNode[indexIt->second];
+            const RenderGraphQueueStep& step  = _listQueueStep[orderIndex];
             if ( step._queue == RHIQueueKind::Graphics )
                 joinBatches( step._listJoinBatch );
             else if ( step._bBeginsBatch != 0 )
                 pAsyncList->beginCommandList();
 
             IRHICommandList* const pList = step._queue == RHIQueueKind::Graphics ? &graphicsList : pAsyncList;
-            _listLevelBarrier.clear();
-            _mapLevelBarrierIndex.clear();
-            appendPassBarriers( context, node, node._listAccess );
-            issueBarriers( pList );
-            if ( node._execute.isBound() )
+            if ( pPass != nullptr )
             {
-                recordPassBody( node, node._listAccess, pList, _pfnPassBarrier );
-                applyExitAccesses( context, node, node._listAccess );
+                _listLevelBarrier.clear();
+                _mapLevelBarrierIndex.clear();
+                appendPassBarriers( context, node, pPass->_listAccess );
+                issueBarriers( pList );
+                if ( node._execute.isBound() )
+                {
+                    recordPassBody( node, pPass->_listAccess, pList, _pfnPassBarrier );
+                    applyExitAccesses( context, node, pPass->_listAccess );
+                }
             }
 
             if ( step._queue == RHIQueueKind::AsyncCompute && step._bEndsBatch != 0 )

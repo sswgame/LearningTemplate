@@ -2,7 +2,9 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
+#include "Engine/Renderer/RenderThread.h"
 
 // 패킷 차분 — 렌더 스레드는 패킷을 받는 즉시 차분 묶음(`RenderFramePacketDeltas`)을 통째로 옮겨 쌓는다(`RenderThread::executePacket` 첫 줄).
 // 그리지 않고 끝난 패킷의 차분도 대기 묶음에 남아 다음 패킷의 것과 이어진다. 칸을 더하고 옮기기를 빠뜨리면 크기 검사(static_assert)가 컴파일에서 멈춘다(nogpu).
@@ -38,4 +40,28 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, DeltasMoveWholeAndSurviveUndrawnPacke
 
     pending.appendFrom( first._deltas ); // 이미 옮긴 패킷을 다시 받아도 늘지 않는다
     SW_EXPECT_EQUAL( size_t{ 2 }, pending._listRetiredSceneKey.size() );
+}
+
+/**
+ * @brief [RenderFramePacketDeltasTest] 그리지 못하고 끝난 패킷의 사진도 처리 수를 올린다 — 장치 없는 렌더 스레드의 실행 · 제출 전에 다시 채운 패킷
+ * @details 출구마다 손으로 알리던 때는 이 두 길이 알리지 않아 시나리오 `<Screenshot>` 이 시간 초과까지 기다렸다. 지금은 사진이 끝 알림 의무(`PacketScreenshotClaim`)라 어느 출구든 알린다.
+ */
+SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes )
+{
+    SW_EXPECT_LOG( "PacketScreenshotClaim.NotWritten" );
+    ScreenshotRequestQueueSubsystem queue;
+    const AbsolutePath              shotPath = *AbsolutePath::tryMake( test::makeScratchPath( "undrawn.png" ).str() );
+
+    RenderThread      unbound; // 장치가 붙지 않았다 — `executePacket` 이 그리기 전에 나간다
+    RenderFramePacket packet;
+    packet._bValid = SW_TRUE;
+    SW_REQUIRE_TRUE( queue.putForNextPacket( shotPath ) );
+    packet._screenshot = queue.takeForPacket();
+    unbound.executeInline( packet );
+    SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() );
+
+    SW_REQUIRE_TRUE( queue.putForNextPacket( shotPath ) );
+    packet._screenshot = queue.takeForPacket(); // 제출하지 못한 채(장치 없는 submit) 다음 프레임이 패킷을 다시 채운다
+    packet.resetForFrame();
+    SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
 }

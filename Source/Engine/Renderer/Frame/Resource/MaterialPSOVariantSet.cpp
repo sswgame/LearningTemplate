@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Log/LogOnce.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
@@ -397,13 +398,36 @@ namespace sw
             }
         }
 
+        /**
+         * @brief 요청의 퍼뮤테이션을 찾아 @p outPermutation 에 담습니다. 퍼뮤테이션이 없는 배치(머티리얼 없는 메시)는 true 이고 nullptr 입니다.
+         * @details 번호가 이번 스냅샷의 목록 밖이면 false 다 — 그 배치는 그리지 않는다(패스 PSO 로 대신 그리면 머티리얼 스위치가 빠진 그림이 오류 없이 나온다).
+         *          만드는 쪽(`ensureRequestMaterialPSOs`)과 읽는 쪽(`resolveBatchPSO`)이 이것과 `usesPassPSOAsIs` 만 본다.
+         */
+        [[nodiscard]] bool findRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& outPermutation ) const
+        {
+            outPermutation = request._shaderPermutation == kInvalidShaderPermutation ? nullptr : _gpuScene.findShaderPermutation( request._shaderPermutation );
+            return request._shaderPermutation == kInvalidShaderPermutation || outPermutation != nullptr;
+        }
+
+        /** @brief 패스 PSO 를 그대로 쓰는 조합(퍼뮤테이션 없음 · Lit · 거울 아님 · 기본 정점 형식)이면 true 입니다. 이 조합은 변형을 만들지도 찾지도 않는다. */
+        static bool usesPassPSOAsIs( const MaterialPSORequest& request, RenderViewMode viewMode )
+        {
+            return request._shaderPermutation == kInvalidShaderPermutation && viewMode == RenderViewMode::Lit && request._bReverseCulling == SW_FALSE &&
+                   request._vertexFormat == MeshVertexFormat::Packed;
+        }
+
         void ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
                                         uint32 viewModeMask )
         {
-            const bool bReverseCulling = ( request._bReverseCulling != SW_FALSE );
+            const bool                  bReverseCulling     = ( request._bReverseCulling != SW_FALSE );
+            const GPUShaderPermutation* pRequestPermutation = nullptr;
+            if ( findRequestPermutation( request, pRequestPermutation ) == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "FramePSOManager.PermutationOutsideSnapshot", "Batch shader permutation %# is not in this frame's permutation list - the batch is not drawn",
+                                      request._shaderPermutation );
+                return;
+            }
             // 이 패스가 그리지 않는 배치(외곽선을 켜지 않은 머티리얼)의 변형은 만들지 않는다. 쿠커도 그것을 쿠킹하지 않는다.
-            const GPUShaderPermutation* pRequestPermutation =
-                ( request._shaderPermutation == kInvalidShaderPermutation ) ? nullptr : _gpuScene.findShaderPermutation( request._shaderPermutation );
             if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_listDefine : nullptr ) == false )
                 return;
             const uint32 passModeMask = getPassViewModeMask( getRenderPassKindInfo( passType ), viewModeMask );
@@ -412,19 +436,13 @@ namespace sw
                 if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
                     continue;
                 const RenderViewMode viewMode = static_cast<RenderViewMode>( modeIndex );
-                if ( request._shaderPermutation == kInvalidShaderPermutation )
-                {
-                    // 퍼뮤테이션이 없는 배치를 위한 변형이다. 적용하는 것이 뷰 모드와 컬 반전뿐이다. Lit 이고 거울이 아니면 만들 것이 없다
-                    // (그때는 패스 PSO 가 그대로 정답이고 resolveBatchPSO 도 캐시를 보지 않는다).
-                    const bool bNeedsVariant = viewMode != RenderViewMode::Lit || bReverseCulling || request._vertexFormat != MeshVertexFormat::Packed;
-                    if ( bNeedsVariant )
-                        ensureMaterialPSOVariant( passPSO, passType, nullptr, 0, bReverseCulling, viewMode, request._vertexFormat );
+                if ( usesPassPSOAsIs( request, viewMode ) )
                     continue;
-                }
-                if ( pRequestPermutation == nullptr )
-                    continue;
-                ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
-                ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation->_hash, bReverseCulling, viewMode, request._vertexFormat );
+                if ( pRequestPermutation != nullptr )
+                    ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
+                // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
+                ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
+                                          request._vertexFormat );
             }
         }
 
@@ -517,21 +535,14 @@ namespace sw
             {
                 return GPUMeshBatchPSO{ pso, pso != 0 ? _pCache->findLayout( pso ) : nullptr, state };
             };
-            uint64                      permutationHash{ 0 };
-            uint64                      fallbackHash{ 0 };
-            const GPUShaderPermutation* pPermutation = ( request._shaderPermutation != kInvalidShaderPermutation ) ? _gpuScene.findShaderPermutation( request._shaderPermutation ) : nullptr;
-            if ( pPermutation != nullptr )
-            {
-                permutationHash = pPermutation->_hash;
-                fallbackHash    = pPermutation->_fallbackHash;
-            }
-
-            // 적용할 것이 하나도 없는 조합이다. ensureMaterialPSOs 도 이 키를 만들지 않는다.
-            // (해시 0은 퍼뮤테이션 없음을 뜻한다. 실제 퍼뮤테이션 해시가 0이 되더라도 같은 키로
-            //  떨어지는데, 그 둘이 만드는 디스크립터는 어차피 같으므로 해롭지 않다.)
-            const bool bDefaultPassPSO = permutationHash == 0 && viewMode == RenderViewMode::Lit && request._bReverseCulling == SW_FALSE && request._vertexFormat == MeshVertexFormat::Packed;
-            if ( bDefaultPassPSO )
+            const GPUShaderPermutation* pPermutation = nullptr;
+            if ( findRequestPermutation( request, pPermutation ) == false )
+                return makeBatchPSO( 0, RenderPSOCache::MaterialPSOState::Failed ); // 목록 밖 번호 — 만드는 쪽이 오류를 남겼다
+            // 적용할 것이 하나도 없는 조합이다. 만드는 쪽도 이 키를 만들지 않는다.
+            if ( usesPassPSOAsIs( request, viewMode ) )
                 return makeBatchPSO( passPSO, RenderPSOCache::MaterialPSOState::Ready );
+            const uint64 permutationHash = pPermutation != nullptr ? pPermutation->_hash : 0;
+            const uint64 fallbackHash    = pPermutation != nullptr ? pPermutation->_fallbackHash : 0;
 
             // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
             // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Building` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.

@@ -3,8 +3,6 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
-#include "Core/Path/AbsolutePath.h"
-
 #include "Engine/EngineMinimal.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
@@ -13,6 +11,7 @@
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
@@ -131,8 +130,8 @@ namespace sw
         CanvasFrameData _canvas;
         /** @brief 주 시점의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시입니다. */
         RenderViewSettings _mainView;
-        /** @brief 비지 않으면 이 패킷을 그린 뒤 화면에 나간 이미지를 이 경로에 PPM 으로 씁니다(자동화 시나리오의 `<Screenshot>`). */
-        AbsolutePath _screenshotPath;
+        /** @brief 비지 않으면 이 패킷을 그린 뒤 화면에 나간 이미지를 그 경로에 씁니다(자동화 시나리오의 `<Screenshot>`). 쓰지 못하고 사라지거나 덮이면 의무가 스스로 "쓰지 못함" 을 알린다. */
+        PacketScreenshotClaim _screenshot;
         /**
          * @brief 이번 프레임에 그릴 미리보기 씬 패킷입니다(앞 `_scenePreviewCount` 개만 유효). 패킷마다 씬 하나, 스냅샷 하나, 출력 타깃 하나입니다.
          * @details 저장소는 남깁니다. 링을 돌며 다시 채우므로 미리보기 패킷의 스냅샷과 라이트 목록이 프레임마다 새로 할당되지 않습니다.
@@ -190,7 +189,7 @@ namespace sw
             , _listView{}
             , _canvas{}
             , _mainView{}
-            , _screenshotPath{}
+            , _screenshot{}
             , _listScenePreview{}
             , _scenePreviewCount{ 0 }
             , _deltas{}
@@ -254,7 +253,7 @@ namespace sw
             _listView.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};
-            _screenshotPath    = {};
+            _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)
             _scenePreviewCount = 0;
             _deltas.clear();
             _sceneKey             = 0;

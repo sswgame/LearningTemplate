@@ -83,8 +83,8 @@ namespace sw
         TextureCache&                  textures  = pAssets->getAssetCache<TextureCache>();
         const MeshLODSubsystem&        lodSystem = _manager.getSubsystem<MeshLODSubsystem>();
         const SceneStreamingSubsystem& streaming = _manager.getSubsystem<SceneStreamingSubsystem>(); // 원점은 이 단계 동안 바뀌지 않는다(갱신은 `DestroyPost`)
-        if ( lodSystem.areViewsSet() == false )
-            return; // 렌더가 뷰를 넣기 전에는 화면 크기를 모른다
+        if ( lodSystem.hasViews() == false )
+            return; // 뷰가 없으면(넣기 전 · 카메라 없는 프레임) 화면 크기를 모른다 — 0 으로 적으면 밉을 내린다
         SW_PROFILE_SCOPE( "GT.TextureStreaming.recordScreenSize" );
         // 화면 크기 재기는 메시마다 독립이라 워커로 나눈다 — 본문은 뷰(`MeshLODSubsystem`, 이 단계 동안 바뀌지 않는다)와 메시의 월드 캐시를 읽고 자기 칸 `_listMeshDemand[index]` 에만 쓴다.
         // 머티리얼별 최댓값 모으기는 이 스레드가 목록 순서로 한다(맵은 공유 쓰기다). 최댓값 규칙이라 결과는 나누는 방법과 무관하다.

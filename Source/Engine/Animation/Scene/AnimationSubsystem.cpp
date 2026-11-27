@@ -308,6 +308,10 @@ namespace sw
             _expectedEvaluationMicroseconds = 0.0f;
             return;
         }
+        // 뷰를 받았지만 이번 프레임에 잴 뷰가 없으면(카메라를 지운 프레임 · 씬을 바꾸는 사이) 지난 등급을 그대로 둔다 — 화면 크기를 모르는 것이지 먼 것이 아니다.
+        // 메시 LOD · 텍스처 스트리밍과 같은 판정이다(`LODView::hasViewToMeasure`). 화면 크기 0 으로 판정하면 모든 유닛이 화면 밖 등급으로 갔다.
+        if ( LODView::hasViewToMeasure( _listLODView.size(), _bHasPendingLODView == SW_TRUE ) == false )
+            return;
         if ( _bLODSettingsReady == SW_FALSE )
         {
             // LOD 표는 엔진 필수 데이터다. 못 읽으면 단언하고 이 시스템은 LOD 를 판정하지 않는다(모든 유닛이 매 프레임 — 코드 기본 표로 판정하지 않는다).

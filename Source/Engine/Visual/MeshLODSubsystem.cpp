@@ -48,7 +48,6 @@ namespace sw
         , _listPickedLOD{}
         , _pendingView{}
         , _forcedLOD{ kPickByScreenError }
-        , _bViewsSet{ SW_FALSE }
         , _bHasPendingView{ SW_FALSE }
         , _bGPUSelectionActive{ SW_FALSE }
     {
@@ -56,8 +55,7 @@ namespace sw
 
     void MeshLODSubsystem::setViews( const vector<LODView>& listView )
     {
-        _listView  = listView;
-        _bViewsSet = SW_TRUE;
+        _listView = listView;
     }
 
     void MeshLODSubsystem::setPendingView( const LODView& view )
@@ -88,7 +86,7 @@ namespace sw
 
     bool MeshLODSubsystem::needsCPUSelection() const
     {
-        return _forcedLOD >= 0 || _bHasPendingView == SW_TRUE || _bViewsSet == SW_FALSE;
+        return _forcedLOD >= 0 || _bHasPendingView == SW_TRUE || hasViews() == false;
     }
 
     float32 MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
@@ -151,8 +149,8 @@ namespace sw
             text.appendFormat( "gpu (strict pick %#)", pMesh->selectLOD( allowedError ) );
         else if ( _forcedLOD >= 0 )
             text.appendFormat( "forced %#", _forcedLOD );
-        else if ( _bViewsSet == SW_FALSE )
-            text.append( "views-not-set" );
+        else if ( hasViews() == false )
+            text.append( "no-views" );
         else
             text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", pMesh->selectLOD( allowedError ), MeshLODSettings::getDefault()._refineHysteresis );
         return string( text.view() );
@@ -196,8 +194,8 @@ namespace sw
             return kKeepLOD;
         if ( forcedLOD >= 0 )
             return static_cast<uint32>( forcedLOD );
-        // 뷰를 받기 전(렌더 없는 실행)에는 원본을 그린다.
-        if ( _bViewsSet == SW_FALSE )
+        // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 지난 단계를 둔다 — 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
+        if ( hasViews() == false )
             return kKeepLOD;
         return selectNextLOD( *pMesh, computeAllowedError( component ), component.getLODIndex() );
     }

@@ -151,3 +151,33 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     }
     SW_EXPECT_TRUE( uniqueSetLOD.size() >= 2u );
 }
+
+/**
+ * @brief [MeshLODSystemTest] 빈 뷰 목록(카메라를 지운 프레임)은 "뷰 없음" 이라 지난 단계를 둔다
+ * @details 빈 목록을 "뷰를 받았다" 로 치면 화면 크기가 모두 0 이라 가장 거친 단계로 가고, 카메라가 돌아온 첫 프레임을 그 단계로 그렸다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh();
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setMesh( mesh ); // 눈에서 10 m
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
+    lodSystem.update( 0.0f );
+    const uint32 picked = pMesh->getLODIndex();
+    SW_REQUIRE_TRUE( picked + 1 < mesh->getLODCount() ); // 가장 거친 단계가 아니어야 판정이 뜻을 가진다
+
+    lodSystem.setViews( vector<LODView>{} );
+    SW_EXPECT_FALSE( lodSystem.hasViews() );
+    SW_EXPECT_TRUE( lodSystem.needsCPUSelection() );
+    lodSystem.update( 0.0f );
+    SW_EXPECT_EQUAL( picked, pMesh->getLODIndex() );
+}
