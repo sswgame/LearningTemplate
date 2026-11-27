@@ -6,6 +6,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Graphics/RHI/RHIConstants.h"
+
 namespace sw
 {
     /**

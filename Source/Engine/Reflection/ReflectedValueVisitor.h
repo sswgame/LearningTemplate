@@ -16,8 +16,10 @@
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/ReflectionContainers.h"
 #include "Engine/Reflection/TextAddress.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 #include <type_traits>

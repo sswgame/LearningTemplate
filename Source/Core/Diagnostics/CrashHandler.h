@@ -12,6 +12,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

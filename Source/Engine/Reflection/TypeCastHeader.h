@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
 #include "Engine/Reflection/ReflectionConstants.h"

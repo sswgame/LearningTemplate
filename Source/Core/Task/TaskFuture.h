@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 

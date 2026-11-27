@@ -6,6 +6,7 @@
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Math/VectorMath.h"
 
 namespace sw
 {

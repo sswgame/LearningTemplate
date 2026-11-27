@@ -4,6 +4,9 @@
  * @details 짧은 글 길이 · 성장 정책은 표준 라이브러리의 것이다. 나머지 계약(범위 밖 위치 · 자기 글의 일부 넣기 · 옮긴 뒤 빈 글)은 `basic_string` 이 자체 저장 형식과 같게 낸다.
  */
 #pragma once
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    #error "Core/Container/Std/ is the SW_ENABLE_STL_CONTAINER storage: include the public container header (Core/Container/vector.h ...) instead"
+#endif
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Memory/Memory.h"

@@ -37,6 +37,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 할 일 · 반응이 손대는 대상입니다(들어온 개체를 기준으로 고른다). */
     ENUM()
     enum class ZoneTargetRole : uint8

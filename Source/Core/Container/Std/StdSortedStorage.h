@@ -4,6 +4,9 @@
  * @details 노드는 자리를 옮기지 않지만 공통 계약은 약한 쪽(삽입 · 삭제 뒤 무효)이다 — 세대 검사가 두 구성에서 같이 잡는다. 이종 키 조회는 비교자에 `is_transparent` 를 붙여 얻는다.
  */
 #pragma once
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    #error "Core/Container/Std/ is the SW_ENABLE_STL_CONTAINER storage: include the public container header (Core/Container/vector.h ...) instead"
+#endif
 #include "Core/Container/pair.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
