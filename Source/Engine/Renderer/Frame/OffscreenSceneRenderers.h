@@ -65,9 +65,8 @@ namespace sw
         /** @brief 화면 밖 씬 하나를 그리는 렌더러입니다. */
         struct Entry
         {
-            unique_ptr<FrameRenderer> _renderer;
+            unique_ptr<FrameRenderer> _renderer; ///< 파이프라인 판은 렌더러가 든다(`FrameRenderer::getPipeline`)
             uint32                    _sceneKey{ 0 };
-            string                    _pipelinePath; ///< 비면 주 렌더러의 파이프라인(PSO 저장소를 함께 쓴다)
         };
         /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못하면 nullptr 입니다. */
         FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline );

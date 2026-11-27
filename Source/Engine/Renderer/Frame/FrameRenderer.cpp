@@ -154,8 +154,8 @@ namespace sw
 
     bool FrameRenderer::selectPipeline( const RenderPipelineRequest& pipeline )
     {
-        if ( _status == FrameRendererStatus::Ready && pipeline._path == _pipeline._path )
-            return true; // 고른 결과가 같다(디퍼드를 켰지만 명령줄 파이프라인이 이긴다 등)
+        if ( _status == FrameRendererStatus::Ready && pipeline.isSameAs( _pipeline ) )
+            return true; // 고른 판이 같다(디퍼드를 켰지만 명령줄 파이프라인이 이긴다 등). 같은 경로를 다시 읽은 판은 다시 짓는다
 
         if ( rebuildPipeline( pipeline ) == false )
         {

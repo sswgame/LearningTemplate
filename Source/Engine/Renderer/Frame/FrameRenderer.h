@@ -97,6 +97,9 @@ namespace sw
 
         string                                _path{};  ///< 파이프라인 XML(비면 "정하지 않음" — 화면 밖 렌더러는 주 렌더러의 것을 쓴다)
         shared_ptr<const RenderPipelineAsset> _asset{}; ///< 읽은 파이프라인(읽지 못했으면 비어 있다)
+
+        /** @brief 같은 판인지 봅니다. 같은 경로를 다시 읽은 판(핫 리로드)은 다른 판이다. 렌더러가 다시 지을지 · 화면 밖 렌더러를 함께 쓸지는 이것 하나로 정한다. */
+        [[nodiscard]] bool isSameAs( const RenderPipelineRequest& other ) const { return _path == other._path && _asset == other._asset; }
     };
 
     /**
@@ -236,6 +239,8 @@ namespace sw
         const string& getStatusMessage() const { return _statusMessage; }
         /** @brief 지금 그리는 파이프라인 XML 입니다(불러오기 전이면 빈 글). */
         const string& getPipelinePath() const { return _pipeline._path; }
+        /** @brief 지금 그리는(또는 짓다 실패한) 파이프라인 판입니다. */
+        const RenderPipelineRequest& getPipeline() const { return _pipeline; }
         /** @brief 렌더 그래프를 반환합니다. */
         const RenderGraph& getGraph() const { return _state._graph; }
         /** @brief GPUScene 을 반환합니다. */

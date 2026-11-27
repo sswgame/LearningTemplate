@@ -45,18 +45,18 @@ namespace sw
 
     FrameRenderer* OffscreenSceneRenderers::getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline )
     {
-        const bool        bMainPipeline = pPipeline == nullptr || pPipeline->_path.empty() || pPipeline->_path == mainRenderer.getPipelinePath();
-        const string_view keyPath       = bMainPipeline ? string_view{} : string_view{ pPipeline->_path };
+        // 렌더러가 든 판으로 찾는다(`RenderPipelineRequest::isSameAs`). 경로만 보면 다시 읽은 캡처 파이프라인에도 옛 판의 렌더러를 돌려준다.
+        const RenderPipelineRequest& wanted        = ( pPipeline == nullptr || pPipeline->_path.empty() ) ? mainRenderer.getPipeline() : *pPipeline;
+        const bool                   bMainPipeline = wanted.isSameAs( mainRenderer.getPipeline() );
         for ( Entry& entry : _listEntry )
         {
-            if ( entry._sceneKey == sceneKey && entry._pipelinePath == keyPath )
+            if ( entry._sceneKey == sceneKey && entry._renderer->getPipeline().isSameAs( wanted ) )
                 return entry._renderer.get();
         }
         Entry created;
-        created._renderer     = make_unique<FrameRenderer>();
-        created._sceneKey     = sceneKey;
-        created._pipelinePath = string( keyPath );
-        if ( created._renderer->initializeOffscreen( pDevice, mainRenderer, bMainPipeline ? RenderPipelineRequest{} : *pPipeline ) == false )
+        created._renderer = make_unique<FrameRenderer>();
+        created._sceneKey = sceneKey;
+        if ( created._renderer->initializeOffscreen( pDevice, mainRenderer, bMainPipeline ? RenderPipelineRequest{} : wanted ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.OffscreenRendererSceneKey", "Offscreen renderer for scene key %# ('%#') could not start: %#", sceneKey,
                              created._renderer->getPipelinePath().c_str(), created._renderer->getStatusMessage() );
