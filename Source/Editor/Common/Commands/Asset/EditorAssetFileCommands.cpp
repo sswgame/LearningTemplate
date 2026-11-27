@@ -18,6 +18,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -114,17 +115,6 @@ namespace sw::editor
             {
                 const utf8 lower = StringUtil::toLowerChar( ch );
                 return isNameChar( lower ) || lower == '/';
-            }
-
-            /** @brief 파일 하나를 옮깁니다(복사한 뒤 원본을 지운다). 실패하면 대상을 지워 원본만 남긴다. */
-            [[nodiscard]] static bool moveFile( const AbsolutePath& sourceAbs, const AbsolutePath& destinationAbs )
-            {
-                if ( FileUtil::copyFile( sourceAbs, destinationAbs ) == false )
-                    return false;
-                if ( FileUtil::removeFile( sourceAbs ) )
-                    return true;
-                (void)FileUtil::tryRemoveFile( destinationAbs ); // 원본이 남았으니 사본을 회수한다 — 실패해도 원본은 그대로다
-                return false;
             }
 
             /** @brief 참조 파일 하나에 쓸 글입니다. 적용 전에 모두 만들고, 쓰기가 하나라도 지면 `_originalText` 로 되돌린다. */
@@ -693,57 +683,47 @@ namespace sw::editor
             return false;
         }
 
-        // ① 파일을 옮긴다. 하나라도 지면 옮긴 것을 거꾸로 되돌린다.
-        size_t movedCount = 0;
-        for ( ; movedCount < outPlan._listMove.size(); ++movedCount )
+        // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
+        // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
+        bool                  bFailed = transaction.begin() == false;
+        if ( bFailed )
+            outPlan._failure = "could not start the file journal";
+
+        // ① 파일을 옮긴다.
+        for ( size_t movedCount = 0; bFailed == false && movedCount < outPlan._listMove.size(); ++movedCount )
         {
             const EditorAssetMove& move = outPlan._listMove[movedCount];
-            if ( FileUtil::ensureParentDirectoryExists( move._destinationAbs ) == false || EditorAssetFileCommandsInternal::moveFile( move._sourceAbs, move._destinationAbs ) == false )
-                break;
-        }
-        bool bFailed = movedCount < outPlan._listMove.size();
-        if ( bFailed )
-        {
+            if ( transaction.move( move._sourceAbs, move._destinationAbs ) )
+                continue;
+            bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder2;
             failureBuilder2.appendFormat( "could not move '%#' (locked or read-only?)", outPlan._listOldID[movedCount] );
             outPlan._failure = string( failureBuilder2.view() );
         }
 
-        // ② 참조 파일을 쓴다. 하나라도 지면 쓴 것을 원래 글로 되돌린다.
+        // ② 참조 파일을 쓴다.
         AssetWriter writer;
-        size_t      writtenCount = 0;
-        if ( bFailed == false )
+        for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
-            for ( ; writtenCount < listRewrite.size(); ++writtenCount )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) != AssetWriteResult::Written )
-                {
-                    bFailed = true;
-                    StringBuilder<constant::buffer::kMax256> failureBuilder;
-                    failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
-                    outPlan._failure = string( failureBuilder.view() );
-                    break;
-                }
-            }
+            const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
+            if ( transaction.prepareOverwrite( AssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+                continue;
+            bFailed = true;
+            StringBuilder<constant::buffer::kMax256> failureBuilder;
+            failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
+            outPlan._failure = string( failureBuilder.view() );
+        }
+        if ( bFailed == false && transaction.commit() == false )
+        {
+            bFailed          = true;
+            outPlan._failure = "could not finish the file journal - the move was rolled back";
         }
 
         if ( bFailed )
         {
-            // 되돌리기: 글 먼저(옮긴 참조자는 새 자리에 있다), 그다음 파일을 거꾸로. 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다.
-            vector<string> listStuck;
-            for ( size_t index = 0; index < writtenCount; ++index )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[index];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._originalText ) != AssetWriteResult::Written ) // 방금 쓴 글이 그대로일 때만 되돌린다
-                    listStuck.push_back( rewrite._referrerID );
-            }
-            for ( size_t index = movedCount; index > 0; --index )
-            {
-                const EditorAssetMove& move = outPlan._listMove[index - 1];
-                if ( EditorAssetFileCommandsInternal::moveFile( move._destinationAbs, move._sourceAbs ) == false )
-                    listStuck.push_back( outPlan._listNewID[index - 1] );
-            }
+            // 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다(저널이 남아 다음 기동이 다시 되돌린다).
+            const vector<string> listStuck = transaction.isOpen() ? transaction.rollback() : vector<string>{};
             if ( listStuck.empty() )
             {
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
