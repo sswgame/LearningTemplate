@@ -15,9 +15,20 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_ioEmulationReadKilobytesPerSecond, 0, "디스크 흉내: 파일 읽기 대역폭(KB/s, 0=제한 없음)" );
     SW_TEST_GLOBAL_VARIABLE( bool, gv_ioLogReads, false, "읽으려고 연 파일마다 경로 · 바이트 · 스레드를 로그로 남긴다(기동 · 히치의 동기 읽기 찾기)" );
 
+    namespace
+    {
+        /** @brief 읽기 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 진단이다. */
+        struct FileReadDiagnosticsInternal
+        {
+            static void recordDeviceRead( void* pUser, size_t byteCount ) { static_cast<FileReadDiagnostics*>( pUser )->recordDeviceRead( byteCount ); }
+            static void recordFileOpenedForRead( void* pUser, const DiskPath& filePath, size_t byteCount ) { static_cast<FileReadDiagnostics*>( pUser )->recordFileOpenedForRead( filePath, byteCount ); }
+        };
+    } // namespace
+
     FileReadDiagnostics::FileReadDiagnostics()
         : _emulatedDiskBusyUntilNano{ 0 }
-        , _readObserverRegistration{ PlatformFileUtil::bindReadObserver( this ) }
+        , _readObserver{ this, &FileReadDiagnosticsInternal::recordDeviceRead, &FileReadDiagnosticsInternal::recordFileOpenedForRead }
+        , _readObserverRegistration{ PlatformFileUtil::bindReadObserver( &_readObserver ) }
     {
     }
 

@@ -41,7 +41,7 @@ namespace
     };
 
     /** @brief 받은 사건을 차례로 적는 관찰자입니다(스레드 · 종류 · 키). */
-    class RecordingLockObserver final : public ILockObserver
+    class RecordingLockObserver final
     {
     public:
         struct Event
@@ -51,9 +51,8 @@ namespace
             utf8            _kind{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
 
-        void recordLockAttempt( void* pLock ) override { record( 'T', pLock ); }
-        void recordLockAcquired( void* pLock ) override { record( 'A', pLock ); }
-        void recordLockReleased( void* pLock ) override { record( 'R', pLock ); }
+        /** @brief `mutex` 에 거는 함수 표입니다. */
+        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
 
         vector<Event> takeEvents()
         {
@@ -62,6 +61,10 @@ namespace
         }
 
     private:
+        static void recordAttempt( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock ); }
+        static void recordAcquired( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock ); }
+        static void recordReleased( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock ); }
+
         void record( utf8 kind, void* pKey )
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -111,8 +114,8 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 {
     const ScopedHostLockObserverRemoval hostObserverRemoval;
     RecordingLockObserver               observer;
-    mutex::LockObserverSubscription     registration = mutex::bindLockObserver( &observer );
-    SW_REQUIRE_TRUE( mutex::getLockObserver() == &observer );
+    mutex::LockObserverSubscription     registration = mutex::bindLockObserver( &observer._observer );
+    SW_REQUIRE_TRUE( mutex::getLockObserver() == &observer._observer );
 
     std::thread::id workerID;
     thread          worker{ ThreadTestAccess::getKey(), [&workerID]()
@@ -168,7 +171,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     const ScopedHostLockObserverRemoval hostObserverRemoval;
     DeadlockDetector                    detector;
     detector.initialize();
-    SW_REQUIRE_TRUE( mutex::getLockObserver() == &detector );
+    SW_REQUIRE_TRUE( mutex::getLockObserver() == &detector.getLockObserver() );
     test::ScopedAssertCapture capture;
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );

@@ -37,10 +37,12 @@ namespace sw
         {
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
+#if !defined( SW_SHIPPING )
             /** @brief 걸린 읽기 관찰자입니다(`bindReadObserver`). */
-            inline static ObserverSlot<IFileReadObserver> s_readObserverSlot{};
+            inline static ObserverSlot<const FileReadObserver> s_readObserverSlot{};
+#endif
             /** @brief 걸린 쓰기 관찰자입니다(`bindWriteObserver`). */
-            inline static ObserverSlot<IFileWriteObserver> s_writeObserverSlot{};
+            inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
 
 #if defined( SW_PLATFORM_LINUX )
             /** @brief freedesktop 휴지통 폴더입니다(`$XDG_DATA_HOME/Trash`, 없으면 `~/.local/share/Trash`). 홈을 모르면 빈 글입니다. */
@@ -225,20 +227,21 @@ namespace sw
 
 namespace sw
 {
+#if !defined( SW_SHIPPING )
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
-        if ( IFileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
-            pObserver->recordDeviceRead( byteCount );
+        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+            pObserver->_pRecordDeviceRead( pObserver->_pUser, byteCount );
     }
 
     void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( IFileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
-            pObserver->recordFileOpenedForRead( filePath, byteCount );
+        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+            pObserver->_pRecordFileOpenedForRead( pObserver->_pUser, filePath, byteCount );
     }
 
-    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::bindReadObserver( IFileReadObserver* pObserver )
+    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::bindReadObserver( const FileReadObserver* pObserver )
     {
         return PlatformFileUtilInternal::s_readObserverSlot.bind( pObserver );
     }
@@ -247,14 +250,24 @@ namespace sw
     {
         return ReadObserverSuspension{ PlatformFileUtilInternal::s_readObserverSlot };
     }
+#else
+    void PlatformFileUtil::recordDeviceRead( size_t /*byteCount*/ )
+    {
+    }
+
+    void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& /*filePath*/, size_t /*byteCount*/ )
+    {
+        PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
+    }
+#endif
 
     void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
-        if ( IFileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
-            pObserver->recordFileWritten( filePath );
+        if ( const FileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
+            pObserver->_pRecordFileWritten( pObserver->_pUser, filePath );
     }
 
-    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::bindWriteObserver( IFileWriteObserver* pObserver )
+    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::bindWriteObserver( const FileWriteObserver* pObserver )
     {
         return PlatformFileUtilInternal::s_writeObserverSlot.bind( pObserver );
     }

@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "ILockObserver": "LockObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(검사 구성 전용, 2026-11-28)",
+    "IFileReadObserver": "FileReadObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(배포에는 없다, 2026-11-28)",
+    "IFileWriteObserver": "FileWriteObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(2026-11-28)",
     "foldNetChannelWord": "HashUtil::fnvStepUint32 — 32 비트 값을 바이트씩 FNV-1a 로 섞는 식은 하나(2026-11-28)",
     "foldWord": "HashUtil::fnvStepUint32 — NetMessageTable 와이어 버전(2026-11-28)",
     "SpscQueue": "ConcurrentQueue<T, N, QueueMode::SingleProducerSingleConsumer> — 스레드 사이 큐는 한 형식이고 넣고 꺼내는 스레드 수는 인자다(push · pop → enqueue · dequeue)(2026-11-28)",
