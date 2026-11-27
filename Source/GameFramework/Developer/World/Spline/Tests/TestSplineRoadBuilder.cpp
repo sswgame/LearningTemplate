@@ -74,11 +74,13 @@ namespace
             return string( builder.view() );
         }
 
-        /** @brief 엔티티 글 @p listEntity 를 담은 씬 글입니다. */
+        /** @brief 엔티티 글 @p listEntity 를 담은 씬 글입니다. 월드 설정은 씬 읽기가 요구한다(`SceneDocument.SceneNoSceneNot`). */
         static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
-            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\"><entities>", pName );
+            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
+                                  "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>",
+                                  pName );
             for ( const string_view entity : listEntity )
             {
                 builder.append( entity );

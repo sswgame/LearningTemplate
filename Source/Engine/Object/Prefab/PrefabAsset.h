@@ -164,7 +164,7 @@ namespace sw
          *          원형은 로드 때 상태 글을 씬 밖 오브젝트에 한 번 읽어 바이너리로 쓴 것이고, 읽는 문맥은 `applyStateTo` 와 같다(저작 목적, 바깥 부모 없음).
          */
         [[nodiscard]] bool applySpawnTemplateTo( GameObject* pTarget ) const;
-        /** @brief 펼친 중첩 노드 @p nodeIndex 의 스폰 원형으로 읽습니다. 원형이 없는 노드(저작본 노드, 캐시 밖 자산)면 오류와 함께 false 입니다. */
+        /** @brief 펼친 중첩 노드 @p nodeIndex 의 스폰 원형으로 읽습니다. 원형이 없는 노드(저작본 노드, 캐시가 읽거나 펼치지 않은 자산, 펼친 뒤 고친 자산)면 오류와 함께 false 입니다. */
         [[nodiscard]] bool applyNestedSpawnTemplateTo( GameObject* pTarget, size_t nodeIndex ) const;
         /**
          * @brief 프리팹의 기준 상태(원형 — 언리얼 CDO 자리)를 오브젝트 상태 XML 로 만듭니다.
@@ -192,13 +192,15 @@ namespace sw
         bool hasResolvedNestedInstances() const;
 
     private:
-        friend class PrefabCache; // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`) — 자산을 const 로 내주기 직전이라 지은 뒤 상태가 바뀌지 않는다
+        friend class PrefabCache; // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)
 
         /**
          * @brief 스폰 원형을 짓습니다 — 루트 상태와 펼친 중첩 노드의 상태 글을 노드마다 한 번 읽어 바이너리로 둡니다. 상태를 읽지 못하면 오류를 남기고 false 입니다.
          * @details 저작본 노드(원본 경로 + 오버라이드)는 짓지 않는다. 원본을 고치면 다음 스폰부터 퍼져야 해서(`PrefabCache::reload`) 스폰 때 원본과 합친다.
          */
         [[nodiscard]] bool createSpawnTemplate();
+        /** @brief 스폰 원형을 버립니다. 상태 · 중첩 노드를 바꾸는 쪽이 부른다(낡은 원형으로 스폰하지 않고 원형 없음 오류로 멈춘다). */
+        void discardSpawnTemplate();
 
         /**
          * @brief XML 원본 읽기 입구 둘(`loadFromXMLFile` · `loadFromDiskFile`)이 읽은 문서를 풉니다.

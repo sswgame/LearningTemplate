@@ -792,7 +792,8 @@ namespace sw
         vector<PrefabInstanceNode> listFlat;
         if ( appendFlattenedNodes( inoutAsset, PrefabInstanceNode::kRootParent, {}, inoutAsset.getVariantPartOverrides(), listFlat ) == false )
             return false;
-        return inoutAsset.setNestedInstances( std::move( listFlat ) );
+        // 쿠킹 변환은 펼친 자산을 스폰과 같은 길(`spawnNestedInstances`)로 짓고, 그 길은 펼친 노드를 원형으로만 읽는다. 그래서 펼칠 때 원형도 짓는다.
+        return inoutAsset.setNestedInstances( std::move( listFlat ) ) && inoutAsset.createSpawnTemplate();
     }
 
     bool PrefabCache::appendFlattenedNodes( const PrefabAsset& asset, int32 parentIndex, string_view parentPath, const vector<PrefabPartOverride>& listPartOverride,
