@@ -148,6 +148,7 @@ namespace sw::editor
         float32            _number{ 0.0f };
         float32            _range{ 0.0f };
         float3             _vectorScale{ 1.0f, 1.0f, 1.0f };
+        float3             _axisScale{ 1.0f, 1.0f, 1.0f }; ///< 구 · 원기둥의 로컬 축마다 배율(`ShapeScale=Transform`). 축마다 다르면 타원체 · 타원 기둥으로 그리고 손잡이는 각 축 끝이다
         float32            _numberScale{ 1.0f };
         float32            _rangeScale{ 1.0f };
         PropertyShapeKind  _kind{ PropertyShapeKind::Sphere };

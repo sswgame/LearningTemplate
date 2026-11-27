@@ -678,6 +678,48 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
 }
 
 /**
+ * @brief [PropertyShapeTest] 월드 행렬 그대로(Transform) 늘인 구 · 원기둥 — 손잡이는 각 축 끝(반지름 × 그 축 배율)에 서고, 끈 거리를 그 축 배율로 나눠 반지름으로 되쓴다.
+ *        결함이면 늘인 존의 모양이 로컬 공간 판정(타원)과 달리 원으로 그려지거나, Z 쪽에서 끈 반지름이 X 배율로 나뉜다
+ */
+SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
+{
+    using Internal            = PropertyShapeTestInternal;
+    PropertyShapeValue sphere = Internal::makeValue( PropertyShapeKind::Sphere );
+    sphere._number            = 1.0f;
+    sphere._axisScale         = sw::float3{ 1.0f, 2.0f, 3.0f };
+    sw::vector<PropertyShapeHandle> listHandle;
+    sphere.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusY = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 1, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusY );
+    SW_EXPECT_NEAR( 4.0f, pPlusY->_position._y, Internal::kTolerance ); // 원점 y 2 + 1 × 2
+    // 축 +Y 위 y 2 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 2 = 반지름 3.
+    SW_EXPECT_NEAR( 3.0f, pPlusY->computeDraggedNumber( Internal::makeRay( sw::float3{ 10.0f, 8.0f, 3.0f }, sw::float3{ 1.0f, 8.0f, 3.0f } ) ), Internal::kTolerance );
+
+    PropertyShapeValue cylinder = Internal::makeValue( PropertyShapeKind::Cylinder );
+    cylinder._vector            = sw::float3{ 1.0f, 1.0f, 0.0f };
+    cylinder._axisScale         = sw::float3{ 2.0f, 1.0f, 3.0f };
+    listHandle.clear();
+    cylinder.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusZ = Internal::findHandle( listHandle, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusZ );
+    SW_EXPECT_NEAR( 6.0f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 1 × 3
+    // 축 +Z 위 z 3 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 3 = 반지름 2(x 에 쓴다).
+    const sw::float3 dragged = pPlusZ->computeDraggedVector( Internal::makeRay( sw::float3{ 10.0f, 2.0f, 9.0f }, sw::float3{ 1.0f, 2.0f, 9.0f } ) );
+    SW_EXPECT_NEAR( 2.0f, dragged._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, dragged._y, Internal::kTolerance );
+
+    sw::editor::EditorVisualizerDrawList drawList;
+    sphere.addLines( sw::editor::EditorVisualizerLine{}, drawList );
+    SW_REQUIRE_TRUE( drawList._listLine.empty() == false );
+    float32 highestY = 0.0f; // XY 타원의 위 끝은 y 2 + 2
+    for ( const sw::editor::EditorVisualizerLine& line : drawList._listLine )
+    {
+        highestY = sw::MathUtil::max( highestY, sw::MathUtil::max( line._from._y, line._to._y ) );
+    }
+    SW_EXPECT_NEAR( 4.0f, highestY, Internal::kTolerance );
+}
+
+/**
  * @brief [PropertyShapeTest] 내비 장애물 — 반 크기 하나를 `_shape` 열거가 상자 · 원기둥으로 고르고, 원점은 `_center` 를 월드 행렬로 옮긴 자리, 틀은 요만 돈다.
  *        결함이면 원기둥 장애물이 상자로 그려지거나, 오프셋 없이 발밑에 그려지거나, 기운 오브젝트에서 Detour 와 다른 축으로 그려진다
  */

@@ -153,7 +153,16 @@ namespace sw::editor
                     return;
                 if ( rule == PropertyShapeScaleRule::Transform )
                 {
-                    inoutValue._vectorScale = scale;
+                    // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `sampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
+                    if ( inoutValue._kind == PropertyShapeKind::Sphere )
+                        inoutValue._axisScale = scale;
+                    else if ( inoutValue._kind == PropertyShapeKind::Cylinder )
+                    {
+                        inoutValue._vectorScale = float3{ 1.0f, scale._y, 1.0f };
+                        inoutValue._axisScale   = float3{ scale._x, 1.0f, scale._z };
+                    }
+                    else
+                        inoutValue._vectorScale = scale; // 점 목록 · 상자
                     return;
                 }
                 const bool bPhysics2D = rule == PropertyShapeScaleRule::Physics2D;
@@ -522,9 +531,16 @@ namespace sw::editor
                 const bool                             bScalable = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
                                             { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
                 const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
-                const bool                             bFits     = rule.has_value() && ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ) == bPoints );
+                // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
+                const bool bPerAxisScale = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind )
+                { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
+                         kind != PropertyShapeKind::Cylinder; } ) == false;
+                const bool bFits         = rule.has_value() &&
+                                   ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeScale is None, Physics or Physics2D, not for Shape=Cone/Arrow; Shape=Points takes None or Transform", prop._name.view() } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument,
+                                              "ShapeScale is None, Physics, Physics2D or Transform, not for Shape=Cone/Arrow; Transform is for Points/Box/Sphere/Cylinder, Points takes None or Transform",
+                                              prop._name.view() } );
                 decl._scaleRule = *rule;
             }
             outListDecl.push_back( decl );

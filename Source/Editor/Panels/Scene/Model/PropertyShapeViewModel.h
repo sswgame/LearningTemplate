@@ -12,6 +12,7 @@
  *          - `PROPERTY( …, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base" ) float32 _radius;`(축 로컬 +Y, `Base` 면 바닥이 원점)
  *          - `ShapeScale=Physics` · `ShapeScale=Physics2D` 는 값을 쓰는 쪽이 월드 배율을 먹이는 규칙(`PhysicsComponent::makeScaledShape`)으로 그리고, 손잡이는 배율을 나눠 되쓴다.
  *            적지 않으면 배율을 보지 않는다(점광 반경 · 오디오 존 · 부력 상자처럼 쓰는 쪽이 값을 미터 그대로 쓴다).
+ *            `ShapeScale=Transform` 은 쓰는 쪽이 오너 로컬 공간에서 판정할 때다(월드 행렬 그대로) — 점 목록 · 상자 · 구 · 원기둥만 받고, 구 · 원기둥은 축마다 배율이 달라 타원체 · 타원 기둥이 된다(지역 볼륨).
  *          - `ShapeAxes=World` 는 회전을 보지 않는다(축 정렬 부피, 예: 오디오 존). `ShapeAxes=Yaw` 는 요만 따른다(세운 부피, 예: 내비 장애물. Detour 상자는 요만 돈다).
  *            프로퍼티의 `EditCondition` 이 거짓이면 그 모양을 그리지 않는다(모양 열거로 갈리는 부피).
  *          - `PROPERTY( …, Meta = "Shape=Box|Cylinder, ShapeSelector=_shape, ShapeCenter=_center" ) float3 _halfExtents;` — 값 하나를 여러 모양이 함께 쓰면
@@ -68,7 +69,7 @@ namespace sw::editor
         None,      ///< 배율을 보지 않는다(기본 — 빛 · 오디오 · 부력)
         Physics,   ///< 3D 물리(`PhysicsComponent::makeScaledShape` 3D): 상자 축마다, 구 최대 축, 캡슐 반지름 max(X, Z) · 반 높이 Y
         Physics2D, ///< 2D 물리(`makeScaledShape` 2D): 상자 X · Y, 원 · 구 max(X, Y), 캡슐 반지름 X · 반 높이 Y
-        Transform, ///< 월드 행렬 그대로(`float3::transform( 점, world )`) — 점 목록만
+        Transform, ///< 월드 행렬 그대로(`float3::transform( 점, world )`) — 점 목록 · 상자 · 구 · 원기둥(구 · 원기둥은 축마다 배율, `PropertyShapeValue::_axisScale`)
     };
 
     /** @brief 모양 틀의 축 규칙입니다(`ShapeAxes=`). */
@@ -100,7 +101,7 @@ namespace sw::editor
         /**
          * @brief 타입 @p type(상속 포함)의 모양 선언을 @p outListDecl 뒤에 붙입니다(비우지 않는다).
          * @return 선언이 틀리면(모르는 모양 · 값 형식이 맞지 않음 · 원뿔 · 캡슐을 적고 `ShapeRange` 가 없거나 float32 가 아님 · 원뿔 · 캡슐 없는 `ShapeRange` ·
-         *         모르는 `ShapeAxes` · `ShapeOrigin` · `ShapeScale` 값 · 캡슐 밖의 `ShapeOrigin` · 원뿔 · 화살표의 `ShapeScale` · 점 목록 밖의 `ShapeScale=Transform` ·
+         *         모르는 `ShapeAxes` · `ShapeOrigin` · `ShapeScale` 값 · 캡슐 밖의 `ShapeOrigin` · 원뿔 · 화살표의 `ShapeScale` · 점 목록 · 상자 · 구 · 원기둥 밖의 `ShapeScale=Transform` ·
          *         점 목록의 `Physics` 배율 · 벡터(float3 · float2)가 아닌 `ShapeCenter` · float3 · Radians 가 아닌 `ShapeRotation` ·
          *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없음 · 적은 모양과 같은 이름의 열거자가 없음 · 고르는 열거와 함께 쓴 `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
          *         폴백으로 그리지 않는다: 틀린 선언은 그 타입의 모양 전부를 막고 오류를 남긴다.
