@@ -86,6 +86,23 @@ SW_TEST_CASE( WorldOriginTest, ShiftMovesRootsAndKeepsChildrenLocal )
     SW_EXPECT_EQUAL( 1000.0f, Util::findScene( objects, "Ground" )->getWorldPosition()._x );
 }
 
+/** @brief [WorldOriginTest] NaN · 무한 원점(터진 카메라 자리에서 구한 것)은 거절한다 — 원점 · 루트 자리가 그대로다 */
+SW_TEST_CASE( WorldOriginTest, NonFiniteShiftIsRefused )
+{
+    Scene scene{ "Origin" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    SW_EXPECT_LOG( "Scene.NonFiniteWorldOrigin" );
+    const float64 nan      = std::numeric_limits<float64>::quiet_NaN();
+    const float64 infinity = std::numeric_limits<float64>::infinity();
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ nan, 0.0, 0.0 } ) );
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ 0.0, 0.0, infinity } ) );
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ 1.0e300, 0.0, 0.0 } ) ); // 원점은 유한해도 float 옮김이 무한이다
+    SW_EXPECT_EQUAL( 0.0, scene.getWorldOrigin()._x );
+    SW_EXPECT_EQUAL( 0.0, scene.getWorldOrigin()._z );
+    SW_EXPECT_EQUAL( 1000.0f, Util::findScene( objects, "Ground" )->getWorldPosition()._x );
+}
+
 /** @brief [WorldOriginTest] 원점 0 기준 자리는 원점을 옮겨도 그대로다 — 루트는 절대, 붙은 것은 부모 기준이고, 기억한 자리를 되돌려 쓰면 제자리다 */
 SW_TEST_CASE( WorldOriginTest, ZeroOriginPositionSurvivesTheShift )
 {
