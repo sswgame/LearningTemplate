@@ -1,6 +1,6 @@
 /**
  * @file TerrainComponentHeightLayers.cpp
- * @brief `TerrainComponent` 의 비파괴 높이 레이어 스택(넣기 · 빼기 · 합치기)입니다. 레이어를 내는 쪽이 개발 전용(길 미리보기)이라 `Dev/` 에 두고 배포 구성은 짓지 않는다.
+ * @brief `TerrainComponent` 의 비파괴 높이 레이어 스택(넣기 · 빼기 · 합치기)과 원본 높이 저장(에디터)입니다. 레이어를 내는 쪽이 개발 전용(길 미리보기)이라 `Dev/` 에 두고 배포 구성은 짓지 않는다.
  * @details 런타임은 합치기를 `SW_DEV_ONLY_FUNCTION` 으로 한 곳(`TerrainComponent::applyHeightLayers`)에서만 부른다. 배포 지형에는 레이어가 없어 원본이 곧 그려진 높이다.
  *          배포에서 이 함수들을 부르는 코드는 링크되지 않는다(정의가 없다) — 레이어를 넣는 런타임 길이 생기지 않게 형식으로 막는 자리다.
  */
@@ -58,6 +58,9 @@ namespace sw
                              static_cast<uint32>( sampleCount ) );
             return false;
         }
+        // 첫 레이어가 들어올 때 원본 사본을 둔다. 레이어가 없는 동안은 높이장이 곧 원본이다(`getBaseHeights`).
+        if ( _listHeightLayer.empty() )
+            _listBaseHeight = _heightfield.getHeightSamples();
         TerrainSampleRect dirty    = layer._rect;
         bool              bSwapped = false;
         for ( TerrainHeightLayer& existing : _listHeightLayer )
@@ -90,9 +93,18 @@ namespace sw
             _listHeightLayer.erase( _listHeightLayer.begin() + static_cast<ptrdiff_t>( index ) );
             if ( dirty.isEmpty() == false && _listChunk.empty() == false )
                 (void)writeComposedHeights( composeHeights( _listBaseHeight, dirty ), dirty ); // 범위는 레이어를 넣을 때 맞췄다
+            else if ( dirty.isEmpty() == false && _heightfield.isValid() )
+                (void)_heightfield.writeHeightSamples( composeHeights( _listBaseHeight, dirty ), dirty ); // 청크가 없어도 높이장은 원본으로 돌린다
+            if ( _listHeightLayer.empty() )
+                _listBaseHeight.clear(); // 이제 높이장이 곧 원본이다
             return true;
         }
         return false;
+    }
+
+    void TerrainComponent::makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const
+    {
+        _heightfield.makeHeightfieldAsset( getBaseHeights(), _heightMin, _heightMax, outData );
     }
 
     uint32 TerrainComponent::removeHeightLayerExcept( const GameObjectManager& manager, const void* pSource, const TerrainComponent* pKeep )

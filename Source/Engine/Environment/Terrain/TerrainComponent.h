@@ -203,9 +203,10 @@ namespace sw
         /**
          * @brief 원본 높이(N × N, 에셋 + `writeHeights` 편집)입니다. 높이 레이어가 없으면 `getHeightfield().getHeightSamples()` 와 같습니다.
          * @details 브러시 · 상태 · 저장은 이 값을 고친다(`writeHeights` 의 입력은 원본이다). 그려진 땅 · 충돌 · 질의는 레이어를 덮은 높이장을 읽는다.
+         *          원본 사본은 레이어가 있는 동안만 둔다(개발 구성). 레이어가 없으면 높이장이 곧 원본이라 배포 지형은 높이를 두 벌 들지 않는다.
          */
-        const vector<float32>& getBaseHeights() const { return _listBaseHeight; }
-        /** @brief 원본 높이로 높이장 에셋 값을 만듭니다(저장 — 레이어가 덮은 높이는 싣지 않는다). */
+        const vector<float32>& getBaseHeights() const { return _listHeightLayer.empty() ? _heightfield.getHeightSamples() : _listBaseHeight; }
+        /** @brief 원본 높이로 높이장 에셋 값을 만듭니다(에디터 저장. 레이어가 덮은 높이는 싣지 않는다). 개발 구성에만 정의된다(`Terrain/Dev/TerrainComponentHeightLayers.cpp`). */
         void makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const;
         /**
          * @brief 높이 레이어를 넣거나(같은 `_pSource` 면 바꾼다) 높이장을 다시 합칩니다. 옛 사각형과 새 사각형을 합친 자리만 다시 합치고 그 청크만 낡힌다.
@@ -430,7 +431,7 @@ namespace sw
         uint8 _bGeomorph;
 
         SW_CODEC_STATE TerrainHeightfield _heightfield;           ///< 원본에 높이 레이어를 덮은 높이(그려진 땅 · 충돌 · 질의)
-        SW_TRANSIENT vector<float32> _listBaseHeight;             ///< 원본 높이(`getBaseHeights`)
+        SW_TRANSIENT vector<float32> _listBaseHeight;             ///< 레이어가 있는 동안의 원본 높이 사본(`getBaseHeights`). 레이어가 없으면 비어 있다
         SW_TRANSIENT vector<TerrainHeightLayer> _listHeightLayer; ///< 덮는 순서의 높이 레이어(`setHeightLayer`)
         SW_TRANSIENT vector<float32>    _listComposedHeight;      ///< 합치기 스크래치
         SW_TRANSIENT TerrainChunkLayout _layout;

@@ -161,6 +161,9 @@ SW_TEST_CASE( TerrainStateTest, HeightLayersKeepTheOriginalGround )
     SW_EXPECT_TRUE( pReopened->removeHeightLayer( &source ) );
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
     SW_EXPECT_FALSE( pReopened->removeHeightLayer( &source ) );
+    // 레이어가 없으면 원본 사본을 들지 않는다. 원본은 높이장 그 자체다(배포 지형이 높이를 두 벌 들지 않는다).
+    SW_EXPECT_TRUE( pReopened->getBaseHeights().data() == pReopened->getHeightfield().getHeightSamples().data() );
+    SW_EXPECT_NEAR( ground + 1.0f, pReopened->getBaseHeights()[static_cast<size_t>( 10 ) * Util::kResolution + 6], kSavedTolerance );
 }
 
 /**

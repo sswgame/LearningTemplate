@@ -381,7 +381,10 @@ namespace sw
             return false;
         if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
             return false;
-        _listBaseHeight = _heightfield.getHeightSamples(); // 에셋이 원본이고, 레이어는 낸 쪽이 넣은 채로 남아 다시 덮는다
+        // 에셋이 원본이다. 레이어(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 레이어가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
+        _listBaseHeight.clear();
+        if ( _listHeightLayer.empty() == false )
+            _listBaseHeight = _heightfield.getHeightSamples();
         composeAllBeforeChunks();
         applyLayerRules();
         if ( TerrainMeshBuilder::makeLayout( data._resolution, _chunkCells, _layout ) == false )
@@ -404,11 +407,13 @@ namespace sw
 
     bool TerrainComponent::writeHeights( const vector<float32>& listHeight, const TerrainSampleRect& rect )
     {
-        // 레이어가 없으면 원본이 곧 그려진 높이다(합치기 비용 0).
+        // 레이어가 없으면 원본이 곧 그려진 높이다(합치기 · 원본 사본 비용 0).
         const vector<float32>& listComposed = applyHeightLayers( listHeight, rect );
         if ( writeComposedHeights( listComposed, rect ) == false )
             return false;
         _bHeightsWritten = true;
+        if ( _listBaseHeight.empty() )
+            return true;
         for ( uint32 sampleZ = rect._minZ; sampleZ <= rect._maxZ; ++sampleZ )
         {
             const size_t rowStart = static_cast<size_t>( sampleZ ) * _heightfield.getResolution();
@@ -435,11 +440,6 @@ namespace sw
         all.include( 0, 0 );
         all.include( _heightfield.getResolution() - 1, _heightfield.getResolution() - 1 );
         (void)_heightfield.writeHeightSamples( applyHeightLayers( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
-    }
-
-    void TerrainComponent::makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const
-    {
-        _heightfield.makeHeightfieldAsset( _listBaseHeight, _heightMin, _heightMax, outData );
     }
 
     bool TerrainComponent::writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect )
@@ -546,7 +546,9 @@ namespace sw
         _bHeightsWritten     = true;
         _bHolesWritten       = true;
         _bResolutionReplaced = true;
-        _listBaseHeight      = listHeight;
+        _listBaseHeight.clear(); // 원본 사본은 레이어가 있을 때만 둔다
+        if ( _listHeightLayer.empty() == false )
+            _listBaseHeight = listHeight;
         composeAllBeforeChunks(); // 크기가 다른 레이어는 덮이지 않는다 — 낸 쪽이 새 크기로 다시 넣는다
         ++_heightfieldGeneration;
         createChunks();
@@ -567,7 +569,7 @@ namespace sw
             return false;
         vector<float32> listHeight;
         vector<uint8>   listHole;
-        if ( TerrainHeightfield::resampleHeights( _listBaseHeight, current, resolution, listHeight ) == false ||
+        if ( TerrainHeightfield::resampleHeights( getBaseHeights(), current, resolution, listHeight ) == false ||
              TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, listHole ) == false )
             return false;
         return replaceHeightfield( resolution, listHeight, listHole );
@@ -693,16 +695,17 @@ namespace sw
 
     bool TerrainComponent::serializeHeightEdits( StateIO& io )
     {
-        uint32 resolution  = _heightfield.getResolution();
-        bool   bResized    = _bResolutionReplaced;
-        uint32 sampleCount = static_cast<uint32>( _listBaseHeight.size() ); // 원본만 싣는다 — 레이어는 낸 쪽이 다시 넣는다
+        uint32                 resolution  = _heightfield.getResolution();
+        bool                   bResized    = _bResolutionReplaced;
+        const vector<float32>& listBase    = getBaseHeights(); // 원본만 싣는다. 레이어는 낸 쪽이 다시 넣는다
+        uint32                 sampleCount = static_cast<uint32>( listBase.size() );
         io.value( resolution );
         io.value( bResized );
         io.value( sampleCount );
         Archive& archive = io.getArchive(); // 높이는 개수 뒤 날 float 바이트다(유한 값만 읽는다) — 칸 함수가 없는 코덱이다
         if ( io.isWriting() )
         {
-            archive.writeBytes( _listBaseHeight.data(), _listBaseHeight.size() * sizeof( float32 ) );
+            archive.writeBytes( listBase.data(), listBase.size() * sizeof( float32 ) );
             return true;
         }
         // 크기를 먼저 비교해 맞지 않는 수로 버퍼를 잡지 않는다. 해상도가 달라도 되는 것은 크기를 바꾼 편집(`replaceHeightfield`)뿐이다.
