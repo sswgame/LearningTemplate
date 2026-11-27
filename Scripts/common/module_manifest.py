@@ -3,7 +3,7 @@ Scripts/common/module_manifest.py
 
 모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기와 `_listDependency` 따라가기 — 모듈별 include 가드 생성기(`generate/target_guards.py`)와 콘텐츠 모듈 검사
 (`verify/content_modules.py`)가 함께 쓴다. 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서 링크와 include 경로를 함께 내는 자리).
-CMake 의 해석(`cmake/Modules/Build/ModuleManifest.cmake` — 활성 · 플랫폼 · 구성)은 configure 가 이 생성기들보다 늦게 하므로 아직 따로다.
+CMake 는 매니페스트를 다시 읽지 않는다 — 생성기 `generate/module_manifests.py` 가 검사해 쓴 `ModuleManifests.cmake` 로 켜짐 · 대상 · 구성을 정한다(`cmake/Modules/Build/ModuleManifest.cmake`).
 """
 
 from __future__ import annotations
