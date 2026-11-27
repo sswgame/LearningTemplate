@@ -1056,17 +1056,9 @@
       ]
     },
     {
-      "owner": "game:NileCity",
-      "listField": [
-        "_autoPlanPath",
-        "_tileMapPath",
-        "autoPlanPath",
-        "tileMapPath"
-      ]
-    },
-    {
       "owner": "game:Playground",
       "listField": [
+        "_autoPlanPath",
         "_autoPlayPrefab",
         "_bodyPrefab",
         "_combatEnemyClips",
@@ -1114,8 +1106,10 @@
         "_spawnPrefab",
         "_spawnTable",
         "_spherePrefab",
+        "_tileMapPath",
         "_tracerPrefab",
         "_uiDemoDocument",
+        "autoPlanPath",
         "autoPlayPrefab",
         "bodyPrefab",
         "combatEnemyClips",
@@ -1163,6 +1157,7 @@
         "spawnPrefab",
         "spawnTable",
         "spherePrefab",
+        "tileMapPath",
         "tracerPrefab",
         "uiDemoDocument"
       ]
