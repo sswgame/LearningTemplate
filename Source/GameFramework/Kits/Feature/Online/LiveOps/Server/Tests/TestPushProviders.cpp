@@ -356,6 +356,7 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
         SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":1200})", config ) );
         SW_EXPECT_EQUAL( string( "b" ), config._topic );
         SW_EXPECT_EQUAL( int64( 1200 ), config._tokenRefreshMinSeconds );
+        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":2400})", config ) ); // 정기 재서명 간격(40 분)까지
     }
     SW_EXPECT_LOG( "JSON.WrongType" ); // 문자열 "1200" 줄 — 형식이 틀린 칸의 거절 로그가 이 구간이 보려는 동작이다
     for ( const utf8* pText : {
@@ -364,6 +365,7 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
               R"({"kind":"apns","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":1200})",
               R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b"})",
               R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":60})",
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":3600})", // 정기 재서명보다 길면 유효한 토큰이 있는데 배달이 멈춘다
               R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":"1200"})",
               R"({"kind":"other"})",
               R"({"serviceAccountEnvironment":"K"})",

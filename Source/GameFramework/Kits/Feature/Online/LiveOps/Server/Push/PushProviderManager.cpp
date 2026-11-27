@@ -30,8 +30,9 @@ namespace sw
             static constexpr const utf8* kKeysFCM[]  = { "kind", "serviceAccountEnvironment", "tokenUrl", "sendUrl" };
             static constexpr const utf8* kKeysAPNS[] = { "kind", "keyEnvironment", "keyId", "teamId", "topic", "sendUrl", "tokenRefreshMinSeconds" };
             /** @brief 재서명 최소 간격의 허용 범위(초)입니다. APNs 는 20 분보다 자주 갱신하면 429 로, 60 분을 넘긴 토큰은 403 으로 거절한다. */
-            static constexpr int64 kTokenRefreshFloorSeconds   = 20 * constant::time::kSecondsPerMinute;
-            static constexpr int64 kTokenRefreshCeilingSeconds = 60 * constant::time::kSecondsPerMinute;
+            static constexpr int64 kTokenRefreshFloorSeconds = 20 * constant::time::kSecondsPerMinute;
+            // 최소 간격은 정기 재서명(`kTokenRefreshMs`)에도 걸린다 — 그보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
+            static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefreshMs / constant::time::kMillisecondsPerSecond;
 
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
@@ -132,7 +133,7 @@ namespace sw
         outConfig._topic                        = OnlineProviderFile::readText( entry, "topic" );
         const optional<int64> refreshMinSeconds = entry.get( "tokenRefreshMinSeconds" ).read<int64>();
         if ( refreshMinSeconds.has_value() == false || *refreshMinSeconds < Internal::kTokenRefreshFloorSeconds || *refreshMinSeconds > Internal::kTokenRefreshCeilingSeconds )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 3600] (APNs refuses refreshes more often than every 20 minutes)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 2400] (APNs refuses refreshes more often than every 20 minutes, and the token is re-signed every 40 minutes)" } );
         outConfig._tokenRefreshMinSeconds = *refreshMinSeconds;
         const bool bKeyMissing            = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
         const bool bIdentityMissing       = outConfig._teamID.empty() || outConfig._topic.empty();
