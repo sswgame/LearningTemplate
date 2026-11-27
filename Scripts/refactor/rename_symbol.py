@@ -36,7 +36,7 @@ from typing import Sequence
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git_or_raise
+from common.git import move_tracked_file
 from refactor.rename_files import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text,
     rewrite_rename_target, write_text,
@@ -267,7 +267,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             set_changed.add(path)
         for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") else []:
             target = path.with_name(path.name.replace(old, new, 1))
-            run_git_or_raise(["mv", str(path), str(target)], cwd=root)
+            move_tracked_file(root, str(path), str(target))
             list_file = [target if item == path else item for item in list_file]
             map_text[target] = map_text.pop(path)
             set_changed.discard(path)

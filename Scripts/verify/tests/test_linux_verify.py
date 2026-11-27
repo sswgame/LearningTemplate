@@ -40,7 +40,7 @@ class LinuxVerifyTest(unittest.TestCase):
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "run_git_or_raise": "abc"}
+                    "read_head_commit": "abc"}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():

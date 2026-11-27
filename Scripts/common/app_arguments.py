@@ -13,6 +13,7 @@ import shlex
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from common.git import search_tracked_files
 from common.paths import get_project_root
 from common.run_process import run_process
 
@@ -55,7 +56,7 @@ def read_shipping_rejected_arguments() -> list[str]:
 def read_global_variable_names() -> frozenset[str]:
     """`Source/` 가 등록하는 전역 변수 이름(`gv_…`)."""
     # 파일 1 만 9 천 개를 하나씩 열면 실행기마다 1 분이었다 — git 색인으로 그 글이 든 줄만 읽는다(아직 추적하지 않은 새 파일도).
-    grepped = run_process(['git', 'grep', '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source'], cwd=get_project_root()).stdout
+    grepped = search_tracked_files(get_project_root(), '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source')
     return frozenset(GLOBAL_VARIABLE.findall(grepped))
 
 

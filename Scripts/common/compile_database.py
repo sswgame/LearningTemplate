@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from common.git import run_git_or_raise
+from common.git import list_changed_files
 from common.host_platform import is_windows_host
 
 DEFAULT_BASE = "origin/main"
@@ -46,9 +46,8 @@ def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
 
 def changed_files(tree_root: Path, base: str) -> list[Path]:
     """기준과 작업 트리가 다른 C++ 파일(지운 것은 뺀다)."""
-    output = run_git_or_raise(["diff", "--name-only", "--diff-filter=ACMR", base, "--", "Source"], cwd=tree_root)
-    return [tree_root / line.strip() for line in output.splitlines()
-            if line.strip() and Path(line.strip()).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
+    return [tree_root / path for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="ACM")
+            if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
 
 
 class IncludeIndex:

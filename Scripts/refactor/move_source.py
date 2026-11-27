@@ -17,12 +17,11 @@ from __future__ import annotations
 
 import argparse
 import re
-import time
 from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git
+from common.git import move_tracked_file
 from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
@@ -216,14 +215,7 @@ class MoveSourceCommand(Command):
                 list_neighbour_text[path] = rewritten
 
         for old, new in map_file.items():
-            (source / new).parent.mkdir(parents=True, exist_ok=True)
-            for _ in range(20):  # IDE 의 git 이 잠깐 잡는 index.lock 은 기다리면 풀린다 — 반쯤 옮긴 채 멈추지 않게
-                result = run_git(["mv", f"{base_prefix}{old}", f"{base_prefix}{new}"], cwd=root)
-                if result.succeeded or "index.lock" not in result.stderr:
-                    break
-                time.sleep(0.5)
-            if not result.succeeded:
-                raise RuntimeError(f"git mv {old} 실패: {result.stderr.strip()}")
+            move_tracked_file(root, f"{base_prefix}{old}", f"{base_prefix}{new}")
         for new, text in map_moved_text.items():
             write_text(source / new, text)
         for path, text in list_neighbour_text.items():

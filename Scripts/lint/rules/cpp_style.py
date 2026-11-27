@@ -46,7 +46,7 @@ import re
 from pathlib import Path
 from typing import Mapping
 
-from common.git import run_git_or_raise
+from common.git import search_tracked_files
 from lint.cpp_code import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
@@ -529,7 +529,7 @@ DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE\s*\(\s*[^,]+,\s*(\w+)|\busing\
 @functools.lru_cache(maxsize=1)
 def load_delegate_names(project_root: str) -> frozenset[str]:
     """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`) — 별칭의 별칭까지 닫는다(프로세스마다 git grep 한 번)."""
-    output = run_git_or_raise(["grep", "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl"], cwd=Path(project_root))
+    output = search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl")
     list_alias = [match.groups() for match in DELEGATE_ALIAS.finditer(output)]
     names = {"Delegate", *(declared for declared, _, _ in list_alias if declared)}
     while added := {alias for _, alias, target in list_alias if target in names and alias not in names}:

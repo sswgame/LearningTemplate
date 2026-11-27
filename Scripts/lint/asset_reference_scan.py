@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
-from common.git import run_git, run_git_bytes
+from common.git import list_tracked_files, run_git_bytes
 from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
@@ -290,10 +290,7 @@ def is_referrer(relative_path: str, config: FieldConfig) -> bool:
 # 인덱스(스테이지) 읽기
 # ----------------------------------------------------------------------------------------------------------------------------------
 def list_index_files(project_root: Path) -> list[str]:
-    result = run_git(["ls-files", "-z", "--cached"], cwd=project_root)
-    if result.return_code != 0:
-        raise RuntimeError(f"git ls-files 실패: {result.stderr.strip()}")
-    return [path for path in result.stdout.split("\0") if path]
+    return list_tracked_files(project_root)
 
 
 def read_index_blobs(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:

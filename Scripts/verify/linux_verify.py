@@ -34,7 +34,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # Scripts
 from common.command import Command, ScriptContext  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
@@ -71,7 +71,7 @@ BUILT_COMMIT = f'{RELEASE}/built-commit.txt'  # Release 를 끝까지 지은 커
 
 def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     """Windows 쪽: HEAD 를 refs/linux-verify 에 적고 같은 명령을 WSL 에서 띄운다."""
-    head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=REPO).strip()
+    head = read_head_commit(REPO)
     if action in ('build', 'all', 'sanitize', 'fuzz'):  # sanitize 도 클론을 되돌린다 — 옮기지 않으면 따로 돌린 sanitize 가 옛 커밋을 짓는다
         run_git_or_raise(['update-ref', 'refs/linux-verify', head], cwd=REPO)
     env = dict(os.environ, MSYS_NO_PATHCONV='1', MSYS2_ARG_CONV_EXCL='*')
@@ -186,8 +186,8 @@ def require_current_build():
     스스로 다시 짓지는 않는다 — build 는 클론을 clean 해 옮기지 않은 기록 골든을 지운다.
     """
     built = pathlib.Path(BUILT_COMMIT).read_text().strip() if os.path.exists(BUILT_COMMIT) else '없음'
-    clone_head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip()
-    head = os.environ.get(HEAD_ENV) or run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(WSL_REPO)).strip()
+    clone_head = read_head_commit(pathlib.Path(CLONE))
+    head = os.environ.get(HEAD_ENV) or read_head_commit(pathlib.Path(WSL_REPO))
     if built != clone_head or built != head:
         sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 goldens 로 옮긴다)')
 
@@ -245,7 +245,7 @@ def build_clone():
     print('경고', sum('warning:' in l for l in log), '빌드', built)
     if built != 0:
         return built
-    pathlib.Path(BUILT_COMMIT).write_text(run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip() + '\n')
+    pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n')
     # Windows 에서 이미 임포트한 결과를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
     copy = (f"cd {WSL_REPO}/Content && find . -type f \\( -path '*/textures/*' -o -path '*/models/*' -o -path '*/heightfields/*' -o -name import.stamp \\) "
             f"-not -path '*/textures_raw/*.png' -not -path '*/models_raw/*' -printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/")
@@ -519,7 +519,7 @@ def verify_all(arguments):
     code = build_clone()
     if code != 0:
         return code, 'LINUX_FAILED'
-    head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=pathlib.Path(CLONE)).strip()
+    head = read_head_commit(pathlib.Path(CLONE))
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
     # 체인(시간 · 그림 판정)은 이것들이 끝난 뒤 혼자 돈다.

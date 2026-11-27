@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from common.git import run_git_or_raise
+from common.git import list_tracked_files
 from lint.rule_tables import get_table_path
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
@@ -30,7 +30,7 @@ C_LIKE_SUFFIX = CPP_SUFFIX | {".c", ".hlsl", ".hlsli", ".xxx"}
 
 def list_tracked_text(root: Path, suffixes: set[str] = TEXT_SUFFIX) -> list[Path]:
     """`SCAN_ROOT` 아래 추적 중인 글 파일(@p suffixes 형식)."""
-    return [root / line for line in run_git_or_raise(["ls-files", "--", *SCAN_ROOT], cwd=root).splitlines()
+    return [root / line for line in list_tracked_files(root, *SCAN_ROOT)
             if Path(line).suffix.lower() in suffixes and SKIP_SCAN_PART not in line and (root / line).is_file()]
 
 

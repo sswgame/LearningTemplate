@@ -27,7 +27,7 @@ from typing import Callable, Sequence
 
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
-from common.git import run_git, run_git_or_raise
+from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
@@ -493,10 +493,10 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         print(f"[Changed] {build_dir} 가 없다 — 빌드 뒤에 돈다")
         print("CHANGED_FAILED")
         return ExitCode.USAGE_ERROR
-    sha = run_git_or_raise(["rev-parse", "HEAD"], cwd=project_root).strip()
+    sha = read_head_commit(project_root)
     list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "--no-renames", f"{base}...HEAD"], cwd=project_root))
-    list_test_file = [path for path in run_git_or_raise(["ls-files", "--", "Source"], cwd=project_root).splitlines() if "/Tests/" in path and path.endswith(".cpp")]
-    list_content_file = run_git_or_raise(["ls-files", "--", "Content"], cwd=project_root).splitlines()
+    list_test_file = [path for path in list_tracked_files(project_root, "Source") if "/Tests/" in path and path.endswith(".cpp")]
+    list_content_file = list_tracked_files(project_root, "Content")
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_folder = select_unit_folders(list_changed, list_test_file)
     map_scenario = select_scenarios(list_changed, list_scenario_file)

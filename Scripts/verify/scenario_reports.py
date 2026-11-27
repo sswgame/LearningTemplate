@@ -14,7 +14,7 @@ import sys
 import pathlib
 from typing import Callable, Sequence
 
-from common.git import run_git, run_git_or_raise
+from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.paths import get_bin_dir
 from verify.history_store import DEFAULT_DATABASE, PASSED_RESULTS, find_report_commits, ingest, open_database, read_reports
 
@@ -24,7 +24,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 def record_rerun(run_dir: pathlib.Path) -> None:
     """다시 돌린 보고를 이력에 `rerun` 으로 넣는다 — 흔들림 판정(`verify-history flaky`)은 검증 실행만 본다. 같은 보고는 다시 들어가지 않아
     다음 검증의 ingest 가 이것을 검증 실행으로 덮지 못한다."""
-    ingest(open_database(REPO / DEFAULT_DATABASE), read_reports([run_dir]), run_git_or_raise(['rev-parse', 'HEAD'], cwd=REPO).strip(), 'rerun')
+    ingest(open_database(REPO / DEFAULT_DATABASE), read_reports([run_dir]), read_head_commit(REPO), 'rerun')
 
 
 def resolve_target(names: dict[int, str], target: str) -> tuple[int, str]:
@@ -205,12 +205,12 @@ def describe_code_change(list_report: Sequence[dict], project_root: pathlib.Path
     읽어 지금 HEAD 와 견준다. 커밋이 같아도 보고 뒤에 고친 추적 파일이 있으면 바뀐 것이다(지금 빌드는 그 파일을 담는다).
     """
     started_ms = min(int(report['startedAtUnixMs']) for report in list_report)
-    head = run_git_or_raise(['rev-parse', 'HEAD'], cwd=project_root).strip()
+    head = read_head_commit(project_root)
     started_at = datetime.datetime.fromtimestamp(started_ms / 1000, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S +0000')
-    commits = (find_report_commits(connection, list_report) if connection is not None else set()) or {run_git_or_raise(['rev-parse', f'HEAD@{{{started_at}}}'], cwd=project_root).strip()}
+    commits = (find_report_commits(connection, list_report) if connection is not None else set()) or {read_head_commit(project_root, f'HEAD@{{{started_at}}}')}
     if commits != {head}:
         return f'보고는 {", ".join(sorted(commit[:10] for commit in commits))}, 지금은 {head[:10]}'
-    for relative in run_git_or_raise(['diff', '--name-only', 'HEAD'], cwd=project_root).splitlines():
+    for relative in list_changed_files(project_root, 'HEAD'):
         path = project_root / relative
         if not path.exists() or path.stat().st_mtime * 1000 > started_ms:
             return f'보고 뒤에 고친 파일이 있다({relative})'
@@ -353,14 +353,9 @@ def print_golden_coverage() -> int:
     `<SkipUnless>` 를 보아 판정한다 — 여기는 집계와, 쿠킹 표에 없는 꼬리(지운 백엔드의 골든)를 실패로 내는 일만 한다.
     """
     from common.cook_contract_config import CookContractConfig
-    from common.git import run_git
     spec = CookContractConfig.load(REPO)
     tag_by_backend = {backend.name: backend.command_line_name for backend in spec.list_backend}
-    listed = run_git(['ls-files', '*/golden/*.ppm'], cwd=REPO)
-    if not listed.succeeded:
-        print(f'git ls-files 실패: {listed.stderr.strip()}')
-        return 1
-    counts, key_count, unknown = count_golden_coverage([line.strip() for line in listed.stdout.splitlines() if line.strip()], tag_by_backend)
+    counts, key_count, unknown = count_golden_coverage(list_tracked_files(REPO, '*/golden/*.ppm'), tag_by_backend)
     print(f'골든 열쇠(폴더 · 시나리오 · 이름) {key_count} — * 는 검증 체인 백엔드(Config/Engine/CookContract.json scenario_backends)')
     for platform, suffix in GOLDEN_PLATFORM_SUFFIX.items():
         chain = spec.map_scenario_backends_by_platform[platform]

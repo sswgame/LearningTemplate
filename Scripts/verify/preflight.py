@@ -27,7 +27,7 @@ from typing import IO
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import run_git_or_raise
+from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from common.run_process import run_process
 from verify.preflight_run import SCRIPTS, PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
@@ -89,7 +89,7 @@ class PreflightCommand(Command):
         if args.show:
             os.environ["SW_SHOW_WINDOWS"] = "1"   # 무인 실행의 창 숨김만 끈다(App 이 본다)
             ctest_jobs = 1
-        sha = run_git_or_raise(["rev-parse", "HEAD"], cwd=root).strip()
+        sha = read_head_commit(root)
         list_change = list_tree_changes(root)
         if list_change and not args.dry_run:
             print("작업 트리가 깨끗하지 않다 — 커밋한 뒤 돌린다(검증한 SHA 와 트리가 달라진다):", *list_change[:MAX_TREE_LINES], sep="\n")
