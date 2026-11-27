@@ -36,41 +36,39 @@ namespace sw
         /** @brief RHIFormat 하나의 Vulkan 값입니다. `Unknown` 은 첨부 없음이라 Vulkan 에 대응 값이 없다. */
         struct TextureFormatRow
         {
-            RHIFormat _format;
-            VkFormat  _vkFormat;
+            VkFormat _vkFormat;
         };
 
-        static constexpr TextureFormatRow kArrTextureFormatRow[] = {
-            {    RHIFormat::R8G8B8A8_UNORM,            VK_FORMAT_R8G8B8A8_UNORM},
-            {    RHIFormat::B8G8R8A8_UNORM,            VK_FORMAT_B8G8R8A8_UNORM},
-            {RHIFormat::R16G16B16A16_FLOAT,       VK_FORMAT_R16G16B16A16_SFLOAT},
-            { RHIFormat::D24_UNORM_S8_UINT,         VK_FORMAT_D24_UNORM_S8_UINT},
-            {   RHIFormat::R32G32B32_FLOAT,          VK_FORMAT_R32G32B32_SFLOAT},
-            {      RHIFormat::R32G32_FLOAT,             VK_FORMAT_R32G32_SFLOAT},
-            {         RHIFormat::R32_FLOAT,                VK_FORMAT_R32_SFLOAT},
-            {           RHIFormat::Unknown,                 VK_FORMAT_UNDEFINED},
-            {         RHIFormat::BC1_UNORM,      VK_FORMAT_BC1_RGBA_UNORM_BLOCK},
-            {         RHIFormat::BC2_UNORM,           VK_FORMAT_BC2_UNORM_BLOCK},
-            {         RHIFormat::BC3_UNORM,           VK_FORMAT_BC3_UNORM_BLOCK},
-            {         RHIFormat::BC4_UNORM,           VK_FORMAT_BC4_UNORM_BLOCK},
-            {         RHIFormat::BC5_UNORM,           VK_FORMAT_BC5_UNORM_BLOCK},
-            {         RHIFormat::BC7_UNORM,           VK_FORMAT_BC7_UNORM_BLOCK},
-            {         RHIFormat::BC6H_UF16,         VK_FORMAT_BC6H_UFLOAT_BLOCK},
-            {          RHIFormat::R8_UNORM,                  VK_FORMAT_R8_UNORM},
-            {      RHIFormat::R16G16_SNORM,              VK_FORMAT_R16G16_SNORM},
-            {    RHIFormat::ASTC_4x4_UNORM,      VK_FORMAT_ASTC_4x4_UNORM_BLOCK},
-            {  RHIFormat::ETC2_RGBA8_UNORM, VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK},
-            {     RHIFormat::EAC_R11_UNORM,       VK_FORMAT_EAC_R11_UNORM_BLOCK},
-            {    RHIFormat::EAC_RG11_UNORM,    VK_FORMAT_EAC_R11G11_UNORM_BLOCK},
-            {RHIFormat::R32G32B32A32_FLOAT,       VK_FORMAT_R32G32B32A32_SFLOAT},
-            {      RHIFormat::R16G16_FLOAT,             VK_FORMAT_R16G16_SFLOAT},
-            { RHIFormat::R10G10B10A2_UNORM,  VK_FORMAT_A2B10G10R10_UNORM_PACK32},
-        };
+        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
+            {    RHIFormat::R8G8B8A8_UNORM,            { VK_FORMAT_R8G8B8A8_UNORM }},
+            {    RHIFormat::B8G8R8A8_UNORM,            { VK_FORMAT_B8G8R8A8_UNORM }},
+            {RHIFormat::R16G16B16A16_FLOAT,       { VK_FORMAT_R16G16B16A16_SFLOAT }},
+            { RHIFormat::D24_UNORM_S8_UINT,         { VK_FORMAT_D24_UNORM_S8_UINT }},
+            {   RHIFormat::R32G32B32_FLOAT,          { VK_FORMAT_R32G32B32_SFLOAT }},
+            {      RHIFormat::R32G32_FLOAT,             { VK_FORMAT_R32G32_SFLOAT }},
+            {         RHIFormat::R32_FLOAT,                { VK_FORMAT_R32_SFLOAT }},
+            {           RHIFormat::Unknown,                 { VK_FORMAT_UNDEFINED }},
+            {         RHIFormat::BC1_UNORM,      { VK_FORMAT_BC1_RGBA_UNORM_BLOCK }},
+            {         RHIFormat::BC2_UNORM,           { VK_FORMAT_BC2_UNORM_BLOCK }},
+            {         RHIFormat::BC3_UNORM,           { VK_FORMAT_BC3_UNORM_BLOCK }},
+            {         RHIFormat::BC4_UNORM,           { VK_FORMAT_BC4_UNORM_BLOCK }},
+            {         RHIFormat::BC5_UNORM,           { VK_FORMAT_BC5_UNORM_BLOCK }},
+            {         RHIFormat::BC7_UNORM,           { VK_FORMAT_BC7_UNORM_BLOCK }},
+            {         RHIFormat::BC6H_UF16,         { VK_FORMAT_BC6H_UFLOAT_BLOCK }},
+            {          RHIFormat::R8_UNORM,                  { VK_FORMAT_R8_UNORM }},
+            {      RHIFormat::R16G16_SNORM,              { VK_FORMAT_R16G16_SNORM }},
+            {    RHIFormat::ASTC_4x4_UNORM,      { VK_FORMAT_ASTC_4x4_UNORM_BLOCK }},
+            {  RHIFormat::ETC2_RGBA8_UNORM, { VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK }},
+            {     RHIFormat::EAC_R11_UNORM,       { VK_FORMAT_EAC_R11_UNORM_BLOCK }},
+            {    RHIFormat::EAC_RG11_UNORM,    { VK_FORMAT_EAC_R11G11_UNORM_BLOCK }},
+            {RHIFormat::R32G32B32A32_FLOAT,       { VK_FORMAT_R32G32B32A32_SFLOAT }},
+            {      RHIFormat::R16G16_FLOAT,             { VK_FORMAT_R16G16_SFLOAT }},
+            { RHIFormat::R10G10B10A2_UNORM,  { VK_FORMAT_A2B10G10R10_UNORM_PACK32 }},
+        } );
 
         static inline VkFormat toVulkanTextureFormat( RHIFormat format )
         {
-            const size_t index = static_cast<size_t>( format );
-            return index < kRHIFormatCount ? kArrTextureFormatRow[index]._vkFormat : VK_FORMAT_UNDEFINED;
+            return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
         static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
@@ -143,7 +141,6 @@ namespace sw
             { return StringUtil::equals( ext.extensionName, pName ); } );
         }
     };
-    static_assert( RHIFormatUtil::isTableInOrder( VulkanRHIUtil::kArrTextureFormatRow ), "kArrTextureFormatRow needs one row per RHIFormat, in enumerator order" );
     /** @brief 확장 함수 포인터를 조회해 디버그 메신저를 만듭니다(없으면 EXTENSION_NOT_PRESENT). */
     inline VkResult CreateDebugUtilsMessengerEXT(
         VkInstance instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,

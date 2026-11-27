@@ -24,7 +24,6 @@ namespace sw
         /** @brief RHIFormat 하나의 WebGPU 형식입니다. 없는 형식은 `Undefined` 다(`supportsTextureFormat` 이 거짓). */
         struct TextureFormatRow
         {
-            RHIFormat         _format;
             WGPUTextureFormat _wgpuFormat;
             WGPUFeatureName   _requiredFeature; ///< 이 형식에 필요한 장치 기능(없으면 `WGPUFeatureName_Force32` 을 "필요 없음" 으로 쓴다)
         };
@@ -33,38 +32,37 @@ namespace sw
 
         // R16G16_SNORM 은 코어에 없다 — `texture-formats-tier1` 이 있으면 그대로, 없으면 장치가 RG16Float 로 만든다(`WebGPURHIDevice::toTextureFormat`).
         // D24S8 은 복사 원본이 될 수 없어 장치가 Depth32FloatStencil8 을 먼저 고른다. R32G32B32_FLOAT 는 텍스처 형식이 없다(Texture2D 가 네 채널로 편다).
-        static constexpr TextureFormatRow kArrTextureFormatRow[] = {
-            {    RHIFormat::R8G8B8A8_UNORM,          WGPUTextureFormat_RGBA8Unorm,                             kNoFeature},
-            {    RHIFormat::B8G8R8A8_UNORM,          WGPUTextureFormat_BGRA8Unorm,                             kNoFeature},
-            {RHIFormat::R16G16B16A16_FLOAT,         WGPUTextureFormat_RGBA16Float,                             kNoFeature},
-            { RHIFormat::D24_UNORM_S8_UINT, WGPUTextureFormat_Depth24PlusStencil8,                             kNoFeature},
-            {   RHIFormat::R32G32B32_FLOAT,           WGPUTextureFormat_Undefined,                             kNoFeature},
-            {      RHIFormat::R32G32_FLOAT,           WGPUTextureFormat_RG32Float,                             kNoFeature},
-            {         RHIFormat::R32_FLOAT,            WGPUTextureFormat_R32Float,                             kNoFeature},
-            {           RHIFormat::Unknown,           WGPUTextureFormat_Undefined,                             kNoFeature},
-            {         RHIFormat::BC1_UNORM,        WGPUTextureFormat_BC1RGBAUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC2_UNORM,        WGPUTextureFormat_BC2RGBAUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC3_UNORM,        WGPUTextureFormat_BC3RGBAUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC4_UNORM,           WGPUTextureFormat_BC4RUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC5_UNORM,          WGPUTextureFormat_BC5RGUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC7_UNORM,        WGPUTextureFormat_BC7RGBAUnorm,   WGPUFeatureName_TextureCompressionBC},
-            {         RHIFormat::BC6H_UF16,       WGPUTextureFormat_BC6HRGBUfloat,   WGPUFeatureName_TextureCompressionBC},
-            {          RHIFormat::R8_UNORM,             WGPUTextureFormat_R8Unorm,                             kNoFeature},
-            {      RHIFormat::R16G16_SNORM,           WGPUTextureFormat_RG16Snorm,    WGPUFeatureName_TextureFormatsTier1},
-            {    RHIFormat::ASTC_4x4_UNORM,        WGPUTextureFormat_ASTC4x4Unorm, WGPUFeatureName_TextureCompressionASTC},
-            {  RHIFormat::ETC2_RGBA8_UNORM,      WGPUTextureFormat_ETC2RGBA8Unorm, WGPUFeatureName_TextureCompressionETC2},
-            {     RHIFormat::EAC_R11_UNORM,         WGPUTextureFormat_EACR11Unorm, WGPUFeatureName_TextureCompressionETC2},
-            {    RHIFormat::EAC_RG11_UNORM,        WGPUTextureFormat_EACRG11Unorm, WGPUFeatureName_TextureCompressionETC2},
-            {RHIFormat::R32G32B32A32_FLOAT,         WGPUTextureFormat_RGBA32Float,                             kNoFeature},
-            {      RHIFormat::R16G16_FLOAT,           WGPUTextureFormat_RG16Float,                             kNoFeature},
-            { RHIFormat::R10G10B10A2_UNORM,        WGPUTextureFormat_RGB10A2Unorm,                             kNoFeature},
-        };
+        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
+            {    RHIFormat::R8G8B8A8_UNORM,                                 { WGPUTextureFormat_RGBA8Unorm, kNoFeature }},
+            {    RHIFormat::B8G8R8A8_UNORM,                                 { WGPUTextureFormat_BGRA8Unorm, kNoFeature }},
+            {RHIFormat::R16G16B16A16_FLOAT,                                { WGPUTextureFormat_RGBA16Float, kNoFeature }},
+            { RHIFormat::D24_UNORM_S8_UINT,                        { WGPUTextureFormat_Depth24PlusStencil8, kNoFeature }},
+            {   RHIFormat::R32G32B32_FLOAT,                                  { WGPUTextureFormat_Undefined, kNoFeature }},
+            {      RHIFormat::R32G32_FLOAT,                                  { WGPUTextureFormat_RG32Float, kNoFeature }},
+            {         RHIFormat::R32_FLOAT,                                   { WGPUTextureFormat_R32Float, kNoFeature }},
+            {           RHIFormat::Unknown,                                  { WGPUTextureFormat_Undefined, kNoFeature }},
+            {         RHIFormat::BC1_UNORM,     { WGPUTextureFormat_BC1RGBAUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC2_UNORM,     { WGPUTextureFormat_BC2RGBAUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC3_UNORM,     { WGPUTextureFormat_BC3RGBAUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC4_UNORM,        { WGPUTextureFormat_BC4RUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC5_UNORM,       { WGPUTextureFormat_BC5RGUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC7_UNORM,     { WGPUTextureFormat_BC7RGBAUnorm, WGPUFeatureName_TextureCompressionBC }},
+            {         RHIFormat::BC6H_UF16,    { WGPUTextureFormat_BC6HRGBUfloat, WGPUFeatureName_TextureCompressionBC }},
+            {          RHIFormat::R8_UNORM,                                    { WGPUTextureFormat_R8Unorm, kNoFeature }},
+            {      RHIFormat::R16G16_SNORM,         { WGPUTextureFormat_RG16Snorm, WGPUFeatureName_TextureFormatsTier1 }},
+            {    RHIFormat::ASTC_4x4_UNORM,   { WGPUTextureFormat_ASTC4x4Unorm, WGPUFeatureName_TextureCompressionASTC }},
+            {  RHIFormat::ETC2_RGBA8_UNORM, { WGPUTextureFormat_ETC2RGBA8Unorm, WGPUFeatureName_TextureCompressionETC2 }},
+            {     RHIFormat::EAC_R11_UNORM,    { WGPUTextureFormat_EACR11Unorm, WGPUFeatureName_TextureCompressionETC2 }},
+            {    RHIFormat::EAC_RG11_UNORM,   { WGPUTextureFormat_EACRG11Unorm, WGPUFeatureName_TextureCompressionETC2 }},
+            {RHIFormat::R32G32B32A32_FLOAT,                                { WGPUTextureFormat_RGBA32Float, kNoFeature }},
+            {      RHIFormat::R16G16_FLOAT,                                  { WGPUTextureFormat_RG16Float, kNoFeature }},
+            { RHIFormat::R10G10B10A2_UNORM,                               { WGPUTextureFormat_RGB10A2Unorm, kNoFeature }},
+        } );
 
         /** @brief 표의 줄입니다. 범위 밖이면 `Unknown` 줄입니다. */
         static const TextureFormatRow& findTextureFormatRow( RHIFormat format )
         {
-            const size_t index = static_cast<size_t>( format );
-            return index < kRHIFormatCount ? kArrTextureFormatRow[index] : kArrTextureFormatRow[static_cast<size_t>( RHIFormat::Unknown )];
+            return format < RHIFormat::Count ? kArrTextureFormatRow[format] : kArrTextureFormatRow[RHIFormat::Unknown];
         }
 
         /** @brief 널 종료 글을 WebGPU 글 뷰로 만듭니다. */
@@ -160,5 +158,4 @@ namespace sw
 
         static WGPUStoreOp toStoreOp( RHIRenderPassStoreOp op ) { return op == RHIRenderPassStoreOp::Store ? WGPUStoreOp_Store : WGPUStoreOp_Discard; }
     };
-    static_assert( RHIFormatUtil::isTableInOrder( WebGPURHIUtil::kArrTextureFormatRow ), "WebGPURHIUtil::kArrTextureFormatRow needs one row per RHIFormat, in enumerator order" );
 } // namespace sw

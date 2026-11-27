@@ -41,13 +41,7 @@ namespace sw
     namespace
     {
         /** @brief 형식 하나에서 읽어 보이는 채널 수입니다. 0 이면 풀지 않는다(깊이 배치가 아닌 D24 · Unknown · 블록 압축). */
-        struct ReadbackChannelRow
-        {
-            RHIFormat _format;
-            uint32    _channelCount;
-        };
-
-        constexpr ReadbackChannelRow kArrReadbackChannelRow[] = {
+        constexpr auto kArrReadbackChannelCount = makeKeyedEnumTable<RHIFormat, uint32>( {
             {    RHIFormat::R8G8B8A8_UNORM, 4},
             {    RHIFormat::B8G8R8A8_UNORM, 4},
             {RHIFormat::R16G16B16A16_FLOAT, 4},
@@ -72,16 +66,14 @@ namespace sw
             {RHIFormat::R32G32B32A32_FLOAT, 4},
             {      RHIFormat::R16G16_FLOAT, 2},
             { RHIFormat::R10G10B10A2_UNORM, 4},
-        };
-        static_assert( RHIFormatUtil::isTableInOrder( kArrReadbackChannelRow ), "kArrReadbackChannelRow needs one row per RHIFormat, in enumerator order" );
+        } );
     } // namespace
 
     uint32 RenderTargetReadback::getChannelCount( RHIFormat format, bool bDepth )
     {
         if ( bDepth )
             return 1;
-        const size_t index = static_cast<size_t>( format );
-        return index < kRHIFormatCount ? kArrReadbackChannelRow[index]._channelCount : 0;
+        return format < RHIFormat::Count ? kArrReadbackChannelCount[format] : 0;
     }
 
     bool RenderTargetReadback::readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
@@ -188,6 +180,7 @@ namespace sw
             case RHIFormat::ETC2_RGBA8_UNORM:
             case RHIFormat::EAC_R11_UNORM:
             case RHIFormat::EAC_RG11_UNORM:
+            case RHIFormat::Count:
             {
                 return false;
             }
