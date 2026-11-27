@@ -48,6 +48,23 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksCapPerFrame )
 }
 
 /**
+ * @brief [PredictedPawnReplicatorTest] 30 Hz 틱에 60 Hz 프레임을 주면 두 프레임마다 꼭 한 틱이다 — 정수 누적이라 float 경계에서 틱이 밀리거나 남은 시간이 음수가 되지 않는다
+ */
+SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksFollowFramesExactly )
+{
+    PredictedPawnReplicator<LineState, float32> replicator;
+    SW_REQUIRE_TRUE( replicator.initialize( 1.0f / 30.0f, PredictionSmootherSettings{} ) );
+    int32 tickCount = 0;
+    for ( int32 frame = 0; frame < 600; ++frame )
+    {
+        const int32 ticks = replicator.consumeTicks( 1.0f / 60.0f );
+        SW_EXPECT_EQUAL( frame % 2 == 1 ? 1 : 0, ticks );
+        tickCount += ticks;
+    }
+    SW_EXPECT_EQUAL( 300, tickCount );
+}
+
+/**
  * @brief [PredictedPawnReplicatorTest] 입력 틱마다 발동은 선의 상한만큼만 실리고 나머지는 다음 입력 틱으로 넘어간다
  */
 SW_TEST_CASE( PredictedPawnReplicatorTest, TriggersCarryOverTheWireLimit )
