@@ -5,6 +5,10 @@
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Serialization/Layout/LayoutSerializer.h"
+
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 
 using namespace sw;
@@ -68,6 +72,37 @@ SW_TEST_CASE( LedgerTypesTest, AssetIDParsesOnlyValidText )
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( "Cur.gold" ).has_value() );
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( "" ).has_value() );
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' ) ).has_value() );
+}
+
+/**
+ * @brief [LedgerTypesTest] 와이어로 읽은 자산 id 는 읽기 검사가 규칙 밖 글을 거절한다 — 바른 id 와 빈 id(적지 않음)는 읽히고, 대문자 · 공백이 든 id 는 `ValidateFailed` 다
+ * @details 틀린 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 글을 넣어 쓴다(쓰기는 검사하지 않는다 — 상대가 보낸 바이트와 같은 꼴).
+ */
+SW_TEST_CASE( LedgerTypesTest, WireAssetIDRefusesTextOutsideTheRule )
+{
+    const auto readBack = []( const LedgerAssetID& written, LedgerAssetID& outRead )
+    {
+        BitWriter writer;
+        SW_EXPECT_TRUE( LayoutSerializer::write( written, writer ) );
+        const vector<uint8> bytes = writer.getBytes();
+        return LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), outRead );
+    };
+    // 음성 대조: 바른 id 와 빈 id 는 읽힌다
+    LedgerAssetID read;
+    SW_REQUIRE_TRUE( readBack( *LedgerAssetID::tryParse( "cur.gold" ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), read.getText() );
+    SW_EXPECT_TRUE( readBack( LedgerAssetID{}, read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( read.isEmpty() );
+
+    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) );
+    SW_REQUIRE_TRUE( pText != nullptr );
+    for ( const utf8* pBad : { "Cur.gold", "cur gold", "cur/gold" } )
+    {
+        LedgerAssetID tampered;
+        pText->setValue( &tampered, sw::string( pBad ) );
+        LedgerAssetID target = *LedgerAssetID::tryParse( "cur.gem" );
+        SW_EXPECT_TRUE_MSG( readBack( tampered, target ) == LayoutReadResult::ValidateFailed, pBad );
+    }
 }
 
 /** @brief [LedgerTypesTest] 분개 키는 가운데 '/' 가 있어야 하고(앞뒤 '/' 는 범위나 꼬리가 빈 것) 길이 상한을 넘지 않는다 */

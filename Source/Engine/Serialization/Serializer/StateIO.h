@@ -44,7 +44,7 @@ namespace sw
         {
         };
 
-        /** @brief @p T 가 반사 형식(`REFLECT_BODY`)인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다. */
+        /** @brief @p T 가 공개 `REFLECT_BODY` 를 둔 반사 형식인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다(본문을 private 에 둔 반사 클래스는 여기서 못 보지만, 잎 판정이 반사 구조체를 코덱보다 먼저 가른다). */
         template <typename T, typename = void>
         struct HasReflectBody : std::false_type
         {
@@ -196,7 +196,7 @@ namespace sw
          * @details 값 형식은 `serializeState( StateIO& )` 를 두거나(위층 형식, `RTSUnitID`) 이 클래스의 `value` 오버로드를 가진다(Core 의 `Countdown` · `FixedStepTimer` ·
          *          `RateAccumulator` · `DeterministicRandom32` 와 그 파생 `GameRandom`). 언리얼 `TStructOpsTypeTraits::WithSerializer` 자리다.
          *          REFLECT 값 형식으로 등록하지 않는 까닭: Core 형식은 리플렉션 층 아래라 REFLECT 를 붙일 수 없고, 읽기 검사(NaN · 범위 · 씨앗 0)를 가진 코덱이 이미 있는 형식에
-         *          칸 목록을 또 적으면 정본이 둘이 된다. 반사 형식(`REFLECT_BODY`)은 늘 nullptr 이다 — 안쪽 칸으로 싣는다.
+         *          칸 목록을 또 적으면 정본이 둘이 된다. 반사 형식은 코덱이 있어도 안쪽 칸으로 싣는다(`reflected` 의 잎 판정이 먼저다).
          */
         template <typename TField>
         static constexpr StateValueFunction findStateValue()

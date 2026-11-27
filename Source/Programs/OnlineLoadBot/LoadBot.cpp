@@ -600,15 +600,15 @@ namespace sw
             case LoadBotAction::GuildDeposit:
             {
                 GuildAssetRequest request;
-                request._assetID = step._text;
+                request._assetID = LedgerAssetID::tryParse( step._text ).value_or( LedgerAssetID{} ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildDeposit>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::GuildWithdraw:
             {
-                GuildAssetRequest request; // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
-                request._assetID = step._text;
+                GuildAssetRequest request;                                                            // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
+                request._assetID = LedgerAssetID::tryParse( step._text ).value_or( LedgerAssetID{} ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildWithdraw>( _socialClient, request );
                 return true;

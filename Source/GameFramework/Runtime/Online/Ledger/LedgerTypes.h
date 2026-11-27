@@ -21,6 +21,7 @@ namespace sw
 {
     class BitReader;
     class BitWriter;
+    class ValidationContext;
 
     /** @brief 원장 보유자의 종류입니다. 와이어와 저장에 쓰는 값이라 순서를 바꾸면 안 됩니다(저장 레코드는 열거자 이름으로 싣는다). */
     ENUM()
@@ -274,28 +275,39 @@ namespace sw
 {
     /**
      * @class LedgerAssetID
-     * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
-     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`Ledger::readBalance` · `listBalancePage`)는
-     *          이 형식만 받아, 와이어 · 레코드 글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 이동 다리(`LedgerPosting`)와 와이어 구조체 칸은 리플렉션 칸이라 아직 `string` 이고
-     *          원장이 이동 앞에서 다시 본다(`Ledger::stageTransfer`).
+     * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 이거나 빈 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
+     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`Ledger::readBalance` · `listBalancePage`)와
+     *          와이어 요청 칸(`GuildAssetRequest` · `GuildWithdrawalGrantRequest`)이 이 형식이라, 글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다.
+     *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 레코드 읽기(`ServiceRecordUtil::readDurable`)가
+     *          그 검사를 한 곳에서 부른다. 빈 id 는 "적지 않음" 이다(명령마다 쓰는 칸만 채우는 요청) — 자산이 필요한 처리기는 `isEmpty` 를 거절한다.
+     *          이동 다리(`LedgerPosting`)와 나머지 와이어 칸은 아직 `string` 이고 원장이 이동 앞에서 다시 본다(`Ledger::stageTransfer`).
      */
+    REFLECT( ReadValidate = validateRead )
     class SW_GF_API LedgerAssetID
     {
     public:
+        REFLECT_BODY();
+
+        /** @brief 빈 id 입니다. 리플렉션 읽기와 칸 기본값이 쓴다. */
+        LedgerAssetID() = default;
+
         /** @brief @p text 가 규칙에 맞으면 그 값, 아니면 비어 있습니다. */
         [[nodiscard]] static optional<LedgerAssetID> tryParse( string_view text );
         /** @brief @p text 가 규칙에 맞으면 true 입니다. 값을 들지 않고 거르기만 하는 자리(카탈로그 읽기 · 조기 거절)가 씁니다. */
         [[nodiscard]] static bool isValid( string_view text );
 
         const string& getText() const { return _text; }
+        bool          isEmpty() const { return _text.empty(); }
+
+        bool operator==( const LedgerAssetID& other ) const { return _text == other._text; }
+        bool operator!=( const LedgerAssetID& other ) const { return _text != other._text; }
+
+        /** @brief 읽은 값이 빈 id 이거나 규칙에 맞는지 봅니다(`REFLECT( ReadValidate )`). 규칙 밖이면 오류를 적어 읽기가 거절된다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
-        explicit LedgerAssetID( string_view text )
-            : _text( text )
-        {
-        }
-
-    private:
+        // 글을 받는 생성자는 두지 않는다 — 리플렉션이 생성자를 모두 등록해 검사 없이 id 를 만드는 길이 된다. `tryParse` 가 빈 id 에 글을 넣는다.
+        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
         string _text;
     };
 } // namespace sw

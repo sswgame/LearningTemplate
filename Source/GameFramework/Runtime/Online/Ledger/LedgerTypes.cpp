@@ -5,6 +5,8 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Serialization/BitStream.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
+
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -166,12 +168,20 @@ namespace sw
     {
         if ( isValid( text ) == false )
             return nullopt;
-        return LedgerAssetID{ text };
+        LedgerAssetID assetID;
+        assetID._text = string( text );
+        return assetID;
     }
 
     bool LedgerAssetID::isValid( string_view text )
     {
         return ServiceKeyUtil::isTokenText( text, LedgerConstant::kMaxAssetIDSize, "_.-" );
+    }
+
+    void LedgerAssetID::validateRead( ValidationContext& context ) const
+    {
+        if ( _text.empty() == false && isValid( _text ) == false )
+            context.addError( "asset id is outside the ledger text rule [0-9a-z_.-]" );
     }
 
     bool LedgerTransferRequest::isValidReason( string_view reason )
