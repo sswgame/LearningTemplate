@@ -8,10 +8,10 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSceneGenerationReset.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -51,9 +51,9 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    EditorPlaySessionSubsystem::captureSnapshot( data );
     pObjects->destroyGameObject( pCrate ); // 지연 파괴 — 아직 그 id 로 등록돼 있다
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
 
     GameObject* const pRestored = pObjects->findGameObjectByID( objectID );
     SW_REQUIRE_NOT_NULL( pRestored );
@@ -72,12 +72,12 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    EditorPlaySessionSubsystem::captureSnapshot( data );
     const uint64            generation = sceneManager.getSceneGeneration();
     TaskFuture<SceneHandle> travel     = sceneManager.requestLoadFuture( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
 
     SW_EXPECT_FALSE( sceneManager.isTransitioning() );
     sceneManager.updateTransitions(); // 남은 결과가 있으면 여기서 편집 씬이 바뀐다
@@ -95,15 +95,15 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    EditorPlaySessionSubsystem::captureSnapshot( data );
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Game" ) );
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
     SW_EXPECT_TRUE( sceneManager.getActiveScene() == nullptr );
 
     // 편집 씬을 연 채 다시 시작하면 앞 플레이의 "씬 없음" 이 남아 편집 씬을 내리지 않는다.
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
-    EditorPlaySession::captureSnapshot( data );
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::captureSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
     SW_REQUIRE_NOT_NULL( sceneManager.getActiveScene() );
     SW_EXPECT_TRUE( sceneManager.getActiveScene()->getName() == "Edit" );
 }
@@ -158,7 +158,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 편집 씬의 미저장 표시를 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDirty )
 {
-    EditorWorkspace workspace{ nullptr };
+    EditorWorkspaceSubsystem workspace{ nullptr };
     workspace.markSceneDirty();
     SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1, true, nullptr ) );
     SW_EXPECT_TRUE( workspace.isSceneDirty() );
@@ -180,8 +180,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     GameObject* const        pSpawned = pObjects->createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_NOT_NULL( pSpawned );
-    EditorSelection selection;
-    EditorWorkspace workspace{ &selection };
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ &selection };
     workspace.selectGameObjects( { pFirst, pSecond, pSpawned } );
 
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다

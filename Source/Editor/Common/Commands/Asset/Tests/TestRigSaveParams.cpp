@@ -38,7 +38,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     grip._rotation    = quaternion::Identity;
     params._listTarget.push_back( grip );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteSettings( childText, "child.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "child.rig.xml", params, written ) );
     SW_EXPECT_TRUE( written.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( written.find( "Follow" ) != string::npos );
     SW_EXPECT_TRUE( written.find( "weapon" ) == string::npos ); // 물려받은 칸은 적지 않는다

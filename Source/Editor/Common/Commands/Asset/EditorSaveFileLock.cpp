@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 
@@ -27,7 +27,7 @@ namespace sw::editor
 
             static AbsolutePath getLedgerPath() { return getLedgerFolder().join( to_string( Process::getCurrentProcessID() ) ); }
 
-            /** @brief 잠근 파일 글(파일마다 글, 없던 파일은 빈 값)입니다. 사라질 때(소멸 · `EditorStateStore::resetAll`) 쓰기를 되돌린다 — 시나리오가 어떻게 끝나든 잠금이 남지 않게. */
+            /** @brief 잠근 파일 글(파일마다 글, 없던 파일은 빈 값)입니다. 사라질 때(소멸 · `EditorStateSubsystem::resetAll`) 쓰기를 되돌린다 — 시나리오가 어떻게 끝나든 잠금이 남지 않게. */
             struct LockState
             {
                 vector<pair<AbsolutePath, optional<string>>> _listLockedText;

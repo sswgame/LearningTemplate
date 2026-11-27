@@ -14,7 +14,7 @@
 
 namespace sw::editor
 {
-    class EditorSelection;
+    class EditorSelectionSubsystem;
 
     /**
      * @class EditorSelectionUpdateQueue
@@ -29,7 +29,7 @@ namespace sw::editor
          * @brief UI 쪽: 줄의 알림을 넣은 순서대로 @p selection 에 입히고 줄을 비웁니다. 지운 오브젝트는 선택에서 빼고(파괴는 지연이라 남겨 두면 인스펙터 · 기즈모가 잡는다),
          *        되살린 오브젝트는 그것만 고릅니다. 이미 사라진 대상은 선택의 죽은 칸을 걷는다(`pruneInvalid`).
          */
-        void applyTo( EditorSelection& selection );
+        void applyTo( EditorSelectionSubsystem& selection );
         /** @brief 입힐 알림이 없으면 true 입니다. */
         bool isEmpty() const { return _listPending.empty(); }
 

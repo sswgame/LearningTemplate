@@ -24,7 +24,7 @@ namespace sw::editor
     class RenderTargetPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "render_targets";
 
         /** @brief 렌더 타깃 창을 만듭니다. 도구 창이므로 닫힌 채로 시작합니다. */
@@ -53,9 +53,9 @@ namespace sw::editor
         /** @brief 선택한 타깃이 깊이 어태치먼트이면 true 입니다. */
         bool isSelectedDepth() const;
         /** @brief 현재 보고 있는 채널을 반환합니다. */
-        RenderTargetChannel getChannel() const { return _viewState._viewSettings._channel; }
+        RenderTargetChannel getChannel() const { return _viewState._viewOptions._channel; }
         /** @brief 깊이를 선형화해 보면 true 입니다. */
-        bool isDepthLinearized() const { return _viewState._viewSettings._bLinearizeDepth != SW_FALSE; }
+        bool isDepthLinearized() const { return _viewState._viewOptions._bLinearizeDepth != SW_FALSE; }
         /** @brief 마우스 아래 픽셀 값을 마지막으로 읽었으면 true 입니다. 마우스가 미리보기 밖으로 나가도 값은 남습니다. */
         bool hasProbedPixel() const { return _viewState._bProbedPixel != SW_FALSE; }
         /** @brief 마지막으로 읽은 픽셀 값입니다. */

@@ -17,14 +17,14 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -82,7 +82,7 @@ namespace sw::editor
     class UIPreviewPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ui_preview";
         /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
         static constexpr float32 kInitialTextWidth  = 147.0f;
@@ -203,7 +203,7 @@ namespace sw::editor
             /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
             [[nodiscard]] static const UIPreviewWatchValues* findWatchValues()
             {
-                const UIPreviewPanel* pPanel             = EditorPanelManager::findPanelInEditorContext<UIPreviewPanel>();
+                const UIPreviewPanel* pPanel             = EditorPanelRegistrySubsystem::findPanelInEditorContext<UIPreviewPanel>();
                 const bool            bValuesUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->getWatchValues()._bValid == false;
                 if ( bValuesUnavailable )
                     return nullptr;

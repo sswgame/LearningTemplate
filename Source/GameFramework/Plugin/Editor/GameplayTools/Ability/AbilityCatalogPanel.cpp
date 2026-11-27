@@ -12,7 +12,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -109,7 +109,7 @@ namespace sw::editor
 
             [[nodiscard]] static const AbilityCatalogPanel* findPanel()
             {
-                const EditorPanelManager* pManager = EditorPanelManager::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
                 return pManager != nullptr ? pManager->findPanel<AbilityCatalogPanel>() : nullptr;
             }
 

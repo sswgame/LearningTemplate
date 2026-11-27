@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/Animation/AnimationGraphPanel.h"
 #include "Editor/Panels/Animation/SequencerPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
@@ -23,7 +23,7 @@ namespace sw::editor
         /** @brief 애니메이션 그래프 패널의 개수 하나를 읽습니다(@p count 는 패널의 개수 함수). 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readAnimationGraphCount( uint32 ( AnimationGraphPanel::*count )() const, float64& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
                 return false;
             const AnimationGraphPanel* pPanel = pPanels->findPanel<AnimationGraphPanel>();
@@ -86,7 +86,7 @@ namespace sw::editor
         /** @brief Sequencer 패널이 선택한 키 트랙의 키 프레임 수입니다. 패널이 닫혔거나 선택한 트랙이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readSequencerKeyFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
                 return false;
             const SequencerPanel* pPanel = pPanels->findPanel<SequencerPanel>();
@@ -101,7 +101,7 @@ namespace sw::editor
         /** @brief 열린 Sequencer 패널입니다. 닫혔으면 nullptr 입니다. */
         [[nodiscard]] const SequencerPanel* findOpenSequencer( const utf8* pCaller )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( pCaller );
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( pCaller );
             if ( pPanels == nullptr )
                 return nullptr;
             const SequencerPanel* pPanel = pPanels->findPanel<SequencerPanel>();

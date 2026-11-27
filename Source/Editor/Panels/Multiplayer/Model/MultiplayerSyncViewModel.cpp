@@ -8,9 +8,9 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
@@ -46,8 +46,8 @@ namespace sw::editor
             /** @brief 세션이 띄운 전용 서버의 이력을 칸에 담습니다. 서버나 채널이 없으면 그 이유입니다(채널 읽기 실패는 비교기의 글이 대상). */
             [[nodiscard]] static expected<void> loadSessionServer( int32 sourceIndex )
             {
-                EditorNetPlaySession* pSession   = MultiplayerSessionViewModel::findSession();
-                const bool            bHasServer = pSession != nullptr && pSession->isRunning() && pSession->getDebugChannelPort() != 0;
+                EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findSession();
+                const bool                     bHasServer = pSession != nullptr && pSession->isRunning() && pSession->getDebugChannelPort() != 0;
                 if ( bHasServer == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorStateHashCompare& compare = getCompare();
@@ -113,7 +113,7 @@ namespace sw::editor
             /**
              * @brief `netplay.sync objects server|client` — 탭의 "Which objects differ" 와 같은 비교를 합니다. 서버 칸은 두 칸을 세션 서버로 두고 채널에서 다시 읽고(`compareObjectsFromChannels`),
              *        클라이언트 칸은 A 를 세션 서버(채널), B 를 첫 클라이언트(표준 입력의 마지막 `state.objectline` 답)로 두고 `compareObjects` 로 견준다.
-             * @details 두 쪽의 틱이 같아야 하므로 서버를 `pause` 한 뒤 부른다. 클라이언트 칸은 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻고(`EditorNetPlaySession::requestObjectHashes`) 돌아온다 —
+             * @details 두 쪽의 틱이 같아야 하므로 서버를 `pause` 한 뒤 부른다. 클라이언트 칸은 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻고(`EditorNetPlaySessionSubsystem::requestObjectHashes`) 돌아온다 —
              *          받은 답 수(`Editor.NetPlayObjectHashReports`)가 바뀐 뒤 다시 부르면 비교한다(탭은 단추에서 같은 요청을 하고 답을 기다린다).
              */
             static bool runObjects( const string& side, string& outReply )
@@ -137,8 +137,8 @@ namespace sw::editor
                 }
                 else
                 {
-                    EditorNetPlaySession* pSession   = MultiplayerSessionViewModel::findSession();
-                    const bool            bHasClient = pSession != nullptr && pSession->isRunning() && pSession->getProcessCount() > 1;
+                    EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findSession();
+                    const bool                     bHasClient = pSession != nullptr && pSession->isRunning() && pSession->getProcessCount() > 1;
                     if ( bHasClient == false )
                     {
                         outReply = "netplay sync objects client needs a running session with a client";
@@ -277,9 +277,9 @@ namespace sw::editor
             row._lastTick                       = source._listSample.empty() ? 0 : source._listSample.back()._tick;
         }
         // 0 번은 서버다. 클라이언트는 이력을 디버그 채널이 아니라 표준 입력 명령의 답(로그 한 줄)으로 낸다.
-        const EditorNetPlaySession& session = MultiplayerSessionViewModel::getSession();
-        outState._bSessionRunning           = session.isRunning() ? SW_TRUE : SW_FALSE;
-        const int32 clientCount             = session.isRunning() && session.getProcessCount() > 1 ? session.getProcessCount() - 1 : 0;
+        const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
+        outState._bSessionRunning                    = session.isRunning() ? SW_TRUE : SW_FALSE;
+        const int32 clientCount                      = session.isRunning() && session.getProcessCount() > 1 ? session.getProcessCount() - 1 : 0;
         outState._listClient.resize( static_cast<size_t>( clientCount ) );
         for ( int32 clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {

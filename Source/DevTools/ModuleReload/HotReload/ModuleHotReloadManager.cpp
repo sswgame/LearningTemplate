@@ -17,7 +17,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCallGuard.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"
@@ -157,7 +157,7 @@ namespace sw
         , _listSharedModule{}
         , _fileWatch{ fileWatch }
         , _moduleFolderWatch{}
-        , _buildStampPath{}
+        , _buildMarkerPath{}
         , _seenBuildToken{}
         , _buildMutex{}
         , _buildEvent{}
@@ -173,7 +173,7 @@ namespace sw
         , _openMode{ openMode }
         , _completedReloadCount{ 0 }
         , _bReloadGraphBroken{ SW_FALSE }
-        , _bBuildStampPending{ SW_FALSE }
+        , _bBuildMarkerPending{ SW_FALSE }
         , _bModuleFolderChanged{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -312,9 +312,9 @@ namespace sw
         // 바깥 빌드의 신호는 모듈 폴더의 성공 스탬프다(`update`). 감시는 첫 등록이 한 번 건다 — 모듈이 없는 프로세스(테스트)는 감시 스레드를 띄우지 않는다.
         if ( _openMode == ModuleOpenMode::ShadowCopy && _moduleFolderWatch.isActive() == false )
         {
-            _buildStampPath = moduleDir.join( config::kFileModuleBuildStamp );
-            if ( readBuildToken( _buildStampPath, _seenBuildToken ) == false )
-                SW_LOG_WARNING_ID( "ModuleHotReloadManager.MissingOutsideBuildsNot", "%# is missing - outside builds are not reloaded until the build tree is configured (sw_add_module_build_stamp)", _buildStampPath.str() );
+            _buildMarkerPath = moduleDir.join( config::kFileModuleBuildMarker );
+            if ( readBuildToken( _buildMarkerPath, _seenBuildToken ) == false )
+                SW_LOG_WARNING_ID( "ModuleHotReloadManager.MissingOutsideBuildsNot", "%# is missing - outside builds are not reloaded until the build tree is configured (sw_add_module_build_stamp)", _buildMarkerPath.str() );
             _moduleFolderWatch = _fileWatch.watch( moduleDir, FileWatchDepth::Folder, {}, SW_DELEGATE_METHOD( FileChangeDelegate, &ModuleHotReloadManager::onModuleFolderChanged, this ) );
             if ( _moduleFolderWatch.isActive() == false )
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedWatchModuleDirectory", "Failed to watch the module directory %# - outside builds are not reloaded", moduleDir.str() );
@@ -397,7 +397,7 @@ namespace sw
             if ( event._bSucceeded == false )
             {
                 // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
-                if ( HotReloadTracker* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTracker>() : nullptr )
+                if ( HotReloadTrackerSubsystem* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr )
                     pTracker->record( HotReloadKind::Module, event._moduleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
                 // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
                 for ( auto& [name, pContext] : _mapModule )
@@ -434,11 +434,11 @@ namespace sw
         {
             _bModuleFolderChanged = SW_FALSE;
             string     currentToken;
-            const bool bStampChanged = readBuildToken( _buildStampPath, currentToken ) && currentToken != _seenBuildToken;
-            if ( bStampChanged )
+            const bool bMarkerChanged = readBuildToken( _buildMarkerPath, currentToken ) && currentToken != _seenBuildToken;
+            if ( bMarkerChanged )
             {
-                _seenBuildToken     = std::move( currentToken );
-                _bBuildStampPending = SW_TRUE;
+                _seenBuildToken      = std::move( currentToken );
+                _bBuildMarkerPending = SW_TRUE;
                 if ( _buildFinishedSeconds == 0.0 )
                     _buildFinishedSeconds = MonotonicClock::nowSeconds(); // 바깥 빌드의 끝 — 연쇄 시작까지의 대기 구간을 잰다
             }
@@ -446,9 +446,9 @@ namespace sw
 
         // 이 프로세스가 시작한 빌드가 도는 동안은 변경을 모아 두기만 한다. 연쇄 빌드의 반쯤 완성된 집합을 로드하지 않기 위해서다(`notifyBuildStarted`).
         const bool bBuildInProgress = consumeBuildEvent();
-        if ( _bBuildStampPending == SW_TRUE && bBuildInProgress == false )
+        if ( _bBuildMarkerPending == SW_TRUE && bBuildInProgress == false )
         {
-            _bBuildStampPending = SW_FALSE;
+            _bBuildMarkerPending = SW_FALSE;
             for ( auto& [name, pContext] : _mapModule )
             {
                 ModuleRecord& context = *pContext;
@@ -707,10 +707,10 @@ namespace sw
         return false;
     }
 
-    bool ModuleHotReloadManager::readBuildToken( const AbsolutePath& stampPath, string& outToken )
+    bool ModuleHotReloadManager::readBuildToken( const AbsolutePath& markerPath, string& outToken )
     {
         outToken.clear();
-        return stampPath.empty() == false && FileUtil::readOptionalTextFile( stampPath, outToken ) == OptionalFileRead::Read && outToken.empty() == false;
+        return markerPath.empty() == false && FileUtil::readOptionalTextFile( markerPath, outToken ) == OptionalFileRead::Read && outToken.empty() == false;
     }
 
     bool ModuleHotReloadManager::prepareShadowCopy( ModuleRecord& context, PreparedShadow& outShadow )
@@ -1073,7 +1073,7 @@ namespace sw
         _buildFinishedSeconds         = 0.0;
         if ( runCascade( listSubgraphName ) == false )
             return;
-        HotReloadTracker* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTracker>() : nullptr;
+        HotReloadTrackerSubsystem* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
         if ( pTracker == nullptr )
             return;
         const bool bSucceeded = _completedReloadCount > completedBefore;

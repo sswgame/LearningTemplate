@@ -4,7 +4,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDrop.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 using namespace sw;
 using namespace sw::editor;

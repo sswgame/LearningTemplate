@@ -124,7 +124,7 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 		set(owner_pic OFF)
 	endif()
 	set_target_properties(${OWNER_NAME} PROPERTIES FOLDER "Build/PCH" EXCLUDE_FROM_ALL ON POSITION_INDEPENDENT_CODE ${owner_pic})
-	sw_require_template_definitions(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)과 같은 옵션으로 PCH 를 굽는다
+	sw_enable_undefined_template_error(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)과 같은 옵션으로 PCH 를 굽는다
 	target_precompile_headers(${OWNER_NAME} PRIVATE "${HEADER_PATH}")
 endfunction()
 
@@ -214,7 +214,7 @@ endfunction()
 #   유니티 묶음에서 뺀다 — 묶음 파일은 묶음의 옵션 하나로 컴파일되므로 파일별 옵션이 묶음 전체에 퍼지거나 빠진다.
 #   PCH 는 그대로 쓴다(축약 옵션은 PCH 호환 검사 대상이 아니다).
 #   표시한 TU 는 libm 삼각함수(`MathUtil::sin` 등) 대신 `DeterministicMathUtil` 을 쓴다 — CRT 판 · 벡터화 판이 끝 비트를 바꾼다.
-#   표시한 타깃은 전역 속성 `SW_DETERMINISTIC_TARGETS` 에 남는다(`sw_require_deterministic_mark_for_rollback` 이 대조한다).
+#   표시한 타깃은 전역 속성 `SW_DETERMINISTIC_TARGETS` 에 남는다(`sw_defer_deterministic_mark_for_rollback` 이 대조한다).
 # ------------------------------------------------------------------------------
 function(sw_mark_deterministic_sources TARGET_NAME)
 	if(NOT TARGET ${TARGET_NAME})
@@ -241,13 +241,13 @@ function(sw_mark_deterministic_sources TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_require_deterministic_mark_for_rollback — 롤백 게임 계약(`IRollbackGame::saveState( vector<uint8>& )` 과 같은 서명)을 구현하는 모듈은
+# sw_defer_deterministic_mark_for_rollback — 롤백 게임 계약(`IRollbackGame::saveState( vector<uint8>& )` 과 같은 서명)을 구현하는 모듈은
 #   결정성 표시(`sw_mark_deterministic_sources`)가 필수다. `sw_add_module_library` 가 모든 모듈 타깃에 부른다.
 #   게이트인 이유: 부동소수점 축약은 컴파일 옵션이라 C++ 형식이 알 수 없고, 표시를 빠뜨려도 빌드는 서고 Debug ↔ Release 의 롤백 해시만 갈린다.
 #   모듈 헤더에서 그 서명을 찾으면(순수 가상 `= 0` 인 계약 선언 자체는 뺀다) 그 디렉터리의 CMakeLists 가 끝날 때 표시가 걸렸는지 본다 —
 #   표시는 모듈을 만든 뒤 같은 CMakeLists 에서 부르므로 지금 보면 늘 없다.
 # ------------------------------------------------------------------------------
-function(sw_require_deterministic_mark_for_rollback TARGET_NAME)
+function(sw_defer_deterministic_mark_for_rollback TARGET_NAME)
 	set(list_rollback_header "")
 	foreach(src IN LISTS ARGN)
 		if(NOT src MATCHES "\\.h$" OR src MATCHES "^\\$<")
@@ -358,12 +358,12 @@ function(sw_apply_target_layer_guard TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_require_template_definitions: 정의를 보지 못한 템플릿 함수를 부르면 컴파일이 멈춘다(clang `-Werror=undefined-func-template`).
+# sw_enable_undefined_template_error: 정의를 보지 못한 템플릿 함수를 부르면 컴파일이 멈춘다(clang `-Werror=undefined-func-template`).
 # 템플릿 몸체를 `.inl` 로 뺀 헤더(`GameObjectManager.inl` — 헤더를 읽는 TU 400 여 개 중 부르는 TU 만 읽게)는 `.inl` 를 빠뜨리면 링크에서야 정의 없는 심볼로 섰고,
 # 같은 이미지의 다른 TU 가 같은 인자로 실체화하면 링크도 지나 숨었다(W-S4). 다른 TU 에 실체화가 있는 템플릿은 `extern template` 선언으로 알린다(`SharedAssetCache`).
 # 엔진 · GameFramework · 키트 · 게임만 건다 — 부분(`sw_add_module_part`)과 Jolt 오브젝트는 디렉터리 끝에 소유 타깃의 옵션을 받는다(DEFER). MSVC 에는 같은 진단이 없다.
 # ------------------------------------------------------------------------------
-function(sw_require_template_definitions TARGET_NAME)
+function(sw_enable_undefined_template_error TARGET_NAME)
 	if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 		target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Werror=undefined-func-template>)
 	endif()

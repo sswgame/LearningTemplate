@@ -11,7 +11,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Physics/PhysicsSettings.h"
 
@@ -41,7 +41,7 @@ namespace sw::editor
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽히지 않으면 경고하고 빈 표입니다. */
         void applyText( string_view text );
 
-        const PhysicsSettings& getSettings() const { return _settings; }
+        const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
         const string&          getText() const { return _text; }
         const string&          getStatus() const { return _status; }
 
@@ -68,7 +68,7 @@ namespace sw::editor
 
     private:
         string                      _text;
-        PhysicsSettings             _settings;
+        PhysicsSettings             _physicsSettings;
         string                      _status;
         const DocumentEditRecorder* _pEditRecorder{ nullptr };
     };

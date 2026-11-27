@@ -67,7 +67,7 @@ namespace sw::editor
         void prepareFrame( IRHIDevice& device, const vector<ImDrawData*>& listDrawData );
         /**
          * @brief @p drawData 를 지금 열린 렌더 패스에 그립니다. `prepareFrame` 이 이번 프레임에 올린 목록만 그린다(올리지 않은 목록은 오류를 남기고 건너뛴다).
-         * @param listExcludedTexture 그리지 않을 텍스처 ID — 에디터 UI 캡처가 개발 겹치기(게임 뷰 위 디버그 HUD)를 빼고 다시 그릴 때 넘긴다(`EditorUICapture::setTextureExcluded`)
+         * @param listExcludedTexture 그리지 않을 텍스처 ID — 에디터 UI 캡처가 개발 겹치기(게임 뷰 위 디버그 HUD)를 빼고 다시 그릴 때 넘긴다(`EditorUICaptureSubsystem::setTextureExcluded`)
          */
         void render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture = {} );
         /**
@@ -81,7 +81,7 @@ namespace sw::editor
 
         /**
          * @brief RHI 텍스처를 ImGui 텍스처 ID(칸 번호)로 등록합니다. 번호 등록은 다음 `prepareFrame` 이 한다. 핸들이 0 이면 nullptr 입니다.
-         * @details UI 스레드(패널 이미지)와 게임 스레드(뷰 렌더 타깃 바꿔 끼우기 — `EditorRenderViews::applyReadyAndPublishTargets`)가 부른다. 칸 표는 `_textureMutex` 가 지킨다.
+         * @details UI 스레드(패널 이미지)와 게임 스레드(뷰 렌더 타깃 바꿔 끼우기 — `EditorRenderViewSubsystem::applyReadyAndPublishTargets`)가 부른다. 칸 표는 `_textureMutex` 가 지킨다.
          *          받은 ID 는 게임 → UI 타깃 값 묶음(`EditorTargetSnapshot`)으로 UI 에 건너가고, 다음 UI 프레임부터 그린다.
          */
         void* registerTexture( RHITextureHandle texture );

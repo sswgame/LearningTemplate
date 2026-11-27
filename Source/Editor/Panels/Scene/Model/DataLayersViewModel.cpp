@@ -5,7 +5,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -62,7 +62,7 @@ namespace sw::editor
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-        if ( EditorPlaySession::getUIState().isStopped() == false )
+        if ( EditorPlaySessionSubsystem::getUIState().isStopped() == false )
         {
             (void)layers.setLayerActive( name, bShown ); // 선언한 이름만 줄로 그린다
             return;
@@ -91,12 +91,12 @@ namespace sw::editor
         Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr )
             return;
-        SceneSettings settings = pScene->getSceneSettings();
-        for ( SceneDataLayerDef& layer : settings._listDataLayer )
+        SceneSettings sceneSettings = pScene->getSceneSettings();
+        for ( SceneDataLayerDef& layer : sceneSettings._listDataLayer )
         {
             if ( layer._name == name )
                 layer._bInitiallyActive = bInitiallyActive;
         }
-        (void)EditorSceneSettingsCommands::apply( *pScene, settings, "Set Data Layer On At Load" );
+        (void)EditorSceneSettingsCommands::apply( *pScene, sceneSettings, "Set Data Layer On At Load" );
     }
 } // namespace sw::editor

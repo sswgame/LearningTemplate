@@ -35,7 +35,7 @@ DIR_RUNTIME_SERVER_PRESET = "Config/Server"
 FILE_ACTIVE_GAME = "ActiveGame.txt"
 # 모듈 빌드 성공 스탬프(Dev, `Bin/Modules/<이 이름>`) — 빌드가 동적 모듈을 모두 링크한 뒤에만 다시 쓴다(`sw_add_module_build_stamp`).
 # 바깥 빌드(터미널 · IDE)의 모듈 변경은 `ModuleHotReloadManager` 가 이 파일이 바뀔 때만 올린다(반쯤 링크된 집합을 올리지 않는다).
-FILE_MODULE_BUILD_STAMP = "ModuleBuild.stamp"
+FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 # 함께 지은 게임 팩 폴더(Dev, `Bin/<이 이름>/<게임>/SWGame` · `Bin/Symbols/<이 이름>/<게임>/`) — `SW_GAMES`.
 DIR_BIN_GAMES = "Games"
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
@@ -54,7 +54,7 @@ FILE_TPL_BUILTIN_FOOTER = "BuiltinFileFooter.tpl"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generate/asset_reference_field_list.py 가 모은다
-FILE_ASSET_REFERENCE_FIELDS_LIST = "AssetReferenceFields.list"
+FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`) · 템플릿(`$Banner`)이 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자 · 템플릿 네 곳에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionStamp>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"
@@ -64,7 +64,7 @@ EXT_REFLECTION_GEN_HEADER = ".gen.h"
 # .cpp 입력의 산출물(`<이름>.cpp.gen.inl`). 그 .cpp 가 끝에서 include 한다. 다른 TU 는 그 형식을 못 보므로 등록 코드와 에디터 메타데이터가 이 파일 하나에 든다
 EXT_REFLECTION_GEN_INLINE = ".gen.inl"
 EXT_REFLECTION_TEMPLATE = ".tpl"
-EXT_REFLECTION_STAMP = ".stamp"
+EXT_REFLECTION_MANIFEST = ".stamp"
 FILE_REFLECTION_FLAG_OPS = "FlagOps.gen.h"
 TEXT_REFLECTION_BANNER = "// AUTO-GENERATED -- DO NOT EDIT"
 # 리플렉션 입력의 판정 — 이 확장자이고 줄 머리에 이 매크로가 있는 파일이다. CMake 훑기(`sw_is_reflection_input`)와 파이썬 도구(`lint.cpp_code.is_reflection_input`)가

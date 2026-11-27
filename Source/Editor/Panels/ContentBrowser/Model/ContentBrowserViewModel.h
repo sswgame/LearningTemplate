@@ -12,7 +12,7 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.h"
 
@@ -22,7 +22,7 @@ namespace sw::editor
     /**
      * @class ContentBrowserReferenceSearch
      * @brief 마지막 질의의 결과입니다. 언리얼 Content Browser 의 Reference Viewer 를 테이블 하나로 줄인 것입니다.
-     * @details 역색인을 최신으로 두는 일은 `AssetHotReload` 가 가진 `AssetReferenceTracker` 가 한다 — 핫 리로드의 연쇄도 같은 색인을 읽는다. 질의와 결과는 UI 스레드에서만 다룬다.
+     * @details 역색인을 최신으로 두는 일은 `AssetHotReloadSubsystem` 가 가진 `AssetReferenceTracker` 가 한다 — 핫 리로드의 연쇄도 같은 색인을 읽는다. 질의와 결과는 UI 스레드에서만 다룬다.
      */
     class ContentBrowserReferenceSearch
     {
@@ -119,7 +119,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    class EditorSourceControl;
+    class EditorSourceControlSubsystem;
 
     struct EditorNewAssetTemplate;
 
@@ -172,7 +172,7 @@ namespace sw::editor
         /** @brief OS 파일 탐색기에서 @p absolutePath 를 보입니다. */
         static void showInFileExplorer( string_view absolutePath );
         /** @brief 버전 관리 창구입니다(잠금 배지 · 체크아웃 메뉴). */
-        [[nodiscard]] static EditorSourceControl& getSourceControl();
+        [[nodiscard]] static EditorSourceControlSubsystem& getSourceControl();
         /** @brief 메인 씬 선택이 가리키는 에셋의 에셋 id 입니다(선택 동기화 — 미리보기 창의 선택은 따르지 않는다). 없으면 빈 글입니다. */
         [[nodiscard]] static string findMainSelectionAssetID();
         /** @brief 게임 팩 루트(`GameConfig::_packRoot`)입니다(즐겨찾기 폴더). */
@@ -249,7 +249,7 @@ namespace sw::editor
         /** @brief 지금 목록에 있는 @p absolutePath 항목을 고릅니다. 목록에 없으면 아무 일도 없습니다. */
         void selectAssetPath( const AbsolutePath& absolutePath );
         /**
-         * @brief 에셋 id @p assetID 의 폴더로 가서 그 애셋을 고릅니다(언리얼 "Browse to Asset" · Ctrl+B). 메인 씬에서 고른 오브젝트의 애셋(`EditorSelectionSync`)을 찾아갈 때 쓴다.
+         * @brief 에셋 id @p assetID 의 폴더로 가서 그 애셋을 고릅니다(언리얼 "Browse to Asset" · Ctrl+B). 메인 씬에서 고른 오브젝트의 애셋(`EditorSelectionSyncSubsystem`)을 찾아갈 때 쓴다.
          * @return 디스크에 없는 애셋(쿠킹 묶음에만 있다)이면 false 이고 아무것도 바꾸지 않는다.
          */
         [[nodiscard]] bool revealAsset( string_view assetID );
@@ -319,7 +319,7 @@ namespace sw::editor
         const ContentBrowserReferenceSearch& getReferenceSearch() const { return _referenceSearch; }
         /** @brief 에셋의 참조(@p bDependencies 면 의존)를 찾습니다. 결과는 `getReferenceSearch` 입니다. */
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
-        /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReload::getReferenceIndex`). */
+        /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReloadSubsystem::getReferenceIndex`). */
         static const EditorAssetIndex& getReferenceIndex();
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
@@ -360,12 +360,12 @@ namespace sw::editor
         AbsolutePath                     _moveRequestSourceAbs; /**< 확인을 기다리는 끌어 놓기의 원본(파일 · 폴더). 비었으면 없다 */
         AbsolutePath                     _moveRequestFolderAbs; /**< 그 대상 폴더 */
         EditorAssetMovePlan              _moveRequestPlan;      /**< 그 계획(미리보기) */
-        ContentBrowserReferenceSearch    _referenceSearch;      /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReload` 의 것) */
+        ContentBrowserReferenceSearch    _referenceSearch;      /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
         ContentBrowserImportQueue        _importQueue;          /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
         ContentBrowserTypeFilter         _typeFilter;           /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
         EditorFolderListingJob           _folderJob;
         ContentBrowserFolderCache        _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
-        uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReload::getContentChangeSerial` */
+        uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint8                            _bRootsDirty              : 1;
         uint8                            _bFolderDirty             : 1;
         uint8                            _bShowAllPacks            : 1; /**< 게임 팩을 모두 보인다. 끄면 활성 팩 하나만 보인다 */

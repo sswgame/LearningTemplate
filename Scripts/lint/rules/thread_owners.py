@@ -64,20 +64,20 @@ class ThreadOwnersRule(LintRule):
         return find_problems(found, self.load_exceptions("_owners"), scope.whole_repo)
 
     def self_check(self) -> None:
-        def check(path: str, text: str, *list_owner: str) -> list[str]:
+        def find_case_problems(path: str, text: str, *list_owner: str) -> list[str]:
             list_line = find_thread_lines(SourceFile(path, text))
             return find_problems({path: list_line} if list_line else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in list_owner}))
 
         bad = "void A::start()\n{\n    std::thread worker( &A::run, this );\n}\n"
-        assert len(check("Source/A.cpp", bad)) == 1, "목록 밖 스레드는 잡아야 한다"
-        assert check("Source/A.cpp", bad, "Source/A") == [], "목록의 주인은 통과해야 한다"
+        assert len(find_case_problems("Source/A.cpp", bad)) == 1, "목록 밖 스레드는 잡아야 한다"
+        assert find_case_problems("Source/A.cpp", bad, "Source/A") == [], "목록의 주인은 통과해야 한다"
         keyed = "void A::start()\n{\n    _thread = sw::thread( ThreadCreationKey{}, &A::run, this );\n}\n"
-        assert check("Source/A.cpp", keyed) == [], "엔진 스레드 형식은 열쇠가 막는다(린트가 보지 않는다)"
+        assert find_case_problems("Source/A.cpp", keyed) == [], "엔진 스레드 형식은 열쇠가 막는다(린트가 보지 않는다)"
         raw = "HANDLE h = CreateThread( nullptr, 0, &run, nullptr, 0, nullptr );\n"
-        assert len(check("Source/A.cpp", raw)) == 1, "OS 함수도 스레드를 만든다"
+        assert len(find_case_problems("Source/A.cpp", raw)) == 1, "OS 함수도 스레드를 만든다"
         identity = "bool A::isOwner() const { return _owner == std::this_thread::get_id(); }\natomic<std::thread::id> _owner;\n"
-        assert check("Source/A.cpp", identity) == [], "스레드 번호만 쓰는 곳은 스레드를 만들지 않는다"
+        assert find_case_problems("Source/A.cpp", identity) == [], "스레드 번호만 쓰는 곳은 스레드를 만들지 않는다"
         comment = "// std::thread( &A::run, this ) 는 쓰지 않는다\nconst char* p = \"std::thread\";\n"
-        assert check("Source/A.cpp", comment) == [], "주석 · 문자열은 통과해야 한다"
-        stale = check("Source/A.cpp", "void f();\n", "Source/A")
+        assert find_case_problems("Source/A.cpp", comment) == [], "주석 · 문자열은 통과해야 한다"
+        stale = find_case_problems("Source/A.cpp", "void f();\n", "Source/A")
         assert len(stale) == 1 and "낡은 예외 _owners 'Source/A'" in stale[0], "더는 스레드를 만들지 않는 항목은 낡은 예외다"

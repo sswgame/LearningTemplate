@@ -2,12 +2,12 @@
 
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUD.h"
+#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "DevTools/Console/DebugHUDSectionLines.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -75,7 +75,7 @@ namespace sw::editor
 
     void EditorDebugHUDViewModel::followSelection()
     {
-        const EditorSelection& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
         if ( selection.getRevision() == _followedSelectionRevision )
             return;
         _followedSelectionRevision        = selection.getRevision();
@@ -92,7 +92,7 @@ namespace sw::editor
         for ( SectionSlot& slot : _listSlot )
         {
             slot._pWriter->reset();
-            if ( DebugHUD::isSectionShown( *slot._pRegistration ) == false )
+            if ( DebugHUDSubsystem::isSectionShown( *slot._pRegistration ) == false )
                 continue;
             if ( ( slot._pRegistration->_flags & DebugHUDSectionFlag::kUsesFrameProfiler ) != 0 && bProfilerOn == false )
             {

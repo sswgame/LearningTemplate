@@ -126,7 +126,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 /** @brief [DevConsoleRegistryTest] HUD 섹션: 명령 낱말 · 불리언 철자 · 구분자가 든 이름은 받지 않는다. 순서는 차례, 같으면 이름이다. 리비전은 바뀔 때만 오른다 */
 SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 {
-    SW_EXPECT_LOG( "DebugHUD.DebugHUDSectionReserved" );
+    SW_EXPECT_LOG( "DebugHUDSubsystem.DebugHUDSectionReserved" );
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     DebugHUDRegistrySubsystem registry;
     for ( const utf8* pBad : { "list", "OPACITY", "on", "off", "1", "two words", "a,b", "-minus" } )

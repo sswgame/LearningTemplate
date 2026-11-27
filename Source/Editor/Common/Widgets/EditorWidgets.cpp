@@ -20,8 +20,8 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -383,7 +383,7 @@ namespace sw::editor
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
-        // 값은 `EditorWorkspace` 의 기즈모 조작 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
+        // 값은 `EditorWorkspaceSubsystem` 의 기즈모 조작 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
         // 세 엔진 모두 이동 · 회전 · 크기를 아이콘 단추로 둔다 — 글자 라디오는 좁은 뷰포트에서 잘린다.
         struct GizmoButton
         {
@@ -402,22 +402,22 @@ namespace sw::editor
             SW_LOCKEY( "EdCommon", "GizmoRotate" ),
             SW_LOCKEY( "EdCommon", "GizmoScale" ),
         };
-        const int32 operation = editorContext.getSubsystem<EditorWorkspace>().getGizmoOperation();
+        const int32 operation = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
         for ( int32 index = 0; index < 3; ++index )
         {
             const GizmoButton& button = kArrGizmoButton[index];
             if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == index, arrTooltip[index] ) )
-                editorContext.getSubsystem<EditorWorkspace>().setGizmoOperation( index );
+                editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( index );
             EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        const bool bLocalSpace = editorContext.getSubsystem<EditorWorkspace>().isGizmoLocalSpace();
+        const bool bLocalSpace = editorContext.getSubsystem<EditorWorkspaceSubsystem>().isGizmoLocalSpace();
         if ( drawToggleIconButton( "##gizmoSpace", bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_EDITOR_ICON( "Globe" ),
                                    SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                                    SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) ) )
-            editorContext.getSubsystem<EditorWorkspace>().setGizmoLocalSpace( bLocalSpace == false );
+            editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoLocalSpace( bLocalSpace == false );
         EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
     }
 

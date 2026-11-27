@@ -7,7 +7,7 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 
 #include <clang-c/Index.h>

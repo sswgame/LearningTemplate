@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Panels/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Panels/Preferences/PreferencesPanel.h"
 #include "Editor/Panels/Preferences/ShortcutsPanel.h"

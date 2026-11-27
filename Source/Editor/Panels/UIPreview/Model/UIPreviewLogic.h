@@ -161,10 +161,10 @@ namespace sw::editor
     struct UIPreviewLogic
     {
         /**
-         * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p settings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
+         * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p uiScaleSettings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
          *        @p safeZoneRatio 만큼 안쪽으로(안전 영역 보기). 견본은 엔진 표(`UIResolutionPresetTable`)의 한 줄입니다.
          */
-        static UIViewport makeViewport( const UIScaleSettings& settings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio );
+        static UIViewport makeViewport( const UIScaleSettings& uiScaleSettings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio );
         /**
          * @brief 견본을 90 도 돌립니다(가로 ↔ 세로). 크기를 맞바꾸고 안전 여백도 따라 돌린다 — 세로의 위(노치)는 시계 방향으로 돌리면 오른쪽이 된다.
          * @details 휴대 기기의 방향 전환과 같다(Android `Surface.ROTATION_90` · 유니티 Device Simulator 의 회전, 기억).

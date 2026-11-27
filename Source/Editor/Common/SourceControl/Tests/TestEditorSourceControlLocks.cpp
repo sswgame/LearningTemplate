@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -15,8 +15,8 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
 {
-    const AbsolutePath  root = test::makeScratchPath( "repo" );
-    EditorSourceControl sourceControl{ root.str() };
+    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    EditorSourceControlSubsystem sourceControl{ root.str() };
     sourceControl.setLocks( {
         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
     } );
@@ -40,8 +40,8 @@ SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
  */
 SW_TEST_CASE( EditorSourceControlLocksTest, ChangingTheProviderDropsTheLocks )
 {
-    const AbsolutePath  root = test::makeScratchPath( "repo" );
-    EditorSourceControl sourceControl{ root.str() };
+    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    EditorSourceControlSubsystem sourceControl{ root.str() };
     sourceControl.setLocks( {
         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
     } );

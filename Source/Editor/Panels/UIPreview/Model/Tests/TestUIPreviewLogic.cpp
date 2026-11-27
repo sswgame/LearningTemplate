@@ -707,10 +707,10 @@ SW_TEST_CASE( UIPreviewLogicTest, RotatePresetSwapsSizeAndTurnsInsets )
  */
 SW_TEST_CASE( UIPreviewLogicTest, ViewportSafeInsetsTakeTheLargerPerEdge )
 {
-    UIScaleSettings settings{};
-    settings._rule               = UIScaleRule::Fixed;
-    settings._minTouchTargetSize = 48.0f;
-    const UIViewport viewport    = UIScaleSettings::makeViewport( settings, float2{ 1000.0f, 2000.0f }, 1.0f, 1.0f, float4{ 0.0f, 120.0f, 0.0f, 10.0f }, 0.01f );
+    UIScaleSettings uiScaleSettings{};
+    uiScaleSettings._rule               = UIScaleRule::Fixed;
+    uiScaleSettings._minTouchTargetSize = 48.0f;
+    const UIViewport viewport           = UIScaleSettings::makeViewport( uiScaleSettings, float2{ 1000.0f, 2000.0f }, 1.0f, 1.0f, float4{ 0.0f, 120.0f, 0.0f, 10.0f }, 0.01f );
     SW_EXPECT_EQUAL( 10.0f, viewport._safeInsets._x );  // 흉내 1000 × 0.01
     SW_EXPECT_EQUAL( 120.0f, viewport._safeInsets._y ); // 노치가 흉내 20 보다 크다
     SW_EXPECT_EQUAL( 10.0f, viewport._safeInsets._z );
@@ -724,21 +724,21 @@ SW_TEST_CASE( UIPreviewLogicTest, ViewportSafeInsetsTakeTheLargerPerEdge )
  */
 SW_TEST_CASE( UIPreviewLogicTest, DevicePresetPicksScreenTags )
 {
-    UIScaleSettings settings{};
-    settings._rule                           = UIScaleRule::Fixed;
-    settings._compactMaxWidth                = 600.0f;
+    UIScaleSettings uiScaleSettings{};
+    uiScaleSettings._rule                    = UIScaleRule::Fixed;
+    uiScaleSettings._compactMaxWidth         = 600.0f;
     constexpr float32           kDensity     = 2.75f;
-    const UIViewport            portrait     = UIScaleSettings::makeViewport( settings, float2{ 1080.0f, 2400.0f }, 1.0f, kDensity, float4{}, 0.0f );
-    const optional<AssetTagSet> portraitTags = settings.makeScreenTags( portrait );
+    const UIViewport            portrait     = UIScaleSettings::makeViewport( uiScaleSettings, float2{ 1080.0f, 2400.0f }, 1.0f, kDensity, float4{}, 0.0f );
+    const optional<AssetTagSet> portraitTags = uiScaleSettings.makeScreenTags( portrait );
     SW_REQUIRE_TRUE( portraitTags.has_value() );
     SW_EXPECT_TRUE( portraitTags->contains( "screen.compact" ) );
     SW_EXPECT_TRUE( portraitTags->contains( "orientation.portrait" ) );
 
-    const UIViewport            landscape     = UIScaleSettings::makeViewport( settings, float2{ 2400.0f, 1080.0f }, 1.0f, kDensity, float4{}, 0.0f );
-    const optional<AssetTagSet> landscapeTags = settings.makeScreenTags( landscape );
+    const UIViewport            landscape     = UIScaleSettings::makeViewport( uiScaleSettings, float2{ 2400.0f, 1080.0f }, 1.0f, kDensity, float4{}, 0.0f );
+    const optional<AssetTagSet> landscapeTags = uiScaleSettings.makeScreenTags( landscape );
     SW_REQUIRE_TRUE( landscapeTags.has_value() );
     SW_EXPECT_TRUE( landscapeTags->contains( "screen.regular" ) ); // 2400 / 2.75 ≈ 873dp
     SW_EXPECT_TRUE( landscapeTags->contains( "orientation.landscape" ) );
 
-    SW_EXPECT_FALSE( settings.makeScreenTags( UIViewport{} ).has_value() );
+    SW_EXPECT_FALSE( uiScaleSettings.makeScreenTags( UIViewport{} ).has_value() );
 }

@@ -7,7 +7,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Multiplayer/MultiplayerTab.h"
+#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"

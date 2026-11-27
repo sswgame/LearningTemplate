@@ -9,7 +9,7 @@
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -34,7 +34,7 @@ namespace sw::editor
             static ImGuiRenderer* findRenderer()
             {
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? pContext->getSubsystem<EditorRenderViews>().getRenderer() : nullptr;
+                return pContext != nullptr ? pContext->getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
             }
         };
     } // namespace

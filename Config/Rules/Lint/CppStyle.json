@@ -2,7 +2,7 @@
     "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다.",
     "_stateMutatorMinFunctions": 2,
     "_stateMutator": {
-        "Source/Editor/Common/Asset/ModelImport/MeshFracture.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
+        "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
         "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",
         "Source/Engine/Navigation/Recast/RecastNavMesh.cpp|BuildScratch": "규칙 10 전 코드 — Recast 높이장 · 윤곽 단계가 작업 버퍼를 채운다. BuildScratch 의 멤버로 옮길 때 지운다"
     },
@@ -21,8 +21,8 @@
         "Source/Engine/Graphics/RHI/RHIBackendInfo.h|RHIBackendInfoTable": "행 타입의 constexpr 표 — 행 타입 안에는 자기 타입 배열을 constexpr 로 둘 수 없다(RHIFormatInfoTable 과 같은 까닭)",
         "Source/Engine/Renderer/Pipeline/GBufferLayout.h|GBufferLayout": "행 타입(GBufferAttachmentDesc)의 constexpr 표와 그 조회 · 해독 — 행 타입 안에는 자기 타입 배열을 constexpr 로 둘 수 없다",
         "Source/Engine/Graphics/RHI/RHIFormatInfo.h|RHIFormatInfoTable": "행 타입의 constexpr 표 — 행 타입 안에 자기 타입 배열을 constexpr 로 둘 수 없다(클래스 안에서는 불완전 형식). 표와 조회를 함께 든 타입이 표의 주인이다(언리얼 GPixelFormats 와 같은 자리)",
-        "Source/Editor/Common/Asset/OutfitAtlas.h|OutfitAtlasLayout": "빈 칸 채우기 알고리즘 — 원본 크기 목록(OutfitAtlasSource)에서 사각형 목록(OutfitAtlasRect)을 짓는 두 타입에 걸친 계산이고 어느 한쪽의 값을 다루지 않는다(언리얼 FBinPacker 와 같은 자리)",
-        "Source/Editor/Common/Asset/OutfitAtlas.h|OutfitAtlasComposer": "픽셀 버퍼(vector<uint8>) 합성 — 사각형은 놓을 자리 인자 하나이고 함수가 다루는 값은 아틀라스 픽셀이다",
+        "Source/Editor/Common/Asset/OutfitAtlasComposer.h|OutfitAtlasLayout": "빈 칸 채우기 알고리즘 — 원본 크기 목록(OutfitAtlasSource)에서 사각형 목록(OutfitAtlasRect)을 짓는 두 타입에 걸친 계산이고 어느 한쪽의 값을 다루지 않는다(언리얼 FBinPacker 와 같은 자리)",
+        "Source/Editor/Common/Asset/OutfitAtlasComposer.h|OutfitAtlasComposer": "픽셀 버퍼(vector<uint8>) 합성 — 사각형은 놓을 자리 인자 하나이고 함수가 다루는 값은 아틀라스 픽셀이다",
         "Source/GameFramework/Runtime/Online/Audit/Server/ServiceAuditLog.h|ServiceAuditLog": "DB 표 창구 — 표 이름 · 행 키 · 레코드 읽기처럼 표(여러 행)와 DB 연결을 다루고 행 타입 하나의 일이 아니다(언리얼 · 유니티의 저장소 계층과 같은 자리)",
         "Source/GameFramework/Runtime/Online/Ledger/Server/LedgerItemInstance.h|LedgerItemInstance": "DB 표 창구 — 표 이름 · 행 키 · 레코드 읽기처럼 표(여러 행)와 DB 연결을 다루고 행 타입 하나의 일이 아니다(언리얼 · 유니티의 저장소 계층과 같은 자리)",
         "Source/GameFramework/Runtime/Online/Report/ServiceReport.h|ServiceReportStore": "DB 표 창구 — 표 이름 · 행 키 · 레코드 읽기처럼 표(여러 행)와 DB 연결을 다루고 행 타입 하나의 일이 아니다(언리얼 · 유니티의 저장소 계층과 같은 자리)",
@@ -61,7 +61,7 @@
         "Source/Engine/Animation/Scene/IAnimationFrameObserver.h|AnimationFrameObserverRegistry": "등록 목록 창구(모듈 수명 확인 2026-11-26) — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
         "Source/Editor/Viewport/Model/Gizmo/EditorColliderHandleMath.h|EditorColliderHandleMath": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h|TerrainBrush": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
-        "Source/Editor/Common/Commands/EditorCommandRegistry.h|EditorCommandTableUtil": "등록 줄의 형식 도우미다(템플릿 · 글 읽기 · 옮겨 담기). 다루는 값이 등록 틀 전체라 줄 형식 하나의 멤버로 붙일 자리가 없고 목록 · 인스턴스를 들지 않는다(모듈 수명 확인 2026-11-26)",
+        "Source/Editor/Common/Commands/EditorCommandSubsystem.h|EditorCommandTableUtil": "등록 줄의 형식 도우미다(템플릿 · 글 읽기 · 옮겨 담기). 다루는 값이 등록 틀 전체라 줄 형식 하나의 멤버로 붙일 자리가 없고 목록 · 인스턴스를 들지 않는다(모듈 수명 확인 2026-11-26)",
         "Source/Core/String/formatString.h|FormatString": "다른 갈래의 파일 — 이번 묶음에서 그 갈래가 같은 파일을 고친다(B: 싱글턴 정책 · C: Core/Container · E: 시간). 그 갈래 병합 뒤 주인 우선으로 다시 본다",
         "Source/Core/Math/PackedValueTraits.h|PackedScalarTraits": "형식 특성(템플릿 trait) — 형식마다 특수화되는 정적 표라 값 타입의 멤버가 될 수 없다",
         "Source/Core/Time/WallClock.h|WallClock": "다른 갈래의 파일 — 이번 묶음에서 그 갈래가 같은 파일을 고친다(B: 싱글턴 정책 · C: Core/Container · E: 시간). 그 갈래 병합 뒤 주인 우선으로 다시 본다",

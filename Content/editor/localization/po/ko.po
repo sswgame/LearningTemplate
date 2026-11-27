@@ -1105,12 +1105,12 @@ msgctxt "EdCommon.NotifyEditorTitle"
 msgid "Editor"
 msgstr "에디터"
 
-#: Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp
+#: Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp
 msgctxt "EdCommon.NotifyKeepSimulation"
 msgid "The selected objects keep their state after Stop"
 msgstr "선택한 오브젝트는 Stop 뒤에도 상태를 유지합니다"
 
-#: Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp
+#: Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp
 msgctxt "EdCommon.NotifyKeepSimulationTitle"
 msgid "Keep Simulation Changes"
 msgstr "시뮬레이션 변경 유지"
@@ -1682,7 +1682,7 @@ msgctxt "EdField.Key"
 msgid "Key"
 msgstr "키"
 
-#: Source/Editor/SelfTest/EditorSelfTestCases.cpp
+#: Source/Editor/SelfTest/EditorGeneralSelfTests.cpp
 msgctxt "EdField.Label"
 msgid "Label"
 msgstr "이름표"
@@ -2151,7 +2151,7 @@ msgctxt "EdFormat.NodesLinks2"
 msgid "(Nodes: {nodeCount}, Links: {linkCount})"
 msgstr "(노드: {nodeCount}, 링크: {linkCount})"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdFormat.NoneInScene"
 msgid "No {type} in this scene"
 msgstr "이 씬에 {type} 이 없습니다"
@@ -2396,7 +2396,7 @@ msgctxt "EdFormat.Unknown"
 msgid "[Unknown {type}]"
 msgstr "[알 수 없음 {type}]"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdFormat.UnsupportedInUI"
 msgid "{label} (unsupported in UI)"
 msgstr "{label}(UI 에서 지원하지 않음)"
@@ -2984,7 +2984,7 @@ msgid "Events"
 msgstr "이벤트"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-#: Source/Editor/SelfTest/EditorSelfTestCases.cpp
+#: Source/Editor/SelfTest/EditorGeneralSelfTests.cpp
 msgctxt "EdSection.GPUMemory"
 msgid "GPU Memory"
 msgstr "GPU 메모리"
@@ -4607,8 +4607,8 @@ msgstr "디버그"
 
 #: Source/Editor/Viewport/Model/Visualizers/DebugDrawVisualizer.cpp
 msgctxt "EdVisualizer.DebugDrawTip"
-msgid "Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueue"
-msgstr "게임 코드가 DebugDrawQueue 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
+msgid "Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem"
+msgstr "게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
 
 #: Source/Editor/Viewport/Model/Visualizers/NavMeshVisualizer.cpp
 msgctxt "EdVisualizer.NavMeshLabel"
@@ -4630,12 +4630,12 @@ msgctxt "EdVisualizer.PhysicsShapesTip"
 msgid "Shows RigidBody and RigidBody2D collision shapes as wireframe (static grey, kinematic blue, dynamic green, trigger yellow)"
 msgstr "RigidBody · RigidBody2D 의 충돌 셰이프를 와이어프레임으로 표시합니다(정적 회색 · 키네마틱 파랑 · 동적 초록 · 트리거 노랑)"
 
-#: Source/Editor/Panels/Scene/PropertyShapeTool.cpp
+#: Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp
 msgctxt "EdVisualizer.PropertyShapesLabel"
 msgid "Shapes"
 msgstr "모양"
 
-#: Source/Editor/Panels/Scene/PropertyShapeTool.cpp
+#: Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp
 msgctxt "EdVisualizer.PropertyShapesTip"
 msgid "Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
 msgstr "선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다"
@@ -6726,7 +6726,7 @@ msgctxt "EditorInspector.CallFailedTooManyArguments"
 msgid "more arguments than the function takes"
 msgstr "인자가 함수가 받는 것보다 많습니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.ClearAssetReference"
 msgid "Clear asset reference"
 msgstr "이 에셋 참조를 비웁니다."
@@ -6817,7 +6817,7 @@ msgctxt "EditorInspector.NoFunctionMethods"
 msgid "No FUNCTION() methods."
 msgstr "FUNCTION() 메서드가 없습니다."
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.NoMatchingAssets"
 msgid "No matching assets."
 msgstr "맞는 에셋이 없습니다."
@@ -6842,7 +6842,7 @@ msgctxt "EditorInspector.ObjectName"
 msgid "Unique name of the GameObject (Enter to apply)"
 msgstr "게임오브젝트의 고유 이름 (Enter 키로 적용)"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.PickAsset"
 msgid "Pick an asset"
 msgstr "에셋을 고릅니다"
@@ -6893,7 +6893,7 @@ msgctxt "EditorInspector.SceneInstance"
 msgid "This object is part of another scene placed in this one"
 msgstr "다른 씬을 이 씬에 넣은 인스턴스의 일부입니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.SearchAssetsHint"
 msgid "Search assets..."
 msgstr "에셋 검색..."
@@ -6919,7 +6919,7 @@ msgctxt "EditorInspector.ShowAllFunctionsTooltip"
 msgid "Diagnostic view: also list FUNCTIONs without CallInEditor. They declare no editor safety, so the default list hides them"
 msgstr "진단 보기: CallInEditor 가 없는 FUNCTION 도 보입니다. 에디터 안전을 선언하지 않았으므로 기본 목록에서는 숨깁니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.ShowInContentBrowser"
 msgid "Show in the Content Browser"
 msgstr "콘텐츠 브라우저에서 보여 줍니다"
@@ -7951,8 +7951,8 @@ msgstr "현재 씬의 루트에 새 게임오브젝트를 생성합니다"
 
 #: Source/Editor/Panels/Scene/SceneViewPanel.cpp
 msgctxt "EditorScene.DebugDrawCategories"
-msgid "Turn DebugDrawQueue categories on or off"
-msgstr "DebugDrawQueue 카테고리를 켜고 끕니다"
+msgid "Turn DebugDrawQueueSubsystem categories on or off"
+msgstr "DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
 
 #: Source/Editor/Panels/Scene/PrefabOverridesPanel.cpp
 msgctxt "EditorScene.EditNestedPrefab"
@@ -8885,47 +8885,47 @@ msgid "Module: {module}"
 msgstr "모듈: {module}"
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.CannotRevertTooltip"
+msgctxt "EditorSourceControlSubsystem.CannotRevertTooltip"
 msgid "Untracked files and conflicts are not reverted here - reverting would delete the file or hide the conflict"
 msgstr "추적하지 않는 파일과 충돌은 여기서 되돌리지 않습니다 — 되돌리면 파일이 지워지거나 충돌이 가려집니다"
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.Listing"
+msgctxt "EditorSourceControlSubsystem.Listing"
 msgid "Listing changed files..."
 msgstr "바뀐 파일을 나열하는 중..."
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.NoChanges"
+msgctxt "EditorSourceControlSubsystem.NoChanges"
 msgid "No changed files. Edits you save appear here."
 msgstr "바뀐 파일이 없습니다. 저장한 편집이 여기에 나타납니다."
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.NoDetail"
+msgctxt "EditorSourceControlSubsystem.NoDetail"
 msgid "No diff yet. Press Diff or History."
 msgstr "아직 차이가 없습니다. 차이나 기록을 누르세요."
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.NoGit"
+msgctxt "EditorSourceControlSubsystem.NoGit"
 msgid "git was not found on PATH, so changes cannot be listed. Install git and restart the editor."
 msgstr "PATH 에서 git 을 찾지 못해 변경을 나열할 수 없습니다. git 을 설치하고 에디터를 다시 시작하세요."
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.PickAFile"
+msgctxt "EditorSourceControlSubsystem.PickAFile"
 msgid "Pick a file to see its diff or history."
 msgstr "차이나 기록을 볼 파일을 고르세요."
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.RevertTooltip"
+msgctxt "EditorSourceControlSubsystem.RevertTooltip"
 msgid "Put this file back to HEAD (staged and unsaved edits are lost)"
 msgstr "이 파일을 HEAD 로 되돌립니다(스테이징한 편집과 저장하지 않은 편집을 잃습니다)"
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.ScopeTooltip"
+msgctxt "EditorSourceControlSubsystem.ScopeTooltip"
 msgid "Lists changed files, shows a file's diff against HEAD and its last 20 commits, and reverts tracked files. Commit, push and branches stay in your git tool"
 msgstr "바뀐 파일을 나열하고, 파일의 HEAD 대비 차이와 최근 커밋 20개를 보이며, 추적하는 파일을 되돌립니다. 커밋 · 푸시 · 브랜치는 git 도구에서 합니다"
 
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-msgctxt "EditorSourceControl.UntrackedNoDiff"
+msgctxt "EditorSourceControlSubsystem.UntrackedNoDiff"
 msgid "This file is not tracked yet, so there is nothing to compare with."
 msgstr "이 파일은 아직 추적하지 않아 비교할 것이 없습니다."
 
@@ -10010,17 +10010,17 @@ msgctxt "Enum.EditorGameViewAspect.Ratio16x9"
 msgid "16:9"
 msgstr "16:9"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
 msgctxt "Enum.EditorNetMode.DedicatedServer"
 msgid "Dedicated Server"
 msgstr "전용 서버"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
 msgctxt "Enum.EditorNetMode.ListenHost"
 msgid "Listen Host"
 msgstr "리슨 호스트"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
 msgctxt "Enum.EditorNetMode.Standalone"
 msgid "Standalone"
 msgstr "단독"
@@ -10125,32 +10125,32 @@ msgctxt "Enum.SequenceTrackIssue.UnknownKind"
 msgid "Unknown track kind. The file will not load; delete the track."
 msgstr "모르는 트랙 종류입니다. 파일이 읽히지 않습니다 — 트랙을 지우세요."
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Added"
 msgid "Added"
 msgstr "더함"
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Conflicted"
 msgid "Conflict"
 msgstr "충돌"
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Deleted"
 msgid "Deleted"
 msgstr "지움"
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Modified"
 msgid "Modified"
 msgstr "고침"
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Renamed"
 msgid "Renamed"
 msgstr "이름 바꿈"
 
-#: Source/Editor/Common/SourceControl/SourceControlProvider.h
+#: Source/Editor/Common/SourceControl/ISourceControlProvider.h
 msgctxt "Enum.SourceControlChangeKind.Untracked"
 msgid "New (untracked)"
 msgstr "새 파일(추적 안 함)"

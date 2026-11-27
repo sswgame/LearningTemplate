@@ -10,7 +10,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/OutfitAtlas.h"
+#include "Editor/Common/Asset/OutfitAtlasComposer.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 

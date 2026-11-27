@@ -232,7 +232,7 @@ namespace sw
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
         PrefabStateFormat          _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
-        // `uint8 : 1` 비트필드이고, `EditorWorkspace` 와 `SceneDocument` 는 진짜 `bool` 이다.
+        // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.
         // `Style/BitfieldBoolean` 린트는 이름으로만 판정하므로 그런 이름은 일부러 건너뛴다
         // (오탐보다 누락이 낫다는 판단). 그래서 여기서는 `SW_TRUE`/`SW_FALSE` 를 손으로 지킨다.
         uint8                  _bValid   : 1;

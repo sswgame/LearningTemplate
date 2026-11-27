@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstScene" value="game/playground/maps/fogshowcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
-	<WaitUntil watch="DebugHUD.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
 	<Press slot="Key.LeftControl"/>
 	<Tap slot="Key.F3"/>                                                                 <!-- 판정 아래 입력은 읽기가 다음 프레임으로 넘긴다 -->
 	<Screenshot file="hud.ppm"/>
@@ -98,10 +98,10 @@
 | `Scenario.<팩>.load.<이름>` | `load/`(엔진 `engine/automation/load/` 도) — `<Load durationSeconds="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 적는다.
-- 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSession::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.
+- 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(`swSequentialScenarioPacks`, 이 폴더 `CMakeLists.txt`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/log_lines.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
-- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUD.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
+- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
 
 ## 결정적 실행
 

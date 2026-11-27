@@ -1,6 +1,6 @@
 // EditorThemeKeys — 코드가 키로 가리키는 테마 토큰(`SW_THEME_COLOR` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC`)과 데이터가 이름으로 가리키는 색(컴포넌트 아이콘 `Component.<이름>`)이
 // 모든 토큰 벌에 있고, 벌에 있는 키는 코드나 데이터 어딘가가 쓴다.
-// 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
+// 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeColorKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
 #include "pch.h"
 
 #include "Core/Container/unordered_set.h"
@@ -14,8 +14,8 @@
 
 #include "Editor/Common/Config/EditorComponentIconTable.h"
 #include "Editor/Common/Config/EditorDefaultAssets.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/Config/EditorThemeTokens.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -97,7 +97,7 @@ namespace
             collectMacroKeys( text, "SW_THEME_COLOR", scan._setColorKey );
             collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._setMetricKey );
             collectMacroKeys( text, "SW_THEME_METRIC", scan._setMetricKey );
-            if ( StringUtil::endsWith( filePath.str(), "EditorThemeKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
+            if ( StringUtil::endsWith( filePath.str(), "EditorThemeColorKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
                 scan._allText += text;
         }
         // 데이터가 이름으로 드는 색: 컴포넌트 아이콘 표의 색과 컴포넌트 선언의 `IconColor=` 메타(키는 `Component.<이름>`).

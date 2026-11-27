@@ -10,10 +10,10 @@
 
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
 
@@ -28,7 +28,7 @@ namespace sw::editor
     struct EditorAutomationPlayReset
     {
         /** @brief 세션을 멈춥니다 — 일시정지와 씬을 여는 중이라 미룬 시작도(예전에는 도는 것만 멈춰, 멈춰 세운 채 끝난 단계가 다음 단계의 편집을 막았다). */
-        static void stopSession() { EditorPlaySession::stop( EditorPlaySessionWriteKey{} ); }
+        static void stopSession() { EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} ); }
     };
 
     namespace
@@ -87,7 +87,7 @@ namespace sw::editor
                 // 문서 패널은 열 때 지금 포커스를 받는다(앞 단계의 abilities.xml 을 다음 단계의 카탈로그 패널이 열었다).
                 pContext->resetToFreshEditor();
                 EditorSaveFileLock::releaseStaleLocks(); // 죽은 앞 프로세스가 장부에 남긴 잠금 — 상태 소멸자가 돌지 못한 몫이다
-                (void)pContext->getSubsystem<EditorPanelManager>().resetAllPanels();
+                (void)pContext->getSubsystem<EditorPanelRegistrySubsystem>().resetAllPanels();
                 EditorDockLayout* pDock = pContext->findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 if ( pDock != nullptr )
                     pDock->requestResetDefault();

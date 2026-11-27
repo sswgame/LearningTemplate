@@ -2,7 +2,7 @@
  * @file PropertyGridBuiltinValue.h
  * @brief 내장 값 타입(`ReflectBuiltins.xxx`)마다 인스펙터 위젯 종류와 CallInEditor 인자를 정하는 테이블입니다.
  * @details ImGui 에 의존하지 않으므로 테스트를 붙일 수 있다. 테이블의 항목은 `ReflectBuiltins.xxx` 를 include 해서 만들므로, 내장 타입이
- *          하나 늘어나면 그 줄의 Widget 칸으로 `PropertyGridWidgetFor` 특수화가 만들어진다. 그리는 쪽은 `PropertyDrawerRegistry.cpp` 이다.
+ *          하나 늘어나면 그 줄의 Widget 칸으로 `PropertyGridWidgetFor` 특수화가 만들어진다. 그리는 쪽은 `PropertyDrawerSubsystem.cpp` 이다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -54,7 +54,7 @@ namespace sw::editor
     /**
      * @brief 내장 값 타입 하나의 위젯 종류입니다.
      * @details 기본 템플릿은 정의하지 않는다. 특수화는 `ReflectBuiltins.xxx` 의 Widget 칸에서 만든다(아래) — 표 밖 타입은 테이블(.cpp)과
-     *          위젯 등록(`PropertyDrawerRegistry::registerDefaults`)이 컴파일되지 않는다.
+     *          위젯 등록(`PropertyDrawerSubsystem::registerDefaults`)이 컴파일되지 않는다.
      */
     template <typename T>
     struct PropertyGridWidgetFor;

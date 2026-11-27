@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
 
 namespace sw::editor

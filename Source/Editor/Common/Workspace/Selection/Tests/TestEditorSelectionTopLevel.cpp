@@ -1,12 +1,12 @@
 /**
  * @file TestEditorSelectionTopLevel.cpp
- * @brief 다중 조작의 대상(`EditorSelection::filterTopLevel`)이 선택 순서와 상관없이 조상이 함께 고른 오브젝트를 빼는지 씬 밖의 지역 매니저로 봅니다.
+ * @brief 다중 조작의 대상(`EditorSelectionSubsystem::filterTopLevel`)이 선택 순서와 상관없이 조상이 함께 고른 오브젝트를 빼는지 씬 밖의 지역 매니저로 봅니다.
  */
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -46,7 +46,7 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildPickedBeforeParentIsDropped )
     SW_REQUIRE_TRUE( pGrandchild->attachToParent( pChild ) );
 
     const sw::vector<sw::GameObject*> listPicked{ pGrandchild, pOther, pChild, pParent };
-    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelection::filterTopLevel( listPicked );
+    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelectionSubsystem::filterTopLevel( listPicked );
     SW_REQUIRE_TRUE( listTop.size() == 2u );
     SW_EXPECT_TRUE( listTop[0] == pOther );
     SW_EXPECT_TRUE( listTop[1] == pParent );
@@ -70,7 +70,7 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildWithoutPickedAncestorStays )
     SW_REQUIRE_TRUE( pGrandchild->attachToParent( pChild ) );
 
     const sw::vector<sw::GameObject*> listPicked{ pGrandchild, nullptr, pChild };
-    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelection::filterTopLevel( listPicked );
+    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelectionSubsystem::filterTopLevel( listPicked );
     SW_REQUIRE_TRUE( listTop.size() == 1u );
     SW_EXPECT_TRUE( listTop[0] == pChild );
 }

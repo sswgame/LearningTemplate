@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
 using namespace sw;
@@ -16,8 +16,8 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorViewportMouseCaptureTest, IsCapturedByFollowsTheCurrentOwner )
 {
-    EditorStateStore store;
-    SubsystemScope   scope;
+    EditorStateSubsystem store;
+    SubsystemScope       scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 

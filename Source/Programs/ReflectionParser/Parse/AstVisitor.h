@@ -1,14 +1,14 @@
 /**
  * @file AstVisitor.h
  * @brief libclang AST 순회 및 REFLECT/ENUM 메타데이터 수집
- * @details 수집 결과 타입은 ParsedReflection.h, 어노테이션 문자열 적용은 AnnotationApply.* 입니다.
+ * @details 수집 결과 타입은 ParsedHeader.h, 어노테이션 문자열 적용은 AnnotationApply.* 입니다.
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
 
 #include "Engine/EngineMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 
 #include <clang-c/Index.h>

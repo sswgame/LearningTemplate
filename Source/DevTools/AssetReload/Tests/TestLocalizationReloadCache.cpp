@@ -44,7 +44,7 @@ namespace
 } // namespace
 
 /**
- * @brief [LocalizationReloadCacheTest] 바뀐 파일의 종류로 캐시를 찾아 리로드 함수를 부르면(`AssetHotReload` 의 길) 번역이 바뀌고, 캐시 비우기는 글을 지우지 않는다
+ * @brief [LocalizationReloadCacheTest] 바뀐 파일의 종류로 캐시를 찾아 리로드 함수를 부르면(`AssetHotReloadSubsystem` 의 길) 번역이 바뀌고, 캐시 비우기는 글을 지우지 않는다
  * @details 로컬라이제이션만 그 레지스트리 밖에 있으면 번역가가 저장해도 실행 중인 게임의 글이 그대로다.
  */
 SW_TEST_CASE_F( LocalizationReloadCacheTest, HotReloadGoesThroughTheAssetCacheRegistry )

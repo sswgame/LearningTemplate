@@ -10,7 +10,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -31,7 +31,7 @@ namespace sw::editor
             static constexpr const utf8* kStatsCommand = "net.emulation stats";
 
             /** @brief 돌고 있는 프로세스마다의 마지막 보고를 모읍니다. 재전송 · 버림은 합, 손실 · RTT 는 가장 큰 값입니다. */
-            static NetEmulationReport sumReports( const EditorNetPlaySession& session )
+            static NetEmulationReport sumReports( const EditorNetPlaySessionSubsystem& session )
             {
                 NetEmulationReport total;
                 for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
@@ -50,24 +50,24 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.NetPlayResentMessages` — 프로세스들이 마지막으로 알린 재전송 신뢰 메시지의 합입니다(`netplay.stats` 가 새로 묻는다). */
             [[nodiscard]] static bool readResentMessages( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._resentMessageCount ) : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._resentMessageCount ) : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.NetPlayEmulationDroppedPackets` — 회선 흉내가 버린 패킷의 합입니다. */
             [[nodiscard]] static bool readDroppedPackets( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._droppedPacketCount ) : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._droppedPacketCount ) : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.NetPlayMeasuredLossPercent` — 연결이 측정한 손실(%) 가운데 가장 큰 값입니다(연결 쪽 추정이 흉내를 따라가는지 본다). */
             [[nodiscard]] static bool readMeasuredLoss( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._measuredLossPercent ) : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._measuredLossPercent ) : 0.0;
                 return true;
             }
 
@@ -76,7 +76,7 @@ namespace sw::editor
             {
                 if ( listArgument.size() < 2 )
                     return false;
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "no multiplayer session is running";
@@ -84,7 +84,7 @@ namespace sw::editor
                 }
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
-                if ( EditorNetEmulationSettings::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
+                if ( EditorNetEmulationOptions::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
@@ -110,7 +110,7 @@ namespace sw::editor
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
-            static int32 askStats( EditorNetPlaySession& session, int64 timeoutMilliseconds, int32& outAskedCount )
+            static int32 askStats( EditorNetPlaySessionSubsystem& session, int64 timeoutMilliseconds, int32& outAskedCount )
             {
                 const int32    processCount = session.getProcessCount();
                 vector<uint32> listReportCount;
@@ -136,7 +136,7 @@ namespace sw::editor
             }
 
             /** @brief `netplay stats from <답한 수> of <물은 수> process(es): ...` 답 줄입니다. 시나리오가 이 앞머리를 로그에서 찾습니다. */
-            static string makeStatsReply( const EditorNetPlaySession& session, int32 answeredCount, int32 askedCount )
+            static string makeStatsReply( const EditorNetPlaySessionSubsystem& session, int32 answeredCount, int32 askedCount )
             {
                 const NetEmulationReport                 total = sumReports( session );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -154,7 +154,7 @@ namespace sw::editor
                 int32 seconds = kDefaultStatsWaitSeconds;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], seconds ) == false ) )
                     return false;
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "no multiplayer session is running";
@@ -180,7 +180,7 @@ namespace sw::editor
                 const bool bParsed     = StringUtil::parseInt( listArgument[0], wantedCount ) && StringUtil::parseInt( listArgument[1], seconds );
                 if ( bParsed == false )
                     return false;
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "no multiplayer session is running";
@@ -246,8 +246,8 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::gather( optional<int32> targetIndex, MultiplayerConditionsViewState& outState )
     {
-        const EditorNetPlaySession& session = MultiplayerSessionViewModel::getSession();
-        outState._bActive                   = targetIndex.has_value() && *targetIndex >= 0 && session.isRunning() ? SW_TRUE : SW_FALSE;
+        const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
+        outState._bActive                            = targetIndex.has_value() && *targetIndex >= 0 && session.isRunning() ? SW_TRUE : SW_FALSE;
         if ( outState._bActive == SW_FALSE )
         {
             _listLink.clear();
@@ -260,8 +260,8 @@ namespace sw::editor
         }
         _listLink.resize( static_cast<size_t>( session.getProcessCount() ) );
         const ProcessLink* pLink = findLink( *targetIndex );
-        outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationSettings{};
-        outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationSettings{};
+        outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationOptions{};
+        outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationOptions{};
 
         // 프리셋: 표 경로는 엔진 기본 에셋 표가 원본이다. 읽지 못하면(이유는 표가 알린다) 단추가 없을 뿐 슬라이더는 그대로 쓰고, 실패 표시를 남긴다.
         if ( _bPresetTableAttempted == SW_FALSE )
@@ -282,7 +282,7 @@ namespace sw::editor
         return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _listLink.size() ? &_listLink[static_cast<size_t>( targetIndex )] : nullptr;
     }
 
-    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationSettings& up, const EditorNetEmulationSettings& down )
+    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationOptions& up, const EditorNetEmulationOptions& down )
     {
         ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
@@ -296,7 +296,7 @@ namespace sw::editor
         const ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
             return;
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationSettings::makeLinkCommand( direction, direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeLinkCommand( direction, direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up ) );
     }
 
     void MultiplayerConditionsViewModel::applyPreset( size_t presetIndex, int32 targetIndex, bool bApplyToAll )
@@ -312,10 +312,10 @@ namespace sw::editor
             ProcessLink* pLink = findLink( processIndex );
             if ( pLink == nullptr )
                 continue;
-            pLink->_up   = EditorNetEmulationSettings::makeLinkSettings( conditions );
-            pLink->_down = EditorNetEmulationSettings::makeLinkSettings( conditions );
+            pLink->_up   = EditorNetEmulationOptions::makeLinkOptions( conditions );
+            pLink->_down = EditorNetEmulationOptions::makeLinkOptions( conditions );
         }
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationSettings::makePresetCommand( preset._name ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makePresetCommand( preset._name ) );
     }
 
     void MultiplayerConditionsViewModel::disconnect( int32 targetIndex, bool bApplyToAll )
@@ -330,7 +330,7 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::spike( float32 seconds, int32 targetIndex, bool bApplyToAll )
     {
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationSettings::makeSpikeCommand( seconds ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeSpikeCommand( seconds ) );
     }
 
     void MultiplayerConditionsViewModel::refreshStats( int32 targetIndex, bool bApplyToAll )
@@ -340,9 +340,9 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command )
     {
-        EditorNetPlaySession& session    = MultiplayerSessionViewModel::getSession();
-        const int32           firstIndex = bApplyToAll ? 0 : targetIndex;
-        const int32           lastIndex  = bApplyToAll ? session.getProcessCount() - 1 : targetIndex;
+        EditorNetPlaySessionSubsystem& session    = MultiplayerSessionViewModel::getSession();
+        const int32                    firstIndex = bApplyToAll ? 0 : targetIndex;
+        const int32                    lastIndex  = bApplyToAll ? session.getProcessCount() - 1 : targetIndex;
         for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
         {
             if ( session.sendProcessCommand( processIndex, command ) == false )

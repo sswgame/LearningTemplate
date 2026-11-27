@@ -9,7 +9,7 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorCompactControls.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -39,7 +39,7 @@ namespace sw::editor
     class MaterialPanel : public EditorPreviewPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "material";
 
         MaterialPanel();
@@ -263,7 +263,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MaterialPanel* pPanel = EditorPanelManager::findPanelInEditorContext<MaterialPanel>();
+                const MaterialPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<MaterialPanel>();
                 float32              value{ 0.0f };
                 const bool           bPreviewValueUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->findPreviewRedMinusBlue( value ) == false;
                 if ( bPreviewValueUnavailable )
@@ -275,7 +275,7 @@ namespace sw::editor
             /** @brief 열린 Material 패널입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const MaterialPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<MaterialPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<MaterialPanel>();
             }
 
             /** @brief 패널이 지금 연 문서가 `gv_editorWatchAsset`(에셋 id)이면 1 입니다 — 문서 교체와 미리보기 계산을 나눠 보는 길입니다. */

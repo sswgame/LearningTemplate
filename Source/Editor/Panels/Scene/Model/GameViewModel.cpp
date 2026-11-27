@@ -4,12 +4,12 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvas.h"
+#include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
 
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -93,9 +93,9 @@ namespace sw::editor
     void GameViewModel::setDebugDrawShown( bool bShown )
     {
         DebugDrawCanvasUtil::setGameViewOverlayEnabled( bShown );
-        EditorContext&        editorContext = editor::getSubsystem<EditorContext>();
-        const utf8*           pCommand      = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
-        EditorNetPlaySession& session       = editorContext.getSubsystem<EditorNetPlaySession>();
+        EditorContext&                 editorContext = editor::getSubsystem<EditorContext>();
+        const utf8*                    pCommand      = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
+        EditorNetPlaySessionSubsystem& session       = editorContext.getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {
             (void)session.sendProcessCommand( processIndex, pCommand ); // 끝난 프로세스는 false — 받을 쪽이 없다
@@ -120,8 +120,8 @@ namespace sw::editor
 
     ViewportInputOverlay* GameViewModel::findInputOverlay()
     {
-        ViewportInputOverlaySettings* const pSettings = editor::findSubsystem<ViewportInputOverlaySettings>();
-        return pSettings != nullptr ? &pSettings->_overlay : nullptr;
+        ViewportInputOverlaySubsystem* const pOverlay = editor::findSubsystem<ViewportInputOverlaySubsystem>();
+        return pOverlay != nullptr ? &pOverlay->_overlay : nullptr;
     }
     const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlay& overlay )
     {

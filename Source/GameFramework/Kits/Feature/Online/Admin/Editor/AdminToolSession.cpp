@@ -6,7 +6,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Reflection/EnumNameCache.h"

@@ -4,11 +4,11 @@
 
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -36,7 +36,7 @@ namespace sw::editor
 
             static InspectorPanel* findPanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<InspectorPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<InspectorPanel>();
             }
 
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
@@ -123,9 +123,9 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NothingSelected" ) );
                 return;
             }
-            case InspectorContent::ImportSettings:
+            case InspectorContent::ImportOptions:
             {
-                drawImportSettings();
+                drawImportOptions();
                 return;
             }
             case InspectorContent::NoActiveScene:
@@ -240,17 +240,17 @@ namespace sw::editor
         ImGui::Spacing();
     }
 
-    void InspectorPanel::drawImportSettings()
+    void InspectorPanel::drawImportOptions()
     {
-        InspectorImportSettings& settings = _viewModel.editImportSettings();
-        ImGui::TextUnformatted( settings.getAssetID().c_str() );
+        InspectorImportOptions& importOptions = _viewModel.editImportOptions();
+        ImGui::TextUnformatted( importOptions.getAssetID().c_str() );
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "ImportSettings" ) );
         // 출처 줄: 맞은 폴더 규칙 이름, 없으면 기본값. 강조색은 쓰지 않는다 — 예외 칸만 값 옆의 글로 가른다(app-screens: 색은 데이터 · 선택에만).
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "ImportRule" ) );
         ImGui::SameLine();
-        ImGui::TextUnformatted( settings.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : settings.getRuleName().c_str() );
-        if ( settings.getError().empty() == false )
-            ImGui::TextWrapped( "%s", settings.getError().c_str() );
+        ImGui::TextUnformatted( importOptions.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : importOptions.getRuleName().c_str() );
+        if ( importOptions.getError().empty() == false )
+            ImGui::TextWrapped( "%s", importOptions.getError().c_str() );
         EditorSelfTestMarks::record( "inspector.import" );
 
         // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 행 목록이 바뀐다.
@@ -262,7 +262,7 @@ namespace sw::editor
             ImGui::TableSetupColumn( "Key", ImGuiTableColumnFlags_WidthStretch );
             ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthStretch );
             ImGui::TableSetupColumn( "Source", ImGuiTableColumnFlags_WidthFixed ); // Revert 단추 너비
-            for ( const InspectorImportRow& row : settings.getRows() )
+            for ( const InspectorImportRow& row : importOptions.getRows() )
             {
                 ImGui::PushID( row._key.c_str() );
                 ImGui::TableNextRow();
@@ -315,9 +315,9 @@ namespace sw::editor
             _importEditKey.clear();
             // 지면 모델이 이유를 `getError` 에 둔다 — 다음 프레임에 위 줄로 보인다.
             if ( bPendingRevert )
-                (void)settings.clearOverride( pendingKey );
+                (void)importOptions.clearOverride( pendingKey );
             else
-                (void)settings.setOverride( pendingKey, pendingValue );
+                (void)importOptions.setOverride( pendingKey, pendingValue );
         }
     }
 

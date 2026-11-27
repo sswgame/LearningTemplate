@@ -9,7 +9,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include <type_traits>
@@ -84,7 +84,7 @@ namespace sw::editor
         virtual EditorDockSlot getDefaultDockSlot() const { return EditorDockSlot::Floating; }
         /**
          * @brief 이 패널이 여는 문서의 애셋 종류입니다. 문서 패널이 아니면 알 수 없음(빈 값)입니다.
-         * @details 경로와 애셋 종류로 여는 요청(`EditorWorkspace::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
+         * @details 경로와 애셋 종류로 여는 요청(`EditorWorkspaceSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
          */
         virtual EditorAssetType getDocumentKind() const { return EditorAssetType{}; }
         /** @brief 마지막 draw 에서 이 패널 창에 포커스가 있었으면 true 입니다. */
@@ -108,7 +108,7 @@ namespace sw::editor
         bool hasUnsavedDocument() const;
         /**
          * @brief 이 창에 포커스가 오면 Ctrl+Z 가 갈 스택입니다. nullptr 이면 메인 스택이다(씬 뷰 · 계층 · 인스펙터 …). 문서 패널은 자기 문서의 스택을 답한다(감사 E-3).
-         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelManager::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
+         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
          */
         virtual CommandStack* findPanelCommandStack() { return nullptr; }
         /** @brief 이 창에 포커스가 와도 Ctrl+Z 의 스택을 바꾸지 않으면 true 입니다. 지금 겨눈 스택을 보여 주는 창(History)만 true — 누르는 순간 메인으로 돌아가면 문서 기록을 볼 수 없다. */
@@ -243,11 +243,11 @@ namespace sw::editor
         virtual EditorTextExtent getInitialPanelSize() const { return EditorTextExtent::ofText( 85.0f, 22.0f ); }
 
         /**
-         * @brief 다음 프레임을 곧 그리게 합니다(`EditorRenderViews::requestAnimationFrame`) — 재생 · 애니메이션 중인 창이 에디터 유휴로 들지 않게 한다.
-         * @details 패널 View 가 작업 공간 헤더(`EditorContext` · `EditorRenderViews`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
+         * @brief 다음 프레임을 곧 그리게 합니다(`EditorRenderViewSubsystem::requestAnimationFrame`) — 재생 · 애니메이션 중인 창이 에디터 유휴로 들지 않게 한다.
+         * @details 패널 View 가 작업 공간 헤더(`EditorContext` · `EditorRenderViewSubsystem`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
          */
         static void requestAnimationFrame();
-        /** @brief 지금 씬을 고쳐도 되면 true 입니다(플레이가 멈췄고 편집을 붙잡지 않았다 — `EditorPlaySession::areSceneEditsAllowed`). 프레임마다 묻는 UI 잠금용이다. View 가 플레이 세션 헤더를 보지 않게 여기를 지난다. */
+        /** @brief 지금 씬을 고쳐도 되면 true 입니다(플레이가 멈췄고 편집을 붙잡지 않았다 — `EditorPlaySessionSubsystem::areSceneEditsAllowed`). 프레임마다 묻는 UI 잠금용이다. View 가 플레이 세션 헤더를 보지 않게 여기를 지난다. */
         static bool areSceneEditsAllowed();
 
         /** @brief 열림 표시를 끄고 `onPanelClosed` 를 부릅니다. 패널을 닫는 유일한 위치입니다(문서 쪽 닫기 확인도 이것으로 닫는다). */

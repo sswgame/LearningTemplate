@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/SourceControl/SourceControlProvider.h"
+#include "Editor/Common/SourceControl/ISourceControlProvider.h"
 
 using namespace sw;
 using namespace sw::editor;

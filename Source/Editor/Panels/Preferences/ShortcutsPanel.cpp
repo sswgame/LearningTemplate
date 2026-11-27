@@ -3,9 +3,9 @@
 #include "Editor/Panels/Preferences/ShortcutsPanel.h"
 
 #include "Editor/Common/Backend/ImGuiKeyForward.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -93,8 +93,8 @@ namespace sw::editor
 
     void ShortcutsPanel::drawShortcutTable( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings )
     {
-        const EditorCommandRegistry& registry = ShortcutsViewModel::getCommandRegistry();
-        const EditorListFilter       filter{ _filter.c_str() };
+        const EditorCommandSubsystem& registry = ShortcutsViewModel::getCommandRegistry();
+        const EditorListFilter        filter{ _filter.c_str() };
         if ( ImGui::BeginTable( "##Shortcuts", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY ) == false )
             return;
         // 단추 칸은 Set + Reset 두 단추 폭만 잡는다 — 고정 160px 이 이름 칸을 눌러 "Compile Game (SWGa" 처럼 잘렸다(uiaudit).
@@ -165,8 +165,8 @@ namespace sw::editor
 
     uint32 ShortcutsPanel::getPendingConflictCount()
     {
-        const ShortcutsPanel* pPanel = EditorPanelManager::getInEditorContext().findPanel<ShortcutsPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
-        return ( pPanel != nullptr && pPanel->_capture.hasConflict() ) ? 1u : 0u;                            // 패널이 없으면 묻는 충돌도 없다
+        const ShortcutsPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<ShortcutsPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
+        return ( pPanel != nullptr && pPanel->_capture.hasConflict() ) ? 1u : 0u;                                      // 패널이 없으면 묻는 충돌도 없다
     }
 
     SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );

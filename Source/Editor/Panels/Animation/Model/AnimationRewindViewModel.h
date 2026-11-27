@@ -2,7 +2,7 @@
  * @file AnimationRewindViewModel.h
  * @brief 애니메이션 되감기 창의 ViewModel — 활성 씬의 되감기 기록기에서 기록 상태 · 고른 캐릭터의 그 시각 프레임을 값으로 모으고(`gather`),
  *        기록 켜기 · 창 길이 · 훑기 · 다시 잇기 · 뼈대 그리기 명령을 받습니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details 언리얼 Rewind Debugger 에 해당한다. 훑으면 PIE 를 멈추고(`EditorPlaySession::pause`) 씬의 애니메이션을 기록된 시각으로 건다.
+ * @details 언리얼 Rewind Debugger 에 해당한다. 훑으면 PIE 를 멈추고(`EditorPlaySessionSubsystem::pause`) 씬의 애니메이션을 기록된 시각으로 건다.
  *          기록 · 훑기는 진단이라 되돌리기 · 씬 dirty 에 남지 않는다. 감시 값(`Editor.AnimationRewind*`)도 여기(.cpp)서 읽는다.
  */
 #pragma once

@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 namespace sw
 {

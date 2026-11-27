@@ -72,7 +72,7 @@
 	<Store watch="Reload.Count.Asset" as="assetBefore"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/probe_edited.material scratch/playreload/probe.material"/>
 	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetBefore" increaseBy="1" timeoutWallSeconds="30"/>
-	<ExpectLog id="AssetHotReload.PreviewUsersNotified" contains="probe.material" atLeast="1"/>
+	<ExpectLog id="AssetHotReloadSubsystem.PreviewUsersNotified" contains="probe.material" atLeast="1"/>
 	<Store watch="Reload.Count.Asset" as="assetAfterMaterial"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/probe_edited.dds scratch/playreload/probe.dds"/>
 	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetAfterMaterial" increaseBy="1" timeoutWallSeconds="30"/>
@@ -96,7 +96,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
 	<Expect watch="Reload.LastMs.Config" atLeast="0.001"/>
-	<ExpectLog id="EditorToolDefaultsReload.EditorToolDefaultsReloaded" atLeast="1"/>
+	<ExpectLog id="EditorToolDefaultsReloadSubsystem.EditorToolDefaultsReloaded" atLeast="1"/>
 
 	<!-- 실패 길 — 길마다 하나. 앞뒤 사진이 같아야 한다(이전 판으로 계속 그린다) -->
 	<Screenshot file="before_failures.ppm"/>
@@ -122,7 +122,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Demo.Gold" target="Director" equals="75"/>
 	<ExpectLog id="Xml.MissingRoot" count="1"/>
-	<ExpectLog id="AssetHotReload.HotReloadSkippedRunning" count="1"/> <!-- 다시 읽기에 진 카탈로그 — 실행 중인 씬은 이전 판으로 돈다는 알림 -->
+	<ExpectLog id="AssetHotReloadSubsystem.HotReloadSkippedRunning" count="1"/> <!-- 다시 읽기에 진 카탈로그 — 실행 중인 씬은 이전 판으로 돈다는 알림 -->
 
 	<!-- 틀린 설정 JSON: 설정 리로드가 지고 이전 값으로 돈다 -->
 	<OverwriteConfig configFile="Editor/editortooldefaults.json" from="guid:735b0c218f654ed9919824fa259ec606"/>

@@ -7,7 +7,7 @@
   패널마다 panel.lockSaveFiles(패널이 내놓는 쓸 파일의 글을 붙잡고 읽기 전용으로) → panel.expectSaveRefused(저장이 false) → 알림이 떴는지 → panel.unlockSaveFiles(쓰기를 풀고 글이 그대로인지 견준다).
   ①② 는 실행마다 새 사본(<Scratch>)이다. ③ 은 저장소의 설정 파일을 잠갔다가 푼다 — 프로젝트 설정 페이지는 설정 색인이 정한 원본 파일만 가리켜 사본으로 돌릴 수 없다.
   저장이 거절되므로 글은 바뀌지 않고(자동화 쓰기 게이트도 Config/ 쓰기를 막는다), 끝에 Revert 로 편집을 버린다. 잠금은 EditorSaveFileLock 가 쥐어 시나리오가
-  unlock 전에 끊겨도(실패 · 시간 초과 · 창 닫힘 — 상태 소멸, 체인 다음 단계 — EditorStateStore::resetAll, 죽은 프로세스 — 장부 releaseStaleLocks) 쓰기 가능으로 돌아온다.
+  unlock 전에 끊겨도(실패 · 시간 초과 · 창 닫힘 — 상태 소멸, 체인 다음 단계 — EditorStateSubsystem::resetAll, 죽은 프로세스 — 장부 releaseStaleLocks) 쓰기 가능으로 돌아온다.
   실행: App -EnableEditor -scenario=engine/automation/editor/saverefusedreadonly.scenario.xml -unattended
 -->
 <Scenario name="editor.saverefusedreadonly" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">

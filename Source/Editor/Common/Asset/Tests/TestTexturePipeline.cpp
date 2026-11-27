@@ -56,13 +56,13 @@ SW_TEST_CASE( EditorTexturePipelineTest, DDSFormatFileMatchesTheImportTable )
                                                    TextureImportFormat::R8 };
     for ( const TextureImportFormat format : kArrFormat )
     {
-        const string                            name{ TextureImportFormatUtil::getName( format ) };
+        const string                            name{ TextureImportFormatTable::getName( format ) };
         fixed_string<constant::buffer::kMax256> nameMessage;
         formatstring( nameMessage.data(), nameMessage.capacity(), "import table name differs from DdsFormats.json: %#", name );
-        SW_EXPECT_TRUE_MSG( findName( TextureImportFormatUtil::getDXGIFormat( format, false ) ) == name, nameMessage );
+        SW_EXPECT_TRUE_MSG( findName( TextureImportFormatTable::getDXGIFormat( format, false ) ) == name, nameMessage );
         for ( const bool bSRGB : { false, true } )
         {
-            const uint32                            dxgiFormat = TextureImportFormatUtil::getDXGIFormat( format, bSRGB );
+            const uint32                            dxgiFormat = TextureImportFormatTable::getDXGIFormat( format, bSRGB );
             fixed_string<constant::buffer::kMax128> formatMessage;
             formatstring( formatMessage.data(), formatMessage.capacity(), "import writes DXGI %# which DdsFormats.json does not name", dxgiFormat );
             SW_EXPECT_TRUE_MSG( findName( dxgiFormat ).empty() == false, formatMessage );

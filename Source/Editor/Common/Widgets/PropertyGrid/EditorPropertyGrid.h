@@ -15,7 +15,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentPicker.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 

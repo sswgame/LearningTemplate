@@ -5,7 +5,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -45,7 +45,7 @@ namespace sw::editor
             /** @brief 겨누는 창의 선택에서 회로를 가진 첫 오브젝트의 회로입니다 — 고른 오브젝트의 컴포넌트를 고치는 창(디테일 패널의 확장)이라 미리보기 창의 오브젝트도 편집한다. */
             [[nodiscard]] static LogicCircuitComponent* findSelectedCircuit()
             {
-                const EditorSelection* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 if ( pSelection == nullptr )
                     return nullptr;
                 vector<GameObject*> listSelected;
@@ -116,8 +116,8 @@ namespace sw::editor
     GameObjectHandle LogicCircuitEditSession::findFirstSelectedObject() const
     {
         // 회로(`sync`)와 같은 선택에서 고른다 — 대상은 회로와 같은 씬에 있어야 한다.
-        const EditorSelection* pSelection = editor::getFocusedSelection();
-        vector<GameObject*>    listSelected;
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+        vector<GameObject*>             listSelected;
         if ( pSelection != nullptr )
             pSelection->getSelectedObjects( listSelected );
         return listSelected.empty() == false && listSelected[0] != nullptr ? listSelected[0]->getHandle() : GameObjectHandle{};

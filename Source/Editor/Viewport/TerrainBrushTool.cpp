@@ -82,7 +82,7 @@ namespace sw::editor
              * @brief 폴리지 고르기입니다 — 고른 폴리지 레이어의 밀도 지형 레이어를 브러시 레이어로 둔다. 칠하면 심기고 Erase Layer 로 지운다.
              * @details 밀도 레이어가 없는 폴리지는 고를 수 없고 까닭을 보인다(Inspector 의 Density Layer 로 정한다).
              */
-            static void drawFoliageCombo( TerrainBrushSettings& settings )
+            static void drawFoliageCombo( TerrainBrushOptions& options )
             {
                 vector<TerrainBrushFoliageLayer> listFoliage;
                 TerrainBrushViewModel::collectFoliageLayers( listFoliage );
@@ -91,7 +91,7 @@ namespace sw::editor
                 const utf8* pPreview = SW_LOCKEY( "EdWidget", "NoFoliageOnLayer" );
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
-                    if ( foliage._densityLayerIndex == settings._layerIndex )
+                    if ( foliage._densityLayerIndex == options._layerIndex )
                         pPreview = foliage._label.c_str();
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Foliage" ) );
@@ -102,8 +102,8 @@ namespace sw::editor
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
                     ImGui::BeginDisabled( foliage._densityLayerIndex.has_value() == false );
-                    if ( ImGui::Selectable( foliage._label.c_str(), foliage._densityLayerIndex == settings._layerIndex ) && foliage._densityLayerIndex.has_value() )
-                        settings._layerIndex = *foliage._densityLayerIndex;
+                    if ( ImGui::Selectable( foliage._label.c_str(), foliage._densityLayerIndex == options._layerIndex ) && foliage._densityLayerIndex.has_value() )
+                        options._layerIndex = *foliage._densityLayerIndex;
                     ImGui::EndDisabled();
                     if ( foliage._densityLayerIndex.has_value() == false )
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliageNoDensity" ) );
@@ -111,31 +111,31 @@ namespace sw::editor
                 ImGui::EndCombo();
             }
 
-            /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getSettings`). */
-            static void drawSettingsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getOptions`). */
+            static void drawOptionsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
             {
-                TerrainBrushSettings& settings = TerrainBrushViewModel::getSettings();
+                TerrainBrushOptions& options = TerrainBrushViewModel::getOptions();
                 ImGui::SetNextWindowPos( ImVec2{ args._canvasPos._x + 12.0f, args._canvasPos._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
                     static constexpr auto kArrModeName = makeEnumTable<TerrainBrushMode, const utf8*>( "Raise", "Lower", "Flatten", "Paint Layer", "Smooth", "Cut Hole", "Fill Hole", "Erase Layer" );
-                    int32                 mode         = static_cast<int32>( settings._mode );
+                    int32                 mode         = static_cast<int32>( options._mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Mode" ) );
                     if ( EditorWidgets::combo( SW_WIDGET_ID( "##Mode" ), &mode, kArrModeName.data(), static_cast<int32>( kArrModeName.size() ) ) )
-                        settings._mode = static_cast<TerrainBrushMode>( mode );
+                        options._mode = static_cast<TerrainBrushMode>( mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Radius" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &settings._radius, 0.5f, 64.0f, "%.1f m" );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &options._radius, 0.5f, 64.0f, "%.1f m" );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Strength" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &settings._strength, 0.05f, 60.0f, "%.2f /s", ImGuiSliderFlags_Logarithmic );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &options._strength, 0.05f, 60.0f, "%.2f /s", ImGuiSliderFlags_Logarithmic );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Falloff" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Falloff" ), &settings._falloff, 0.0f, 1.0f, "%.2f" );
-                    if ( TerrainBrush::getTarget( settings._mode ) == TerrainBrushTarget::LayerWeight )
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Falloff" ), &options._falloff, 0.0f, 1.0f, "%.2f" );
+                    if ( TerrainBrush::getTarget( options._mode ) == TerrainBrushTarget::LayerWeight )
                     {
-                        drawFoliageCombo( settings );
-                        int32 layer = static_cast<int32>( settings._layerIndex );
+                        drawFoliageCombo( options );
+                        int32 layer = static_cast<int32>( options._layerIndex );
                         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Layer" ) );
                         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Layer" ), &layer, 0, static_cast<int32>( kLayerCount ) - 1 ) )
-                            settings._layerIndex = static_cast<uint32>( layer );
+                            options._layerIndex = static_cast<uint32>( layer );
                     }
                     drawResizeControls( state, outListCommand );
                     ImGui::BeginDisabled( state._bCanSave == false );
@@ -194,7 +194,7 @@ namespace sw::editor
                 input._bPressed   = bClaim && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left );
                 TerrainBrushViewModel::stepStroke( input, listCommand );
 
-                drawSettingsWindow( args, state, listCommand );
+                drawOptionsWindow( args, state, listCommand );
                 TerrainBrushViewModel::apply( listCommand );
             }
 

@@ -13,7 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 namespace sw
 {
@@ -25,7 +25,7 @@ namespace sw::editor
     class AssetWriter;
 
     class EditorPrefabIsolation;
-    class EditorSelection;
+    class EditorSelectionSubsystem;
 
     /** @brief `PrefabEditorViewModel::exitFrame` 의 결과입니다. 패널이 문서 dirty · 창 닫기 · 알림을 이것으로 고른다. */
     enum class PrefabFrameExit : uint8
@@ -76,7 +76,7 @@ namespace sw::editor
         static void notifyExited();
 
         /** @brief @p pScene(미리보기 씬)과 창 선택 @p selection 에서 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). */
-        void gather( Scene* pScene, const EditorSelection& selection, PrefabEditorViewState& outState ) const;
+        void gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const;
 
         /** @brief 문서가 열려 루트가 격리 스택에 있으면 true 입니다. */
         bool isIsolating() const;
@@ -95,7 +95,7 @@ namespace sw::editor
          * @details 실패해도 같은 경로로 프레임마다 다시 스폰하지 않게 스폰한 경로는 먼저 채운다(실패는 상태 줄에 남는다). 씬이 없으면 아무것도 하지 않는다.
          * @return 스폰했으면 true 입니다.
          */
-        bool rebuildRoot( Scene* pScene, EditorSelection& selection, string_view documentPath );
+        bool rebuildRoot( Scene* pScene, EditorSelectionSubsystem& selection, string_view documentPath );
 
         /** @brief 문서 프리팹 안의 @p prefabPath 중첩 프리팹을 격리하라고 요청합니다. 씬이 없을 수도 있어 `enterPendingNested` 가 쌓습니다. */
         void requestNested( string_view prefabPath ) { _pendingNestedPath = prefabPath; }
@@ -104,18 +104,18 @@ namespace sw::editor
         /** @brief 저장하지 않은 편집이 있어 중첩 프리팹에 들어가지 않는다 — 요청을 버리고 상태 줄에 까닭을 남깁니다. 요청이 없으면 아무것도 하지 않습니다. */
         void refusePendingNested();
         /** @brief 요청한 중첩 프리팹이 있으면 격리합니다. 쌓지 못하면 상태 줄에 남깁니다. 패널이 그리기마다 부릅니다. */
-        void enterPendingNested( Scene* pScene, EditorSelection& selection );
+        void enterPendingNested( Scene* pScene, EditorSelectionSubsystem& selection );
         /** @brief 중첩 프리팹 @p prefabPath 를 격리합니다. 지금 단계 아래에서 그 인스턴스를 찾고 없으면 스폰합니다. 쌓았으면 true 입니다. */
-        bool enterNested( Scene* pScene, EditorSelection& selection, string_view prefabPath );
+        bool enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath );
         /**
          * @brief 지금 단계를 나갑니다. @p bSaveToPrefab 이면 먼저 지금 단계의 루트를 프리팹 파일에 씁니다. 쓰지 못하면 나가지 않습니다.
          * @details 중첩 단계면 한 단계 내려가고(저장하지 않고 나가면 이 단계가 스폰한 루트를 지운다) 아래 단계 루트를 고른다. 문서 단계면 스택을 두고 `DocumentStep` 을 돌려준다.
          */
-        PrefabFrameExit exitFrame( AssetWriter& writer, Scene* pScene, EditorSelection& selection, bool bSaveToPrefab );
+        PrefabFrameExit exitFrame( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab );
         /** @brief 지금 단계의 루트를 그 단계의 프리팹 파일에 씁니다. 결과는 상태 줄에 남는다. 썼으면 true 입니다. */
         [[nodiscard]] bool saveFrame( AssetWriter& writer, Scene* pScene );
         /** @brief 자식 목록에서 고른 오브젝트 @p objectID 를 창 선택으로 삼습니다. 보기만 바꾸므로 되돌리기에 남지 않는다. 없으면 아무것도 하지 않습니다. */
-        void selectObject( Scene* pScene, EditorSelection& selection, uint64 objectID ) const;
+        void selectObject( Scene* pScene, EditorSelectionSubsystem& selection, uint64 objectID ) const;
 
     private:
         unique_ptr<EditorPrefabIsolation> _pIsolation; ///< 격리 스택 — 명령 헤더라 앞 선언만 보고 .cpp 가 만든다

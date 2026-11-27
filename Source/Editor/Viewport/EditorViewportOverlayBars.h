@@ -68,13 +68,13 @@ namespace sw::editor
         // 씬 뷰 오버레이 바들의 내용입니다(보기 · 표시 · 도구 · 트랜스폼). 바 창 · 위치는 `EditorViewportOverlays` 가 정합니다.
         // 바가 왼쪽 · 오른쪽에 붙으면 @p bVertical 이 참이고 항목을 세로로 쌓는다.
         /** @brief 보기 바: 보기 모드 · 2D/3D · 카메라 속도. */
-        static void drawViewBar( EditorViewportOverlayBars& settings, bool bVertical, const EditorViewportOverlayViewState& state );
+        static void drawViewBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state );
         /** @brief 표시 바: 통계 · 격자 · 방향 큐브 · 시각화 토글 · 표면 스냅. */
-        static void drawDisplayBar( EditorViewportOverlayBars& settings, bool bVertical );
+        static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical );
         /** @brief 도구 바: 카메라 북마크 · 정렬. */
-        static void drawToolsBar( EditorViewportOverlayBars& settings, bool bVertical, const EditorViewportOverlayViewState& state );
+        static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state );
         /** @brief 트랜스폼 바: 기즈모 이동 · 회전 · 크기 · 로컬 · 스냅. 고른 오브젝트가 없으면 막는다. */
-        static void drawTransformBar( EditorViewportOverlayBars& settings, bool bVertical, bool bEnabled );
+        static void drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, bool bEnabled );
         /** @brief 가로면 같은 줄에, 세로면 다음 줄에 둡니다. */
         static void nextItem( bool bVertical );
         /** @brief 툴바가 고른 보기 모드(`_requestedViewMode`)를 렌더러에 쓰고 비웁니다(Model — 렌더러가 없으면 버린다). */

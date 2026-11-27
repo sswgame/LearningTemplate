@@ -5,9 +5,9 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 #include "Editor/Viewport/Model/Gizmo/EditorColliderHandleMath.h"
@@ -76,7 +76,7 @@ namespace sw::editor
         else if ( editor::getMainSceneSelection().getSelectedObjectCount() == 1 )
             pObject = editor::getMainSceneSelection().getPrimaryObject();
         const RigidBodyComponent* pBody = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-        if ( pBody == nullptr || EditorPlaySession::areSceneEditsAllowed() == false )
+        if ( pBody == nullptr || EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
             return;
         float3     position{};
         quaternion rotation{};
@@ -149,7 +149,7 @@ namespace sw::editor
     void EditorColliderHandleViewModel::end( bool bCommit )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const bool        bCommitDrag = bCommit && _bChanged && _pBefore != nullptr && _pBefore->_xml.empty() == false && EditorPlaySession::areSceneEditsAllowed();
+        const bool        bCommitDrag = bCommit && _bChanged && _pBefore != nullptr && _pBefore->_xml.empty() == false && EditorPlaySessionSubsystem::areSceneEditsAllowed();
         if ( bCommitDrag )
         {
             GameObject* pObject = editor::findGameObject( _object );

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 
 namespace sw::editor
 {

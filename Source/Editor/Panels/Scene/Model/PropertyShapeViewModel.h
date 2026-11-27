@@ -1,7 +1,7 @@
 /**
  * @file PropertyShapeViewModel.h
  * @brief 선언형 모양 손잡이의 Model 쪽입니다 — 컴포넌트 프로퍼티 메타(`Shape=` · `ShapeRange=`)를 읽어 모양 선 · 손잡이를 값으로 모으고,
- *        손잡이 도구(View `PropertyShapeTool.cpp`)가 보낸 명령(잡기 · 끌기 · 놓기)을 프로퍼티 편집 요청(`PropertyEditRequest`)으로 적용해 끌기 하나를 되돌리기 하나로 남깁니다.
+ *        손잡이 도구(View `PropertyShapeVisualizer.cpp`)가 보낸 명령(잡기 · 끌기 · 놓기)을 프로퍼티 편집 요청(`PropertyEditRequest`)으로 적용해 끌기 하나를 되돌리기 하나로 남깁니다.
  * @details 메타 문법은 기존 커스텀 메타(`Meta = "Key=Value, Key2=Value2"`)를 그대로 쓴다 — 파서 · 런타임 메타데이터는 바뀌지 않는다.
  *          - `PROPERTY( …, Meta = "Shape=Sphere" ) float32 _radius;`
  *          - `PROPERTY( …, Meta = "Shape=Box" ) float3 _halfExtents;`
@@ -30,7 +30,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Panels/Scene/Model/PropertyShape.h"
+#include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"

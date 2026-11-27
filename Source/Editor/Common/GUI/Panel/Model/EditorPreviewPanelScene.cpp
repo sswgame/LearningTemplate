@@ -10,8 +10,8 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
@@ -99,7 +99,7 @@ namespace sw::editor
     EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, bool bLoadOnOpen )
         : EditorDocumentPanel{ kind, bLoadOnOpen }
         , _viewport{}
-        , _pSelection{ make_unique<EditorSelection>() }
+        , _pSelection{ make_unique<EditorSelectionSubsystem>() }
         , _pModuleState{}
         , _moduleUnloadingSubscription{}
         , _bFocusApplied{ SW_FALSE }

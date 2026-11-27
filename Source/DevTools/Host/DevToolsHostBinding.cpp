@@ -6,7 +6,7 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "DevTools/AssetReload/ContentFolderWatchService.h"
-#include "DevTools/DevToolsHost.h"
+#include "DevTools/DevToolsHostSubsystem.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 
 #include "Engine/Engine.h"
@@ -17,10 +17,10 @@ namespace sw
     void DevToolsHostBinding::addToHostScope( SubsystemScope& host, Engine& engine, FileWatchService& fileWatch )
     {
         // 개발 도구 — 엔진 기동 확장(델리게이트)으로 걸어, 엔진이 기동 단계 범위를 채울 때 자기 서브시스템을 더한다(엔진은 무엇인지 모른다).
-        _pDevTools = &host.emplaceSubsystem<DevToolsHost>( fileWatch );
+        _pDevTools = &host.emplaceSubsystem<DevToolsHostSubsystem>( fileWatch );
         engine.setStartupExtension( _pDevTools->makeStartupExtension() );
         // 콘텐츠 폴더 감시 — 기능 · 게임의 데이터 다시 읽기가 범위에서 찾는다(배포에는 없다).
-        const bool bFolderWatchBound = host.exposeMember<IContentFolderWatch>( *_pDevTools, _pDevTools->getContentFolderWatch() ); // 주인은 `DevToolsHost` — 함께 지워진다
+        const bool bFolderWatchBound = host.exposeMember<IContentFolderWatch>( *_pDevTools, _pDevTools->getContentFolderWatch() ); // 주인은 `DevToolsHostSubsystem` — 함께 지워진다
         SW_ASSERT( bFolderWatchBound );
         (void)bFolderWatchBound;
         // 파일 감시 창구 — 에디터의 에셋 리로드가 찾아 건다. 주인은 호스트 개발 계층이라 개발 도구보다 오래 산다.

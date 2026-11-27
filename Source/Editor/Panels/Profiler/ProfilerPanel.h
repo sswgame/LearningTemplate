@@ -26,13 +26,13 @@ namespace sw
 
 namespace sw::editor
 {
-    class EditorPanelManager;
+    class EditorPanelRegistrySubsystem;
 
     /** @brief 메모리와 성능 프로파일러 탭을 보여 주는 에디터 도구 창입니다. */
     class ProfilerPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "profiler";
 
         /** @brief 프로파일러 창을 만듭니다. */
@@ -118,9 +118,9 @@ namespace sw::editor
         uint32 getTraceSearchMatchCount() const { return _timeline.getTraceSearchMatchCount(); }
         /**
          * @brief Profiler 창을 열고 @p path 를 불러와 다음 그리기에서 Timeline 탭을 고릅니다. 창이 없거나 불러오지 못하면 false 입니다(이유는 로그 · 상태 줄에 남는다).
-         * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySession::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
+         * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
          */
-        [[nodiscard]] static bool openTraceInTimeline( EditorPanelManager& panelManager, const AbsolutePath& path );
+        [[nodiscard]] static bool openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path );
 #endif
 
     private:

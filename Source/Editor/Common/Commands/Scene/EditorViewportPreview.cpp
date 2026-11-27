@@ -10,8 +10,8 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Asset/AssetManager.h"
@@ -41,7 +41,7 @@ namespace sw::editor
             static GameObject* getPrimaryObject()
             {
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                return editorContext.getSubsystem<EditorWorkspace>().getSelectedObject();
+                return editorContext.getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
             }
 
             static bool matchesAnimationGraphPath( const SpriteAnimatorComponent* pAnimator, string_view graphPath )
@@ -73,7 +73,7 @@ namespace sw::editor
              * @details `acquire` 는 참조를 하나 늘립니다. 프리뷰가 가진 참조는 하나뿐입니다 — 부를 때마다 늘리기만 하면 편집할 때마다
              *          참조가 쌓여 그 머티리얼은 캐시에서 영영 지워지지 않습니다. 같은 경로면 다시 잡지 않고, 다른 경로로 갈
              *          때는 새 것을 메시에 건 뒤에 옛 것을 놓습니다(놓는 순간 사라질 수 있으므로 순서가 중요합니다).
-             *          프로세스 정적 문자열이 아니라 에디터 범위의 상태 저장소에 둔다 — 범위마다 따로이고, 에디터 UI 스레드만 만진다(`EditorStateStore`).
+             *          프로세스 정적 문자열이 아니라 에디터 범위의 상태 저장소에 둔다 — 범위마다 따로이고, 에디터 UI 스레드만 만진다(`EditorStateSubsystem`).
              *          사라질 때(단계 되돌리기 · 에디터 종료) 참조를 스스로 놓는다 — 저장소를 먼저 비우면 경로만 지워져 참조가 캐시에 남았다.
              */
             struct PreviewMaterialState
@@ -165,7 +165,7 @@ namespace sw::editor
             // 화자는 그 그래프를 돌리는 컴포넌트의 화자 표가 정한 오브젝트다 — 묶인 곳이 없으면 고르지 않는다(이름으로 찾지 않는다).
             GameObject* pSpeaker = speakerObject.isValid() ? pManager->resolveGameObject( speakerObject ) : nullptr;
             if ( pSpeaker != nullptr )
-                editor::getSubsystem<EditorWorkspace>().selectGameObject( pSpeaker );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pSpeaker );
         }
         if ( text.empty() == false )
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );

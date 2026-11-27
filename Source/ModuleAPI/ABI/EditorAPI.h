@@ -32,7 +32,7 @@ namespace sw
         ActiveItem    = 1u << 1, ///< 끌기 · 글 입력 · 창 옮기기 · 끌어 놓기처럼 잡고 있는 항목이 있다
         Simulation    = 1u << 2, ///< 에디터 플레이 · 시뮬레이션이 돈다
         Notification  = 1u << 3, ///< 알림 토스트 · 진행 막대가 떠 있다(시간이 지나면 사라진다)
-        Animation     = 1u << 4, ///< 패널이 연속 프레임을 청했다(틱하는 미리보기 씬 · 읽는 중인 썸네일, `EditorRenderViews::requestAnimationFrame`)
+        Animation     = 1u << 4, ///< 패널이 연속 프레임을 청했다(틱하는 미리보기 씬 · 읽는 중인 썸네일, `EditorRenderViewSubsystem::requestAnimationFrame`)
         BackgroundJob = 1u << 5, ///< 프레임마다 나아가는 일이 있다(원본 임포트 · 라이트 · 반사 프로브 굽기) — 워커가 끝내도 창 메시지는 오지 않는다
         AssetsLoading = 1u << 6, ///< 씬이 아직 다 도착하지 않았다(메시 · 텍스처 로드 · 업로드, 머티리얼 PSO 빌드, 씬 전환 — 감시 값 `Assets.Pending` 과 같은 판정). 잠들면 덜 그린 화면이 남는다
     };

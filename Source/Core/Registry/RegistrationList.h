@@ -136,7 +136,7 @@ namespace sw
     SW_API void reportDuplicateRegistration( const utf8* pWhat, string_view name, SourceLocation existing, SourceLocation rejected );
     /**
      * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
-     * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSession::begin`).
+     * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
      */
     [[nodiscard]] SW_API vector<string> collectRejectedStaticRegistrations();
 

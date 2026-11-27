@@ -169,7 +169,7 @@ namespace sw
         }
         if ( _editorAPI.updateUI != nullptr )
             _editorAPI.updateUI( _editor );
-        // UI 가 보낸 명령(뷰 크기 · Play/Pause/Step)을 씬 틱 앞, 틱 여부 질의 앞에서 적용해 이 프레임의 씬 틱이 받게 한다(직접 바꾸던 때와 지연이 같다, `EditorUICommandQueue`).
+        // UI 가 보낸 명령(뷰 크기 · Play/Pause/Step)을 씬 틱 앞, 틱 여부 질의 앞에서 적용해 이 프레임의 씬 틱이 받게 한다(직접 바꾸던 때와 지연이 같다, `EditorUICommandQueueSubsystem`).
         // UI 를 게임 틱과 나란히 돌리게 되어도 이 자리(게임 스레드)는 그대로다.
         if ( _editorAPI.applyUICommands != nullptr )
             _editorAPI.applyUICommands( _editor );
@@ -278,7 +278,7 @@ namespace sw
     {
         if ( hasEditor() == false )
             return false;
-        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySession::carryOut` — 상태는 `IModuleStateStore`,
+        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::carryOut` — 상태는 `IModuleStateStore`,
         // 롤백 스냅샷은 씬 관리자) 새 인스턴스가 되찾는다. 월드 · 씬 오브젝트 · 게임 인스턴스는 처음부터 호스트 것이라 옮길 것이 없다. 언리얼 Live Coding 이 PIE 를 잇는 자리다.
         const bool bCarrySession = reason == FlushReason::Reload || reason == FlushReason::BackendSwap;
         if ( bCarrySession )
@@ -362,7 +362,7 @@ namespace sw
 
 #if SW_WITH_DYNAMIC_MODULES
     // ----------------------------------------------------------------------------------------------------------------------
-    // 동적 모듈 구성에만 있는 경로 — 리로드 그래프 등록(HotReload). 인스턴스 없는 헤드리스 작업은 `DevTools/Host/EditorModuleCommandlets.cpp` 다.
+    // 동적 모듈 구성에만 있는 경로 — 리로드 그래프 등록(HotReload). 인스턴스 없는 헤드리스 작업은 `DevTools/Host/EditorModuleHeadlessSession.cpp` 다.
     // 정적 구성(배포 · 웹 · Android 개발)은 이 헤더 · 라이브러리를 짓지 않아 여기만 `#if` 로 가른다(docs/agents/CppStyle.md "Build configuration switches" 둘째 줄). 부르는 자리는 `build::kStaticModules` 로 가른다.
     // ----------------------------------------------------------------------------------------------------------------------
     bool EditorGameModuleManager::registerEditorModule( IModuleHotReloadManager* pModuleHotReloadManager )

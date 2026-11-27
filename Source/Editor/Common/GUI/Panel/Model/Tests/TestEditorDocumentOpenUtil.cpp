@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -110,7 +110,7 @@ SW_TEST_CASE( EditorDocumentOpenUtilTest, TheDocumentTheUserAnsweredForWinsOverT
 
 SW_TEST_CASE( EditorDocumentOpenUtilTest, CancelGoesBackToTheOpenDocument )
 {
-    EditorWorkspace workspace{ nullptr };
+    EditorWorkspaceSubsystem workspace{ nullptr };
     workspace.setFocusedAssetPath( "new.xml" );
     EditorDocumentOpenUtil::restoreFocusAfterCancel( workspace, "open.xml" );
     SW_EXPECT_EQUAL( string( "open.xml" ), workspace.getFocusedAssetPath() );
@@ -120,7 +120,7 @@ SW_TEST_CASE( EditorDocumentOpenUtilTest, CancelGoesBackToTheOpenDocument )
 // 결함: 저장 안 한 새 문서(열린 경로 없음)에서 취소하면 포커스가 그대로 남아, 다음 그리기가 같은 확인 창을 또 띄웠다.
 SW_TEST_CASE( EditorDocumentOpenUtilTest, CancelWithNoOpenDocumentDoesNotAskAgain )
 {
-    EditorWorkspace workspace{ nullptr };
+    EditorWorkspaceSubsystem workspace{ nullptr };
     workspace.setFocusedAssetPath( "new.xml" );
     const string loaded;
     EditorDocumentOpenUtil::restoreFocusAfterCancel( workspace, loaded );

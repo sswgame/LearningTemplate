@@ -5,15 +5,15 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
-#include "Editor/Common/GUI/Popup/EditorPopupManager.h"
-#include "Editor/Common/GUI/Status/EditorStatusBar.h"
-#include "Editor/Common/Input/EditorInputActions.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
+#include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentManager.h"
-#include "Editor/Panels/Multiplayer/MultiplayerTab.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
@@ -52,7 +52,7 @@ namespace sw::editor
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
         // 패널은 등록 줄이 아니라 매니저가 만든 인스턴스를 본다 — 메뉴에 보이는 제목까지 같이 남긴다.
-        for ( const EditorPanelEntry& entry : editorContext.getSubsystem<EditorPanelManager>().getPanels() )
+        for ( const EditorPanelEntry& entry : editorContext.getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
         {
             SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryPanel", "EditorExtensionRegistry|panel|%#|%#|%#", entry._id.c_str(), getEnumName( entry._category ),
                             entry._title.c_str() );
@@ -66,7 +66,7 @@ namespace sw::editor
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorGameStepRegistration>();
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorInputMapRegistration>();
 
-        const EditorCommandRegistry& registry = editorContext.getSubsystem<EditorCommandRegistry>();
+        const EditorCommandSubsystem& registry = editorContext.getSubsystem<EditorCommandSubsystem>();
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             string itemText;

@@ -1,6 +1,6 @@
 /**
  * @file TestEditorPlaySessionCarry.cpp
- * @brief 플레이 세션을 에디터 모듈 리로드 너머로 맡겼다 되찾는 왕복(`EditorPlaySession::carryOut` · `carryIn`)을 봅니다(nogpu).
+ * @brief 플레이 세션을 에디터 모듈 리로드 너머로 맡겼다 되찾는 왕복(`EditorPlaySessionSubsystem::carryOut` · `carryIn`)을 봅니다(nogpu).
  * @details 상태는 맡김 칸(`IModuleStateStore`)에 바이트로, 롤백 스냅샷은 엔진 형 그대로 넘어간다 — 둘 다 에디터 컨텍스트 없이 본다.
  */
 #include "pch.h"
@@ -8,7 +8,7 @@
 #include "Core/Container/map.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
 
@@ -80,14 +80,14 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
     Internal::FakeStateStore store;
     PlaySessionData          oldInstance = Internal::makePlayingSession();
 
-    unique_ptr<ScenePlaySnapshot> held = EditorPlaySession::carryOut( oldInstance, store );
+    unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystem::carryOut( oldInstance, store );
     SW_EXPECT_EQUAL( store.getStoredCount(), 1u );
     SW_EXPECT_TRUE( held != nullptr );
     SW_EXPECT_TRUE( oldInstance._state == PlaySessionState::Stopped ); // 옛 인스턴스는 빈 세션으로 남는다
     SW_EXPECT_TRUE( oldInstance._snapshot._listSnapshot.empty() );
 
     PlaySessionData newInstance;
-    SW_EXPECT_TRUE( EditorPlaySession::carryIn( newInstance, store, std::move( held ) ) );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::carryIn( newInstance, store, std::move( held ) ) );
     SW_EXPECT_TRUE( newInstance._state == PlaySessionState::Paused );
     SW_EXPECT_TRUE( newInstance._queuedState == PlaySessionState::Playing );
     SW_EXPECT_EQUAL( newInstance._pendingStepCount, 3u );
@@ -112,7 +112,7 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
     SW_EXPECT_EQUAL( snapshot._listKept.size(), 1u );
 
     PlaySessionData third;
-    SW_EXPECT_FALSE( EditorPlaySession::carryIn( third, store, nullptr ) ); // 칸은 비었다 — 다음 인스턴스는 정지로 시작한다
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::carryIn( third, store, nullptr ) ); // 칸은 비었다 — 다음 인스턴스는 정지로 시작한다
     SW_EXPECT_TRUE( third._state == PlaySessionState::Stopped );
 }
 
@@ -122,18 +122,18 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
 SW_TEST_CASE( EditorPlaySessionCarryTest, UnreadableOrMissingSnapshot )
 {
     using Internal = EditorPlaySessionCarryTestInternal;
-    SW_EXPECT_LOG( "EditorPlaySession.CarriedPlaySessionUnreadable" );
-    SW_EXPECT_LOG( "EditorPlaySession.CarriedPlaySnapshotMissing" );
+    SW_EXPECT_LOG( "EditorPlaySessionSubsystem.CarriedPlaySessionUnreadable" );
+    SW_EXPECT_LOG( "EditorPlaySessionSubsystem.CarriedPlaySnapshotMissing" );
     Internal::FakeStateStore store;
     store.store( "editor.playSession", vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF } );
     PlaySessionData data;
-    SW_EXPECT_FALSE( EditorPlaySession::carryIn( data, store, make_unique<ScenePlaySnapshot>() ) );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::carryIn( data, store, make_unique<ScenePlaySnapshot>() ) );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
 
     PlaySessionData playing = Internal::makePlayingSession();
-    (void)EditorPlaySession::carryOut( playing, store ); // 스냅샷을 맡긴 칸을 잃은 경우
+    (void)EditorPlaySessionSubsystem::carryOut( playing, store ); // 스냅샷을 맡긴 칸을 잃은 경우
     PlaySessionData resumed;
-    SW_EXPECT_TRUE( EditorPlaySession::carryIn( resumed, store, nullptr ) );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::carryIn( resumed, store, nullptr ) );
     SW_EXPECT_TRUE( resumed._state == PlaySessionState::Paused );
     SW_EXPECT_TRUE( resumed._snapshot._bHasSnapshot == SW_FALSE );
 }

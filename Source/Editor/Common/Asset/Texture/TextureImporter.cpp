@@ -14,7 +14,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
@@ -54,11 +54,11 @@ namespace sw::editor
         /**
          * @brief 규칙의 형식을 DXGI 형식으로 바꿉니다. 규칙은 이미 푼 형식(`TextureImportFormat`)을 들므로 실패가 없다 — 모르는 이름은 설정 로드가 거절했다.
          * @details sRGB 짝이 없는 형식(BC4 · BC5 · BC6H · R16G16B16A16_FLOAT · R8)은 @p bSRGB 와 무관하게 UNORM 이며, 원본 바이트를 곡선 없이 그대로 옮긴다.
-         *          번호는 이름 표 하나(`TextureImportFormatUtil::getDXGIFormat`)에서 온다 — 에셋 규칙과 대조하는 테스트가 같은 표를 읽는다.
+         *          번호는 이름 표 하나(`TextureImportFormatTable::getDXGIFormat`)에서 온다 — 에셋 규칙과 대조하는 테스트가 같은 표를 읽는다.
          */
         [[nodiscard]] DXGI_FORMAT resolveFormatInternal( TextureImportFormat format, bool bSRGB )
         {
-            return static_cast<DXGI_FORMAT>( TextureImportFormatUtil::getDXGIFormat( format, bSRGB ) );
+            return static_cast<DXGI_FORMAT>( TextureImportFormatTable::getDXGIFormat( format, bSRGB ) );
         }
 
         /**
@@ -324,7 +324,7 @@ namespace sw::editor
             const DXGI_FORMAT targetFormat = resolveFormatInternal( rule._format, false );
             if ( targetFormat != DXGI_FORMAT_BC6H_UF16 && targetFormat != DXGI_FORMAT_R16G16B16A16_FLOAT )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.HDRSourceNeedsFormat", "HDR source needs format bc6h or rgba16f (rule format '%#'): %#", TextureImportFormatUtil::getName( rule._format ), sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.HDRSourceNeedsFormat", "HDR source needs format bc6h or rgba16f (rule format '%#'): %#", TextureImportFormatTable::getName( rule._format ), sourcePath.str() );
                 return false;
             }
             vector<uint8> bytes;
@@ -408,7 +408,7 @@ namespace sw::editor
             /** @brief 원본 폴더 옆에 임포트된 DDS 를 두는 폴더 이름입니다. 런타임은 여기의 DDS 만 읽습니다. */
             static constexpr string_view kImportedTextureFolder = "textures";
             /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
-            static constexpr string_view kImportStampHeader = "SWTEXIMPORT 1";
+            static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 1";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
 
@@ -431,7 +431,7 @@ namespace sw::editor
             }
 
             string_view  getRawFolderName() const override { return TextureImporter::kRawFolder; }
-            string_view  getStampHeader() const override { return TextureImporterInternal::kImportStampHeader; }
+            string_view  getDigestHeader() const override { return TextureImporterInternal::kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "DDS"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
@@ -491,19 +491,19 @@ namespace sw::editor
             TextureVariantRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )
                 : TextureRawImporter{ config, pTaskManager }
                 , _family{ family }
-                , _stampFileName{ makeStampFileName( family ) }
+                , _digestFileName{ makeDigestFileName( family ) }
             {
             }
 
-            static string makeStampFileName( const TextureFormatFamily& family )
+            static string makeDigestFileName( const TextureFormatFamily& family )
             {
                 StringBuilder<constant::buffer::kMax64> nameBuilder;
                 nameBuilder.appendFormat( "import%#.stamp", family._suffix );
                 return string( nameBuilder.view() );
             }
 
-            string_view  getStampHeader() const override { return "SWTEXVARIANT 1"; }
-            string_view  getStampFileName() const override { return _stampFileName; }
+            string_view  getDigestHeader() const override { return "SWTEXVARIANT 1"; }
+            string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
@@ -532,7 +532,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
 
             const TextureFormatFamily& _family;
-            const string               _stampFileName;
+            const string               _digestFileName;
         };
 
         /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */
@@ -548,7 +548,7 @@ namespace sw::editor
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
     {
-        const TextureFormatUsage usage = TextureImportFormatUtil::getUsage( rule._format );
+        const TextureFormatUsage usage = TextureImportFormatTable::getUsage( rule._format );
         if ( usage == TextureFormatUsage::Raw )
             return importTexture( sourcePath, outputPath, rule, nullptr, pTaskManager ); // 어느 장치나 읽는다 — 묶음의 파일 이름으로 그대로 둔다
         const RHIFormat format = family.getFormat( usage );

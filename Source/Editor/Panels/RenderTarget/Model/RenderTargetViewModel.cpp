@@ -10,7 +10,7 @@
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -34,7 +34,7 @@ namespace sw::editor
         ImGuiRenderer* findRenderer()
         {
             EditorContext* pContext = editor::findSubsystem<EditorContext>();
-            return pContext != nullptr ? pContext->getSubsystem<EditorRenderViews>().getRenderer() : nullptr;
+            return pContext != nullptr ? pContext->getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
         }
     } // namespace
 
@@ -45,7 +45,7 @@ namespace sw::editor
         , _lastGeneration{ 0 }
         , _pPreviewTextureID{ nullptr }
         , _previewTexture{ 0 }
-        , _viewSettings{}
+        , _viewOptions{}
         , _snapshot{}
         , _snapshotPath{}
         , _snapshotHandle{}
@@ -63,8 +63,8 @@ namespace sw::editor
         , _bProbedPixel{ SW_FALSE }
     {
         // 선형화의 기본 면은 카메라 기본값이다. 다른 카메라를 보면 창에서 고친다.
-        _viewSettings._nearPlane = CameraComponent::kDefaultNearZ;
-        _viewSettings._farPlane  = CameraComponent::kDefaultFarZ;
+        _viewOptions._nearPlane = CameraComponent::kDefaultNearZ;
+        _viewOptions._farPlane  = CameraComponent::kDefaultFarZ;
     }
 
     void RenderTargetViewModel::gather( RenderTargetViewState& outState )
@@ -86,7 +86,7 @@ namespace sw::editor
             outState._listSerial = _listSerial;
         }
         outState._selectedName                           = _selectedName;
-        outState._viewSettings                           = _viewSettings;
+        outState._viewOptions                            = _viewOptions;
         outState._pLiveTextureID                         = _pPreviewTextureID;
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
@@ -123,15 +123,15 @@ namespace sw::editor
 
     void RenderTargetViewModel::setChannel( RenderTargetChannel channel )
     {
-        if ( _viewSettings._channel == channel )
+        if ( _viewOptions._channel == channel )
             return;
-        _viewSettings._channel = channel;
-        _bSnapshotImageDirty   = SW_TRUE;
+        _viewOptions._channel = channel;
+        _bSnapshotImageDirty  = SW_TRUE;
     }
 
     void RenderTargetViewModel::setExposure( float32 exposure )
     {
-        _viewSettings.setExposure( exposure );
+        _viewOptions.setExposure( exposure );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
@@ -147,30 +147,30 @@ namespace sw::editor
         RenderDebugRegistrySubsystem* const pDebug = editor::findSubsystem<RenderDebugRegistrySubsystem>();
         if ( pDebug == nullptr )
             return;
-        FrameDebuggerSettings settings{};
-        settings._stopPass = passName;
-        settings._stopDraw = MathUtil::kMaxUInt32; // 그 패스의 드로우는 모두 — 패스 끝이 경계다
-        settings._bEnabled = passName.empty() ? SW_FALSE : SW_TRUE;
-        pDebug->setFrameDebugger( settings );
+        FrameDebuggerSettings frameDebuggerSettings{};
+        frameDebuggerSettings._stopPass = passName;
+        frameDebuggerSettings._stopDraw = MathUtil::kMaxUInt32; // 그 패스의 드로우는 모두 — 패스 끝이 경계다
+        frameDebuggerSettings._bEnabled = passName.empty() ? SW_FALSE : SW_TRUE;
+        pDebug->setFrameDebugger( frameDebuggerSettings );
         // 그림이 바뀐다 — 스냅샷을 다시 읽는다(멈춤은 다음 프레임부터 듣는다).
         _bRefreshRequested = SW_TRUE;
     }
 
     void RenderTargetViewModel::setLinearizeDepth( bool bLinearize )
     {
-        _viewSettings._bLinearizeDepth = bLinearize ? SW_TRUE : SW_FALSE;
-        _bSnapshotImageDirty           = SW_TRUE;
+        _viewOptions._bLinearizeDepth = bLinearize ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty          = SW_TRUE;
     }
 
     void RenderTargetViewModel::setAutoDepthRange( bool bAutoRange )
     {
-        _viewSettings._bAutoDepthRange = bAutoRange ? SW_TRUE : SW_FALSE;
-        _bSnapshotImageDirty           = SW_TRUE;
+        _viewOptions._bAutoDepthRange = bAutoRange ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty          = SW_TRUE;
     }
 
     void RenderTargetViewModel::setDepthPlanes( float32 nearPlane, float32 farPlane )
     {
-        _viewSettings.setDepthPlanes( nearPlane, farPlane );
+        _viewOptions.setDepthPlanes( nearPlane, farPlane );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
@@ -180,7 +180,7 @@ namespace sw::editor
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
-        if ( RenderTargetViewSettings::mapPreviewToTexel( localPos, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
+        if ( RenderTargetViewOptions::mapPreviewToTexel( localPos, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;
@@ -198,7 +198,7 @@ namespace sw::editor
         outProbe._listDecodedValue.clear();
         if ( bDepth )
         {
-            outProbe._linearDepth  = RenderTargetViewSettings::linearizeDepth( value._x, _viewSettings._nearPlane, _viewSettings._farPlane );
+            outProbe._linearDepth  = RenderTargetViewOptions::linearizeDepth( value._x, _viewOptions._nearPlane, _viewOptions._farPlane );
             outProbe._channelCount = 1;
             return true;
         }
@@ -381,12 +381,12 @@ namespace sw::editor
             return;
 
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewSettings::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewSettings,
-                                                         image ) == false )
+        if ( RenderTargetViewOptions::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions,
+                                                        image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
 
-        IRHIDevice* const pDevice = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().getRHIDevice();
+        IRHIDevice* const pDevice = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         if ( pDevice == nullptr )
             return;
         // 스냅샷마다 새 경로다. 쓰던 것에 다시 올리면 아직 그것을 그리는 프레임과 겹친다(옛 것은 위 해제가 그 프레임들 뒤에 놓는다).

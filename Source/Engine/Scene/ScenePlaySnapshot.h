@@ -1,7 +1,7 @@
 /**
  * @file Engine/Scene/ScenePlaySnapshot.h
  * @brief 플레이(PIE)를 시작할 때 찍은 편집 씬의 롤백 스냅샷입니다 — Stop 이 이것으로 편집 씬을 되돌린다.
- * @details 편집기(`EditorPlaySession`)가 찍고 되돌리지만 형은 엔진 것이다. 에디터 모듈을 리로드하는 동안 스냅샷은 씬 관리자가 맡는다
+ * @details 편집기(`EditorPlaySessionSubsystem`)가 찍고 되돌리지만 형은 엔진 것이다. 에디터 모듈을 리로드하는 동안 스냅샷은 씬 관리자가 맡는다
  *          (`SceneSubsystem::holdPlaySnapshot`) — 조립 기록(`Scene::AssemblySnapshot`)은 바이트로 옮기기에 크고, 엔진 라이브러리는 리로드하지 않으니
  *          형의 모양이 옛 이미지와 함께 바뀌지 않는다(바이트만 받는 `IModuleStateStore` 와 다른 까닭). 언리얼이 PIE 동안 편집 월드를 엔진 쪽에 두는 자리다.
  */
@@ -50,12 +50,12 @@ namespace sw
         vector<ObjectSnapshot> _listSnapshot;
         /** @brief 오브젝트 상태에 없는 씬 조립 기록(인스턴스 · 데이터 레이어 · 상속)입니다. 씬을 다시 만들어도 저장에서 풀리지 않게 함께 되돌립니다. */
         Scene::AssemblySnapshot _sceneAssembly;
-        /** @brief Keep Simulation Changes 로 저장한 오브젝트의 플레이 중 상태입니다. Stop 이 씬을 되돌린 뒤 편집 씬에 적용합니다(`EditorPlaySession::keepObjectState`). */
+        /** @brief Keep Simulation Changes 로 저장한 오브젝트의 플레이 중 상태입니다. Stop 이 씬을 되돌린 뒤 편집 씬에 적용합니다(`EditorPlaySessionSubsystem::keepObjectState`). */
         vector<ObjectSnapshot> _listKept;
         /**
          * @brief 스냅샷을 찍을 때의 활성 씬입니다. 씬 세대(`SceneSubsystem::getSceneGeneration`), 이름, 소스 경로를 저장합니다.
          * @details Stop 할 때 활성 씬의 세대가 다르면 플레이 중에 씬이 바뀐 것이다. 게임 코드가 다음 레벨을 열었을 때가 그렇다.
-         *          이때는 편집하던 씬을 저장해 둔 이름과 소스 경로로 다시 만든 뒤 되돌린다(`EditorPlaySession::restoreSnapshot`).
+         *          이때는 편집하던 씬을 저장해 둔 이름과 소스 경로로 다시 만든 뒤 되돌린다(`EditorPlaySessionSubsystem::restoreSnapshot`).
          */
         uint64 _sceneGeneration;
         string _sceneName;

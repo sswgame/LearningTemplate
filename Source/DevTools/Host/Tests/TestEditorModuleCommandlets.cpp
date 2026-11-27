@@ -3,7 +3,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Host/EditorModuleCommandlets.h"
+#include "DevTools/Host/EditorModuleHeadlessSession.h"
 
 using namespace sw;
 

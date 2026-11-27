@@ -7,11 +7,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
+#include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserOptions.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"
-#include "Programs/ReflectionParser/TypeMap/ReflectBuiltinsLoader.h"
 
 namespace sw
 {
@@ -54,7 +53,7 @@ namespace sw
             [[nodiscard]] static bool loadTables( const ParserOptions& options, ParserSession& session )
             {
                 session._typeNameMap.setStripPrefixes( session._config._listTypeStripPrefix );
-                if ( loadReflectBuiltins( options._builtinsPath, session ) == false )
+                if ( session.loadReflectBuiltins( options._builtinsPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kBuiltins, options._builtinsPath.str() );
                     return false;
@@ -103,7 +102,7 @@ int32 main( int32 argc, utf8* argv[] )
 
     // ReflectBuiltins.gen.cpp 전용 모드 — clang 을 부르지 않아 설정을 읽지 않는다.
     if ( options.isBuiltinsGenMode() )
-        return sw::emitReflectBuiltinsGen( options._builtinsPath, options._emitBuiltinsGenPath, options._moduleName, session ) ? 0 : 1;
+        return session.emitReflectBuiltinsGen( options._builtinsPath, options._emitBuiltinsGenPath, options._moduleName ) ? 0 : 1;
 
     if ( session._config.load( options._configPath, options._listTargetArg, options._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( options, session ) == false )
         return 1;

@@ -8,7 +8,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -33,8 +33,8 @@ namespace sw::editor
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
-            const SceneViewPanel*     pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
+            const SceneViewPanel*               pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
 
@@ -255,7 +255,7 @@ namespace sw::editor
         /** @brief 씬 뷰가 `-gv_editorWatchVisualizer` 의 시각화를 켜 두었으면 1 입니다. 패널이나 그 id 의 시각화가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readVisualizerOn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
                 return false;
             const SceneViewPanel*               pPanel        = pPanels->findPanel<SceneViewPanel>();
@@ -293,8 +293,8 @@ namespace sw::editor
             const EditorViewportClient* pClient = findSceneViewClient();
             if ( pClient == nullptr )
                 return false;
-            const EditorViewportOverlayBars& settings = pClient->getOverlayBars();
-            outValue                                  = settings._bScaleSnap ? static_cast<float64>( settings._scaleSnapValue ) : 0.0;
+            const EditorViewportOverlayBars& overlayBars = pClient->getOverlayBars();
+            outValue                                     = overlayBars._bScaleSnap ? static_cast<float64>( overlayBars._scaleSnapValue ) : 0.0;
             return true;
         }
 
@@ -339,7 +339,7 @@ namespace sw::editor
         }
 
         /**
-         * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutStore` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
+         * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
         [[nodiscard]] bool findWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarRuntime*& pOutRuntime )

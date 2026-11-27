@@ -5,11 +5,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -46,8 +46,8 @@ namespace sw::editor
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 CharacterEditorPanel::Published::* pField, float64& outValue )
             {
-                const EditorPanelManager*   pManager = editor::findSubsystem<EditorPanelManager>();
-                const CharacterEditorPanel* pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPublished().*pField );
@@ -57,8 +57,8 @@ namespace sw::editor
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()
             {
-                const EditorPanelManager*   pManager = editor::findSubsystem<EditorPanelManager>();
-                const CharacterEditorPanel* pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
@@ -75,8 +75,8 @@ namespace sw::editor
             /** @brief 고른 소켓의 로컬 위치 x 입니다(실수라 `readPublished` 가 아니라 따로 읽는다). 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readSelectedSocketX( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelManager*   pManager = editor::findSubsystem<EditorPanelManager>();
-                const CharacterEditorPanel* pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPublished()._selectedSocketX );
@@ -142,8 +142,8 @@ namespace sw::editor
             /** @brief 미리보기 뷰포트의 오빗 거리입니다. 미리보기 시나리오가 휠 줌(`EditorWheel`)을 단언하는 데 쓴다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPreviewOrbitDistance( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelManager*   pManager = editor::findSubsystem<EditorPanelManager>();
-                const CharacterEditorPanel* pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPreviewViewport().getOrbitDistance() );

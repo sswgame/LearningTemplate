@@ -14,17 +14,17 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
-#include "DevTools/Client/Audio/AudioDumpBuffer.h"
+#include "DevTools/Client/Audio/AudioDumpSubsystem.h"
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "DevTools/Client/Capture/StartupCaptureSubsystem.h"
-#include "DevTools/Client/DebugHUD/DebugHUD.h"
+#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "DevTools/Client/Shader/ShaderRecompiler.h"
 #include "DevTools/Console/DevConsoleController.h"
-#include "DevTools/DevToolsClientPart.h"
 #include "DevTools/Diagnostics/CrashInjector.h"
 #include "DevTools/Host/Client/EditorGameModuleManager.h"
+#include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Engine.h"
@@ -347,10 +347,10 @@ namespace sw
 
             void addStartupSubsystems( SubsystemScope& startup ) override
             {
-                (void)startup.emplaceSubsystem<AudioDumpBuffer>();          // `-gv_audioDumpPath` 의 쌓은 렌더
-                (void)startup.emplaceSubsystem<AutomationScratchCounter>(); // 시나리오 사본을 끝까지 만든 횟수(세대 번호)
+                (void)startup.emplaceSubsystem<AudioDumpSubsystem>();         // `-gv_audioDumpPath` 의 쌓은 렌더
+                (void)startup.emplaceSubsystem<AutomationScratchSubsystem>(); // 시나리오 사본을 끝까지 만든 횟수(세대 번호)
                 // `-scenario` 실행의 사용자 데이터 뿌리를 자동화 폴더 아래로 정한다 — 호스트 서브시스템(게임 · 로컬 저장)가 뿌리를 읽기 전이다. 밖이면 기동을 멈춘다(종료 11).
-                (void)startup.emplaceSubsystem<AutomationUserDataIsolation>();
+                (void)startup.emplaceSubsystem<AutomationUserDataSubsystem>();
                 // 셰이더 라이브 리로드는 렌더러가 있는 호스트만(렌더러를 끈 기동은 렌더 쪽이 nullptr).
                 FrameRendererSubsystem* const pFrameRenderer = startup.find<FrameRendererSubsystem>();
                 RenderThreadSubsystem* const  pRenderThread  = startup.find<RenderThreadSubsystem>();
@@ -362,14 +362,14 @@ namespace sw
                 }
                 // 디버그 HUD 는 런타임 UI 위에 그린다 — UI 가 있는 실행만.
                 if ( UISubsystem* const pUISystem = startup.find<UISubsystem>() )
-                    (void)startup.emplaceSubsystem<DebugHUD>( *pUISystem, startup.find<UserSettingsSubsystem>() );
+                    (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, startup.find<UserSettingsSubsystem>() );
             }
 
             void onAfterSceneTick( InputMap* pShellMap ) override
             {
                 DevToolsClientInternal::applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
                 DevToolsClientInternal::applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
-                if ( DebugHUD* const pDebugHUD = engine::findSubsystem<DebugHUD>() )
+                if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }
 

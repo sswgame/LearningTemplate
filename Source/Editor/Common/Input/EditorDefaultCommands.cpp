@@ -15,7 +15,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
@@ -25,18 +25,18 @@
 #include "Editor/Common/GUI/Popup/CommandPalettePopup.h"
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
-#include "Editor/Common/Input/EditorInputActions.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 
 #include "Engine/Config/GameConfig.h"
@@ -97,7 +97,7 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ) );
                     return;
                 }
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().requestLoadScene( sceneID );
+                editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
             }
 
             /// @brief 테이블은 `void()` 를 요구하는데 `tryCreateNewScene` 은 `bool` 을 반환합니다. 이 차이를 맞추려고 둡니다.
@@ -159,21 +159,21 @@ namespace sw::editor
             static void commandPlay()
             {
                 EditorContext& editorContext          = editor::getSubsystem<EditorContext>();
-                const bool     bWarnUnsavedBeforePlay = editorContext.getSubsystem<EditorWorkspace>().isSceneDirty() && EditorPlaySession::getUIState().isStopped();
+                const bool     bWarnUnsavedBeforePlay = editorContext.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
-                    editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                  NotificationKind::Warning );
+                    editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
+                                                                                    NotificationKind::Warning );
                     return;
                 }
                 // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
-                EditorUICommandQueue::postToEditor( EditorUICommand::makeStart( false, false ) );
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( false, false ) );
             }
 
             /** @brief 전역 명령이 고칠 오브젝트 — 겨누는 창의 선택의 주 오브젝트입니다(언리얼은 포커스된 툴킷의 명령 목록이 받는다). */
             static GameObject* primaryObject()
             {
-                const EditorSelection* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
             }
 
@@ -184,7 +184,7 @@ namespace sw::editor
                 GameObject*    pObj          = editor::getMainSceneSelection().getPrimaryObject();
                 if ( pObj == nullptr )
                     return nullptr;
-                const uint64 componentID = editorContext.getSubsystem<EditorWorkspace>().getSelectedComponentID();
+                const uint64 componentID = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
                 if ( componentID == 0 )
                     return nullptr;
                 return pObj->findComponentByID( componentID );
@@ -193,7 +193,7 @@ namespace sw::editor
             static void warn( const utf8* pTitle, const utf8* pDetail )
             {
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                editorContext.getSubsystem<EditorNotificationManager>().push( pTitle, pDetail, NotificationKind::Warning );
+                editorContext.getSubsystem<EditorNotificationSubsystem>().push( pTitle, pDetail, NotificationKind::Warning );
             }
 
             static void commandPasteComponentValues( EditorTransaction& /*transaction*/ )
@@ -205,12 +205,12 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
                     return;
                 }
-                if ( editorContext.getSubsystem<EditorWorkspace>().hasCopiedComponent() == false )
+                if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentValues( editorContext.getSubsystem<EditorWorkspace>(), pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
+                (void)EditorTransformCommands::pasteCopiedComponentValues( editorContext.getSubsystem<EditorWorkspaceSubsystem>(), pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             static void commandPasteComponentAsNew( EditorTransaction& /*transaction*/ )
@@ -222,12 +222,12 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
                     return;
                 }
-                if ( editorContext.getSubsystem<EditorWorkspace>().hasCopiedComponent() == false )
+                if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editorContext.getSubsystem<EditorWorkspace>(), pObj ); // 실패는 붙여넣기 함수가 로그로 알린다
+                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editorContext.getSubsystem<EditorWorkspaceSubsystem>(), pObj ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             /**
@@ -247,14 +247,14 @@ namespace sw::editor
             }
 
             /**
-             * @brief 프리셋 열기 창의 결과(UI 프레임)를 게임 단계 씬 편집으로 넘깁니다 — 컴포넌트를 바꾸는 일은 UI 가 하지 않는다(`EditorCommandRegistry::requestSceneEdit`, 거래 하나가 되돌리기 한 단계).
+             * @brief 프리셋 열기 창의 결과(UI 프레임)를 게임 단계 씬 편집으로 넘깁니다 — 컴포넌트를 바꾸는 일은 UI 가 하지 않는다(`EditorCommandSubsystem::requestSceneEdit`, 거래 하나가 되돌리기 한 단계).
              * @details 반환값을 버리면 프리셋을 골랐는데 아무 일도 일어나지 않는다. 파일이 없거나 XML 이 그 컴포넌트 타입과 맞지 않으면 실패를 알린다.
              */
             static void requestLoadPreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
                 {
-                    if ( EditorPlaySession::refuseSceneEdit( "Load Component Preset" ) ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
+                    if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Load Component Preset" ) ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
                         return;
                     Component* pComp = findPresetComponent( componentID );
                     if ( pComp != nullptr && EditorTransformCommands::loadComponentPreset( transaction, pComp, presetPath ) == false )
@@ -265,7 +265,7 @@ namespace sw::editor
             /** @brief 프리셋 저장 창의 결과(UI 프레임)를 게임 단계로 넘깁니다 — 컴포넌트 값을 읽는 일도 씬을 쥔 쪽이 한다. 씬을 바꾸지 않아 거래는 빈 채로 닫힌다. */
             static void requestSavePreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& /*transaction*/ )
                 {
                     const Component* pComp = findPresetComponent( componentID );
                     if ( pComp != nullptr && EditorTransformCommands::saveComponentPresetTo( pComp, presetPath ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
@@ -345,7 +345,7 @@ namespace sw::editor
                 pOutObj                      = editor::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObj == nullptr )
                     return {};
-                return string{ editorContext.getSubsystem<EditorWorkspace>().findPrefabPath( pOutObj ) };
+                return string{ editorContext.getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObj ) };
             }
 
             static void commandApplyPrefabOverrides( EditorTransaction& /*transaction*/ )
@@ -387,7 +387,7 @@ namespace sw::editor
             /** @brief 전역 명령(정렬 · 분배 · 바닥에 붙이기)의 활성 조건 — 명령이 고칠 겨누는 창의 선택 수입니다. */
             static size_t selectedObjectCount()
             {
-                const EditorSelection* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getSelectedObjectCount() : 0;
             }
 
@@ -454,7 +454,7 @@ namespace sw::editor
                 {         "preset.saveComponent",                       &commandSaveComponentPreset,               nullptr,         EditorCommandEdit::NoScene},
             };
 
-            /** @brief 씬을 바꾸는 명령의 표입니다. 한 번 실행이 되돌리기 한 단계다(`EditorCommandRegistry::executeDesc` 가 거래를 연다). */
+            /** @brief 씬을 바꾸는 명령의 표입니다. 한 번 실행이 되돌리기 한 단계다(`EditorCommandSubsystem::executeDesc` 가 거래를 연다). */
             inline static const SceneCommandRow _s_arrSceneCommandRow[] = {
                 {"clipboard.pasteComponentValues",     &commandPasteComponentValues,                    nullptr},
                 { "clipboard.pasteComponentAsNew",      &commandPasteComponentAsNew,                    nullptr},
@@ -486,13 +486,13 @@ namespace sw::editor
         if ( bSynced == false )
             registerDefaults();
         // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>().publishEnabledState();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().publishEnabledState();
     }
 
     void EditorDefaultCommandsInternal::rebuild()
     {
         // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
-        EditorCommandRegistry& registry = editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>();
+        EditorCommandSubsystem& registry = editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>();
         registry.clear();
         EditorDefaultCommandsInternal::GUIState& guiState = getEditorState<EditorDefaultCommandsInternal::GUIState>();
         guiState._syncedGeneration                        = EditorExtensionRegistry<EditorCommandRegistration>::getList().getGeneration();
@@ -542,7 +542,7 @@ namespace sw::editor
         if ( registry.validate( report ) == false )
             SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
         // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
-        const InputMap& inputMap = editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActions>().getShortcuts().getInputMap();
+        const InputMap& inputMap = editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActionSubsystem>().getShortcuts().getInputMap();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )

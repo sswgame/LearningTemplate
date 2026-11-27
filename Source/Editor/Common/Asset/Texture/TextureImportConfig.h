@@ -64,10 +64,10 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @struct TextureImportFormatUtil
+     * @struct TextureImportFormatTable
      * @brief `TextureImportFormat` 과 DXGI 이름 · 번호를 잇는 표입니다.
      */
-    struct TextureImportFormatUtil
+    struct TextureImportFormatTable
     {
         /** @brief @p format 의 DXGI 이름(`BC7_UNORM` …)입니다. 로그에 씁니다. */
         [[nodiscard]] static string_view getName( TextureImportFormat format );

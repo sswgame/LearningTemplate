@@ -55,7 +55,7 @@ namespace sw
 
     class BoxCollider2DComponent;
     class CameraComponent;
-    class DebugDrawQueue;
+    class DebugDrawQueueSubsystem;
     class GameObject;
     class GameObjectManager;
 } // namespace sw
@@ -78,8 +78,8 @@ namespace sw::editor
         const vector<CameraComponent*>* _pListCamera{ nullptr };
         /** @brief 씬의 콜라이더 레지스트리 목록입니다(`ScenePhysicsSubsystem::getColliders2D`). 매니저가 없으면 nullptr 입니다. */
         const vector<BoxCollider2DComponent*>* _pListCollider{ nullptr };
-        /** @brief 이번 프레임의 디버그 도형 큐입니다(`DebugDrawQueue` 엔진 서비스). 없으면 nullptr 입니다. */
-        const DebugDrawQueue* _pDebugDrawQueue{ nullptr };
+        /** @brief 이번 프레임의 디버그 도형 큐입니다(`DebugDrawQueueSubsystem` 엔진 서비스). 없으면 nullptr 입니다. */
+        const DebugDrawQueueSubsystem* _pDebugDrawQueue{ nullptr };
         /** @brief 이 프레임의 씬 오브젝트 매니저입니다. 씬 서브시스템(내비게이션)을 읽는 시각화가 씁니다. 활성 씬이 없으면 nullptr 입니다. */
         GameObjectManager* _pObjectManager{ nullptr };
         /** @brief 변환 기즈모를 끌고 있으면 true 입니다. 콜라이더 손잡이는 이때 끌기를 시작하지 않는다. */

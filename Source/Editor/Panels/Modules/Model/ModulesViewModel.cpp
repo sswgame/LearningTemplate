@@ -11,9 +11,9 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrides.h"
+#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrideUtil.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -229,6 +229,6 @@ namespace sw::editor
 
     bool ModulesViewModel::requestBuildAll()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>().execute( editorcommand::kBuildCompileAll, EditorCommandTarget::none() );
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().execute( editorcommand::kBuildCompileAll, EditorCommandTarget::none() );
     }
 } // namespace sw::editor

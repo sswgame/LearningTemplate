@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
@@ -31,12 +31,12 @@ namespace sw::editor
                     return EditorSelfTestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
-                    context.expect( pContext->getSubsystem<EditorPanelManager>().setPanelOpen<BehaviorTreePanel>( true ), "behavior tree panel is not registered" );
+                    context.expect( pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<BehaviorTreePanel>( true ), "behavior tree panel is not registered" );
                     return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( BehaviorTreePanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "behavior tree panel drew nothing in the editor's ImGui context" );
-                (void)pContext->getSubsystem<EditorPanelManager>().setPanelOpen<BehaviorTreePanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
+                (void)pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<BehaviorTreePanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
                 return EditorSelfTestStep::Done;
             }
 

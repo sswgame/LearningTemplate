@@ -8,6 +8,7 @@
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선 · 쌍 표는 지킨다(`refactor/rename_files.py`).
+- 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
@@ -16,7 +17,8 @@
 - 옛 이름을 `_bannedNames`(`rename_files.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
 - 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)은 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
 쌍 표: `[{"old": …, "new": …, "why": …}, …]`. `"scope": "cmake"` 면 CMake 파일(`*.cmake` · `CMakeLists.txt`)만 바꾼다(CMake 지역 변수 — 낙타 · 밑줄 꼴만 받는다).
-`"paths": [파일 · 폴더, …]` 면 그 파일 · 폴더 아래만 바꾼다(지역 변수 — 같은 철자가 다른 곳에서 다른 뜻이라 저장소 전체 치환을 못 할 때). 범위가 좁아 흔한 이름도 받고 파일은 옮기지 않는다.
+`"paths": [파일 · 폴더, …]` 면 그 파일 · 폴더 아래만 바꾼다(지역 변수 · 매개변수 — 같은 철자가 다른 곳에서 다른 뜻이라 저장소 전체 치환을 못 할 때).
+범위가 좁아 흔한 이름도 받고, 파일을 옮기지 않고, 옛 이름을 막지 않는다. 리플렉션 칸은 거절한다.
 """
 
 from __future__ import annotations
@@ -172,6 +174,8 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
         if is_inside(list_literal, match.start()):
             skipped += 1
             return match.group(0)
+        if text.startswith("/", match.end()):   # 경로의 폴더 낱말(`FooPanel/FooPanel.h`) — 이 도구는 폴더를 옮기지 않으니 바꾸면 include 가 깨진다
+            return match.group(0)
         return new
 
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])").sub(replace, text), skipped
@@ -200,17 +204,22 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
     serialized_pairs: dict[str, tuple[str, str]] = {}
     for pair in list_pair:
         old, new = pair.get("old", ""), pair.get("new", "")
-        reason = validate_pair(old, new, pair.get("scope"), options.allow_common_name or bool(pair.get("paths")))
+        reason = validate_pair(old, new, pair.get("scope"), options.allow_common_name or bool(pair.get("paths")))   # paths 범위는 좁혀서 흔한 이름도 받는다
         if reason is not None:
             print(f"{TAG} 거절 {old} → {new}: {reason}", file=sys.stderr)
             problems += 1
             continue
         if pair.get("scope") is None and pair.get("serializedName", True):
-            serialized, list_reason = plan_serialized_rename(properties, map_relative, old, new)
+            # paths 범위면 그 아래에서 선언한 리플렉션 칸만 본다 — 다른 형식의 같은 이름 칸(`_stamp`)은 이 개명과 상관없다
+            in_scope = properties if not pair.get("paths") else {member: [entry for entry in list_entry if entry[0].startswith(tuple(pair["paths"]))] for member, list_entry in properties.items()}
+            serialized, list_reason = plan_serialized_rename({member: list_entry for member, list_entry in in_scope.items() if list_entry}, map_relative, old, new)
             for reason in list_reason if not options.force else []:
                 print(f"{TAG} 거절 {old} → {new}: {reason}. 데이터를 손으로 옮긴 뒤 --force(쌍 표는 \"serializedName\": false)", file=sys.stderr)
                 problems += 1
-            if serialized is not None:
+            if serialized is not None and pair.get("paths"):
+                print(f"{TAG} 거절 {old} → {new}: 리플렉션 칸의 직렬화 이름은 데이터 전체에 있다 — paths 범위를 빼고 바꾼다", file=sys.stderr)
+                problems += 1
+            elif serialized is not None:
                 serialized_pairs[old] = serialized
         if options.reapply or options.force or pair.get("allowExisting") is True or pair.get("scope") == CMAKE_SCOPE:
             continue
@@ -264,7 +273,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             set_changed.discard(path)
             set_changed.add(target)
             print(f"    파일 {path.relative_to(root).as_posix()} → {target.name}")
-        if pair.get("ban", True) is False or options.no_ban:
+        if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
             continue
         naming_path = root / BANNED_NAMES_PATH
         table = json.loads(naming_path.read_text(encoding="utf-8"))

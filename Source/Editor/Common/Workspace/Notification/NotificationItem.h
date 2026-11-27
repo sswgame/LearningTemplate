@@ -1,6 +1,6 @@
 /**
  * @file NotificationItem.h
- * @brief 토스트 알림 하나의 값입니다 — `EditorNotificationManager` 가 쌓고 `EditorNotificationView` 가 그린다.
+ * @brief 토스트 알림 하나의 값입니다 — `EditorNotificationSubsystem` 가 쌓고 `EditorNotificationView` 가 그린다.
  * @details 목록의 주인에서 값만 떼어 냈다 — MVVM View 가 서브시스템 헤더를 보지 않고 그리게.
  */
 #pragma once

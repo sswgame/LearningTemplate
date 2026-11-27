@@ -19,7 +19,7 @@
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
 {

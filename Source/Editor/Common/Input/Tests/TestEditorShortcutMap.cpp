@@ -9,7 +9,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 

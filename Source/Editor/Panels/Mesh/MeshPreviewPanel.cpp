@@ -13,7 +13,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -86,7 +86,7 @@ namespace sw::editor
             /** @brief 열린 메시 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const MeshPreviewPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<MeshPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<MeshPreviewPanel>();
             }
 
             [[nodiscard]] static bool readVertexCount( const GameObjectManager* /*pManager*/, float64& outValue )

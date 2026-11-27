@@ -27,7 +27,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "DevTools/ModuleReload/HotReload/ModuleDependencyGraph.h"
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
@@ -123,7 +123,7 @@ namespace sw
          * @brief 이 프로세스가 시작한 빌드(`ModuleCompiler`)가 시작됐음을 알립니다. 끝날 때까지 파일 감시가 본 모듈 변경을 적용하지 않습니다. 어느 스레드에서나 부를 수 있습니다.
          * @details 연쇄 빌드는 모듈 DLL 을 하나씩 다시 쓴다. mtime 이 디바운스 시간만큼 멈췄다고 적용하면, 의존하는 모듈의 링크가 아직 끝나지 않은
          *          반쯤 완성된 집합이 로드된다(헤더가 어긋나면 ABI 다이제스트가 막지만, 같은 헤더의 반쯤 완성된 집합은 막지 못한다). 언리얼 Live Coding 도 빌드가
-         *          끝난 뒤에 패치한다. 바깥에서 돌린 빌드(터미널, IDE)는 빌드 성공 스탬프(`config::kFileModuleBuildStamp`)가 바뀔 때만 올린다 — 빌드가 동적
+         *          끝난 뒤에 패치한다. 바깥에서 돌린 빌드(터미널, IDE)는 빌드 성공 스탬프(`config::kFileModuleBuildMarker`)가 바뀔 때만 올린다 — 빌드가 동적
          *          모듈을 모두 링크한 뒤에만 쓰는 파일이다(`sw_add_module_build_stamp`). 모듈 DLL 의 쓰기 자체는 리로드를 부르지 않는다.
          */
         void notifyBuildStarted();
@@ -280,8 +280,8 @@ namespace sw
         /** @brief @p registration 이 가리키는 칸을 비웁니다. */
         void clearSlot( const CallbackRegistration& registration );
 
-        /** @brief 바깥 빌드의 성공 스탬프 @p stampPath 의 내용(빌드마다 새 시각 글)을 @p outToken 에 읽습니다. 없거나 읽지 못하면 false 입니다(아직 구성되지 않은 빌드 트리). */
-        [[nodiscard]] static bool readBuildToken( const AbsolutePath& stampPath, string& outToken );
+        /** @brief 바깥 빌드의 성공 스탬프 @p markerPath 의 내용(빌드마다 새 시각 글)을 @p outToken 에 읽습니다. 없거나 읽지 못하면 false 입니다(아직 구성되지 않은 빌드 트리). */
+        [[nodiscard]] static bool readBuildToken( const AbsolutePath& markerPath, string& outToken );
         /** @brief 섀도 복사본을 LoadLibrary 로 로드합니다. */
         [[nodiscard]] bool loadShadowCopyModule( ModuleRecord& context );
         /** @brief 섀도 복사본을 만들고 로드만 합니다(아직 교체하지 않습니다). */
@@ -310,7 +310,7 @@ namespace sw
         bool flushTasksBeforeUnload();
         /** @brief 렌더 · 태스크 워커를 비웁니다(`flushTasksBeforeUnload` 의 앞 절반 — 그 뒤에 이벤트 큐를 비운다). */
         bool flushWorkersBeforeUnload();
-        /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTracker`, 길 Module)에 적는 한 곳입니다. */
+        /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTrackerSubsystem`, 길 Module)에 적는 한 곳입니다. */
         void reloadCascade( const vector<string>& listSubgraphName );
         /** @brief `reloadCascade` 의 본문입니다. 교체할 모듈이 없으면(빈 순서) false 이고, 그 밖에는 성공 · 실패와 상관없이 true 입니다(성공은 완료 수로 가른다). */
         [[nodiscard]] bool runCascade( const vector<string>& listSubgraphName );
@@ -341,7 +341,7 @@ namespace sw
         vector<SharedLibrary>                            _listSharedModule;  ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         FileWatchService&                                _fileWatch;         ///< 파일 감시 창구(빌림)
         Subscription                                     _moduleFolderWatch; ///< 모듈 폴더(하위 폴더 없이)의 구독. 첫 `registerModule` 이 건다
-        AbsolutePath                                     _buildStampPath;    ///< 바깥 빌드의 성공 스탬프(`Bin/Modules/` + `config::kFileModuleBuildStamp`). 감시를 시작할 때 정한다
+        AbsolutePath                                     _buildMarkerPath;   ///< 바깥 빌드의 성공 스탬프(`Bin/Modules/` + `config::kFileModuleBuildMarker`). 감시를 시작할 때 정한다
         string                                           _seenBuildToken;    ///< 마지막으로 본 스탬프 내용(빌드마다 새 시각 글을 쓴다). 이것과 달라지면 바깥 빌드가 끝난 것이다 — 쓰기 시각이 아니라 내용으로 본다
         mutable mutex                                    _buildMutex;
         BuildEvent _buildEvent                           SW_GUARDED_BY( _buildMutex ); ///< 빌드 스레드(모듈 컴파일러)가 적고 게임 스레드의 `update` 가 꺼낸다
@@ -358,7 +358,7 @@ namespace sw
         const ModuleOpenMode                             _openMode;                                                                                                                     ///< 라이브러리를 여는 방법(만들 때 정한다)
         uint32                                           _completedReloadCount;                                                                                                         ///< 끝까지 성공한 연쇄 리로드 수(`getCompletedReloadCount`)
         uint8                                            _bReloadGraphBroken   : 1;
-        uint8                                            _bBuildStampPending   : 1; ///< 스탬프가 바뀌었는데 이 프로세스의 빌드가 도는 중이라 아직 보지 않았다
+        uint8                                            _bBuildMarkerPending  : 1; ///< 스탬프가 바뀌었는데 이 프로세스의 빌드가 도는 중이라 아직 보지 않았다
         uint8                                            _bModuleFolderChanged : 1; ///< 모듈 폴더가 바뀌었다(`onModuleFolderChanged`) — 다음 `update` 가 스탬프를 본다
         [[maybe_unused]] uint8                           _reserved             : 5;
     };

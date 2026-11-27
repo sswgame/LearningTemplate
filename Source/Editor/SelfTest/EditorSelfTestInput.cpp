@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -117,13 +117,13 @@ namespace sw::editor
 
             /**
              * @brief 지금 에디터 범위의 입력 상태입니다. 에디터 컨텍스트가 없으면 nullptr 입니다.
-             * @details 상태의 주인은 `EditorStateStore` 다 — 컨텍스트가 `initialize` 에서 맨 먼저 만드는 내장 서브시스템이라 컨텍스트가 있는 순간부터 있다.
+             * @details 상태의 주인은 `EditorStateSubsystem` 다 — 컨텍스트가 `initialize` 에서 맨 먼저 만드는 내장 서브시스템이라 컨텍스트가 있는 순간부터 있다.
              *          시나리오는 첫 에디터 프레임 앞(런타임 `prepare`)에 `setEnabled( true )` 를 부른다. `SW_EDITOR_SUBSYSTEM` 서브시스템은 첫 프레임 앞의
              *          `syncExtensionRegistrations` 에서야 만들어져 그때 켜는 일이 조용히 사라졌고, 위젯 레이블이 한 번도 기록되지 않았다.
              */
             static State* findState()
             {
-                EditorStateStore* pStore = editor::findSubsystem<EditorStateStore>();
+                EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();
                 return pStore != nullptr ? &pStore->get<State>() : nullptr;
             }
 

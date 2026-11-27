@@ -87,7 +87,7 @@ namespace sw
 
         /**
          * @brief 태그 표를 로그로 남깁니다 — 살아 있는 바이트 · 블록, 최고치, 예산과 그 비율. 살아 있는 바이트가 큰 순서, 0 인 태그는 건너뜁니다.
-         * @details `-gv_profileFrames` 보고(`FrameProfileSession`)와 개발 명령 `memory.report` 가 같은 표를 씁니다.
+         * @details `-gv_profileFrames` 보고(`FrameProfileSessionSubsystem`)와 개발 명령 `memory.report` 가 같은 표를 씁니다.
          */
         static void logMemoryReport( const MemoryProfiler& profiler, const utf8* pTitle );
 

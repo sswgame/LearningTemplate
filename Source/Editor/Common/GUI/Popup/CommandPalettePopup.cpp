@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Popup/EditorPopupManager.h"
+#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -35,22 +35,22 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     void CommandPalettePopup::open()
     {
-        EditorPopupManager::getInEditorContext().openPopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().openPopup( kPopupID );
     }
 
     void CommandPalettePopup::close()
     {
-        EditorPopupManager::getInEditorContext().closePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().closePopup( kPopupID );
     }
 
     void CommandPalettePopup::toggle()
     {
-        EditorPopupManager::getInEditorContext().togglePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().togglePopup( kPopupID );
     }
 
     bool CommandPalettePopup::isOpen()
     {
-        return EditorPopupManager::getInEditorContext().isPopupOpen( kPopupID );
+        return EditorPopupSubsystem::getInEditorContext().isPopupOpen( kPopupID );
     }
 
     // ------------------------------------------------------------------------------

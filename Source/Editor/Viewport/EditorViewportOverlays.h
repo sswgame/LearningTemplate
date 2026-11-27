@@ -34,7 +34,7 @@ namespace sw::editor
      * @brief 씬 뷰의 오버레이 바 네 개(보기 · 표시 · 도구 · 트랜스폼)을 뷰포트 이미지 위에 그립니다.
      * @details 바마다 손잡이를 끌어 뷰포트 안 어디든 옮기고, 놓은 위치가 가장자리에서 16 px(× DPI) 안이면 그 쪽에 붙입니다(왼쪽 · 오른쪽이면 세로로 쌓는다).
      *          손잡이 오른쪽 클릭 · 씬 뷰 툴바의 Overlays 메뉴로 바마다 보이기/숨기기와 기본 위치 복원을 합니다. 위치 · 붙은 쪽 · 접힘 · 보임(배치)은
-     *          `SceneViewOverlayLayoutStore`(에디터 서브시스템)가 들고 저장한다 — 여기는 그리기 · 끌기 런타임만 든다(게임 뷰에는 바가 없다). 바는 자식 창이라 그 위의 마우스는 뷰포트
+     *          `SceneViewOverlayLayoutSubsystem`(에디터 서브시스템)가 들고 저장한다 — 여기는 그리기 · 끌기 런타임만 든다(게임 뷰에는 바가 없다). 바는 자식 창이라 그 위의 마우스는 뷰포트
      *          조작(피킹 · 호버 · 궤도)으로 새지 않는다 — 캔버스의 `IsItemHovered` 가 거짓이 된다.
      */
     class SW_EDITOR_API EditorViewportOverlays
@@ -43,7 +43,7 @@ namespace sw::editor
         EditorViewportOverlays();
 
         /** @brief 바들을 뷰포트 이미지(@p canvasMin, @p canvasSize — 화면 픽셀) 위에 그립니다. 이미지를 그린 뒤 부릅니다. */
-        void draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& settings, const EditorViewportOverlayViewState& state );
+        void draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& state );
         /** @brief 씬 뷰 툴바에 둘 Overlays 메뉴(바마다 보이기 · 기본 위치)입니다. */
         void drawOverlaysMenu();
         /**
@@ -64,7 +64,7 @@ namespace sw::editor
         };
         EditorOverlayBarRuntime& getRuntime( string_view barID );
         /** @brief 바 하나를 그립니다. @p state 는 이번 프레임에 모은 사본(`_listBarState`)이다 — 그리는 중의 명령(리셋 · 놓기)은 다음 프레임에 보인다. */
-        void drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& settings, const EditorViewportOverlayViewState& toolbarState );
+        void drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState );
         void drawBarMenuItems();
         /**
          * @brief 바의 손잡이를 그리고 끌기 · 놓기 · 오른쪽 클릭 메뉴를 처리합니다. 놓으면 가까운 가장자리에 붙이고 저장합니다.

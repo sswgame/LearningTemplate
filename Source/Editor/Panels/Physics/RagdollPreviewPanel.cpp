@@ -9,13 +9,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Physics/Model/RagdollPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
@@ -143,7 +143,7 @@ namespace sw::editor
             /** @brief 열린 래그돌 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const RagdollPreviewPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<RagdollPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<RagdollPreviewPanel>();
             }
 
             [[nodiscard]] static bool readDocumentBodies( const GameObjectManager* /*pManager*/, float64& outValue )

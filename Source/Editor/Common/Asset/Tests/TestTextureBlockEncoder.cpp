@@ -267,7 +267,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::R8G8B8A8_UNORM );
 
-    SW_EXPECT_TRUE( TextureImportFormatUtil::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
-    SW_EXPECT_TRUE( TextureImportFormatUtil::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
+    SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
+    SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
 }

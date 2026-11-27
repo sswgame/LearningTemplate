@@ -46,7 +46,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool RigSaveParams::rewriteSettings( string_view xmlText, string_view sourceLabel, const RigSaveParams& saveParams, string& outXMLText )
+    bool RigSaveParams::rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& saveParams, string& outXMLText )
     {
         XMLDocument document;
         XMLNode     root;
@@ -149,7 +149,7 @@ namespace sw::editor
         if ( readPath.has_value() == false || writer.readText( *readPath, text ) == false )
             return string( "The rig file could not be read" );
         string rewritten;
-        if ( rewriteSettings( text, rigPath, params, rewritten ) == false )
+        if ( rewriteRigXML( text, rigPath, params, rewritten ) == false )
             return string( "The rig was not saved - see the log" );
         const DiskPath& writePath = *readPath;
         if ( writer.writeText( writePath, rewritten ) != AssetWriteResult::Written )

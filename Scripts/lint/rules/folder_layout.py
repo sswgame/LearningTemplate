@@ -30,9 +30,10 @@ RATCHET_COMMAND = "py -3 -m Scripts lint folder-layout --ratchet"
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 CODE_SUFFIXES = (".h", ".cpp")
-MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros")
+MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
 ONLINE_KIT_ROOT = "Source/GameFramework/Kits/Feature/Online/"
-ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_CASE(?:_\w+)?\s*\(")
+#: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
+ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
 
 
 def is_online_kit_types(path: str) -> bool:
@@ -83,10 +84,11 @@ def defines_owner_members(stem: str, code: str) -> bool:
 
 def find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> str | None:
     stem = get_stem(path)
-    if stem.endswith(tuple(registration_suffixes)):   # 개발 전용 등록 파일(`<X>Watches` · `<X>DevCommands`)은 등록하는 것으로 이름 짓는다
+    if stem.endswith(tuple(registration_suffixes)):   # 등록 파일(`<X>Watches` · `<X>DevCommands` · `<X>SelfTests` …)은 등록하는 것으로 이름 짓는다
         return None
     if path.endswith(".h") and not declares_main_type(stem, code):
-        return f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나 형식마다 파일을 나눈다(FolderLayout 4 절)"
+        return (f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나, 주 형식이 없으면 쓰는 주인 헤더로 합친다"
+                f"(작은 형식은 한 헤더에 함께 둔다, FolderLayout 4 절)")
     if path.endswith(".cpp") and not has_header and not defines_owner_members(stem, code):
         return f"{path}: 짝 헤더가 없는데 '{stem}'(또는 그 앞머리) 형식의 멤버도 진입점도 없다 — 정의하는 형식 이름으로 바꾼다(FolderLayout 4 절)"
     return None
@@ -200,6 +202,8 @@ class FolderLayoutRule(LintRule):
         assert find_main_type_problem("Source/A/Foo.h", "namespace sw { class SW_API Foo final { }; }", True) is None
         assert find_main_type_problem("Source/A/IFoo.h", "struct IFoo { virtual void run() = 0; };", True) is None
         assert find_main_type_problem("Source/A/FooMath.h", "namespace sw::FooMath { float f(); }", True) is None   # 이름공간도 주인이다
+        assert not is_main_type_target("Source/A/FooAPI.h") and not is_main_type_target("Source/A/FooExports.h")   # 내보내기 매크로 헤더
+        assert find_main_type_problem("Source/A/Tests/TestFoo.cpp", "SW_TEST_CHILD_ROLE( FooTest, Write ) {}", False) is None   # 테스트 자식 역할도 진입점
         assert find_main_type_problem("Source/A/ParserDefines.h", "namespace sw { constexpr int kA = 1; struct Annotation {}; }", True) is not None   # 양성
         assert find_main_type_problem("Source/A/Foo.h", "class FooBar {};", True) is not None   # 양성: 앞머리만 같은 이름
         assert find_main_type_problem("Source/A/SpinLock.h", 'class SW_CAPABILITY( "SpinLock" ) SpinLock { };', True) is None   # 인자 있는 속성 매크로

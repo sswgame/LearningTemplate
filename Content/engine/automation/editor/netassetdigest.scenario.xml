@@ -8,7 +8,7 @@
   2. 클라이언트만 데이터 레이어 Night 를 켠다(netplay.command client1). 클라이언트가 표를 다시 읽고 바뀐 해시를 보낸다.
      서버는 유예(gv_netAssetDigestGraceSeconds, 기본 5 초) 뒤에도 다르면 그 연결을 끊고 Net.AssetDigestMismatch 를 남긴다.
   3. 클라이언트는 서버를 잃었다고 남기고(GameNetSessionSubsystem.NetSessionLostServer) 붙은 수 감시 값이 0 이 된다.
-  자식의 오류 줄은 에디터 로그에 경고로 옮겨진다(EditorNetPlaySession) — 아래 ExpectLog 가 그 줄을 센다.
+  자식의 오류 줄은 에디터 로그에 경고로 옮겨진다(EditorNetPlaySessionSubsystem) — 아래 ExpectLog 가 그 줄을 센다.
   실행: App -EnableEditor -scenario=engine/automation/editor/netassetdigest.scenario.xml -unattended
 -->
 <Scenario name="editor.netassetdigest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">

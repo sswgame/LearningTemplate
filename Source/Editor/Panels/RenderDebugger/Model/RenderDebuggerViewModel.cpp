@@ -140,10 +140,10 @@ namespace sw::editor
     {
         if ( _sources._pRegistry == nullptr )
             return;
-        FrameDebuggerSettings settings{};
-        settings._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
-        _sources._pRegistry->setFrameDebugger( settings );
-        _state._frameDebugger = settings;
+        FrameDebuggerSettings frameDebuggerSettings{};
+        frameDebuggerSettings._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
+        _sources._pRegistry->setFrameDebugger( frameDebuggerSettings );
+        _state._frameDebugger = frameDebuggerSettings;
     }
 
     void RenderDebuggerViewModel::stepFrameDebugger( int32 delta )
@@ -158,12 +158,12 @@ namespace sw::editor
     {
         if ( _sources._pRegistry == nullptr || eventIndex >= _state._listEvent.size() )
             return;
-        FrameDebuggerSettings settings = _state._frameDebugger;
-        settings._stopPass             = _state._listEvent[eventIndex]._passName;
-        settings._stopDraw             = _state._listEvent[eventIndex]._drawIndex;
-        settings._bEnabled             = SW_TRUE;
-        _sources._pRegistry->setFrameDebugger( settings );
-        _state._frameDebugger = settings;
+        FrameDebuggerSettings frameDebuggerSettings = _state._frameDebugger;
+        frameDebuggerSettings._stopPass             = _state._listEvent[eventIndex]._passName;
+        frameDebuggerSettings._stopDraw             = _state._listEvent[eventIndex]._drawIndex;
+        frameDebuggerSettings._bEnabled             = SW_TRUE;
+        _sources._pRegistry->setFrameDebugger( frameDebuggerSettings );
+        _state._frameDebugger = frameDebuggerSettings;
     }
 
     void RenderDebuggerViewModel::requestGraphCapture()

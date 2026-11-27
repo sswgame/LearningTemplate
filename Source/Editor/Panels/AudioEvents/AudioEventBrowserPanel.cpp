@@ -9,11 +9,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -52,7 +52,7 @@ namespace sw::editor
     class AudioEventBrowserPanel final : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audioevents";
         /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
         static constexpr float32 kInitialTextWidth  = 109.0f;
@@ -140,7 +140,7 @@ namespace sw::editor
             /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const AudioEventBrowserPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<AudioEventBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<AudioEventBrowserPanel>();
             }
 
             [[nodiscard]] static bool readEventCount( const GameObjectManager* /*pManager*/, float64& outValue )

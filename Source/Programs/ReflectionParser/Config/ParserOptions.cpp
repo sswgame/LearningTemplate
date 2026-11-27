@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
+#include "Programs/ReflectionParser/Config/ParserConfig.h"
 
 namespace sw
 {

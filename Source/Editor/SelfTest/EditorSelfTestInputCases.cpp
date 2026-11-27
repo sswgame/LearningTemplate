@@ -8,15 +8,15 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -97,7 +97,7 @@ namespace sw::editor
                     if ( pHierarchy != nullptr )
                         pHierarchy->setFilterText( "" );
                     EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                    editorContext.getSubsystem<EditorWorkspace>().clearSelection();
+                    editorContext.getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );
@@ -106,8 +106,8 @@ namespace sw::editor
                 static EditorSelfTestStep runHierarchySearchTyping( EditorSelfTestContext& context )
                 {
                     EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return EditorSelfTestStep::Done;
@@ -512,8 +512,8 @@ namespace sw::editor
                     GameObjectManager* pManager      = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return EditorSelfTestStep::Done;
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<ToggleTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -575,8 +575,8 @@ namespace sw::editor
                     GameObjectManager*    pManager           = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return EditorSelfTestStep::Done;
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<RowTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -587,7 +587,7 @@ namespace sw::editor
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
                             return EditorSelfTestStep::Done;
                         objectID = pObj->getObjectID();
-                        editorContext.getSubsystem<EditorWorkspace>().selectGameObject( pObj );
+                        editorContext.getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
                         return EditorSelfTestStep::Continue;
                     }
 
@@ -608,7 +608,7 @@ namespace sw::editor
                         what += whatPart.c_str();
                         (void)context.expect( toggle._max._x <= row._min._x + 0.5f, what.c_str() );
                     }
-                    editorContext.getSubsystem<EditorWorkspace>().clearSelection();
+                    editorContext.getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObj = pManager->findGameObjectByID( objectID );
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );

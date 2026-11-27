@@ -6,12 +6,12 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
-#include "Editor/Common/GUI/Status/EditorStatusBar.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -56,7 +56,7 @@ namespace sw::editor
             /** @brief 검사가 적은 에셋 @p assetID 를 콘텐츠 브라우저에서 보입니다(디스크에 없는 에셋이면 명령이 꺼져 있다). */
             static void browseTo( const string& assetID )
             {
-                EditorCommandRegistry* pCommands = EditorCommandRegistry::findInEditorContext();
+                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorContext();
                 if ( pCommands == nullptr )
                     return;
                 EditorCommandTarget target;
@@ -68,7 +68,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.MapCheckFixableRows` — 맵 검사 창이 지난 그리기에서 안전한 고침이 있다고 본 줄 수입니다. 창이 없으면 값을 내지 않는다. */
             [[nodiscard]] static bool readFixableRows( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MapCheckPanel* pPanel = EditorPanelManager::findPanelInEditorContext<MapCheckPanel>();
+                const MapCheckPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<MapCheckPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getFixableRowCount() );

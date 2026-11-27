@@ -155,11 +155,11 @@ namespace sw::editor
         return plan;
     }
 
-    UIViewport UIPreviewLogic::makeViewport( const UIScaleSettings& settings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio )
+    UIViewport UIPreviewLogic::makeViewport( const UIScaleSettings& uiScaleSettings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio )
     {
         const float2 physicalSize{ static_cast<float32>( resolution._width ), static_cast<float32>( resolution._height ) };
         // 창 배율은 견본 기기의 것이다(데스크톱 1 · 휴대 기기 density) — 배율 설정이 창 배율을 곱할 때만 쓰인다. 안전 여백도 견본 기기의 노치 · 시스템 바다.
-        return UIScaleSettings::makeViewport( settings, physicalSize, userScale, resolution._contentScale, resolution._safeInsets, safeZoneRatio );
+        return UIScaleSettings::makeViewport( uiScaleSettings, physicalSize, userScale, resolution._contentScale, resolution._safeInsets, safeZoneRatio );
     }
 
     UIResolutionPreset UIPreviewLogic::rotatePreset( const UIResolutionPreset& resolution )

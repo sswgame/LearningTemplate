@@ -3,8 +3,8 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/EditorViewportOverlayBars.h"
 
 #include "Engine/Renderer/Frame/FrameRenderer.h"
@@ -13,7 +13,7 @@ namespace sw::editor
 {
     void EditorViewportOverlayViewState::gather( EditorViewportOverlayViewState& outState )
     {
-        const EditorWorkspace& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>();
+        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
             BookmarkRow&          row       = outState._arrBookmark[slot];

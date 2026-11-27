@@ -8,6 +8,8 @@
 - 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다.
 - `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
+- 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
+- 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
 
 실행: python -X utf8 Scripts/refactor/tests/test_rename_symbol.py (CTest `Scripts.RenameSymbol`). 저장소를 읽지 않는다(임시 git 저장소를 테스트가 만든다).
 """
@@ -56,6 +58,9 @@ class RenameRuleTest(unittest.TestCase):
         rewritten, skipped = rename_symbol.rename_in_text(Path("a.py"), "a.py", python, "Ogg", "OGG", False)
         assert rewritten == "def runOgg():  # Ogg\n    return f\"Ogg {OGG}\" + 'Ogg' + OGG + \"\"\"\nOgg\n\"\"\"\n", rewritten   # 이름 토큰만 — 여러 줄 문자열 · 주석은 지킨다
         assert skipped == 4, skipped
+        # 폴더 이름과 같은 형식 이름: 경로의 폴더 낱말은 두고 파일 낱말 · 코드만 바꾼다
+        rewritten, _ = rename_symbol.rename_in_text(Path("a.cpp"), "a.cpp", '#include "A/FooPanel/FooPanel.h"\nFooPanel* p; x = a / FooPanel::k;\n', "FooPanel", "FooPanelView", True)
+        assert rewritten == '#include "A/FooPanel/FooPanelView.h"\nFooPanelView* p; x = a / FooPanelView::k;\n', rewritten
         assert rename_symbol.is_cmake_file(Path("cmake/A.cmake")) and rename_symbol.is_cmake_file(Path("Source/CMakeLists.txt")) and not rename_symbol.is_cmake_file(Path("Source/A.cpp"))
 
     def test_marked_lines_stay(self) -> None:
@@ -208,6 +213,25 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertTrue((self.root / "Source/Engine/Tests/TestNewWidgetPanel.cpp").is_file())
         self.assertFalse((self.root / "Source/Engine/OldWidgetPanel.h").exists())
         self.assertIn('#include "Engine/NewWidgetPanel.h"', self.read("Source/Engine/Tests/TestNewWidgetPanel.cpp"))
+
+    def test_paths_scope_renames_only_under_the_prefix(self) -> None:
+        self.write("Source/Editor/Panel.cpp", "int settings = 0;\n")
+        self.write("Source/Engine/Config.cpp", "int settings = 0;\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        pairs = self.write_pairs([{"old": "settings", "new": "preferences", "why": "t", "paths": ["Source/Editor/"]}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(self.read("Source/Editor/Panel.cpp"), "int preferences = 0;\n")
+        self.assertEqual(self.read("Source/Engine/Config.cpp"), "int settings = 0;\n")
+        self.assertNotIn("settings", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"], "paths 범위의 옛 이름은 막지 않는다")
+        # 범위 밖 형식의 같은 이름 리플렉션 칸은 이 개명의 직렬화 이름이 아니다
+        self.write("Source/Engine/Store.h", "struct Store { PROPERTY() int _stamp; };\n")
+        self.write("Source/Editor/Digest.cpp", "struct Digest { int _stamp; };\n")
+        self.write("Content/a.xml", '<Store stamp="1"/>\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        pairs = self.write_pairs([{"old": "_stamp", "new": "_digest", "why": "t", "paths": ["Source/Editor/"]}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(self.read("Source/Editor/Digest.cpp"), "struct Digest { int _digest; };\n")
+        self.assertEqual(self.read("Content/a.xml"), '<Store stamp="1"/>\n')
 
     def test_reapply_finishes_after_a_merge(self) -> None:
         self.write("Source/Engine/Merged.cpp", "NewWidgetPanel a; OldWidgetPanel b;\n")

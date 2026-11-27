@@ -1,0 +1,156 @@
+/**
+ * @file EditorSelectionSubsystem.h
+ * @brief 에디터의 게임오브젝트 및 애셋 다중 선택 상태 관리자 (EditorContext 소유)
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
+#include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include "Editor/Common/EditorExports.h"
+#include "Editor/Common/EditorSubsystem.h"
+
+#include "Engine/Foundation/GameObjectHandle.h"
+
+namespace sw
+{
+    class CommandStack;
+    class GameObject;
+    class Scene;
+} // namespace sw
+
+namespace sw::editor
+{
+    /** @brief 선택 모드 */
+    enum class SelectionMode : uint8
+    {
+        Replace = 0, ///< 기존 선택을 지우고 새로 선택
+        Add,         ///< 기존 선택에 추가
+        Remove,      ///< 기존 선택에서 제거
+        Toggle       ///< 이미 선택되어 있으면 제거, 아니면 추가
+    };
+
+    /**
+     * @class EditorSelectionSubsystem
+     * @brief 에디터의 게임 오브젝트와 애셋 다중 선택 상태를 관리합니다.
+     * @details 선택은 여러 프레임에 걸쳐 보관하는 참조이므로 핸들(`GameObjectHandle`)로 보관하고, 쓸 때마다 자기 범위의 씬에서 대상을 찾는다(`findObject`).
+     *          입력은 `GameObject*` 로 받고, 반환하는 것도 찾은 포인터다. 이번 호출 안에서만 써야 한다. 되돌리기와 플레이 세션 복원은
+     *          같은 id 로 오브젝트를 복원하므로 그 뒤에도 선택이 이어진다.
+     *
+     *          범위: 에디터 컨텍스트가 가진 하나(메인 선택)는 편집 중인 씬(`editor::findGameObject`)과 전역 Undo 스택을 쓴다. 미리보기 창
+     *          (`EditorPreviewPanel`)은 자기 인스턴스를 자기 씬과 자기 스택에 묶는다(`bindPreviewScope`).
+     *          인스펙터와 기즈모처럼 "지금 대상인 선택" 을 쓰는 곳은 `editor::getFocusedSelection` 하나로 묻는다. 가장 최근에 바뀌었거나 포커스를 얻은
+     *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
+     *          `EditorService.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
+     */
+    class SW_EDITOR_API EditorSelectionSubsystem : public EditorSubsystem
+    {
+    public:
+        EditorSelectionSubsystem()                                             = default;
+        EditorSelectionSubsystem( const EditorSelectionSubsystem& )            = delete;
+        EditorSelectionSubsystem& operator=( const EditorSelectionSubsystem& ) = delete;
+        /** @brief 미리보기 씬에 묶인 채 사라지면 바인딩을 해제합니다(`unbindPreviewScope`). 그래야 목록(`editor::getPreviewSelections`)에 빈 포인터가 남지 않습니다. */
+        ~EditorSelectionSubsystem() override;
+
+        // EditorSubsystem. EditorContext 가 의존 순서로 초기화하고 역순으로 종료하고 소멸한다.
+        /** @brief 서브시스템 이름입니다. 다른 선언의 의존 필드가 이 상수를 가리킵니다. */
+        static constexpr const utf8* kSubsystemName = "EditorSelectionSubsystem";
+        /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::getMainSceneSelection`, `getFocusedSelection`, `findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */
+        static constexpr bool kAccessorOnly = true;
+        const utf8*           getSubsystemName() const override { return kSubsystemName; }
+        void                  resetToFreshEditor() override { clearAll(); }
+
+        // ------------------------------------------------------------------------------
+        // 멤버 메서드
+        // ------------------------------------------------------------------------------
+        void selectObject( GameObject* pObj, SelectionMode mode = SelectionMode::Replace );
+        /**
+         * @brief 여러 오브젝트를 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(전체 선택 · Shift 범위 · 삭제 · 붙여 넣기 · 사각 선택)은 이것만 씁니다.
+         * @details 목록 길이 + 선택 수에 비례한다. `selectObject` 를 행마다 부르면 부를 때마다 선택 전체를 풀고(`pruneInvalid`) 알리므로 제곱이 된다
+         *          (언리얼 `USelection::BeginBatchSelectOperation` · 유니티 `Selection.objects = 배열` 처럼 한 번 대입이다).
+         */
+        void selectObjects( const vector<GameObject*>& listObj, SelectionMode mode = SelectionMode::Replace );
+        /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
+        bool hasObject( const GameObject* pObj ) const;
+        /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */
+        GameObject* getPrimaryObject() const;
+        uint64      getPrimaryObjectID() const;
+        /** @brief 선택한 순서의 핸들입니다. 사라진 대상이 섞여 있을 수 있으므로, 대상 포인터가 필요하면 `getSelectedObjects` 를 쓰십시오. */
+        const vector<GameObjectHandle>& getSelectedHandles() const { return _listSelectedObject; }
+        /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다). */
+        void   getSelectedObjects( vector<GameObject*>& outListObject ) const;
+        size_t getSelectedObjectCount() const { return _listSelectedObject.size(); }
+        /**
+         * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다).
+         * @details 옮기기 · 회전 · 정렬 · 스냅 · 복제 · 삭제처럼 오브젝트 묶음을 바꾸는 조작은 이것을 쓴다. 자식은 부모를 따라 바뀌므로 자기 차례에 또 바꾸면
+         *          이중 변환 · 이중 복제가 된다(유니티 `Selection.GetTransforms( SelectionMode.TopLevel )` · 언리얼은 부모가 선택된 액터를 이동에서 뺀다).
+         */
+        void getTopLevelObjects( vector<GameObject*>& outListObject ) const;
+        /**
+         * @brief @p listObject 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,
+         *        선택이 아니라 id 목록(명령 대상 · 시나리오 인자)으로 오브젝트를 받은 조작이 씁니다.
+         */
+        static vector<GameObject*> filterTopLevel( const vector<GameObject*>& listObject );
+
+        void selectAsset( string_view assetPath, SelectionMode mode = SelectionMode::Replace );
+        /**
+         * @brief 여러 에셋을 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(되돌리기 복원 등)은 이것만 씁니다.
+         * @details `selectObjects` 와 같은 모양이다 — 포함 확인은 해시 색인, 뺀 것은 끝에 한 번 접는다(유니티 `Selection.objects = 배열` 처럼 한 번 대입).
+         */
+        void selectAssets( const vector<string>& listAssetPath, SelectionMode mode = SelectionMode::Replace );
+        /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(콘텐츠 브라우저 칸 그리기). */
+        bool                  hasAsset( string_view assetPath ) const;
+        string_view           getPrimaryAsset() const;
+        const vector<string>& getSelectedAssets() const { return _listSelectedAsset; }
+        /**
+         * @brief 고른 에셋 id 를 @p mapOldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorWorkspaceSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
+         * @details 선택 수에 비례한다(옮긴 수 × 선택 수로 훑지 않는다). 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남긴다.
+         */
+        void remapAssets( const unordered_map<string, string>& mapOldToNew );
+
+        void              clearObjectSelection();
+        void              clearAssetSelection();
+        void              clearAll();
+        void              pruneInvalid();
+        Delegate<void()>& onSelectionChanged() { return _onSelectionChanged; }
+        /** @brief 선택이 바뀔 때마다 오르는 차례입니다 — 드물게 보는 쪽(HUD 4 Hz)이 그 사이의 바뀜(비웠다 같은 것을 다시 고름)을 놓치지 않는다. */
+        uint64 getRevision() const { return _revision; }
+
+        // ------------------------------------------------------------------------------
+        // 범위. 메인 선택(묶지 않음) 또는 미리보기 창의 씬과 스택
+        // ------------------------------------------------------------------------------
+        /**
+         * @brief 이 선택을 미리보기 씬 @p scene 과 창의 Undo 스택 @p stack 에 묶습니다. 핸들의 대상은 그 씬에서 찾습니다. 편집 기록은 거래(`EditorTransaction`)가 오브젝트가 사는 씬으로 이 스택을 고른다 — 선택은 되돌리기에 기록하지 않는다.
+         * @details 창이 씬을 만든 직후 부르고, 창이 닫힐 때 `unbindPreviewScope` 로 해제한다. 묶인 동안 씬과 스택은 이 선택보다 오래 살아야 한다.
+         */
+        void bindPreviewScope( Scene& scene, CommandStack& stack );
+        /** @brief 바인딩을 해제하고 선택을 비웁니다. 이 선택이 대상 선택이었으면 메인 선택으로 되돌립니다(`editor::setFocusedSelection`). */
+        void unbindPreviewScope();
+        /** @brief 미리보기 씬에 묶인 선택이면 true 입니다. */
+        bool isPreviewScope() const { return _pPreviewScene != nullptr; }
+        /** @brief 묶인 창의 Undo 스택입니다. 메인 선택은 에디터 전역 스택(`EditorTransaction`)을 쓰므로 nullptr 입니다. */
+        CommandStack* findPreviewCommandStack() const { return _pPreviewStack; }
+        /** @brief 이 선택의 오브젝트가 있는 씬입니다. 묶인 미리보기 씬이고, 아니면 편집 중인 씬입니다. 없으면 nullptr 입니다. */
+        Scene* getScene() const;
+        /** @brief 이 선택의 범위에서 핸들이 가리키는 오브젝트를 찾습니다. 사라졌으면 nullptr 입니다. */
+        GameObject* findObject( GameObjectHandle handle ) const;
+
+    private:
+        void notifyChanged();
+
+    private:
+        vector<GameObjectHandle>        _listSelectedObject;   ///< 선택한 순서(주 선택은 맨 앞)
+        unordered_set<GameObjectHandle> _uniqueSelectedObject; ///< `_listSelectedObject` 와 같은 원소의 색인. 포함 확인을 상수 시간에 한다(언리얼은 오브젝트 선택 플래그)
+        vector<string>                  _listSelectedAsset;    ///< 고른 순서(주 선택은 맨 앞)
+        unordered_set<string>           _uniqueSelectedAsset;  ///< `_listSelectedAsset` 와 같은 원소의 색인(오브젝트 선택과 같은 모양)
+        Delegate<void()>                _onSelectionChanged;
+        uint64                          _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
+        Scene*                          _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                   _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                    _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+    };
+} // namespace sw::editor

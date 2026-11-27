@@ -5,11 +5,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeID.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
@@ -131,7 +131,7 @@ namespace sw::editor
         const EditorPropertyGridScope scope       = target._scope;
         const uint64                  objectID    = target._objectID;
         const uint64                  componentID = target._componentID;
-        EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
+        EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
         {
             GameObject* pObject    = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComponent = ( pObject != nullptr && pObject->isPendingDestroy() == false ) ? pObject->findComponentByID( componentID ) : nullptr;
@@ -189,6 +189,6 @@ namespace sw::editor
 
     void InspectorComponentEdit::openSpriteClipTool()
     {
-        editor::getSubsystem<EditorWorkspace>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
     }
 } // namespace sw::editor

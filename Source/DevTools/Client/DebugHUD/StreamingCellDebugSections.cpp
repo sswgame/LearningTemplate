@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"

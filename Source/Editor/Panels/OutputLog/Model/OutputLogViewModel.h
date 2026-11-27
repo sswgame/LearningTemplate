@@ -1,7 +1,7 @@
 /**
  * @file OutputLogViewModel.h
  * @brief Output Log 창의 ViewModel — 플레이 세션 상태 읽기 · 멈추기(Clear on Play · Error Pause)와 로그 파일 보이기를 받습니다. ImGui 를 모릅니다.
- * @details 패널(`OutputLogPanel`)은 작업 공간 · 커맨드 헤더(`EditorPlaySession` · `EditorAssetFileCommands`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
+ * @details 패널(`OutputLogPanel`)은 작업 공간 · 커맨드 헤더(`EditorPlaySessionSubsystem` · `EditorAssetFileCommands`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
  *          플레이 멈춤 · 탐색기 열기는 문서를 바꾸지 않아 되돌리기에 남지 않는다(유니티 Console 의 Error Pause 와 같다).
  */
 #pragma once

@@ -71,7 +71,7 @@ namespace sw
     /**
      * @class NavDebugView
      * @brief 내비게이션 디버그 그리기 — 폴리곤 테두리 · 경로 · 속도 · 장애물을 선으로 내고, 걷는 면 · 경로 띠를 씬 오브젝트(`NavMeshDebugView`)의 메시로 짓습니다.
-     * @details `SceneNavigationSubsystem` 의 값 멤버입니다(정의는 NavDebugView.cpp). 무엇을 그릴지는 `NavDebugDrawFlag`가 정한다(디버그 HUD 범주). 게임 스레드, 씬 틱 밖에서 부릅니다(`DebugHUD::drawSections`).
+     * @details `SceneNavigationSubsystem` 의 값 멤버입니다(정의는 NavDebugView.cpp). 무엇을 그릴지는 `NavDebugDrawFlag`가 정한다(디버그 HUD 범주). 게임 스레드, 씬 틱 밖에서 부릅니다(`DebugHUDSubsystem::drawSections`).
      */
     class NavDebugView
     {

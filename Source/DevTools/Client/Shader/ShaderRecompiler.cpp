@@ -8,7 +8,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -103,13 +103,13 @@ namespace sw
             _listPendingReload.clear();
         }
 
-        const float64             startSeconds = MonotonicClock::nowSeconds();
-        ShaderCacheSubsystem&     shaderCache  = engine::getSubsystem<ShaderCacheSubsystem>();
-        vector<string>            listChangedPath;
-        uint32                    changed  = 0;
-        uint32                    failed   = 0;
-        HotReloadTracker* const   pTracker = engine::findSubsystem<HotReloadTracker>();
-        vector<ReloadBatchResult> listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTracker::recordBatch`)
+        const float64                    startSeconds = MonotonicClock::nowSeconds();
+        ShaderCacheSubsystem&            shaderCache  = engine::getSubsystem<ShaderCacheSubsystem>();
+        vector<string>                   listChangedPath;
+        uint32                           changed  = 0;
+        uint32                           failed   = 0;
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        vector<ReloadBatchResult>        listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
         listReloadResult.reserve( listToCompile.size() );
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를
         // 타지 않는다. DDC 항목은 소스와 자기가 연 헤더의 내용(의존 기록)을 보므로, 바뀐 헤더를

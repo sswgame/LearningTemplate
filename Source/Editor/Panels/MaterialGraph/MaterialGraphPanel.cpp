@@ -8,11 +8,11 @@
 #include "DevTools/Material/MaterialGraphDef.h"
 #include "DevTools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorCompactControls.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
@@ -453,9 +453,9 @@ namespace sw::editor
         const bool bColorParameter = pKind->getParameterPropertyType() == "Color";
         for ( uint32 index = 0; index < pKind->getSettingCount(); ++index )
         {
-            const MaterialGraphSettingDecl& setting = pKind->getSetting( index );
-            const string                    name{ setting._name };
-            drawValueRow( nodeIndex, name.c_str(), setting._type, setting._default, bColorParameter );
+            const MaterialGraphSettingDecl& decl = pKind->getSetting( index );
+            const string                    name{ decl._name };
+            drawValueRow( nodeIndex, name.c_str(), decl._type, decl._default, bColorParameter );
         }
         const bool bTextureNode = pKind->getParameterPropertyType() == "Texture2D";
         const bool bSubgraph    = pKind->getRole() == MaterialGraphNodeRole::Subgraph || pKind->getRole() == MaterialGraphNodeRole::Layer; // 층도 그래프 파일을 가리킨다

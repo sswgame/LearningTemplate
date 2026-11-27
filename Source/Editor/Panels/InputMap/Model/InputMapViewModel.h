@@ -229,7 +229,7 @@ namespace sw::editor
         static void playGamepadVibration( float32 leftMotor, float32 rightMotor, float32 seconds );
         /** @brief 0 번 패드의 진동을 멈춥니다. */
         static void stopGamepadVibration();
-        /** @brief 게임 뷰 입력 오버레이 설정입니다(에디터 서브시스템 `ViewportInputOverlaySettings`). 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 보기 설정이라 되돌리기에 남지 않는다. */
+        /** @brief 게임 뷰 입력 오버레이 설정입니다(에디터 서브시스템 `ViewportInputOverlaySubsystem`). 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 보기 설정이라 되돌리기에 남지 않는다. */
         static ViewportInputOverlay& editViewportOverlay();
 
         const string& getSelectedAction() const { return _selectedAction; }

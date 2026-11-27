@@ -1,7 +1,7 @@
 /**
  * @file Engine/Graphics/DebugDraw/IDebugDrawQueue.h
  * @brief 디버그 지오메트리 큐의 엔진 창구입니다 — 엔진 코드가 선 · 구 · 상자 · 화살표 · 글을 넣고, 엔진 루프가 프레임을 닫고 월드 원점 이동을 알립니다.
- * @details 큐 · 보이는 목록 · 카테고리 토글 · 그리기는 개발 도구(`DevTools/DebugDraw/DebugDrawQueue`)가 들고 이 칸에 건다. 배포 구성은 개발 도구를 짓지 않아 칸이 비고,
+ * @details 큐 · 보이는 목록 · 카테고리 토글 · 그리기는 개발 도구(`DevTools/DebugDraw/DebugDrawQueueSubsystem`)가 들고 이 칸에 건다. 배포 구성은 개발 도구를 짓지 않아 칸이 비고,
  *          입구는 인라인 빈 함수라 부르는 비용도 없다. 언리얼 `UE_ENABLE_DEBUG_DRAWING` 이 배포에서 `DrawDebug*` 를 빈 인라인으로 만드는 자리를 매크로 대신 형식으로 둔다.
  *          자리는 씬 자리(`float3` — 월드 원점 기준 로컬)다. 넣기는 어느 스레드에서 해도 된다(구현이 잠근다). 칸의 정의는 엔진에 있어 개발 도구 없이도 읽는 쪽이 링크된다.
  */

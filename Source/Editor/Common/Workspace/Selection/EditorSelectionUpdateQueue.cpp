@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Workspace/Selection/EditorSelectionUpdateQueue.h"
 
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -16,7 +16,7 @@ namespace sw::editor
             _listPending.push_back( event );
     }
 
-    void EditorSelectionUpdateQueue::applyTo( EditorSelection& selection )
+    void EditorSelectionUpdateQueue::applyTo( EditorSelectionSubsystem& selection )
     {
         Scene* const             pScene   = selection.getScene();
         GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;

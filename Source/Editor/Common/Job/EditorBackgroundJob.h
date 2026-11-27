@@ -25,7 +25,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorBackgroundJobGroup
-     * @brief 에디터가 낸 백그라운드 잡의 스테이지와 협조 중단 신호입니다. 에디터 상태 저장소(`EditorStateStore`)에 하나 — 컨텍스트 종료가 이 스테이지만 기다린다.
+     * @brief 에디터가 낸 백그라운드 잡의 스테이지와 협조 중단 신호입니다. 에디터 상태 저장소(`EditorStateSubsystem`)에 하나 — 컨텍스트 종료가 이 스테이지만 기다린다.
      */
     struct EditorBackgroundJobGroup
     {

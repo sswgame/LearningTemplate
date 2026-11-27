@@ -22,12 +22,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
-#include "Editor/Common/Asset/ModelImport/MeshFracture.h"
+#include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -402,9 +402,9 @@ namespace sw::editor
 
                 vector<uint8>                 listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_map<string, uint32> mapStemUse;
-                AnimationCodecSettings        settings{};
-                settings._precision     = rule._animationPrecision;
-                settings._shellDistance = rule._animationShellDistance;
+                AnimationCodecSettings        animationCodecSettings{};
+                animationCodecSettings._precision     = rule._animationPrecision;
+                animationCodecSettings._shellDistance = rule._animationShellDistance;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
@@ -455,7 +455,7 @@ namespace sw::editor
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );
-                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, settings, &task._imported._stats );
+                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
                 if ( pTaskManager != nullptr )
                     pTaskManager->runParallelInto<ClipTask>( listTask, 2, importClip );
@@ -783,13 +783,13 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ClipSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its clips", sourcePath.str(), ModelImporter::kRawFolder.data() );
                     return false;
                 }
-                const string settingsText = rule.makeClipSettingsText();
+                const string optionsText = rule.makeClipOptionsText();
                 AnimationSet animationSet;
                 for ( const ModelImportClip& imported : result._listClip )
                 {
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
-                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), settingsText );
+                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), optionsText );
                     // 이름을 앞에 붙인다 - 키만으로는 Quick Open · 브라우저 · 로그에서 어떤 클립인지 알 수 없다(언리얼 · 유니티도 에셋을 이름으로 찾는다). 이름까지 같아야 한 벌이다.
                     StringBuilder<constant::buffer::kMax256> clipKeyBuilder;
                     clipKeyBuilder.appendFormat( "%#_%#", imported._fileStem, key );
@@ -835,7 +835,7 @@ namespace sw::editor
             }
 
             string_view getRawFolderName() const override { return ModelImporter::kRawFolder; }
-            string_view getStampHeader() const override { return ModelImportUtil::kImportStampHeader; }
+            string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "ModelImport" ); }
             /** @brief 결과 글이 `_shared/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */

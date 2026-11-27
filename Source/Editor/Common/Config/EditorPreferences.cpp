@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 
 namespace sw::editor
 {

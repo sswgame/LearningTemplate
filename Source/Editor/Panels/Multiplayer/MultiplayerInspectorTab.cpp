@@ -5,9 +5,9 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerInspectorViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
-#include "Editor/Panels/Multiplayer/MultiplayerTab.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"

@@ -3,11 +3,11 @@
 #include "Editor/Panels/Scene/Model/HistoryViewModel.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 namespace sw::editor
 {
@@ -19,15 +19,15 @@ namespace sw::editor
             template <typename TMove>
             static void requestMove( const TMove& move )
             {
-                EditorCommandRegistry::getInEditorContext().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
+                EditorCommandSubsystem::getInEditorContext().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
             }
         };
     } // namespace
 
     void HistoryViewModel::gather( HistoryViewState& outState ) const
     {
-        // 스택이 아니라 게임 단계 끝이 지은 스냅샷을 읽는다(`EditorUndoHistory::publishSnapshot`). 메인 기록은 선택 서비스다 — 종료할 때 결합이 먼저 풀린다(그때 비운다).
-        const EditorUndoHistory* const pHistory = editor::findSubsystem<EditorUndoHistory>();
+        // 스택이 아니라 게임 단계 끝이 지은 스냅샷을 읽는다(`EditorUndoHistorySubsystem::publishSnapshot`). 메인 기록은 선택 서비스다 — 종료할 때 결합이 먼저 풀린다(그때 비운다).
+        const EditorUndoHistorySubsystem* const pHistory = editor::findSubsystem<EditorUndoHistorySubsystem>();
         if ( pHistory == nullptr || pHistory->getSnapshot()._bAvailable == SW_FALSE )
         {
             outState._bAvailable = false;
@@ -47,18 +47,18 @@ namespace sw::editor
 
     uint64 HistoryViewModel::getGatherGeneration() const
     {
-        const EditorUndoHistory* const pHistory = editor::findSubsystem<EditorUndoHistory>();
+        const EditorUndoHistorySubsystem* const pHistory = editor::findSubsystem<EditorUndoHistorySubsystem>();
         return pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
     }
 
     void HistoryViewModel::undo()
     {
-        (void)EditorCommandRegistry::getInEditorContext().request( editorcommand::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
+        (void)EditorCommandSubsystem::getInEditorContext().request( editorcommand::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
     }
 
     void HistoryViewModel::redo()
     {
-        (void)EditorCommandRegistry::getInEditorContext().request( editorcommand::kEditRedo, EditorCommandTarget::none() );
+        (void)EditorCommandSubsystem::getInEditorContext().request( editorcommand::kEditRedo, EditorCommandTarget::none() );
     }
 
     void HistoryViewModel::clear()

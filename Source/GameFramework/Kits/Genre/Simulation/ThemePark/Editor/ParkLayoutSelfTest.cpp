@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
@@ -30,12 +30,12 @@ namespace sw::editor
                 if ( context.getStepIndex() == 0 )
                 {
                     context.expect( findSubsystem<ParkLayoutPreview>() != nullptr, "the extension subsystem ParkLayoutPreview is not bound in the editor scope" );
-                    context.expect( pContext->getSubsystem<EditorPanelManager>().setPanelOpen<ParkLayoutPanel>( true ), "extension panel is not registered" );
+                    context.expect( pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<ParkLayoutPanel>( true ), "extension panel is not registered" );
                     return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( ParkLayoutPanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "extension panel drew nothing in the editor's ImGui context" );
-                (void)pContext->getSubsystem<EditorPanelManager>().setPanelOpen<ParkLayoutPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
+                (void)pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<ParkLayoutPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
                 return EditorSelfTestStep::Done;
             }
 

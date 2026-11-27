@@ -1,6 +1,6 @@
 /**
  * @file MultiplayerSessionViewModel.h
- * @brief Multiplayer 창의 세션 ViewModel — 멀티 프로세스 재생 세션(`EditorNetPlaySession`)의 값을 모으고(`gather`) 구성 · 프리셋 · Play · Stop · 서버 명령을 받습니다. ImGui 를 모릅니다.
+ * @brief Multiplayer 창의 세션 ViewModel — 멀티 프로세스 재생 세션(`EditorNetPlaySessionSubsystem`)의 값을 모으고(`gather`) 구성 · 프리셋 · Play · Stop · 서버 명령을 받습니다. ImGui 를 모릅니다.
  * @details 창(`MultiplayerPanel`)이 하나를 들고 프레임 첫머리에 모은 값과 함께 탭 문맥(`MultiplayerTabContext`)으로 모든 탭에 넘긴다(`docs/agents/EditorUI.md` MVVM 계약).
  *          세션은 에디터 서브시스템 하나라 툴바와 같은 세션을 본다. 구성 · 프리셋은 사용자 파일이고 씬 문서가 아니라 되돌리기에 남지 않는다.
  *          세션 감시 값(`Editor.NetPlay*`)과 개발 명령(`netplay.start` · `stop` · `wait` · `server`)도 이 .cpp 에 있다 — 창이 닫혀 있어도 자동화가 쓴다.
@@ -14,11 +14,11 @@
 #include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
 
 namespace sw::editor
 {
-    class EditorNetPlaySession;
+    class EditorNetPlaySessionSubsystem;
 
     /** @brief 프로세스 하나의 값입니다(대상 고르기 · 프로세스 표 · Conditions 보고). */
     struct MultiplayerProcessRow
@@ -45,7 +45,7 @@ namespace sw::editor
     {
         vector<MultiplayerProcessRow> _listProcess{};
         vector<string>                _listPresetName{};
-        EditorNetPlaySettings         _settings{};           ///< 다음 세션의 구성 사본 — 고친 값은 `setSettings` 로 돌려준다
+        EditorNetPlayOptions          _playOptions{};        ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayOptions` 로 돌려준다
         string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
         string                        _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
         uint16                        _port{ 0 };
@@ -62,21 +62,21 @@ namespace sw::editor
     class SW_EDITOR_API MultiplayerSessionViewModel
     {
     public:
-        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. `EditorNetPlaySession::kServerProcessIndex` 와 같다(.cpp 의 static_assert 가 맞춘다). */
+        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. `EditorNetPlaySessionSubsystem::kServerProcessIndex` 와 같다(.cpp 의 static_assert 가 맞춘다). */
         static constexpr int32 kServerProcessIndex = 0;
 
         /** @brief 에디터 문맥의 세션입니다. 문맥이 없으면 nullptr 입니다(감시 값 · 개발 명령 — 에디터 밖에서도 불린다). */
-        static EditorNetPlaySession* findSession();
+        static EditorNetPlaySessionSubsystem* findSession();
         /** @brief 그리기 경로의 세션입니다. 탭은 에디터 안에서만 그려지므로 문맥이 없으면 버그다. */
-        static EditorNetPlaySession& getSession();
+        static EditorNetPlaySessionSubsystem& getSession();
 
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;
         /** @brief 모은 로그를 @p outListRow 에 다시 씁니다. @p processIndex 가 0 이상이면 그 프로세스의 줄만입니다(Session 탭이 보일 때만 부른다). */
         void gatherLog( int32 processIndex, vector<MultiplayerLogRow>& outListRow ) const;
 
-        /** @brief 다음 세션의 구성을 @p settings 로 둡니다(바뀐 구성은 다음 Play 에 쓰인다). */
-        void setSettings( const EditorNetPlaySettings& settings );
+        /** @brief 다음 세션의 구성을 @p playOptions 로 둡니다(바뀐 구성은 다음 Play 에 쓰인다). */
+        void setPlayOptions( const EditorNetPlayOptions& playOptions );
         /** @brief 프리셋 @p name 을 고르고 그 구성을 다음 세션의 구성으로 복사합니다. 고르기를 파일에 쓰지 못했으면(오류는 저장소가 남겼다) 구성도 그대로 둡니다. */
         void selectPreset( const string& name );
         /** @brief 지금 구성을 @p name 으로 저장합니다. 실패 이유는 저장소가 오류로 남깁니다. 저장했으면 true 입니다. */

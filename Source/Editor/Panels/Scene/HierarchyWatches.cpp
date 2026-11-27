@@ -9,7 +9,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
@@ -41,8 +41,8 @@ namespace sw::editor
 
         [[nodiscard]] bool readHierarchyVisibleRoots( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelManager* pPanels    = getWatchPanelManager( __func__ );
-            const HierarchyPanel*     pHierarchy = pPanels != nullptr ? pPanels->findPanel<HierarchyPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels    = getWatchPanelManager( __func__ );
+            const HierarchyPanel*               pHierarchy = pPanels != nullptr ? pPanels->findPanel<HierarchyPanel>() : nullptr;
             if ( pHierarchy == nullptr )
                 return false;
             outValue = static_cast<float64>( pHierarchy->getVisibleRootCount() );

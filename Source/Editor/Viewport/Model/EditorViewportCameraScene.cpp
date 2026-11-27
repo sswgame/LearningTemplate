@@ -10,8 +10,8 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
@@ -103,12 +103,12 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> name;
         formatstring( name.data(), name.capacity(), "POI %#", slot + 1 );
         bookmark._name = name.c_str();
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().setCameraBookmark( slot, bookmark );
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
     }
 
     void EditorViewportCamera::goToBookmark( uint32 slot )
     {
-        const CameraBookmark* pBookmark = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().getCameraBookmark( slot );
+        const CameraBookmark* pBookmark = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
         if ( pBookmark != nullptr && pBookmark->_bValid )
             applyBookmark( *pBookmark );
     }

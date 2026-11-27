@@ -75,7 +75,7 @@ class PreflightTest(unittest.TestCase):
 class StageTest(PreflightTest):
     """단계 · 갈래 클래스 하나씩."""
 
-    def check_failure(self, stage: Stage, failing: str, want: str) -> None:
+    def expect_failure(self, stage: Stage, failing: str, want: str) -> None:
         with self.assertRaises(StageFailedError) as raised:
             stage.run(self.shell(failing))
         self.assertEqual(stage.make_failure(str(raised.exception), SHA, ""), want)
@@ -168,25 +168,25 @@ class StageTest(PreflightTest):
         shell = self.shell()
         TidyStage().run(shell)
         self.assertEqual(shell.list_call, ["py -3 -m Scripts tidy --changed origin/main"])
-        self.check_failure(TidyStage(), "tidy", f"WINDOWS_FAILED (clang-tidy - build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log) - Linux 를 돌리지 않는다 sha={SHA}")
+        self.expect_failure(TidyStage(), "tidy", f"WINDOWS_FAILED (clang-tidy - build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log) - Linux 를 돌리지 않는다 sha={SHA}")
 
     def test_changed(self) -> None:
         shell = self.shell()
         ChangedStage().run(shell)
         self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history changed --preset Ninja-Release"])
-        self.check_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/verify.changed.log (cpu · gpu-release 를 시작하지 않는다)")
+        self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/verify.changed.log (cpu · gpu-release 를 시작하지 않는다)")
 
     def test_gpu_release(self) -> None:
         shell = self.shell()
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"])
-        self.check_failure(GpuReleaseStage(), "-LE", f"WINDOWS_FAILED (Ninja-Release ctest) - Linux 를 돌리지 않는다 sha={SHA}")
+        self.expect_failure(GpuReleaseStage(), "-LE", f"WINDOWS_FAILED (Ninja-Release ctest) - Linux 를 돌리지 않는다 sha={SHA}")
 
     def test_flaky(self) -> None:
         shell = self.shell()
         FlakyStage().run(shell)
         self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history flaky"])
-        self.check_failure(FlakyStage(), "flaky", f"WINDOWS_FAILED (흔들림이 문턱을 넘었다 - build/verify.flaky.log) - Linux 를 돌리지 않는다 sha={SHA}")
+        self.expect_failure(FlakyStage(), "flaky", f"WINDOWS_FAILED (흔들림이 문턱을 넘었다 - build/verify.flaky.log) - Linux 를 돌리지 않는다 sha={SHA}")
 
     def test_tree(self) -> None:
         for head, changes, reason in ((SHA, [], None), ("b" * 40, [], "HEAD 가 검증 중에 바뀌었다"), (SHA, [" M a"], "추적 파일이 바뀌었다")):
@@ -203,20 +203,20 @@ class StageTest(PreflightTest):
         shell = self.shell()
         LoadStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -L ^load$"])
-        self.check_failure(LoadStage(), "-L ^load$", f"LOAD_FAILED sha={SHA} - build/Ninja-Release/Testing/Logs/verify.ctest.load.log")
+        self.expect_failure(LoadStage(), "-L ^load$", f"LOAD_FAILED sha={SHA} - build/Ninja-Release/Testing/Logs/verify.ctest.load.log")
 
     def test_linux(self) -> None:
         for record, want in ((False, "py -3 -m Scripts linux-verify all"), (True, "py -3 -m Scripts linux-verify all --record")):
             shell = self.shell(record=record)
             LinuxStage().run(shell)
             self.assertEqual(shell.list_call, [want])
-        self.check_failure(LinuxStage(), "all", f"LINUX_FAILED sha={SHA}")
+        self.expect_failure(LinuxStage(), "all", f"LINUX_FAILED sha={SHA}")
 
     def test_sanitize(self) -> None:
         shell = self.shell()
         SanitizeStage().run(shell)
         self.assertEqual(shell.list_call, ["py -3 -m Scripts linux-verify sanitize address"])
-        self.check_failure(SanitizeStage(), "sanitize", f"SANITIZE_FAILED (address) sha={SHA} - build/verify.sanitize.log")
+        self.expect_failure(SanitizeStage(), "sanitize", f"SANITIZE_FAILED (address) sha={SHA} - build/verify.sanitize.log")
         self.assertIsNone(SanitizeStage().make_skip_note(shell.options))
         self.assertIsNotNone(SanitizeStage().make_skip_note(self.shell(record=True).options))
 

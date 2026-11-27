@@ -294,7 +294,7 @@ def report_file(path):
     for line in open(path, errors='replace'):
         if 'Automation.EvaluationWarning' in line:
             reasons.append(line[line.find('[Scenario]') + 11:].strip()[:190])
-        elif 'AutomationSession.ChainStage' in line:
+        elif 'AutomationSessionSubsystem.ChainStage' in line:
             stage = parse_chain_stage(line)
             if stage and stage[2] not in ('Passed', 'Skipped'):
                 failed += 1

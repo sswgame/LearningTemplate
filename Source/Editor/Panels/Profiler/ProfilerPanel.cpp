@@ -14,11 +14,11 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
@@ -90,7 +90,7 @@ namespace sw::editor
             {
                 const AbsolutePath mergedTracePath = ProfilerViewModel::takeMergedNetPlayTrace();
                 if ( mergedTracePath.empty() == false )
-                    (void)ProfilerPanel::openTraceInTimeline( EditorPanelManager::getInEditorContext(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
+                    (void)ProfilerPanel::openTraceInTimeline( EditorPanelRegistrySubsystem::getInEditorContext(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
             }
 #endif
 
@@ -477,7 +477,7 @@ namespace sw::editor
     }
 
 #if !defined( SW_SHIPPING )
-    bool ProfilerPanel::openTraceInTimeline( EditorPanelManager& panelManager, const AbsolutePath& path )
+    bool ProfilerPanel::openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path )
     {
         ProfilerPanel* pPanel = panelManager.findPanel<ProfilerPanel>();
         if ( pPanel == nullptr || panelManager.setPanelOpen<ProfilerPanel>( true ) == false )

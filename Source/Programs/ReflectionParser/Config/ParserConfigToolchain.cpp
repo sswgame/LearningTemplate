@@ -7,7 +7,6 @@
 #include "Engine/Foundation/Foundation.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
 
 namespace sw
 {

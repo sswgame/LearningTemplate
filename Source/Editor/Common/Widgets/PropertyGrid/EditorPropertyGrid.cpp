@@ -10,12 +10,12 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputActions.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.h"
+#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -586,8 +586,8 @@ namespace sw::editor
 
     string EditorPropertyGrid::findShortcutLabel( string_view action )
     {
-        string                    label;
-        const EditorInputActions* pInputActions = EditorInputActions::findInEditorContext();
+        string                            label;
+        const EditorInputActionSubsystem* pInputActions = EditorInputActionSubsystem::findInEditorContext();
         if ( pInputActions != nullptr )
             pInputActions->getShortcuts().formatShortcutLabel( action, label );
         return label;
@@ -1043,7 +1043,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerRegistry::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
+            PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
             if ( EditorSelfTestMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어

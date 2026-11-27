@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
@@ -21,8 +21,8 @@ namespace sw::editor
         /** @brief 프로파일러 패널 값 하나를 읽습니다. 열려 있지 않으면 값을 내지 않습니다. */
         [[nodiscard]] bool readProfilerPanelValue( uint32 which, float64& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
-            const ProfilerPanel*      pPanel  = pPanels != nullptr ? pPanels->findPanel<ProfilerPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
+            const ProfilerPanel*                pPanel  = pPanels != nullptr ? pPanels->findPanel<ProfilerPanel>() : nullptr;
             if ( pPanel == nullptr || pPanel->isOpen() == false )
                 return false;
             switch ( which )

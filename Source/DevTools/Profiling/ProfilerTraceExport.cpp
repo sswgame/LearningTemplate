@@ -807,7 +807,7 @@ namespace sw
         if ( FileUtil::collectFiles( folder, ".json", listFile, false ) == false )
             return {};
         AbsolutePath latest;
-        int64        latestStamp = -1;
+        int64        latestTimestamp = -1;
         for ( const AbsolutePath& file : listFile )
         {
             const string name = FileUtil::getFileNamePart( file.str() );
@@ -817,14 +817,14 @@ namespace sw
             const size_t underscore = name.find( '_' );
             if ( underscore == string::npos )
                 continue;
-            const size_t stampEnd = name.find( '.', underscore );
-            int64        stamp{ -1 };
-            if ( StringUtil::parseInt64( string_view( name ).substr( underscore + 1, stampEnd - underscore - 1 ), stamp ) == false )
+            const size_t timestampEnd = name.find( '.', underscore );
+            int64        timestamp{ -1 };
+            if ( StringUtil::parseInt64( string_view( name ).substr( underscore + 1, timestampEnd - underscore - 1 ), timestamp ) == false )
                 continue; // 이름에 시각이 없으면 이 도구가 쓴 파일이 아니다
-            if ( stamp > latestStamp )
+            if ( timestamp > latestTimestamp )
             {
-                latestStamp = stamp;
-                latest      = file;
+                latestTimestamp = timestamp;
+                latest          = file;
             }
         }
         return latest;

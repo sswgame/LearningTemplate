@@ -4,7 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
 
@@ -32,7 +32,7 @@ namespace sw::editor
         outState._explanation.clear();
         outState._rawTimeline.clear();
         outState._selectedNPC.reset();
-        outState._bPlayStopped = EditorPlaySession::getUIState().isStopped() ? SW_TRUE : SW_FALSE;
+        outState._bPlayStopped = EditorPlaySessionSubsystem::getUIState().isStopped() ? SW_TRUE : SW_FALSE;
         _published             = {};
 
         vector<const ScheduleSystem*> listSystem;

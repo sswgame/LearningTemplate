@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetPaths.h"

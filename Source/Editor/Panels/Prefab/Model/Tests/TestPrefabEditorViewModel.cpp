@@ -5,7 +5,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Panels/Prefab/Model/PrefabEditorViewModel.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -17,8 +17,8 @@ using namespace sw::editor;
 /** @brief [PrefabEditorViewModelTest] 스폰한 적 없는 문서는 다시 스폰해야 하고, 씬이 없으면 스폰하지 못해 그 요청이 남는다 */
 SW_TEST_CASE( PrefabEditorViewModelTest, RebuildWaitsForAScene )
 {
-    EditorSelection       selection;
-    PrefabEditorViewModel model;
+    EditorSelectionSubsystem selection;
+    PrefabEditorViewModel    model;
     SW_EXPECT_FALSE( PrefabEditorViewModel::getDocumentType().isUnknown() );
     SW_EXPECT_TRUE( model.needsRebuild( "game/a/a.prefab.xml" ) );
     SW_EXPECT_FALSE( model.rebuildRoot( nullptr, selection, "game/a/a.prefab.xml" ) );
@@ -32,8 +32,8 @@ SW_TEST_CASE( PrefabEditorViewModelTest, RebuildWaitsForAScene )
 /** @brief [PrefabEditorViewModelTest] 중첩 요청은 거절하면 까닭을 남기고 버리며, 격리 중이 아니면 들어가지 못했다고 적는다 — 요청이 없으면 상태가 그대로다 */
 SW_TEST_CASE( PrefabEditorViewModelTest, NestedRequestIsRefusedOrFails )
 {
-    EditorSelection       selection;
-    PrefabEditorViewModel model;
+    EditorSelectionSubsystem selection;
+    PrefabEditorViewModel    model;
     model.refusePendingNested();
     model.enterPendingNested( nullptr, selection );
     SW_EXPECT_TRUE( model.getStatus().empty() );
@@ -53,9 +53,9 @@ SW_TEST_CASE( PrefabEditorViewModelTest, NestedRequestIsRefusedOrFails )
 /** @brief [PrefabEditorViewModelTest] 씬이 없으면 나가기 · 고르기는 아무것도 하지 않고, 저장은 실패를 적으며, 모은 값은 비어 있다 */
 SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
 {
-    EditorSelection       selection;
-    PrefabEditorViewModel model;
-    AssetWriter           writer;
+    EditorSelectionSubsystem selection;
+    PrefabEditorViewModel    model;
+    AssetWriter              writer;
     SW_EXPECT_TRUE( model.exitFrame( writer, nullptr, selection, false ) == PrefabFrameExit::Failed );
     model.selectObject( nullptr, selection, 1 );
     SW_EXPECT_FALSE( model.saveFrame( writer, nullptr ) );

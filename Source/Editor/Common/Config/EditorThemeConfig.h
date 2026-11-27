@@ -1,6 +1,6 @@
 /**
  * @file EditorThemeConfig.h
- * @brief 에디터 테마의 실행 값입니다. 토큰 파일(`EditorThemeTokens`)을 해석한 값이고, 적용과 조회는 `EditorThemeUtil`(GUI)이 하며, 값은 에디터 서브시스템 `EditorTheme` 이 듭니다.
+ * @brief 에디터 테마의 실행 값입니다. 토큰 파일(`EditorThemeTokens`)을 해석한 값이고, 적용과 조회는 `EditorThemeUtil`(GUI)이 하며, 값은 에디터 서브시스템 `EditorThemeSubsystem` 이 듭니다.
  * @details 색 · 크기의 기본값을 여기 두지 않는다. 원본은 토큰 파일 하나다(두 곳에 두면 한쪽만 고쳐진다). 테마를 읽기 전의 값은 의미가 없다.
  */
 #pragma once
@@ -80,13 +80,13 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @class EditorTheme
-     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::findSubsystem<EditorTheme>()` 로 합니다.
+     * @class EditorThemeSubsystem
+     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::findSubsystem<EditorThemeSubsystem>()` 로 합니다.
      */
-    class EditorTheme final : public EditorSubsystem
+    class EditorThemeSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorTheme";
+        static constexpr const utf8* kSubsystemName = "EditorThemeSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override
         {
@@ -95,7 +95,7 @@ namespace sw::editor
         }
 
         /** @brief 지금 에디터 범위의 테마입니다. 범위가 없으면 멈춥니다 — 그리는 쪽(테마 View)은 서비스 창구를 보지 않고 이것으로 찾는다. */
-        static EditorTheme& getActive();
+        static EditorThemeSubsystem& getActive();
 
         EditorThemeConfig&       getConfig() { return _config; }
         const EditorThemeConfig& getConfig() const { return _config; }

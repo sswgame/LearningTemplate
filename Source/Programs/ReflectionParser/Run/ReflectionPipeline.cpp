@@ -20,8 +20,7 @@
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/ParserContext.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
-#include "Programs/ReflectionParser/Run/ParsedHeaderDump.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
@@ -83,11 +82,11 @@ namespace sw
             /** @brief `clang_getInclusions` 가 넘기는 것을 모으는 자리입니다. */
             struct InclusionCollector
             {
-                CXTranslationUnit        _translationUnit;
-                string                   _outputDirPrefix;     ///< 슬래시 · 끝에 `/` — 이 아래는 이 단계 자신의 산출물이라 의존이 아니다
-                string                   _outputDirRealPrefix; ///< 같은 폴더의 실제 경로(8.3 짧은 이름 · 심볼릭 링크를 푼 것). include 경로는 실제 경로로 온다
-                uint64                   _runStartTime;
-                vector<StampDependency>* _pListDependency;
+                CXTranslationUnit           _translationUnit;
+                string                      _outputDirPrefix;     ///< 슬래시 · 끝에 `/` — 이 아래는 이 단계 자신의 산출물이라 의존이 아니다
+                string                      _outputDirRealPrefix; ///< 같은 폴더의 실제 경로(8.3 짧은 이름 · 심볼릭 링크를 푼 것). include 경로는 실제 경로로 온다
+                uint64                      _runStartTime;
+                vector<ManifestDependency>* _pListDependency;
             };
 
             /** @brief include 된 파일 하나를 의존으로 적습니다 — 시스템 헤더 · 출력 폴더 · 디스크에 없는 파일(묶음 TU 의 가상 원본)은 뺍니다. */
@@ -112,19 +111,19 @@ namespace sw
                 const uint64 writeTime = GeneratedFileUtil::getWriteTime( *path );
                 if ( writeTime == 0 )
                     return;
-                for ( const StampDependency& existing : *collector._pListDependency )
+                for ( const ManifestDependency& existing : *collector._pListDependency )
                 {
                     if ( existing._path == *path )
                         return;
                 }
                 // 이번 실행이 시작된 뒤에 바뀐 것은 0 으로 — 파싱하는 동안 저장한 편집을 다음 실행이 놓치지 않게(`markRunStart`).
-                collector._pListDependency->push_back( StampDependency{ std::move( *path ), writeTime >= collector._runStartTime ? 0 : writeTime } );
+                collector._pListDependency->push_back( ManifestDependency{ std::move( *path ), writeTime >= collector._runStartTime ? 0 : writeTime } );
             }
 
             /** @brief 번역 단위가 include 한 프로젝트 헤더들을 모읍니다(입력 자신도 들어간다 — 해가 없다). */
-            static vector<StampDependency> collectDependencies( CXTranslationUnit translationUnit, const AbsolutePath& outputDir, uint64 runStartTime )
+            static vector<ManifestDependency> collectDependencies( CXTranslationUnit translationUnit, const AbsolutePath& outputDir, uint64 runStartTime )
             {
-                vector<StampDependency> listDependency;
+                vector<ManifestDependency> listDependency;
                 // 출력 폴더는 받은 꼴과 실제 경로 둘로 거른다 — clang 은 include 한 파일을 실제 경로로 주는데, 받은 경로는 8.3 짧은 이름
                 // (`RUNNER~1`)이거나 링크일 수 있다(Windows CI 의 TEMP 가 그렇다).
                 const AbsolutePath realOutputDir = FileUtil::makeCanonicalPath( outputDir ).value_or( AbsolutePath{} );
@@ -186,10 +185,10 @@ namespace sw
             static constexpr const utf8* kModulePchHeaderName = "ReflectionParser.pch.h";
             static constexpr const utf8* kModulePchName       = "ReflectionParser.pch";
             /** @brief @p listExtra 가운데 @p inoutList 에 없는 의존을 더합니다(PCH 를 구울 때 모은 의존을 번역 단위의 의존에 합친다). */
-            static void appendDependencies( vector<StampDependency>& inoutList, const vector<StampDependency>& listExtra )
+            static void appendDependencies( vector<ManifestDependency>& inoutList, const vector<ManifestDependency>& listExtra )
             {
                 const size_t ownCount = inoutList.size();
-                for ( const StampDependency& extra : listExtra )
+                for ( const ManifestDependency& extra : listExtra )
                 {
                     bool bFound = false;
                     for ( size_t index = 0; index < ownCount && bFound == false; ++index )
@@ -273,19 +272,19 @@ namespace sw
             if ( setVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
-            listInput.push_back( InputRecord{ &inputFile, GeneratedPaths::make( _pOptions->_outputDir, inputFile ), GeneratedStamp{}, SW_FALSE, 0 } );
+            listInput.push_back( InputRecord{ &inputFile, GeneratedPaths::make( _pOptions->_outputDir, inputFile ), GeneratedManifest{}, SW_FALSE, 0 } );
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
-            record._bHasStamp            = GeneratedStamp::read( paths._stampPath, record._stamp ) ? SW_TRUE : SW_FALSE;
+            record._bHasManifest         = GeneratedManifest::read( paths._manifestPath, record._manifest ) ? SW_TRUE : SW_FALSE;
             // `--dump` 는 무엇을 뽑았는지 보려는 실행이라 최신이어도 다시 파싱한다.
-            if ( _pOptions->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._bHasStamp == SW_TRUE ? &record._stamp : nullptr ) )
+            if ( _pOptions->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._bHasManifest == SW_TRUE ? &record._manifest : nullptr ) )
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.UpDateSkippingAST", "Up-to-date, skipping AST parsing: %#", inputFile.str() );
                 ++upToDate;
                 continue;
             }
 
-            // 시각을 읽기 전에 측정한다. 읽은 뒤에 저장한 편집은 이 값과 달라 다음 실행이 다시 파싱한다(`GeneratedStamp::write` 설명).
+            // 시각을 읽기 전에 측정한다. 읽은 뒤에 저장한 편집은 이 값과 달라 다음 실행이 다시 파싱한다(`GeneratedManifest::write` 설명).
             const uint64 inputWriteTime = GeneratedFileUtil::getWriteTime( inputFile );
             string       content;
             if ( FileUtil::readTextFile( inputFile, content ) == false )
@@ -446,7 +445,7 @@ namespace sw
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
-        vector<StampDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         for ( size_t index = 0; index < listPending.size(); ++index )
@@ -505,7 +504,7 @@ namespace sw
         }
 
         // PCH 안의 헤더가 이 번역 단위의 include 목록에 나오는지는 libclang 판에 달렸다. PCH 를 구울 때 모은 의존을 늘 더한다.
-        vector<StampDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );
@@ -556,14 +555,14 @@ namespace sw
         return errorCount.load();
     }
 
-    bool ReflectionPipeline::writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<StampDependency>& listDependency ) const
+    bool ReflectionPipeline::writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<ManifestDependency>& listDependency ) const
     {
         const AbsolutePath&   inputFile = *record._pInputFile;
         const GeneratedPaths& paths     = record._paths;
         LayoutSchemaGenerator layoutSchema( parsed, inputFile.str() );
         const bool            bLayoutPlanned = layoutSchema.makePlan();
         if ( _pOptions->_bDump && ( parsed._listType.empty() == false || parsed._listEnum.empty() == false ) )
-            printParsedHeaderDump( inputFile.str(), parsed, layoutSchema );
+            parsed.printDump( inputFile.str(), layoutSchema );
         if ( bLayoutPlanned == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailedLayout", "Code generation failed (layout schema annotations): %#", inputFile.str() );
@@ -585,10 +584,10 @@ namespace sw
         //
         // 헤더를 옮긴 경우(옛 경로가 더는 없다)는 정상이므로 조용히 덮어쓴다. 그러지 않으면 파일을 옮길 때마다 빌드가 막힌다.
         // 앞 주인은 그 산출물의 스탬프가 안다(스탬프가 없으면 자리 표시자 - 주인이 없다).
-        if ( record._bHasStamp == SW_TRUE )
+        if ( record._bHasManifest == SW_TRUE )
         {
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
-            const AbsolutePath& recordedSource = record._stamp._sourcePath;
+            const AbsolutePath& recordedSource = record._manifest._sourcePath;
             const bool          bOtherOwner    = recordedSource.empty() == false && FileUtil::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
                                      FileUtil::exists( recordedSource );
             if ( bOtherOwner )
@@ -600,15 +599,15 @@ namespace sw
             }
         }
 
-        GeneratedStamp stamp;
-        stamp._sourcePath     = inputFile;
-        stamp._inputWriteTime = inputWriteTime;
-        stamp._argsHash       = _incrementalCheck.getArgsHash();
-        stamp._listDependency = listDependency;
+        GeneratedManifest manifest;
+        manifest._sourcePath     = inputFile;
+        manifest._inputWriteTime = inputWriteTime;
+        manifest._argsHash       = _incrementalCheck.getArgsHash();
+        manifest._listDependency = listDependency;
         for ( size_t typeIndex = 0; typeIndex < parsed._listType.size(); ++typeIndex )
         {
-            stamp._listTypeFqn.push_back( parsed._listType[typeIndex]._fullyQualifiedName );
-            stamp._listLayoutSchema.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
+            manifest._listTypeFqn.push_back( parsed._listType[typeIndex]._fullyQualifiedName );
+            manifest._listLayoutSchema.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
             for ( const ParsedPropertyInfo& prop : parsed._listType[typeIndex]._listProperty )
             {
                 if ( prop._bAssetPath == SW_FALSE )
@@ -616,7 +615,7 @@ namespace sw
                 const string                             target = prop._assetType.empty() ? string( "-" ) : prop._assetType;
                 StringBuilder<constant::buffer::kMax256> textBuilder3;
                 textBuilder3.appendFormat( "%#\t%#", prop._name, target );
-                stamp._listAssetField.push_back( string( textBuilder3.view() ) );
+                manifest._listAssetField.push_back( string( textBuilder3.view() ) );
                 // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다 — 그 이름도 낸다.
                 // 예전에는 그 이름을 손 표(`AssetReferenceFields.json`)가 따로 적었다.
                 const string attribute = ReflectionPipelineInternal::makeXMLAttributeName( prop._name );
@@ -624,24 +623,24 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder2;
                     textBuilder2.appendFormat( "%#\t%#", attribute, target );
-                    stamp._listAssetField.push_back( string( textBuilder2.view() ) );
+                    manifest._listAssetField.push_back( string( textBuilder2.view() ) );
                 }
                 for ( const string& alias : prop._listAlias )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%#\t%#", alias, target );
-                    stamp._listAssetField.push_back( string( textBuilder.view() ) );
+                    manifest._listAssetField.push_back( string( textBuilder.view() ) );
                 }
             }
         }
         for ( const ParsedEnumInfo& enumInfo : parsed._listEnum )
         {
-            stamp._listTypeFqn.push_back( enumInfo._fullyQualifiedName );
+            manifest._listTypeFqn.push_back( enumInfo._fullyQualifiedName );
             if ( enumInfo._bIsBitFlag == SW_FALSE )
                 continue;
             if ( paths.isInline() == false )
             {
-                stamp._bHasBitFlagEnum = true;
+                manifest._bHasBitFlagEnum = true;
                 continue;
             }
             // 트레이트(.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
@@ -657,16 +656,16 @@ namespace sw
         const bool bWritten = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
                               ( paths.isInline() || ( GeneratedFileUtil::writeIfChanged( paths._headerPath, headerText ) &&
                                                       GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) ) &&
-                              stamp.write( paths._stampPath );
+                              manifest.write( paths._manifestPath );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailed", "Code generation failed: %#", inputFile.str() );
             // 스탬프를 쓰기 전에 멈췄을 수 있다. 디스크에 남은 것을 다시 본다(목록은 디스크와 같은 사실을 쓴다).
-            record._bHasStamp = GeneratedStamp::read( paths._stampPath, record._stamp ) ? SW_TRUE : SW_FALSE;
+            record._bHasManifest = GeneratedManifest::read( paths._manifestPath, record._manifest ) ? SW_TRUE : SW_FALSE;
             return false;
         }
-        record._stamp     = std::move( stamp );
-        record._bHasStamp = SW_TRUE;
+        record._manifest     = std::move( manifest );
+        record._bHasManifest = SW_TRUE;
         return true;
     }
 
@@ -691,16 +690,16 @@ namespace sw
                 listTarget.push_back( paths._headerPath.str() );
                 listTarget.push_back( paths._editorMetadataPath.str() );
             }
-            if ( record._bHasStamp == SW_FALSE )
+            if ( record._bHasManifest == SW_FALSE )
                 continue; // 스탬프가 없으면(이번 실행에 실패한 입력) 더할 의존이 없다 - 실패는 이미 오류로 셌다
-            for ( const StampDependency& dependency : record._stamp._listDependency )
+            for ( const ManifestDependency& dependency : record._manifest._listDependency )
             {
                 listDependency.push_back( dependency._path.str() );
             }
         }
         listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
         listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ).str() );
-        listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldsList ).str() );
+        listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
         VectorUtil::sortUnique( listDependency );
 
         // 목표는 이 단계의 모든 산출물(CMake 의 OUTPUT 과 같은 목록), 의존은 스탬프들의 합. 경로는 절대 · 슬래시.
@@ -733,12 +732,12 @@ namespace sw
         for ( const InputRecord& record : listInput )
         {
             // 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없으면 목록이 조용히 빠지므로 실패로 알린다.
-            if ( record._bHasStamp == SW_FALSE )
+            if ( record._bHasManifest == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._stampPath.str() );
+                SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._manifestPath.str() );
                 return false;
             }
-            for ( const string& schemaLine : record._stamp._listLayoutSchema )
+            for ( const string& schemaLine : record._manifest._listLayoutSchema )
             {
                 text.append( schemaLine );
                 text.append( '\n' );
@@ -753,13 +752,13 @@ namespace sw
         bool           bComplete = true;
         for ( const InputRecord& record : listInput )
         {
-            if ( record._bHasStamp == SW_FALSE )
+            if ( record._bHasManifest == SW_FALSE )
             {
                 // 목록에서 조용히 빠지면 콘텐츠 검사가 그 타입을 "엔진 것" 으로 본다 - 쓰지 않는다.
                 bComplete = false;
                 continue;
             }
-            for ( const string& typeFqn : record._stamp._listTypeFqn )
+            for ( const string& typeFqn : record._manifest._listTypeFqn )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#\t%#", typeFqn, _pOptions->_moduleName );
@@ -789,12 +788,12 @@ namespace sw
         for ( const InputRecord& record : listInput )
         {
             // 빠진 입력의 칸을 "경로가 아니다" 로 보면 끊어진 경로를 못 잡는다 - 쓰지 않는다.
-            if ( record._bHasStamp == SW_FALSE )
+            if ( record._bHasManifest == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "ReflectionPipeline.AssetFieldListNot", "%# is not written - some inputs have no stamp (they failed above)", sw::config::kFileAssetReferenceFieldsList );
+                SW_LOG_ERROR_ID( "ReflectionPipeline.AssetFieldListNot", "%# is not written - some inputs have no stamp (they failed above)", sw::config::kFileAssetReferenceFieldList );
                 return false;
             }
-            listLine.insert( listLine.end(), record._stamp._listAssetField.begin(), record._stamp._listAssetField.end() );
+            listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
         StringBuilder<constant::buffer::kMax8192> text;
@@ -803,7 +802,7 @@ namespace sw
             text.append( line );
             text.append( '\n' );
         }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldsList ), text.view() );
+        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), text.view() );
     }
 
     void ReflectionPipeline::logEmitBytes() const
@@ -855,7 +854,7 @@ namespace sw
         bool bAnyFlags = false;
         for ( const InputRecord& record : listInput )
         {
-            if ( record._bHasStamp == SW_FALSE || record._stamp._bHasBitFlagEnum == false )
+            if ( record._bHasManifest == SW_FALSE || record._manifest._bHasBitFlagEnum == false )
                 continue;
 
             bAnyFlags = true;

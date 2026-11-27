@@ -4,11 +4,11 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -97,8 +97,8 @@ namespace sw::editor
 
     uint32 PreferencesPanel::getVisibleSectionCount()
     {
-        const PreferencesPanel* pPanel = EditorPanelManager::getInEditorContext().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
-        return pPanel != nullptr ? pPanel->_model.getVisibleSectionCount() : 0u;                                 // 패널이 없으면 보인 섹션도 없다
+        const PreferencesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
+        return pPanel != nullptr ? pPanel->_model.getVisibleSectionCount() : 0u;                                           // 패널이 없으면 보인 섹션도 없다
     }
 
     void PreferencesPanel::onPropertyEdited( const PropertyInfo& prop )

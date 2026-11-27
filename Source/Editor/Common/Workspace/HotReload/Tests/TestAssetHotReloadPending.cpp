@@ -4,7 +4,7 @@
 #include "Core/Container/map.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
 
@@ -41,19 +41,19 @@ namespace
 SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
 {
     AssetHotReloadPendingTestInternal::FakeStateStore store;
-    AssetHotReload::storePendingPaths( store, {} );
+    AssetHotReloadSubsystem::storePendingPaths( store, {} );
     SW_EXPECT_EQUAL( size_t{ 0 }, store.getStoredCount() );
 
     const vector<string> listPath{ "game/hub/models/a.fbx", "engine/materials/b.material" };
-    AssetHotReload::storePendingPaths( store, listPath );
+    AssetHotReloadSubsystem::storePendingPaths( store, listPath );
     vector<string> listTaken;
-    AssetHotReload::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken == listPath );
-    AssetHotReload::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 
-    SW_EXPECT_LOG( "AssetHotReload.PendingPathsUnreadable" );
+    SW_EXPECT_LOG( "AssetHotReloadSubsystem.PendingPathsUnreadable" );
     store.store( "editor.assetHotReload.pending", vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF } );
-    AssetHotReload::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 }

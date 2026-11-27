@@ -2292,8 +2292,8 @@
 		       text="고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다" />
 		<entry source="Shows the frustum of every camera except the active one"
 		       text="활성 카메라를 제외한 카메라의 프러스텀을 표시합니다" />
-		<entry source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueue"
-		       text="게임 코드가 DebugDrawQueue 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다" />
+		<entry source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem"
+		       text="게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다" />
 		<entry source="Shows the polygon edges of the baked navmesh (bake with Build > Bake Navigation)"
 		       text="베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)" />
 		<entry source="Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
@@ -2629,7 +2629,7 @@
 		<entry source="Treat the condition as not met and follow the False link."
 		       text="조건이 거짓인 것으로 보고 False 링크를 따라갑니다." />
 		<entry source="True" text="참" />
-		<entry source="Turn DebugDrawQueue categories on or off" text="DebugDrawQueue 카테고리를 켜고 끕니다" />
+		<entry source="Turn DebugDrawQueueSubsystem categories on or off" text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다" />
 		<entry source="Turn every body dynamic - the body falls and settles by gravity"
 		       text="모든 바디를 동적으로 — 몸이 중력으로 쓰러져 가라앉습니다" />
 		<entry source="Turn every cell on this edge into a walkable warp to the target map."

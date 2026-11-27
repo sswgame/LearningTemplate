@@ -1,6 +1,6 @@
 /**
  * @file IHostDevLayer.h
- * @brief 호스트(App · Server)의 개발 계층 창구 `IHostDevLayer` 입니다 — 개발 도구 연결(`DevToolsHost` · 프레임 훅 · 개발 콘솔), 모듈 핫 리로드, 그리고 App 의 개발 전용 몫
+ * @brief 호스트(App · Server)의 개발 계층 창구 `IHostDevLayer` 입니다 — 개발 도구 연결(`DevToolsHostSubsystem` · 프레임 훅 · 개발 콘솔), 모듈 핫 리로드, 그리고 App 의 개발 전용 몫
  *        (에디터 모듈 관리자 · 자동화 실행기 · 호스트 서비스 뒤 작업 · 기동 측정)을 한 묶음으로 듭니다.
  * @details 구현(`DevTools/Host/HostDevLayer.cpp`)은 DevTools.dll 에만 있고 배포는 DevTools 를 짓지 않는다 — 배포 App 은 에디터 · 자동화 · 개발 콘솔 · 셸 · 기동 측정 코드를 컴파일하지 않는다.
  *          ModuleManager 는 DevTools 를 보지 않으므로(의존은 DevTools → ModuleManager) 호스트(App · Server)가 `if constexpr ( build::kShipping == false )` 한 곳에서 `makeHostDevLayer` 로 만들어

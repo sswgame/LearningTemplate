@@ -162,7 +162,7 @@ namespace sw::editor
         virtual bool canSaveDocument() const { return true; }
         /**
          * @brief 저장에 성공한 직후 부릅니다. 기본은 아무 일도 하지 않습니다.
-         * @details 에셋 문서 패널(`EditorDocumentPanel`)이 저장한 에셋을 감시를 기다리지 않고 핫 리로드 · 연쇄 리로드에 넘긴다(`AssetHotReload::applySavedAsset`).
+         * @details 에셋 문서 패널(`EditorDocumentPanel`)이 저장한 에셋을 감시를 기다리지 않고 핫 리로드 · 연쇄 리로드에 넘긴다(`AssetHotReloadSubsystem::applySavedAsset`).
          */
         virtual void onDocumentSaved() {}
         /** @brief 저장하지 않고 디스크나 기본값 상태로 되돌립니다. */

@@ -46,7 +46,7 @@ namespace sw::editor
         return EditorUserFileResult::Recovered;
     }
 
-    bool EditorNetPlayPresetStore::savePreset( string_view name, const EditorNetPlaySettings& settings )
+    bool EditorNetPlayPresetStore::savePreset( string_view name, const EditorNetPlayOptions& playOptions )
     {
         if ( name.empty() )
         {
@@ -56,9 +56,9 @@ namespace sw::editor
         const optional<uint32>  presetIndex = findPresetIndex( name );
         EditorNetPlayPresetFile changed     = _file;
         if ( presetIndex.has_value() == false )
-            changed._listPreset.push_back( EditorNetPlayPreset{ string( name ), settings } );
+            changed._listPreset.push_back( EditorNetPlayPreset{ string( name ), playOptions } );
         else
-            changed._listPreset[*presetIndex]._settings = settings;
+            changed._listPreset[*presetIndex]._settings = playOptions;
         changed._selectedPresetName = string( name );
         return commitFile( std::move( changed ) );
     }
@@ -90,7 +90,7 @@ namespace sw::editor
         return commitFile( std::move( changed ) );
     }
 
-    const EditorNetPlaySettings* EditorNetPlayPresetStore::findPreset( string_view name ) const
+    const EditorNetPlayOptions* EditorNetPlayPresetStore::findPreset( string_view name ) const
     {
         const optional<uint32> presetIndex = findPresetIndex( name );
         return presetIndex.has_value() == false ? nullptr : &_file._listPreset[*presetIndex]._settings;

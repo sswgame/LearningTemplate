@@ -81,7 +81,7 @@ namespace sw::editor
         /** @brief 컴포넌트 쓰기 하나입니다 — 게임 단계가 다시 찾은 컴포넌트와 그 실행의 거래 구간을 받는다(되돌리기 기록은 `PropertyGridObjectEdit::applyObjectEdit`). */
         using ComponentEditDelegate = Delegate<void( Component&, EditorTransaction& )>;
         /**
-         * @brief 대상 @p target 의 컴포넌트에 할 쓰기 @p edit 를 게임 단계에 넘깁니다(`EditorCommandRegistry::requestSceneEdit`) — 인스펙터 확장의 유일한 쓰기 길이다.
+         * @brief 대상 @p target 의 컴포넌트에 할 쓰기 @p edit 를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 인스펙터 확장의 유일한 쓰기 길이다.
          * @details @p edit 는 값만 붙잡는다(포인터 · 참조를 붙잡으면 실행 프레임에 낡는다). 실행할 때 대상이 사라졌으면 부르지 않는다. 언리얼 `IDetailCustomization` 이
          *          프로퍼티 핸들 · 트랜잭션으로만 쓰는 것과 같은 선이다.
          */

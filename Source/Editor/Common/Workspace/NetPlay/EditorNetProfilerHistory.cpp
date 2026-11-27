@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include <algorithm>
 
@@ -176,7 +176,7 @@ namespace sw::editor
     {
     }
 
-    void EditorNetProfilerHistory::update( EditorNetPlaySession& session, float64 nowSeconds )
+    void EditorNetProfilerHistory::update( EditorNetPlaySessionSubsystem& session, float64 nowSeconds )
     {
         if ( session.isRunning() == false )
             return;

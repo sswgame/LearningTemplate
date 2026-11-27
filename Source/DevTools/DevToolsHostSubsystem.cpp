@@ -1,0 +1,287 @@
+#include "pch.h"
+
+#include "DevTools/DevToolsHostSubsystem.h"
+
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
+#include "Core/Foundation/BuildInfo.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/string_splitter.h"
+#include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemScope.h"
+
+#include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
+#include "DevTools/AssetReload/ContentFolderWatchService.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
+#include "DevTools/Console/DevConsoleHost.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "DevTools/Diagnostics/FileReadDiagnostics.h"
+#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/IDevToolsClientPart.h"
+#include "DevTools/Maintenance/SavedCleanupSubsystem.h"
+#include "DevTools/Network/NetEmulationSubsystem.h"
+#include "DevTools/Network/NetListenLaunchSubsystem.h"
+#include "DevTools/Network/ServerPoseOverlaySubsystem.h"
+#include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
+#include "DevTools/Profiling/Memory/MemoryExportSubsystem.h"
+#include "DevTools/Profiling/ProfilerLaunchSubsystem.h"
+#include "DevTools/Profiling/ProfilerTraceExport.h"
+#include "DevTools/RenderDoc/RenderDocCapture.h"
+
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Engine.h"
+#include "Engine/Foundation/CommandletRegistration.h"
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
+
+namespace sw
+{
+    /**
+     * @brief `-gv_userSettingsFile=<경로>`: 사용자 설정 파일 자리입니다(비면 사용자 폴더의 usersettings.json, 무인 실행은 실행마다 새 자리).
+     * @details 실행 짝(`Scripts/sessions/lockstep_session.py`) · 순서 시나리오(`IntegrationTests/Scenario/RunStateDirPair.cmake`)가 한 파일을 이어 쓰거나 사람의 파일을 피할 때 쓴다.
+     *          배포본에는 없다 — 배포본의 자리를 가를 때는 환경 변수 `SW_USER_DATA_ROOT`(`Core/File/UserDataPath.h`)다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_userSettingsFile, "", "사용자 설정 파일 경로 (비면 사용자 폴더의 usersettings.json)" );
+
+    /**
+     * @brief `-gv_dumpReflection=CameraComponent,CameraRole`: 첫 프레임에 그 타입 · enum 의 등록 내용을 로그로 남깁니다(`TypeRegistry::describeType`).
+     * @details 첫 프레임이라 게임 · 에디터 모듈의 타입까지 등록된 뒤다. 한 번 찍고 비운다. 묻는 창구는 엔진에 두고 언제 무엇을 찍을지는 개발 도구가 정한다(언리얼 `obj classes` 자리).
+     */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_dumpReflection, "", "첫 프레임에 이 이름들(쉼표로 여럿)의 리플렉션 등록 내용을 로그로 남긴다 — 타입 · enum (비우면 사용 안 함)" );
+
+    /**
+     * @brief `-gv_stateHashHistory=N`: 틱마다 씬 상태 해시를 남기고 최근 N 틱을 보관합니다(0=끄기). 개발 명령 `state.hashes` 로 읽습니다.
+     * @details 에디터 멀티 프로세스 재생이 전용 서버와 클라이언트 둘 다에 준다(`EditorNetPlaySessionSubsystem`).
+     */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_stateHashHistory, 0, "틱별 씬 상태 해시 이력 길이 (0=끄기)" );
+
+    /**
+     * @brief `-gv_leakWindowFullStacks`: 기준선 창을 `FullStacks` 로 엽니다(`MemoryProfiler::captureMemoryLeakBaseline`). 종료 누수 보고가 줄마다 첫 프레임(누가 할당했나)을 적습니다.
+     * @details 창 안의 모든 할당이 스택을 잡아 Debug 실행이 느려진다 — 누수 출처를 찾을 때만 켠다. 꺼 두면 `TagTotals`(태그별 바이트 · 개수만)다. 값은 기준선을 잡는 순간에 읽는다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_leakWindowFullStacks, false, "기동 뒤 누수 기준선 창을 FullStacks 로 연다 - 종료 보고가 줄마다 할당한 코드의 첫 프레임을 적는다(Debug 가 느려지므로 누수 출처를 찾을 때만)" );
+
+    namespace
+    {
+        /**
+         * @class StateHashRecorderSubsystem
+         * @brief 기동 단계 서브시스템입니다 — 초기화 때 `-gv_stateHashHistory` 가 0 보다 크면 엔진 서비스 `StateHashHistorySubsystem` 의 용량을 그만큼 둡니다(서버 디버깅 S7).
+         * @details 서비스 범위는 기동 단계보다 먼저 서므로 초기화 때 이력이 이미 있다. 배포 호스트는 DevTools 를 링크하지 않아 늘 꺼져 있다.
+         */
+        class StateHashRecorderSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr const utf8* kSubsystemName = "StateHashRecorderSubsystem";
+
+            SubsystemInitResult initializeSubsystem() override
+            {
+                if ( gv_stateHashHistory <= 0 )
+                    return SubsystemInitResult::Succeeded;
+                StateHashHistorySubsystem* const pHistory = engine::findSubsystem<StateHashHistorySubsystem>();
+                if ( pHistory == nullptr )
+                {
+                    // 켜 달라는 요청을 조용히 버리지 않는다 — 이 호스트는 이력 서비스를 세우지 않는다.
+                    SW_LOG_ERROR_ID( "StateHashRecorderSubsystem.NoHistory", "-gv_stateHashHistory=%# asked for but this host has no StateHashHistorySubsystem service", static_cast<int32>( gv_stateHashHistory ) );
+                    return SubsystemInitResult::Succeeded;
+                }
+                pHistory->setCapacity( static_cast<uint32>( gv_stateHashHistory ) );
+                return SubsystemInitResult::Succeeded;
+            }
+            void        shutdownSubsystem() override {}
+            const utf8* getSubsystemName() const override { return kSubsystemName; }
+        };
+
+        struct DevToolsHostSubsystemInternal
+        {
+            /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::setLeakBaselineDetailQuery`). */
+            static LeakWindowDetail queryLeakBaselineDetail() { return gv_leakWindowFullStacks ? LeakWindowDetail::FullStacks : LeakWindowDetail::TagTotals; }
+
+            /** @brief `-gv_dumpReflection` 요청이 있으면 그 이름들의 등록 내용을 로그로 남기고 요청을 비웁니다. */
+            static void dumpPendingReflection()
+            {
+                const string nameList = gv_dumpReflection.get();
+                if ( nameList.empty() )
+                    return;
+                const TypeRegistry&   registry = engine::getSubsystem<TypeRegistry>();
+                const string_splitter parts( string_view{ nameList }, { "," } );
+                for ( const string_view part : parts.getSplitList() )
+                {
+                    const string_view name = StringUtil::trim( part );
+                    if ( name.empty() )
+                        continue;
+                    const hashed_string key( name );
+                    const string        text = ( registry.findType( key ) == nullptr && registry.findEnum( key ) != nullptr ) ? registry.describeEnum( key ) : registry.describeType( key );
+                    SW_LOG_INFO_ID( "Engine.ReflectionDump", "[gv_dumpReflection]\n%#", text.c_str() );
+                }
+                gv_dumpReflection.set( {} ); // 한 번만
+            }
+        };
+    } // namespace
+
+    DevToolsHostSubsystem::DevToolsHostSubsystem( FileWatchService& fileWatch )
+        : _fileWatch{ fileWatch }
+        , _pConsole{}
+        , _pContentFolderWatch{ make_unique<ContentFolderWatchService>( fileWatch ) }
+        , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
+        , _frameHitchInjection{}
+    {
+        MemoryProfiler::setLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ); // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
+    }
+
+    DevToolsHostSubsystem::~DevToolsHostSubsystem()
+    {
+        MemoryProfiler::setLeakBaselineDetailQuery( nullptr ); // 기본 `TagTotals` 로 돌아간다
+    }
+
+    EngineStartupExtensionDelegate DevToolsHostSubsystem::makeStartupExtension()
+    {
+        return SW_DELEGATE_METHOD( EngineStartupExtensionDelegate, &DevToolsHostSubsystem::addStartupSubsystems, this );
+    }
+
+    EngineFrameHooks DevToolsHostSubsystem::makeFrameHooks()
+    {
+        EngineFrameHooks hooks{};
+        hooks._onFrameBegin     = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onFrameBegin, this );
+        hooks._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onAfterSceneTick, this );
+        hooks._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onFrameEnd, this );
+        hooks._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onWindowClosed, this );
+        return hooks;
+    }
+
+    void DevToolsHostSubsystem::startConsole( bool bEnableEditor )
+    {
+        stopConsole();
+        _pConsole = make_unique<DevConsoleHost>();
+        _pConsole->initialize( bEnableEditor );
+    }
+
+    void DevToolsHostSubsystem::stopConsole()
+    {
+        if ( _pConsole == nullptr )
+            return;
+        _pConsole->shutdown();
+        _pConsole.reset();
+    }
+
+    void DevToolsHostSubsystem::onFrameBegin( [[maybe_unused]] const EngineFrameContext& context )
+    {
+        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
+            pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
+        // 시작 명령(`-gv_devConsoleExec`)은 시작 씬이 열린 뒤 한 번 — 이 프레임의 입력 재생 앞이다.
+        if ( _pConsole != nullptr )
+            _pConsole->runPendingExec();
+        DevToolsHostSubsystemInternal::dumpPendingReflection(); // `-gv_dumpReflection` — 첫 프레임이라 게임 · 에디터 모듈의 타입까지 등록된 뒤다
+    }
+
+    void DevToolsHostSubsystem::addStartupSubsystems( SubsystemScope& startup )
+    {
+        // 엔진이 방금 넣은 서브시스템은 범위에서 타입으로 찾는다 — 서지 않는 것(전용 서버의 렌더러)은 nullptr 다.
+        IEngineRenderDriver* const pRenderDriver = startup.find<IEngineRenderDriver>();
+        // RenderDoc — 그래픽 API 를 만들 때 끼어들므로 RHI 디바이스보다 먼저 올린다(기동 단계는 아직 초기화 전이다). `-renderdoc` 이면 설치 경로에서 로드한다.
+        if ( pRenderDriver != nullptr ) // 렌더 드라이버는 RHI 와 같은 조건으로 선다
+        {
+            const CommandLine* const pCommandLine = findSubsystemFrom<CommandLine>( &startup );
+            RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( CommandLineArgument::RENDERDOC ) );
+        }
+        // 오래된 실행 산출물(`Saved` — 자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
+        (void)startup.emplaceSubsystem<SavedCleanupSubsystem>();
+        // 리로드 결과 집계 — 설정 · 셰이더 · 에디터 에셋 리로드가 결과를 적는다(`reload.status`). 리로드 주인보다 먼저 선다(셰이더 라이브 리로드는 클라이언트 부분 `IDevToolsClientPart` 가 세운다).
+        (void)startup.emplaceSubsystem<HotReloadTrackerSubsystem>();
+        // 설정 파일 리로드는 서버에도 선다. 헤드리스 작업은 프레임을 돌지 않아 리로드할 자리가 없다 — `Config/` 감시를 걸지 않는다.
+        const CommandLine* const pHeadlessCommandLine = findSubsystemFrom<CommandLine>( &startup );
+        const bool               bHeadless            = pHeadlessCommandLine != nullptr && CommandletRegistration::isAnyRequested( *pHeadlessCommandLine );
+        ConfigSubsystem* const   pConfigManager       = startup.find<ConfigSubsystem>();
+        if ( pConfigManager != nullptr && bHeadless == false )
+            (void)startup.emplaceSubsystem<ConfigHotReloadSubsystem>( *pConfigManager, _fileWatch );
+        // 회선 흉내 — 세션이 열기 전에 샤드 전송 데코레이터를 건다(실행 중 조건은 `net.emulation`).
+        // 리슨 포트 덮어쓰기(`-gv_netListenPort`) — 세션이 기동 역할을 정하기 전에 건다.
+        if ( GameNetSessionSubsystem* const pNetSession = startup.find<GameNetSessionSubsystem>() )
+        {
+            (void)startup.emplaceSubsystem<NetEmulationSubsystem>( *pNetSession );
+            (void)startup.emplaceSubsystem<NetListenLaunchSubsystem>( *pNetSession );
+        }
+        // 프로파일러 출력의 실행 인자(Tracy · 종료 트레이스 · 느린 프레임 캡처) — 서비스 범위의 프레임 프로파일러가 이미 섰다.
+        (void)startup.emplaceSubsystem<ProfilerLaunchSubsystem>();
+        // 프레임 프로파일 실행(`-gv_profileFrames` · `-gv_profileSeconds`, 부하 시나리오의 측정 창) — 프레임 끝 훅이 돌린다. GPU 메모리 표는 렌더러 창구로 묻는다(전용 서버는 없다).
+        (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pRenderDriver );
+        // 메모리 스냅숏 내보내기 — 개발 명령 `memory.export` 의 워커 쓰기와 `-memory-export` 의 루프 끝 쓰기의 주인이다.
+        (void)startup.emplaceSubsystem<MemoryExportSubsystem>();
+        // 틱별 상태 해시 이력(`-gv_stateHashHistory`) — 이력 서비스는 서비스 범위라 이미 섰다. 초기화 때 용량을 건다(서버 디버깅 S7).
+        (void)startup.emplaceSubsystem<StateHashRecorderSubsystem>();
+        // 서버 포즈 고스트 — 서버가 가진 위치를 클라이언트 씬에 겹친다(`-gv_serverPoseOverlayPort` 가 0 이면 아무 일도 없다, 서버 디버깅 S6).
+        (void)startup.emplaceSubsystem<ServerPoseOverlaySubsystem>();
+        // 디버그 HUD 설정 — 사용자 파일보다 먼저 읽어야 저장된 HUD 값이 버려지지 않는다(설정 매니저는 아직 초기화 전이다).
+        // 사용자 설정 파일 자리(`-gv_userSettingsFile`)도 초기화 전에 정한다 — 초기화가 그 자리를 읽는다.
+        if ( UserSettingsSubsystem* const pUserSettings = startup.find<UserSettingsSubsystem>() )
+        {
+            pUserSettings->addStartupSchema( &EngineDefaultAssets::_debugHUDSettingsSchema );
+            if ( gv_userSettingsFile.get().empty() == false )
+                pUserSettings->setUserFilePath( gv_userSettingsFile.getPath() );
+        }
+        // 클라이언트 전용 부분(셰이더 라이브 리로드 · 디버그 HUD) — 전용 서버는 그 소스를 짓지 않아 창구가 없다.
+        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
+            pClientPart->addStartupSubsystems( startup );
+    }
+
+    void DevToolsHostSubsystem::onAfterSceneTick( [[maybe_unused]] const EngineFrameContext& context )
+    {
+        // 디버그 HUD — 씬 틱 뒤 · 런타임 UI 앞(HUD 화면이 UI 갱신의 틱에서 섹션을 부른다). 꺼져 있으면 디버그 키 맵 액션 하나를 읽고 끝난다.
+        // 개발 명령 `profile.stall` 이 건 지연 — 엔진의 `GT.Frame` 구간 안이다(스파이크를 프레임 비용에 기대지 않고 만든다).
+        _frameHitchInjection.consume();
+        // 서버 포즈 고스트 — 씬 틱 · 디버그 그리기 뒤(이번 프레임에 넣은 선이 프레임 끝에 확정된다).
+        if ( ServerPoseOverlaySubsystem* const pServerPose = engine::findSubsystem<ServerPoseOverlaySubsystem>() )
+            if ( SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>() )
+                pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueueSubsystem>() );
+        InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
+        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
+            pClientPart->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
+        // 게임 창 콘솔 — 호스트가 이번 프레임의 디버그 키 액션을 갱신한 뒤다(App 루프가 `beginFrame` 뒤에 갱신한다).
+        if ( _pConsole != nullptr )
+            _pConsole->update( pShellMap );
+    }
+
+    EngineFrameExit DevToolsHostSubsystem::onFrameEnd( const EngineFrameContext& context )
+    {
+        // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
+        // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
+        ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
+        EngineFrameExit exitCode = kEngineFrameRunning;
+        if ( FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>() )
+            exitCode = pProfileSession->onFrameEnd( context._activeSceneID );
+        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
+            pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
+        // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
+        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
+        {
+            const EngineFrameExit clientExit = pClientPart->onFrameEnd();
+            if ( exitCode == kEngineFrameRunning )
+                exitCode = clientExit;
+        }
+        // 파일 감시 — 프로세스의 감시(설정 · 데이터 폴더 · 에디터 에셋 · 모듈 빌드 스탬프)를 여기서 한 번 나눠 준다.
+        _fileWatch.update();
+        _pContentFolderWatch->update(); // 기능 · 게임이 건 데이터 폴더 감시(외형 데이터 등)
+        // 부모 프로세스(에디터의 멀티 프로세스 재생)가 표준 입력으로 보낸 종료 낱말 — 정상 종료다.
+        if ( _pConsole != nullptr && _pConsole->pollStandardInputCommands() )
+            return ProcessExitCode::Passed;
+        return exitCode;
+    }
+
+    EngineFrameExit DevToolsHostSubsystem::onWindowClosed( [[maybe_unused]] const EngineFrameContext& context )
+    {
+        // 메모리 스냅숏 내보내기(`-memory-export`) — 엔진 서비스가 아직 살아 있는 마지막 자리다(언리얼 `-csvExitOnCompletion` 자리).
+        if ( MemoryExportSubsystem* const pMemoryExport = engine::findSubsystem<MemoryExportSubsystem>() )
+            pMemoryExport->exportOnLoopEnd();
+        return kEngineFrameRunning;
+    }
+} // namespace sw

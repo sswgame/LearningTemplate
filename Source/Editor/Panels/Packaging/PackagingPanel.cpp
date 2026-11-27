@@ -11,7 +11,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
@@ -95,7 +95,7 @@ namespace sw::editor
 
             static const PackagingPanel* findPanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<PackagingPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<PackagingPanel>();
             }
 
             [[nodiscard]] static bool readPackagingLiveLineCount( const GameObjectManager* /*pManager*/, float64& outValue )

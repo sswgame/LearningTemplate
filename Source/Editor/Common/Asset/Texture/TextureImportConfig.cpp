@@ -182,18 +182,18 @@ namespace sw::editor
         return true;
     }
 
-    string_view TextureImportFormatUtil::getName( TextureImportFormat format )
+    string_view TextureImportFormatTable::getName( TextureImportFormat format )
     {
         return findFormatEntryInternal( format )._dxgiName;
     }
 
-    uint32 TextureImportFormatUtil::getDXGIFormat( TextureImportFormat format, bool bSRGB )
+    uint32 TextureImportFormatTable::getDXGIFormat( TextureImportFormat format, bool bSRGB )
     {
         const TextureImportFormatName& entry = findFormatEntryInternal( format );
         return bSRGB ? entry._srgbDXGIFormat : entry._dxgiFormat;
     }
 
-    TextureFormatUsage TextureImportFormatUtil::getUsage( TextureImportFormat format )
+    TextureFormatUsage TextureImportFormatTable::getUsage( TextureImportFormat format )
     {
         switch ( format )
         {

@@ -7,7 +7,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include <type_traits>
 
@@ -20,13 +20,13 @@ static_assert( std::is_aggregate_v<EditorPlaySessionWriteKey> == false, "an aggr
 // 열쇠를 받은 쪽은 넘겨 쓸 수 있다(값 복사).
 static_assert( std::is_trivially_copyable_v<EditorPlaySessionWriteKey>, "the key is passed by value" );
 // 세션을 바꾸는 정적 함수는 열쇠를 받는다 — 열쇠 없는 모양이 다시 생기면 이 단언이 멈춘다.
-static_assert( std::is_same_v<decltype( &EditorPlaySession::play ), void ( * )( EditorPlaySessionWriteKey )>, "play needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySession::simulate ), void ( * )( EditorPlaySessionWriteKey )>, "simulate needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySession::pause ), void ( * )( EditorPlaySessionWriteKey )>, "pause needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySession::stop ), void ( * )( EditorPlaySessionWriteKey )>, "stop needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySession::findData ), PlaySessionData* (*)( EditorPlaySessionWriteKey )>, "mutable session data needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::play ), void ( * )( EditorPlaySessionWriteKey )>, "play needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::simulate ), void ( * )( EditorPlaySessionWriteKey )>, "simulate needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::pause ), void ( * )( EditorPlaySessionWriteKey )>, "pause needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::stop ), void ( * )( EditorPlaySessionWriteKey )>, "stop needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::findData ), PlaySessionData* (*)( EditorPlaySessionWriteKey )>, "mutable session data needs the write key" );
 // 씬 편집 막기는 열쇠를 받아서만 생기고, 쥔 객체(RAII)만 푼다 — 복사하면 두 번 풀리므로 옮기기만 된다.
-static_assert( std::is_same_v<decltype( &EditorPlaySession::holdSceneEdits ), EditorSceneEditHold ( * )( EditorPlaySessionWriteKey )>, "holding scene edits needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::holdSceneEdits ), EditorSceneEditHold ( * )( EditorPlaySessionWriteKey )>, "holding scene edits needs the write key" );
 static_assert( std::is_copy_constructible_v<EditorSceneEditHold> == false, "a copied hold would release twice" );
 static_assert( std::is_nothrow_move_constructible_v<EditorSceneEditHold>, "a hold moves into its owner" );
 
@@ -36,9 +36,9 @@ static_assert( std::is_nothrow_move_constructible_v<EditorSceneEditHold>, "a hol
 SW_TEST_CASE( EditorPlaySessionWriteKeyTest, BodiesTouchOnlyGivenData )
 {
     PlaySessionData data;
-    EditorPlaySession::setStartPosition( data, float3{ 1.0f, 2.0f, 3.0f } );
+    EditorPlaySessionSubsystem::setStartPosition( data, float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_TRUE( data._bStartAtPosition == SW_TRUE );
-    EditorPlaySession::clearStartPosition( data );
+    EditorPlaySessionSubsystem::clearStartPosition( data );
     SW_EXPECT_TRUE( data._bStartAtPosition == SW_FALSE );
     EditorSceneEditHold empty; // 쥐지 않은 막기는 놓아도 아무 일이 없다
     empty.release();
@@ -53,7 +53,7 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
     EditorPlayStateSnapshot state;
     SW_EXPECT_TRUE( state.isStopped() );
     SW_EXPECT_TRUE( state.areSceneEditsAllowed() );
-    SW_EXPECT_FALSE( EditorPlaySession::getUIState().isPlaying() ); // 에디터 범위가 없으면 "정지"
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::getUIState().isPlaying() ); // 에디터 범위가 없으면 "정지"
 
     state._state        = PlaySessionState::Paused;
     state._bPendingStep = SW_TRUE;

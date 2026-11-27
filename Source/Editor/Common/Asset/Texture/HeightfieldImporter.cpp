@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -29,10 +29,10 @@ namespace sw::editor
     {
         struct HeightfieldImporterInternal
         {
-            static constexpr string_view kImportedFolder    = "heightfields";
-            static constexpr string_view kImportStampHeader = "SWHEIGHTFIELDIMPORT 1";
-            static constexpr string_view kHoleSuffix        = "_holes";
-            static constexpr string_view kSplatSuffix       = "_splat";
+            static constexpr string_view kImportedFolder     = "heightfields";
+            static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 1";
+            static constexpr string_view kHoleSuffix         = "_holes";
+            static constexpr string_view kSplatSuffix        = "_splat";
             /// 레이어 4..7 의 곁 파일 접미사(`x_splat.png` 옆의 `x_splat1.png`). 없으면 레이어 4..7 은 0 이다.
             static constexpr string_view kSplatHighSuffix = "_splat1";
             /** @brief 임포트 동작을 바꾸면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
@@ -177,7 +177,7 @@ namespace sw::editor
         {
         public:
             string_view getRawFolderName() const override { return HeightfieldImporter::kRawFolder; }
-            string_view getStampHeader() const override { return HeightfieldImporterInternal::kImportStampHeader; }
+            string_view getDigestHeader() const override { return HeightfieldImporterInternal::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "지형 에셋"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "HeightfieldImport" ); }
             bool        isSourceFile( string_view path ) const override

@@ -7,8 +7,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -104,8 +104,8 @@ namespace sw::editor
             return;
         _bCapturePaused        = SW_TRUE;
         _rowQuery._frameOffset = 0;
-        if ( EditorPlaySession::getUIState().isPlaying() )
-            EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
+        if ( EditorPlaySessionSubsystem::getUIState().isPlaying() )
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
         SW_LOG_INFO_ID( "Profiler.SpikePaused", "Profiler paused on a spike: GT.Frame %# ms (threshold %# ms)", Fmt( static_cast<float64>( frameMicro ) / constant::time::kMicrosecondsPerMillisecond, Format().precision( 2 ) ),
                         Fmt( static_cast<float64>( _spikeThresholdMs ), Format().precision( 1 ) ) );
     }

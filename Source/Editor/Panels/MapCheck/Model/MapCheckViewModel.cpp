@@ -12,11 +12,11 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Scene/EditorSceneViewUtil.h"
 
@@ -115,7 +115,7 @@ namespace sw::editor
                 if ( counts._errorCount == 0 )
                     return;
                 const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorNotificationManager>().push( "Map Check", message.c_str(), NotificationKind::Warning, kToastSeconds );
+                editor::getSubsystem<EditorContext>().getSubsystem<EditorNotificationSubsystem>().push( "Map Check", message.c_str(), NotificationKind::Warning, kToastSeconds );
             }
 
             /** @brief 활성 씬의 오브젝트 @p objectID 입니다. 없으면 nullptr 입니다(지운 오브젝트 · 다른 씬의 결과). */
@@ -271,7 +271,7 @@ namespace sw::editor
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().requestOpenPanelByID( panelID );
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
     }
 
     bool MapCheckViewModel::readActiveIssueCount( uint32& outCount )
@@ -338,7 +338,7 @@ namespace sw::editor
     uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( pManager == nullptr || EditorPlaySession::refuseSceneEdit( "Map Check fix" ) )
+        if ( pManager == nullptr || EditorPlaySessionSubsystem::refuseSceneEdit( "Map Check fix" ) )
             return 0;
         uint32 fixedCount = 0;
         EditorTransaction::beginTransaction( pUndoLabel );

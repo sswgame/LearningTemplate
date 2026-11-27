@@ -3,7 +3,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -47,7 +47,7 @@ namespace sw::editor
                 Archive       written;
                 stack.save( written );
                 Archive      reread( written.getData(), written.getSize() );
-                CommandStack resumed{ EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) };
+                CommandStack resumed{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
                 (void)context.expect( resumed.load( reread ), "the saved undo history could not be read back" );
                 (void)context.expect( resumed.getCommandCount() == stack.getCommandCount(), "the resumed history has a different number of commands" );
                 resumed.undo();

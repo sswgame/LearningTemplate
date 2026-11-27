@@ -9,19 +9,19 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 namespace sw::editor
 {
     span<const utf8* const> EditorPanelSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorPanelManager::kSubsystemName, EditorWorkspace::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { EditorPanelRegistrySubsystem::kSubsystemName, EditorWorkspaceSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
-    EditorPanelSubsystem::EditorPanelSubsystem( EditorContext& context, EditorPanelManager& panelManager )
+    EditorPanelSubsystem::EditorPanelSubsystem( EditorContext& context, EditorPanelRegistrySubsystem& panelManager )
         : _context{ context }
         , _panelManager{ panelManager }
     {
@@ -31,7 +31,7 @@ namespace sw::editor
     {
         if ( _panelManager.findPanelByID( panelID.getView() ) == nullptr )
             return false;
-        _context.getSubsystem<EditorWorkspace>().requestOpenPanelByID( panelID.getView() );
+        _context.getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
         return true;
     }
 
