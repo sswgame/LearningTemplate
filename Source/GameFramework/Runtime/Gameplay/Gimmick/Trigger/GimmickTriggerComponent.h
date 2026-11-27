@@ -1,7 +1,7 @@
 /**
  * @file GimmickTriggerComponent.h
  * @brief 기믹 트리거가 읽는 오브젝트 쪽 상태입니다. 겹친 것(인원, 무게), 받은 피해, 쓰인 횟수, 바깥이 넣는 신호를 담습니다.
- * @details 회로(`GimmickComponent`)의 센서 노드(Volume, PressurePlate, Damage, Interaction, Signal)가 대상 오브젝트의 이 컴포넌트를 읽는다.
+ * @details 회로(`GimmickComponent`)의 트리거 노드(Volume, PressurePlate, Damage, Interaction, Signal)가 대상 오브젝트의 이 컴포넌트를 읽는다.
  *          겹침은 엔진의 겹침 사건(`GameObjectEvents::_overlapBegin` · `_overlapEnd`)을 구독해 받으므로, 2D 콜라이더(`BoxCollider2DComponent`)와 3D 물리(트리거 이벤트가 같은 사건으로 올 때)
  *          모두 그대로 동작한다. 이 컴포넌트는 차원을 구분하지 않는다. 같은 오브젝트에 트리거 콜라이더를 둔다.
  */
@@ -93,11 +93,11 @@ namespace sw
         float32                         computeOccupantWeight() const;
         const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
-        /** @brief 피해를 받습니다. 아무 스레드에서 불러도 됩니다. 다음 회로 스텝의 Damage 센서가 소비합니다. */
+        /** @brief 피해를 받습니다. 아무 스레드에서 불러도 됩니다. 다음 회로 스텝의 Damage 트리거가 소비합니다. */
         void applyDamage( float32 amount );
-        /** @brief 쓰였음을 알립니다. 상호작용이 완료되면 부르며 아무 스레드에서 불러도 됩니다. 다음 스텝의 Interaction 센서가 소비합니다. */
+        /** @brief 쓰였음을 알립니다. 상호작용이 완료되면 부르며 아무 스레드에서 불러도 됩니다. 다음 스텝의 Interaction 트리거가 소비합니다. */
         void notifyUsed();
-        /** @brief 신호 값을 정합니다. 원소 상태나 게임 규칙이 넣는 수준이며, Signal 센서가 읽습니다. */
+        /** @brief 신호 값을 정합니다. 원소 상태나 게임 규칙이 넣는 수준이며, Signal 트리거가 읽습니다. */
         void    setSignal( float32 value ) { _signal.store( value, std::memory_order_relaxed ); }
         float32 getSignal() const { return _signal.load( std::memory_order_relaxed ); }
 

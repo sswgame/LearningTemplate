@@ -25,10 +25,10 @@ namespace
             for ( uint32 index = 0; index < nodeCount; ++index )
             {
                 GimmickNodeState node;
-                node._id          = 0x1000u + index;
-                node._kind        = 0x2000u + index;
-                node._outputBits  = index;
-                node._sensorValue = static_cast<float32>( index ) * 0.5f;
+                node._id           = 0x1000u + index;
+                node._kind         = 0x2000u + index;
+                node._outputBits   = index;
+                node._triggerValue = static_cast<float32>( index ) * 0.5f;
                 node._listIntState.push_back( static_cast<int32>( index ) );
                 entry._state._listNode.push_back( node );
             }

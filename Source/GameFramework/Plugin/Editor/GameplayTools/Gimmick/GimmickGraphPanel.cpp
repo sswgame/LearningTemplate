@@ -165,7 +165,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "gimmick.addnode" );
         if ( ImGui::BeginPopup( "##gimmickAddNode" ) )
         {
-            const GimmickNodeCategory arrCategory[] = { GimmickNodeCategory::Sensor, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
+            const GimmickNodeCategory arrCategory[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
             for ( const GimmickNodeCategory category : arrCategory )
             {
                 ImGui::TextDisabled( "%s", getEnumName( category ) );

@@ -1,8 +1,8 @@
 /**
  * @file Gimmick.h
- * @brief 기믹 실행입니다. 정의를 레지스트리로 검증해서 회로를 만들고, 고정 스텝으로 센서, 연산자, 액추에이터 순서로 평가합니다. 상태는 `GimmickState` 로 저장하고 복원하고 해시합니다.
+ * @brief 기믹 실행입니다. 정의를 레지스트리로 검증해서 회로를 만들고, 고정 스텝으로 트리거, 연산자, 액추에이터 순서로 평가합니다. 상태는 `GimmickState` 로 저장하고 복원하고 해시합니다.
  * @details 결정적이다. 시간은 `step()`(고정 스텝)으로만 흐르고 벽시계를 읽지 않으며, 평가 순서는 회로를 만들 때 정한 위상 순서 하나뿐이다. 같은 정의와
- *          같은 센서 입력이면 같은 상태 해시가 나온다. 그래서 롤백 넷코드가 되감아서 다시 돌릴 수 있다. 상태 값 하나를 레벨 세이브(A)와 롤백 · 넷 스냅샷(B)이 함께 쓰고,
+ *          같은 트리거 입력이면 같은 상태 해시가 나온다. 그래서 롤백 넷코드가 되감아서 다시 돌릴 수 있다. 상태 값 하나를 레벨 세이브(A)와 롤백 · 넷 스냅샷(B)이 함께 쓰고,
  *          바이트로 바꾸는 일은 이 클래스가 하지 않는다(`GimmickState.h`). 실행 중에는 슬롯을 회로 전체의 평평한 목록에 두고, 저장할 때만 노드별로 나눈다.
  */
 #pragma once
@@ -80,19 +80,19 @@ namespace sw
         [[nodiscard]] static bool validate( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );
         void                      clear();
 
-        /** @brief 만든 직후의 상태로 되돌립니다. 스텝 번호는 0, 센서 값은 0 입니다. */
+        /** @brief 만든 직후의 상태로 되돌립니다. 스텝 번호는 0, 트리거 값은 0 입니다. */
         void resetToInitial();
-        /** @brief 한 스텝을 평가합니다. 충격(`addSensorImpulse`)은 이 스텝이 소비하고 비웁니다. */
+        /** @brief 한 스텝을 평가합니다. 충격(`addTriggerImpulse`)은 이 스텝이 소비하고 비웁니다. */
         void step();
         /** @brief 시간을 누적해서 고정 스텝을 실행합니다. 실행한 스텝 수를 반환합니다. */
         int32 update( GameSeconds frameTime );
-        /** @brief 시간을 누적만 하고 이번에 실행할 스텝 수를 반환합니다. 스텝마다 센서를 넣고 액추에이터를 적용하는 쪽이 그 수만큼 `step` 을 부릅니다. */
+        /** @brief 시간을 누적만 하고 이번에 실행할 스텝 수를 반환합니다. 스텝마다 트리거를 넣고 액추에이터를 적용하는 쪽이 그 수만큼 `step` 을 부릅니다. */
         int32 consumeTime( GameSeconds frameTime );
 
-        /** @brief 센서의 수준 값(인원, 무게, 거리, 신호)을 넣습니다. 다음 스텝부터 반영됩니다. */
-        void setSensorValue( int32 node, float32 value );
-        /** @brief 센서에 충격(피해, 사용 횟수)을 더합니다. 다음 스텝이 한꺼번에 소비합니다. */
-        void addSensorImpulse( int32 node, float32 amount );
+        /** @brief 트리거의 수준 값(인원, 무게, 거리, 신호)을 넣습니다. 다음 스텝부터 반영됩니다. */
+        void setTriggerValue( int32 node, float32 value );
+        /** @brief 트리거에 충격(피해, 사용 횟수)을 더합니다. 다음 스텝이 한꺼번에 소비합니다. */
+        void addTriggerImpulse( int32 node, float32 amount );
         /** @brief 무버가 따라갈 경로의 길이를 지정합니다. 상태가 아니라 배치 정보이므로 저장하지 않습니다. */
         void setPathLength( int32 node, float32 length );
 
@@ -128,7 +128,7 @@ namespace sw
         const string* readParamText( int32 node, const utf8* pName ) const;
 
         /**
-         * @brief 상태 전체를 씁니다. 스텝 번호, 누적 시간, 노드마다 id, 종류, 상태 버전, 출력, 지난 입력, 센서 값, 상태 슬롯이 들어 있습니다.
+         * @brief 상태 전체를 씁니다. 스텝 번호, 누적 시간, 노드마다 id, 종류, 상태 버전, 출력, 지난 입력, 트리거 값, 상태 슬롯이 들어 있습니다.
          * @details @p outState 의 목록 용량을 이어 쓰므로, 틱마다 같은 값에 쓰면 새로 할당하지 않는다.
          */
         void saveState( GimmickState& outState ) const;
@@ -148,11 +148,11 @@ namespace sw
         void collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const;
         /** @brief 노드 @p node 로 들어오는 입력 비트(지난 스텝 값)입니다. */
         uint32 getPreviousInputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._previousInputBits; }
-        /** @brief 센서 노드의 지금 수준 값입니다. */
-        float32 getSensorValue( int32 node ) const { return _listNode[static_cast<size_t>( node )]._sensorValue; }
+        /** @brief 트리거 노드의 지금 수준 값입니다. */
+        float32 getTriggerValue( int32 node ) const { return _listNode[static_cast<size_t>( node )]._triggerValue; }
 
         /**
-         * @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)의 줄을 씁니다 — 읽기만 한다. 노드마다 켜진 출력 · 입력 포트 이름과 센서 · 액추에이터 값, 그 아래 최근 출력 전이(스텝 · 노드 · 전 → 후).
+         * @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)의 줄을 씁니다 — 읽기만 한다. 노드마다 켜진 출력 · 입력 포트 이름과 트리거 · 액추에이터 값, 그 아래 최근 출력 전이(스텝 · 노드 · 전 → 후).
          * @details 편집 패널(`GimmickGraphPanel`)은 저작 도구로 두고 실행 상태는 여기서 본다. 일시정지 · 한 스텝은 기존 플레이 제어를 쓴다(별도 실행 상태를 만들지 않는다).
          */
         void writeDebugLines( DebugHUDSectionWriter& writer, uint32 maxLines ) const;
@@ -177,8 +177,8 @@ namespace sw
             uint32                 _outputBits{ 0 };
             uint32                 _previousInputBits{ 0 };
             uint32                 _connectedInputBits{ 0 };
-            float32                _sensorValue{ 0.0f };
-            float32                _sensorImpulse{ 0.0f };
+            float32                _triggerValue{ 0.0f };
+            float32                _triggerImpulse{ 0.0f };
             float32                _pathLength{ 0.0f };
         };
 

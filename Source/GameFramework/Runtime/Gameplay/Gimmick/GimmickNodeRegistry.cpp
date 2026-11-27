@@ -80,12 +80,12 @@ namespace sw
             }
 
             // ------------------------------------------------------------------------------
-            // 센서: 바깥이 `_sensorValue`(수준)와 `_sensorImpulse`(충격)를 넣는다
+            // 트리거: 바깥이 `_triggerValue`(수준)와 `_triggerImpulse`(충격)를 넣는다
             // ------------------------------------------------------------------------------
             /** @brief Volume 은 인원 수를 읽는다. 출력은 Occupied, Empty, OnEnter, OnExit 이고, 매개변수는 minCount 이다. 상태 int[0] 은 지난 인원이다. */
             static void stepVolume( GimmickNodeContext& context )
             {
-                const int32 count     = static_cast<int32>( context._sensorValue + 0.5f );
+                const int32 count     = static_cast<int32>( context._triggerValue + 0.5f );
                 const int32 previous  = context._pIntState[0];
                 const bool  bOccupied = count >= MathUtil::max( 1, static_cast<int32>( context.getNumber( 0 ) ) );
                 context.setOutput( 0, bOccupied );
@@ -100,7 +100,7 @@ namespace sw
             {
                 const bool bWasPressed = context._pIntState[0] != 0;
                 const bool bLatch      = context.getNumber( 1 ) != 0.0f;
-                const bool bPressed    = context._sensorValue >= context.getNumber( 0 ) || ( bLatch && bWasPressed );
+                const bool bPressed    = context._triggerValue >= context.getNumber( 0 ) || ( bLatch && bWasPressed );
                 context.setOutput( 0, bPressed );
                 context.setOutput( 1, bPressed && bWasPressed == false );
                 context.setOutput( 2, bPressed == false && bWasPressed );
@@ -108,10 +108,10 @@ namespace sw
             }
 
             /** @brief Laser 와 Signal 은 값이 0.5 이상이면 켜진 것으로 본다. 출력은 켬, 끔, 켜짐 펄스, 꺼짐 펄스 네 가지이다. 상태 int[0] 은 켜짐 여부이다. */
-            static void stepBinarySensor( GimmickNodeContext& context )
+            static void stepBinaryTrigger( GimmickNodeContext& context )
             {
                 const bool bWasOn = context._pIntState[0] != 0;
-                const bool bOn    = context._sensorValue >= 0.5f;
+                const bool bOn    = context._triggerValue >= 0.5f;
                 context.setOutput( 0, bOn );
                 context.setOutput( 1, bOn == false );
                 context.setOutput( 2, bOn && bWasOn == false );
@@ -123,7 +123,7 @@ namespace sw
             static void stepProximity( GimmickNodeContext& context )
             {
                 const bool bWasNear = context._pIntState[0] != 0;
-                const bool bNear    = context._sensorValue <= context.getNumber( 0 );
+                const bool bNear    = context._triggerValue <= context.getNumber( 0 );
                 context.setOutput( 0, bNear );
                 context.setOutput( 1, bNear == false );
                 context.setOutput( 2, bNear && bWasNear == false );
@@ -165,9 +165,9 @@ namespace sw
                     context._pFloatState[0] = 0.0f;
                     context._pIntState[0]   = 0;
                 }
-                const bool bDamaged = context._sensorImpulse > 0.0f && context._sensorImpulse > context.getNumber( 0 );
+                const bool bDamaged = context._triggerImpulse > 0.0f && context._triggerImpulse > context.getNumber( 0 );
                 if ( bDamaged )
-                    context._pFloatState[0] += context._sensorImpulse;
+                    context._pFloatState[0] += context._triggerImpulse;
                 const float32 health = context.getNumber( 1 );
                 if ( health > 0.0f && context._pFloatState[0] >= health )
                     context._pIntState[0] = 1;
@@ -178,7 +178,7 @@ namespace sw
             /** @brief Interaction 의 충격은 사용 횟수이다. 출력은 OnUsed 와 Toggled 이다. 상태 int[0] 은 뒤집힘 여부이다. */
             static void stepInteraction( GimmickNodeContext& context )
             {
-                const int32 useCount = static_cast<int32>( context._sensorImpulse + 0.5f );
+                const int32 useCount = static_cast<int32>( context._triggerImpulse + 0.5f );
                 if ( ( useCount & 1 ) != 0 )
                     context._pIntState[0] ^= 1;
                 context.setOutput( 0, useCount > 0 );
@@ -702,20 +702,20 @@ namespace sw
     void GimmickNodeRegistry::registerBuiltinKinds( GimmickNodeRegistry& inoutRegistry )
     {
         using Internal                          = GimmickNodeRegistryInternal;
-        constexpr GimmickNodeCategory kS        = GimmickNodeCategory::Sensor;
+        constexpr GimmickNodeCategory kS        = GimmickNodeCategory::Trigger;
         constexpr GimmickNodeCategory kO        = GimmickNodeCategory::Operator;
         constexpr GimmickNodeCategory kA        = GimmickNodeCategory::Actuator;
         constexpr GimmickParamKind    kV        = GimmickParamKind::Vector;
         constexpr GimmickParamKind    kT        = GimmickParamKind::Text;
         const GimmickNodeKind         arrKind[] = {
-            // 센서
+            // 트리거
             Internal::makeKind( "Volume", kS, {}, { "Occupied", "Empty", "OnEnter", "OnExit" }, { Internal::makeParam( "minCount", "1" ) }, 0, 1, nullptr,
                                         &Internal::stepVolume ),
             Internal::makeKind( "PressurePlate", kS, {}, { "Pressed", "OnPress", "OnRelease" },
                                         { Internal::makeParam( "threshold", "1" ), Internal::makeParam( "latch", "0" ) }, 0, 1, nullptr, &Internal::stepPressurePlate ),
             Internal::makeKind( "Laser", kS, {}, { "Blocked", "Clear", "OnBlock", "OnClear" }, { Internal::makeParam( "range", "10" ), Internal::makeParam( "direction", "0 0 1", kV ) },
-                                        0, 1, nullptr, &Internal::stepBinarySensor ),
-            Internal::makeKind( "Signal", kS, {}, { "Active", "Inactive", "OnActivate", "OnDeactivate" }, {}, 0, 1, nullptr, &Internal::stepBinarySensor ),
+                                        0, 1, nullptr, &Internal::stepBinaryTrigger ),
+            Internal::makeKind( "Signal", kS, {}, { "Active", "Inactive", "OnActivate", "OnDeactivate" }, {}, 0, 1, nullptr, &Internal::stepBinaryTrigger ),
             Internal::makeKind( "Proximity", kS, {}, { "Near", "Far", "OnApproach", "OnLeave" },
                                         { Internal::makeParam( "radius", "3" ), Internal::makeParam( "tag", "", kT ), Internal::makeParam( "planar", "0" ) }, 0, 1, nullptr,
                                         &Internal::stepProximity ),

@@ -344,8 +344,8 @@ namespace sw
         context._pParam             = _listParam.data() + node._paramStart;
         context._pFloatState        = _listFloatState.data() + node._floatStart;
         context._pIntState          = _listIntState.data() + node._intStart;
-        context._sensorValue        = node._sensorValue;
-        context._sensorImpulse      = node._sensorImpulse;
+        context._triggerValue       = node._triggerValue;
+        context._triggerImpulse     = node._triggerImpulse;
         context._pathLength         = node._pathLength;
         context._stepTime           = _stepTime;
         context._stepIndex          = _stepIndex;
@@ -400,7 +400,7 @@ namespace sw
         }
         for ( NodeRuntime& node : _listNode )
         {
-            node._sensorImpulse = 0.0f;
+            node._triggerImpulse = 0.0f;
         }
         ++_stepIndex;
     }
@@ -434,8 +434,8 @@ namespace sw
             appendPortNames( value, kind._listOutput, getOutputBits( node ) );
             value.append( "  in " );
             appendPortNames( value, kind._listInput, getPreviousInputBits( node ) );
-            if ( kind._category == GimmickNodeCategory::Sensor )
-                value.appendFormat( "  sensor %#", getSensorValue( node ) );
+            if ( kind._category == GimmickNodeCategory::Trigger )
+                value.appendFormat( "  trigger %#", getTriggerValue( node ) );
             if ( kind._floatStateCount > 0 )
                 value.appendFormat( "  value %#", getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
@@ -491,16 +491,16 @@ namespace sw
             copyState( _initialState ); // 같은 회로가 만든 상태라 노드 순서가 같다
     }
 
-    void Gimmick::setSensorValue( int32 node, float32 value )
+    void Gimmick::setTriggerValue( int32 node, float32 value )
     {
         if ( 0 <= node && node < getNodeCount() )
-            _listNode[static_cast<size_t>( node )]._sensorValue = value;
+            _listNode[static_cast<size_t>( node )]._triggerValue = value;
     }
 
-    void Gimmick::addSensorImpulse( int32 node, float32 amount )
+    void Gimmick::addTriggerImpulse( int32 node, float32 amount )
     {
         if ( 0 <= node && node < getNodeCount() )
-            _listNode[static_cast<size_t>( node )]._sensorImpulse += amount;
+            _listNode[static_cast<size_t>( node )]._triggerImpulse += amount;
     }
 
     void Gimmick::appendRaisedOutputs( const vector<hashed_string>& listPortByNode, vector<int32>& inoutListNode ) const
@@ -597,8 +597,8 @@ namespace sw
             state._kind                  = kind._name.getHash();
             state._outputBits            = node._outputBits;
             state._previousInputBits     = node._previousInputBits;
-            state._sensorValue           = node._sensorValue;
-            state._sensorImpulse         = node._sensorImpulse;
+            state._triggerValue          = node._triggerValue;
+            state._triggerImpulse        = node._triggerImpulse;
             state._stateVersion          = kind._stateVersion;
             state._listFloatState.assign( _listFloatState.begin() + node._floatStart, _listFloatState.begin() + node._floatStart + kind._floatStateCount );
             state._listIntState.assign( _listIntState.begin() + node._intStart, _listIntState.begin() + node._intStart + kind._intStateCount );
@@ -610,8 +610,8 @@ namespace sw
         NodeRuntime& node       = _listNode[nodeIndex];
         node._outputBits        = state._outputBits;
         node._previousInputBits = state._previousInputBits;
-        node._sensorValue       = state._sensorValue;
-        node._sensorImpulse     = state._sensorImpulse;
+        node._triggerValue      = state._triggerValue;
+        node._triggerImpulse    = state._triggerImpulse;
         std::copy( state._listFloatState.begin(), state._listFloatState.end(), _listFloatState.begin() + node._floatStart );
         std::copy( state._listIntState.begin(), state._listIntState.end(), _listIntState.begin() + node._intStart );
     }

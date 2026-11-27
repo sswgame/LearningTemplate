@@ -475,41 +475,41 @@ namespace sw
                 case Binding::Volume:
                 {
                     if ( pTrigger != nullptr )
-                        _circuit.setSensorValue( node, static_cast<float32>( pTrigger->getOccupantCount() ) );
+                        _circuit.setTriggerValue( node, static_cast<float32>( pTrigger->getOccupantCount() ) );
                     break;
                 }
                 case Binding::PressurePlate:
                 {
                     if ( pTrigger != nullptr && static_cast<size_t>( node ) < _listPlateWeight.size() )
-                        _circuit.setSensorValue( node, _listPlateWeight[static_cast<size_t>( node )] );
+                        _circuit.setTriggerValue( node, _listPlateWeight[static_cast<size_t>( node )] );
                     break;
                 }
                 case Binding::Damage:
                 {
                     if ( pTrigger != nullptr )
-                        _circuit.addSensorImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
+                        _circuit.addTriggerImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
                     break;
                 }
                 case Binding::Interaction:
                 {
                     if ( pTrigger != nullptr )
-                        _circuit.addSensorImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
+                        _circuit.addTriggerImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
                     break;
                 }
                 case Binding::Signal:
                 {
                     if ( pTrigger != nullptr )
-                        _circuit.setSensorValue( node, pTrigger->getSignal() );
+                        _circuit.setTriggerValue( node, pTrigger->getSignal() );
                     break;
                 }
                 case Binding::Laser:
                 {
-                    _circuit.setSensorValue( node, computeLaserBlocked( manager, node, *pTarget ) );
+                    _circuit.setTriggerValue( node, computeLaserBlocked( manager, node, *pTarget ) );
                     break;
                 }
                 case Binding::Proximity:
                 {
-                    _circuit.setSensorValue( node, computeProximity( manager, node, *pTarget ) );
+                    _circuit.setTriggerValue( node, computeProximity( manager, node, *pTarget ) );
                     break;
                 }
                 default:

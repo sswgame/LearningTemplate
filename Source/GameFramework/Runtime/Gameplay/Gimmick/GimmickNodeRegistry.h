@@ -1,7 +1,7 @@
 /**
  * @file GimmickNodeRegistry.h
  * @brief 장치 노드 종류 레지스트리입니다. 종류 이름으로 입력과 출력 포트, 매개변수 테이블, 상태 크기, 스텝 함수를 찾습니다.
- * @details 회로 데이터는 종류를 이름으로 고른다. 코드에는 이 레지스트리(이름 붙은 연산의 테이블)만 있고, 새 센서, 연산자, 액추에이터는 종류 하나를
+ * @details 회로 데이터는 종류를 이름으로 고른다. 코드에는 이 레지스트리(이름 붙은 연산의 테이블)만 있고, 새 트리거, 연산자, 액추에이터는 종류 하나를
  *          등록하면 데이터에서 쓸 수 있다. 포트 값은 모두 참과 거짓의 수준(level)이고, "On…" 출력은 한 스텝 동안만 참인 펄스이다. 노드의 상태는 고정 크기의
  *          실수와 정수 슬롯뿐이므로, 회로 전체 상태를 바이트로 저장하고 해시하고 되감을 수 있다(`Gimmick`).
  */
@@ -23,11 +23,11 @@
 
 namespace sw
 {
-    /** @brief 노드가 회로에서 맡는 역할입니다. 센서는 바깥(씬이나 테스트)이 값을 넣고, 액추에이터는 바깥이 상태를 읽어서 오브젝트에 적용합니다. */
+    /** @brief 노드가 회로에서 맡는 역할입니다. 트리거는 바깥(씬이나 테스트)이 값을 넣고, 액추에이터는 바깥이 상태를 읽어서 오브젝트에 적용합니다. */
     ENUM()
     enum class GimmickNodeCategory : uint8
     {
-        Sensor   ENUMERATOR( Color = "Graph.Sensor" ) = 0,
+        Trigger  ENUMERATOR( Color = "Graph.Trigger" ) = 0,
         Operator ENUMERATOR( Color = "Graph.Operator" ),
         Actuator ENUMERATOR( Color = "Graph.Actuator" )
     };
@@ -70,10 +70,10 @@ namespace sw
         const GimmickParamValue* _pParam{ nullptr };
         float32*                 _pFloatState{ nullptr };
         int32*                   _pIntState{ nullptr };
-        string*                  _pError{ nullptr };     ///< 초기화에서만 쓴다. 매개변수가 틀렸으면 이유를 적는다
-        float32                  _sensorValue{ 0.0f };   ///< 센서의 현재 수준(인원, 무게, 거리)
-        float32                  _sensorImpulse{ 0.0f }; ///< 지난 스텝 뒤로 쌓인 충격(피해, 사용 횟수). 이번 스텝이 소비한다
-        float32                  _pathLength{ 0.0f };    ///< 무버가 따라갈 경로의 길이. 바깥이 지정하며, 0 이면 매개변수 `length` 를 쓴다
+        string*                  _pError{ nullptr };      ///< 초기화에서만 쓴다. 매개변수가 틀렸으면 이유를 적는다
+        float32                  _triggerValue{ 0.0f };   ///< 트리거의 현재 수준(인원, 무게, 거리)
+        float32                  _triggerImpulse{ 0.0f }; ///< 지난 스텝 뒤로 쌓인 충격(피해, 사용 횟수). 이번 스텝이 소비한다
+        float32                  _pathLength{ 0.0f };     ///< 무버가 따라갈 경로의 길이. 바깥이 지정하며, 0 이면 매개변수 `length` 를 쓴다
         float32                  _stepTime{ 0.0f };
         uint32                   _stepIndex{ 0 };
         uint32                   _inputBits{ 0 };
@@ -141,7 +141,7 @@ namespace sw
 {
     /**
      * @class GimmickNodeRegistry
-     * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(센서, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다.
+     * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(트리거, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다.
      *        게임은 그것을 복사해서 종류를 추가한 레지스트리로 회로를 만들 수 있습니다.
      */
     REFLECT()

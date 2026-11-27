@@ -41,9 +41,9 @@ namespace sw
         PROPERTY()
         uint32 _previousInputBits{ 0 };
         PROPERTY()
-        float32 _sensorValue{ 0.0f };
+        float32 _triggerValue{ 0.0f };
         PROPERTY()
-        float32 _sensorImpulse{ 0.0f };
+        float32 _triggerImpulse{ 0.0f };
         PROPERTY()
         uint16 _stateVersion{ 0 }; ///< 저장할 때 종류의 상태 버전(`GimmickNodeKind::_stateVersion`). 다르면 슬롯의 뜻이 바뀐 것이다
         PROPERTY( MaxCount = kMaxSlotCount )

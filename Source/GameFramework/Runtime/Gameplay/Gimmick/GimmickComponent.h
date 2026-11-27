@@ -1,10 +1,10 @@
 /**
  * @file GimmickComponent.h
- * @brief 씬과 프리팹에 저장되는 기믹입니다. 노드와 배선 목록(PROPERTY)으로 `Gimmick` 을 만들고, 센서 값을 오브젝트에서 읽고, 액추에이터를 오브젝트에 적용합니다.
+ * @brief 씬과 프리팹에 저장되는 기믹입니다. 노드와 배선 목록(PROPERTY)으로 `Gimmick` 을 만들고, 트리거 값을 오브젝트에서 읽고, 액추에이터를 오브젝트에 적용합니다.
  * @details 노드마다 대상 오브젝트(`_listNodeTarget`, 비어 있으면 이 컴포넌트의 소유자)를 핸들로 가리킨다. 저장된 참조는 이름이 아니라 id 이므로 씬과 프리팹을 로드할 때
  *          그 id 를 이번 실행의 오브젝트로 옮긴다. 로드(`onPostLoad`)에서 정의를 검증하고, 알 수 없는 종류, 노드, 포트, 매개변수는 오류로 남긴다. 오류가 있으면 회로는 돌지 않는다.
  *
- *          센서 노드가 읽는 값은 다음과 같다. Volume 은 대상의 `GimmickTriggerComponent` 에 겹친 수, PressurePlate 는 겹친 무게, Damage 와 Interaction 은 쌓인 피해와 사용 횟수이다.
+ *          트리거 노드가 읽는 값은 다음과 같다. Volume 은 대상의 `GimmickTriggerComponent` 에 겹친 수, PressurePlate 는 겹친 무게, Damage 와 Interaction 은 쌓인 피해와 사용 횟수이다.
  *          Signal 은 신호이고, Laser 는 대상 위치에서 `direction`(대상 회전 적용) × `range` 광선이 막혔는지 여부(`WorldQuery`)이며, Proximity 는 `tag` 를 가진 가장 가까운
  *          오브젝트까지의 거리이다(`planar` 이면 Z 를 뺀 2D 거리). 액추에이터는 다음과 같이 동작한다. Door, Elevator, Rotator 는 플레이 시작 시점의 로컬 자세(`_listRestPose`)에 값을 더한다.
  *          Mover 는 대상(없으면 소유자)의 `SplineComponent` 월드 곡선 위의 위치를 월드 위치로 쓴다. Light 는 `LightComponent` 의 세기를, Enable 은 오브젝트의 켜기와 끄기를 바꾼다.
@@ -69,7 +69,7 @@ namespace sw
      * @class GimmickComponent
      * @brief 기믹 하나를 씬에 둡니다. 레벨 하나에 여러 개를 둘 수 있고(퍼즐마다), 프리팹 안에 넣으면 그 프리팹의 장치가 됩니다(점프대, 문).
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Gimmick", Tooltip = "Sensors, operators and actuators wired in data; fixed-step and deterministic" )
+    REFLECT( Category = "Gimmick", DisplayName = "Gimmick", Tooltip = "Triggers, operators and actuators wired in data; fixed-step and deterministic" )
     class SW_GF_API GimmickComponent : public Component
     {
     public:
@@ -122,7 +122,7 @@ namespace sw
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
 
     private:
-        /** @brief 노드가 센서로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
+        /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
         enum class Binding : uint8
         {
             None = 0,
@@ -153,7 +153,7 @@ namespace sw
         };
 
         void bindNodes();
-        /** @brief 센서 노드에 대상 센서 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
+        /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
         void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
         /**
          * @brief 압력판 노드의 겹친 무게를 사본(`_listPlateWeight`)으로 받습니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
@@ -202,9 +202,9 @@ namespace sw
 
         SW_TRANSIENT Gimmick _circuit;
         SW_TRANSIENT vector<Binding> _listBinding;
-        SW_TRANSIENT vector<TagContainer> _listNodeTag;    ///< 노드마다 근접 센서의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
+        SW_TRANSIENT vector<TagContainer> _listNodeTag;    ///< 노드마다 근접 트리거의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
         SW_TRANSIENT vector<GameObject*> _listTagged;      ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        SW_TRANSIENT vector<hashed_string> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 센서는 비어 있다
+        SW_TRANSIENT vector<hashed_string> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 비어 있다
         SW_TRANSIENT vector<int32> _listPendingPulse;      ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
         SW_TRANSIENT vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
         SW_TRANSIENT vector<float32>   _listPlateWeight;   ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0

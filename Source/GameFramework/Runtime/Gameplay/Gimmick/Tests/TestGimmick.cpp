@@ -18,11 +18,11 @@ namespace
     /** @brief 회로 규칙만 보는 작은 종류들입니다. 게임 쪽 종류와 섞이지 않게 테스트 등록표에만 둡니다. */
     struct GimmickTestKinds
     {
-        // Sensor: 센서 값이 문턱 이상이면 켠다. 충격은 상태 0 에 쌓는다.
-        static void stepSensor( GimmickNodeContext& context )
+        // Trigger: 트리거 값이 문턱 이상이면 켠다. 충격은 상태 0 에 쌓는다.
+        static void stepTrigger( GimmickNodeContext& context )
         {
-            context._pFloatState[0] += context._sensorImpulse;
-            context.setOutput( 0, context._sensorValue >= context.getNumber( 0 ) );
+            context._pFloatState[0] += context._triggerImpulse;
+            context.setOutput( 0, context._triggerValue >= context.getNumber( 0 ) );
         }
         // And: 두 입력이 모두 켜지면 켠다. 연결이 안 된 입력은 켠 것으로 본다.
         static void stepAnd( GimmickNodeContext& context ) { context.setOutput( 0, context.isInputHigh( 0, true ) && context.isInputHigh( 1, true ) ); }
@@ -48,17 +48,17 @@ namespace
 
         static void registerAll( GimmickNodeRegistry& registry )
         {
-            GimmickNodeKind sensor;
-            sensor._name       = hashed_string( "Sensor" );
-            sensor._category   = GimmickNodeCategory::Sensor;
-            sensor._listOutput = { hashed_string( "Out" ) };
+            GimmickNodeKind trigger;
+            trigger._name       = hashed_string( "Trigger" );
+            trigger._category   = GimmickNodeCategory::Trigger;
+            trigger._listOutput = { hashed_string( "Out" ) };
             GimmickParamInfo threshold;
-            threshold._name         = hashed_string( "Threshold" );
-            threshold._defaultText  = "1";
-            sensor._listParam       = { threshold };
-            sensor._floatStateCount = 1;
-            sensor._pStep           = &stepSensor;
-            SW_REQUIRE_TRUE( registry.registerKind( sensor ) );
+            threshold._name          = hashed_string( "Threshold" );
+            threshold._defaultText   = "1";
+            trigger._listParam       = { threshold };
+            trigger._floatStateCount = 1;
+            trigger._pStep           = &stepTrigger;
+            SW_REQUIRE_TRUE( registry.registerKind( trigger ) );
 
             GimmickNodeKind gate;
             gate._name       = hashed_string( "And" );
@@ -104,20 +104,20 @@ namespace
         }
     };
 
-    /** @brief 센서 → And(B 는 비움) → 카운터 회로입니다. */
+    /** @brief 트리거 → And(B 는 비움) → 카운터 회로입니다. */
     struct GimmickFixture
     {
         GimmickNodeRegistry _registry;
         GimmickDef          _def;
         Gimmick             _circuit;
-        int32               _sensor{ -1 };
+        int32               _trigger{ -1 };
         int32               _gate{ -1 };
         int32               _count{ -1 };
 
         GimmickFixture()
         {
             GimmickTestKinds::registerAll( _registry );
-            (void)_def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
+            (void)_def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
             (void)_def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
             (void)_def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
             SW_REQUIRE_TRUE( _def.addWire( "s.Out", "g.A" ) );
@@ -128,9 +128,9 @@ namespace
         {
             ValidationContext issues;
             SW_REQUIRE_TRUE( _circuit.populate( _def, _registry, issues ) );
-            _sensor = _circuit.findNode( hashed_string( "s" ) ).value();
-            _gate   = _circuit.findNode( hashed_string( "g" ) ).value();
-            _count  = _circuit.findNode( hashed_string( "c" ) ).value();
+            _trigger = _circuit.findNode( hashed_string( "s" ) ).value();
+            _gate    = _circuit.findNode( hashed_string( "g" ) ).value();
+            _count   = _circuit.findNode( hashed_string( "c" ) ).value();
         }
 
         /** @brief 정의가 거절되는지와 오류 글에 @p pExpected 가 있는지 봅니다. */
@@ -158,18 +158,18 @@ SW_TEST_CASE( GimmickTest, SignalsFlowInOneStepInDependencyOrder )
     SW_EXPECT_TRUE( rig._circuit.isBuilt() );
     SW_EXPECT_EQUAL( 3, rig._circuit.getNodeCount() );
 
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step();
-    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._sensor, hashed_string( "Out" ) ) );
+    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._trigger, hashed_string( "Out" ) ) );
     SW_EXPECT_TRUE( rig._circuit.getOutput( rig._gate, hashed_string( "Out" ) ) ); // 같은 스텝에 닿는다
     SW_EXPECT_EQUAL( 1, rig._circuit.getIntState( rig._count, 0 ) );
     SW_EXPECT_NEAR( 1.0f, rig._circuit.getActuatorValue( rig._count ), 1e-5f );
 
     rig._circuit.step(); // 이미 켜져 있어 오르지 않았다
     SW_EXPECT_EQUAL( 1, rig._circuit.getIntState( rig._count, 0 ) );
-    rig._circuit.setSensorValue( rig._sensor, 0.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 0.0f );
     rig._circuit.step();
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step();
     SW_EXPECT_EQUAL( 2, rig._circuit.getIntState( rig._count, 0 ) );
     SW_EXPECT_EQUAL( 4u, rig._circuit.getStepIndex() );
@@ -180,7 +180,7 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 {
     GimmickFixture rig;
     rig.build();
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step(); // s · g 가 켜진다
     rig._circuit.step(); // 바뀐 것 없음
     vector<GimmickOutputTransition> listTransition;
@@ -192,7 +192,7 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 
     for ( uint32 index = 0; index < Gimmick::kTransitionCapacity * 2; ++index )
     {
-        rig._circuit.setSensorValue( rig._sensor, ( index % 2 ) == 0 ? 0.0f : 1.0f );
+        rig._circuit.setTriggerValue( rig._trigger, ( index % 2 ) == 0 ? 0.0f : 1.0f );
         rig._circuit.step();
     }
     rig._circuit.collectRecentTransitions( listTransition );
@@ -202,7 +202,7 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
     rig._circuit.writeDebugLines( writer, 64 );
     SW_REQUIRE_TRUE( writer.getLineCount() > 3 );
     SW_EXPECT_EQUAL( string( "step" ), writer.getLineAt( 0 )._label );
-    SW_EXPECT_EQUAL( string( "s (Sensor)" ), writer.getLineAt( 1 )._label );
+    SW_EXPECT_EQUAL( string( "s (Trigger)" ), writer.getLineAt( 1 )._label );
 }
 
 // 정의 순서가 평가 순서가 아니다.
@@ -213,13 +213,13 @@ SW_TEST_CASE( GimmickTest, DefinitionOrderDoesNotMatter )
     GimmickDef def;
     (void)def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
-    (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
+    (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
     SW_REQUIRE_TRUE( def.addWire( "s.Out", "g.A" ) );
     SW_REQUIRE_TRUE( def.addWire( "g.Out", "c.In" ) );
     Gimmick           circuit;
     ValidationContext issues;
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
-    circuit.setSensorValue( circuit.findNode( hashed_string( "s" ) ).value(), 1.0f );
+    circuit.setTriggerValue( circuit.findNode( hashed_string( "s" ) ).value(), 1.0f );
     circuit.step();
     SW_EXPECT_EQUAL( 1, circuit.getIntState( circuit.findNode( hashed_string( "c" ) ).value(), 0 ) );
 }
@@ -230,8 +230,8 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
     GimmickNodeRegistry registry;
     GimmickTestKinds::registerAll( registry );
     GimmickDef def;
-    (void)def.addNode( hashed_string( "a" ), hashed_string( "Sensor" ) );
-    (void)def.addNode( hashed_string( "b" ), hashed_string( "Sensor" ) );
+    (void)def.addNode( hashed_string( "a" ), hashed_string( "Trigger" ) );
+    (void)def.addNode( hashed_string( "b" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) ); // 펄스 목록에 이름이 없는 노드는 건너뛴다
     Gimmick           circuit;
     ValidationContext issues;
@@ -247,8 +247,8 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
     const float32 arrB[] = { 1.0f, 1.0f, 0.0f };
     for ( size_t stepIndex = 0; stepIndex < 3; ++stepIndex )
     {
-        circuit.setSensorValue( a, arrA[stepIndex] );
-        circuit.setSensorValue( b, arrB[stepIndex] );
+        circuit.setTriggerValue( a, arrA[stepIndex] );
+        circuit.setTriggerValue( b, arrB[stepIndex] );
         circuit.step();
         circuit.appendRaisedOutputs( listPort, listRaised );
     }
@@ -261,7 +261,7 @@ SW_TEST_CASE( GimmickTest, InvertedWireFlipsTheSignal )
     GimmickNodeRegistry registry;
     GimmickTestKinds::registerAll( registry );
     GimmickDef def;
-    (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
+    (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
     SW_REQUIRE_TRUE( def.addWire( "s.Out", "g.A", true ) );
     Gimmick           circuit;
@@ -269,7 +269,7 @@ SW_TEST_CASE( GimmickTest, InvertedWireFlipsTheSignal )
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     circuit.step();
     SW_EXPECT_TRUE( circuit.getOutput( 1, 0 ) );
-    circuit.setSensorValue( 0, 5.0f );
+    circuit.setTriggerValue( 0, 5.0f );
     circuit.step();
     SW_EXPECT_FALSE( circuit.getOutput( 1, 0 ) );
 }
@@ -299,19 +299,19 @@ SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
     }
     {
         GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
+        (void)rig._def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
         rig.expectRefused( "duplicate node id" );
     }
     {
         // 대소문자 무시 FNV-1a 32 비트가 같은 두 id 다 — 저장 상태가 노드를 그 해시로 짝지으니 만들기가 거절한다.
         GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "ui.key1022789" ), hashed_string( "Sensor" ) );
-        (void)rig._def.addNode( hashed_string( "ui.key1239192" ), hashed_string( "Sensor" ) );
+        (void)rig._def.addNode( hashed_string( "ui.key1022789" ), hashed_string( "Trigger" ) );
+        (void)rig._def.addNode( hashed_string( "ui.key1239192" ), hashed_string( "Trigger" ) );
         rig.expectRefused( "share a 32-bit name hash" );
     }
     {
         GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string{}, hashed_string( "Sensor" ) );
+        (void)rig._def.addNode( hashed_string{}, hashed_string( "Trigger" ) );
         rig.expectRefused( "has no id" );
     }
     {
@@ -387,7 +387,7 @@ SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
     SW_REQUIRE_TRUE( rig._def.addWire( "g.Out", "d.In" ) );
     SW_REQUIRE_TRUE( rig._def.addWire( "d.Out", "g.B", true ) ); // 지연된 자기 부정 — 켰다 껐다 한다
     rig.build();
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     vector<uint8> listGate;
     for ( int32 index = 0; index < 6; ++index )
     {
@@ -409,14 +409,14 @@ SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
 {
     GimmickFixture rig;
     rig.build();
-    rig._circuit.addSensorImpulse( rig._sensor, 2.0f );
-    rig._circuit.addSensorImpulse( rig._sensor, 3.0f );
+    rig._circuit.addTriggerImpulse( rig._trigger, 2.0f );
+    rig._circuit.addTriggerImpulse( rig._trigger, 3.0f );
     rig._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._sensor, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._trigger, 0 ), 1e-5f );
     rig._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._sensor, 0 ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, rig._circuit.getFloatState( rig._sensor, 9 ), 1e-5f ); // 없는 칸
-    SW_EXPECT_EQUAL( 0, rig._circuit.getIntState( rig._sensor, 0 ) );
+    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, rig._circuit.getFloatState( rig._trigger, 9 ), 1e-5f ); // 없는 칸
+    SW_EXPECT_EQUAL( 0, rig._circuit.getIntState( rig._trigger, 0 ) );
 }
 
 SW_TEST_CASE( GimmickTest, UpdateConsumesFixedSteps )
@@ -437,8 +437,8 @@ SW_TEST_CASE( GimmickTest, UnbuiltCircuitDoesNothing )
     SW_EXPECT_EQUAL( 0, circuit.update( GameSeconds{ 10.0f } ) );
     SW_EXPECT_EQUAL( 0, circuit.consumeTime( GameSeconds{ 10.0f } ) );
     circuit.resetToInitial();
-    circuit.setSensorValue( 0, 1.0f );
-    circuit.addSensorImpulse( 0, 1.0f );
+    circuit.setTriggerValue( 0, 1.0f );
+    circuit.addTriggerImpulse( 0, 1.0f );
     circuit.setPathLength( 5, 1.0f );
     SW_EXPECT_FALSE( circuit.findNode( hashed_string( "x" ) ).has_value() );
 }
@@ -448,7 +448,7 @@ SW_TEST_CASE( GimmickTest, ResetReturnsToTheInitialState )
     GimmickFixture rig;
     rig.build();
     const uint64 initialHash = rig._circuit.computeStateHash();
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step();
     SW_EXPECT_NOT_EQUAL( initialHash, rig._circuit.computeStateHash() );
     rig._circuit.resetToInitial();
@@ -467,8 +467,8 @@ SW_TEST_CASE( GimmickTest, SameInputsSameHash )
     for ( int32 step = 0; step < 8; ++step )
     {
         const float32 value = step % 3 == 0 ? 1.0f : 0.0f;
-        first._circuit.setSensorValue( first._sensor, value );
-        second._circuit.setSensorValue( second._sensor, value );
+        first._circuit.setTriggerValue( first._trigger, value );
+        second._circuit.setTriggerValue( second._trigger, value );
         first._circuit.step();
         second._circuit.step();
         SW_EXPECT_EQUAL( first._circuit.computeStateHash(), second._circuit.computeStateHash() );
@@ -481,13 +481,13 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
 {
     GimmickFixture rig;
     rig.build();
-    rig._circuit.setSensorValue( rig._sensor, 1.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step();
     GimmickState saved;
     rig._circuit.saveState( saved );
     const uint64 savedHash = rig._circuit.computeStateHash();
 
-    rig._circuit.setSensorValue( rig._sensor, 0.0f );
+    rig._circuit.setTriggerValue( rig._trigger, 0.0f );
     rig._circuit.step();
     rig._circuit.step();
     const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::Exact );
@@ -502,7 +502,7 @@ SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
 {
     GimmickFixture older;
     older.build();
-    older._circuit.setSensorValue( older._sensor, 1.0f );
+    older._circuit.setTriggerValue( older._trigger, 1.0f );
     older._circuit.step();
     GimmickState saved;
     older._circuit.saveState( saved );
@@ -532,8 +532,8 @@ SW_TEST_CASE( GimmickTest, ChangedNodeKindIsAMismatch )
     GimmickNodeRegistry registry;
     GimmickTestKinds::registerAll( registry );
     GimmickDef def;
-    (void)def.addNode( hashed_string( "s" ), hashed_string( "Sensor" ) );
-    (void)def.addNode( hashed_string( "g" ), hashed_string( "Sensor" ) ); // 종류를 바꿨다
+    (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
+    (void)def.addNode( hashed_string( "g" ), hashed_string( "Trigger" ) ); // 종류를 바꿨다
     (void)def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
     Gimmick           circuit;
     ValidationContext issues;
