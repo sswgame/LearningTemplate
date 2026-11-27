@@ -561,16 +561,16 @@ namespace sw
         return result;
     }
 
-    expected<ScenarioRecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view spec, const GameObjectManager* pManager )
+    expected<ScenarioRecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view checkpointText, const GameObjectManager* pManager )
     {
         ScenarioRecordCheckpoint checkpoint;
-        const size_t             firstAt  = spec.find( '@' );
-        const size_t             secondAt = firstAt == string_view::npos ? string_view::npos : spec.find( '@', firstAt + 1 );
-        checkpoint._watch                 = string( StringUtil::trim( spec.substr( 0, firstAt ) ) );
+        const size_t             firstAt  = checkpointText.find( '@' );
+        const size_t             secondAt = firstAt == string_view::npos ? string_view::npos : checkpointText.find( '@', firstAt + 1 );
+        checkpoint._watch                 = string( StringUtil::trim( checkpointText.substr( 0, firstAt ) ) );
         if ( firstAt != string_view::npos )
-            checkpoint._target = string( StringUtil::trim( spec.substr( firstAt + 1, secondAt == string_view::npos ? string_view::npos : secondAt - firstAt - 1 ) ) );
+            checkpoint._target = string( StringUtil::trim( checkpointText.substr( firstAt + 1, secondAt == string_view::npos ? string_view::npos : secondAt - firstAt - 1 ) ) );
         if ( secondAt != string_view::npos )
-            checkpoint._key = string( StringUtil::trim( spec.substr( secondAt + 1 ) ) );
+            checkpoint._key = string( StringUtil::trim( checkpointText.substr( secondAt + 1 ) ) );
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( checkpoint._watch );
         if ( pRegistration == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown watch", checkpoint._watch } );
@@ -578,7 +578,7 @@ namespace sw
         AutomationWatchValue       value{};
         if ( AutomationWatchRegistry::read( *pRegistration, query, value ) == false )
         {
-            Error error{ ErrorKind::NotFound, "the watch has no value", spec };
+            Error error{ ErrorKind::NotFound, "the watch has no value", checkpointText };
             if ( value._bText )
                 error.appendDetail( " (" ).appendDetail( value._text ).appendDetail( ")" );
             return unexpected( error );

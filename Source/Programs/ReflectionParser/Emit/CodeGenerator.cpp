@@ -121,14 +121,14 @@ namespace sw
             }
 
             /** @brief 이름 또는 FQN으로 enumerator 를 찾습니다. */
-            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view spec )
+            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view enumeratorSpelling )
             {
-                if ( spec.empty() )
+                if ( enumeratorSpelling.empty() )
                     return nullptr;
-                const string_view leaf = TypeSpelling::scopeLeaf( spec );
+                const string_view leaf = TypeSpelling::scopeLeaf( enumeratorSpelling );
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
-                    if ( en._name == spec || en._name == leaf )
+                    if ( en._name == enumeratorSpelling || en._name == leaf )
                         return &en;
                 }
                 return nullptr;

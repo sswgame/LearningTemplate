@@ -3332,7 +3332,7 @@
     "ProcessGroupTest": "MultiProcessSessionTest — MultiProcessSession 의 테스트(2026-11-27)",
     "BuildInput": "Prerequisite — 입력이 아니라 단계 앞에 마련하는 선행 작업이다(Make prerequisite)(2026-11-27)",
     "PreflightShell": "StageContext — 셸이 아니라 단계의 명령 실행 + 로그 기록 맥락이다(2026-11-27)",
-    "RhiBackendSpec": "RHIBackendSpec — 약어는 모두 대문자(_acronyms)(2026-11-27)",
+    "RhiBackendSpec": "RHIBackendInfo — 약어는 모두 대문자(_acronyms)(2026-11-27)",
     "CHECK_INVALID": "USAGE_ERROR — 인자 · 전제가 틀려 시작하지 못함(argparse 종료 코드 2, BSD EX_USAGE)(2026-11-27)",
     "VIOLATION": "FAILURE — 린트 위반만이 아니라 CommandError(빌드 · 프로세스 실패)도 이 값이다(2026-11-27)",
     "linux-scenarios": "linux-verify — 시나리오만이 아니라 Linux 묶음 검증 전체 (2026-11-27 N8a Scripts 재편)",
@@ -3533,6 +3533,12 @@
     "ResourceCatalogSummary": "AssetKindSummary — 현지화 키 — 프로파일러의 에셋 종류마다 파일 수 요약(EditorAssetKindCounts)(2026-11-27)",
     "ScanResources": "ScanAssets — 현지화 키 — 콘텐츠 트리의 에셋을 다시 센다(2026-11-27)",
     "NoResourceRoots": "NoContentRoots — 현지화 키 — 콘텐츠 루트가 없다(원문도 content roots)(2026-11-27)",
-    "StartAnEmptyProfileAtThisResource": "StartAnEmptyProfileAtThisAsset — 현지화 키 — 이 에셋 id 에 빈 프로필을 만든다(2026-11-27)"
+    "StartAnEmptyProfileAtThisResource": "StartAnEmptyProfileAtThisAsset — 현지화 키 — 이 에셋 id 에 빈 프로필을 만든다(2026-11-27)",
+    "CookContractSpec": "CookContractConfig — 쿠킹 계약 설정 파일(Config/Engine/CookContract.json)을 읽은 값 — 파일 이름 cook_contract_config 와 같게, Spec 은 GAS 뜻만(2026-11-27)",
+    "RHIBackendSpec": "RHIBackendInfo — RHI 백엔드 한 줄의 정적 사실(이름 · 셰이더 형식) — 정적 사실 표는 Info(2026-11-27)",
+    "ToolSpec": "ToolDesc — 도구를 찾는 선언(환경 변수 · 실행 파일 이름 · 검색 뿌리) — 등록 서술은 Desc(2026-11-27)",
+    "LLVM_TOOL_SPEC": "LLVM_TOOL_DESC — LLVM 의 ToolDesc(2026-11-27)",
+    "VCPKG_TOOL_SPEC": "VCPKG_TOOL_DESC — vcpkg 의 ToolDesc(2026-11-27)",
+    "parseFormatSpec": "parseFormatSpecifier — 서식 지정자(%5d 의 5d)를 읽는다 — printf 의 conversion specifier, Spec 은 GAS 뜻만(2026-11-27)"
   }
 }
