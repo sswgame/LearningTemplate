@@ -11,6 +11,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -120,12 +121,15 @@ namespace sw
     bool Render2DSettings::readTransparencySort( const XMLNode& node, string_view sourceName )
     {
         Render2DTransparencySortParams params;
-        if ( XMLFields::readProperties( node, params, sourceName ) == false || node.reportUnknownChildren( nullptr, 0, sourceName ) == false )
+        ValidationContext              context( sourceName );
+        if ( XMLFields::readProperties( node, params, sourceName ) == false )
             return false;
+        if ( node.reportUnknownChildren( nullptr, 0, context ) == false )
+            return context.report();
         if ( params._axis.getLengthSquared() <= MathUtil::kEpsilon )
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.TransparencySortAxisMust", "%#: transparency sort axis must have a non-zero length", sourceName );
-            return false;
+            context.addError( "Render2DSettings.TransparencySortAxisMust", "transparency sort axis must have a non-zero length" );
+            return context.report();
         }
         _sortMode = params._mode;
         _sortAxis = params._axis;
