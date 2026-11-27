@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 필드 값의 타입입니다. */
@@ -141,7 +142,7 @@ namespace sw
         int32                            getVersion() const { return _version; }
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLNode& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLNode& root, ValidationContext& context );
 
     private:
         vector<TelemetryEventDef> _listEvent;

@@ -33,7 +33,7 @@ namespace
         {
             XMLDocument input;
             XMLDocument output;
-            const bool  bRead = input.parse( xml ) && XMLFields::readProperties( input.getRoot(), outParams, "test" ) && output.parse( "<out/>" );
+            const bool  bRead = input.parse( xml ) && XMLFields::readPropertiesAndReport( input.getRoot(), outParams, "test" ) && output.parse( "<out/>" );
             SW_EXPECT_TRUE( bRead );
             if ( bRead == false )
                 return string{};

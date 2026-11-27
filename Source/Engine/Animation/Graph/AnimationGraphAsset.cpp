@@ -38,7 +38,7 @@ namespace sw
             [[nodiscard]] static bool readElement( const XMLNode& element, TParams& outParams, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount],
                                                    std::initializer_list<string_view> listHandRead = {} )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context.getSourceLabel(), listHandRead );
+                const bool bProperties = XMLFields::readProperties( element, outParams, context, listHandRead );
                 const bool bChildren   = element.reportUnknownChildren( arrChild, context );
                 return bProperties && bChildren;
             }
@@ -47,7 +47,7 @@ namespace sw
             template <typename TParams>
             [[nodiscard]] static bool readLeafElement( const XMLNode& element, TParams& outParams, ValidationContext& context )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context.getSourceLabel() );
+                const bool bProperties = XMLFields::readProperties( element, outParams, context );
                 const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context );
                 return bProperties && bChildren;
             }
@@ -192,7 +192,11 @@ namespace sw
             return false;
         }
         // 파싱한 문서를 그대로 읽는다(문자열로 덤프해 다시 넘기지 않는다).
-        return parseRoot( doc.getRoot( "AnimationGraphAsset" ), sourceLabel );
+        // 그래프 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다(합치기 문맥 context 와 다르다).
+        ValidationContext issues( sourceLabel );
+        const bool        bLoaded = parseRoot( doc.getRoot( "AnimationGraphAsset" ), issues );
+        (void)issues.report();
+        return bLoaded;
     }
 
     bool AnimationGraphAsset::parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context )
@@ -295,14 +299,13 @@ namespace sw
         return AnimationPoseNodeRegistry::isSatisfiedBy( *pType, def, inoutNode._name );
     }
 
-    bool AnimationGraphAsset::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool AnimationGraphAsset::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 그래프 판정은 문맥 하나에 적고 읽기 끝에서 낸다. 블렌드 스페이스 · 포즈 노드 · 레이어 · 본 마스크 읽기는 노드 이름으로 따로 알린다.
-        ValidationContext context( sourceLabel );
         if ( root.isValid() == false )
         {
             context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
-            return context.report();
+            return false;
         }
         bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, context );
         bValid      = loadNodesFromXML( root, context ) && bValid;
@@ -311,7 +314,7 @@ namespace sw
         if ( parseLayers( root, context ) == false )
             bValid = false;
         bValid = validateGraphIDs( context ) && bValid;
-        bValid = context.report() && bValid;
+        bValid = bValid;
         if ( bValid == false )
             clear();
         return bValid;

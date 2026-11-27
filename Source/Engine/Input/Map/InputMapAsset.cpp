@@ -122,16 +122,22 @@ namespace sw
             SW_LOG_ERROR_ID( "InputMap.InputMapAppendedAnotherMap", "InputMap %# is appended to another map but sets map-wide attributes - only the base map sets them", absPath );
             return false;
         }
-        if ( readMapSettings( root, absPath, bAppend ) == false )
+        // 맵 값 · 레이어 · 액션 읽기의 판정은 문맥 하나에 적고 셋을 읽은 자리에서 낸다.
+        ValidationContext context( absPath );
+        if ( readMapSettings( root, context, bAppend ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         // 맵을 비운(`readMapSettings`) 뒤에 올린다 — 이 파일의 레이어 · 액션이 이 번호를 받는다.
         _listSource.emplace_back( relativePath, bAppend == false, root.hasAttribute( "virtualCursor" ) );
         _currentSourceIndex = static_cast<uint32>( _listSource.size() - 1 );
 
         bool bValid = true;
-        readLayerDefinitions( root, absPath, bAppend, bValid );
+        readLayerDefinitions( root, context, bAppend, bValid );
         vector<hashed_string> listLoadedAction;
-        readActionDefinitions( root, absPath, bAppend, listLoadedAction, bValid );
+        readActionDefinitions( root, context, bAppend, listLoadedAction, bValid );
+        (void)context.report();
 
         if ( bValid == false )
         {
@@ -151,15 +157,13 @@ namespace sw
         return sameLayerConflictCount == 0;
     }
 
-    bool InputMap::readMapSettings( const XMLNode& root, string_view absPath, bool bAppend )
+    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend )
     {
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
         InputMapRootParams           params;
-        const bool                   bProperties = XMLFields::readProperties( root, params, absPath );
-        // 맵 읽기는 아직 출처 이름을 받아 바로 로그한다 — 문맥은 이 검사 하나의 것이다.
-        ValidationContext issues( absPath );
-        const bool        bKnown    = root.reportUnknownChildren( kArrRootChild, issues );
-        const bool        bChildren = issues.report() && bKnown;
+        const bool                   bProperties = XMLFields::readProperties( root, params, context );
+        const bool                   bKnown      = root.reportUnknownChildren( kArrRootChild, context );
+        const bool                   bChildren   = bKnown;
         if ( bProperties == false || bChildren == false )
             return false;
         if ( bAppend )
@@ -168,7 +172,7 @@ namespace sw
                 return true;
             if ( _virtualCursorStick != InputMapVirtualCursor::Off )
             {
-                SW_LOG_ERROR_ID( "InputMap.VirtualCursorSetTwice", "InputMap %# sets virtualCursor but an earlier map of the bundle already did", absPath );
+                context.addError( "InputMap.VirtualCursorSetTwice", "sets virtualCursor but an earlier map of the bundle already did" );
                 return false;
             }
             _virtualCursorStick = params._virtualCursor;
@@ -184,16 +188,16 @@ namespace sw
         return true;
     }
 
-    bool InputMap::readLayer( const XMLNode& layerNode, string_view absPath, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName )
+    bool InputMap::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName )
     {
         InputMapLayerParams params;
-        const bool          bProperties = XMLFields::readProperties( layerNode, params, absPath );
+        const bool          bProperties = XMLFields::readProperties( layerNode, params, context );
         bool                bChildren   = true;
         for ( XMLNode child = layerNode.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( VectorUtil::contains( listChild, string_view{ child.getName() } ) )
                 continue;
-            SW_LOG_ERROR_ID( "InputMap.LayerUnknownElement", "InputMap %#: <layer name=\"%#\"> has unknown element <%#>", absPath, params._name.c_str(), child.getName() );
+            context.addError( "InputMap.LayerUnknownElement", "<layer name=\"%#\"> has unknown element <%#>", params._name.c_str(), child.getName() );
             bChildren = false;
         }
         if ( bProperties == false || bChildren == false )
@@ -201,7 +205,7 @@ namespace sw
         outName = params._name;
         if ( bAppend && hasLayer( params._name ) && listChild.size() == 0 )
         {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRedefinesLayerMap", "InputMap %# redefines layer '%#' that the map already has - put actions in it with <layer name=...> instead", absPath, params._name.c_str() );
+            context.addError( "InputMap.InputMapRedefinesLayerMap", "redefines layer '%#' that the map already has - put actions in it with <layer name=...> instead", params._name.c_str() );
             return false;
         }
         if ( hasLayer( params._name ) == false || listChild.size() == 0 )
@@ -209,7 +213,7 @@ namespace sw
         return true;
     }
 
-    void InputMap::readLayerDefinitions( const XMLNode& root, string_view absPath, bool bAppend, bool& inoutbValid )
+    void InputMap::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid )
     {
         const XMLNode layersNode = root.findChild( "layers" );
         for ( XMLNode layerNode = layersNode.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
@@ -217,16 +221,16 @@ namespace sw
             hashed_string name;
             if ( string_view{ layerNode.getName() } != "layer" )
             {
-                SW_LOG_ERROR_ID( "InputMap.LayersHoldsOnlyLayer", "InputMap %#: <layers> holds only <layer> elements (found <%#>)", absPath, layerNode.getName() );
+                context.addError( "InputMap.LayersHoldsOnlyLayer", "<layers> holds only <layer> elements (found <%#>)", layerNode.getName() );
                 inoutbValid = false;
                 continue;
             }
-            inoutbValid = readLayer( layerNode, absPath, bAppend, {}, name ) && inoutbValid;
+            inoutbValid = readLayer( layerNode, context, bAppend, {}, name ) && inoutbValid;
         }
         ensureLayer( _defaultLayerName, 0, true, false );
     }
 
-    void InputMap::readActionDefinitions( const XMLNode& root, string_view absPath, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
+    void InputMap::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
     {
         // 더할 때는 이미 있는 액션을 다시 정의하지 못한다(두 파일이 같은 이름을 쓰면 바인딩이 섞인다). 더한 액션은 끝에서 같은 레이어 충돌을 본다.
         const auto loadAction = [&]( const XMLNode& actionNode, const hashed_string& inheritedLayer )
@@ -236,19 +240,19 @@ namespace sw
             {
                 if ( hasAction( actionName ) )
                 {
-                    SW_LOG_ERROR_ID( "InputMap.InputMapDefinesActionMap", "InputMap %# defines action '%#' that the map already has", absPath, actionName.c_str() );
+                    context.addError( "InputMap.InputMapDefinesActionMap", "defines action '%#' that the map already has", actionName.c_str() );
                     inoutbValid = false;
                     return;
                 }
                 outListLoadedAction.push_back( actionName );
             }
-            InputMapXML::readAction( *this, actionNode, inheritedLayer, absPath, inoutbValid );
+            InputMapXML::readAction( *this, actionNode, inheritedLayer, context, inoutbValid );
         };
 
         for ( XMLNode layerNode = root.findChild( "layer" ); layerNode.isValid(); layerNode = layerNode.findNextSibling( "layer" ) )
         {
             hashed_string layerName;
-            if ( readLayer( layerNode, absPath, bAppend, { "action" }, layerName ) == false )
+            if ( readLayer( layerNode, context, bAppend, { "action" }, layerName ) == false )
             {
                 inoutbValid = false;
                 continue;
@@ -267,37 +271,37 @@ namespace sw
         // 차이는 앞 파일이 있어야 뜻이 있다. 기본 맵에 적은 것은 틀린 파일이다.
         if ( bAppend == false && ( root.findChild( "override" ).isValid() || root.findChild( "remove" ).isValid() ) )
         {
-            SW_LOG_ERROR_ID( "InputMap.DiffInBaseMap", "InputMap %# is a base map but has <override> or <remove> - only a later map of a bundle can", absPath );
+            context.addError( "InputMap.DiffInBaseMap", "is a base map but has <override> or <remove> - only a later map of a bundle can" );
             inoutbValid = false;
             return;
         }
         for ( XMLNode node = root.findChild( "override" ); node.isValid(); node = node.findNextSibling( "override" ) )
         {
-            readOverride( node, absPath, outListLoadedAction, inoutbValid );
+            readOverride( node, context, outListLoadedAction, inoutbValid );
         }
         for ( XMLNode node = root.findChild( "remove" ); node.isValid(); node = node.findNextSibling( "remove" ) )
         {
-            readRemove( node, absPath, inoutbValid );
+            readRemove( node, context, inoutbValid );
         }
     }
 
-    InputMap::ActionEntry* InputMap::findDiffTarget( const XMLNode& node, const hashed_string& action, string_view absPath )
+    InputMap::ActionEntry* InputMap::findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context )
     {
         ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
         {
-            SW_LOG_ERROR_ID( "InputMap.DiffUnknownAction", "InputMap %#: <%#> names action '%#' that no earlier map of the bundle defines", absPath, node.getName(), action.c_str() );
+            context.addError( "InputMap.DiffUnknownAction", "<%#> names action '%#' that no earlier map of the bundle defines", node.getName(), action.c_str() );
             return nullptr;
         }
         if ( pEntry->_definition._bOverride == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "InputMap.DiffTwice", "InputMap %#: <%#> names action '%#' that %# already overrode - one diff per action, or the winner depends on the load order", absPath, node.getName(),
-                             action.c_str(), _listSource[pEntry->_definition._sourceIndex]._assetPath.c_str() );
+            context.addError( "InputMap.DiffTwice", "<%#> names action '%#' that %# already overrode - one diff per action, or the winner depends on the load order", node.getName(),
+                              action.c_str(), _listSource[pEntry->_definition._sourceIndex]._assetPath.c_str() );
             return nullptr;
         }
         if ( pEntry->_definition._sourceIndex == _currentSourceIndex )
         {
-            SW_LOG_ERROR_ID( "InputMap.DiffSameFile", "InputMap %#: <%#> names action '%#' that the same file defines - edit the definition instead", absPath, node.getName(), action.c_str() );
+            context.addError( "InputMap.DiffSameFile", "<%#> names action '%#' that the same file defines - edit the definition instead", node.getName(), action.c_str() );
             return nullptr;
         }
         return pEntry;
@@ -312,10 +316,10 @@ namespace sw
         _listSource[entry._definition._sourceIndex]._listShadowed.push_back( std::move( snapshot ) );
     }
 
-    void InputMap::readOverride( const XMLNode& node, string_view absPath, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
+    void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
     {
         const hashed_string action( node.getAttributeText( "name" ) );
-        ActionEntry* const  pEntry = findDiffTarget( node, action, absPath );
+        ActionEntry* const  pEntry = findDiffTarget( node, action, context );
         if ( pEntry == nullptr )
         {
             inoutbValid = false;
@@ -330,22 +334,21 @@ namespace sw
         pEntry->_definition._sourceIndex = _currentSourceIndex;
         pEntry->_definition._bOverride   = SW_TRUE;
         outListLoadedAction.push_back( action );
-        InputMapXML::readAction( *this, node, inheritedLayer, absPath, inoutbValid );
+        InputMapXML::readAction( *this, node, inheritedLayer, context, inoutbValid );
     }
 
-    void InputMap::readRemove( const XMLNode& node, string_view absPath, bool& inoutbValid )
+    void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
     {
         InputMapRemoveParams params;
-        const bool           bProperties = XMLFields::readProperties( node, params, absPath );
-        ValidationContext    issues( absPath );
-        const bool           bKnown    = node.reportUnknownChildren( nullptr, 0, issues );
-        const bool           bChildren = issues.report() && bKnown;
+        const bool           bProperties = XMLFields::readProperties( node, params, context );
+        const bool           bKnown      = node.reportUnknownChildren( nullptr, 0, context );
+        const bool           bChildren   = bKnown;
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
             return;
         }
-        ActionEntry* const pEntry = findDiffTarget( node, params._name, absPath );
+        ActionEntry* const pEntry = findDiffTarget( node, params._name, context );
         if ( pEntry == nullptr )
         {
             inoutbValid = false;

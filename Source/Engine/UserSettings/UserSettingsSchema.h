@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct HardwareDetectionResult;
 
     class GlobalVariableManager;
@@ -409,7 +410,7 @@ namespace sw
         const ScalabilityGroupDef* findScalabilityGroupOf( const hashed_string& settingID ) const;
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLNode& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLNode& root, ValidationContext& context );
         void               rebuildIndex();
 
     private:

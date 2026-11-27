@@ -41,8 +41,7 @@ namespace sw
                         continue;
                     }
                     AnimationBoneMaskEntryParams params;
-                    // 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
-                    if ( XMLFields::readProperties( entryNode, params, context.getSourceLabel() ) == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
+                    if ( XMLFields::readProperties( entryNode, params, context ) == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
                     {
                         bValid = false;
                         continue;

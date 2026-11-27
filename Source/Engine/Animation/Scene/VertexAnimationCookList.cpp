@@ -25,7 +25,10 @@ namespace sw
             SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListMalformed", "Vertex animation list '%#': malformed XML (expected a <VertexAnimationCookList> root)", sourceLabel );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        ValidationContext context( sourceLabel );
+        const bool        bRead = parseRoot( root, context );
+        (void)context.report();
+        if ( bRead )
             return true;
         *this = VertexAnimationCookList{};
         return false;
@@ -44,28 +47,27 @@ namespace sw
         return loadFromDetachedText( text, path );
     }
 
-    bool VertexAnimationCookList::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool VertexAnimationCookList::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         static constexpr const utf8* kArrRootChild[] = { "clips" };
-        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
-        ValidationContext context( sourceLabel );
-        if ( XMLFields::readProperties( root, *this, sourceLabel ) == false )
+        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
+        if ( XMLFields::readProperties( root, *this, context ) == false )
             return false;
         if ( root.reportUnknownChildren( kArrRootChild, context ) == false )
-            return context.report();
+            return false;
         const XMLNode clips                 = root.findChild( "clips" );
         const bool    bInvalidAnimationList = clips.isValid() == false || clips.findChild().isValid() == false;
         if ( bInvalidAnimationList )
         {
             context.addError( "VertexAnimationCooker.VertexAnimationListNeeds", "the list needs a non-empty <clips> list" );
-            return context.report();
+            return false;
         }
         for ( XMLNode clip = clips.findChild(); clip.isValid(); clip = clip.findNextSibling() )
         {
             if ( string_view{ clip.getName() } != "item" )
             {
                 context.addError( "VertexAnimationCooker.VertexAnimationListClips", "<clips> must hold <item> names" );
-                return context.report();
+                return false;
             }
             _listClip.push_back( hashed_string( string_view{ clip.getText() } ) );
         }
@@ -73,7 +75,7 @@ namespace sw
         if ( AssetIO::hasAsset( _meshPath.id() ) == false || AssetIO::hasAsset( _skeletonPath.id() ) == false )
         {
             context.addError( "VertexAnimationCooker.VertexAnimationListMesh", "mesh '%#' or skeleton '%#' does not exist", _meshPath.c_str(), _skeletonPath.c_str() );
-            return context.report();
+            return false;
         }
         // 쿠킹 작업의 입력으로 기록되어야 하므로 공유 캐시가 아니라 이 자리에서 읽는다(`CookJob` — 캐시가 쥔 한 벌을 쓰면 입력이 빠진다).
         if ( _animationSet.loadCopyFromAsset( _animationSetPath.id() ) == false )
@@ -84,7 +86,7 @@ namespace sw
             if ( clipPath.empty() || AssetIO::hasAsset( AssetID{ clipPath } ) == false )
             {
                 context.addError( "VertexAnimationCooker.VertexAnimationListClip", "clip '%#' does not exist in '%#'", clipName.c_str(), _animationSetPath.c_str() );
-                return context.report();
+                return false;
             }
         }
         return true;

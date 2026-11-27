@@ -181,7 +181,7 @@ namespace sw
                     return false;
                 }
                 TileBrushParams params;
-                if ( XMLFields::readProperties( node, params, context.getSourceLabel(), { "cell", "frames", "fps" } ) == false || params._name.empty() )
+                if ( XMLFields::readProperties( node, params, context, { "cell", "frames", "fps" } ) == false || params._name.empty() )
                     return false;
                 TileBrush&        brush = outBrush;
                 const string_view name  = params._name.view();
@@ -207,7 +207,7 @@ namespace sw
                         return false;
                     }
                     TileRuleParams ruleProperties;
-                    if ( XMLFields::readProperties( ruleNode, ruleProperties, context.getSourceLabel(), { "cell", "frames", "fps" } ) == false )
+                    if ( XMLFields::readProperties( ruleNode, ruleProperties, context, { "cell", "frames", "fps" } ) == false )
                         return false;
                     TileRule rule{};
                     if ( Internal::parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
@@ -411,7 +411,7 @@ namespace sw
 
     bool TileSetAsset::parseDocument( const XMLDocument& doc, string_view sourceName, TileSetContent& outContent )
     {
-        // 형식 판정은 문맥 하나에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        // 형식 판정은 문맥 하나에 적고 읽기를 멈추는 자리에서 낸다.
         ValidationContext context( sourceName );
         const XMLNode     root = doc.getRoot( "TileSet" );
         if ( root.isValid() == false )
@@ -421,8 +421,8 @@ namespace sw
         }
         // 칸 · 범위는 스키마(`TileSetRootParams`)가 정본이다. 깨진 값 · 범위 밖 값은 읽기 실패다.
         TileSetRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, sourceName ) == false )
-            return false;
+        if ( XMLFields::readProperties( root, rootParams, context ) == false )
+            return context.report();
         TileSetContent loaded;
         loaded._name            = rootParams._name;
         loaded._atlasPath       = rootParams._atlas.path();

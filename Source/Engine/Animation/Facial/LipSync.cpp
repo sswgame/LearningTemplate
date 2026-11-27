@@ -313,23 +313,25 @@ namespace sw
 
     bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VisemeTrack", root ), root, sourceLabel );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceLabel );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VisemeTrack", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
+    bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
         *this = VisemeTrack{};
         // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
-        ValidationContext context( sourceLabel );
         if ( status != XMLRootStatus::Found )
         {
             context.addError( "LipSync.VisemeTrackMalformedXML", "malformed XML (expected a <VisemeTrack> root)" );
-            return context.report();
+            return false;
         }
         if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, context ) == false )
-            return context.report();
+            return false;
         const XMLNode           visemes                  = root.findChild( "_listViseme" );
         const XMLNode           frames                   = root.findChild( "_listFrame" );
         const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate", context );
@@ -337,12 +339,12 @@ namespace sw
         if ( bMissingVisemeProperties )
         {
             context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );
-            return context.report();
+            return false;
         }
         if ( *frameRate <= 0.0f )
         {
             context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
-            return context.report();
+            return false;
         }
         _frameRate = *frameRate;
         for ( XMLNode viseme = visemes.findChild(); viseme.isValid(); viseme = viseme.findNextSibling() )
@@ -357,7 +359,7 @@ namespace sw
             {
                 context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
                 *this = VisemeTrack{};
-                return context.report();
+                return false;
             }
             _listWeight.insert( _listWeight.end(), listFrame.begin(), listFrame.end() );
         }
@@ -374,9 +376,12 @@ namespace sw
             *this = VisemeTrack{};
             return false;
         }
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "VisemeTrack", root ), root, path );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( path );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "VisemeTrack", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     string VisemeTrack::toXML() const

@@ -314,7 +314,7 @@ namespace sw
          * @brief 이미 파싱된 XML 루트에서 노드와 링크를 읽습니다. 모르는 조건 표기나 잘못된 블렌드 스페이스면 false 를 반환합니다.
          * @details 그래프 판정은 문맥 하나(출처 이름 @p sourceLabel)에 적고 읽기 끝에서 낸다.
          */
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
         /** @brief "nodes" 의 노드를 읽어 목록에 더합니다. 깨진 노드는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
         [[nodiscard]] bool loadNodesFromXML( const XMLNode& root, ValidationContext& context );
         /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */

@@ -1257,7 +1257,7 @@ namespace sw
         // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
         MaterialRootParams rootParams;
         const string_view  sourceName{ root.getAttributeText( "name" ) };
-        if ( XMLFields::readProperties( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
+        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
             return false;
         _desc             = MaterialDef{};
         _desc._name       = rootParams._name;

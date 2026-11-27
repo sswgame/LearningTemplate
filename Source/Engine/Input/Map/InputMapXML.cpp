@@ -26,12 +26,12 @@ namespace sw
             /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
             struct ActionContext
             {
-                InputMap&     _map;
-                hashed_string _action;
-                hashed_string _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
-                ActionTrigger _trigger; ///< 액션의 trigger — 적지 않았으면 Count
-                string_view   _sourceName;
-                bool&         _bValid;
+                InputMap&          _map;
+                hashed_string      _action;
+                hashed_string      _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
+                ActionTrigger      _trigger; ///< 액션의 trigger — 적지 않았으면 Count
+                ValidationContext& _issues;  ///< 이 액션을 읽는 문서의 검사 문맥
+                bool&              _bValid;
 
                 /** @brief 바인딩의 레이어입니다(바인딩 → 액션). 없는 레이어는 바인딩 등록(`InputMap::beginBinding`)이 만든다. */
                 hashed_string resolveLayer( const hashed_string& written ) const { return written.empty() ? _layer : written; }
@@ -57,7 +57,7 @@ namespace sw
                 /** @brief 바인딩을 넣지 못한 까닭을 오류로 남깁니다. */
                 void reject( const XMLNode& element, string_view reason ) const
                 {
-                    SW_LOG_ERROR_ID( "InputMapXML.BindingRejected", "%#: action '%#' <%#> %# - binding dropped", _sourceName, _action.c_str(), element.getName(), reason );
+                    _issues.addError( "InputMapXML.BindingRejected", "action '%#' <%#> %# - binding dropped", _action.c_str(), element.getName(), reason );
                     _bValid = false;
                 }
             };
@@ -68,12 +68,9 @@ namespace sw
             template <typename TParams>
             [[nodiscard]] static bool readLeaf( const XMLNode& element, TParams& outParams, const ActionContext& context )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context._sourceName );
-                // 바인딩 읽기는 아직 출처 이름을 받아 바로 로그한다 — 문맥은 이 검사 하나의 것이다.
-                ValidationContext issues( context._sourceName );
-                const bool        bKnown    = element.reportUnknownChildren( nullptr, 0, issues );
-                const bool        bChildren = issues.report() && bKnown;
-                context._bValid             = bProperties && bChildren && context._bValid;
+                const bool bProperties = XMLFields::readProperties( element, outParams, context._issues );
+                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context._issues );
+                context._bValid        = bProperties && bChildren && context._bValid;
                 return bProperties && bChildren;
             }
 
@@ -369,16 +366,14 @@ namespace sw
 
 namespace sw
 {
-    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, string_view sourceName, bool& inoutbValid )
+    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         using Internal = InputMapXMLInternal;
         // `valueType` 은 적지 않음이 뜻이다(바인딩이 정한다) — 스키마 칸이 아니라 적었을 때만 읽는다.
         InputMapActionParams           params;
         optional<InputActionValueType> valueType;
-        const bool                     bProperties = XMLFields::readProperties( actionNode, params, sourceName, { "valueType" } ) && XMLFields::readOptionalEnum( actionNode, "valueType", valueType, sourceName );
-        ValidationContext              issues( sourceName );
-        const bool                     bKnown    = actionNode.reportUnknownChildren( Internal::kArrBindingElement, issues );
-        const bool                     bChildren = issues.report() && bKnown;
+        const bool                     bProperties = XMLFields::readProperties( actionNode, params, context, { "valueType" } ) && XMLFields::readOptionalEnum( actionNode, "valueType", valueType, context );
+        const bool                     bChildren   = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
@@ -396,10 +391,10 @@ namespace sw
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored", "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta bindings are continuous values read every frame - the trigger is ignored for them",
                                params._name.c_str(), getEnumName( params._trigger ) );
 
-        const Internal::ActionContext context{ map, params._name, actionLayer, params._trigger, sourceName, inoutbValid };
+        const Internal::ActionContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
         for ( XMLNode element = actionNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
-            Internal::readElement( element, context );
+            Internal::readElement( element, action );
         }
     }
 

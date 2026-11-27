@@ -58,20 +58,23 @@ namespace sw
 {
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "AnimationCrowdSettings", root ), root, sourceLabel );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceLabel );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "AnimationCrowdSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
+    bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
         *this = AnimationCrowdSettings{};
         if ( status != XMLRootStatus::Found )
         {
-            SW_LOG_ERROR_ID( "AnimationCrowd.AnimationCrowdSettingsMalformed", "Animation crowd settings '%#': malformed XML (expected an <AnimationCrowdSettings> root)", sourceLabel );
+            context.addError( "AnimationCrowd.AnimationCrowdSettingsMalformed", "malformed XML (expected an <AnimationCrowdSettings> root)" );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        if ( parseRoot( root, context ) )
             return true;
         *this = AnimationCrowdSettings{};
         return false;
@@ -87,19 +90,21 @@ namespace sw
             *this = AnimationCrowdSettings{};
             return false;
         }
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "AnimationCrowdSettings", root ), root, path );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( path );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "AnimationCrowdSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
         AnimationCrowdSettings loaded;
-        ValidationContext      context( sourceLabel );
-        const bool             bProperties = XMLFields::readProperties( root, loaded, sourceLabel );
+        const bool             bProperties = XMLFields::readProperties( root, loaded, context );
         const bool             bChildren   = bProperties && root.reportUnknownChildren( nullptr, 0, context );
-        if ( context.report() == false || bChildren == false )
+        if ( bChildren == false )
             return false;
         *this = loaded;
         return true;

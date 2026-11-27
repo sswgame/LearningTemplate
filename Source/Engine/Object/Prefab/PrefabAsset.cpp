@@ -19,6 +19,7 @@
 #include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/PrefabPathStack.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -187,25 +188,25 @@ namespace sw
             }
 
             /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다. 안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
-            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, string_view sourceName )
+            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, ValidationContext& context )
             {
                 for ( XMLNode element = parent.findChild( kNestedInstance ); element.isValid(); element = element.findNextSibling( kNestedInstance ) )
                 {
                     PrefabInstanceParams params;
-                    if ( XMLFields::readProperties( element, params, sourceName ) == false )
+                    if ( XMLFields::readProperties( element, params, context ) == false )
                         return false;
                     PrefabInstanceNode node{};
                     node._name        = std::move( params._name );
                     node._prefabPath  = params._prefab.path();
                     node._attachKey   = std::move( params._attach );
                     node._parentIndex = parentIndex;
-                    if ( readNodeLocalID( params._localID, node, sourceName ) == false )
+                    if ( readNodeLocalID( params._localID, node, context.getSourceLabel() ) == false )
                         return false;
                     const XMLNode overrides = element.findChild( PrefabOverrides::kRootName );
                     if ( overrides.isValid() )
                         node._overrideXML = overrides.toString();
                     inoutListNode.push_back( std::move( node ) );
-                    if ( readNodesFromXML( element, static_cast<int32>( inoutListNode.size() - 1 ), inoutListNode, sourceName ) == false )
+                    if ( readNodesFromXML( element, static_cast<int32>( inoutListNode.size() - 1 ), inoutListNode, context ) == false )
                         return false;
                 }
                 return true;
@@ -613,17 +614,20 @@ namespace sw
             return false;
         }
 
-        PrefabRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, absPath, { "formatVersion", DataInheritance::kBaseAttribute } ) == false )
+        // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
+        ValidationContext          context( absPath );
+        PrefabRootParams           rootParams;
+        vector<PrefabInstanceNode> listNode;
+        const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
+        const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, -1, listNode, context ) &&
+                                PrefabAssetInternal::areNodesWellFormed( listNode, absPath );
+        (void)context.report();
+        if ( bNodesRead == false )
             return false;
         if ( rootParams._name.empty() == false )
             _name = rootParams._name;
         if ( _name.empty() )
             _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
-
-        vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromXML( root, -1, listNode, absPath ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
-            return false;
 
         const XMLNode bodyNode = root.findChild( PrefabAssetInternal::kGameObject );
         const string  basePath = DataInheritance::resolveBaseText( root.getAttributeText( DataInheritance::kBaseAttribute ) );

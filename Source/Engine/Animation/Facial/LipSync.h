@@ -164,7 +164,7 @@ namespace sw
 
     private:
         /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromDetachedText`)와 에셋 입구(`loadFromAsset` — `XMLReadUtil::parseAssetRoot` 로 층 · 다시 읽기 기록 · 접속 대조를 받는다)가 함께 쓴다. */
-        [[nodiscard]] bool loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context );
 
     public:
         // 음성 분석입니다. 프레임마다 RMS 와 세 대역(바이쿼드 대역 통과) 에너지를 재고, 대역 형태를 비즘 테이블과 비교해 가중치를 냅니다.

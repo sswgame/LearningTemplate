@@ -25,20 +25,23 @@ namespace sw
 {
     bool CharacterLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "CharacterLODSettings", root ), root, sourceLabel );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceLabel );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "CharacterLODSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool CharacterLODSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
+    bool CharacterLODSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
         *this = CharacterLODSettings{};
         if ( status != XMLRootStatus::Found )
         {
-            SW_LOG_ERROR_ID( "CharacterMeshLOD.SettingsMalformed", "Character LOD settings '%#': malformed XML (expected a <CharacterLODSettings> root)", sourceLabel );
+            context.addError( "CharacterMeshLOD.SettingsMalformed", "malformed XML (expected a <CharacterLODSettings> root)" );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        if ( parseRoot( root, context ) )
             return true;
         *this = CharacterLODSettings{};
         return false;
@@ -53,9 +56,12 @@ namespace sw
             *this = CharacterLODSettings{};
             return false;
         }
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "CharacterLODSettings", root ), root, assetID.view() );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( assetID.view() );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "CharacterLODSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     const CharacterLODSettings& CharacterLODSettings::getDefault()
@@ -70,25 +76,24 @@ namespace sw
         return s_settings;
     }
 
-    bool CharacterLODSettings::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
-        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
-        ValidationContext context( sourceLabel );
+        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
         if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "Level" }, context ) == false )
-            return context.report();
+            return false;
         float32 previousRatio  = 1.0f;
         float32 previousScreen = 1.0f;
         for ( XMLNode level = root.findChild( "Level" ); level.isValid(); level = level.findNextSibling( "Level" ) )
         {
             CharacterLODLevelRule rule;
-            if ( XMLFields::readProperties( level, rule, sourceLabel ) == false )
+            if ( XMLFields::readProperties( level, rule, context ) == false )
                 return false;
             // 단계가 낮아질수록 비율 · 임계값이 작아져야 한다(`Mesh::setLODs` 와 같은 규칙) — 칸 · 범위는 PROPERTY 가 보고 여기서는 앞 단계와의 관계만 본다.
             const bool bValid = 0.0f < rule._triangleRatio && rule._triangleRatio < previousRatio && 0.0f < rule._screenSize && rule._screenSize < previousScreen;
             if ( bValid == false )
             {
                 context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio and screen_size in (0, previous level)", static_cast<uint32>( _listLevel.size() ) + 1u );
-                return context.report();
+                return false;
             }
             _listLevel.push_back( rule );
             previousRatio  = rule._triangleRatio;

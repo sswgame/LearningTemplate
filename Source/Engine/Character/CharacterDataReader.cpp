@@ -67,7 +67,11 @@ namespace sw
 
     bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
     {
-        return XMLFields::readProperties( node, pInstance, typeInfo, _sourceName, listHandRead, nullptr, &_issues );
+        // 모은 결과의 다른 글은 파일 이름을 이미 담는다 — 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
+        _issues.setSource( 0, _sourceName );
+        const bool bRead = XMLFields::readProperties( node, pInstance, typeInfo, _issues, listHandRead );
+        _issues.setSource( 0, {} );
+        return bRead;
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )

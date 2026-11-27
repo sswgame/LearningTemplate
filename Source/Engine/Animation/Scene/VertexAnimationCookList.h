@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /**
@@ -62,6 +63,6 @@ namespace sw
         string makeClipPath( const hashed_string& clipName ) const;
 
     private:
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
     };
 } // namespace sw

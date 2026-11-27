@@ -155,7 +155,7 @@ namespace sw
         }
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
             return false;
-        // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 칸 읽기(XMLFields)와 사슬의 다른 세트는 따로 알린다.
+        // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 사슬의 다른 세트는 따로 알린다.
         ValidationContext issues( sourceLabel );
         if ( XMLReadUtil::hasOnlyKnownNames( root, { "formatVersion" }, { AnimationSetInternal::kClipName }, issues ) == false )
             return issues.report();
@@ -164,8 +164,8 @@ namespace sw
         for ( XMLNode item = root.findChild( AnimationSetInternal::kClipName ); item; item = item.findNextSibling( AnimationSetInternal::kClipName ) )
         {
             AnimationSetClipParams params;
-            if ( XMLFields::readProperties( item, params, sourceLabel ) == false )
-                return false;
+            if ( XMLFields::readProperties( item, params, issues ) == false )
+                return issues.report();
             const string name = StringUtil::toLower( params._name.c_str() );
             if ( StringUtil::contains( name, "/" ) )
             {
