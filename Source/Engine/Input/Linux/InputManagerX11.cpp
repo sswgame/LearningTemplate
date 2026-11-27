@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/SortedTable.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -68,65 +69,31 @@ namespace sw
             /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
             static MouseButton mapWaylandButton( uint32 button )
             {
-                switch ( button )
-                {
-                    case BTN_LEFT:
-                    {
-                        return MouseButton::Left;
-                    }
-                    case BTN_MIDDLE:
-                    {
-                        return MouseButton::Middle;
-                    }
-                    case BTN_RIGHT:
-                    {
-                        return MouseButton::Right;
-                    }
-                    case BTN_SIDE:
-                    {
-                        return MouseButton::X1;
-                    }
-                    case BTN_EXTRA:
-                    {
-                        return MouseButton::X2;
-                    }
-                    default:
-                    {
-                        return MouseButton::Count;
-                    }
-                }
+                static constexpr auto kArrWaylandButton = makeSortedTable<uint32, MouseButton>( {
+                    {  BTN_LEFT,   MouseButton::Left},
+                    {BTN_MIDDLE, MouseButton::Middle},
+                    { BTN_RIGHT,  MouseButton::Right},
+                    {  BTN_SIDE,     MouseButton::X1},
+                    { BTN_EXTRA,     MouseButton::X2},
+                } );
+                if ( const MouseButton* pValue = kArrWaylandButton.find( button ) )
+                    return *pValue;
+                return MouseButton::Count;
             }
 
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
             static MouseButton mapButton( uint32 xButton )
             {
-                switch ( xButton )
-                {
-                    case Button1:
-                    {
-                        return MouseButton::Left;
-                    }
-                    case Button2:
-                    {
-                        return MouseButton::Middle;
-                    }
-                    case Button3:
-                    {
-                        return MouseButton::Right;
-                    }
-                    case 8:
-                    {
-                        return MouseButton::X1;
-                    }
-                    case 9:
-                    {
-                        return MouseButton::X2;
-                    }
-                    default:
-                    {
-                        return MouseButton::Count;
-                    }
-                }
+                static constexpr auto kArrXButton = makeSortedTable<uint32, MouseButton>( {
+                    {Button1,   MouseButton::Left},
+                    {Button2, MouseButton::Middle},
+                    {Button3,  MouseButton::Right},
+                    {      8,     MouseButton::X1},
+                    {      9,     MouseButton::X2},
+                } );
+                if ( const MouseButton* pValue = kArrXButton.find( xButton ) )
+                    return *pValue;
+                return MouseButton::Count;
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */

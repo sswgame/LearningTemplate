@@ -2,6 +2,7 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
 
@@ -155,21 +156,14 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        switch ( dependency )
-        {
-            case AutomationStepDependency::Resolved:
-                return "resolved";
-            case AutomationStepDependency::StepKind:
-                return "step kind not registered in this process";
-            case AutomationStepDependency::Watch:
-                return "watch not registered in this process";
-            case AutomationStepDependency::GlobalVariable:
-                return "global variable not registered in this process";
-            case AutomationStepDependency::DevCommand:
-                return "dev command not registered in this process";
-            case AutomationStepDependency::InputSlot:
-                return "input slot names need the engine services (TypeRegistry)";
-        }
-        return "unknown";
+        static constexpr auto kArrLabel = makeKeyedEnumTable<AutomationStepDependency, const utf8*>( {
+            {      AutomationStepDependency::Resolved,                                                 "resolved"},
+            {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
+            {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
+            {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
+            {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
+            {     AutomationStepDependency::InputSlot, "input slot names need the engine services (TypeRegistry)"},
+        } );
+        return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
     }
 } // namespace sw

@@ -343,14 +343,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
         // 형식은 알지만 크기 표에 없으면(DX10 머리가 적은 아무 번호) 바이트 수를 셀 수 없다 — 읽지 않는다.
-        const DDSFormatRow* pRow = DDSFormat::findRow( image._dxgiFormat );
-        if ( pRow == nullptr )
+        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( image._dxgiFormat );
+        if ( formatSize.has_value() == false )
         {
             SW_LOG_ERROR_ID( "DDS.UnsupportedFormat", "Unsupported DXGI format %# in the DDS header — the loader has no block size for it.", image._dxgiFormat );
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
-        image._bCompressed = pRow->_size._blockWidth > 1 ? 1 : 0;
-        image._formatSize  = pRow->_size;
+        image._bCompressed = formatSize->_blockWidth > 1 ? 1 : 0;
+        image._formatSize  = *formatSize;
 
         const uint32 fullMipCount = DDSLoaderInternal::computeFullMipCount( image._width, image._height, image._depth );
         if ( image._mipCount > fullMipCount )
@@ -387,9 +387,9 @@ namespace sw
     vector<DDSFormatSize> DDSLoader::getFormatSizeTable()
     {
         vector<DDSFormatSize> listRow;
-        for ( const DDSFormatRow& row : DDSFormat::kArrFormatRow )
+        for ( const SortedTableRow<uint32, DDSFormatRow>& row : DDSFormat::kArrFormatRow )
         {
-            listRow.push_back( row._size );
+            listRow.push_back( DDSFormatSize{ row._key, row._value._blockWidth, row._value._blockHeight, row._value._blockBytes } );
         }
         return listRow;
     }

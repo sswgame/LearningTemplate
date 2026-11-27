@@ -255,6 +255,7 @@ namespace sw::editor
                     case MaterialPropertyKind::ChannelMask:
                     case MaterialPropertyKind::Keyword:
                     case MaterialPropertyKind::Unknown:
+                    case MaterialPropertyKind::Count:
                     {
                         return EditorWidgets::drawTextField( pLabel, prop._value );
                     }

@@ -3,6 +3,7 @@
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
+    #include "Core/Container/SortedTable.h"
     #include "Core/Container/string.h"
     #include "Core/Time/MonotonicClock.h"
 
@@ -38,21 +39,15 @@ namespace sw::editor
             /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
             static int32 mapButton( uint32 button )
             {
-                switch ( button )
-                {
-                    case kButtonLeft:
-                        return ImGuiMouseButton_Left;
-                    case kButtonRight:
-                        return ImGuiMouseButton_Right;
-                    case kButtonMiddle:
-                        return ImGuiMouseButton_Middle;
-                    case kButtonSide:
-                        return kImGuiMouseBack;
-                    case kButtonExtra:
-                        return kImGuiMouseForward;
-                    default:
-                        break;
-                }
+                static constexpr auto kArrImGuiMouseButton = makeSortedTable<uint32, int32>( {
+                    {  kButtonLeft,   ImGuiMouseButton_Left},
+                    { kButtonRight,  ImGuiMouseButton_Right},
+                    {kButtonMiddle, ImGuiMouseButton_Middle},
+                    {  kButtonSide,         kImGuiMouseBack},
+                    { kButtonExtra,      kImGuiMouseForward},
+                } );
+                if ( const int32* pValue = kArrImGuiMouseButton.find( button ) )
+                    return *pValue;
                 return -1;
             }
         };

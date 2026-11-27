@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Linux/LinuxGamepadDevice.h"
 
+#include "Core/Container/SortedTable.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -98,31 +99,21 @@ namespace sw
             /** @brief js_event 버튼 인덱스를 GamepadButton 으로 바꿉니다. 대응값이 없으면 Count 입니다. */
             static GamepadButton mapJsButtonIndex( uint8 jsButtonIndex )
             {
-                switch ( jsButtonIndex )
-                {
-                    case kButtonA:
-                        return GamepadButton::A;
-                    case kButtonB:
-                        return GamepadButton::B;
-                    case kButtonX:
-                        return GamepadButton::X;
-                    case kButtonY:
-                        return GamepadButton::Y;
-                    case kButtonLeftShoulder:
-                        return GamepadButton::LeftShoulder;
-                    case kButtonRightShoulder:
-                        return GamepadButton::RightShoulder;
-                    case kButtonBack:
-                        return GamepadButton::Back;
-                    case kButtonStart:
-                        return GamepadButton::Start;
-                    case kButtonLeftThumb:
-                        return GamepadButton::LeftThumb;
-                    case kButtonRightThumb:
-                        return GamepadButton::RightThumb;
-                    default:
-                        return GamepadButton::Count; // Guide 등 대응하는 값이 없다
-                }
+                static constexpr auto kArrJsButton = makeSortedTable<uint8, GamepadButton>( {
+                    {            kButtonA,             GamepadButton::A},
+                    {            kButtonB,             GamepadButton::B},
+                    {            kButtonX,             GamepadButton::X},
+                    {            kButtonY,             GamepadButton::Y},
+                    { kButtonLeftShoulder,  GamepadButton::LeftShoulder},
+                    {kButtonRightShoulder, GamepadButton::RightShoulder},
+                    {         kButtonBack,          GamepadButton::Back},
+                    {        kButtonStart,         GamepadButton::Start},
+                    {    kButtonLeftThumb,     GamepadButton::LeftThumb},
+                    {   kButtonRightThumb,    GamepadButton::RightThumb},
+                } );
+                if ( const GamepadButton* pValue = kArrJsButton.find( jsButtonIndex ) )
+                    return *pValue;
+                return GamepadButton::Count;
             }
         };
     } // namespace
