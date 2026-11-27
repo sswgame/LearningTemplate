@@ -62,6 +62,8 @@ LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*G
 #: 빠진 선언 오류에서 그 이름(`unknown type name 'Foo'` 의 Foo).
 MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclared identifier|no (?:template|type|member) named|"
                                   r"variable has incomplete type|incomplete type) '([^']+)'")
+#: 오류 줄 앞의 파일(`D:\…\Source\Engine/X.h(98,9): error:`). 빠진 include 는 고른 헤더가 아니라 그것이 끌어온 헤더에 있을 수 있다.
+ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\(\d+,\d+\): (?:fatal )?error: ")
 
 
 @dataclass(frozen=True)
@@ -184,9 +186,16 @@ def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tre
 
 def describe_header_problem(header: str, list_error: list[str]) -> list[str]:
     """헤더 단독 TU 의 오류를 "헤더 X 가 Y 를 스스로 include 하지 않는다" 꼴 첫 줄과 오류 줄로 바꾼다. 빠진 선언이 아닌 오류(재정의 등)는 단독 컴파일 실패로 낸다."""
-    match = next((found for found in map(MISSING_NAME_PATTERN.search, list_error) if found), None)
-    summary = f"헤더 {header} 가 '{match.group(1)}' 의 선언을 스스로 include 하지 않는다" if match else f"헤더 {header} 가 단독으로 컴파일되지 않는다"
-    return [summary, *(f"  {line}" for line in list_error)]
+    line = next((line for line in list_error if MISSING_NAME_PATTERN.search(line)), None)
+    if line is None:
+        return [f"헤더 {header} 가 단독으로 컴파일되지 않는다", *(f"  {line}" for line in list_error)]
+    culprit = header
+    file_match = ERROR_FILE_PATTERN.match(line)
+    path = file_match.group(1).replace("\\", "/") if file_match else ""
+    if "/Source/" in path:
+        culprit = path[path.rfind("/Source/") + 1:]
+    via = "" if culprit.lower() == header.lower() else f" ({header} 를 거쳐)"
+    return [f"헤더 {culprit} 가 '{MISSING_NAME_PATTERN.search(line).group(1)}' 의 선언을 스스로 include 하지 않는다{via}", *(f"  {line}" for line in list_error)]
 
 
 def find_unit_problems(unit: SyntaxUnit) -> list[str]:

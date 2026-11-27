@@ -82,6 +82,8 @@ class HeaderModeTest(unittest.TestCase):
     def test_failure_names_the_missing_declaration(self) -> None:
         lines = describe_header_problem("Source/Core/B.h", ["B.h(2,1): error: unknown type name 'Foo'"])
         self.assertEqual(lines[0], "헤더 Source/Core/B.h 가 'Foo' 의 선언을 스스로 include 하지 않는다")
+        lines = describe_header_problem("Source/Core/C.h", [r"D:\t\Source\Core/B.h(2,1): error: unknown type name 'Foo'"])
+        self.assertEqual(lines[0], "헤더 Source/Core/B.h 가 'Foo' 의 선언을 스스로 include 하지 않는다 (Source/Core/C.h 를 거쳐)")
         lines = describe_header_problem("Source/Core/B.h", ["B.h(2,1): error: redefinition of 'Foo'"])
         self.assertEqual(lines[0], "헤더 Source/Core/B.h 가 단독으로 컴파일되지 않는다")
 
