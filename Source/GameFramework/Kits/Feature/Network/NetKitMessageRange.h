@@ -10,7 +10,7 @@
  * @endcode
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetMessageRange.h"
 #include "Core/Network/NetProtocol.h"
 

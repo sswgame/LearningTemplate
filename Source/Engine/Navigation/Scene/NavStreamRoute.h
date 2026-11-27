@@ -15,10 +15,10 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Navigation/NavigationTypes.h"
+#include "Engine/Navigation/NavPath.h"
 
 namespace sw
 {
@@ -55,7 +55,7 @@ namespace sw
         /** @brief 앞선 클러스터에서 다음 클러스터 쪽 타일 가장자리의 내비메시 위 점입니다(목적지까지 이어졌으면 @p end). 붙이기는 @p searchExtent · @p filter 로 한다(워커는 요청의 사본을 넘긴다 — 종류의 거름은 게임 스레드가 바꾼다). */
         static float3 computeFrontierTarget( const NavMeshRuntime& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter );
         /**
-         * @brief 계층 경로 — 동기 질의(`SceneNavigation::findStreamingPath` · 경로 감시 값)와 비동기 요청(`NavPathSolver`)이 함께 지나는 하나뿐인 길입니다.
+         * @brief 계층 경로 — 동기 질의(`SceneNavigationSubsystem::findStreamingPath` · 경로 감시 값)와 비동기 요청(`NavPathSolver`)이 함께 지나는 하나뿐인 길입니다.
          * @details 목적지까지 타일이 이어 올라 있거나 대략 그래프가 없으면 세밀 경로 그대로다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고
          *          그 너머는 `NavPath::_listCoarsePoint` 이며 결과는 `Partial` 이다(시작 타일이 내려가 있으면 세밀 경로는 시작 한 점). 질의만 하므로 워커에서 불러도 된다 —
          *          타일 교체 · 스트리밍 단계는 질의를 수확한 뒤(쓰기 증표)에만 바뀐다. @p searchExtent · @p filter 는 세밀 경로의 것이다(요청자의 거름 사본).

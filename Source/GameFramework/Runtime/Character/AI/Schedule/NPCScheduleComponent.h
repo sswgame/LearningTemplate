@@ -5,8 +5,8 @@
  *          언리얼 Mass 엔티티 핸들을 액터 컴포넌트가 드는 것, 유니티 ECS 의 엔티티 참조 컴포넌트와 같은 자리다. 스폰하는 게임 모드가 `setNPCID` 로 채운다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"

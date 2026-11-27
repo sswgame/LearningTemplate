@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -13,10 +13,10 @@
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/ImageWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -99,7 +99,7 @@ namespace sw
             }
 
             /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). */
-            static UIScreenHandle syncSwitch( UISystem& uiSystem, UIScreenHandle current )
+            static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
                 const uint32              wanted    = gv_stressTestUiWidgets > 0 ? static_cast<uint32>( gv_stressTestUiWidgets ) : 0u;
                 UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );

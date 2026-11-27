@@ -18,8 +18,8 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

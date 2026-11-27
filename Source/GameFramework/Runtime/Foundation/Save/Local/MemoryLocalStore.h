@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Container/IDAllocator.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreBackend.h"

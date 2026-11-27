@@ -5,8 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/SoftBody/SoftBodyCreationSettings.h>

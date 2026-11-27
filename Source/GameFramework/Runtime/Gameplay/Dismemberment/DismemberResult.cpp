@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

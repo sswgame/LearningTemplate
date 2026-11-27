@@ -16,7 +16,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelection.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Reflection/TypeInfo.h"

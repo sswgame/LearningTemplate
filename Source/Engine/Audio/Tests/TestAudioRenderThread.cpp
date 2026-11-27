@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Audio/AudioRenderThread.h"

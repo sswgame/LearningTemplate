@@ -6,11 +6,11 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumInfo.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -198,11 +198,11 @@ namespace sw
                 }
             }
 
-            /** @brief f32 · i32 Layout 값 하나를 성분마다 싣습니다. 성분 수는 Layout 의 멤버 수다(`ReflectedValueUtil::getBuiltinComponentCount`). */
+            /** @brief f32 · i32 Layout 값 하나를 성분마다 싣습니다. 성분 수는 Layout 의 멤버 수다(`reflect::getBuiltinComponentCount`). */
             template <typename TElement>
             static void valueComponents( StateIO& io, const ReflectBuiltinIndex builtinIndex, void* pValue )
             {
-                const uint8 count      = ReflectedValueUtil::getBuiltinComponentCount( builtinIndex );
+                const uint8 count      = reflect::getBuiltinComponentCount( builtinIndex );
                 TElement*   pComponent = static_cast<TElement*>( pValue );
                 for ( uint8 index = 0; index < count; ++index )
                 {

@@ -8,20 +8,20 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -44,7 +44,7 @@ namespace sw
         {
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
             {
-                const UISystem* pUI = game::findSubsystem<UISystem>();
+                const UISubsystem* pUI = game::findSubsystem<UISubsystem>();
                 if ( pUI != nullptr )
                 {
                     const vector<unique_ptr<UIScreen>>& listScreen = pUI->getScreens();

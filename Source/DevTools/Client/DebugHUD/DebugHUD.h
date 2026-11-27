@@ -6,14 +6,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
@@ -25,8 +25,8 @@ SW_EXTERN_GLOBAL_VARIABLE( float32, gv_debugHUDOpacity );           ///< HUD 불
 namespace sw
 {
     class InputMap;
-    class UISystem;
-    class UserSettingsManager;
+    class UISubsystem;
+    class UserSettingsSubsystem;
 
     /** @brief HUD 를 붙이는 화면 모서리입니다. 값은 설정 `debug.hudCorner` 의 선택지 순서와 `gv_debugHUDCorner` 를 따릅니다. */
     ENUM()
@@ -49,11 +49,11 @@ namespace sw
      *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
      *
      *          - HUD 화면은 오버레이 레이어라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
-     *          - 설정 창(`engine/ui/debughud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UISystem::isGameInputBlocked`).
+     *          - 설정 창(`engine/ui/debughud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UISubsystem::isGameInputBlocked`).
      *          - 꺼져 있으면 프레임 비용은 디버그 키 맵 액션 하나를 읽는 것뿐이다(할당 없음).
-     *          - `kUsesFrameProfiler` 섹션이 보이는 동안 `FrameProfiler` 를 켜고, HUD 가 켠 것이면 감출 때 끈다.
+     *          - `kUsesFrameProfiler` 섹션이 보이는 동안 `FrameProfilerSubsystem` 를 켜고, HUD 가 켠 것이면 감출 때 끈다.
      *
-     *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHost`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISystem::update` 앞)에 `update` 를 부른다.
+     *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHost`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISubsystem::update` 앞)에 `update` 를 부른다.
      */
     class SW_DEVTOOLS_API DebugHUD final : public Subsystem
     {
@@ -62,7 +62,7 @@ namespace sw
         static constexpr const utf8*               kSubsystemName    = "DebugHUD";
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 HUD 조작 · 감시 값이 찾는다
         // 설정 스키마(Dev 기동이 엔진과 게임 스키마 뒤에 덧붙인다)와 섹션 체크 상자 창 문서는 엔진 기본 에셋 표가 기준이다
-        // (`EngineDefaultAssets::_debugHUDSettingsSchema` · `_uiDebugHUD`, 창은 `UISystem::getEngineDocuments()._debugHUD`).
+        // (`EngineDefaultAssets::_debugHUDSettingsSchema` · `_uiDebugHUD`, 창은 `UISubsystem::getEngineDocuments()._debugHUD`).
         /** @brief 디버그 키 입력 맵(`engine/input/default.input.xml`) Debug 레이어의 마스터 단축키 액션입니다(Ctrl+F3). */
         static constexpr const utf8* kToggleActionName = "DebugHUDToggle";
         /** @brief HUD 패널 위젯 이름입니다(레이아웃 덤프와 감시 값이 찾습니다). */
@@ -75,7 +75,7 @@ namespace sw
          * @brief UI 시스템과 설정 출처를 잇습니다. 개발 도구(`DevToolsHost`)가 UI 가 있는 기동 단계 범위에 더한다.
          * @param pSettings 설정 매니저입니다(nullptr 이거나 HUD 스키마를 읽지 않았으면 전역 변수에 바로 씁니다).
          */
-        DebugHUD( UISystem& ui, UserSettingsManager* pSettings );
+        DebugHUD( UISubsystem& ui, UserSettingsSubsystem* pSettings );
         ~DebugHUD() override;
         DebugHUD( const DebugHUD& )            = delete;
         DebugHUD& operator=( const DebugHUD& ) = delete;
@@ -87,7 +87,7 @@ namespace sw
         /** @brief UI 가 서는 호스트(클라이언트)에서만 선다 — UI 화면 위에 그린다. */
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         /**
-         * @brief 프레임마다(`UISystem::update` 앞) 마스터 단축키, 켜짐 상태, HUD 화면 열기와 닫기, 프로파일러, 닫힌 창의 설정 확정을 순서대로 처리합니다.
+         * @brief 프레임마다(`UISubsystem::update` 앞) 마스터 단축키, 켜짐 상태, HUD 화면 열기와 닫기, 프로파일러, 닫힌 창의 설정 확정을 순서대로 처리합니다.
          * @param pShellMap 디버그 키 입력 맵입니다(없으면 단축키를 보지 않습니다).
          */
         void update( const InputMap* pShellMap );
@@ -156,8 +156,8 @@ namespace sw
         void drawSections();
 
     private:
-        UISystem*                                  _pUI;
-        UserSettingsManager*                       _pSettings;
+        UISubsystem*                               _pUI;
+        UserSettingsSubsystem*                     _pSettings;
         hashed_string                              _toggleAction;
         UIOwnedScreen                              _screen;                    ///< HUD 화면입니다(오버레이 레이어이며, 없으면 무효).
         UIOwnedScreen                              _window;                    ///< 설정 창입니다(모달이며, 없으면 무효).

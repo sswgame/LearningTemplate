@@ -6,11 +6,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/CookJob.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -112,7 +112,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                if ( AssetLoadProfiler* const pLoadProfiler = engine::findSubsystem<AssetLoadProfiler>(); pLoadProfiler != nullptr && start == AssetLoadStart::OnCallingThread )
+                if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>(); pLoadProfiler != nullptr && start == AssetLoadStart::OnCallingThread )
                     pLoadProfiler->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsedNanoseconds() ) );
                 return;
             }

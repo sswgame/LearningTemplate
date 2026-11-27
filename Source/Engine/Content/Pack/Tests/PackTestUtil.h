@@ -10,9 +10,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include <utility>
 

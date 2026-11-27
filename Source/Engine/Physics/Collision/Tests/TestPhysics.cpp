@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Math/AABB.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Physics/Collision/PhysicsContact.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/SweepHit.h"
 
 using namespace sw;

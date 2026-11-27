@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"

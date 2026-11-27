@@ -11,11 +11,11 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

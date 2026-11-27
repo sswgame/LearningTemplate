@@ -55,29 +55,29 @@ game = ["Engine/Graphics/DebugDraw"]
 [allow]
 reflectionparser = [
 	"Engine/EngineMinimal.h",
-	"Engine/Foundation/EngineDefines.h",
+	"Engine/Foundation/EngineConstants.h",
 	"Engine/Foundation/Foundation.h",
 	"Engine/Reflection/ContainerKind.h",
 	"Engine/Reflection/EnumInfo.h",
 	"Engine/Reflection/FunctionInfo.h",
 	"Engine/Reflection/PropertyInfo.h",
-	"Engine/Reflection/ReflectionAnnotationKeys.h",
+	"Engine/Reflection/AnnotationKey.h",
 	"Engine/Reflection/ReflectionConstants.h",
-	"Engine/Reflection/ReflectionContainers.h",
+	"Engine/Reflection/IContainerWrapper.h",
 	"Engine/Reflection/ReflectionEnumMacros.h",
 	"Engine/Reflection/ReflectionEnumNames.h",
 	"Engine/Reflection/ReflectionIntellisense.h",
 	"Engine/Reflection/ReflectionMacros.h",
-	"Engine/Reflection/ReflectionMetadataBox.h",
-	"Engine/Reflection/ReflectionUnits.h",
+	"Engine/Reflection/ReflectMetadataBox.h",
+	"Engine/Reflection/ReflectUnit.h",
 	"Engine/Reflection/TextAddress.h",
 	"Engine/Reflection/TypeCastHeader.h",
 	"Engine/Reflection/TypeInfo.h",
 	"Engine/Reflection/TypeLookupCache.h",
 ]
-# 렌더 확장 계약(`Engine/Renderer/Extension/RenderExtension.h` — 모듈이 패스 · 임시 텍스처를 선언한다)이 픽셀 형식(`RHIFormat`)을 받는다. 값 열거뿐인 헤더라 연다(언리얼 EPixelFormat 을 게임 모듈이 쓰는 자리).
-gameframework = ["Engine/Graphics/RHI/RHIEnums.h"]
-kit = ["Engine/Graphics/RHI/RHIEnums.h"]
-game = ["Engine/Graphics/RHI/RHIEnums.h"]
+# 렌더 확장 계약(`Engine/Renderer/Extension/IRenderExtension.h` — 모듈이 패스 · 임시 텍스처를 선언한다)이 픽셀 형식(`RHIFormat`)을 받는다. 값 열거뿐인 헤더라 연다(언리얼 EPixelFormat 을 게임 모듈이 쓰는 자리).
+gameframework = ["Engine/Graphics/RHI/RHIFormat.h"]
+kit = ["Engine/Graphics/RHI/RHIFormat.h"]
+game = ["Engine/Graphics/RHI/RHIFormat.h"]
 # 에디터 뷰 상태(`EditorRenderViews`)가 렌더 타깃 핸들을 든다 — 종류별 값 형식만 담은 헤더라 연다(RHIEnums 와 같은 까닭).
-editorextension = ["Engine/Graphics/RHI/RHIEnums.h", "Engine/Graphics/RHI/RHIHandles.h"]
+editorextension = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHIHandle.h"]

@@ -1,16 +1,16 @@
 // 입력 오버레이 값 모으기(`ViewportInputOverlayState::gather`) — 패드 버튼이 오버레이 버튼 비트로, 패드가 없으면 가운데 · 0 · 뗌, 액션 목록은 요청할 때만.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
 {
-    sw::InputManager input;
+    sw::InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )

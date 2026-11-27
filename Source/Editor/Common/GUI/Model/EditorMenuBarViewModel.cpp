@@ -13,7 +13,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViews.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 namespace sw::editor

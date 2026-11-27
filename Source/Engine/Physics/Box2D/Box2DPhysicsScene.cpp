@@ -7,9 +7,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Physics/Box2D/Box2DWorkerPool.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 #include <box2d/box2d.h>
 

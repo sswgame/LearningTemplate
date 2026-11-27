@@ -14,13 +14,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"

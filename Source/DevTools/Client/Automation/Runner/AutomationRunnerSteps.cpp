@@ -24,22 +24,22 @@
 #include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -586,7 +586,7 @@ namespace sw
          * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationStepRegistry::findFinishBlocker`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
          *        미룬 `<ExpectImage>` 는 그 뒤 `runPass` 가 판정한다. 상한을 넘기면 실패로 적고 끝낸다.
          */
-        static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+        static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                       runner   = asRunner( context );
             const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationStepRegistry::findFinishBlocker()._pName;
@@ -646,7 +646,7 @@ namespace sw
         // --- 차례(`AutomationStepHoldFunction`) -------------------------------------------------------------------
 
         /** @brief 조건이 참이 될 때까지(또는 시한까지) 시나리오 시계를 붙잡습니다. 놓으면 단계는 끝난다(실행 함수가 없다). */
-        static AutomationStepHold holdWaitUntil( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+        static AutomationStepHold holdWaitUntil( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner& runner = asRunner( context );
             return runner.shouldHoldForCondition( step, input ) ? AutomationStepHold::Hold : AutomationStepHold::Run;
@@ -659,7 +659,7 @@ namespace sw
          *          진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다 —
          *          움직이는 장면은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다.
          */
-        static AutomationStepHold holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputManager& input )
+        static AutomationStepHold holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
         {
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
@@ -724,7 +724,7 @@ namespace sw
          *          기다리는 동안은 `WaitUntil` 처럼 시나리오 시계를 붙잡는다 — 세면 뒤 단계의 프레임이 지나 버려 사진을 요청한 프레임에 한꺼번에 돌고,
          *          그 변화(순간이동 · 변수)가 다음 패킷이 찍는 사진에 들어간다. 상용 엔진 비교: 언리얼 스크린샷 기능 테스트는 흔들리는 기능을 끄고 지연 뒤 찍는다 — 여기서는 끄지 않고 정착을 기다린다.
          */
-        static AutomationStepHold holdScreenshot( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+        static AutomationStepHold holdScreenshot( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                   runner    = asRunner( context );
             const AutomationScreenshotStability stability = step.readValidatedProperties<AutomationScreenshotParams>()._stability;
@@ -774,7 +774,7 @@ namespace sw
         }
 
         /** @brief `<WaitRenderStable/>` — 렌더 정착(`holdForRenderStable`)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
-        static AutomationStepHold holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+        static AutomationStepHold holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             return holdForRenderStable( asRunner( context ), step, input );
         }

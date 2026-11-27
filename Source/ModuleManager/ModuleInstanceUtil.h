@@ -4,13 +4,13 @@
  */
 #pragma once
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
 #include "ModuleAPI/ABI/ModuleABI.h"

@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIViewModel.h"
@@ -83,10 +83,10 @@ namespace sw
         ~ConfirmDialogScreen() override;
 
         /**
-         * @brief 엔진 확인 대화 상자 문서(`UISystem::getEngineDocuments()._confirmDialog`)로 창을 엽니다.
+         * @brief 엔진 확인 대화 상자 문서(`UISubsystem::getEngineDocuments()._confirmDialog`)로 창을 엽니다.
          * @details 글이 하나라도 비었거나 문서가 없으면 오류를 남기고 무효 핸들입니다(빈 단추를 띄우지 않는다). @p onResult 는 묶여 있어야 합니다.
          */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
 
         /** @brief 이 창에 글 @p desc 와 답을 받을 @p onResult 를 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답을 냈으면 아무것도 하지 않습니다. */
         void present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult );

@@ -10,9 +10,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/WeakInternTable.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"

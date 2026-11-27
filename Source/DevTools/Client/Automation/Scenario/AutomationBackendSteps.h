@@ -5,13 +5,13 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 
 #include "sw/config/TimeLimits.gen.h"
 

@@ -5,9 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Environment/SceneEnvironment.h"
+#include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"
@@ -18,19 +18,19 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Visual/Component/LightComponent.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 
 namespace sw
 {
@@ -104,9 +104,9 @@ namespace sw
         const RenderPacketKeyLights lights = writeKeyLight( packet, activeScene );
 
         // 하늘도 씬이 갖는다. 없으면 스카이 패스가 그리지 않는다(배경은 SceneColor 클리어 색).
-        GameObjectManager* pActiveObjects = activeScene.getObjectManager();
-        SceneEnvironment*  pEnvironment   = pActiveObjects != nullptr ? &pActiveObjects->getSubsystem<SceneEnvironment>() : nullptr;
-        packet._bHasSky                   = ( pEnvironment != nullptr && pEnvironment->findSky( packet._sky ) ) ? SW_TRUE : SW_FALSE;
+        GameObjectManager*         pActiveObjects = activeScene.getObjectManager();
+        SceneEnvironmentSubsystem* pEnvironment   = pActiveObjects != nullptr ? &pActiveObjects->getSubsystem<SceneEnvironmentSubsystem>() : nullptr;
+        packet._bHasSky                           = ( pEnvironment != nullptr && pEnvironment->findSky( packet._sky ) ) ? SW_TRUE : SW_FALSE;
         // 볼륨 구름의 품질 — 끈 품질 단계 · 플랫폼이면 평면 구름으로 싣는다(렌더 스레드는 설정을 읽지 않는다).
         packet._sky._clouds.applyQuality( engine::getSubsystem<EngineConfig>()._render._skyClouds );
         // 스카이 라이트 — 하늘을 거칠기 단계마다 거른 환경광이다. 하늘이 바뀐 프레임에만 다시 거르고(`SkyLightCache`), 하늘이 없으면 없다(그 씬의 환경광은 앰비언트 색이다).
@@ -190,9 +190,9 @@ namespace sw
 
     void RenderPacketSceneCollector::applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera )
     {
-        // 안개도 씬이 갖는다. 카메라가 물속이면 물의 안개가 컴포넌트의 값을 덮는다(환경 칸 `SceneEnvironment` 의 기본 원천).
+        // 안개도 씬이 갖는다. 카메라가 물속이면 물의 안개가 컴포넌트의 값을 덮는다(환경 칸 `SceneEnvironmentSubsystem` 의 기본 원천).
         const GameObjectManager* pActiveObjects = activeScene.getObjectManager();
-        packet._bHasFog                         = ( pActiveObjects != nullptr && pActiveObjects->getSubsystem<SceneEnvironment>().findFog( camera.getCameraPosition(), packet._fog ) ) ? SW_TRUE : SW_FALSE;
+        packet._bHasFog                         = ( pActiveObjects != nullptr && pActiveObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( camera.getCameraPosition(), packet._fog ) ) ? SW_TRUE : SW_FALSE;
         // 투명 정렬의 깊이 — 직교 카메라는 시선 축(같은 Z 의 스프라이트가 카메라를 따라 앞뒤가 바뀌지 않게), 원근은 거리(render2d.xml).
         _gpuSceneBuilder->setTransparentSortAxis( engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() ) );
     }
@@ -228,8 +228,8 @@ namespace sw
             if ( view._bRender == SW_TRUE )
                 _listLODView.push_back( LODView::make( view._viewProj, view._position ) );
         }
-        pObjects->getSubsystem<AnimationSystem>().setLODViews( _listLODView );
-        pObjects->getSubsystem<MeshLODSystem>().setViews( _listLODView );
+        pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _listLODView );
+        pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
     }
 
     void RenderPacketSceneCollector::populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue )
@@ -250,7 +250,7 @@ namespace sw
         // 주 화면과 같은 단계다(`RenderPacketBuilder::populateScene`). 안개는 카메라 컴포넌트가 아니라 시점 위치로 고른다.
         const RenderPacketKeyLights lights   = collectLights( outPacket, scene );
         const GameObjectManager*    pObjects = scene.getObjectManager();
-        outPacket._bHasFog                   = ( pObjects != nullptr && pObjects->getSubsystem<SceneEnvironment>().findFog( outPacket._cameraPos, outPacket._fog ) ) ? SW_TRUE : SW_FALSE;
+        outPacket._bHasFog                   = ( pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( outPacket._cameraPos, outPacket._fog ) ) ? SW_TRUE : SW_FALSE;
         populateShadows( outPacket, lights );
         updateLODViews( outPacket, scene );
         _gpuSceneBuilder->setGPUInstanceLODEnabled( false );
@@ -308,7 +308,7 @@ namespace sw
         }
     }
 
-    void RenderPacketSceneCollector::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISystem* pUISystem, const Scene* pActiveScene ) const
+    void RenderPacketSceneCollector::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const
     {
         if ( packet._canvas._listMarker.empty() || pUISystem == nullptr || pActiveScene == nullptr || _gpuSceneBuilder == nullptr )
             return;

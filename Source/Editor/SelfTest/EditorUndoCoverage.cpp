@@ -22,7 +22,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -272,7 +272,7 @@ namespace sw::editor
                         return false;
                     const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( pProp->_typeName.c_str() );
                     float64                         value    = 0.0;
-                    if ( pBuiltin == nullptr || ReflectedValueUtil::readNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pProp->getValuePtr<void>( instance.get() ), value ) == false )
+                    if ( pBuiltin == nullptr || reflect::readNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pProp->getValuePtr<void>( instance.get() ), value ) == false )
                         return false;
                     model.setRowNumber( row._rowID, value + delta );
                     return true;

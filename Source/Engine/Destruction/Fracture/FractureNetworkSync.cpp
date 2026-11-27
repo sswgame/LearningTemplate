@@ -2,7 +2,7 @@
 
 #include "Engine/Destruction/Fracture/FractureNetworkSync.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 namespace sw
 {

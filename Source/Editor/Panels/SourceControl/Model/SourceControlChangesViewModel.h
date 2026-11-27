@@ -5,7 +5,7 @@
  *          버전 관리 동작(diff · 이력 · 되돌리기)은 디스크 · 외부 도구 일이라 되돌리기 스택에 남지 않는다(언리얼 Source Control 창과 같다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

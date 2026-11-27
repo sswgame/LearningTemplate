@@ -6,10 +6,10 @@
 #include "pch.h"
 
 #include "Core/Container/SpanAllocator.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/RHIFence.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
 
@@ -50,8 +50,8 @@ SW_TEST_CASE( RHIFenceTest, DeferredSpanIsReusedOnlyAfterItsFenceCompletes )
     const uint32        first = allocator.allocate( 4 );
     SW_REQUIRE_EQUAL( 0u, first );
 
-    const uint64 retireStamp = fence.signal( device );
-    allocator.freeDeferred( first, 4, retireStamp );
+    const uint64 retireFenceValue = fence.signal( device );
+    allocator.freeDeferred( first, 4, retireFenceValue );
     for ( uint32 frame = 0; frame < 6; ++frame ) // 프레임이 여럿 지나도 GPU 가 알리지 않으면 그대로다
     {
         (void)fence.signal( device );

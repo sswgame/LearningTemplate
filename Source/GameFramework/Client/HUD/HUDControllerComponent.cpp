@@ -3,8 +3,8 @@
 #include "GameFramework/Client/HUD/HUDControllerComponent.h"
 
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -31,7 +31,7 @@ namespace sw
     void HUDControllerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        UISystem* pUI = game::findSubsystem<UISystem>();
+        UISubsystem* pUI = game::findSubsystem<UISubsystem>();
         bindUISystem( pUI != nullptr && pUI->isInitialized() ? pUI : nullptr );
     }
 
@@ -41,7 +41,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void HUDControllerComponent::bindUISystem( UISystem* pUISystem )
+    void HUDControllerComponent::bindUISystem( UISubsystem* pUISystem )
     {
         if ( _pUISystem == pUISystem )
             return;

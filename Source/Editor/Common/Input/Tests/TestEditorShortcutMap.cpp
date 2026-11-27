@@ -7,13 +7,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandRegistry.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -32,7 +32,7 @@ namespace
         }
 
         /** @brief Delete 를 한 번 눌러 맵을 갱신하고, 판정한 명령 id 를 돌려줍니다. */
-        static vector<string> pressDelete( InputManager& input, EditorShortcutMap& shortcuts, const vector<EditorCommandDesc>& listCommand )
+        static vector<string> pressDelete( InputSubsystem& input, EditorShortcutMap& shortcuts, const vector<EditorCommandDesc>& listCommand )
         {
             SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Delete ) ) );
             input.beginFrame( RealSeconds{ 0.016f } );
@@ -56,7 +56,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
 {
     using Internal = EditorShortcutMapTestInternal;
 
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
 
     EditorShortcutMap                       shortcuts;

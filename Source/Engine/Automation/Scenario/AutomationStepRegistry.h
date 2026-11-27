@@ -6,9 +6,9 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
@@ -18,7 +18,7 @@ namespace sw
     struct AutomationStep;
 
     class IAutomationStepContext;
-    class InputManager;
+    class InputSubsystem;
 
     /** @brief 단계 하나를 실행합니다. 단언 실패는 `context.recordFailure`, 실행할 수 없으면 false(읽기 오류로 끝난다). 게임 스레드입니다. */
     using AutomationStepFunction = bool ( * )( IAutomationStepContext& context, const AutomationStep& step );
@@ -38,7 +38,7 @@ namespace sw
         Skip, ///< 돌리지 않고 넘깁니다(실패는 묻는 함수가 적습니다).
     };
     /** @brief 씬 틱 뒤 단계 차례에 지금 돌릴지 묻습니다(조건 기다리기 · 스크린샷 기다리기). */
-    using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputManager& input );
+    using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
 
     /**
      * @struct AutomationStepOptions

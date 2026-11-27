@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
@@ -10,7 +10,7 @@
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -38,15 +38,15 @@ namespace
         }
 
         /** @brief 켜진 프로파일러입니다. 칸이 많아 힙에 둡니다. */
-        static unique_ptr<FrameProfiler> makeProfiler()
+        static unique_ptr<FrameProfilerSubsystem> makeProfiler()
         {
-            unique_ptr<FrameProfiler> pProfiler = make_unique<FrameProfiler>();
+            unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
             pProfiler->setEnabled( true );
             return pProfiler;
         }
 
         /** @brief 구간 @p slot 이 @p micro 마이크로초인 프레임 하나를 접고 담습니다. */
-        static void addFrame( FrameProfiler& profiler, ProfilerScopeHistory& history, uint32 slot, uint64 micro )
+        static void addFrame( FrameProfilerSubsystem& profiler, ProfilerScopeHistory& history, uint32 slot, uint64 micro )
         {
             profiler.beginFrame();
             profiler.addSample( slot, micro * 1000u );
@@ -263,9 +263,9 @@ SW_TEST_CASE( ProfilerTimelineLayoutTest, PanMovesAndStopsAtTheEdge )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, CapturesEachProfilerFrameOnce )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory      history( 4 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory               history( 4 );
     Util::addFrame( *pProfiler, history, slot, 5 );
     SW_EXPECT_FALSE( history.capture( *pProfiler ) ); // 새 프레임이 없다
     SW_EXPECT_EQUAL( uint64{ 1 }, history.getCapturedFrameCount() );
@@ -282,9 +282,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturesEachProfilerFrameOnce )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, RowsSummariseTheWindow )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory      history( 8 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory               history( 8 );
     for ( uint64 micro = 1; micro <= 4; ++micro )
     {
         Util::addFrame( *pProfiler, history, slot, micro );
@@ -307,11 +307,11 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, RowsSummariseTheWindow )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slotAlpha = pProfiler->registerScope( "Alpha" );
-    const uint32              slotBeta  = pProfiler->registerScope( "Beta" );
-    const uint32              slotGPU   = pProfiler->registerScope( "GPU.Pass" );
-    const uint32              slotCount = pProfiler->registerScope( "Draws" );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slotAlpha = pProfiler->registerScope( "Alpha" );
+    const uint32                       slotBeta  = pProfiler->registerScope( "Beta" );
+    const uint32                       slotGPU   = pProfiler->registerScope( "GPU.Pass" );
+    const uint32                       slotCount = pProfiler->registerScope( "Draws" );
     pProfiler->addSample( slotAlpha, 1000 );
     pProfiler->addSample( slotBeta, 3000 );
     pProfiler->addSample( slotGPU, 2000 );
@@ -359,9 +359,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
 // 고리가 돌면 오래된 값이 나가고, 안 불린 프레임은 그래프에서 0 이다.
 SW_TEST_CASE( ProfilerScopeHistoryTest, SeriesRunsOldestFirstThroughTheRing )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory      history( 3 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory               history( 3 );
     Util::addFrame( *pProfiler, history, slot, 1 );
     pProfiler->endFrame(); // 이 프레임에는 불리지 않았다
     SW_REQUIRE_TRUE( history.capture( *pProfiler ) );
@@ -381,9 +381,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, SeriesRunsOldestFirstThroughTheRing )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, ResetForgetsEverything )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory      history( 4 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory               history( 4 );
     Util::addFrame( *pProfiler, history, slot, 1 );
     history.reset();
     SW_EXPECT_EQUAL( uint64{ 0 }, history.getCapturedFrameCount() );
@@ -394,10 +394,10 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, ResetForgetsEverything )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    const uint32              slotGPU   = pProfiler->registerScope( "GPU.Pass" );
-    ProfilerScopeHistory      history( 4 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    const uint32                       slotGPU   = pProfiler->registerScope( "GPU.Pass" );
+    ProfilerScopeHistory               history( 4 );
     pProfiler->addSample( slotGPU, 2000 );
     Util::addFrame( *pProfiler, history, slot, 1 );
     Util::addFrame( *pProfiler, history, slot, 2 );
@@ -430,9 +430,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
 // 틀린 파일은 거절하고 지금 내용을 건드리지 않는다.
 SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory      history( 4 );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory               history( 4 );
     Util::addFrame( *pProfiler, history, slot, 1 );
 
     const AbsolutePath path = Util::makeTempPath( "SwProfilerBad.txt" );
@@ -460,9 +460,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
 // 연 캡처의 트랙 순서는 파일 순서다. 그 뒤 담는 프레임이 다른 이름의 트랙에 섞이면 안 된다.
 SW_TEST_CASE( ProfilerScopeHistoryTest, CapturingAfterALoadStartsANewRecording )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "Live" );
-    const AbsolutePath        path      = Util::makeTempPath( "SwProfilerResume.txt" );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "Live" );
+    const AbsolutePath                 path      = Util::makeTempPath( "SwProfilerResume.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "SWProfilerCapture 0\nwindow 3\ncaptured 3\n0\tOldRun\t7.0,7.0,7.0\n" ) );
     ProfilerScopeHistory history( 3 );
     SW_REQUIRE_TRUE( history.loadFromFile( path ) );
@@ -481,8 +481,8 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturingAfterALoadStartsANewRecording )
 
 SW_TEST_CASE( ProfilerCaptureViewModelTest, TickTurnsTheProfilerOnAndCaptures )
 {
-    unique_ptr<FrameProfiler> pProfiler = make_unique<FrameProfiler>();
-    ProfilerCaptureViewModel  model;
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    ProfilerCaptureViewModel           model;
     model.update( *pProfiler );
     SW_EXPECT_TRUE( pProfiler->isEnabled() );
     SW_EXPECT_EQUAL( uint64{ 1 }, model.getHistory().getCapturedFrameCount() );
@@ -497,8 +497,8 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, TickTurnsTheProfilerOnAndCaptures )
 
 SW_TEST_CASE( ProfilerCaptureViewModelTest, PauseStopsCapturingResumeClearsTheSelection )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    ProfilerCaptureViewModel  model;
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    ProfilerCaptureViewModel           model;
     model.update( *pProfiler );
     model.pause();
     model.selectFrameOffset( 3 );
@@ -520,9 +520,9 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, PauseStopsCapturingResumeClearsTheSe
 
 SW_TEST_CASE( ProfilerCaptureViewModelTest, SpikeOverTheThresholdPausesOnlyWhenAsked )
 {
-    unique_ptr<FrameProfiler> pProfiler = Util::makeProfiler();
-    const uint32              slot      = pProfiler->registerScope( "GT.Frame" );
-    ProfilerCaptureViewModel  model;
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "GT.Frame" );
+    ProfilerCaptureViewModel           model;
     model.editSpikeThresholdMs() = 10.0f;
 
     pProfiler->addSample( slot, 20u * 1000u * 1000u );
@@ -582,9 +582,9 @@ SW_TEST_CASE( ProfilerTimelineViewModelTest, ToggleRecordingStartsCollecting )
 {
     for ( const ProfilerRecordingView view : { ProfilerRecordingView::Timeline, ProfilerRecordingView::CallTree } )
     {
-        unique_ptr<FrameProfiler> pProfiler = make_unique<FrameProfiler>();
-        ProfilerCaptureViewModel  capture;
-        ProfilerTimelineViewModel timeline;
+        unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+        ProfilerCaptureViewModel           capture;
+        ProfilerTimelineViewModel          timeline;
         SW_REQUIRE_FALSE( pProfiler->getTimeline().isRecording() );
 
         timeline.toggleRecording( *pProfiler, capture, view );

@@ -1,13 +1,13 @@
 /**
  * @file ImGuiKeyForward.h
  * @brief ImGui 가 받은 키보드 입력을 엔진 키 · 글자 입력 사건으로 바꿉니다.
- * @details 게임 뷰 패널을 다른 OS 창(ImGui 보조 뷰포트)으로 떼면 그 창의 키 메시지는 ImGui 백엔드만 받고 게임 입력(`InputManager`)에는 닿지 않습니다.
+ * @details 게임 뷰 패널을 다른 OS 창(ImGui 보조 뷰포트)으로 떼면 그 창의 키 메시지는 ImGui 백엔드만 받고 게임 입력(`InputSubsystem`)에는 닿지 않습니다.
  *          그 키를 ImGui 가 이번 프레임에 알게 된 변화에서 읽어 게임 입력에 넣을 사건으로 만듭니다. 키 ↔ ImGui 키 짝은 여기 한 곳에 둡니다(입력 맵 패널의 키 바인딩 잡기도 이것을 씁니다).
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Input/Key.h"
 #include "Engine/Input/RawInputEvent.h"
@@ -50,7 +50,7 @@ namespace sw::editor
     /**
      * @class DetachedKeyForwarder
      * @brief 떼어 낸 창의 키 사건을 게임 입력에 넣으면서 "누름을 넣고 아직 뗌을 넣지 않은 키" 를 기억해, 포커스를 잃어도 짝 뗌을 넣게 합니다.
-     * @details ImGui 와 `InputManager` 를 모르는 순수 상태라 실제 OS 창 없이 시험한다(넣는 쪽은 @c post 콜백). 포커스가 OS 창을 따라 옮겨 가는 것 자체는 ImGui 백엔드의 일이다.
+     * @details ImGui 와 `InputSubsystem` 를 모르는 순수 상태라 실제 OS 창 없이 시험한다(넣는 쪽은 @c post 콜백). 포커스가 OS 창을 따라 옮겨 가는 것 자체는 ImGui 백엔드의 일이다.
      */
     class DetachedKeyForwarder
     {

@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -72,7 +72,7 @@ namespace sw::editor
         /** @brief 스레드 미니 타임라인 탭을 그립니다. 녹화, 최근 프레임 수, Freeze, 휠 확대, 드래그 이동, 툴팁, 프레임 경계선을 지원합니다. */
         void drawTimelineTab();
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */
-        void drawTimelineToolbar( FrameProfiler& profiler, bool bRecording );
+        void drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording );
         /**
          * @brief 타임라인 캔버스를 그립니다. 스레드 행, 사각형, 프레임 경계선, 툴팁이 포함됩니다.
          * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다.

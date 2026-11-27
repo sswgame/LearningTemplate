@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -282,7 +282,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsBlendSpaceAxisRangeErrors )
 }
 
 /**
- * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistry`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
+ * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
  */
 SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
 {

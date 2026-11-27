@@ -278,20 +278,20 @@ endif()
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
-	add_test(NAME ShaderCache.RebuildFromEmpty
-		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCache/DDC"
-			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCache/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
+	add_test(NAME ShaderCacheSubsystem.RebuildFromEmpty
+		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
+			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderCacheRebuild.cmake"
 		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ShaderCache.RebuildFromEmpty PROPERTIES LABELS nogpu TIMEOUT 3600)
-	set(SW_CPU_HEAVY_TEST ShaderCache.RebuildFromEmpty)
+	set_tests_properties(ShaderCacheSubsystem.RebuildFromEmpty PROPERTIES LABELS nogpu TIMEOUT 3600)
+	set(SW_CPU_HEAVY_TEST ShaderCacheSubsystem.RebuildFromEmpty)
 	# 요청 기록만 컴파일하는 데우기(`Shader/RunShaderWarm.cmake`) — 같은 요청의 둘째 컴파일이 DDC 에 맞는지 본다. 셰이더 하나라 몇 초다. 묶음 검증 cpu 단계의 shader warm 이 이 길이다.
-	add_test(NAME ShaderCache.WarmFromRequestLog
+	add_test(NAME ShaderCacheSubsystem.WarmFromRequestLog
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/DDC"
 			"-DREQUEST_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/Requests" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderWarm.cmake"
 		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ShaderCache.WarmFromRequestLog PROPERTIES LABELS nogpu TIMEOUT 300)
+	set_tests_properties(ShaderCacheSubsystem.WarmFromRequestLog PROPERTIES LABELS nogpu TIMEOUT 300)
 endif()
 
 # 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다

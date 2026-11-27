@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -33,7 +33,7 @@ namespace sw
         , _carvedBounds{}
         , _carvedPosition{}
         , _carvedYaw{ 0.0f }
-        , _navIndex{ SceneNavigation::kNotRegistered }
+        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _seenTransformVersion{ 0 }
         , _bCarved{ SW_FALSE }
         , _bShapeDirty{ SW_FALSE }
@@ -44,7 +44,7 @@ namespace sw
     void NavMeshObstacleComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigation>().registerObstacle( this );
+        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerObstacle( this );
     }
 
     void NavMeshObstacleComponent::onUnregister( GameObjectManager& manager )

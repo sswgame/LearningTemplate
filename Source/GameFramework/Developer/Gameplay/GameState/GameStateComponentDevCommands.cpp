@@ -8,14 +8,14 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/SceneManager.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -38,7 +38,7 @@ namespace sw
             /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 답을 채우고 nullptr 입니다. */
             static GameStateComponent* findGameState( string& outReply )
             {
-                SceneManager* const      pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
                 {

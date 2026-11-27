@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsService.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"

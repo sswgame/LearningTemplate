@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

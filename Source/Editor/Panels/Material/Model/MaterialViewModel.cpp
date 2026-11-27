@@ -12,7 +12,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"

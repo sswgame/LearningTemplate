@@ -4,8 +4,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeRegistry.h"
 

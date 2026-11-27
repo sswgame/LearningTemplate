@@ -1,11 +1,11 @@
 // QuestLogComponentTest — 일지 주인이 "game" 채널의 쓰러짐 · 상호작용 완료 · 연출 신호를 구독해, 자기가 조종하는 폰이 한 것만 Defeat(대상 태그) · Interact(이름) · Cue(신호 이름)로 세는지 본다(nogpu, 헤드리스).
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
@@ -40,9 +40,9 @@ namespace
 SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다 — 이 테스트는 퀘스트 세기만 본다
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
     QuestCatalog catalog;
@@ -112,9 +112,9 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     const SharedAssetRef<QuestCatalog> catalog = SharedAssetCache<QuestCatalog>::acquire( id );
     SW_REQUIRE_TRUE( catalog != nullptr );
 
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
     QuestLogComponent*    pQuests = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<QuestLogComponent>();

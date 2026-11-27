@@ -28,13 +28,13 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -275,7 +275,7 @@ namespace sw::editor
                 if ( state._sessionFolder.empty() )
                     return false; // 세션을 열지 못했다(이유는 beginSession 이 남겼다)
                 const bool         bUntitled  = sourceID.empty();
-                const string       slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneManager>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
+                const string       slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
                 const AbsolutePath slotFolder = state._sessionFolder.join( slotName );
                 const uint64       sourceHash = bUntitled ? 0 : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
                 if ( ( bUntitled == false && sourceHash == 0 ) || FileUtil::ensureDirectoryExists( slotFolder ) == false )
@@ -284,7 +284,7 @@ namespace sw::editor
                 collectGenerations( slotFolder, listGeneration );
                 const uint32                 generation   = listGeneration.empty() ? 1u : listGeneration.back() + 1u;
                 const optional<AbsolutePath> snapshotPath = AbsolutePath::tryMake( makeSnapshotPath( slotFolder, generation ).str() );
-                if ( snapshotPath.has_value() == false || editor::getSubsystem<SceneManager>().saveActiveSceneCopy( *snapshotPath ) == false )
+                if ( snapshotPath.has_value() == false || editor::getSubsystem<SceneSubsystem>().saveActiveSceneCopy( *snapshotPath ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorAutosaveCommands.CopyFailed", "Autosave: could not write a copy of '%#'", bUntitled ? slotName : sourceID );
                     return false;
@@ -314,7 +314,7 @@ namespace sw::editor
                 State& state = getState();
                 if ( state._pendingSnapshotID.empty() )
                     return;
-                const SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
+                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
                 if ( sceneManager.isTransitioning() || sceneManager.getSceneGeneration() == state._pendingGeneration )
                     return;
                 Scene* pScene = editor::getActiveScene();
@@ -372,7 +372,7 @@ namespace sw::editor
                 state._pendingSnapshotID = AssetPaths::normalizeAssetID( entry._snapshotID );
                 state._pendingSourceID   = source->_path;
                 state._pendingSlotFolder = entry._snapshotAbs.getParent();
-                state._pendingGeneration = editor::getSubsystem<SceneManager>().getSceneGeneration();
+                state._pendingGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 return true;
             }
 
@@ -515,7 +515,7 @@ namespace sw::editor
         if ( state._sessionFolder.empty() || sourceID.empty() )
             return;
         // 새 씬을 처음 저장했으면 저장 전 칸(`untitled-<세대>`)도 지운다 — 씬 세대는 저장으로 바뀌지 않는다
-        const string arrSlotName[] = { makeSlotName( sourceID ), EditorAutosaveCommandsInternal::makeUntitledSlotName( editor::getSubsystem<SceneManager>().getSceneGeneration() ) };
+        const string arrSlotName[] = { makeSlotName( sourceID ), EditorAutosaveCommandsInternal::makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) };
         for ( const string& slotName : arrSlotName )
         {
             const AbsolutePath slotFolder     = state._sessionFolder.join( slotName );

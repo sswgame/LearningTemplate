@@ -3,7 +3,7 @@
 #include "Core/Diagnostics/CacheStats.h"
 
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
 
 namespace sw

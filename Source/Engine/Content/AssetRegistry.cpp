@@ -37,16 +37,16 @@ namespace sw
     } // namespace
 
     /**
-     * @class AssetRegistryTable
+     * @class AssetRegistryTableSubsystem
      * @brief 프로세스의 색인입니다(엔진 서비스 서브시스템). `AssetRegistry` 의 정적 창구가 이것을 쓴다.
      * @details 기동 · 마운트 때 한 번 바꾸고 모든 참조 읽기가 묻는다 — 읽기가 많아 공유 잠금이다.
      */
-    class AssetRegistryTable final : public Subsystem
+    class AssetRegistryTableSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AssetRegistryTable";
+        static constexpr const utf8* kSubsystemName = "AssetRegistryTableSubsystem";
 
-        AssetRegistryTable()
+        AssetRegistryTableSubsystem()
             : _registry{}
         {
         }
@@ -90,7 +90,7 @@ namespace sw
         mutable shared_mutex    _mutex;
         AssetRegistry _registry SW_GUARDED_BY( _mutex );
 
-        SW_SUBSYSTEM_SLOT( AssetRegistryTable, Required );
+        SW_SUBSYSTEM_SLOT( AssetRegistryTableSubsystem, Required );
     };
 
     expected<AssetRegistry> AssetRegistry::merge( const vector<AssetRegistryLayer>& listLayer )
@@ -172,26 +172,26 @@ namespace sw
 
     AssetRegistry AssetRegistry::install( AssetRegistry registry )
     {
-        return engine::getSubsystem<AssetRegistryTable>().replace( std::move( registry ) );
+        return engine::getSubsystem<AssetRegistryTableSubsystem>().replace( std::move( registry ) );
     }
 
     void AssetRegistry::record( const AssetGUID& guid, string_view assetID )
     {
-        AssetRegistryTable* const pTable = engine::findSubsystem<AssetRegistryTable>();
+        AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
         if ( pTable != nullptr )
             pTable->put( guid, assetID );
     }
 
     bool AssetRegistry::move( string_view oldAssetID, string_view newAssetID )
     {
-        AssetRegistryTable* const pTable = engine::findSubsystem<AssetRegistryTable>();
+        AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
         return pTable != nullptr && pTable->move( oldAssetID, newAssetID );
     }
 
     optional<string> AssetRegistry::resolve( const AssetGUID& guid )
     {
         // 엔진이 서기 전(설정 · 기동 파일)과 엔진 없이 도는 도구에는 표가 없다.
-        const AssetRegistryTable* const pTable = engine::findSubsystem<AssetRegistryTable>();
+        const AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findPath( guid );
@@ -199,7 +199,7 @@ namespace sw
 
     optional<AssetGUID> AssetRegistry::resolveGUID( string_view assetID )
     {
-        const AssetRegistryTable* const pTable = engine::findSubsystem<AssetRegistryTable>();
+        const AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findGUID( assetID );
@@ -269,5 +269,5 @@ namespace sw
 namespace sw
 {
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRegistryTable, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetRegistryTable ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRegistryTableSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetRegistryTableSubsystem ) );
 } // namespace sw

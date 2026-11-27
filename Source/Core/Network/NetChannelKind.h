@@ -3,7 +3,7 @@
  * @brief 메시지를 싣는 채널 종류를 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -6,16 +6,16 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
 
 namespace sw
 {

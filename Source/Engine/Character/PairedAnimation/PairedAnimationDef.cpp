@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw

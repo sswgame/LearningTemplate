@@ -6,7 +6,7 @@
 #include "Core/Math/NormalizedInt.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
 namespace sw::editor

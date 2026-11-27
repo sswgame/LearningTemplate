@@ -9,7 +9,7 @@
 
 #include "DevTools/DevToolsHost.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw

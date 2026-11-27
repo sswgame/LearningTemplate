@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -21,7 +21,7 @@ namespace sw
     struct UserSettingEvent;
 
     class ICrashReportUploader;
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /** @brief 크래시 보고 동의 — 사용자 설정 `telemetry.crashReports` 의 선택지입니다. */
     enum class CrashReportConsent : uint8
@@ -107,7 +107,7 @@ namespace sw
         void               setConsent( CrashReportConsent consent );
         CrashReportConsent getConsent() const { return _consent; }
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void bindConsentSetting( UserSettingsManager& settings );
+        void bindConsentSetting( UserSettingsSubsystem& settings );
 
         /** @brief 지난 실행의 크래시를 묶습니다. 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
@@ -141,14 +141,14 @@ namespace sw
         void               refreshConsentFromSetting();
 
     private:
-        AbsolutePath         _crashFolder;
-        AbsolutePath         _reportsFolder;
-        string               _currentSessionID;
-        AbsolutePath         _reporterExecutable;
-        Subscription         _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
-        UserSettingsManager* _pSettings;
-        CrashReportConsent   _consent;
-        uint8                _bInitialized;
+        AbsolutePath           _crashFolder;
+        AbsolutePath           _reportsFolder;
+        string                 _currentSessionID;
+        AbsolutePath           _reporterExecutable;
+        Subscription           _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        UserSettingsSubsystem* _pSettings;
+        CrashReportConsent     _consent;
+        uint8                  _bInitialized;
 
         SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required );
     };

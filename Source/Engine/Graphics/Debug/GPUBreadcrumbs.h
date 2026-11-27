@@ -21,7 +21,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -35,8 +35,8 @@ namespace sw
     /**
      * @class GPUBreadcrumbs
      * @brief 패스 이름 표와 디바이스 소실 보고의 창구입니다. 모든 함수는 어느 스레드에서 불러도 됩니다(패스는 병렬로 기록될 수 있다).
-     * @details 상태(이름 표 · CPU 가 마지막으로 기록한 패스 · 소실 보고 여부)는 서비스 범위의 서브시스템 `GPUBreadcrumbLog` 가 갖고, 이 창구는 서비스 표의 칸으로 찾는다
-     *          (`engine::findSubsystem<GPUBreadcrumbLog>()`). 칸이 비면(엔진 없는 도구 · 테스트) 표지를 남기지 않고 소실 보고는 이름 없이 로그만 남긴다.
+     * @details 상태(이름 표 · CPU 가 마지막으로 기록한 패스 · 소실 보고 여부)는 서비스 범위의 서브시스템 `GPUBreadcrumbLogSubsystem` 가 갖고, 이 창구는 서비스 표의 칸으로 찾는다
+     *          (`engine::findSubsystem<GPUBreadcrumbLogSubsystem>()`). 칸이 비면(엔진 없는 도구 · 테스트) 표지를 남기지 않고 소실 보고는 이름 없이 로그만 남긴다.
      */
     class SW_API GPUBreadcrumbs
     {
@@ -134,16 +134,16 @@ namespace sw
 namespace sw
 {
     /**
-     * @class GPUBreadcrumbLog
+     * @class GPUBreadcrumbLogSubsystem
      * @brief GPU 브레드크럼의 세션 상태입니다 — 패스 이름 표(id = 칸 번호 + 1, 한 번 올린 이름은 바뀌지 않는다), CPU 가 마지막으로 기록한 패스, 소실을 보고했는지.
      * @details 서비스 범위의 서브시스템이다(등록 줄 — 렌더 타깃 목록과 같은 자리). 예전에는 파일 정적이라 엔진을 다시 세워도 이전 실행의 소실 보고 표시가 남았다.
      *          `GPUBreadcrumbs` 창구만 부른다. 언리얼 `FGPUBreadcrumbs`(RHI 가 갖는 브레드크럼 상태)와 같은 자리.
      */
-    class SW_API GPUBreadcrumbLog final : public Subsystem
+    class SW_API GPUBreadcrumbLogSubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "GPUBreadcrumbLog";
+        static constexpr const utf8* kSubsystemName      = "GPUBreadcrumbLogSubsystem";
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -176,6 +176,6 @@ namespace sw
         atomic<uint32>                            _bLostReported{ 0 };
         atomic<uint32>                            _bEnabled{ 0 };
 
-        SW_SUBSYSTEM_SLOT( GPUBreadcrumbLog, Optional );
+        SW_SUBSYSTEM_SLOT( GPUBreadcrumbLogSubsystem, Optional );
     };
 } // namespace sw

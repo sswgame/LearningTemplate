@@ -10,9 +10,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
@@ -45,7 +45,7 @@ namespace sw
             static bool runSave( const vector<string>& listArgument, string& outReply )
             {
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistry::readDiskPathArgument( listArgument[1], path, outReply ) == false )
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
                     return false;
                 CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], outReply );
                 const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
@@ -80,7 +80,7 @@ namespace sw
             static bool runLoad( const vector<string>& listArgument, string& outReply )
             {
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistry::readDiskPathArgument( listArgument[1], path, outReply ) == false )
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
                     return false;
                 CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], outReply );
                 const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;

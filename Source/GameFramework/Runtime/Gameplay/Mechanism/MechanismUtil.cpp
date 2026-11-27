@@ -4,7 +4,7 @@
 
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Object/Component/Component.h"

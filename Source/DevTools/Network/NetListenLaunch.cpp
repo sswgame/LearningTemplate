@@ -6,7 +6,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 
 namespace sw
 {
@@ -19,7 +19,7 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_netLoopbackOnly, true, "게임 UDP 소켓을 127.0.0.1 에만 묶는다 (0=모든 인터페이스, 다른 기계와 붙을 때)" );
 
-    NetListenLaunchSubsystem::NetListenLaunchSubsystem( GameNetSession& session )
+    NetListenLaunchSubsystem::NetListenLaunchSubsystem( GameNetSessionSubsystem& session )
         : _pSession{ &session }
     {
     }
@@ -28,7 +28,7 @@ namespace sw
 
     span<const utf8* const> NetListenLaunchSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { GameNetSession::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { GameNetSessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

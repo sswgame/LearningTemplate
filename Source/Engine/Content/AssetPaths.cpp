@@ -14,11 +14,11 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Config/ConfigOverride.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -56,9 +56,9 @@ namespace sw
 
         /**
          * @brief 해석을 시작한 때의 세대입니다. 저장은 이 값을 들고서만 할 수 있습니다(`storeResolved`) — 해석하는 동안 검색 목록이 바뀌었으면(`clearPathCache`) 옛 목록으로 푼
-         *        결과를 새 캐시에 넣지 않는다. 찾기 전에 한 번 잡고(`captureStamp`) 찾은 뒤 저장에 넘긴다.
+         *        결과를 새 캐시에 넣지 않는다. 찾기 전에 한 번 잡고(`captureGeneration`) 찾은 뒤 저장에 넘긴다.
          */
-        struct PathCacheStamp
+        struct PathCacheGeneration
         {
             uint64 _layoutGeneration{ 0 };
             uint64 _creationEpoch{ 0 };
@@ -245,10 +245,10 @@ namespace sw
             }
 
             /** @brief 해석을 시작하는 지금의 세대를 잡습니다. 찾기 전에 한 번 잡는다. */
-            static PathCacheStamp captureStamp( State& state )
+            static PathCacheGeneration captureGeneration( State& state )
             {
                 ScopedLock<mutex> lock( state._cacheMutex );
-                return PathCacheStamp{ state._layoutGeneration, FileUtil::getCreationEpoch(), FileUtil::getRemovalEpoch() };
+                return PathCacheGeneration{ state._layoutGeneration, FileUtil::getCreationEpoch(), FileUtil::getRemovalEpoch() };
             }
 
             /** @brief 캐시에서 찾습니다. 찾았으면 true 이고 @p outPath 가 비면 "없음" 입니다. 기억한 뒤 파일이 만들어졌거나(음성 칸) 지워진(양성 칸) 낡은 칸은 없는 것으로 칩니다. */
@@ -266,17 +266,17 @@ namespace sw
                 return true;
             }
 
-            /** @brief 푼 결과(@p path 가 비면 "없음")를 저장합니다. @p stamp 의 검색 목록 세대가 이미 낡았으면 저장하지 않습니다. */
-            static void storeResolved( State& state, string&& cacheKey, const AbsolutePath& path, const PathCacheStamp& stamp )
+            /** @brief 푼 결과(@p path 가 비면 "없음")를 저장합니다. @p generation 의 검색 목록 세대가 이미 낡았으면 저장하지 않습니다. */
+            static void storeResolved( State& state, string&& cacheKey, const AbsolutePath& path, const PathCacheGeneration& generation )
             {
                 const ScopedMemoryTag   memoryScope{ kCacheMemoryTag };
                 const CacheStatsHandle& stats = getPathStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
                 ScopedLock<mutex>       lock( state._cacheMutex );
-                if ( stamp._layoutGeneration != state._layoutGeneration )
+                if ( generation._layoutGeneration != state._layoutGeneration )
                     return;
                 const auto inserted           = state._mapResolvedPath.try_emplace( std::move( cacheKey ) );
                 inserted.first->second._path  = path;
-                inserted.first->second._epoch = selectEpoch( path, stamp._creationEpoch, stamp._removalEpoch );
+                inserted.first->second._epoch = selectEpoch( path, generation._creationEpoch, generation._removalEpoch );
                 if ( inserted.second )
                     stats.addItemCount( 1 );
             }
@@ -335,7 +335,7 @@ namespace sw
              */
             static void assertSerialPhase( const utf8* pAPIName )
             {
-                SW_LOG_ASSERT( TaskManager::isInParallelBody() == false && TaskManager::isOnPoolWorkerThread() == false,
+                SW_LOG_ASSERT( TaskSubsystem::isInParallelBody() == false && TaskSubsystem::isOnPoolWorkerThread() == false,
                                "AssetPaths::%# swaps the lock-free path table and must run in a serial phase (not on a worker or inside a parallel body)", pAPIName );
             }
 
@@ -597,7 +597,7 @@ namespace sw
         string cacheKey( assetID );
 
         // 세대는 찾기 전에 잡는다 — 찾는 동안 검색 목록이 바뀌었거나 파일이 만들어졌으면 이 결과는 낡은 채로 저장되지 못하거나(목록) 다음 조회에서 버려진다(음성).
-        const PathCacheStamp stamp = AssetPathsInternal::captureStamp( state );
+        const PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
         {
             AbsolutePath cached;
             if ( AssetPathsInternal::findResolved( state, cacheKey, cached ) )
@@ -651,7 +651,7 @@ namespace sw
         if ( found.empty() )
             AssetPathsInternal::getMissingStats().recordMiss();
         // 없음도 저장한다(음성 결과) — 같은 없는 파일을 묻는 호출(선택적 파일 · 팩에만 있는 에셋)이 매번 모든 검색 루트를 훑지 않게.
-        AssetPathsInternal::storeResolved( state, std::move( cacheKey ), found, stamp );
+        AssetPathsInternal::storeResolved( state, std::move( cacheKey ), found, generation );
         return found.empty() ? nullopt : optional<DiskPath>{ std::move( found ) };
     }
 

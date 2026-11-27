@@ -8,12 +8,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
@@ -33,7 +33,7 @@ namespace sw
             /** @brief 맨 위의 상점 화면입니다(닫는 중 제외). 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
             {
-                const UISystem* pUI = game::findSubsystem<UISystem>();
+                const UISubsystem* pUI = game::findSubsystem<UISubsystem>();
                 if ( pUI != nullptr )
                 {
                     const vector<unique_ptr<UIScreen>>& listScreen = pUI->getScreens();

@@ -3,7 +3,7 @@
 #include "Editor/Panels/Multiplayer/Model/EditorNetEmulationSettings.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

@@ -2,8 +2,8 @@
 // 길이 붙은 문자열의 상한 그대로 · 상한 + 1 · 잘린 몸, 토큰 글 허용 목록(상한 · 부호 · 거절할 바이트).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 

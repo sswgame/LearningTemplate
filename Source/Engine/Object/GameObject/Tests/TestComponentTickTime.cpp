@@ -1,14 +1,14 @@
 // ComponentTickTimeTest — 프레임의 컴포넌트 틱 시간이 프로파일러 구간에 쌓인다(감시 값 `Scene.ComponentTickShare` 의 재료, 틱 주기 등급 판정의 재는 장치)(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
+#include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 using namespace sw;
 
@@ -27,8 +27,8 @@ SW_TEST_CASE( ComponentTickTimeTest, BothPhasesAccumulateIntoTheComponentTickSco
     }
     manager.update( 1.0f / 60.0f ); // 만든 오브젝트가 합쳐지는 프레임(계측 밖) — 재는 프레임은 두 단계가 모두 돈다
 
-    FrameProfiler& profiler    = engine::getSubsystem<FrameProfiler>();
-    const bool     bWasEnabled = profiler.isEnabled();
+    FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
+    const bool              bWasEnabled = profiler.isEnabled();
     profiler.setEnabled( true );
     profiler.beginFrame();
     manager.update( 1.0f / 60.0f );

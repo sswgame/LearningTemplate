@@ -160,7 +160,7 @@ namespace sw::editor
              *          진척을 낼 수 없는 프레임 대기라 시한만 본다(D2-3). 시한(60)이 정지 시한(`_stallFrames`)보다 짧아 진척을 세도 먼저 닿는 것은 시한이다.
              * @param target 반복 실패 차단의 열쇠 꼬리(레이블 이름 · 받을 곳) — 열쇠는 `<단계 종류> <target>` 이다
              */
-            static AutomationStepHold holdInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input, bool bReady, string_view waitingFor,
+            static AutomationStepHold holdInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, string_view waitingFor,
                                                        string_view target )
             {
                 const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, kStabilityWaitFrames, waitingFor );
@@ -201,7 +201,7 @@ namespace sw::editor
              *          기다린 프레임은 `[Scenario] … held the clock` 로그로 남는다. 다 기다려도 그려지지 않았거나 움직이면 시나리오가 `WaitTimeout` 으로 끝난다(`holdInputTarget`).
              *          기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 컨텍스트를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
              */
-            static AutomationStepHold holdUntilMarkStable( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilMarkStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
                     return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 — 단계가 돌며 실패를 적는다
@@ -226,7 +226,7 @@ namespace sw::editor
              *          끌기는 `toMark` 도 자리 잡기를 기다린다(클릭에는 그 속성이 없어 빈칸이다).
              */
             template <typename TParams>
-            static AutomationStepHold holdUntilHoverReady( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilHoverReady( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( isRelease( step ) )
                     return holdUntilMarkStable( runner, step, input );
@@ -259,7 +259,7 @@ namespace sw::editor
              *          보는 단언도 이 뒤에 둔다). 배경 일(시계 잡기 조건)은 실행기가 단계 전에 이미 붙잡는다. 할 일 없이 화면이 계속 움직이면(진척 없음) `WaitStalled` 로 시나리오를 끝낸다 —
              *          예전에는 실패를 적고 다음 단계로 가 뒤의 대기가 같은 진동을 다시 기다렸다.
              */
-            static AutomationStepHold holdUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
                     return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 — 준비가 이미 막았다
@@ -286,7 +286,7 @@ namespace sw::editor
              * @brief 키 · 글 단계는 받을 곳(키보드 초점)이 두 프레임 연속 같고 앞 단계의 입력이 다 들어갈 때까지 시나리오 시계를 붙잡습니다(최대 `kStabilityWaitFrames`).
              * @details 클릭이 연 입력 칸 · 팝업이 초점을 잡는 데 한두 프레임이 걸려, 예전에는 시나리오가 키 앞에 고정 대기를 두었다. 놓기(`state="Up"`)는 기다리지 않는다.
              */
-            static AutomationStepHold holdUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false || isRelease( step ) )
                     return AutomationStepHold::Run;
@@ -299,7 +299,7 @@ namespace sw::editor
              * @details ImGui 는 활성 입력 칸이 없는 프레임의 글자를 버린다. 앞 단계(핀 놓기 · 우클릭)가 연 팝업은 입력이 끝난 뒤 몇 프레임 지나서야 열려,
              *          기다리지 않으면 글자가 조용히 사라지고 다음 Enter 가 거르지 않은 맨 위 줄을 고른다. Playwright 의 "입력 가능할 때까지" 와 같은 자리다.
              */
-            static AutomationStepHold holdUntilTextTarget( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilTextTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
                     return AutomationStepHold::Run;
@@ -697,7 +697,7 @@ namespace sw::editor
                 return pattern.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._pattern : pattern;
             }
 
-            static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorSelfTestStepState* const pState = findSubsystem<EditorSelfTestStepState>();
                 if ( pState == nullptr )

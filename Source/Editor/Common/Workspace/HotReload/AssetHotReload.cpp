@@ -10,7 +10,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
@@ -31,7 +31,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
@@ -39,10 +39,10 @@
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -666,7 +666,7 @@ namespace sw::editor
         }
         const size_t sourceCount = listItem.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
-        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskManager>() ) == false )
+        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
         {
             SW_LOG_ERROR_ID( "AssetHotReload.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;
@@ -755,8 +755,8 @@ namespace sw::editor
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.
-            SceneManager* const pSceneManager = findSubsystem<SceneManager>();
-            uint32              previewUsers  = 0;
+            SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
+            uint32                previewUsers  = 0;
             if ( pSceneManager != nullptr )
             {
                 for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )

@@ -4,14 +4,14 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 using namespace sw;
 

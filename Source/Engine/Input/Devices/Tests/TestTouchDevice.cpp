@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Devices/TouchDevice.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 using namespace sw;
 
@@ -46,7 +46,7 @@ SW_TEST_CASE( TouchDeviceTest, SlotTextRoundTrips )
 /** @brief [TouchDeviceTest] 원시 이벤트가 입력 관리자를 지나 장치에 닿습니다. 창이 낼 이벤트와 같은 길입니다. */
 SW_TEST_CASE( TouchDeviceTest, RawEventsReachTheDevice )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_TRUE( input.getTouch() != nullptr );
 

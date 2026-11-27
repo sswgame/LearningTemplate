@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -23,10 +23,10 @@
 #include "Editor/Viewport/Model/Gizmo/ColliderHandle.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

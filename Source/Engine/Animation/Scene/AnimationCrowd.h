@@ -12,9 +12,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/IdentityToken.h"
@@ -246,7 +246,7 @@ namespace sw
 {
     /**
      * @class AnimationCrowd
-     * @brief 묶음, 사본 풀, VAT 메시 캐시와 군중 시계입니다. `AnimationSystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
+     * @brief 묶음, 사본 풀, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
      */
     class SW_API AnimationCrowd
     {

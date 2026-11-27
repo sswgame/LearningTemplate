@@ -19,12 +19,12 @@ namespace sw
 {
     bool ScalabilityAutoDetectRule::matches( const HardwareDetectionResult& probe ) const
     {
-        const bool             bSpec         = probe._logicalCoreCount >= _minLogicalCoreCount && probe._systemMemoryMb >= _minSystemMemoryMb && probe._gpuMemoryMb >= _minGPUMemoryMb;
+        const bool             bHardware     = probe._logicalCoreCount >= _minLogicalCoreCount && probe._systemMemoryMb >= _minSystemMemoryMb && probe._gpuMemoryMb >= _minGPUMemoryMb;
         const bool             bPlatform     = _platform.empty() || StringUtil::equals( _platform, probe._platformName );
         const RHICapabilities& caps          = probe._rhiCapabilities;
         const bool             bCapabilities = ( _bRequireNativeBindless == false || caps._bNativeBindless != SW_FALSE ) && ( _bRequireMultiDrawIndirect == false || caps._bMultiDrawIndirect != SW_FALSE ) &&
                                    ( _bRequireGPUCulling == false || caps._bGPUCulling != SW_FALSE );
-        return bSpec && bPlatform && bCapabilities;
+        return bHardware && bPlatform && bCapabilities;
     }
 
     namespace

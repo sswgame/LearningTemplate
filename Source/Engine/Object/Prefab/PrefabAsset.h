@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -121,7 +121,7 @@ namespace sw
         /** @brief Shipping 쿠킹용 PFB2 바이너리로 저장합니다(magic + version + name + 상태 데이터 + 중첩 인스턴스 노드). */
         [[nodiscard]] bool saveToBinaryFile( const AbsolutePath& absPath ) const;
         /**
-         * @brief GameObject 상태에서 프리팹을 채웁니다. 그 오브젝트가 스폰한 중첩 프리팹 부품(`PrefabInstanceRegistry`)은 중첩 인스턴스 노드가 됩니다.
+         * @brief GameObject 상태에서 프리팹을 채웁니다. 그 오브젝트가 스폰한 중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)은 중첩 인스턴스 노드가 됩니다.
          * @details 부품마다 원본 프리팹과 다른 점을 오버라이드로 적는다(에디터의 Apply to Prefab 이 부품의 수정을 바깥 프리팹에 쓰는 경로). 부품이 아닌
          *          자식 오브젝트는 프리팹에 실리지 않는다 — 프리팹은 루트 오브젝트 하나와 중첩 인스턴스로만 이뤄진다.
          * @param pNestedPrefabs 부품의 원본 프리팹을 읽을 캐시입니다. nullptr 이면 엔진의 프리팹 캐시이고, 엔진이 없으면 부품을 싣지 못하고 경고합니다.

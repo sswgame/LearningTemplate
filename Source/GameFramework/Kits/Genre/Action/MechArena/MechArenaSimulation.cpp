@@ -6,7 +6,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetMessageChannel.h"
 #include "Engine/Reflection/TypeFqn.h"

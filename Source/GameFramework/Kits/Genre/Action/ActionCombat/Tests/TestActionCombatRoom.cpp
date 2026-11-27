@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -494,8 +494,8 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
 {
     RoomBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    sw::EventDispatcher dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcher>( &dispatcher ) );
+    sw::EventDispatcherSubsystem dispatcher;
+    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcherSubsystem>( &dispatcher ) );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::vector<sw::string> listLog;
@@ -563,8 +563,8 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
 {
     RoomBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    sw::EventDispatcher dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcher>( &dispatcher ) );
+    sw::EventDispatcherSubsystem dispatcher;
+    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcherSubsystem>( &dispatcher ) );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     int32                  gateCount        = 0;

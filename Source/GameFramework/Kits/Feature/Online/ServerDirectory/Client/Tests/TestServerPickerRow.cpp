@@ -1,10 +1,10 @@
 // ServerPickerRowTest — 서버 고르기 화면의 줄 위젯: 받지 않는 서버의 단추는 꺼지고 글에 지역 · 혼잡 · 상태가 보이며, 같은 줄을 다른 서버에 다시 이어도 앞 값이 남지 않는다(가상 목록이 줄을 다시 쓴다). 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
@@ -31,7 +31,7 @@ namespace
 /** @brief [ServerPickerRowTest] 줄 하나를 두 서버에 차례로 이으면 글과 켜짐이 그 서버의 것이다. 줄은 키와 인자를 들므로 보이는 글은 표로 푼 글이다 */
 SW_TEST_CASE( ServerPickerRowTest, ReusedRowShowsTheServerItIsBoundTo )
 {
-    LocalizationManager localization; // 엔진 표(engine.strings.xml)와 같은 원문 서식
+    LocalizationSubsystem localization; // 엔진 표(engine.strings.xml)와 같은 원문 서식
     localization.setString( "en", hashed_string( "ServerPicker.Row" ), "{region}  {fill}%  {state}" );
     localization.setString( "en", hashed_string( "Enum.ServerState.Open" ), "open" );
     localization.setString( "en", hashed_string( "Enum.ServerState.Maintenance" ), "maintenance" );

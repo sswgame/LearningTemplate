@@ -7,7 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -22,7 +22,7 @@ namespace sw
     class ControllerComponent;
     class GameObjectManager;
     class IInputCaptureQuery;
-    class InputManager;
+    class InputSubsystem;
     class PawnComponent;
     class PlayerControllerComponent;
 
@@ -81,9 +81,9 @@ namespace sw
         SceneFrameAccess getFrameAccess() const override;
 
         /** @brief 플레이어 조종자가 읽을 입력을 바꿉니다. 테스트와 서버가 씁니다. nullptr 이면 게임 서비스의 입력 관리자를 씁니다. */
-        void setInputManager( InputManager* pInput ) { _pInputOverride = pInput; }
+        void setInputManager( InputSubsystem* pInput ) { _pInputOverride = pInput; }
         /** @brief 플레이어 조종자가 읽을 입력을 반환합니다. 서버나 헤드리스에서는 없을 수 있습니다. */
-        InputManager* findInputManager() const;
+        InputSubsystem* findInputManager() const;
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 바꿉니다. 테스트가 씁니다. nullptr 이면 게임 서비스의 질의를 씁니다. */
         void setInputCapture( const IInputCaptureQuery* pCapture ) { _pInputCaptureOverride = pCapture; }
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */
@@ -97,7 +97,7 @@ namespace sw
          * @brief 클라이언트가 예측하는 이 씬의 서버 틱(`NetClock::kTickSeconds` 단위)을 알립니다 — 예측하는 컴포넌트가 부릅니다. 차이(`서버 틱 − 조종 틱`)만 듭니다.
          * @details 틱 함수 바닥(`InterpToMovementComponent`)이 이 값으로 자리를 낸다. 씬 값 하나라 쓰는 쪽은 바닥을 모르고 바닥은 쓰는 쪽을 모른다 — 예전에는
          *          쓰는 쪽이 씬의 바닥을 모두 돌며 칸마다 써 넣었다(틱 안 씬 순회, 바닥 틱과 겹치는 쓰기). 병렬 틱에서 쓰므로 원자값이고, 같은 프레임에 바닥이
-         *          이 값을 읽게 하는 순서는 `setServerTickSource` 의 선행 조건이 맡는다. 값은 `예측하는 입력 틱 + 서버 차이` 다 — 서버의 바닥은 월드의 서버 시계(`SceneNetLink`)를 바로 본다.
+         *          이 값을 읽게 하는 순서는 `setServerTickSource` 의 선행 조건이 맡는다. 값은 `예측하는 입력 틱 + 서버 차이` 다 — 서버의 바닥은 월드의 서버 시계(`SceneNetLinkSubsystem`)를 바로 본다.
          */
         void publishServerTick( int64 serverTick ) { _serverTickOffset.store( serverTick - static_cast<int64>( _tick ), std::memory_order_release ); }
         /** @brief 지금 조종 틱에 맞춘 서버 틱입니다. 아무도 알리지 않았으면 조종 틱과 같습니다(차이 0). 0 아래로 내려가지 않습니다. */
@@ -153,7 +153,7 @@ namespace sw
         ControlIntentHistory                    _history;
         vector<TComponentHandle<PawnComponent>> _listAutoPossessPawn; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
         vector<QueuedPossess>                   _listQueuedPossess;
-        InputManager*                           _pInputOverride;
+        InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)

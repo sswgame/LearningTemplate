@@ -1,7 +1,7 @@
 // EXPECT-GEN: 0u, sw::FunctionNetRole::Server, 5u
 // EXPECT-GEN: 0u, sw::FunctionNetRole::Server, static_cast<::uint32>( sw::fixture::kFixtureCallRate )
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

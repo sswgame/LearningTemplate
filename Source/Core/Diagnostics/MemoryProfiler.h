@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -214,8 +214,8 @@ namespace sw
     {
         uint64    _size{ 0 };
         uint64    _stackHash{ 0 };
-        uint64    _threadKey{ 0 }; ///< 낳은 스레드의 식별 값(`MemoryProfilerInternal::getCurrentThreadKey`)
-        uint32    _stamp{ 0 };     ///< 낳은 회차의 스탬프
+        uint64    _threadKey{ 0 };       ///< 낳은 스레드의 식별 값(`MemoryProfilerInternal::getCurrentThreadKey`)
+        uint32    _allocationRound{ 0 }; ///< 낳은 회차의 스탬프
         MemoryTag _tag{ MemoryTag::Unknown };
     };
 } // namespace sw
@@ -258,7 +258,7 @@ namespace sw
 
         /**
          * @brief 창을 엽니다. 이 호출이 첫 회차를 시작합니다.
-         * @details 창 안의 할당에는 스탬프(`AllocationRecord::_windowStamp`)가 찍힙니다. 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않습니다 —
+         * @details 창 안의 할당에는 스탬프(`AllocationRecord::_windowRound`)가 찍힙니다. 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않습니다 —
          *          "기준선 뒤의 살아 있는 양 차이" 로 재면 오래된 블록을 풀 때 새 누수가 상쇄됩니다. 창은 하나만 열립니다(열린 채 다시 열면 단언).
          *          열고 닫는 스레드는 하나여야 합니다(제어 스레드). 다른 스레드의 할당도 창에 섞여 들고, 보고서가 그 개수를 따로 알려 줍니다.
          * @param detail 기본값이 없습니다 — 스택 전수 캡처는 비싸서 창마다 고릅니다(`LeakWindowDetail`).
@@ -273,31 +273,31 @@ namespace sw
         [[nodiscard]] LeakWindowReport close();
 
         /** @brief 창이 열려 있으면 true 입니다. */
-        bool isOpen() const { return _firstStamp.load( std::memory_order_acquire ) != 0; }
+        bool isOpen() const { return _firstRound.load( std::memory_order_acquire ) != 0; }
 
     private:
         friend class MemoryProfiler; // 아래 할당 경로 창구는 프로파일러의 `recordAllocation` · `recordFree` 만 부른다
 
         /** @brief 지금 회차의 스탬프입니다(새 할당이 찍는다). 0 이면 창이 닫혀 있어 찍지 않는다. */
-        uint32 getAllocationStamp() const { return _currentStamp.load( std::memory_order_acquire ); }
+        uint32 getAllocationRound() const { return _currentRound.load( std::memory_order_acquire ); }
         /** @brief 열린 창이 `FullStacks` 이면 true 입니다. */
         bool isRecordingStacks() const { return _bRecordStacks.load( std::memory_order_relaxed ); }
         /** @brief `FullStacks` 창의 블록 테이블에 @p pPtr 를 넣습니다(스택 테이블에도 없으면 넣는다). 테이블 안의 할당은 세지 않는다. */
-        void addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 stamp, const CallStack& stack );
-        /** @brief 창 안에서 태어난 블록(@p stamp)이 풀릴 때 창의 값에서 뺍니다. 창 밖 · 닫힌 창의 스탬프이면 아무것도 하지 않는다. */
-        void releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 stamp );
+        void addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack );
+        /** @brief 창 안에서 태어난 블록(@p allocationRound)이 풀릴 때 창의 값에서 뺍니다. 창 밖 · 닫힌 창의 스탬프이면 아무것도 하지 않는다. */
+        void releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound );
         /** @brief 블록 테이블 · 스택 테이블 · 태그 합계를 비웁니다(창을 열 때). */
         void clearData();
         /** @brief `FullStacks` 창을 닫을 때 테이블을 모아 줄로 만듭니다(테이블은 비운다). */
-        void collectStacks( uint32 firstStamp, LeakWindowReport& outReport );
+        void collectStacks( uint32 firstRound, LeakWindowReport& outReport );
         /** @brief `TagTotals` 창을 닫을 때 태그 합계를 줄로 만듭니다(합계는 비운다). */
         void collectTagTotals( LeakWindowReport& outReport );
 
     private:
         ShardArray<MemoryProfilerShard>& _tagShard;       ///< 프로파일러의 스레드 슬롯(태그 합계 칸 `_windowLiveBytes` · `_windowLiveCount`)
-        atomic<uint32>                   _stampCounter;   ///< 마지막으로 나눠 준 스탬프
-        atomic<uint32>                   _firstStamp;     ///< 열린 창의 첫 스탬프. 0 이면 창이 닫혀 있다
-        atomic<uint32>                   _currentStamp;   ///< 지금 회차의 스탬프. 새 할당이 찍는다. 0 이면 찍지 않는다
+        atomic<uint32>                   _roundCounter;   ///< 마지막으로 나눠 준 스탬프
+        atomic<uint32>                   _firstRound;     ///< 열린 창의 첫 스탬프. 0 이면 창이 닫혀 있다
+        atomic<uint32>                   _currentRound;   ///< 지금 회차의 스탬프. 새 할당이 찍는다. 0 이면 찍지 않는다
         atomic<bool>                     _bRecordStacks;  ///< 열린 창이 `FullStacks` 이면 true
         atomic<uint64>                   _ownerThreadKey; ///< 창을 연 스레드의 식별 값
         ShardArray<LeakWindowShard>      _blockShard;     ///< `FullStacks` 창의 블록 · 스택 테이블(블록 주소로 슬롯을 고른다)

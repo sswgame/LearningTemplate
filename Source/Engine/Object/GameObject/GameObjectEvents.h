@@ -14,7 +14,7 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw
@@ -45,19 +45,19 @@ namespace sw
     struct GameObjectEvents
     {
         /**
-         * @brief 이 오브젝트의 콜라이더가 다른 오브젝트의 콜라이더와 겹치기 시작했다(언리얼 `OnActorBeginOverlap`, 유니티 `OnTriggerEnter`). `ScenePhysics` 가 낸다.
+         * @brief 이 오브젝트의 콜라이더가 다른 오브젝트의 콜라이더와 겹치기 시작했다(언리얼 `OnActorBeginOverlap`, 유니티 `OnTriggerEnter`). `ScenePhysicsSubsystem` 가 낸다.
          * @details 틱과 트랜스폼 적용 뒤에 게임 스레드에서 온다. 한 프레임 안에서는 이탈이 먼저, 진입이 다음이다. 트리거 안에서 생긴 것은 다음 물리 스텝에 진입하고,
-         *          파괴 · 비활성은 이탈을 받는다(docs/agents/Gameplay.md "트리거 · 물리"). 유지(Stay)는 `ScenePhysics::registerContactStayListener` 다.
+         *          파괴 · 비활성은 이탈을 받는다(docs/agents/Gameplay.md "트리거 · 물리"). 유지(Stay)는 `ScenePhysicsSubsystem::registerContactStayListener` 다.
          */
         MulticastDelegate<void( const OverlapInfo& )> _overlapBegin;
-        /** @brief 겹침이 끝났다(떨어짐, 꺼짐, 사라짐). 상대가 이미 사라졌으면 `OverlapInfo::_pOther` 는 nullptr 다. `ScenePhysics` 가 낸다. */
+        /** @brief 겹침이 끝났다(떨어짐, 꺼짐, 사라짐). 상대가 이미 사라졌으면 `OverlapInfo::_pOther` 는 nullptr 다. `ScenePhysicsSubsystem` 가 낸다. */
         MulticastDelegate<void( const OverlapInfo& )> _overlapEnd;
         /**
-         * @brief 이 오브젝트의 강체가 다른 바디와 막는 접촉을 시작했다(언리얼 `OnActorHit`, 유니티 `OnCollisionEnter`). `ScenePhysics` 가 낸다.
+         * @brief 이 오브젝트의 강체가 다른 바디와 막는 접촉을 시작했다(언리얼 `OnActorHit`, 유니티 `OnCollisionEnter`). `ScenePhysicsSubsystem` 가 낸다.
          * @details 물리 스텝이 끝나고 보간한 위치를 기록한 뒤 게임 스레드에서 온다. 한 프레임에 스텝이 여러 개이면 스텝 순서대로 온다.
          */
         MulticastDelegate<void( const CollisionInfo& )> _collisionBegin;
-        /** @brief 막는 접촉이 끝났다(떨어짐, 바디 사라짐). `ScenePhysics` 가 낸다. */
+        /** @brief 막는 접촉이 끝났다(떨어짐, 바디 사라짐). `ScenePhysicsSubsystem` 가 낸다. */
         MulticastDelegate<void( const CollisionInfo& )> _collisionEnd;
         /**
          * @brief 이 오브젝트가 맞았다(언리얼 `OnTakeAnyDamage`). 근접 판정이나 무기 레이캐스트가 `CharacterRayHit::deliverHit` 로 낸다.

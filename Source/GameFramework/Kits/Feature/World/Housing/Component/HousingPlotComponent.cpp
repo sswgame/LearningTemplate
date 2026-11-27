@@ -13,11 +13,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
@@ -79,7 +79,7 @@ namespace sw
         if ( acquireRequired( _partCatalog.path(), _pCatalog ) == false )
             return false;
         // 네트워크 월드면 같은 씬의 세션이 요청 · 방송을 맡는다 — 없으면 클라이언트 편집이 어디에도 가지 않고 서버 편집이 방송되지 않는다(조용히 혼자 돌지 않는다).
-        const NetLinkValue* pLink = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         _netRole                  = HousingNetRole::Standalone;
         if ( pLink != nullptr )
         {

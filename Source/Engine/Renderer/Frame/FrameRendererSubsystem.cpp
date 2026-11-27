@@ -3,11 +3,11 @@
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/OcclusionCullingConfig.h"
@@ -16,17 +16,17 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettingsSubsystem.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
@@ -103,27 +103,27 @@ namespace sw
     SubsystemInitResult FrameRendererSubsystem::initializeSubsystem()
     {
         IRHIDevice& device = _rhiSubsystem.findRHI()->getDevice();
-        _packetBuilder->initialize( device, &engine::getSubsystem<TaskManager>() );
+        _packetBuilder->initialize( device, &engine::getSubsystem<TaskSubsystem>() );
         // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererHost`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
         FrameRendererHost host{};
-        host._pProfiler        = &engine::getSubsystem<FrameProfiler>();
-        host._pExtensions      = engine::findSubsystem<RenderExtensionRegistry>();
-        host._pRenderTargets   = engine::findSubsystem<RenderTargetRegistry>();
-        host._pRenderDebug     = engine::findSubsystem<RenderDebugRegistry>();
-        host._pPixelInspector  = engine::findSubsystem<GPUPixelInspector>();
-        host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounter>();
+        host._pProfiler        = &engine::getSubsystem<FrameProfilerSubsystem>();
+        host._pExtensions      = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
+        host._pRenderTargets   = engine::findSubsystem<RenderTargetRegistrySubsystem>();
+        host._pRenderDebug     = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+        host._pPixelInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+        host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
         host._pPinnedMaterials = &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
         _frameRenderer->bindHost( host );
         // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
         // 모드가 아닌 값(`Count` 표식, 에디터 · 콘솔이 숫자로 넣은 범위 밖 값)은 Lit 으로 바꾸지 않고 기동을 멈춘다 — 검증 실행이 다른 모드를 찍고 통과하면 안 된다.
         const RenderViewMode viewMode = gv_viewMode;
-        if ( RenderViewModeUtil::isIndex( static_cast<int32>( viewMode ) ) == false )
+        if ( isRenderViewModeValue( static_cast<int32>( viewMode ) ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.Initialize", "initialize: -gv_viewMode=%# is not a view mode (0 .. %#)", static_cast<int64>( viewMode ), static_cast<int64>( RenderViewMode::Count ) - 1 );
             return SubsystemInitResult::Failed;
         }
         // 가림 판정 설정은 필수다 — 없거나 틀리면 기본값으로 대신하지 않고 기동을 멈춘다(설정 칸이 문턱의 정본이다).
-        const expected<OcclusionCullingConfig> occlusionConfig = ConfigManager::readConfig( OcclusionCullingConfig::kConfigFile );
+        const expected<OcclusionCullingConfig> occlusionConfig = ConfigSubsystem::readConfig( OcclusionCullingConfig::kConfigFile );
         if ( occlusionConfig.has_value() == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.OcclusionConfigInvalid", "The occlusion culling settings have no default: %# (%#)", occlusionConfig.error().message(), occlusionConfig.error().detail() );
@@ -133,7 +133,7 @@ namespace sw
         _pipelineReload.markSeen();
         const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
         _chosenPipelinePath                       = firstPipeline._path;
-        if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskManager>(), RenderFrameSettings::capture(), firstPipeline, *occlusionConfig ) == false )
+        if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline, *occlusionConfig ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.FailedInitializeFrameRenderer", "Failed to initialize FrameRenderer!" );
             return SubsystemInitResult::Failed;
@@ -153,8 +153,8 @@ namespace sw
             }
             _arrPipelineVariableSubscription[index] = pVariable->bindOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
         }
-        // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigManager::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
-        ConfigManager* const pConfigManager = engine::findSubsystem<ConfigManager>();
+        // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
+        ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.NoConfigManager", "FrameRenderer needs the Config subsystem - the render quality tier chooses the pipeline" );
@@ -229,7 +229,7 @@ namespace sw
     {
         // 렌더 파이프라인은 팩 설정(`<Engine _renderPipeline>`)이 고를 수 있다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
         static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, RHISubsystem::kSubsystemName,
-                                                          TaskManager::kSubsystemName };
+                                                          TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

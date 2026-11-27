@@ -1,21 +1,21 @@
 /**
  * @file SkeletalMeshComponent.h
- * @brief 애니메이션 유닛입니다. 스켈레톤, 포즈 버퍼, 스킨 팔레트, 스킨드 메시를 가지며, 평가는 자기 onTick 이 아니라 `AnimationSystem` 이 합니다.
+ * @brief 애니메이션 유닛입니다. 스켈레톤, 포즈 버퍼, 스킨 팔레트, 스킨드 메시를 가지며, 평가는 자기 onTick 이 아니라 `AnimationSubsystem` 이 합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Asset/AssetRef.h"
@@ -33,7 +33,7 @@ namespace sw
 
     /**
      * @class SkeletalMeshLODClient
-     * @brief 유닛이 LOD 판정(`AnimationSystem::updateLOD`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
+     * @brief 유닛이 LOD 판정(`AnimationSubsystem::updateLOD`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
      */
     class SW_API SkeletalMeshLODClient final : public IAnimationLODClient
     {
@@ -63,7 +63,7 @@ namespace sw
      *            리더는 의존이 되어 먼저 평가됩니다. `_bFollowParentPose` 가 true 이면 부모 오브젝트의 유닛이 리더입니다.
      *          - 메시: `_meshID` 의 `.mesh` 가 스킨을 가지면 컴포넌트마다 메시 객체를 따로 둡니다. GPU 스키닝 결과(모프 풀 구간)가 메시마다
      *            하나라서, 포즈가 다른 캐릭터가 같은 메시 객체를 나누면 한 포즈로 그려집니다. 정점 데이터는 그 복사본입니다.
-     *          - LOD: `AnimationSystem` 이 프레임마다 뷰(카메라 절두체)로 판정해 넣습니다(`applyAnimationLOD`). 화면 밖이거나 숨겼으면(`setVisible( false )`) 포즈를 건너뛰고
+     *          - LOD: `AnimationSubsystem` 이 프레임마다 뷰(카메라 절두체)로 판정해 넣습니다(`applyAnimationLOD`). 화면 밖이거나 숨겼으면(`setVisible( false )`) 포즈를 건너뛰고
      *            (`_visibilityBasedTickOption` 이 `AlwaysTickPoseAndRefreshBones` 가 아닐 때. 숨긴 리더가 보이는 따르는 유닛을 몰면 리더에 고른다), 화면 크기 단계와 예산이 정한 주기마다 포즈를 만듭니다(시간과 알림은 매 프레임 처리합니다). 건너뛴 프레임은
      *            직전 두 포즈 사이를 보간합니다(한 주기만큼 늦으며, 언리얼의 URO 보간과 같습니다). 본 LOD(`<스켈레톤>.bonelod.xml`)는 작은 화면에서 끝 본을
      *            평가하지 않습니다. `_updateRateDivisor`(PROPERTY)는 하한이고 LOD 가 더 늘릴 수 있습니다. 같은 주기의 유닛은 위상(핸들 해시)이 달라 같은
@@ -177,7 +177,7 @@ namespace sw
         bool isPoseNeededThisFrame() const { return _frameContext._bPoseNeeded == SW_TRUE; }
 
         // --- LOD ---
-        /** @brief LOD 판정을 받습니다(게임 스레드, `AnimationSystem` 이 평가 앞에 부릅니다). 가시성 훅, 주기, 보간, 본 LOD 단계를 정합니다. */
+        /** @brief LOD 판정을 받습니다(게임 스레드, `AnimationSubsystem` 이 평가 앞에 부릅니다). 가시성 훅, 주기, 보간, 본 LOD 단계를 정합니다. */
         void applyAnimationLOD( const AnimationLODState& state );
         /** @brief 마지막 LOD 판정을 반환합니다. */
         const AnimationLODState& getAnimationLODState() const { return _lodState; }
@@ -193,7 +193,7 @@ namespace sw
          *          자동 마스크는 이 유닛의 포즈를 다른 유닛이 읽으면(리더 · 리그 대상, `hasAnimationDependents`) 쓰지 않는다. 따르는 쪽이 어느 본을 쓰는지 이 메시로 알 수 없다.
          */
         const uint8* findBoneLODMask() const;
-        /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSystem::updateLOD`). */
+        /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSubsystem::updateLOD`). */
         uint32 getBoneLODMaskCount() const { return static_cast<uint32>( _listBoneLODMask.size() ); }
         /** @brief 이번 단계에서 풀어 내는 본 수입니다(마스크가 없으면 전부). 감시 값 `Animation.EvaluatedBones` 가 더한다. */
         uint32 getEvaluatedBoneCount() const;
@@ -259,13 +259,13 @@ namespace sw
         uint32 getOwnSkinSlot() const { return _skinSlot.get(); }
         /** @brief 자기 칸의 정체성(번호 + 세대)입니다. 팔레트가 싣는다 — 같은 프레임에 놓고 다시 받은 번호를 스킨 결과의 지난 벌이 옛 주인과 가른다. */
         AnimationSkinSlotKey getOwnSkinSlotKey() const { return _skinSlot.getKey(); }
-        /** @brief 묶음, 사본, VAT 를 정합니다(게임 스레드, `AnimationSystem` 이 시간 단계 뒤에 부릅니다). */
+        /** @brief 묶음, 사본, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다). */
         void updateCrowdMembership( AnimationCrowd& crowd );
-        /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSystem` 이 성분을 만들 때 부릅니다). */
+        /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
         void setHasAnimationDependents( bool bHasDependents ) { _bHasDependents = bHasDependents ? SW_TRUE : SW_FALSE; }
         bool hasAnimationDependents() const { return _bHasDependents == SW_TRUE; }
 
-        // --- AnimationSystem 이 부르는 함수 ---
+        // --- AnimationSubsystem 이 부르는 함수 ---
         /** @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정하고, 일하면 작업들의 `prepareAnimationFrame` 을 부릅니다(게임 스레드). 쉬면 false 입니다. */
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex );
         /** @brief 단계 하나를 처리합니다(워커). */
@@ -371,7 +371,7 @@ namespace sw
         const Skeleton*                                      _pLeaderSkeletonForMap; ///< `_listLeaderBone` 을 만든 리더 스켈레톤이다(동일성만 확인한다)
         IdentityToken                                        _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
         const Skeleton*                                      _pSkinBindingSkeleton;  ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤이다(동일성만 확인한다)
-        AnimationSystem*                                     _pAnimationSystem;
+        AnimationSubsystem*                                  _pAnimationSystem;
         SW_TRANSIENT AnimationFrameContext                   _frameContext;
         SW_TRANSIENT SkeletalMeshLODClient                   _lodClient;
         Subscription                                         _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)

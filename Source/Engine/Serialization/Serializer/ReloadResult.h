@@ -4,7 +4,7 @@
  * @details 있을 수도 없을 수도 있는 파일을 처음 읽는 결과는 `ConfigReadResult`(Loaded · Missing · Invalid)다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

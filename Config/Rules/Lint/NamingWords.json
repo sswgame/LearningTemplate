@@ -8179,7 +8179,7 @@
     "getElapsedMilliseconds": "Stopwatch(Core/Time/MonotonicClock.h) — 시계 형식 자체의 읽기다(감시 값 칸이 아니다)",
     "getRemainingMilliseconds": "Deadline(Core/Time/MonotonicClock.h) — 시한까지 남은 시간, 대기 · 시한 동작에 쓴다",
     "getBusyNanoseconds": "BusyTimeAccumulator(Core/Time/BusyTimeAccumulator.h) — 바쁜 시간 누산기 형식 자체의 읽기다",
-    "getExpectedEvaluationMicroseconds": "AnimationSystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
+    "getExpectedEvaluationMicroseconds": "AnimationSubsystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
   },
   "_bannedPhrases": {
     "LiveReload": "HotReload — 실행 중 바꿔 끼우기(언리얼 Hot Reload). Live 는 LiveOps 만",
@@ -8189,7 +8189,7 @@
   "_suffixRules": {
     "Subsystem": {
       "baseNeedsName": true,
-      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputManager)은 _keep 에 까닭과 함께"
+      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputSubsystem)은 _keep 에 까닭과 함께"
     },
     "System": {
       "nameNeedsBase": "System",

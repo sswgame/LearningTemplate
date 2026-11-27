@@ -10,8 +10,8 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

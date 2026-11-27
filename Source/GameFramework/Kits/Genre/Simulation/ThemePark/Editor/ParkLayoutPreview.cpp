@@ -10,7 +10,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/ContentFolderWatch.h"
+#include "Engine/Content/IContentFolderWatch.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"

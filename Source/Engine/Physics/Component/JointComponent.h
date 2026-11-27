@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -51,7 +51,7 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체입니다. 없으면 nullptr(월드). */

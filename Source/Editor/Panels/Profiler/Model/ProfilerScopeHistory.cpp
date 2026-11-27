@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {
@@ -69,7 +69,7 @@ namespace sw::editor
     {
     }
 
-    bool ProfilerScopeHistory::capture( const FrameProfiler& profiler )
+    bool ProfilerScopeHistory::capture( const FrameProfilerSubsystem& profiler )
     {
         // 프로파일러가 프레임을 접을 때마다 번호가 바뀐다(측정 세션의 워밍업 뒤 reset 은 0 으로 되돌린다 — 그것도 "바뀜" 이다).
         const uint64 profilerFrame = profiler.getFrameCount();

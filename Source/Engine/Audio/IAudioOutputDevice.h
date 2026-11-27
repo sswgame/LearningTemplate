@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
 
@@ -18,7 +18,7 @@ namespace sw
     struct AudioOutputDevice
     {
         uint32 _channelCount{ 0 }; ///< 장치의 채널 수다.
-        uint32 _channelMask{ 0 };  ///< 장치의 WAV 채널 마스크다(`AudioChannelLayoutUtil::kSpeaker*`).
+        uint32 _channelMask{ 0 };  ///< 장치의 WAV 채널 마스크다(`audio::kSpeaker*`).
     };
 
     /**

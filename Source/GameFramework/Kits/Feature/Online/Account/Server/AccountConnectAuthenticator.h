@@ -9,10 +9,10 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

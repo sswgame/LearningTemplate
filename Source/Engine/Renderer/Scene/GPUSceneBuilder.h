@@ -12,7 +12,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
@@ -28,7 +28,7 @@ namespace sw
 {
     struct GPUSceneSnapshot;
 
-    class AnimationSystem;
+    class AnimationSubsystem;
 
     /**
      * @class GPUSkinPaletteCollector
@@ -42,7 +42,7 @@ namespace sw
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
          *          공유한다(`SharedVectorPool`). RT 가 지난 프레임 배열을 읽는 동안 덮어쓰지 않기 위해서다. 유닛도 지난 팔레트도 없으면 아무것도 하지 않는다.
          */
-        void collect( const AnimationSystem& animation, GPUSceneSnapshot& inoutSnapshot );
+        void collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot );
 
     private:
         /** @brief 지난 프레임 팔레트 행 수입니다. 이번 프레임 배열을 그만큼 미리 확보합니다(캐릭터 천 명이면 행이 십만 개이므로, 자라면서 옮겨지지 않게 합니다). */
@@ -154,8 +154,8 @@ namespace sw
         void setMergeBatchesAcrossMaterials( bool bMerge );
         /**
          * @brief GPU 인스턴스 LOD(컬링 컴퓨트가 인스턴스마다 LOD 단계를 고른다)를 쓸 수 있는지 정합니다. 렌더가 디바이스 능력(`RHICapabilities::_bGPUCulling`)으로 정한다.
-         * @details 능력이 없는 백엔드(DX11)는 꺼 두고 CPU 단계 선택(`MeshLODSystem`)이 그대로 맡는다 — 선언된 능력 분기이지 폴백이 아니다(배치 구성이 달라진다).
-         *          켜도 이번 프레임에 그룹으로 그리는 것은 `MeshLODSystem::needsCPUSelection` 이 아닐 때의 정적 불투명 메시뿐이다. 값이 바뀌면 다음 빌드가 다시 나눈다.
+         * @details 능력이 없는 백엔드(DX11)는 꺼 두고 CPU 단계 선택(`MeshLODSubsystem`)이 그대로 맡는다 — 선언된 능력 분기이지 폴백이 아니다(배치 구성이 달라진다).
+         *          켜도 이번 프레임에 그룹으로 그리는 것은 `MeshLODSubsystem::needsCPUSelection` 이 아닐 때의 정적 불투명 메시뿐이다. 값이 바뀌면 다음 빌드가 다시 나눈다.
          */
         void setGPUInstanceLODEnabled( bool bEnabled );
         /**
@@ -368,7 +368,7 @@ namespace sw
         enum CollectFlag : uint8
         {
             kCollectIncluded        = 1u << 0, ///< 후보에 실린다.
-            kCollectNeedsStamp      = 1u << 1, ///< 해시를 직렬 구간에서 기록해야 한다(머티리얼, 인스턴스, 세대 중 하나가 달라졌다).
+            kCollectNeedsHashRecord = 1u << 1, ///< 해시를 직렬 구간에서 기록해야 한다(머티리얼, 인스턴스, 세대 중 하나가 달라졌다).
             kCollectKeySame         = 1u << 2, ///< 지난 후보와 배치 키가 같다.
             kCollectContentSame     = 1u << 3, ///< 지난 후보와 내용이 전부 같다.
             kCollectMaterialPending = 1u << 4, ///< 실리지 않았다 — 머티리얼이 아직 초기화되지 않았다(다음 빌드에 그 칸만 다시 본다).
@@ -636,7 +636,7 @@ namespace sw
         /** @brief 불투명 인덱스 테이블과 투명 인덱스 테이블을 후보에서 다시 만듭니다. */
         void rebuildPartitionTables();
         /**
-         * @brief 씬 서브시스템이 낸 입자(`ISceneParticleSink`, VFX 는 `SceneVFXProvider`)로 방출기마다 그리기 하나(`GPUParticleBatch`)를 채우고 주 시점에서 먼 것부터 놓습니다.
+         * @brief 씬 서브시스템이 낸 입자(`ISceneParticleSink`, VFX 는 `SceneVFXProviderSubsystem`)로 방출기마다 그리기 하나(`GPUParticleBatch`)를 채우고 주 시점에서 먼 것부터 놓습니다.
          * @details 정렬 규칙은 메시 투명 후보와 같다(`GPUTransparentSorter::makeTransparentSortKey` · `isDrawnBefore`, 깊이는 방출기 위치). 입자가 없는 방출기는 싣지 않는다.
          *          메시 투명 배치(발행된 꼬리)와 비교해 입자마다 주 투명 순서 안의 자리(`GPUSceneSnapshot::_listParticleSlot`)도 정한다. 메시 쪽이 끝난 뒤 부른다.
          */

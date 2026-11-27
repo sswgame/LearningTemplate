@@ -3,7 +3,7 @@
  * @brief 렌더링 런타임 디버그의 HUD 범주입니다. `occlusion`(가림 타일 · 가려진 프리미티브), `streaming`(텍스처 스트리밍: 요청 밉 대 올라온 밉 · 대기 · 메모리),
  *        `framedebug`(프레임 디버거 멈춤 지점). 게임 중에 에디터 렌더 디버거 창과 같은 값을 본다(유니티 Rendering Debugger 의 런타임 화면 자리).
  * @details 이미 있는 값에서 읽기만 한다: 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`), 프로파일러 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`),
- *          `RenderDebugRegistry`. 꺼진 섹션은 아무것도 읽지 않는다(HUD 계약).
+ *          `RenderDebugRegistrySubsystem`. 꺼진 섹션은 아무것도 읽지 않는다(HUD 계약).
  */
 #include "pch.h"
 
@@ -13,18 +13,18 @@
 
 #include "DevTools/Client/Render/OcclusionTileStats.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -42,7 +42,7 @@ namespace sw
             /** @brief 프로파일러 카운터 @p pName 의 마지막 프레임 값입니다. */
             static uint64 readCounter( const utf8* pName )
             {
-                FrameProfiler& profiler = engine::getSubsystem<FrameProfiler>();
+                FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
                 return profiler.getLastFrameCount( profiler.registerScope( pName ) );
             }
 
@@ -61,7 +61,7 @@ namespace sw
                 writer.addLineFormat( "covered", "%# / %#", stats._coveredTileCount, stats._tileCount );
                 writer.addLineFormat( "nearest depth", "%.4f", static_cast<float64>( stats._nearestDepth ) );
 
-                GameObjectManager* const pManager = engine::getSubsystem<SceneManager>().findActiveObjectManager();
+                GameObjectManager* const pManager = engine::getSubsystem<SceneSubsystem>().findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 vector<float4> listSphere;
@@ -93,7 +93,7 @@ namespace sw
 
             static void writeFrameDebugger( DebugHUDSectionWriter& writer )
             {
-                RenderDebugRegistry* const pDebug = engine::findSubsystem<RenderDebugRegistry>();
+                RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pDebug == nullptr )
                     return;
                 const FrameDebuggerSettings settings = pDebug->getFrameDebugger();

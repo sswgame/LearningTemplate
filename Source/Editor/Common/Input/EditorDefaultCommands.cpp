@@ -41,7 +41,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -103,7 +103,7 @@ namespace sw::editor
             /// @brief 테이블은 `void()` 를 요구하는데 `tryCreateNewScene` 은 `bool` 을 반환합니다. 이 차이를 맞추려고 둡니다.
             static void commandNewScene()
             {
-                // 실패 사유(플레이 중, SceneManager 없음)는 tryCreateNewScene 이 직접 처리한다.
+                // 실패 사유(플레이 중, SceneSubsystem 없음)는 tryCreateNewScene 이 직접 처리한다.
                 (void)EditorSceneFileCommands::tryCreateNewScene();
             }
 

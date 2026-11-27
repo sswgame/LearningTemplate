@@ -5,7 +5,7 @@
 #include "Core/Container/IndexFreeList.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -1553,7 +1553,7 @@ namespace sw
     void RTSSimulation::applyPathResults()
     {
         // 걸음의 요청을 모두 이 걸음에 푼다 — 상한으로 미루면 같은 입력의 걸음이 다른 결과를 낸다(락스텝 결정성).
-        _pathQueue.launch( "RTSPath", game::findSubsystem<TaskManager>(), PathRequestQueue<GridPathSolver>::kNoLaunchLimit );
+        _pathQueue.launch( "RTSPath", game::findSubsystem<TaskSubsystem>(), PathRequestQueue<GridPathSolver>::kNoLaunchLimit );
         (void)_pathQueue.complete(); // 격자는 걸음 안에서만 바뀌고 그 뒤에 풀므로 격자 쪽에 증표를 넘길 데가 없다
         // 유닛 순서(슬롯 순서)로 적용한다 — 결과는 요청 순서 · 레인과 상관없이 같고, 적용 순서도 늘 같다(결정적).
         for ( RTSUnit& unit : _listUnit )

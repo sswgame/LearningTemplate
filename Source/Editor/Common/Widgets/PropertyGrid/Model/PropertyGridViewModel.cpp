@@ -34,21 +34,21 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -243,9 +243,9 @@ namespace sw::editor
                         float64                   number = 0.0;
                         int64                     integer{ 0 };
                         const ReflectBuiltinIndex index = static_cast<ReflectBuiltinIndex>( builtin._index );
-                        if ( ReflectedValueUtil::readInteger( index, pValue, integer ) )
+                        if ( reflect::readInteger( index, pValue, integer ) )
                             formatstring( buf.data(), buf.capacity(), "%#", integer );
-                        else if ( ReflectedValueUtil::readNumber( index, pValue, number ) )
+                        else if ( reflect::readNumber( index, pValue, number ) )
                             formatstring( buf.data(), buf.capacity(), "%#", number * static_cast<float64>( scale ) );
                         break;
                     }

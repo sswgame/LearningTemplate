@@ -7,15 +7,15 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 namespace sw
 {
     /** @brief 지문의 한 칸입니다. */
     struct AutomationStageSnapshotEntry
     {
-        string           _name;  ///< 무엇인지(`GameTimeScale pause requests`)
+        string           _name;  ///< 무엇인지(`GameTimeScaleSubsystem pause requests`)
         string           _state; ///< 남은 상태의 이름(수 칸이면 빈 글) — 앞 지문에 없던 것이면 샌 것이다
         optional<uint64> _count; ///< 수 칸의 값 — 앞 지문보다 늘었으면 샌 것이다(앞 지문에 없으면 처음 센 값이라 기준이 된다)
     };
@@ -33,7 +33,7 @@ namespace sw
          * @param bCountOwned 구독 · 미리보기 씬 수를 함께 센다 — 에디터가 뜬 실행은 에디터의 것이 섞이고, 첫 단계 앞은 처음 돌 때 서는 엔진 쪽 구독이 아직 없어 세지 않는다.
          */
         [[nodiscard]] static AutomationStageSnapshot capture( bool bCountOwned );
-        /** @brief 앞 지문 @p baseline 뒤로 @p current 에 샌 것을 한 줄에 하나씩(`UISubtitles: subtitles`, `EventDispatcher subscribers: 12 -> 13`) 채웁니다. 줄어든 것은 새지 않은 것이다. */
+        /** @brief 앞 지문 @p baseline 뒤로 @p current 에 샌 것을 한 줄에 하나씩(`UISubtitles: subtitles`, `EventDispatcherSubsystem subscribers: 12 -> 13`) 채웁니다. 줄어든 것은 새지 않은 것이다. */
         [[nodiscard]] static vector<string> describeLeaks( const AutomationStageSnapshot& baseline, const AutomationStageSnapshot& current );
         /** @brief 이름 @p name 의 칸입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const AutomationStageSnapshotEntry* findEntry( string_view name ) const;

@@ -9,7 +9,7 @@
 #include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"

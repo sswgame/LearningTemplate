@@ -9,7 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskFuture.h"
@@ -48,9 +48,9 @@ namespace sw
         string                     _clockHolderName;               ///< 시계를 붙잡은 조건의 이름(로그)
         string                     _waitingFor;                    ///< 지금 붙잡은 단계가 기다리는 것(`holdUntilReady` 의 까닭). 놓이면 비운다
         float64                    _exitDeadlineSeconds;           ///< `ExpectExitWithin` 이 정한 벽시계 시한입니다(단조 시계 초). 0 이면 기다리지 않습니다.
-        int32                      _expectedExitCode;              ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequest`, 창 닫기는 0)
+        int32                      _expectedExitCode;              ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
         float64                    _wallStartSeconds;              ///< 시나리오를 읽기 시작한 단조 시계 초(벽시계 감시의 기준)
-        const BusyTimeAccumulator* _pCompileBusy;                  ///< 셰이더 공급자의 바쁜 시간(`ShaderCache::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
+        const BusyTimeAccumulator* _pCompileBusy;                  ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
         int64                      _compileBusyAtStartNanoseconds; ///< 시작 때 `_pCompileBusy` 의 값
         float64                    _wallEndSeconds;                ///< 끝맺은 단조 시계 초(끝나기 전에는 0)
         float64                    _lastFrameEndSeconds;           ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시계 초(프레임 시간을 더하는 기준 — 처음엔 `_wallStartSeconds`)
@@ -114,7 +114,7 @@ namespace sw
     enum class AutomationStepHold : uint8;
 
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
     class Scene;
     struct SceneHandle;
 
@@ -122,7 +122,7 @@ namespace sw
      * @class AutomationRunner
      * @brief 시나리오 한 편을 프레임마다 진행합니다. `Engine` 가 `-scenario` 를 받으면 하나를 가지고 프레임 앞뒤에서 부릅니다.
      * @details 프레임 0 은 시작 조건이 처음 참인 프레임이다. 그때 단계를 검사하고(레지스트리와 감시 값은 모듈이 로드된 뒤라 그때 채워져 있다) 입력 단계를
-     *          가상 입력 원천(`VirtualInputScript`)으로 옮겨 `InputManager` 에 붙이므로, 입력 단계의 프레임 번호는 가상 입력 프레임 번호와 같다.
+     *          가상 입력 원천(`VirtualInputScript`)으로 옮겨 `InputSubsystem` 에 붙이므로, 입력 단계의 프레임 번호는 가상 입력 프레임 번호와 같다.
      *          단언과 환경 단계는 그 프레임의 씬 틱 뒤(`onFrameEnd`)에 돈다. 단언 실패는 적어 두고 계속 가며, 끝에서 `Failed` 가 된다.
      *          끝나면 가상 입력을 떼고 `[Scenario]` 요약 줄과 (요청됐으면) JSON 보고를 쓴다. 게임 스레드에서만 쓴다.
      *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline`, 보고 쓰기는 `AutomationReportWriter` 가 값 멤버로 맡는다 —
@@ -169,9 +169,9 @@ namespace sw
         void requireStartScene( string_view scenePath );
 
         /** @brief 프레임 시작(입력 `beginFrame` 전)에 부릅니다. 시작 조건을 보고, 시작했으면 가상 입력을 붙이고 입력 전 단계(`_bBeforeInput`)를 돌립니다. */
-        void onFrameBegin( InputManager& input );
+        void onFrameBegin( InputSubsystem& input );
         /** @brief 프레임 끝(씬 틱과 렌더 제출 뒤)에 부릅니다. 이 프레임의 나머지 단계, 시간 초과, 끝을 확인합니다. 끝났으면 결과를, 아니면 Running 을 반환합니다. */
-        AutomationResult onFrameEnd( InputManager& input );
+        AutomationResult onFrameEnd( InputSubsystem& input );
         /**
          * @brief 창이 닫혀 루프가 끝났습니다. `ExpectExitWithin` 을 기다리던 중이면 그 시한 안인지로, 아니면 "끝나기 전에 닫혔다" 로 끝냅니다.
          * @return 최종 결과(이미 끝났으면 그 결과)
@@ -198,13 +198,13 @@ namespace sw
          * @details `WaitUntil` 과 같다 — 붙잡은 프레임은 세지 않고 뒤의 입력 이벤트를 한 프레임 민다. 준비되면 붙잡은 프레임 수를 로그로 남긴다.
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
-        AutomationStepHold holdUntilReady( const AutomationStep& step, InputManager& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) override;
+        AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) override;
         /**
          * @brief `holdUntilReady` 의 벽시계판입니다 — 붙잡기를 시작한 뒤 @p wallSeconds 가 지나면 놓습니다(`<WaitUntil timeoutWallSeconds>`).
          * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeoutSeconds`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
          *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.netsyncobjects).
          */
-        AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputManager& input, bool bReady, float32 wallSeconds, string_view waitingFor );
+        AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, float32 wallSeconds, string_view waitingFor );
         /** @brief @p scenario 의 `wallTimeoutSeconds` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallSeconds`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
         [[nodiscard]] static float32 computeWallLimitSeconds( const AutomationScenario& scenario );
         /**
@@ -248,7 +248,7 @@ namespace sw
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. 다른 모듈의 입력 단계(액션 단계)도 준비 함수에서 씁니다. */
         VirtualInputScript& getInputScript() override { return _inputScript; }
         /** @brief 시나리오를 돌리는 입력 관리자입니다(시작 프레임부터, 그 전에는 nullptr). 액션 단계가 입력 맵의 바인딩을 읽습니다. */
-        InputManager* getInputManager() const override { return _pInputManager; }
+        InputSubsystem* getInputManager() const override { return _pInputManager; }
 
         /**
          * @brief 시나리오를 판정 @p runResult 로 바로 끝냅니다. 이미 끝났으면 무시합니다.
@@ -301,7 +301,7 @@ namespace sw
          * @brief `WaitUntil` 이 아직 시나리오 시계를 붙잡아야 하면 true 입니다(이 프레임은 세지 않고 뒤의 입력 이벤트를 한 프레임 밉니다).
          * @details 조건이 참이면 false 이고 그 단계는 끝난다. 시한을 넘으면 시나리오를 `WaitTimeout` 으로 끝낸다(`giveUpWait` — 포기는 끝이다).
          */
-        [[nodiscard]] bool shouldHoldForCondition( const AutomationStep& step, InputManager& input );
+        [[nodiscard]] bool shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input );
         /**
          * @brief 대기 정책(`_runPolicy`)을 처음 쓸 때 읽습니다(실행기마다 한 번 — 뒤에 올라온 모듈의 정착 조건도 문턱을 받는다). 없거나 틀리면 @p step 의 읽기 오류(LoadError)로 끝내고 nullptr 입니다(기본값이 없다).
          */
@@ -315,13 +315,13 @@ namespace sw
          * @brief 시계 잡기 조건(`SW_AUTOMATION_CLOCK_HOLDER`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
          * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeoutSeconds` 를 넘기면 시간 초과로 끝낸다.
          */
-        [[nodiscard]] bool holdClockForBackgroundJobs( InputManager& input );
+        [[nodiscard]] bool holdClockForBackgroundJobs( InputSubsystem& input );
         /**
          * @brief 앞 `<Screenshot>` 이 아직 그리는 패킷에 실리지 않았고 이 프레임 처음에 할 일(진행 구간 · 입력 · 입력 전 단계)이 있으면 시계를 한 프레임 붙잡습니다.
          * @details 사진은 다음에 그리는 패킷이 찍는다 — 그리지 않는 진행 구간이 먼저 시작하면 사진이 구간 뒤로 밀리고, 입력이 먼저 들면 그 틱이 사진에 든다.
          *          붙잡은 프레임은 그리는 프레임이라 그 패킷이 사진을 싣는다. 처음 할 일이 없는 프레임은 붙잡지 않아 사진 뒤 시나리오 시각이 늘지 않는다.
          */
-        [[nodiscard]] bool holdClockForScreenshot( InputManager& input );
+        [[nodiscard]] bool holdClockForScreenshot( InputSubsystem& input );
         /** @brief 시작 씬(`requireStartScene`)이 아직 활성이 아니면 true 입니다 — 로드를 요청하고 기다린다. 못 열면 결과를 정하고 true 입니다. */
         [[nodiscard]] bool holdForStartScene();
         /** @brief 끝 정리를 합니다. 가상 입력과 로그 수집을 떼고 요약 줄과 보고를 씁니다. 한 번만 돕니다. */
@@ -338,7 +338,7 @@ namespace sw
         void recordTimelineFrame( size_t stepIndexBefore );
         /**
          * @brief `<AdvanceSimulation>` 진행 구간(@p frameCount 프레임)이 시작하는 프레임에 한 번 부릅니다 — 그 단계의 실행부는 여기 한 곳이다.
-         * @details 엔진의 그리지 않는 진행 줄(`SimulationOnlyFrameCounter`)에 그 프레임 수를 고정 프레임 시간으로 맡긴다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다.
+         * @details 엔진의 그리지 않는 진행 줄(`SimulationOnlyFrameCounterSubsystem`)에 그 프레임 수를 고정 프레임 시간으로 맡긴다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다.
          *          마지막 `AutomationGoldenPolicy::_advanceDrawnFrames` 프레임은 맡기지 않고 그린다(구간이 그보다 짧으면 모두 그린다). `render="true"` 진행은 구간이 없어 여기 오지 않는다.
          *          맡기지 못하면(줄이 거절) 시나리오 실패다. 실행기는 그대로 그 프레임 수를 흘린다.
          */
@@ -371,7 +371,7 @@ namespace sw
         /** @brief 쥔 쓰기 입구 게이트를 놓습니다. 쥐지 않았으면 아무것도 하지 않습니다. */
         void releaseWriteFilter();
         /**
-         * @brief 시작 전 기다리는 동안 게임 시간을 멈춥니다(`GameTimeScale` 정지 요청). 시작 · 끝 · 소멸이 구독(`_startPause`)을 풉니다.
+         * @brief 시작 전 기다리는 동안 게임 시간을 멈춥니다(`GameTimeScaleSubsystem` 정지 요청). 시작 · 끝 · 소멸이 구독(`_startPause`)을 풉니다.
          * @details 시작 조건(씬 플레이 · 차단 조건 · 앞 단계의 백그라운드 작업)을 기다리는 프레임 수는 로드 속도 · 백엔드 · 체인의 앞 단계에 달린다. 그동안 게임이 돌면
          *          물리 · 애니메이션이 그 수만큼 앞서 같은 시나리오가 혼자와 체인에서 다른 상태로 시작했다(boat 가 dx11 체인에서만 다른 사진). 언리얼 기능 테스트도
          *          월드 시간은 BeginPlay 뒤 테스트가 시작될 때부터 센다.
@@ -384,7 +384,7 @@ namespace sw
         AutomationScenario                _scenario;
         VirtualInputScript                _inputScript;
         Subscription                      _startPause;   ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
-        Subscription                      _virtualInput; ///< `_inputScript` 의 붙임(`InputManager::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
+        Subscription                      _virtualInput; ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
         AutomationEvaluator               _evaluator;    ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
         AutomationStepTimeline            _run;          ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
         AutomationReportWriter            _reportWriter; ///< 보고 경로 · JSON 보고 쓰기
@@ -400,7 +400,7 @@ namespace sw
         AutomationHangPayload             _hangPayload;            ///< 감시 스레드에 넘기는 스냅샷의 게임 스레드 쪽 사본(바뀌지 않는 칸은 시작할 때 한 번 채운다)
         AutomationHangWatchdog            _hangWatchdog;           ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
         GameObjectManager*                _pObjectManagerOverride; ///< `setObjectManager` 로 정한 매니저입니다(nullptr 이면 활성 씬).
-        InputManager*                     _pInputManager;          ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
+        InputSubsystem*                   _pInputManager;          ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
         int64                             _startedUnixMs;          ///< 시작 시각의 유닉스 밀리초(보고용)
         float32                           _wallLimitSeconds;       ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimitSeconds`)
         string                            _startScenePath;         ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다

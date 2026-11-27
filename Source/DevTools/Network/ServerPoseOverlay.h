@@ -1,7 +1,7 @@
 /**
  * @file DevTools/Network/ServerPoseOverlay.h
  * @brief 권위 겹쳐 보기 — 서버가 가진 오브젝트 위치를 클라이언트 화면에 와이어프레임 고스트로 겹치고, 내 화면과 서버의 차이를 숫자로 알립니다(서버 디버깅 S6). Shipping 에는 없습니다.
- * @details 클라이언트가 `-gv_serverPoseOverlayPort=N -gv_serverPoseOverlayToken=T` 로 켜면 게임 스레드가 4 Hz 안팎으로 읽기 태스크 하나를 내고(`TaskManager`, 낮은 우선순위),
+ * @details 클라이언트가 `-gv_serverPoseOverlayPort=N -gv_serverPoseOverlayToken=T` 로 켜면 게임 스레드가 4 Hz 안팎으로 읽기 태스크 하나를 내고(`TaskSubsystem`, 낮은 우선순위),
  *          그 태스크가 서버의 디버그 채널(`DebugChannel`)에 붙어 `scene.poses` 를 한 번 읽습니다. 앞 읽기가 끝나야 다음을 낸다(스테이지 완료) — 잠들며 도는 전용 스레드가 없다.
  *          게임 스레드의 `update` 는 최근 서버 포즈를 이름으로 로컬 씬의 오브젝트와 맞춰 차이(`AuthorityDelta`)를 구하고, 서버 위치에 고스트 상자를,
  *          어긋난 오브젝트에는 로컬 위치에서 고스트까지 선과 거리 글을 디버그 드로우 큐에 올립니다. 개발 명령 `net.serverOverlay` 가 같은 차이를 글로 알립니다.
@@ -11,13 +11,13 @@
  *          읽기는 `scene.poses` 명령의 글(`<이름> x y z [rot …] [box …]`)이라 파서와 비교(`parsePoses` · `writePoses` · `computeDeltas`)는 서버 없이 테스트합니다.
  */
 #pragma once
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"

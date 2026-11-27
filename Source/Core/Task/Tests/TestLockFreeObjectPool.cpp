@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 using namespace sw;

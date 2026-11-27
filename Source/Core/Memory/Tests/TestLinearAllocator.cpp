@@ -2,7 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/LinearAllocator.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <algorithm>
 #include <mutex>
@@ -13,7 +13,7 @@ using namespace sw;
 // ------------------------------------------------------------------------------
 // 1) LinearAllocatorTest — 정렬 계약 · reset 재사용 · clear · 동시 할당
 //
-// `EventDispatcher` 가 프레임마다 이 할당기 둘을 reset 한다(`_arrFrameAllocator[2]`). 그래서
+// `EventDispatcherSubsystem` 가 프레임마다 이 할당기 둘을 reset 한다(`_arrFrameAllocator[2]`). 그래서
 // "reset 이 무엇을 되돌려 주는가" 가 곧 프레임당 메모리 증가량이다.
 // ------------------------------------------------------------------------------
 

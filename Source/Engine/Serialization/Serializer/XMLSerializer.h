@@ -4,11 +4,11 @@
  * @note 리플렉션이 아닌 콘텐츠(테이블, 타일맵, 툴)는 Serialization/XML/XMLDocument 를 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineMinimal.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/StrictRead.h"
 

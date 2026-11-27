@@ -6,7 +6,7 @@
 #include "Engine/Text/TextItemizer.h"
 
 #if defined( SW_TEXT_COMPLEX_SHAPING )
-    #include "Engine/Text/SheenBidi/ComplexBidi.h"
+    #include "Engine/Text/SheenBidi/ComplexBidiUtil.h"
 #endif
 
 namespace sw

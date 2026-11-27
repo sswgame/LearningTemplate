@@ -6,7 +6,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 namespace sw
@@ -24,7 +24,7 @@ namespace sw
 
     SubsystemInitResult UIAccessibilitySubsystem::initializeSubsystem()
     {
-        _pUI                      = &engine::getSubsystem<UISystem>();
+        _pUI                      = &engine::getSubsystem<UISubsystem>();
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIAccessibilitySubsystem::updateFocus, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -40,7 +40,7 @@ namespace sw
 
     span<const utf8* const> UIAccessibilitySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -61,7 +61,7 @@ namespace sw
     namespace
     {
         /** @brief 화면 하나의 접근성 노드를 스냅샷에 덧붙입니다(포커스 위젯을 알아 둔다). */
-        void appendScreen( const UISystem& ui, const UIScreen& screen, UIAccessibilitySnapshot& inoutSnapshot )
+        void appendScreen( const UISubsystem& ui, const UIScreen& screen, UIAccessibilitySnapshot& inoutSnapshot )
         {
             // 포커스는 한 화면에만 있다. 노드 번호는 스냅샷 전체의 번호라 `appendTree` 가 정한 `_focusedNode` 가 그대로 쓰인다.
             const UIFocusManager& focus         = ui.getInputRouter().getFocusManager();
@@ -84,7 +84,7 @@ namespace sw
         }
     }
 
-    void UIAccessibilitySubsystem::populateSnapshot( const UISystem& ui, UIAccessibilitySnapshot& outSnapshot )
+    void UIAccessibilitySubsystem::populateSnapshot( const UISubsystem& ui, UIAccessibilitySnapshot& outSnapshot )
     {
         outSnapshot.clear();
         const vector<unique_ptr<UIScreen>>& listScreen = ui.getScreens();

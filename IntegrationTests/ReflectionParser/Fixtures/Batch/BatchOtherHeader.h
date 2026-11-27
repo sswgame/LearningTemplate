@@ -1,7 +1,7 @@
 // `BatchWindowOverflow.h` · `BatchReflectContainer.h` 의 짝 — 다른 헤더의 부모 · 열거형 · 컨테이너 선언을 묶음 안에서 찾는 길을 본다. 사례로 돌지 않는다.
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

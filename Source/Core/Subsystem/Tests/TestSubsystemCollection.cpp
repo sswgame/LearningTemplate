@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
@@ -41,19 +41,19 @@ namespace
 
     /** @brief 이름 · 의존 · 대상을 받아 불린 순서를 적는 서브시스템입니다. 소멸자도 적는다(소멸 순서를 본다). 할당 태그는 형식이 안다(@p TTag). */
     template <MemoryTag TTag = MemoryTag::EngineMisc>
-    class RecordingSubsystemT final : public Subsystem
+    class RecordingTestSubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = TTag;
 
-        RecordingSubsystemT( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> listDependency, SubsystemHostMask host = SubsystemHostMask::All )
+        RecordingTestSubsystem( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> listDependency, SubsystemHostMask host = SubsystemHostMask::All )
             : _recorder{ recorder }
             , _pName{ pName }
             , _listDependency{ std::move( listDependency ) }
             , _host{ host }
         {
         }
-        ~RecordingSubsystemT() override { recordEvent( 'D' ); }
+        ~RecordingTestSubsystem() override { recordEvent( 'D' ); }
 
         SubsystemInitResult initializeSubsystem() override
         {
@@ -83,7 +83,7 @@ namespace
         vector<const utf8*> _listDependency;
         SubsystemHostMask   _host;
     };
-    using RecordingSubsystem = RecordingSubsystemT<>;
+    using RecordingSubsystem = RecordingTestSubsystem<>;
 
     /**
      * @brief 렌더러 모양의 그래프입니다(추가 순서는 이름과 어긋나게 둔다).
@@ -95,9 +95,9 @@ namespace
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "SceneDevice", vector<const utf8*>{ "Device", "Scene" }, kTestClient ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "RenderThread", vector<const utf8*>{ "Renderer" }, kTestClient ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Renderer", vector<const utf8*>{ "Device" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingSubsystemT<MemoryTag::RenderCPU>>( recorder, "Device", vector<const utf8*>{ "Config" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingSubsystemT<MemoryTag::Scene>>( recorder, "Scene", vector<const utf8*>{ "Resource" }, SubsystemHostMask::All ) );
-        collection.add( sw::make_unique<RecordingSubsystemT<MemoryTag::Asset>>( recorder, "Resource", vector<const utf8*>{ "Config" }, SubsystemHostMask::All ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::RenderCPU>>( recorder, "Device", vector<const utf8*>{ "Config" }, kTestClient ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Scene>>( recorder, "Scene", vector<const utf8*>{ "Resource" }, SubsystemHostMask::All ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Asset>>( recorder, "Resource", vector<const utf8*>{ "Config" }, SubsystemHostMask::All ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Tools", vector<const utf8*>{} ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Config", vector<const utf8*>{} ) );
     }

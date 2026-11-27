@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Viewport/Model/Gizmo/ColliderHandle.h"
 
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw::editor
 {

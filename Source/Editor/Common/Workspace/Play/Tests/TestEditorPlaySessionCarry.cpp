@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Container/map.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 

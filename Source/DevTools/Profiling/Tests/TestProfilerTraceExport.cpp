@@ -2,12 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #if !defined( SW_SHIPPING )
@@ -463,8 +463,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
 {
-    const sw::unique_ptr<sw::FrameProfiler> pProfiler = sw::make_unique<sw::FrameProfiler>(); // 칸이 많아 힙에 둔다
-    const sw::AbsolutePath                  path      = sw::test::makeScratchPath( "exit.trace.json" );
+    const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
+    const sw::AbsolutePath                           path      = sw::test::makeScratchPath( "exit.trace.json" );
     sw::ProfilerTraceExport::startExitCapture( *pProfiler, path );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::nowNanoseconds() );
     pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 ); // 기동 중 사건 하나 — beginFrame 은 부르지 않는다

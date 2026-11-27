@@ -12,18 +12,18 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/TaskFuture.h"
 
 namespace sw
 {
-    class SceneManager;
+    class SceneSubsystem;
     class Scene;
     struct SceneHandle;
 
     /**
      * @class SceneLoadLeakCheck
-     * @brief 씬 로드 곡선 감시 값입니다. `SceneManager` 가 하나 들고 프레임마다 `update` 를 부릅니다(메인 스레드).
+     * @brief 씬 로드 곡선 감시 값입니다. `SceneSubsystem` 가 하나 들고 프레임마다 `update` 를 부릅니다(메인 스레드).
      */
     class SW_API SceneLoadLeakCheck
     {
@@ -38,7 +38,7 @@ namespace sw
         /** @brief 측정이 도는 중이면 true 입니다. */
         bool isRunning() const { return _phase != Phase::Idle; }
         /** @brief 프레임마다 한 칸 진행합니다. 끝나면 판정을 로그로 남기고 `TagTotals` 창을 다시 엽니다. */
-        void update( SceneManager& manager );
+        void update( SceneSubsystem& manager );
         /** @brief 마지막으로 끝난 측정의 판정입니다(`_bValid` 가 false 이면 아직 없다). */
         const LeakCurveResult& getResult() const { return _result; }
 
@@ -51,7 +51,7 @@ namespace sw
         };
 
         /** @brief 회차 하나를 시작합니다 — 창을 열고(대조 회차가 아니면) 로드를 요청합니다. */
-        void beginRound( SceneManager& manager );
+        void beginRound( SceneSubsystem& manager );
         /** @brief 회차 하나를 마칩니다 — 창을 닫아 남은 양을 점으로 모으고 다음 회차나 끝으로 갑니다. */
         void endRound();
         /** @brief 모든 회차가 끝났다 — 판정하고 로그를 남기고 `TagTotals` 창을 다시 엽니다. */

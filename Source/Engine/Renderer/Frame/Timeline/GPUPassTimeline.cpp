@@ -6,7 +6,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
@@ -22,26 +22,26 @@ namespace sw
         , _listFramePassSite{}
         , _pProfiler{ nullptr }
         , _pFailedDevice{ nullptr }
-        , _computeScopeSlot{ FrameProfiler::kInvalidSlot }
-        , _frameScopeSlot{ FrameProfiler::kInvalidSlot }
+        , _computeScopeSlot{ FrameProfilerSubsystem::kInvalidSlot }
+        , _frameScopeSlot{ FrameProfilerSubsystem::kInvalidSlot }
     {
     }
 
-    void GPUPassTimeline::bindProfiler( FrameProfiler* pProfiler )
+    void GPUPassTimeline::bindProfiler( FrameProfilerSubsystem* pProfiler )
     {
         if ( pProfiler == _pProfiler )
             return;
         // 슬롯 번호는 그 프로파일러의 것이다. 다른 프로파일러에 옛 번호로 더하면 엉뚱한 구간에 쌓인다.
         _pProfiler        = pProfiler;
-        _computeScopeSlot = FrameProfiler::kInvalidSlot;
-        _frameScopeSlot   = FrameProfiler::kInvalidSlot;
+        _computeScopeSlot = FrameProfilerSubsystem::kInvalidSlot;
+        _frameScopeSlot   = FrameProfilerSubsystem::kInvalidSlot;
         for ( PassScope& scope : _listPassScope )
         {
-            scope._profilerSlot = FrameProfiler::kInvalidSlot;
+            scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
         }
         for ( PassScope& scope : _listFramePassScope )
         {
-            scope._profilerSlot = FrameProfiler::kInvalidSlot;
+            scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
         }
     }
 
@@ -55,7 +55,7 @@ namespace sw
         if ( passIndex >= _listPassScope.size() )
             _listPassScope.resize( passIndex + 1 );
         PassScope& scope = _listPassScope[passIndex];
-        if ( scope._profilerSlot != FrameProfiler::kInvalidSlot && scope._passName == passName )
+        if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
 
         // 프로파일러는 이름 포인터를 가지고 있으므로 제자리에 머무는 곳에 둔다. intern 아레나는 프로세스가 끝날 때까지 그대로다.
@@ -77,7 +77,7 @@ namespace sw
         if ( framePassIndex >= _listFramePassScope.size() )
             _listFramePassScope.resize( framePassIndex + 1 );
         PassScope& scope = _listFramePassScope[framePassIndex];
-        if ( scope._profilerSlot != FrameProfiler::kInvalidSlot && scope._passName == passName )
+        if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
         // 이름 포인터를 프로파일러가 쥐므로 intern 아레나에 둔다(getOrCreateScopeSlot 과 같다).
         StringBuilder<constant::buffer::kMax128> scopeText;
@@ -111,8 +111,8 @@ namespace sw
     {
         if ( _pProfiler == nullptr )
             return;
-        FrameProfiler&         profiler              = *_pProfiler;
-        const vector<float32>& listGPUTimestampMicro = frame._listMicro;
+        FrameProfilerSubsystem& profiler              = *_pProfiler;
+        const vector<float32>&  listGPUTimestampMicro = frame._listMicro;
 
         // 한 구간을 프로파일러에 넣는다. 음수는 그 슬롯이 이번 프레임에 기록되지 않았다는 표시다(패스를
         // 건너뛰었거나 첫 사이클). 한쪽만 음수여도 구간이 성립하지 않으므로 둘 다 본다.
@@ -152,9 +152,9 @@ namespace sw
         // 패스 밖의 GPU 시간. `GPU.Frame` 은 프레임의 첫 명령부터 마지막 패스 끝까지다. 패스 합과의
         // 차이가 프레임 그래프, 업로드, 배리어다. 이것이 없으면 "패스는 270µs 인데 펜스는 왜 400µs 를
         // 기다리나" 에 답할 수 없다(프레임 사이 유휴는 여기 잡히지 않는다. 그건 CPU 쪽 RT.Frame 과의 차이다).
-        if ( _computeScopeSlot == FrameProfiler::kInvalidSlot )
+        if ( _computeScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _computeScopeSlot = profiler.registerScope( "GPU.Compute" );
-        if ( _frameScopeSlot == FrameProfiler::kInvalidSlot )
+        if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _frameScopeSlot = profiler.registerScope( "GPU.Frame" );
         reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
         if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )

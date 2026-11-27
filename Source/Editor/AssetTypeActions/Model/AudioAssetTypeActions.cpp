@@ -6,7 +6,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeActions.h"
 
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 
 namespace sw::editor

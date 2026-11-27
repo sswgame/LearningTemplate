@@ -3,14 +3,14 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
 #include "DevTools/AssetReload/HotReloadTracker.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cache/WeakInternCache.h"

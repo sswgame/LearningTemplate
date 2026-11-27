@@ -1,5 +1,5 @@
 {
-    "_comment": "파일 자리 규칙 표(Scripts/lint/rules/folder_layout.py, 기준 docs/agents/FolderLayout.md). 새 예외는 까닭을 함께 적는다. _bannedFileStems: 끝 낱말이 이것인 파일 이름 금지(온라인 키트 <Kit>Types.h 만 뼈대 자리). _multiTypeHeaders: 파일 이름 = 주 형식 판정에서 빼는 파일(경로 → 까닭) — 지금 위반은 FolderLayoutBaseline.json 에 있다. 도구 정책 훅(.claude/hooks/ToolPolicyRules.json)도 _bannedFileStems 를 읽어 새 헤더를 막는다. _registrationFileSuffixes: 짝 헤더 없이 등록만 하는 .cpp 의 끝말(FolderLayout 4 절의 개발 전용 소스 이름) — 형식 대신 등록하는 것으로 이름 짓는다.",
+    "_comment": "파일 자리 규칙 표(Scripts/lint/rules/folder_layout.py, 기준 docs/agents/FolderLayout.md). 새 예외는 까닭을 함께 적는다. _bannedFileStems: 끝 낱말이 이것인 파일 이름 금지(온라인 키트 <Kit>Types.h 만 뼈대 자리). _multiTypeHeaders: 파일 이름 = 주 형식 판정에서 빼는 파일(경로 → 까닭) — 지금 위반은 FolderLayoutBaseline.json 에 있다. 도구 정책 훅(.claude/hooks/ToolPolicyRules.json)도 _bannedFileStems 를 읽어 새 헤더를 막는다. _registrationFileSuffixes: 짝 헤더 없이 등록만 하는 .cpp 의 끝말(FolderLayout 4 절의 개발 전용 소스 이름) — 형식 대신 등록하는 것으로 이름 짓는다. Engine 등록 매크로: SW_IMPLEMENT_RHI_MODULE 는 ModuleEntry, SW_NAV_GEOMETRY_CONTRIBUTOR 는 NavGeometry, SW_ENGINE_SUBSYSTEM_SLOT · SW_ENGINE_SUBSYSTEM_WITH_SLOT 는 SubsystemSlots(2026-11-27 nameeng).",
     "_bannedFolderNames": {
         "Util": "하는 일로 찾을 수 없다 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다",
         "Utils": "Util 과 같다",
@@ -30,6 +30,9 @@
         "DebugSections",
         "AutomationSteps",
         "CaptureBlock",
-        "FinishBlock"
+        "FinishBlock",
+        "ModuleEntry",
+        "NavGeometry",
+        "SubsystemSlots"
     ]
 }

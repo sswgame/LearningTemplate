@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -30,7 +30,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 

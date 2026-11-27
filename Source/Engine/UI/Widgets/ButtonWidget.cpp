@@ -7,7 +7,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 namespace sw

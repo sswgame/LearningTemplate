@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -65,7 +65,7 @@ namespace sw::editor
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -93,7 +93,7 @@ namespace sw::editor
     struct InputMapDeviceState
     {
         const utf8* _pActiveDeviceName{ "" }; ///< 활성 입력 장치 종류의 표시 이름(`InputGlyphStyle`)
-        vector<Key> _listHeldKey{};           ///< 게임에 보이는 눌린 키(`InputManager::isKeyDown`), 키 번호 순
+        vector<Key> _listHeldKey{};           ///< 게임에 보이는 눌린 키(`InputSubsystem::isKeyDown`), 키 번호 순
         int2        _mousePosition{};         ///< 마우스 위치(창 픽셀)
         int2        _mouseDelta{};            ///< 이번 프레임 마우스 변화량
         float2      _mouseSmoothDelta{};      ///< 부드럽게 한 변화량
@@ -220,7 +220,7 @@ namespace sw::editor
         /** @brief 호스트 입력 매니저의 장치 값을 @p outState 에 담습니다. 에디터가 서 있을 때(그리기)만 부른다. */
         static void gatherDeviceState( InputMapDeviceState& outState );
         /** @brief @p input 의 장치 값을 @p outState 에 담습니다(위의 몸 — 테스트가 지역 입력 매니저로 부른다). */
-        static void gatherDeviceState( const InputManager& input, InputMapDeviceState& outState );
+        static void gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState );
         /** @brief 가상 키 누름 · 뗌을 호스트 입력에 넣습니다(다음 입력 프레임에 적용된다). 큐가 차서 못 넣으면 경고합니다. */
         static void postKey( Key key, bool bDown );
         /** @brief 0 번 패드의 왼쪽 스틱 축(0 · 1)을 @p stick 으로 둡니다. 패드가 없으면 아무것도 하지 않습니다. */
@@ -299,9 +299,9 @@ namespace sw::editor
 
     private:
         /** @brief 호스트의 입력 매니저입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 모델 안에서만 쓴다(패널은 쥐지 않는다). */
-        static InputManager& getInputManager();
+        static InputSubsystem& getInputManager();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
-        void sampleInput( InputManager& input );
+        void sampleInput( InputSubsystem& input );
         /** @brief 묶음의 파일마다 고친 몫을 원래 자리에 씁니다. */
         [[nodiscard]] bool saveBundle( AssetWriter& writer ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
@@ -329,7 +329,7 @@ namespace sw::editor
         EditableAssetPath           _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
         string                      _selectedAction;
         InputMapPlotSamples         _plot;
-        uint32                      _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputManager::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
+        uint32                      _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                      _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
         Key                         _pendingCaptureModifier;  ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
         uint8                       _bCapturingKey      : 1;

@@ -1,24 +1,24 @@
-// ScenePreloadTest — 열기 전에 미리 읽기(`SceneManager::preloadScene`): 쿠킹이 구운 프리로드 목록이 있는 씬만 미리 읽고, 다른 씬을 미리 읽으면 앞의 것을 놓는다(nogpu).
+// ScenePreloadTest — 열기 전에 미리 읽기(`SceneSubsystem::preloadScene`): 쿠킹이 구운 프리로드 목록이 있는 씬만 미리 읽고, 다른 씬을 미리 읽으면 앞의 것을 놓는다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/ScenePreloadList.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 using namespace sw;
 
 /** @brief [SceneManagerTest] 월드 플레이 알림은 바뀔 때만 한 번씩 오고, 구독을 놓으면 오지 않는다(활성 씬이 없어도 온다) */
 SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
 {
-    SceneManager  sceneManager;
-    vector<int32> listPlaying;
-    Subscription  subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
-     { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    SceneSubsystem sceneManager;
+    vector<int32>  listPlaying;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
+      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
     sceneManager.setWorldPlaying( true );
     sceneManager.setWorldPlaying( true );
     sceneManager.setWorldPlaying( false );
@@ -34,8 +34,8 @@ SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
 /** @brief [SceneManagerTest] 씬 핸들은 올라 있는 동안만 풀린다 — 내려간 씬의 핸들은 뒤에 연 씬으로 풀리지 않는다 */
 SW_TEST_CASE( SceneManagerTest, HandleOfAnUnloadedSceneDoesNotResolve )
 {
-    SceneManager sceneManager;
-    Scene* const pFirst = sceneManager.createEmptyActiveScene( "First" );
+    SceneSubsystem sceneManager;
+    Scene* const   pFirst = sceneManager.createEmptyActiveScene( "First" );
     SW_REQUIRE_TRUE( pFirst != nullptr );
     const SceneHandle first{ pFirst->getHandleSerial() };
     SW_EXPECT_TRUE( sceneManager.resolveScene( first ) == pFirst );
@@ -49,7 +49,7 @@ SW_TEST_CASE( SceneManagerTest, HandleOfAnUnloadedSceneDoesNotResolve )
 /** @brief [SceneManagerTest] 모든 씬 목록은 미리보기 씬도 담는다 — 모듈 경계가 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다 */
 SW_TEST_CASE( SceneManagerTest, AllScenesIncludePreviewScenes )
 {
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     Scene* const   pActive  = sceneManager.createEmptyActiveScene( "Active" );
     Scene* const   pPreview = sceneManager.createPreviewScene( "Preview", ScenePreviewPolicy{} );
     vector<Scene*> listScene;
@@ -69,7 +69,7 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "a.preload.json" ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
     SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "empty.preload.json" ), vector<string>{} ) );
 
-    SceneManager sceneManager;
+    SceneSubsystem sceneManager;
     SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
     SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
     SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 앞의 것을 놓고 이것은 걸지 않는다

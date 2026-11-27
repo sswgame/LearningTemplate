@@ -1,11 +1,11 @@
 // MechanismSignalTest — 장치의 연출 신호가 큐 표의 연출을 걸고 이벤트도 내는지, 소리가 AI 자극 색인에 걸렸다 다음 프레임에 거둬지는지 본다(nogpu, 헤드리스).
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -53,12 +53,12 @@ SW_TEST_CASE( MechanismSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     blastCue._cueTag = TagID::request( "Explosion" );
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     catalog.addCue( blastCue );
-    RecordingCueSink sink;
-    EventDispatcher  dispatcher;
-    SubsystemScope   scope;
+    RecordingCueSink         sink;
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
     SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;

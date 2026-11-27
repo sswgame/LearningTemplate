@@ -3,13 +3,13 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/Tests/LocalizationTestUtil.h"
 
 namespace
@@ -19,10 +19,10 @@ namespace
     {
 
         sw::test::ScopedScratchDomain _domain;
-        sw::LocalizationManager&      _loc;
+        sw::LocalizationSubsystem&    _loc;
         sw::string                    _previousLanguage;
         LocalizationReloadCacheTest()
-            : _loc{ sw::engine::getSubsystem<sw::LocalizationManager>() }
+            : _loc{ sw::engine::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
         {
         }
@@ -36,7 +36,7 @@ namespace
         LocalizationReloadCacheTest& operator=( const LocalizationReloadCacheTest& ) = delete;
     };
 
-    sw::string lookup( const sw::LocalizationManager& loc, const utf8* pKey )
+    sw::string lookup( const sw::LocalizationSubsystem& loc, const utf8* pKey )
     {
         const utf8* pText = loc.getString( sw::hashed_string( pKey ) );
         return pText != nullptr ? sw::string( pText ) : sw::string( "<null>" );

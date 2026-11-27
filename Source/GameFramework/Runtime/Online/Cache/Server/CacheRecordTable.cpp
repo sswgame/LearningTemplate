@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

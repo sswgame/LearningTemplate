@@ -19,14 +19,14 @@
  *          값 하나(0 해시, 빈 결과)를 대신 돌려주면 핸드셰이크 해시에 그 값이 섞이므로 대체 값을 두지 않습니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Reflection/ReflectMetadataBox.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Reflection/ReflectionFwd.h"
-#include "Engine/Reflection/ReflectionMetadataBox.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Reflection/TypeLookupCache.h"
 

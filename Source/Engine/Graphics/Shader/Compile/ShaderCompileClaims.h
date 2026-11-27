@@ -6,7 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <condition_variable>
 
@@ -15,7 +15,7 @@ namespace sw
     /**
      * @class ShaderCompileClaims
      * @brief 글 키마다 하나인 잠금입니다. 실행 중 컴파일(공급자 `LiveShaderBytecodeProvider`)이 하나 듭니다.
-     * @details 같은 요청은 `ShaderCache` 가 합치지만 define 만 다르고 글이 같은 요청들은 저마다 컴파일했다(묶음 컴파일은 `ShaderCompiler::compileBatch` 가 합친다).
+     * @details 같은 요청은 `ShaderCacheSubsystem` 가 합치지만 define 만 다르고 글이 같은 요청들은 저마다 컴파일했다(묶음 컴파일은 `ShaderCompiler::compileBatch` 가 합친다).
      *          기다린 쪽은 DDC 에서 그 글의 바이트코드를 찾는다. 컴파일은 작업 풀을 기다리지 않으므로 기다리는 워커가 컴파일을 막지 않는다. 언리얼 `FShaderJobCache` 의 실행 중 작업 합치기 자리다.
      */
     class SW_API ShaderCompileClaims

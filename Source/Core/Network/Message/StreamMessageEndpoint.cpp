@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 

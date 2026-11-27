@@ -1,14 +1,14 @@
 // ConfigFileSchema — `Config/` 의 설정 파일이 모두 실제 로더로 엄격하게 읽히는지 본다(모르는 키 · 읽지 못한 값 · 범위 밖 값 · 기본값을 다시 적은 키 ·
-// 바탕 층의 빠진 키). 기동은 틀린 설정에서 멈추는데(`ConfigManager::loadHostConfig`), 이 테스트는 그것을 모든 게임 프리셋에 대해 실행 없이 본다(nogpu).
+// 바탕 층의 빠진 키). 기동은 틀린 설정에서 멈추는데(`ConfigSubsystem::loadHostConfig`), 이 테스트는 그것을 모든 게임 프리셋에 대해 실행 없이 본다(nogpu).
 #include "pch.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/NetSendThrottleSettings.h"
@@ -38,11 +38,11 @@ namespace
         [[nodiscard]] static bool loadStrict( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigManager::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
+            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
                 return false;
             sw::string             text;
             sw::vector<sw::string> listEchoKey;
-            if ( sw::FileUtil::readTextFile( absolutePath, text ) == false || sw::ConfigManager::collectDefaultEchoKeys<T>( text, listEchoKey ) == false )
+            if ( sw::FileUtil::readTextFile( absolutePath, text ) == false || sw::ConfigSubsystem::collectDefaultEchoKeys<T>( text, listEchoKey ) == false )
                 return false;
             for ( const sw::string& key : listEchoKey )
             {
@@ -94,7 +94,7 @@ namespace
         [[nodiscard]] static bool loadBaseLayer( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigManager::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
+            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ConfigReadResult::Loaded )
                 return false;
             sw::string text;
             if ( sw::FileUtil::readTextFile( absolutePath, text ) == false )
@@ -141,7 +141,7 @@ namespace
             bool             bAllRead   = tiers.getRoot().getMemberNames().empty() == false;
             for ( const sw::string& tier : tiers.getRoot().getMemberNames() )
             {
-                sw::ConfigManager                               manager;
+                sw::ConfigSubsystem                             manager;
                 const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
                 sw::formatstring( message.data(), message.capacity(), "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
@@ -156,7 +156,7 @@ namespace
         {
             // Config/Platform/<플랫폼>/EngineConfig.json → Config/Engine/EngineConfig.json
             const sw::AbsolutePath enginePath = absolutePath.getParent().getParent().getParent().join( "Engine/EngineConfig.json" );
-            sw::ConfigManager      manager;
+            sw::ConfigSubsystem    manager;
             return manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath.str(), absolutePath.str() ) ) != nullptr;
         }
 

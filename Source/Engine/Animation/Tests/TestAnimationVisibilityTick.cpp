@@ -2,11 +2,11 @@
 // 루트 이동 · 알림 순서 · 판정 시점의 소켓 위치를 견준다(nogpu, 에셋 없음). 가시성은 가짜 뷰 판정(`AnimationLODState::makeState` 의 bVisible)으로만 바꾼다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -134,7 +134,7 @@ namespace AnimationVisibilityTickTestInternal
         return skeleton;
     }
 
-    /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
+    /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSubsystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
     void runFrame( SkeletalMeshComponent& mesh, float32 deltaSeconds, uint64 frameIndex )
     {
         if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )

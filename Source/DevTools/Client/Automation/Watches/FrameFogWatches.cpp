@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
 
 namespace sw

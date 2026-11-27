@@ -6,20 +6,20 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Menu/KeyRebindScreen.h"
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -38,7 +38,7 @@ namespace sw
             static constexpr utf8 kSelectedTabClass[]        = "tab selected";
 
             /** @brief 설정 종류 하나의 행 UI — 행 문서(엔진 UI 문서 묶음의 칸)와 값 위젯에 연결하는 필드(설정 바인딩 규약)입니다. */
-            struct RowWidgetDef
+            struct RowWidgetDesc
             {
                 UserSettingKind _type;
                 const utf8*     _pValueProperty;                     ///< 키 바인딩은 버튼이라 nullptr 입니다.
@@ -47,7 +47,7 @@ namespace sw
             };
 
             /** @brief 종류마다 한 줄, 열거자 순서입니다 — 아래 static_assert 가 순서와 줄 수를 지킵니다. 경로 값은 엔진 기본 에셋 표에 있다. */
-            static constexpr RowWidgetDef kArrRowWidget[] = {
+            static constexpr RowWidgetDesc kArrRowWidget[] = {
                 {      UserSettingKind::Bool,      "_bChecked",       &UIEngineDocuments::_optionsRowBool,       &UIEngineDocuments::_optionsRowBool},
                 {       UserSettingKind::Int,         "_value",        &UIEngineDocuments::_optionsRowInt,        &UIEngineDocuments::_optionsRowInt},
                 {     UserSettingKind::Float,         "_value",      &UIEngineDocuments::_optionsRowFloat,      &UIEngineDocuments::_optionsRowFloat},
@@ -66,7 +66,7 @@ namespace sw
                 return true;
             }
 
-            static const RowWidgetDef& getRowWidget( UserSettingKind type ) { return kArrRowWidget[static_cast<size_t>( type )]; }
+            static const RowWidgetDesc& getRowWidget( UserSettingKind type ) { return kArrRowWidget[static_cast<size_t>( type )]; }
 
             /** @brief @p widget 과 그 자손의 이름을 `<접두>.<이름>` 으로 감쌉니다(같은 견본을 행마다 써도 이름이 겹치지 않게). */
             static void prefixNames( Widget& widget, const string& prefix )
@@ -105,9 +105,9 @@ namespace sw
 
     OptionsMenuScreen::~OptionsMenuScreen() = default;
 
-    UIScreenHandle OptionsMenuScreen::open( UISystem& ui )
+    UIScreenHandle OptionsMenuScreen::open( UISubsystem& ui )
     {
-        UserSettingsManager* pSettings = ui.findUserSettings();
+        UserSettingsSubsystem* pSettings = ui.findUserSettings();
         if ( pSettings == nullptr )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuNeedsUser", "[UI] Options menu needs the user settings service" );
@@ -125,7 +125,7 @@ namespace sw
 
     const string& OptionsMenuScreen::findRowDocument( const UIEngineDocuments& documents, const UserSettingDef& setting, UIInputMode mode )
     {
-        const OptionsMenuScreenInternal::RowWidgetDef& rowWidget = OptionsMenuScreenInternal::getRowWidget( setting._type );
+        const OptionsMenuScreenInternal::RowWidgetDesc& rowWidget = OptionsMenuScreenInternal::getRowWidget( setting._type );
         return documents.*( mode == UIInputMode::Navigation ? rowWidget._pNavigationRowDocument : rowWidget._pRowDocument );
     }
 
@@ -164,7 +164,7 @@ namespace sw
         }
         if ( command == hashed_string( "Rebind" ) )
         {
-            UISystem* pUI = getUISystem();
+            UISubsystem* pUI = getUISystem();
             for ( const RowEntry& row : _listRow )
             {
                 const bool bOpenRebindPrompt = row._value == source.getID() && pUI != nullptr && _pSettings != nullptr && isPromptOpen() == false;
@@ -227,8 +227,8 @@ namespace sw
         }
         populateRows();
         // 탐색 방식이면 첫 행으로 간다. 탭을 바꾼 패드 사용자가 바로 행을 고를 수 있다.
-        UISystem*  pUI                = getUISystem();
-        const bool bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getActiveScreen() != this;
+        UISubsystem* pUI                = getUISystem();
+        const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getActiveScreen() != this;
         if ( bNoNavigationFocus )
             return;
         (void)pUI->getInputRouter().getFocusManager().setFocus( tree, _listRow.front()._value );
@@ -249,7 +249,7 @@ namespace sw
         if ( _pSettings == nullptr )
             return;
         const UserSettingsApplyResult result             = _pSettings->applyPending();
-        UISystem*                     pUI                = getUISystem();
+        UISubsystem*                  pUI                = getUISystem();
         const bool                    bOpenConfirmPrompt = result._bAwaitingConfirm && pUI != nullptr && isPromptOpen() == false;
         if ( bOpenConfirmPrompt )
             _promptScreen = SettingsConfirmScreen::open( *pUI, *_pSettings, pUI->getEngineDocuments()._settingsConfirm );
@@ -332,12 +332,12 @@ namespace sw
 
     bool OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
     {
-        using Internal = OptionsMenuScreenInternal;
-        UISystem* pUI  = getUISystem();
+        using Internal   = OptionsMenuScreenInternal;
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return false;
         const string&                                     documentPath = findRowDocument( pUI->getEngineDocuments(), setting, pUI->getInputRouter().getInputMode() );
-        UIDocumentCache&                                  documents    = engine::getSubsystem<UIDocumentCache>();
+        UIDocumentCacheSubsystem&                         documents    = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquire( documentPath );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding ) : unexpected( document.error() );
@@ -397,7 +397,7 @@ namespace sw
 
     void OptionsMenuScreen::refreshGlyphs()
     {
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( _pSettings == nullptr || pUI == nullptr )
             return;
         const InputGlyphStyle style = pUI->getInputManager() != nullptr ? pUI->getInputManager()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
@@ -424,7 +424,7 @@ namespace sw
 
     void OptionsMenuScreen::openUnsavedPrompt()
     {
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr || isPromptOpen() )
             return;
         _promptScreen     = pUI->openScreen( pUI->getEngineDocuments()._settingsUnsaved );
@@ -463,8 +463,8 @@ namespace sw
 
     bool OptionsMenuScreen::isPromptOpen() const
     {
-        const UISystem* pUI     = getUISystem();
-        const UIScreen* pPrompt = pUI != nullptr ? pUI->findScreen( _promptScreen ) : nullptr;
+        const UISubsystem* pUI     = getUISystem();
+        const UIScreen*    pPrompt = pUI != nullptr ? pUI->findScreen( _promptScreen ) : nullptr;
         return pPrompt != nullptr && pPrompt->isClosing() == false;
     }
 } // namespace sw

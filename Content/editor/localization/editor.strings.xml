@@ -7586,7 +7586,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
-		       source="The process reports no replication counters (a replication kit raises them with GameNetSession::setReplicaStats)">
+		       source="The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>

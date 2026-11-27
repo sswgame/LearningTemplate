@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -391,7 +391,7 @@ namespace sw
 
         /**
          * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
-         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneManager::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
+         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
          *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
          *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
          *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 직접 부르지 말고 `dispatchBeginPlay` 를 쓴다.
@@ -628,7 +628,7 @@ namespace sw
          */
         bool isSceneComponent() const { return _bIsSceneComponent == SW_TRUE; }
 
-        /** @brief 컴포넌트 고유 ID 를 반환합니다. 붙을 때(`GameObject::attachCreatedComponent`) 매니저의 번호 공간(`ObjectIDAllocator`, 엔진 범위)이 준다. 붙기 전에는 0 입니다. */
+        /** @brief 컴포넌트 고유 ID 를 반환합니다. 붙을 때(`GameObject::attachCreatedComponent`) 매니저의 번호 공간(`ObjectIDAllocatorSubsystem`, 엔진 범위)이 준다. 붙기 전에는 0 입니다. */
         uint64 getComponentID() const { return _componentID; }
 
         /** @brief 삭제 예정(묘비) 표시를 합니다. */

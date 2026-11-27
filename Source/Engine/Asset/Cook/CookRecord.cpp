@@ -11,11 +11,11 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -361,7 +361,7 @@ namespace sw
         AbsolutePath      overrideRoot;
         if ( engine::areEngineSubsystemsBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
-        const expected<DerivedDataConfig> config = ConfigManager::readConfig( DerivedDataConfig::kConfigFile );
+        const expected<DerivedDataConfig> config = ConfigSubsystem::readConfig( DerivedDataConfig::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
         const DerivedDataBucketConfig* const pBucket = VectorUtil::findIf( config->_listBucket, [bucketName]( const DerivedDataBucketConfig& entry )

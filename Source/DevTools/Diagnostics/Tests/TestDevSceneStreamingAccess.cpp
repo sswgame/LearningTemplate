@@ -2,11 +2,11 @@
 #include "pch.h"
 
 #include "Core/Container/span.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Diagnostics/DevSceneStreamingAccess.h"
 
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
@@ -22,13 +22,13 @@ namespace
     {
     public:
         ScopedStreamingFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedStreamingFreeRunningPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedStreamingFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedStreamingFreeRunningPolicy( const ScopedStreamingFreeRunningPolicy& )            = delete;
         ScopedStreamingFreeRunningPolicy& operator=( const ScopedStreamingFreeRunningPolicy& ) = delete;
 

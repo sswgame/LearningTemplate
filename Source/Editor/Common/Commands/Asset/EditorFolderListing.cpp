@@ -11,9 +11,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateStore.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 
 namespace sw::editor
 {

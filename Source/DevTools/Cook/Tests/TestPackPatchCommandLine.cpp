@@ -3,12 +3,12 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PackPatchBuilder.h"
 
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/Tests/PackTestUtil.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 

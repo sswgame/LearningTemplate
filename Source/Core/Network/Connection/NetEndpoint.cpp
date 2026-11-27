@@ -11,10 +11,10 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/DevOnlineExtension.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Process/Process.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 
 #include <chrono>

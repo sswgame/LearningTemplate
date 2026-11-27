@@ -2,7 +2,7 @@
 
 #include "Core/Container/unordered_set.h"
 #include "Core/GUID/GUID.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

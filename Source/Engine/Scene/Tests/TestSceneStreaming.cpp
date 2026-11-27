@@ -4,21 +4,21 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/Tests/StateHashTestComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -129,13 +129,13 @@ namespace
     {
     public:
         ScopedFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedFreeRunningPolicy( const ScopedFreeRunningPolicy& )            = delete;
         ScopedFreeRunningPolicy& operator=( const ScopedFreeRunningPolicy& ) = delete;
 
@@ -159,7 +159,7 @@ namespace
         ~LatchedContentFileSource() override
         {
             release();
-            engine::getSubsystem<AsyncFileIO>().waitIdle();
+            engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle();
         }
         LatchedContentFileSource( const LatchedContentFileSource& )            = delete;
         LatchedContentFileSource& operator=( const LatchedContentFileSource& ) = delete;
@@ -177,11 +177,11 @@ namespace
         bool            collectFiles( string_view folder, vector<string>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
         bool            readFile( string_view path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
         bool            readTextFile( string_view path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             return _inner.readFileAsync( io, path, priority, onComplete );
         }
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override
         {
             const bool bLatched = path.size() >= _fileName.size() && path.substr( path.size() - _fileName.size() ) == _fileName;
@@ -331,7 +331,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     streaming.update( 0.0f );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadingCellCount() );
     latched.release();
-    engine::getSubsystem<AsyncFileIO>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
+    engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         streaming.update( 0.0f );
@@ -433,8 +433,8 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     SW_REQUIRE_NOT_NULL( pReplicatedRoot );
     pReplicatedRoot->setLocalPosition( float3{ 15.0f, 0.0f, 5.0f } );
     objects.mergePendingAdds();
-    SW_REQUIRE_TRUE( objects.getSubsystem<NetObjectTable>().registerSpawned( *pReplicated ) != 0 ); // 서버가 복제하는 스폰
-    SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                           // 반경 안에서는 셀 밖이다
+    SW_REQUIRE_TRUE( objects.getSubsystem<NetObjectTableSubsystem>().registerSpawned( *pReplicated ) != 0 ); // 서버가 복제하는 스폰
+    SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                                    // 반경 안에서는 셀 밖이다
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( 0.0f );

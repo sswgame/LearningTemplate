@@ -13,11 +13,11 @@
 #include "DevTools/Host/DevToolsHostBinding.h"
 #include "DevTools/Host/EditorModuleCommandlets.h"
 
-#include "Engine/Automation/AutomationRuntime.h"
+#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActions.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 
 #include "ModuleManager/GameModuleManager.h"
 #include "ModuleManager/Host/HostLaunch.h"
@@ -87,8 +87,8 @@ namespace sw
             void pollShellActions( float32 deltaTime, bool bEnableEditor ) override
             {
                 // 디버그 키(개발 콘솔 키 · 리로드 단축키)는 구성과 상관없이 이번 프레임 것으로 갱신한다 — 리로드 단축키를 요청으로 바꾸는 것만 동적 모듈 구성의 일이다.
-                DebugKeyActions& debugKeys = engine::getSubsystem<DebugKeyActions>();
-                debugKeys.update( engine::getSubsystem<InputManager>(), deltaTime );
+                DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();
+                debugKeys.update( engine::getSubsystem<InputSubsystem>(), deltaTime );
 #if SW_WITH_DYNAMIC_MODULES
                 _moduleReload.pollReloadActions( debugKeys, bEnableEditor );
 #else

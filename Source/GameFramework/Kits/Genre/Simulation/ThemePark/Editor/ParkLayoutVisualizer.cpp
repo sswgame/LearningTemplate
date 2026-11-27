@@ -9,7 +9,7 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometry.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreview.h"
 

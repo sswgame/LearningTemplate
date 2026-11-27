@@ -8,7 +8,7 @@
  *          Godot GDExtension 의 호환 대조 한 곳과 같은 자리).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 /** @brief 표 항목 하나를 구조체 멤버(빈 함수 포인터)로 펼칩니다. */
 #define SW_MODULE_ABI_ENTRY_MEMBER( ReturnType, Name, Params ) ReturnType( *Name ) Params{ nullptr };

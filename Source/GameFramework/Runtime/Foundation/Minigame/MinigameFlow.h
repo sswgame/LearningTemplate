@@ -26,13 +26,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
-#include "Engine/Scene/SceneSubLevelTypes.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/Scene/SceneSubLevelCapture.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameDefinition.h"
@@ -49,7 +49,7 @@ namespace sw
     struct SceneHandle;
     class SubsystemScope;
     struct GamePackConfig;
-    enum class SceneLoadKind : uint8; // Engine/Scene/SceneManager.h
+    enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
 
     /**
      * @class MinigameFlow
@@ -144,7 +144,7 @@ namespace sw
          */
         void requestEnter( string_view name, const optional<SubLevelPlacement>& placement );
         /**
-         * @brief 미니게임 @p name 의 맵이 쓸 파일을 들어가기 전에 미리 읽습니다(`SceneManager::preloadScene` — 하나만 두고, 들어가면 로드가 이어받는다). 게임 상태는 바꾸지 않는다.
+         * @brief 미니게임 @p name 의 맵이 쓸 파일을 들어가기 전에 미리 읽습니다(`SceneSubsystem::preloadScene` — 하나만 두고, 들어가면 로드가 이어받는다). 게임 상태는 바꾸지 않는다.
          * @return 정의를 읽었으면 true 입니다(쿠킹 전 Dev 실행은 프리로드 목록이 없어 읽을 것이 없다). 정의를 읽지 못했거나 씬 매니저가 없으면 false 입니다.
          */
         [[nodiscard]] bool preload( string_view name );
@@ -298,7 +298,7 @@ namespace sw
         static string findReturnScene( const MinigameFrame& frame );
         /** @brief 다른 진입 · 나가기가 맵을 기다리는 중이면 @p name 의 요청을 거절한다고 알리고 true 입니다. */
         bool rejectIfLoadPending( string_view name ) const;
-        /** @brief 입력 맵 레이어를 모든 사용자의 스택에 넣어 켜고(`InputManager::pushSharedLayer`) 범위가 그 구독을 들어 끌 때 뺍니다. 없는 레이어 · 입력 서비스가 없는 호스트에 적은 레이어는 오류입니다. */
+        /** @brief 입력 맵 레이어를 모든 사용자의 스택에 넣어 켜고(`InputSubsystem::pushSharedLayer`) 범위가 그 구독을 들어 끌 때 뺍니다. 없는 레이어 · 입력 서비스가 없는 호스트에 적은 레이어는 오류입니다. */
         [[nodiscard]] static bool pushInputLayers( GameFeatureScope& scope, const MinigameDefinition& definition );
         /** @brief 로컬 멀티 미니게임이면 입력 사용자를 열고 끌 때 닫습니다(레이어를 넣은 뒤 — 사용자마다의 맵이 그 레이어를 베낀다). 입력 서비스가 없는 호스트(전용 서버)는 할 일이 없다. */
         [[nodiscard]] static bool openLocalUsers( GameFeatureScope& scope, const MinigameDefinition& definition );

@@ -19,7 +19,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -28,8 +28,8 @@
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/LightGrid.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 
 namespace sw
 {

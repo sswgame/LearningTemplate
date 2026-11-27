@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -121,7 +121,7 @@ namespace sw
 
         /**
          * @brief define 집합의 정본 글 목록입니다 — `NAME=VALUE`(값 없으면 `=1`)를 정렬했고 이름 없는 줄은 뺍니다. 받은 차례와 무관합니다.
-         * @details 쿠킹 파일 이름(`computePermutationHash`) · 메모리 캐시 키(`ShaderCache`) · 셰이더 DDC 키가 모두 이것으로 define 을 적는다 — 받은 차례로 적으면
+         * @details 쿠킹 파일 이름(`computePermutationHash`) · 메모리 캐시 키(`ShaderCacheSubsystem`) · 셰이더 DDC 키가 모두 이것으로 define 을 적는다 — 받은 차례로 적으면
          *          같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓인다. 언리얼도 셰이더 컴파일 환경의 정의를 정렬해 DDC 키를 만든다.
          */
         [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine );

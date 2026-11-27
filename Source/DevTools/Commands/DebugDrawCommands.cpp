@@ -8,10 +8,10 @@
 #include "DevTools/DebugDraw/DebugDrawQueue.h"
 #include "DevTools/DebugDraw/VisualLogger.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -120,7 +120,7 @@ namespace sw
                 if ( listArgument.size() != 1 )
                     return false;
                 AbsolutePath filePath;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], filePath, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], filePath, outReply ) == false )
                     return true;
                 VisualLogger* pLogger = findLogger( outReply );
                 if ( pLogger == nullptr )

@@ -7,12 +7,12 @@
  */
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -20,7 +20,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
 namespace sw
@@ -140,7 +140,7 @@ namespace sw::editor
             float4x4 _viewProj{};
             float3   _cameraPos{};
             uint32   _id{ 0 };       ///< 미리보기 타깃 id(`allocatePreviewTarget`)
-            uint32   _sceneKey{ 0 }; ///< 그릴 미리보기 씬(`SceneManager::getPreviewSceneKey`)
+            uint32   _sceneKey{ 0 }; ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`)
         };
 
         EnumArray<EditorViewKind, ViewMark> _arrView{};

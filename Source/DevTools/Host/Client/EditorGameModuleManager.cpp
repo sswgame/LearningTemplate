@@ -11,7 +11,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Window/GenericWindow.h"

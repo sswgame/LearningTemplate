@@ -1,7 +1,7 @@
 /**
  * @file Subscription.h
  * @brief 등록 하나의 수명을 소유하는 이동 전용 구독과, 구독을 내주는 출처의 공통 기반입니다.
- * @details 등록 API(`MulticastDelegate::add` · `EventDispatcher::subscribe` · `NetMessageRouter::registerHandler` …)는 핸들 대신 `Subscription` 을
+ * @details 등록 API(`MulticastDelegate::add` · `EventDispatcherSubsystem::subscribe` · `NetMessageRouter::registerHandler` …)는 핸들 대신 `Subscription` 을
  *          돌려준다. 구독이 사라지면 등록이 풀리므로 해제를 잊을 수 없다(언리얼 `FDelegateHandle` 은 해제를 호출부가 기억해야 하는 형식이라 쓰지 않는다).
  *          출처가 먼저 사라지면 출처의 침입형 목록이 살아 있는 구독을 모두 무효화한다 — 그 뒤 구독의 소멸은 아무것도 하지 않는다.
  *          구독은 [[nodiscard]] 다. 반환값을 버리면 그 자리에서 풀리므로, 받지 않는 호출은 컴파일러가 막는다.
@@ -19,7 +19,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

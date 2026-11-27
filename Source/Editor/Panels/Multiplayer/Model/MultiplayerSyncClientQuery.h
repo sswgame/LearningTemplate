@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
@@ -19,7 +19,7 @@ namespace sw::editor
     {
     public:
         /** @brief 클라이언트에게 묻는 최근 틱 수입니다. 답은 로그 한 줄이라 한 줄 상한에 드는 수까지만 묻는다(더 많이 물으면 클라이언트가 오류로 답한다). */
-        static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistory::kMaxReportLineSamples );
+        static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistorySubsystem::kMaxReportLineSamples );
 
         MultiplayerSyncClientQuery();
 

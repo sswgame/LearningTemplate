@@ -7,7 +7,7 @@
  *          언리얼 모바일도 백버퍼 앞 마지막 패스에서 돌리고, Godot 은 Vulkan 스왑체인을 currentTransform 으로 만들어 블릿에서 돌린다(기억에 의존한 비교).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

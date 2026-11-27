@@ -4,19 +4,19 @@
 
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsContact.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -107,7 +107,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DFollowsScale )
     pBody->setBodyType( PhysicsBodyType::Static );
     manager.beginPlay();
     manager.update( Internal::kFrame );
-    const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysics>().findScene3D();
+    const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( Internal::isOverlapping3D( *pScene, float3{ 0.8f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
@@ -184,7 +184,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DFollowsScale )
     pBody->setBodyType( PhysicsBodyType::Static );
     manager.beginPlay();
     manager.update( Internal::kFrame );
-    const IPhysicsScene2D* pScene = manager.getSubsystem<ScenePhysics>().findScene2D();
+    const IPhysicsScene2D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene2D();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( Internal::isOverlapping2D( *pScene, float2{ 0.8f, 0.0f }, pBody->getBodyHandle() ) );
@@ -212,7 +212,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     RigidBodyComponent* pCrate = Internal::addBody<RigidBodyComponent>( manager, "Crate", box, PhysicsBodyType::Dynamic, float3{ 0.0f, 0.99f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCrate );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     uint32 begin = 0;
     for ( uint32 frame = 0; frame < 30; ++frame )
@@ -257,7 +257,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     RigidBody2DComponent* pCrate = Internal::addBody<RigidBody2DComponent>( manager, "Crate2D", box, PhysicsBodyType::Dynamic, float3{ 0.0f, 0.99f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCrate );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     uint32 begin = 0;
     for ( uint32 frame = 0; frame < 30; ++frame )

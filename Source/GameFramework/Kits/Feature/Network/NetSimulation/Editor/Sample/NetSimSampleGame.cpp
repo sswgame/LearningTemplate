@@ -10,11 +10,11 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/NetMessageBody.h"
+#include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/InstanceHighlight.h"
@@ -485,7 +485,7 @@ namespace sw
 
     float2 NetSimSampleGame::readKeyboardMove( const NetSimWorld& world )
     {
-        InputManager* pInput = world.hasInputFocus() ? game::findSubsystem<InputManager>() : nullptr;
+        InputSubsystem* pInput = world.hasInputFocus() ? game::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return float2{ 0.0f, 0.0f };
         // 장치를 직접 묻지 않고 입력 맵 액션으로 읽는다 — 처음 읽을 때 WASD · 화살표를 한 액션에 묶는다(이미 있으면 그대로).

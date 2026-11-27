@@ -3,7 +3,7 @@
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 namespace sw
 {
@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    UIOwnedScreen::UIOwnedScreen( UISystem& ui, UIScreenHandle handle )
+    UIOwnedScreen::UIOwnedScreen( UISubsystem& ui, UIScreenHandle handle )
         : UIOwnedScreen{}
     {
         if ( handle == kInvalidUIScreenHandle )

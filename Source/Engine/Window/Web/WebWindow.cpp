@@ -163,7 +163,7 @@ namespace sw
 
     void WebWindow::applyCursor() const
     {
-        swWebCursorSet( kCanvasSelector, _bCursorHidden != SW_FALSE ? CursorShapeUtil::kHiddenCSSName : CursorShapeUtil::toCSSName( _cursorShape ) );
+        swWebCursorSet( kCanvasSelector, _bCursorHidden != SW_FALSE ? kHiddenCursorCSSName : toCursorCSSName( _cursorShape ) );
     }
 
     void WebWindow::onTextInput( void* pUserData, int kind, const char* pText )

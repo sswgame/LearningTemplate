@@ -9,16 +9,16 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Text/TextLayout.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/Text/TextLayoutEngine.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/UISystem.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
@@ -271,17 +271,17 @@ namespace sw
 
     UIClipboardSubsystem* TextInputWidget::findClipboard() const
     {
-        WidgetTree* const pTree   = getTree();
-        UIScreen* const   pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
-        UISystem* const   pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        WidgetTree* const  pTree   = getTree();
+        UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
+        UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
         return pUI != nullptr ? &engine::getSubsystem<UIClipboardSubsystem>() : nullptr; // 화면 스택의 위젯만 클립보드를 쓴다
     }
 
     void TextInputWidget::notifyClipboardWriteFailed() const
     {
-        WidgetTree* const pTree   = getTree();
-        UIScreen* const   pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
-        UISystem* const   pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        WidgetTree* const  pTree   = getTree();
+        UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
+        UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
         if ( pUI == nullptr )
             return;
         UINotificationDef notification{};

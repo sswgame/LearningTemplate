@@ -16,7 +16,7 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
@@ -66,7 +66,7 @@ namespace sw
 
     void FrameExtensionHost::logFailureOnce( string_view key, const char* pReason, string_view detail )
     {
-        RenderExtensionRegistry* const pRegistry = engine::findSubsystem<RenderExtensionRegistry>();
+        RenderExtensionRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
         if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key ) )
             SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, detail );
     }
@@ -77,7 +77,7 @@ namespace sw
         return it != _mapMesh.end() ? it->second.get() : nullptr;
     }
 
-    bool FrameExtensionHost::collectFrame( RenderExtensionRegistry& registry, uint32 outputWidth, uint32 outputHeight )
+    bool FrameExtensionHost::collectFrame( RenderExtensionRegistrySubsystem& registry, uint32 outputWidth, uint32 outputHeight )
     {
         releaseFrame();
         if ( _pDevice == nullptr )

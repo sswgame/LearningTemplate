@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"

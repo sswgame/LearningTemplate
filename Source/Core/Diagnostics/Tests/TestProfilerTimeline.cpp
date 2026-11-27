@@ -2,7 +2,7 @@
 
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Network/Connection/NetFlowLog.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <thread>

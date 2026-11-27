@@ -15,7 +15,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
@@ -396,7 +396,7 @@ namespace sw::editor
                 atomic<uint32>                _nextSlot{ 0 };              ///< `_pListRunChain` 에서 다음에 가져갈 칸
                 AssetImportMode               _mode{ AssetImportMode::ImportStale };
                 bool                          _bDependentPhase{ false };     ///< 둘째 단계(미룬 파일만)
-                TaskManager*                  _pTaskManager{ nullptr };      ///< 사슬을 나눠 돌 작업 시스템(빌림). nullptr 이면 직렬
+                TaskSubsystem*                _pTaskManager{ nullptr };      ///< 사슬을 나눠 돌 작업 시스템(빌림). nullptr 이면 직렬
                 const DerivedDataCache*       _pDerivedDataCache{ nullptr }; ///< 임포트 전에 찾고 임포트 뒤에 넣는 DDC(빌림). nullptr 이면 쓰지 않는다(CheckOnly)
                 const AssetImportControl*     _pControl{ nullptr };          ///< 취소 · 진행(빌림). nullptr 이면 끝까지 돈다
 
@@ -520,7 +520,7 @@ namespace sw::editor
 
                 /**
                  * @brief @p listRunChain 의 사슬을 임포트합니다. 작업 시스템이 있으면 워커와 나눠 돌고, 아니면 이 스레드가 목록 순서대로 돕니다(결과는 같다).
-                 * @details 텍스처 임포트의 밴드 압축(`TextureImporter`)이 이 안에서 다시 `runParallel` 을 부른다. 기다리는 스레드가 다른 일을 도우므로(`TaskManager::runParallelRange`) 중첩해도 막히지 않는다.
+                 * @details 텍스처 임포트의 밴드 압축(`TextureImporter`)이 이 안에서 다시 `runParallel` 을 부른다. 기다리는 스레드가 다른 일을 도우므로(`TaskSubsystem::runParallelRange`) 중첩해도 막히지 않는다.
                  *          동시에 열린 원본은 참여자 수(워커 + 1)를 넘지 않는다 — 원본 사이 병렬의 메모리 상한이다.
                  */
                 void importChains( const vector<uint32>& listRunChain )
@@ -919,7 +919,7 @@ namespace sw::editor
              *          파일마다 결과가 자기 칸에 담기고 요약 · 스탬프 표는 폴더 · 파일 순서대로만 만들어지므로, 문제 목록의 순서와 스탬프의 내용은 직렬로 돌 때와 같습니다.
              */
             static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, const vector<string>* pListScopePath,
-                                                     TaskManager* pTaskManager, const DerivedDataCache* pDerivedDataCache, const AssetImportControl* pControl )
+                                                     TaskSubsystem* pTaskManager, const DerivedDataCache* pDerivedDataCache, const AssetImportControl* pControl )
             {
                 AssetImportSummary                     summary;
                 const AbsolutePath                     rootDir = contentRoot.join( {} );
@@ -991,14 +991,14 @@ namespace sw::editor
             outListPath.push_back( importedPath );
     }
 
-    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskManager* pTaskManager,
+    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskSubsystem* pTaskManager,
                                                          const DerivedDataCache& derivedDataCache )
     {
         return AssetImportDigestInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
 
     AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
-                                                             TaskManager* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
+                                                             TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
         return AssetImportDigestInternal::importFolders( contentRoot, importer, AssetImportMode::ImportStale, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }

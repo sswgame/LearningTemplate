@@ -4,10 +4,10 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 

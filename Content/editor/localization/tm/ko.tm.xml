@@ -953,7 +953,7 @@
 		<entry source="Input Map Editor" text="입력 맵 편집기" />
 		<entry source="Input Replay Recorder &amp; Deterministic QA Playback"
 		       text="입력 재생 기록 · 결정적 QA 재생" />
-		<entry source="InputManager service is not available." text="InputManager 서비스를 쓸 수 없습니다." />
+		<entry source="InputSubsystem service is not available." text="InputSubsystem 서비스를 쓸 수 없습니다." />
 		<entry source="Inputs" text="입력" />
 		<entry source="Insert a copy of the selected frame right after it."
 		       text="고른 프레임의 사본을 바로 뒤에 넣습니다." />
@@ -2449,7 +2449,7 @@
 		<entry source="Targets on other units or objects are placed by the host - move that object instead"
 		       text="다른 단위 · 오브젝트의 목표는 호스트가 놓습니다 — 그 오브젝트를 옮기세요" />
 		<entry source="Task Manager &amp; Concurrency" text="작업 관리자 · 동시성" />
-		<entry source="TaskManager is not active." text="TaskManager 가 동작하지 않습니다." />
+		<entry source="TaskSubsystem is not active." text="TaskSubsystem 가 동작하지 않습니다." />
 		<entry source="Terrain" text="지형" />
 		<entry source="Terrain tool: drag on the terrain to sculpt or paint layers (brush settings window, Ctrl+Z undoes one drag)"
 		       text="지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)" />
@@ -2507,8 +2507,8 @@
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
-		<entry source="The process reports no replication counters (a replication kit raises them with GameNetSession::setReplicaStats)"
-		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSession::setReplicaStats 로 올립니다)" />
+		<entry source="The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)"
+		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)" />
 		<entry source="The reference index is still building." text="참조 색인을 아직 짓는 중입니다." />
 		<entry source="The renderer has no device this frame, so nothing is drawn."
 		       text="이번 프레임에 렌더러의 디바이스가 없어 그리지 않습니다." />

@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Encoding/FourCCUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Destruction/DestructionDamage.h"
+#include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/DestructionState.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include <limits>
 
@@ -415,7 +415,7 @@ SW_TEST_CASE( DestructionStateTest, LinkStrainAccumulatesOnlyBetweenActiveNodes 
 SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
 {
     using Util            = DestructionStateTestUtil;
-    const float32 gravity = PhysicsSystem::getConfiguredGravityMagnitude();
+    const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
     SW_REQUIRE_TRUE( gravity > 0.0f );
     DestructionChange change;
 
@@ -447,7 +447,7 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
 SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
 {
     using Util                  = DestructionStateTestUtil;
-    const float32       gravity = PhysicsSystem::getConfiguredGravityMagnitude();
+    const float32       gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
     const FractureGraph graph   = Util::makeFlatGraph( 2, {
                                                             { 0, 1, 1.0f }
     } );
@@ -477,7 +477,7 @@ SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
 SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsTheGroup )
 {
     using Util                  = DestructionStateTestUtil;
-    const float32       gravity = PhysicsSystem::getConfiguredGravityMagnitude();
+    const float32       gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
     const FractureGraph graph   = Util::makeHangingGraph( DestructionState::kMaxSupportPass );
     const uint32        top     = graph._leafCount - 1;
     SW_REQUIRE_TRUE( graph.validate() );

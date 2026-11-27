@@ -21,7 +21,7 @@
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

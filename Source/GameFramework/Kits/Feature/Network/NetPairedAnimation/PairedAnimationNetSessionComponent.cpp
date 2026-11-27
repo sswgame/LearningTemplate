@@ -1,13 +1,13 @@
 #include "pch.h"
 
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -41,7 +41,7 @@ namespace sw
         const PairedAnimationReplicationClient& getClient() const { return _client; }
 
     private:
-        /** @brief 누적 셈을 `GameNetSession::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
+        /** @brief 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
         void reportReplicaStats();
 
         SW_TRANSIENT PairedAnimationReplicationServer _server;
@@ -63,10 +63,10 @@ namespace sw
     {
         Component::onBeginPlay();
 
-        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLink`). 링크가 비면 혼자 하는 게임이다.
+        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
         GameObject*         pOwner   = getOwner();
         GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다
         const NetLinkValue& link = *pLink;
@@ -101,7 +101,7 @@ namespace sw
     void PairedAnimationNetSessionComponent::reportReplicaStats()
     {
         // 복제 표(프로파일러의 `replicas=`)는 전역 세션의 것이다 - 이 월드의 링크가 전역 세션의 창구일 때만 올린다(가상 서버 하니스의 월드는 올리지 않는다).
-        GameNetSession* pNetSession = game::findSubsystem<GameNetSession>();
+        GameNetSessionSubsystem* pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( pNetSession == nullptr )
             return;
         // 이 키트는 바이트를 세지 않는다(0) — 갱신 수만 오른다. 서버는 보낸 상태 · 끝 메시지, 클라이언트는 복원 · 끝으로 중단한 수이다.

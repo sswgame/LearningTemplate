@@ -5,15 +5,15 @@
 #include "pch.h"
 
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Screen/UIScreenSwitch.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIScreenSwitches.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -32,7 +32,7 @@ namespace sw
              * @brief 화면 스위치: `gv_uiDemo` 를 따라 견본 화면을 열고 닫습니다(열면 입력 방식을 탐색으로 바꿔 첫 버튼에 포커스 테두리를 보입니다).
              *        열 수 없으면(설정 · 문서 오류) 스위치를 내려 프레임마다 다시 시도하지 않는다.
              */
-            static UIScreenHandle syncSwitch( UISystem& uiSystem, UIScreenHandle current )
+            static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
                 UIScreen* const pCurrent = uiSystem.findScreen( current );
                 const bool      bOpen    = pCurrent != nullptr;

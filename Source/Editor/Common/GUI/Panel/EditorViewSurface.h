@@ -6,13 +6,13 @@
  *          크기 맞추기는 명령으로 게임 스레드에 보낸다(`EditorUICommandQueue` — UI 출력 계약). 그린 자리 · 초점은 이번 UI 프레임의 값 묶음에 쓰고 프레임 끝에 통째로 넘긴다(`EditorUIFrameOutput`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw::editor
 {

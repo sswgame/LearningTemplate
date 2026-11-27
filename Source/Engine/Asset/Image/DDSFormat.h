@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Encoding/FourCCUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

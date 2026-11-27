@@ -5,9 +5,9 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 
 using namespace sw;
@@ -15,7 +15,7 @@ using namespace sw;
 /** @brief [InputFrameQueueTest] 한 프레임에 넣은 이벤트는 넣은 순서대로 적용됩니다. */
 SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::B ) ) );
@@ -35,7 +35,7 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
 /** @brief [InputFrameQueueTest] 뒤 입력 프레임 번호로 넣은 이벤트는 그 프레임에 적용되고, 지난 번호는 다음 프레임에 적용됩니다(한 프레임 지연 계약의 바탕). */
 SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
@@ -66,12 +66,12 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 /** @brief [InputFrameQueueTest] 가상 입력(시나리오 · 리플레이)은 실제 입력과 같은 적용 길을 지나 같은 장치 상태와 같은 프레임 이벤트를 남깁니다(가상 표시만 다르다). */
 SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 {
-    InputManager realInput;
+    InputSubsystem realInput;
     SW_REQUIRE_TRUE( realInput.initialize() );
     SW_EXPECT_TRUE( realInput.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     realInput.beginFrame( RealSeconds{ 0.016f } );
 
-    InputManager       virtualInput;
+    InputSubsystem     virtualInput;
     VirtualInputScript script;
     SW_REQUIRE_TRUE( virtualInput.initialize() );
     script.addEvent( 0, RawInputEvent::makeKeyDown( Key::A ) );
@@ -98,7 +98,7 @@ SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 /** @brief [InputKeyboardFocusTest] 쥔 주인들 가운데 우선순위가 가장 높은 쪽이 받고, 덮은 동안 아래 주인이 놓아도 없는 주인에게 돌아가지 않습니다(놓는 순서와 무관). */
 SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     Subscription textField = input.claimKeyboardFocus( InputKeyboardFocus::UI );
     Subscription console   = input.claimKeyboardFocus( InputKeyboardFocus::DevConsole );
@@ -117,7 +117,7 @@ SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 /** @brief [InputMouseLockTest] 새 조종자가 쥔 뒤 떠나는 조종자가 놓아도 잠금이 풀리지 않고, 마지막 쥔 것이 풀리면 커서가 돌아옵니다. */
 SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     Subscription leaving = input.claimMouseLock( MouseLockMode::LockedInCenter );
     Subscription entered = input.claimMouseLock( MouseLockMode::LockedInCenter );

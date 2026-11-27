@@ -6,12 +6,12 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Games/Playground/Hub/HubCardHUDViewModel.h"
 #include "Games/Playground/Hub/HubCardTableComponent.h"
@@ -157,7 +157,7 @@ namespace
             link._pRouter         = &_router;
             link._role            = role;
             link._bTicketRequired = SW_TRUE;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLink>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
             _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
             _manager.beginPlay();
             _manager.update( 1.0f / 60.0f );
@@ -176,7 +176,7 @@ namespace
         ~HubCardTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLink>().unbind();
+            _manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
         }
     };
 } // namespace

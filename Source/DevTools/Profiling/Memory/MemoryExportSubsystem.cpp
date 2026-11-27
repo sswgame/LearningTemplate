@@ -4,14 +4,14 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
@@ -67,14 +67,14 @@ namespace sw
     void MemoryExportSubsystem::shutdownSubsystem()
     {
         if ( _writeStage.isValid() )
-            engine::getSubsystem<TaskManager>().waitStage( _writeStage, "MemoryExportSubsystem::shutdown" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( _writeStage, "MemoryExportSubsystem::shutdown" );
     }
 
     uint32 MemoryExportSubsystem::getPendingWriteCount() const
     {
         if ( _writeStage.isValid() == false )
             return 0;
-        return engine::getSubsystem<TaskManager>().getStagePendingCount( _writeStage );
+        return engine::getSubsystem<TaskSubsystem>().getStagePendingCount( _writeStage );
     }
 
     void MemoryExportSubsystem::writeAsync( shared_ptr<const MemorySnapshot> pSnapshot, const AbsolutePath& folder )
@@ -85,8 +85,8 @@ namespace sw
             if ( result.has_value() == false )
                 SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %# (%#)", result.error().message(), result.error().detail() );
         };
-        TaskManager& taskManager = engine::getSubsystem<TaskManager>();
-        TaskHandle   handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
+        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
         handle.setPriority( TaskPriority::Low );
         taskManager.addToStage( _writeStage, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
         handle.submit();
@@ -98,7 +98,7 @@ namespace sw
         AbsolutePath       root;
         if ( pCommandLine == nullptr || pCommandLine->getArgument( CommandLineArgument::MEMORY_EXPORT, root ) == false )
             return;
-        const expected<MemorySnapshotPolicy> policy = ConfigManager::readConfig( MemorySnapshotPolicy::kConfigFile );
+        const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MemoryExport.NoPolicy", "-memory-export: %# (%#)", policy.error().message(), policy.error().detail() );

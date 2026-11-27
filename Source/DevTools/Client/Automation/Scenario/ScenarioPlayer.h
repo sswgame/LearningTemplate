@@ -7,13 +7,13 @@
 #pragma once
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 namespace sw
 {

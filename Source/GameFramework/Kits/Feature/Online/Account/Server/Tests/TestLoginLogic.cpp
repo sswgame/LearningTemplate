@@ -4,9 +4,9 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"
@@ -77,7 +77,7 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            const TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
@@ -148,7 +148,7 @@ namespace
         {
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             _router.initialize( _cache );
-            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *game::findSubsystem<TaskManager>(), settings, arrMasterKey ).has_value() );
+            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
             _service.attachCache( &_router );
             SW_EXPECT_TRUE( _service.registerPlatformProvider( &_provider ) );
         }
@@ -535,7 +535,7 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
 /** @brief [LoginLogicTest] 비밀번호 해시는 저장소 일이 아니라 작업 풀 워커에서만 돈다 — 가입 · 로그인 · 틀린 비밀번호 · 없는 이름 모두(감사 O-3) */
 SW_TEST_CASE( LoginLogicTest, LoginHashNeverRunsOnAStoreWorker )
 {
-    SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskManager>() );
+    SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskSubsystem>() );
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );

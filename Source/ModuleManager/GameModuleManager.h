@@ -16,7 +16,7 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 
 #include "ModuleAPI/ABI/GameAPI.h"
 #include "ModuleAPI/Service/IModuleCompiler.h"
@@ -34,11 +34,11 @@ namespace sw
 
     class IEngineRenderDriver;
     class GenericWindow;
-    class QuitRequest;
+    class QuitRequestSubsystem;
     class IModuleHotReloadManager;
     class ModuleCatalog;
     class RHI;
-    class SceneManager;
+    class SceneSubsystem;
     class IEngineUIDriver;
 
     /** @brief 모듈 인스턴스를 종료할 범위입니다. `Host` 는 호스트 모듈(App 의 에디터)이고, 그것이 없는 호스트(전용 서버)에서는 종료할 것이 없습니다. */
@@ -257,7 +257,7 @@ namespace sw
          *          호스트(App)가 프레임 경계에서 부른다. 쓸 장치가 없거나 모듈을 다시 세우지 못하면 @p quitRequest 에 종료를 건다. 렌더러가 없는 호스트(전용 서버)는 할 일이 없다.
          * @return 예약이 없거나 요청대로 섰으면 true 입니다(`DeviceChangeSequence::apply`).
          */
-        [[nodiscard]] bool applyPendingDeviceChange( QuitRequest& quitRequest );
+        [[nodiscard]] bool applyPendingDeviceChange( QuitRequestSubsystem& quitRequest );
 
     protected:
         /**
@@ -408,7 +408,7 @@ namespace sw
          * @brief 프레임 경로(`beginFrame`)가 쓰는 엔진 서비스입니다. `initializeGame` 이 바인딩된 서비스 테이블에서 한 번 읽습니다(소유하지 않음).
          * @details 비어 있으면 그 일을 건너뜁니다. 종료 · 리로드 경로는 서비스가 이미 해제됐을 수 있어 `engine::areEngineSubsystemsBound()` 로 확인한 뒤 전역 조회를 씁니다.
          */
-        SceneManager*    _pSceneManager;
+        SceneSubsystem*  _pSceneManager;
         IEngineUIDriver* _pUIDriver;
 
         // 핫 리로드 때 게임 상태를 보존하는 재사용 버퍼.

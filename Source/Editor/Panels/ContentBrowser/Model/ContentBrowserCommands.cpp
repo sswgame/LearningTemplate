@@ -19,7 +19,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor

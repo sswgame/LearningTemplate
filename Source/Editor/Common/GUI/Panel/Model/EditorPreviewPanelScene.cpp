@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -23,8 +23,8 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/ScenePlaySnapshot.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.PreviewTickCount` — 씬 매니저가 미리보기 씬들을 틱한 횟수의 합입니다. 숨은 창이면 늘지 않아야 한다. */
         [[nodiscard]] bool readPreviewTickCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
                 return false;
             uint64 tickCount = 0;
@@ -80,7 +80,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.PreviewSceneCount` — 씬 매니저가 가진 미리보기 씬 수입니다. 미리보기 창을 닫으면 그 창의 씬이 빠진다(감사 E-14). */
         [[nodiscard]] bool readPreviewSceneCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
                 return false;
             outValue = static_cast<float64>( pSceneManager->getPreviewScenes().size() );
@@ -269,9 +269,9 @@ namespace sw::editor
             _viewport.setFloorVisible( _bFloorShown );
             _bFloorChanged = SW_FALSE;
         }
-        Scene*        pScene        = _viewport.getScene();
-        SceneManager* pSceneManager = findSubsystem<SceneManager>();
-        const bool    bOwnScene     = pScene != nullptr && pSceneManager != nullptr && pSceneManager->findPreviewPolicy( pScene ) != nullptr;
+        Scene*          pScene        = _viewport.getScene();
+        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        const bool      bOwnScene     = pScene != nullptr && pSceneManager != nullptr && pSceneManager->findPreviewPolicy( pScene ) != nullptr;
         if ( bOwnScene == false )
             return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
         const bool    bStep  = _bPreviewPaused && _stepFramesLeft > 0;
@@ -288,7 +288,7 @@ namespace sw::editor
 
     bool EditorPreviewPanel::recordPreviewModify( GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after, string_view label )
     {
-        getDocumentCommandStack().push( ObjectSnapshot::makeModify( editor::getSubsystem<SceneManager>(), obj, before, after, label ) ); // 인스펙터 편집은 선택의 `recordModify` 로 같은 스택
+        getDocumentCommandStack().push( ObjectSnapshot::makeModify( editor::getSubsystem<SceneSubsystem>(), obj, before, after, label ) ); // 인스펙터 편집은 선택의 `recordModify` 로 같은 스택
         return true;
     }
 
@@ -309,7 +309,7 @@ namespace sw::editor
         {
             if ( _bFocusApplied )
                 return;
-            (void)editor::getSubsystem<SceneManager>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
+            (void)editor::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
             if ( _pSelection->isPreviewScope() )
                 setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`getFocusedSelection`)
             _bFocusApplied = SW_TRUE;
@@ -318,8 +318,8 @@ namespace sw::editor
         if ( _bFocusApplied == false )
             return;
         // 소멸자 · 종료에서도 오는 길이라 씬 관리자가 먼저 내려갔을 수 있다 — 초점 씬을 풀 대상이 없을 뿐 오류가 아니다.
-        SceneManager* pSceneManager    = findSubsystem<SceneManager>(); // 종료 순서에 따라 이미 없을 수 있다
-        const bool    bOwnSceneFocused = pSceneManager != nullptr && pScene != nullptr && pSceneManager->getFocusedScene() == pScene;
+        SceneSubsystem* pSceneManager    = findSubsystem<SceneSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
+        const bool      bOwnSceneFocused = pSceneManager != nullptr && pScene != nullptr && pSceneManager->getFocusedScene() == pScene;
         if ( bOwnSceneFocused )
             pSceneManager->clearSceneFocus();
         _bFocusApplied = SW_FALSE;

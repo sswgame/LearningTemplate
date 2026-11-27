@@ -15,8 +15,8 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 namespace sw::editor
@@ -204,7 +204,7 @@ namespace sw::editor
                 if ( bSave == false && bCompare == false )
                     return false;
                 AbsolutePath filePath;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[1], filePath, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, outReply ) == false )
                     return true;
                 EditorStateHashCompare& compare = getCompare();
                 if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )

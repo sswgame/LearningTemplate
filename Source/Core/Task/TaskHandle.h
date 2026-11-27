@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/TaskDelegate.h"
 
 namespace sw
@@ -34,7 +34,7 @@ namespace sw
     struct StageNode;
     struct TaskNode;
 
-    class TaskManager;
+    class TaskSubsystem;
 
     /**
      * @struct TaskHandle
@@ -45,7 +45,7 @@ namespace sw
      */
     struct SW_API TaskHandle
     {
-        friend class TaskManager;
+        friend class TaskSubsystem;
 
         /** @brief 빈 핸들입니다(노드 없음). */
         constexpr TaskHandle() = default;
@@ -84,7 +84,7 @@ namespace sw
          * @note 자식 → 부모 완료 기다림(본문 안에서 만든 태스크는 부모가 그 완료를 기다린다)은 후속 목록의 간선이 아니지만 `_pParent` 사슬로 따로 봅니다:
          *       `부모.runBefore( 자식 · 손자 )` 는 사이클이라 거부합니다. 사슬 확인은 대상의 조상만 보므로 `부모.runBefore( X )`, `X.runBefore( 자식 )` 처럼 둘 이상의
          *       간선을 지나는 간접 사이클은 후속 목록을 따라가는 검사가 `자식 → 부모` 를 지나지 못해 놓칩니다.
-         *       간선은 같은 풀(= 같은 `TaskManager`)의 태스크끼리만 겁니다 — 검사와 걸기를 지키는 잠금이 풀마다 하나라 다른 풀 사이의 반대 방향 간선은
+         *       간선은 같은 풀(= 같은 `TaskSubsystem`)의 태스크끼리만 겁니다 — 검사와 걸기를 지키는 잠금이 풀마다 하나라 다른 풀 사이의 반대 방향 간선은
          *       동시 정확성을 보증하지 못해 `Task.DependencyCrossPool` Error 로 거부합니다.
          *       `whenAny` 의 트리거 → 후속 연결은 후속 목록의 간선이 아니다(트리거가 후속의 의존 수를 직접 내린다 — 입력 중 하나만 후속을 풀어야 해서
          *       목록 간선으로 두면 나머지 입력이 내리는 수를 완료 순서에 맞춰 보정해야 한다). 대신 트리거 노드의 숨은 후속 칸(`TaskNode::_pAnyOfSuccessor`)을
@@ -145,7 +145,7 @@ namespace sw
      */
     struct SW_API TaskStageHandle
     {
-        friend class TaskManager;
+        friend class TaskSubsystem;
 
         constexpr TaskStageHandle() = default;
         /**

@@ -11,9 +11,9 @@
 #include "DevTools/DevToolsClientPart.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -48,7 +48,7 @@ namespace sw
             // 그리는 쪽은 런타임 UI 오버레이다(클라이언트 전용 부분) — 전용 서버는 그 소스를 짓지 않아 그리는 쪽 없이 입력과 시작 명령만 돈다.
             IDevToolsClientPart* const  pClientPart = IDevToolsClientPart::find();
             unique_ptr<IDevConsoleView> view        = pClientPart != nullptr ? pClientPart->createConsoleView() : nullptr;
-            (void)_devConsoleController->initialize( &engine::getSubsystem<InputManager>(), std::move( view ) ); // UI 가 없어도 입력과 시작 명령은 돈다
+            (void)_devConsoleController->initialize( &engine::getSubsystem<InputSubsystem>(), std::move( view ) ); // UI 가 없어도 입력과 시작 명령은 돈다
         }
         _bExecPending = gv_devConsoleExec.get().empty() ? SW_FALSE : SW_TRUE;
         if ( gv_devConsoleOpen != 0 && bEnableEditor == false )
@@ -72,7 +72,7 @@ namespace sw
         const bool bConsoleNotReadyToExecute = _bExecPending == SW_FALSE || _devConsoleController == nullptr || engine::areEngineSubsystemsBound() == false;
         if ( bConsoleNotReadyToExecute )
             return;
-        const SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        const SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( sceneManager.isTransitioning() || sceneManager.getActiveScene() == nullptr )
             return;
         _bExecPending                     = SW_FALSE;

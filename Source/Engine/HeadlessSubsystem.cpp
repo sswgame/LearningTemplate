@@ -8,16 +8,16 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettingsSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/SplashSubsystem.h"
 
 namespace sw
@@ -77,14 +77,14 @@ namespace sw
     {
         // 2D 렌더 설정은 씬 쿠킹의 컴포넌트 검증(정렬 레이어 이름)이 읽는다.
         static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadStageSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
-                                                          SceneManager::kSubsystemName, ShaderCache::kSubsystemName };
+                                                          SceneSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
     span<const utf8* const> HeadlessSubsystem::getSubsystemDependents() const
     {
         // 스플래시도 막는다 — 창을 띄우지 않는 작업(단위 테스트 · 쿠킹 · 백엔드마다 시나리오를 자식으로 돌리는 조정 프로세스)에 스플래시가 서면 작업 내내 갱신되지 않은 채 떠 있었다.
-        static constexpr const utf8* kArrDependent[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsManager::kSubsystemName, SplashSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsSubsystem::kSubsystemName, SplashSubsystem::kSubsystemName };
         return kArrDependent;
     }
 } // namespace sw

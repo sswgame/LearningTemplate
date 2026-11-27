@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -18,10 +18,10 @@
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/View/FrameViewHistory.h"
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw

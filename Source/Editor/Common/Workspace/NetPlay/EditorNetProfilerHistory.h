@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetStatsReport.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h"

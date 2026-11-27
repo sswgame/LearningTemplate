@@ -13,16 +13,16 @@
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 #include "DevTools/Diagnostics/DevSceneStreamingAccess.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -85,7 +85,7 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            const Scene* pScene = engine::getSubsystem<SceneManager>().getActiveScene();
+            const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
             if ( pScene == nullptr )
                 return false;
             outValue = bZ ? pScene->getWorldOrigin()._z : pScene->getWorldOrigin()._x;
@@ -135,7 +135,7 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = engine::getSubsystem<SceneManager>().isTransitioning() ? 1.0 : 0.0;
+            outValue = engine::getSubsystem<SceneSubsystem>().isTransitioning() ? 1.0 : 0.0;
             return true;
         }
 
@@ -147,7 +147,7 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            const Scene*           pScene  = engine::getSubsystem<SceneManager>().getActiveScene();
+            const Scene*           pScene  = engine::getSubsystem<SceneSubsystem>().getActiveScene();
             const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
             if ( pCamera == nullptr )
                 return false;
@@ -195,7 +195,7 @@ namespace sw
     SW_AUTOMATION_WATCH( sceneWorldOriginX, "Scene.WorldOriginX", "Absolute X of the active scene's world origin (m) - object positions are local to it", &readSceneWorldOriginX );
     SW_AUTOMATION_WATCH( sceneWorldOriginZ, "Scene.WorldOriginZ", "Absolute Z of the active scene's world origin (m) - object positions are local to it", &readSceneWorldOriginZ );
     SW_AUTOMATION_WATCH( sceneCameraYaw, "Scene.CameraYaw", "Yaw (degrees) the active scene's game camera looks along (world +Z is 0, toward +X is positive)", &readSceneCameraYaw );
-    // 활동 수 없음: 비동기 씬 로드는 워커 잡 하나가 다 지은 씬을 끝에 넘긴다 — 프리로드 진행(`SceneManager::tryGetLoadProgress`)은 쿠킹한 프리로드 목록이 있을 때만 있어 Dev 실행에서는 낼 수 없다.
+    // 활동 수 없음: 비동기 씬 로드는 워커 잡 하나가 다 지은 씬을 끝에 넘긴다 — 프리로드 진행(`SceneSubsystem::tryGetLoadProgress`)은 쿠킹한 프리로드 목록이 있을 때만 있어 Dev 실행에서는 낼 수 없다.
     SW_AUTOMATION_WALL_WATCH( sceneTransitioning, "Scene.Transitioning", "1 while an asynchronous scene load or transition is in flight", &readSceneTransitioning, nullptr );
     SW_AUTOMATION_WATCH( sceneTransformHash, "Scene.TransformHash", "Order-independent hash of every object's name and world position (1 mm) - equal across backends",
                          &readSceneTransformHash );

@@ -34,15 +34,15 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectHash.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -75,7 +75,7 @@ namespace sw
     {
         /**
          * @class StateHashRecorder
-         * @brief 기동 단계 서브시스템입니다 — 초기화 때 `-gv_stateHashHistory` 가 0 보다 크면 엔진 서비스 `StateHashHistory` 의 용량을 그만큼 둡니다(서버 디버깅 S7).
+         * @brief 기동 단계 서브시스템입니다 — 초기화 때 `-gv_stateHashHistory` 가 0 보다 크면 엔진 서비스 `StateHashHistorySubsystem` 의 용량을 그만큼 둡니다(서버 디버깅 S7).
          * @details 서비스 범위는 기동 단계보다 먼저 서므로 초기화 때 이력이 이미 있다. 배포 호스트는 DevTools 를 링크하지 않아 늘 꺼져 있다.
          */
         class StateHashRecorder final : public Subsystem
@@ -87,11 +87,11 @@ namespace sw
             {
                 if ( gv_stateHashHistory <= 0 )
                     return SubsystemInitResult::Succeeded;
-                StateHashHistory* const pHistory = engine::findSubsystem<StateHashHistory>();
+                StateHashHistorySubsystem* const pHistory = engine::findSubsystem<StateHashHistorySubsystem>();
                 if ( pHistory == nullptr )
                 {
                     // 켜 달라는 요청을 조용히 버리지 않는다 — 이 호스트는 이력 서비스를 세우지 않는다.
-                    SW_LOG_ERROR_ID( "StateHashRecorder.NoHistory", "-gv_stateHashHistory=%# asked for but this host has no StateHashHistory service", static_cast<int32>( gv_stateHashHistory ) );
+                    SW_LOG_ERROR_ID( "StateHashRecorder.NoHistory", "-gv_stateHashHistory=%# asked for but this host has no StateHashHistorySubsystem service", static_cast<int32>( gv_stateHashHistory ) );
                     return SubsystemInitResult::Succeeded;
                 }
                 pHistory->setCapacity( static_cast<uint32>( gv_stateHashHistory ) );
@@ -200,12 +200,12 @@ namespace sw
         // 설정 파일 리로드는 서버에도 선다. 헤드리스 작업은 프레임을 돌지 않아 리로드할 자리가 없다 — `Config/` 감시를 걸지 않는다.
         const CommandLine* const pHeadlessCommandLine = findSubsystemFrom<CommandLine>( &startup );
         const bool               bHeadless            = pHeadlessCommandLine != nullptr && CommandletRegistration::isAnyRequested( *pHeadlessCommandLine );
-        ConfigManager* const     pConfigManager       = startup.find<ConfigManager>();
+        ConfigSubsystem* const   pConfigManager       = startup.find<ConfigSubsystem>();
         if ( pConfigManager != nullptr && bHeadless == false )
             (void)startup.emplaceSubsystem<ConfigHotReloadSubsystem>( *pConfigManager, _fileWatch );
         // 회선 흉내 — 세션이 열기 전에 샤드 전송 데코레이터를 건다(실행 중 조건은 `net.emulation`).
         // 리슨 포트 덮어쓰기(`-gv_netListenPort`) — 세션이 기동 역할을 정하기 전에 건다.
-        if ( GameNetSession* const pNetSession = startup.find<GameNetSession>() )
+        if ( GameNetSessionSubsystem* const pNetSession = startup.find<GameNetSessionSubsystem>() )
         {
             (void)startup.emplaceSubsystem<NetEmulationSubsystem>( *pNetSession );
             (void)startup.emplaceSubsystem<NetListenLaunchSubsystem>( *pNetSession );
@@ -222,7 +222,7 @@ namespace sw
         (void)startup.emplaceSubsystem<ServerPoseOverlay>();
         // 디버그 HUD 설정 — 사용자 파일보다 먼저 읽어야 저장된 HUD 값이 버려지지 않는다(설정 매니저는 아직 초기화 전이다).
         // 사용자 설정 파일 자리(`-gv_userSettingsFile`)도 초기화 전에 정한다 — 초기화가 그 자리를 읽는다.
-        if ( UserSettingsManager* const pUserSettings = startup.find<UserSettingsManager>() )
+        if ( UserSettingsSubsystem* const pUserSettings = startup.find<UserSettingsSubsystem>() )
         {
             pUserSettings->addStartupSchema( &EngineDefaultAssets::_debugHUDSettingsSchema );
             if ( gv_userSettingsFile.get().empty() == false )
@@ -240,9 +240,9 @@ namespace sw
         _frameHitchInjection.consume();
         // 서버 포즈 고스트 — 씬 틱 · 디버그 그리기 뒤(이번 프레임에 넣은 선이 프레임 끝에 확정된다).
         if ( ServerPoseOverlay* const pServerPose = engine::findSubsystem<ServerPoseOverlay>() )
-            if ( SceneManager* const pSceneManager = engine::findSubsystem<SceneManager>() )
+            if ( SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>() )
                 pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueue>() );
-        InputMap* const pShellMap = engine::getSubsystem<DebugKeyActions>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
+        InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
         if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
             pClientPart->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
         // 게임 창 콘솔 — 호스트가 이번 프레임의 디버그 키 액션을 갱신한 뒤다(App 루프가 `beginFrame` 뒤에 갱신한다).
@@ -252,10 +252,10 @@ namespace sw
 
     EngineFrameExit DevToolsHost::onFrameEnd( const EngineFrameContext& context )
     {
-        // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfiler` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
+        // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
         // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
-        ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfiler>() );
-        // 프레임 프로파일 측정 — 루프가 `FrameProfiler` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
+        ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
         EngineFrameExit exitCode = kEngineFrameRunning;
         if ( FrameProfileSession* const pProfileSession = engine::findSubsystem<FrameProfileSession>() )
             exitCode = pProfileSession->onFrameEnd( context._activeSceneID );

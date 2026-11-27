@@ -3,13 +3,13 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/CookReflectionDigest.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/FunctionInfo.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/Tests/ScopedTestModule.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"

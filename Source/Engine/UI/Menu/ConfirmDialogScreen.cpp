@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 namespace sw
 {
@@ -46,7 +46,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle ConfirmDialogScreen::open( UISystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult )
+    UIScreenHandle ConfirmDialogScreen::open( UISubsystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult )
     {
         const bool bMissingText = desc._title.empty() || desc._message.empty() || desc._acceptText.empty() || desc._cancelText.empty();
         if ( bMissingText || onResult.isBound() == false )

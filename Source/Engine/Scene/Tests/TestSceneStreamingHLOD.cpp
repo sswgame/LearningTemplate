@@ -2,9 +2,9 @@
 // 로드 큐는 개발 도구가 본다(`DevSceneStreamingAccessTest`).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -90,13 +90,13 @@ namespace
     {
     public:
         ScopedHLODFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedHLODFreeRunningPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedHLODFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedHLODFreeRunningPolicy( const ScopedHLODFreeRunningPolicy& )            = delete;
         ScopedHLODFreeRunningPolicy& operator=( const ScopedHLODFreeRunningPolicy& ) = delete;
 

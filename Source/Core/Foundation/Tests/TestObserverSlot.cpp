@@ -7,11 +7,11 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace
 {

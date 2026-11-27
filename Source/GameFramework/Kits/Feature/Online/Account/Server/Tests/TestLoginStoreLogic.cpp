@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"

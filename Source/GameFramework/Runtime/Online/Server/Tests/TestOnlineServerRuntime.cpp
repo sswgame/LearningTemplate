@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Server/ServiceHealthRegistry.h"

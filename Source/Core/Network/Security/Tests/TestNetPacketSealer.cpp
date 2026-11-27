@@ -7,10 +7,10 @@
 #include "Core/Network/Security/NetPacketSealer.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
-#include "Core/Network/Transport/NetTransport.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/LittleEndianUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstring>
 

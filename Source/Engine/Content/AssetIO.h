@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
@@ -82,7 +82,7 @@ namespace sw
 
         /**
          * @brief 에셋 하나를 비동기로 읽습니다. 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
-         *        `engine::getSubsystem<AsyncFileIO>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
+         *        `engine::getSubsystem<AsyncFileIOSubsystem>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
          * @details 찾는 일(낱개 파일의 존재 확인 · 팩 색인)은 부른 스레드에서 하고, 바이트 읽기만 IO 스레드로 갑니다.
          * @return 건 읽기의 핸들(취소 · 기다리기). 어디에도 없으면 아무것도 걸지 않고 `isValid() == false` 이며 @p onComplete 는 불리지 않습니다.
          */

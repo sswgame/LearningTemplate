@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -215,7 +215,7 @@ namespace sw
         [[nodiscard]] bool findDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const;
         /**
          * @brief 그릴 LOD 단계를 정합니다(0 = 원본). 메시의 단계 수를 넘으면 가장 낮은 단계입니다. 바뀌면 렌더 상태를 더티로 표시합니다(저장하지 않는 런타임 값).
-         * @details 단계는 메시 LOD 고르기(`MeshLODSystem`)가 화면 크기로 정한다. 단계가 하나뿐인 메시에는 뜻이 없다.
+         * @details 단계는 메시 LOD 고르기(`MeshLODSubsystem`)가 화면 크기로 정한다. 단계가 하나뿐인 메시에는 뜻이 없다.
          */
         void setLODIndex( uint32 lodIndex );
         /** @brief 지금 그리는 LOD 단계입니다(0 = 원본). */

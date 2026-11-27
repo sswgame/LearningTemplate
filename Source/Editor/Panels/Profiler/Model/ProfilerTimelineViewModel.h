@@ -10,7 +10,7 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
@@ -63,7 +63,7 @@ namespace sw::editor
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -89,7 +89,7 @@ namespace sw::editor
     public:
         /** @brief 탭에서 고를 수 있는 최근 프레임 수입니다. */
         static constexpr uint32 kArrFrameChoice[] = { 1, 4, 16 };
-        /** @brief 불러온 트레이스 구간의 슬롯 번호가 시작하는 값입니다. 살아 있는 프로파일러 슬롯(`FrameProfiler::kMaxScope` 미만)과 겹치지 않습니다. */
+        /** @brief 불러온 트레이스 구간의 슬롯 번호가 시작하는 값입니다. 살아 있는 프로파일러 슬롯(`FrameProfilerSubsystem::kMaxScope` 미만)과 겹치지 않습니다. */
         static constexpr uint32 kLoadedSlotBase = 1u << 20;
         /** @brief 호출 트리의 형제 정렬 · 루트 목록을 다시 짓는 주기(초)입니다. 합은 프레임마다 맞고 순서만 이 주기로 바뀐다(유니티 Hierarchy 처럼 줄이 매 프레임 튀지 않는다). */
         static constexpr float64 kCallTreeOrderSeconds = 0.25;
@@ -97,7 +97,7 @@ namespace sw::editor
         ProfilerTimelineViewModel();
 
         /** @brief 슬롯에서 구간 이름을 찾습니다. 불러온 트레이스의 슬롯은 `kLoadedSlotBase` 이상이므로 그 표를 봅니다. 없으면 nullptr 입니다. */
-        static const utf8* findSlotName( const FrameProfiler* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot );
+        static const utf8* findSlotName( const FrameProfilerSubsystem* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot );
 
         // ------------------------------------------------------------------------------
         // 1) 최근 프레임 수 · 녹화 · Freeze
@@ -109,7 +109,7 @@ namespace sw::editor
          * @brief 녹화를 켜거나 끕니다. 켤 때 @p view 의 지난 기록을 비우고 수집도 켭니다 — 녹화는 계측이 켜져 있어야 쌓인다(스코프가 시계를 읽어야 한다).
          * @details 끌 때 수집은 그대로 둔다 — 수집은 다른 탭도 쓴다.
          */
-        void toggleRecording( FrameProfiler& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view );
+        void toggleRecording( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view );
         /** @brief 타임라인 녹화를 새로 시작합니다. 지난 사건을 비우고 보이는 범위를 수집 구간에 맞춥니다. 계측 켜기는 부르는 쪽(수집 모델)이 합니다. */
         void beginTimelineRecording( ProfilerTimeline& timeline );
         bool isTimelineFrozen() const { return _bTimelineFrozen == SW_TRUE; }
@@ -148,7 +148,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
         /** @brief 최근 프레임을 `Saved/Traces` 에 씁니다. 결과를 로그에 남깁니다. */
-        void saveTrace( const FrameProfiler& profiler ) const;
+        void saveTrace( const FrameProfilerSubsystem& profiler ) const;
         /** @brief 지정한 파일을 불러옵니다. 성공하면 true 이며, 결과 한 줄은 `getTraceStatus` 에 남습니다. */
         [[nodiscard]] bool loadTraceFile( const AbsolutePath& path );
         /** @brief 저장 폴더의 가장 최근 트레이스를 불러옵니다. 성공하면 true 입니다. */

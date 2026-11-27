@@ -16,12 +16,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
-#include "Engine/Character/Fit/FitOperator.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
+#include "Engine/Character/Fit/IFitOperator.h"
 #include "Engine/Character/Fit/SurfaceBVH.h"
 
 namespace sw

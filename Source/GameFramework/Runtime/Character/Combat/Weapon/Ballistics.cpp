@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 namespace sw
 {
@@ -12,7 +12,7 @@ namespace sw
     {
         const float3  delta      = to - from;
         const float32 horizontal = MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z );
-        const float32 gravity    = PhysicsSystem::getConfiguredGravityMagnitude() * gravityScale;
+        const float32 gravity    = PhysicsSubsystem::getConfiguredGravityMagnitude() * gravityScale;
         if ( speed <= 0.0f )
             return false;
         if ( gravity <= MathUtil::kEpsilon || horizontal < MathUtil::kEpsilon )
@@ -72,6 +72,6 @@ namespace sw
         if ( speed <= 0.0f )
             return 0.0f;
         const float32 time = distance / speed;
-        return 0.5f * PhysicsSystem::getConfiguredGravityMagnitude() * gravityScale * time * time;
+        return 0.5f * PhysicsSubsystem::getConfiguredGravityMagnitude() * gravityScale * time * time;
     }
 } // namespace sw

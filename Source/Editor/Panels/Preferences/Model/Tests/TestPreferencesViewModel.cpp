@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Config/EditorPreferencesRegistry.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"

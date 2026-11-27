@@ -5,7 +5,7 @@
     #include "Core/Log/Logger.h"
     #include "Core/String/StringUtil.h"
 
-    #include "Engine/Text/HarfBuzz/ComplexTextShaper.h"
+    #include "Engine/Text/HarfBuzz/ComplexTextShaperUtil.h"
     #include "Engine/Text/IFontRasterizer.h"
 
     #include <hb.h>

@@ -2,13 +2,13 @@
 
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/WeakInternCache.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

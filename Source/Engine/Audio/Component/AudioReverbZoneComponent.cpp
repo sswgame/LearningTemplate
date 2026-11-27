@@ -4,7 +4,7 @@
 
 #include "Core/Math/AABB.h"
 
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -23,7 +23,7 @@ namespace sw
     void AudioReverbZoneComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudio>().addReverbZone( this );
+        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().addReverbZone( this );
     }
 
     void AudioReverbZoneComponent::onUnregister( GameObjectManager& manager )

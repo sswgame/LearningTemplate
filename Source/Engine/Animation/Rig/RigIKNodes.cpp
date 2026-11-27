@@ -1,11 +1,12 @@
 #include "pch.h"
 
+#include "Engine/Animation/Rig/RigIKNodes.h"
+
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
-#include "Engine/Animation/Rig/RigBuiltinNodes.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
@@ -1001,7 +1002,7 @@ namespace sw
 
 namespace sw
 {
-    bool RigIKNodes::registerNodes( RigNodeRegistry& registry )
+    bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( "TwoBoneIK", &RigIKNodesFactory::createTwoBone ) &&
                registry.registerNode( "FABRIKChain", &RigIKNodesFactory::createFABRIK ) &&

@@ -2,9 +2,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"

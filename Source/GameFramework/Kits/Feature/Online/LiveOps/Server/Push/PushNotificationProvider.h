@@ -8,8 +8,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 

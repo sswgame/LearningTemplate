@@ -1,17 +1,17 @@
 // UIInputConsumptionTest · UIInputRouterTest — UI 가 쓴 물리 입력이 뗄 때까지 게임에 보이지 않는 규칙, 마지막으로 쓴 장치로 입력 방식을 정하는 규칙(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/Devices/KeyboardDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 
 using namespace sw;
 
@@ -20,7 +20,7 @@ namespace
     /** @brief 창 없이 장치 상태만 쓰는 입력 관리자와, 소비할 액션 하나가 든 맵입니다. */
     struct UIConsumptionScene
     {
-        InputManager        _input;
+        InputSubsystem      _input;
         InputMap            _map;
         UIInputConsumption  _consumption;
         const hashed_string _action{ "Accept" };
@@ -180,7 +180,7 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 /** @brief [UIInputRouterTest] 프레임 안에서 마지막 장치가 정한다. 첫 커서 이벤트와 같은 자리 이동은 패드로 고른 방식을 지우지 않는다 */
 SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     UIInputRouter router;
     SW_REQUIRE_TRUE( router.initialize( input, AssetID{} ) );

@@ -1,6 +1,6 @@
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"

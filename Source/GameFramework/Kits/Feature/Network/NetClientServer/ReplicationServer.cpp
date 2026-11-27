@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetSendBudget.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 
@@ -149,7 +149,7 @@ namespace sw
         _world._listEntity.swap( _listPendingEntity );
     }
 
-    void ReplicationServer::setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold )
+    void ReplicationServer::setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold )
     {
         _parallel.setTaskManager( pTaskManager, serialThreshold );
     }

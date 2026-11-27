@@ -9,8 +9,8 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"
@@ -70,7 +70,7 @@ namespace sw
             PROPERTY( Required )
             vector<RetentionRule> _listRule;
 
-            /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+            /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
             [[nodiscard]] expected<void> validate() const;
         };
 

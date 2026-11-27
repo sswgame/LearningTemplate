@@ -10,13 +10,13 @@
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/TimeLimits.gen.h"
 
@@ -36,7 +36,7 @@ namespace sw
             /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
             static bool findAttachment( string_view name, RenderTargetInfo& outInfo )
             {
-                const RenderTargetRegistry* const pRegistry = engine::findSubsystem<RenderTargetRegistry>();
+                const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return false;
                 vector<RenderTargetInfo> listTarget;
@@ -60,7 +60,7 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshot, "", "화면에 나간 그림(Present 결과)을 덤프할 경로 (비면 사용 안 함)" );
 
-    /** @brief `-gv_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistry`)을 씁니다. */
+    /** @brief `-gv_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistrySubsystem`)을 씁니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_screenshotAttachment, "", "Present 결과 대신 덤프할 렌더 타깃(첨부) 이름 (비면 Present 결과)" );
 
     /**
@@ -186,7 +186,7 @@ namespace sw
 
     bool StartupCaptureSubsystem::isScreenStable()
     {
-        const SceneManager* const      pSceneManager = engine::findSubsystem<SceneManager>();
+        const SceneSubsystem* const    pSceneManager = engine::findSubsystem<SceneSubsystem>();
         const Scene* const             pActiveScene  = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         const GameObjectManager* const pManager      = pActiveScene != nullptr ? pActiveScene->getObjectManager() : nullptr;
         // 첫 씬이 플레이를 시작하기 전(로딩 화면을 열기 전)은 자리 잡지 않았다 — 판정 자체는 편집 모드도 찍으므로 플레이를 보지 않는다.

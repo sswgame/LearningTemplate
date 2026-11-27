@@ -3,7 +3,7 @@
  * @brief 전용 서버 프로세스의 진입점 하나가 서버를 세우고 고정 틱 루프를 돌리고 내리는 입구입니다. 콘솔은 `main`, Windows 서비스는 서비스 디스패처가 부릅니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

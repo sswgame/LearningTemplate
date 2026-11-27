@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Audio/AudioBlock.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioTypes.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/DSP/AudioEffect.h"
 
 #include <cmath>

@@ -17,7 +17,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/ObjectIDAllocator.h"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
@@ -39,7 +39,7 @@ namespace sw
 
 namespace sw
 {
-    GameObjectStore::GameObjectStore( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocator& idSpace )
+    GameObjectStore::GameObjectStore( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& idSpace )
         : _pManager{ &manager }
         , _pIDSpace{ &idSpace }
         , _pTickRegistry{ &tickScheduler.getTickRegistry() }

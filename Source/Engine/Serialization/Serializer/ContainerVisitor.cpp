@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionContainers.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 

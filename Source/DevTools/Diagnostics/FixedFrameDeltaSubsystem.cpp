@@ -10,7 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
@@ -31,9 +31,9 @@ namespace sw
             /** @brief 지금 값을 정책에 옮깁니다. */
             static void applyToPolicy()
             {
-                DeterministicRun&      run    = engine::getSubsystem<DeterministicRun>();
-                DeterministicRunPolicy policy = run.getPolicy();
-                policy._fixedFrameDelta       = gv_fixedFrameDelta > 0.0f ? static_cast<float32>( gv_fixedFrameDelta ) : 0.0f;
+                DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+                DeterministicRunPolicy     policy = run.getPolicy();
+                policy._fixedFrameDelta           = gv_fixedFrameDelta > 0.0f ? static_cast<float32>( gv_fixedFrameDelta ) : 0.0f;
                 run.setPolicy( policy );
             }
 

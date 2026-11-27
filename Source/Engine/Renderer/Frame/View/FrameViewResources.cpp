@@ -15,16 +15,16 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
-#include "Engine/Renderer/Frame/View/RenderConvergence.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -172,7 +172,7 @@ namespace sw
                 const RenderPassKindInfo& info = getRenderPassKindInfo( pass._type );
                 if ( info.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
                     return false;
-                const RenderViewModeInfo& viewModeInfo = RenderViewModeUtil::getInfo( settings._viewMode );
+                const RenderViewModeInfo& viewModeInfo = getViewModeInfo( settings._viewMode );
                 // 값 보기(노멀 · 깊이 · 오버드로)와 와이어프레임은 장면 색을 덮지 않는다(안개와 같은 판정).
                 const bool bShowsScene = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
                 switch ( pass._type )

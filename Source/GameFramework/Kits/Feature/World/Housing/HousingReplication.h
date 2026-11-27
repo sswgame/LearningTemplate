@@ -26,7 +26,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
@@ -35,7 +35,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Network/NetMessageBody.h"
+#include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

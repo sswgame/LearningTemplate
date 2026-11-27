@@ -8,7 +8,7 @@
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 

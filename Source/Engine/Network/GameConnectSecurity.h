@@ -1,7 +1,7 @@
 /**
  * @file GameConnectSecurity.h
  * @brief 전용 서버 게임 포트(UDP)의 접속 보안 자리입니다 — 암호 제공자와 접속 인증기(접속 티켓 확인)를 서버 조립이 끼우는 곳입니다(OnlineKits F5).
- * @details 게임 포트는 게임 인스턴스가 설 때 열린다(`GameNetSession::openFromLaunch`). 그런데 티켓을 확인하는 인증기(계정 키트의 `AccountConnectAuthenticator`)는
+ * @details 게임 포트는 게임 인스턴스가 설 때 열린다(`GameNetSessionSubsystem::openFromLaunch`). 그런데 티켓을 확인하는 인증기(계정 키트의 `AccountConnectAuthenticator`)는
  *          그 뒤에 서는 서버 서비스(온라인 키트)가 만든다. 그래서 세션은 이 객체를 인증기로 끼워 두고, 키트가 설 때 진짜 인증기를 묶는다(`bindAuthenticator`).
  *          - 묶이기 전에 온 접속은 거절한다(모르는 토큰과 같다 — 열린 채로 받지 않는다). `ServerApp` 은 서비스 시작 뒤 묶이지 않았으면 기동을 멈춘다.
  *          - 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — GameFramework 의 게임 인스턴스가 설 때 `setProvider` 로 넣는다.
@@ -13,8 +13,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 
 namespace sw
 {
@@ -22,7 +22,7 @@ namespace sw
 
     /**
      * @class GameConnectSecurity
-     * @brief 세션마다 하나입니다(`GameNetSession::getConnectSecurity`). 세션의 인증기 자리에 끼워지고 묶인 인증기에 넘깁니다.
+     * @brief 세션마다 하나입니다(`GameNetSessionSubsystem::getConnectSecurity`). 세션의 인증기 자리에 끼워지고 묶인 인증기에 넘깁니다.
      */
     class SW_API GameConnectSecurity final : public INetConnectAuthenticator
     {

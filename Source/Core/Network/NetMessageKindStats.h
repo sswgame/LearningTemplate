@@ -3,7 +3,7 @@
  * @brief 메시지 종류(첫 바이트)마다의 누적 셈과 그 표를 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -5,11 +5,11 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/UI/WidgetTree/UIEvents.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {

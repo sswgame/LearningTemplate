@@ -16,9 +16,9 @@
  *          빌드에는 영향이 없습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionAnnotationKeys.h"
+#include "Engine/Reflection/AnnotationKey.h"
 
 namespace sw::reflect::attr
 {

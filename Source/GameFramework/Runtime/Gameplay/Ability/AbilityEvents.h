@@ -12,11 +12,11 @@
 #pragma once
 #include "Core/Event/EventBase.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectPolicy.h"

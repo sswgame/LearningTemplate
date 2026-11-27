@@ -4,7 +4,7 @@
  * @details 선언은 이동기(캐릭터 층)가 읽는 자리라 캐릭터 층이고(`GameFrameworkLayers.toml`), 구현(.cpp)은 논리 회로 센서를 보는 Gameplay 층이다 — `MovementConstraint` 와 같은 나눔.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"

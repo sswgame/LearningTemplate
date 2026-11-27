@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @brief 검증 결과를 출처(오브젝트)마다 모아 두는 표입니다. 같은 출처를 다시 검증하면 그 출처의 결과를 바꿉니다.
-     * @details 값 형식이다 — 월드(씬)가 하나씩 든다(`SceneValidationIssues`, `Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h`). 월드가 둘이면
+     * @details 값 형식이다 — 월드(씬)가 하나씩 든다(`SceneValidationIssuesSubsystem`, `Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h`). 월드가 둘이면
      *          (에디터 미리보기 창 · 씬 둘) 결과가 한 표에 섞이지 않는다(언리얼 Map Check 의 월드별 메시지 로그와 같다). 맵 검사 패널은 활성 씬의 표를 읽는다.
      *          출처의 결과는 출처와 함께 사라집니다 — `GameObject` 소멸자가 자기 매니저의 표에서 자기 ID 를 지운다. 여러 스레드(로드 워커)에서 쓸 수 있습니다.
      */

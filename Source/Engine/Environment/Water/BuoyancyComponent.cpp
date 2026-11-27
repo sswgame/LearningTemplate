@@ -13,8 +13,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -59,9 +59,9 @@ namespace sw
 
     void BuoyancyComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics& physics        = context.getPhysics();
-        const float32 fixedDeltaTime = context.getFixedDeltaTime().count();
-        _submergedPontoonCount       = 0;
+        ScenePhysicsSubsystem& physics        = context.getPhysics();
+        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
+        _submergedPontoonCount                = 0;
         if ( isSimulated() == false )
             return;
         IPhysicsBodyScene3D*      pScene    = physics.findScene3D();
@@ -79,7 +79,7 @@ namespace sw
         if ( pScene->getBodyTransform( body, bodyPosition, bodyRotation ) == false )
             return;
         const PhysicsSettings* pSettings        = physics.findSettings();
-        const float3           gravity          = pSettings != nullptr ? pSettings->_gravity : PhysicsSystem::getConfiguredGravity();
+        const float3           gravity          = pSettings != nullptr ? pSettings->_gravity : PhysicsSubsystem::getConfiguredGravity();
         const float32          gravityMagnitude = gravity.getLength();
         if ( gravityMagnitude <= 0.0f )
             return;
@@ -108,7 +108,7 @@ namespace sw
         }
     }
 
-    void BuoyancyComponent::releasePhysics( ScenePhysics& physics )
+    void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         (void)physics;
         _submergedPontoonCount = 0;

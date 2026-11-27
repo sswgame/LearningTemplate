@@ -1,16 +1,16 @@
 // MarkerDocumentTest — 화면 마커의 내용: 목표 마커가 엔진 문서에 칸(색 · 크기 · 글자 크기 · 이름)을 옮기고 필요한 위젯이 없는 문서를 거절한다, 데미지 숫자는 컴포넌트 기본값의 수명이 다하면 사라진다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -42,7 +42,7 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     SW_REQUIRE_NOT_NULL( pMarker );
     pMarker->setLabel( "Reach the mill" );
 
-    UIDocumentCache                                   cache;
+    UIDocumentCacheSubsystem                          cache;
     const expected<shared_ptr<const UIDocumentAsset>> document = cache.acquire( game::getSubsystem<EngineDefaultAssets>()._uiObjectiveMarker.get() );
     SW_REQUIRE_TRUE( document.has_value() );
     vector<UIBindingDef>     listBinding;

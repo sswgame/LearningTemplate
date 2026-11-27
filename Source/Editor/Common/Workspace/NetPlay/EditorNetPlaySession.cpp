@@ -29,8 +29,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Network/GameNetSession.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 #include <thread>
@@ -604,7 +604,7 @@ namespace sw::editor
                 continue;
             }
             // Sync 탭이 물은 이력(한 줄)도 보관만 한다 — 수천 틱이 한 줄이라 Output Log 에 옮기지 않는다. 형식이 틀린 줄은 버리지 않고 로그로 넘긴다.
-            if ( StateHashHistory::tryParseReportLine( line, child._listStateHash ) )
+            if ( StateHashHistorySubsystem::tryParseReportLine( line, child._listStateHash ) )
             {
                 ++child._stateHashReportCount;
                 continue;

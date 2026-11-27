@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"

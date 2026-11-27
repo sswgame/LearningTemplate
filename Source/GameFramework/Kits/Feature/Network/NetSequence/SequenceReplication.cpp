@@ -9,8 +9,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -54,7 +54,7 @@ namespace sw
         _nextPlayID = 1;
         if ( pManager == nullptr )
             return;
-        pManager->getSubsystem<NetObjectTable>().captureSceneObjects( SceneIterationKey{} );
+        pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
         // 시작 전에 튼 재생은 보내지 않는다 — 지금 발동 수가 기준이다.
         for ( SequenceTriggerComponent* pTrigger : pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
@@ -111,11 +111,11 @@ namespace sw
 
     bool SequenceReplicationServer::makePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay )
     {
-        const NetObjectTable& table      = _pManager->getSubsystem<NetObjectTable>();
-        const GameObject*     pDirector  = _pManager->resolveGameObject( trigger.getSequence() );
-        const GameObject*     pActivator = _pManager->resolveGameObject( triggerPlay._activator );
-        const NetObjectID     director   = pDirector != nullptr ? table.findID( *pDirector ) : NetObjectID{ 0 };
-        const NetObjectID     activator  = pActivator != nullptr ? table.findID( *pActivator ) : NetObjectID{ 0 };
+        const NetObjectTableSubsystem& table      = _pManager->getSubsystem<NetObjectTableSubsystem>();
+        const GameObject*              pDirector  = _pManager->resolveGameObject( trigger.getSequence() );
+        const GameObject*              pActivator = _pManager->resolveGameObject( triggerPlay._activator );
+        const NetObjectID              director   = pDirector != nullptr ? table.findID( *pDirector ) : NetObjectID{ 0 };
+        const NetObjectID              activator  = pActivator != nullptr ? table.findID( *pActivator ) : NetObjectID{ 0 };
         if ( director == 0 || activator == 0 )
         {
             SW_LOG_ERROR_ID( "SequenceReplication.PlayNotReplicated", "Sequence trigger '%#' played on the server but is not replicated: its %# has no net id (not a captured scene object and not a registered spawned object)",
@@ -150,7 +150,7 @@ namespace sw
         body._activator  = play._activatorNetID;
         body._frame      = static_cast<uint32>( pPlayer->getCurrentFrame() > 0 ? pPlayer->getCurrentFrame() : 0 );
         body._audience   = static_cast<uint8>( play._audience );
-        body._serverTick = _pManager->getSubsystem<SceneNetLink>().getServerTick();
+        body._serverTick = _pManager->getSubsystem<SceneNetLinkSubsystem>().getServerTick();
         return _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::Start>( body );
     }
 
@@ -267,7 +267,7 @@ namespace sw
         _stats    = SequenceReplicationStats{};
         _listPlay.clear();
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTable>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
     }
 
     void SequenceReplicationClient::update()
@@ -301,11 +301,11 @@ namespace sw
         (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
-        const NetObjectTable&         table      = _pManager->getSubsystem<NetObjectTable>();
-        GameObject*                   pDirector  = table.findObject( body._director );
-        const GameObject*             pActivator = table.findObject( body._activator );
-        SequencePlayerComponent*      pPlayer    = pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
-        const SequenceTriggerAudience audience   = static_cast<SequenceTriggerAudience>( body._audience );
+        const NetObjectTableSubsystem& table      = _pManager->getSubsystem<NetObjectTableSubsystem>();
+        GameObject*                    pDirector  = table.findObject( body._director );
+        const GameObject*              pActivator = table.findObject( body._activator );
+        SequencePlayerComponent*       pPlayer    = pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
+        const SequenceTriggerAudience  audience   = static_cast<SequenceTriggerAudience>( body._audience );
         if ( pPlayer == nullptr )
         {
             SW_LOG_ERROR_ID( "SequenceReplication.StartNoPlayer", "Replicated sequence play %# rejected: net object %# is not an object with a SequencePlayerComponent here", body._playID, body._director );
@@ -336,7 +336,7 @@ namespace sw
         }
         _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
         ++_stats._startAppliedCount;
-        pPlayer->advance( _pManager->getSubsystem<SceneNetLink>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
+        pPlayer->advance( _pManager->getSubsystem<SceneNetLinkSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
         return NetHandleResult::Handled;
     }
 

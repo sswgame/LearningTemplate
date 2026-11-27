@@ -1,7 +1,7 @@
 // EXPECT-ERROR: holds a catalog key
 #pragma once
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"

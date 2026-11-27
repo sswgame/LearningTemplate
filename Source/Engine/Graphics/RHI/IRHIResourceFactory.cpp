@@ -11,11 +11,11 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw
 {
@@ -416,7 +416,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", desc._vertexShaderPath );
             return 0;
         }
-        BusyScope                 busy{ engine::getSubsystem<ShaderCache>().getCompileBusyTimeAccumulator() };
+        BusyScope                 busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         RHICompiledGraphicsStages stages;
         if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, *_pStartupCapabilities, stages ) == false )
             return 0;
@@ -435,7 +435,7 @@ namespace sw
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
             return 0;
-        BusyScope              busy{ engine::getSubsystem<ShaderCache>().getCompileBusyTimeAccumulator() };
+        BusyScope              busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         RHICompiledShaderStage computeStage;
         if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
             return 0;

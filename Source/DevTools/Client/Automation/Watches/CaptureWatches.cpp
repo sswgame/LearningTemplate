@@ -8,9 +8,9 @@
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
 namespace sw
 {
@@ -32,7 +32,7 @@ namespace sw
         /** @brief 받았지만 아직 쓰지 않은 스크린샷(에디터 툴바 · 개발 명령 `screenshot` · 패킷 사진)이 있으면 진행 중입니다 — 시나리오가 그 파일 · 로그를 보기 전에 끝나게 한다. */
         AutomationReadiness readScreenshotRequests()
         {
-            const ScreenshotRequestQueue* pMailbox = engine::findSubsystem<ScreenshotRequestQueue>();
+            const ScreenshotRequestQueueSubsystem* pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
             return pMailbox != nullptr && pMailbox->hasUnfinishedRequest() ? AutomationReadiness::waiting( 0, "a screenshot request is not written yet" ) : AutomationReadiness::ready();
         }
     } // namespace

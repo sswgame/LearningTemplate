@@ -14,8 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw::editor
 {
@@ -65,9 +65,9 @@ namespace sw::editor
                     return;
                 EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::PhysicsShape };
                 // 씬 전체를 훑지 않고 물리 레지스트리의 바디 단계만 본다(빌보드 · 카메라 시각화와 같은 방식).
-                const TypeInfo*     pBody3DType = findStaticType<RigidBodyComponent>();
-                const TypeInfo*     pBody2DType = findStaticType<RigidBody2DComponent>();
-                const ScenePhysics& physics     = args._pObjectManager->getSubsystem<ScenePhysics>();
+                const TypeInfo*              pBody3DType = findStaticType<RigidBodyComponent>();
+                const TypeInfo*              pBody2DType = findStaticType<RigidBody2DComponent>();
+                const ScenePhysicsSubsystem& physics     = args._pObjectManager->getSubsystem<ScenePhysicsSubsystem>();
                 for ( PhysicsComponent* pComponent : physics.getComponents( PhysicsComponentPhase::Body ) )
                 {
                     const GameObject* pObject     = pComponent->getOwner();

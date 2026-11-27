@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
+#include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
 
 // ObjectLifetimeTest — 오브젝트 수명의 두 불변식: 씬을 비우는 중(`clear`) 해체 콜백이 만든 오브젝트도 함께 거두고,
 // 삭제 대기 오브젝트에서 뺀 컴포넌트는 지연 파괴로 가 틱 레지스트리가 사라진 컴포넌트를 가리키지 않는다(nogpu).

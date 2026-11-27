@@ -7,7 +7,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE || engine::areEngineSubsystemsBound() == false )
             return;
-        UserSettingsManager& settings = engine::getSubsystem<UserSettingsManager>();
+        UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
         settings.update( deltaSeconds );
         DisplaySettingsRequest request;
         if ( settings.consumeDisplayRequest( request ) )

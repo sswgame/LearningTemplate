@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -10,7 +10,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"

@@ -5,9 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 
 namespace sw
 {
@@ -52,7 +52,7 @@ namespace sw
                 }
             }
 
-            static bool isSlotDown( const InputManager& input, const InputSlot& slot )
+            static bool isSlotDown( const InputSubsystem& input, const InputSlot& slot )
             {
                 switch ( slot._deviceKind )
                 {
@@ -82,7 +82,7 @@ namespace sw
                 return bitIndex < 8u ? static_cast<uint8>( 1u << bitIndex ) : uint8{ 0 };
             }
 
-            static float32 computeStickMagnitude( const InputManager& input, uint8 padIndex, GamepadStick stick )
+            static float32 computeStickMagnitude( const InputSubsystem& input, uint8 padIndex, GamepadStick stick )
             {
                 const GamepadDevice* pPad = input.getGamepad( padIndex );
                 if ( pPad == nullptr || pPad->isConnected() == false )
@@ -102,7 +102,7 @@ namespace sw
     {
     }
 
-    void UIInputConsumption::update( const InputManager& input )
+    void UIInputConsumption::update( const InputSubsystem& input )
     {
         // 뗀 프레임은 남기고(뗌으로 발화하는 액션도 막는다) 그 다음 프레임에 뺀다. 그 사이 다시 눌렀으면 새 누름이므로 뺀다.
         for ( size_t index = _listConsumedSlot.size(); index > 0; --index )
@@ -125,7 +125,7 @@ namespace sw
         }
     }
 
-    void UIInputConsumption::consumeAction( const InputMap& inputMap, const InputManager& input, const hashed_string& action )
+    void UIInputConsumption::consumeAction( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action )
     {
         const uint32 bindingCount = inputMap.getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
@@ -163,7 +163,7 @@ namespace sw
         }
     }
 
-    bool UIInputConsumption::isActionConsumed( const InputMap& inputMap, const InputManager& input, const hashed_string& action ) const
+    bool UIInputConsumption::isActionConsumed( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action ) const
     {
         if ( hasConsumedInput() == false )
             return false;
@@ -203,7 +203,7 @@ namespace sw
         return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputSlot& slot, const InputManager& input ) const
+    bool UIInputConsumption::isSlotConsumed( const InputSlot& slot, const InputSubsystem& input ) const
     {
         if ( isSlotConsumed( slot ) )
             return true;

@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Character/Movement/InertiaSettings.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"

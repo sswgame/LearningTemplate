@@ -12,10 +12,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

@@ -6,11 +6,11 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Math/Half.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 using namespace sw;
 

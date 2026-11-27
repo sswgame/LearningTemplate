@@ -9,7 +9,7 @@
 #include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 static int32 s_TestValue{ 0 };

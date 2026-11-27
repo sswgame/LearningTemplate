@@ -2,12 +2,12 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Destruction/DestructionDamage.h"
+#include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 

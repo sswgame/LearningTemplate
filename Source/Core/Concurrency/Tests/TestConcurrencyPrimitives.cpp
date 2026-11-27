@@ -12,7 +12,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/BuildInfo.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 using namespace sw;
@@ -154,19 +154,19 @@ SW_TEST_CASE( LockedSwapQueueTest, StampsMatchQueueOrderAcrossThreads )
     constexpr int32        kThreadCount = 4;
     constexpr int32        kPushCount   = 2000;
     LockedSwapQueue<int32> queue;
-    int32                  nextStamp = 0; // 잠금 안에서만 쓴다
+    int32                  nextSequence = 0; // 잠금 안에서만 쓴다
     {
         vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&queue, &nextStamp]
+            listThread.emplace_back( ThreadTestAccess::getKey(), [&queue, &nextSequence]
             {
                 for ( int32 push = 0; push < kPushCount; ++push )
                 {
                     int32 item = 0;
-                    (void)queue.pushStamped( std::move( item ), [&nextStamp]( int32& inoutItem )
+                    (void)queue.pushFilled( std::move( item ), [&nextSequence]( int32& inoutItem )
                     {
-                        inoutItem = nextStamp++;
+                        inoutItem = nextSequence++;
                         return inoutItem;
                     } );
                 }

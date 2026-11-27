@@ -4,7 +4,7 @@
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 
 namespace sw
 {

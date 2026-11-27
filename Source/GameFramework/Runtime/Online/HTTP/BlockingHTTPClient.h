@@ -14,10 +14,10 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/Clock.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/IClock.h"
 
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"

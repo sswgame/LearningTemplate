@@ -9,7 +9,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Canvas/CanvasOverlay.h"
+#include "Engine/Graphics/Canvas/CanvasOverlays.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Text/FontSubsystem.h"

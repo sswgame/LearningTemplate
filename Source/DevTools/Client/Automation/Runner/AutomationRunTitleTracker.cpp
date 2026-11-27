@@ -8,8 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/Automation/IAutomationRuntime.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Window/IWindowTitleTarget.h"
 
 #include "sw/config/CookContract.gen.h"

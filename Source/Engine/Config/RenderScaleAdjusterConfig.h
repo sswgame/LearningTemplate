@@ -4,9 +4,9 @@
  * @details 설정 층(1)에 두어 설정 파일 검사(`ConfigFileSchemaTest`)가 렌더러 층 없이 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/IConfig.h"
@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Samples ignored after a step - they were drawn at the old scale (readback ring + 1)" )
         uint32 _discardSamples{ 0 };
 
-        /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`ConfigManager::readConfig` · `RenderScaleAdjuster::configure` 가 부른다). */
+        /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`ConfigSubsystem::readConfig` · `RenderScaleAdjuster::configure` 가 부른다). */
         [[nodiscard]] expected<void> validate() const
         {
             if ( _budgetMs <= 0.0f )

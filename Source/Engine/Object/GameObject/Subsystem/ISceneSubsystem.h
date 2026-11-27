@@ -23,7 +23,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
         virtual void onSceneCleared() = 0;
 
-        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneManager`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
+        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */
         virtual void onSceneLoading( string_view sourcePath ) { (void)sourcePath; }
         /**
@@ -86,7 +86,7 @@ namespace sw
         }
         /** @brief 이번 프레임의 입자 그리기를 냅니다. */
         virtual void contributeParticles( ISceneParticleSink& sink ) const { (void)sink; }
-        // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironment`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
+        // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
         /** @brief 씬 서브시스템은 만들 때(매니저의 생성자) 선다 — 따로 세울 것이 없으면 그대로 둔다. */
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }

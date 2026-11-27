@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"

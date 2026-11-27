@@ -7,10 +7,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 

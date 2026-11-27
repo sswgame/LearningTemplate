@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -275,7 +275,7 @@ namespace sw::editor
         static void setState( EditorPlaySessionWriteKey key, PlaySessionState state );
         /**
          * @brief `setState` 의 본체입니다. 상태를 인자로 받아 에디터 컨텍스트 없이도 테스트할 수 있습니다.
-         * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneManager::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
+         * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneSubsystem::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
          *          등록해 두고 다음 틱에 시작하는 것과 같이, 로드가 끝난 프레임에 `update` 가 시작한다. 지금 시작하면 스냅샷이 곧 언로드될 씬을 찍고,
          *          플레이 중에 로드가 끝나 씬이 바뀐다. Stop 은 미룬 시작도 취소한다.
          */

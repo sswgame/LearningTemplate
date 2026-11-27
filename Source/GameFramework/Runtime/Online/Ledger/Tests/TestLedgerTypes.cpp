@@ -2,8 +2,8 @@
 // 보유자 · 다리의 와이어 왕복과 깨진 몸 거절, 분개 키 만들기(멱등 키 · 바깥 토큰)와 그 결과가 원장이 받는 키인지. 원장 적용 자체는 원장 서버 쪽이 본다.
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 

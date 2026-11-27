@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.h"
-#include "Engine/Graphics/Shader/Reflection/SPIRVConstants.h"
+#include "Engine/Graphics/Shader/Reflection/spirv.h"
 
 using namespace sw;
 

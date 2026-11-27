@@ -9,11 +9,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"

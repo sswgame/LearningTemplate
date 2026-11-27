@@ -1,13 +1,13 @@
 /**
  * @file EditorMapCheck.h
  * @brief 맵 검사의 등록점입니다(`SW_EDITOR_MAP_CHECK`) — 오브젝트 하나로 판정할 수 없는 검사(카탈로그 파일 · 키트 데이터)를 Check Map 단추가 함께 돌립니다. ImGui 를 모릅니다.
- * @details 오브젝트마다의 검증은 컴포넌트의 검증 함수(`ObjectValidation`)가 한다 — 여기는 그 밖의 것만 둔다(언리얼 `UEditorValidatorBase` 등록 자리). 결과는 같은 표(`SceneValidationIssues`)에
+ * @details 오브젝트마다의 검증은 컴포넌트의 검증 함수(`ObjectValidation`)가 한다 — 여기는 그 밖의 것만 둔다(언리얼 `UEditorValidatorBase` 등록 자리). 결과는 같은 표(`SceneValidationIssuesSubsystem`)에
  *          검사 id 를 출처로 남아, 다시 돌리면 그 검사의 결과만 바뀐다. 키트는 자기 Editor 확장에서 등록한다 — 확장을 내리면 검사도 빠진다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"

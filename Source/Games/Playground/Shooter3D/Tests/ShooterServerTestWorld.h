@@ -12,11 +12,11 @@
 #include "Core/Network/Tests/FakeNetPeers.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -94,7 +94,7 @@ namespace sw
             link._pPeers  = &_peers;
             link._pRouter = &_router;
             link._role    = NetLinkRole::Server;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLink>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
             GameObject* pGameMode = _manager.createGameObject( hashed_string( "GameMode" ) );
             _pPlayer              = _manager.createGameObject( hashed_string( "Player" ) );
             bindScenePlayer( *pGameMode->addComponent<ShooterGameModeComponent>(), *_pPlayer );
@@ -119,7 +119,7 @@ namespace sw
         ~ShooterServerTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLink>().unbind();
+            _manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
         }
 
         /** @brief 맞음 소리의 경고를 적습니다 — 사운드 이벤트 표가 없다. 오디오를 짓지 않는 서버 구성에는 경고도 없다. */

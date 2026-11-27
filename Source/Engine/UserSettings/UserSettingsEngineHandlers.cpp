@@ -9,7 +9,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UserSettings/UserSettingsSchema.h"
 #include "Engine/Window/GenericWindow.h"
@@ -258,7 +258,7 @@ namespace sw
     {
         if ( _targets._pLocalizationManager == nullptr )
             return true;
-        LocalizationManager& localization = *_targets._pLocalizationManager;
+        LocalizationSubsystem& localization = *_targets._pLocalizationManager;
         // 빈 값은 "게임 기본 언어"(스키마 주석)다 — 기동 적용은 아직 고른 언어가 없어 그대로 두고, 그 뒤에는 기동 때 고른 언어로 돌아간다.
         // 예전에는 빈 값을 늘 건너뛰어, 다른 언어를 골랐다가 "게임 기본" 으로 돌아와도 언어가 바뀌지 않았다.
         if ( context._value.empty() )
@@ -327,7 +327,7 @@ namespace sw
     void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outListOption )
     {
         outListOption.clear();
-        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsManager::collectOptionsOf`).
+        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectOptionsOf`).
         const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;

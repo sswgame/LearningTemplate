@@ -7,12 +7,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -31,8 +31,8 @@ namespace sw
             /** @brief 활성 씬의 어빌리티 시스템을 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<AbilitySystemComponent*>> collectAbilitySystems()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-                GameObjectManager*  pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+                GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<AbilitySystemComponent*> listComponent;
@@ -136,7 +136,7 @@ namespace sw
                     return true;
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                SceneManager* const                   pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager*              pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
                 const TagID tag         = "State.Invulnerable.Cheat"_tag;

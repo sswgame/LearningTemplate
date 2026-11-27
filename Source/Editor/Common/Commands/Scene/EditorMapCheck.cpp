@@ -14,7 +14,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h"
+#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
 namespace sw::editor
@@ -77,7 +77,7 @@ namespace sw::editor
         const Stopwatch stopwatch;
         vector<string>  listPackAsset;
         EditorMapCheckInternal::collectPackAssets( listPackAsset );
-        ValidationIssueLog& log   = manager.getSubsystem<SceneValidationIssues>().getLog();
+        ValidationIssueLog& log   = manager.getSubsystem<SceneValidationIssuesSubsystem>().getLog();
         uint32              count = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )
         {

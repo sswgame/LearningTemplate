@@ -9,7 +9,7 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"

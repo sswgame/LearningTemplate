@@ -4,19 +4,19 @@
  */
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/GameNetSession.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketConnector.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -34,7 +34,7 @@ namespace sw
             {
                 if ( listArgument.size() < 5 || listArgument.size() > 7 )
                     return false;
-                GameNetSession* pSession = game::findSubsystem<GameNetSession>();
+                GameNetSessionSubsystem* pSession = game::findSubsystem<GameNetSessionSubsystem>();
                 if ( pSession == nullptr )
                 {
                     outReply = "ticketconnect: no game net session service";
@@ -89,7 +89,7 @@ namespace sw
                     return true;
                 }
                 // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
                     pSceneManager->setNetLink( pSession->makeNetLink() );
                 StringBuilder<constant::buffer::kMax256> reply;

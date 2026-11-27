@@ -16,14 +16,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
@@ -156,7 +156,7 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief 맞음 사건을 받습니다. 치명이면(`HitInfo::_bFatal`) 래그돌로 바꾸고, 아니면 맞은 바디 아래에 반응과 가산 움찔을 적용합니다. */

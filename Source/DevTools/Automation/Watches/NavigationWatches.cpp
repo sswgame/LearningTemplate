@@ -9,14 +9,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -29,18 +29,18 @@
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
 #include "Engine/Navigation/Scene/NavMeshRuntime.h"
 #include "Engine/Navigation/Scene/NavStreamRoute.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
-// Engine/Navigation/Scene/SceneNavigation.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Navigation/Scene/SceneNavigationSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -63,8 +63,8 @@ namespace sw
                     outValue.setText( pStart == nullptr ? query.getTargetProblem() : "no end object named by key (with a scene component)" );
                     return false;
                 }
-                const SceneNavigation& navigation = query._pManager->getSubsystem<SceneNavigation>();
-                vector<hashed_string>  listAgentType;
+                const SceneNavigationSubsystem& navigation = query._pManager->getSubsystem<SceneNavigationSubsystem>();
+                vector<hashed_string>           listAgentType;
                 navigation.collectBakedAgentTypes( listAgentType );
                 if ( listAgentType.empty() )
                 {
@@ -113,7 +113,7 @@ namespace sw
                 bool                bAllowed = false;
                 const hashed_string agentType{ query._key.substr( 0, colon ) };
                 const hashed_string area{ query._key.substr( colon + 1 ) };
-                if ( query._pManager->getSubsystem<SceneNavigation>().findAgentAreaCost( agentType, area, cost, bAllowed ) == false )
+                if ( query._pManager->getSubsystem<SceneNavigationSubsystem>().findAgentAreaCost( agentType, area, cost, bAllowed ) == false )
                 {
                     outValue.setText( "navigation settings not read yet, or unknown agent type or area" );
                     return false;
@@ -127,7 +127,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigation>().getCompletedPathRequestCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigationSubsystem>().getCompletedPathRequestCount() );
                 return true;
             }
 
@@ -136,7 +136,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigation>().getAgentCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigationSubsystem>().getAgentCount() );
                 return true;
             }
 
@@ -179,7 +179,7 @@ namespace sw
                 if ( pManager == nullptr )
                     return false;
                 vector<NavStreamStats> listStats;
-                pManager->getSubsystem<SceneNavigation>().collectStreamStats( listStats );
+                pManager->getSubsystem<SceneNavigationSubsystem>().collectStreamStats( listStats );
                 float64 sum = 0.0;
                 for ( const NavStreamStats& stats : listStats )
                 {

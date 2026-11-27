@@ -9,11 +9,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
-    /** @brief 타임라인 사건 하나 — 계측 구간 하나의 시작 · 끝(단조 시계 나노초), `FrameProfiler` 슬롯, 깊이(바깥 구간 0)입니다. */
+    /** @brief 타임라인 사건 하나 — 계측 구간 하나의 시작 · 끝(단조 시계 나노초), `FrameProfilerSubsystem` 슬롯, 깊이(바깥 구간 0)입니다. */
     struct ProfilerTimelineEvent
     {
         uint64 _beginNanos{ 0 };
@@ -41,8 +41,8 @@ namespace sw
      * @details 쓰는 쪽은 자기 스레드 버퍼 하나뿐이라 잠금이 없습니다. 버퍼는 그 스레드가 처음 기록할 때 만들고 타임라인이 종료될 때까지 둡니다
      *          (스레드가 끝나도 남은 사건을 읽을 수 있게). 읽는 쪽(에디터 패널)은 버퍼마다 쓰기 수를 읽고 그 앞을 복사한 뒤, 복사하는 동안 덮였을 수
      *          있는 사건을 쓰기 수로 다시 골라 버립니다. 사건 칸은 relaxed 원자라 덮이는 중에 읽어도 데이터 레이스가 아닙니다.
-     *          프레임 경계는 게임 스레드의 `FrameProfiler::beginFrame` 이 시작 시각 링에 남깁니다.
-     * @note `FrameProfiler` 가 소유합니다(`FrameProfiler::getTimeline`). 기록은 `FrameProfiler` 계측이 켜져 있어야 합니다(스코프가 시계를 읽어야 한다).
+     *          프레임 경계는 게임 스레드의 `FrameProfilerSubsystem::beginFrame` 이 시작 시각 링에 남깁니다.
+     * @note `FrameProfilerSubsystem` 가 소유합니다(`FrameProfilerSubsystem::getTimeline`). 기록은 `FrameProfilerSubsystem` 계측이 켜져 있어야 합니다(스코프가 시계를 읽어야 한다).
      */
     class SW_API ProfilerTimeline
     {
@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 이 스레드의 사건 하나를 남깁니다(`ScopedFrameProfile` 소멸자가 부른다). 기록 중이 아니면 아무것도 하지 않습니다. */
         void recordEvent( uint32 slot, uint64 beginNanos, uint64 endNanos, uint16 depth );
-        /** @brief 프레임 시작 시각을 남깁니다(게임 스레드 `FrameProfiler::beginFrame`). 기록 중이 아니면 아무것도 하지 않습니다. */
+        /** @brief 프레임 시작 시각을 남깁니다(게임 스레드 `FrameProfilerSubsystem::beginFrame`). 기록 중이 아니면 아무것도 하지 않습니다. */
         void recordFrameBegin( uint64 nanos );
 
         /**

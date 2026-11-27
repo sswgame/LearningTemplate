@@ -6,9 +6,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
@@ -55,7 +55,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle ServerPickerScreen::open( UISystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked )
+    UIScreenHandle ServerPickerScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked )
     {
         const UIScreenHandle handle  = ui.openScreen<ServerPickerScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );

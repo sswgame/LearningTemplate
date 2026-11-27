@@ -5,12 +5,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXEmitterClock.h"
-#include "Engine/VFX/VFXParticle.h"
 
 namespace sw
 {

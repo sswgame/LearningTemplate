@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"

@@ -3,14 +3,14 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Format/DurableRecordTypeList.h"
+#include "Engine/Serialization/Format/DurableRecordType.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw

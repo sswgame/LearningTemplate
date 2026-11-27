@@ -3,13 +3,13 @@
 #include "Engine/Network/FileServe/FileServeContentSource.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 namespace sw
 {
@@ -172,17 +172,17 @@ namespace sw
         const RemoteStat stat = requestRemoteStat( relative );
         if ( stat._kind != RemoteKind::File )
             return false;
-        const AbsolutePath stampPath = mirrorPath.appendSuffix( kStampExtension );
-        string             stampText;
-        StringUtil::appendNumber( stampText, stat._sizeBytes );
-        stampText += " ";
-        StringUtil::appendNumber( stampText, stat._modifiedNanos );
-        string     existingStamp;
-        const bool bFresh = FileUtil::readOptionalTextFile( stampPath, existingStamp ) == OptionalFileRead::Read && existingStamp == stampText && FileUtil::isRegularFile( mirrorPath );
+        const AbsolutePath statPath = mirrorPath.appendSuffix( kStatExtension );
+        string             statText;
+        StringUtil::appendNumber( statText, stat._sizeBytes );
+        statText += " ";
+        StringUtil::appendNumber( statText, stat._modifiedNanos );
+        string     existingStat;
+        const bool bFresh = FileUtil::readOptionalTextFile( statPath, existingStat ) == OptionalFileRead::Read && existingStat == statText && FileUtil::isRegularFile( mirrorPath );
         if ( bFresh )
             return true;
         // 받는 사이 PC 가 다시 구우면 구간마다 다른 판이 섞인다 — 다 받은 뒤의 상태가 처음과 같을 때만 도장을 찍는다(아니면 다음 열기가 다시 받는다).
-        if ( downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat && FileUtil::writeTextFile( stampPath, stampText ) )
+        if ( downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat && FileUtil::writeTextFile( statPath, statText ) )
             return true;
         SW_LOG_WARNING_ID( "FileServe.DownloadFailed", "Fileserve could not mirror '%#' to '%#' - treated as missing", relative, mirrorPath.str() );
         return false;
@@ -249,12 +249,12 @@ namespace sw
         return ensureMirrored( path, mirrorPath ) && _disk.readTextFile( mirrorPath.str(), outText );
     }
 
-    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return readRangeAsync( io, path, 0, AsyncFileIO::kWholeFile, priority, onComplete );
+        return readRangeAsync( io, path, 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                             const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).

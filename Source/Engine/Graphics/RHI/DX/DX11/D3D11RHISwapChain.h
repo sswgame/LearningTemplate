@@ -3,10 +3,10 @@
  * @brief 창 하나에 붙는 D3D11 백버퍼입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RHI/DX/DXGIColorSpace.h"
+#include "Engine/Graphics/RHI/DX/DXGISwapChainBuffers.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

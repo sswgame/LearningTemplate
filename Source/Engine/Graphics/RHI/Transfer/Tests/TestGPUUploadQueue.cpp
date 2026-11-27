@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
 
 using namespace sw;
@@ -38,7 +38,7 @@ SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
     test::FakeRHIDevice        device;
     device._pResourceFactory    = &factory;
     const shared_ptr<Mesh> mesh = GPUUploadQueueTestUtil::makeTriangle();
-    TaskManager            taskManager; // 시작하지 않았다 — 병렬 본문은 이 스레드에서 돈다
+    TaskSubsystem          taskManager; // 시작하지 않았다 — 병렬 본문은 이 스레드에서 돈다
     GPUUploadQueue         queue;
     queue.bindDevice( &device, &taskManager );
     SW_EXPECT_FALSE( queue.shouldCreateMeshes() );
@@ -58,7 +58,7 @@ SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
     const shared_ptr<Mesh> first        = GPUUploadQueueTestUtil::makeTriangle();
     const shared_ptr<Mesh> second       = GPUUploadQueueTestUtil::makeTriangle();
     const shared_ptr<Mesh> empty        = Mesh::create( MeshCPUAccess::Keep );
-    TaskManager            taskManager;
+    TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
     queue.bindDevice( &device, &taskManager );
     SW_EXPECT_TRUE( queue.shouldCreateMeshes() );
@@ -86,7 +86,7 @@ SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
     device._pResourceFactory            = &factory;
     device._bThreadSafeResourceCreation = SW_TRUE;
     const shared_ptr<Mesh> mesh         = GPUUploadQueueTestUtil::makeTriangle();
-    TaskManager            taskManager;
+    TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
     queue.bindDevice( &device, &taskManager );
     queue.requestMesh( mesh );

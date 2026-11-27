@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
@@ -139,7 +139,7 @@ namespace sw
     {
         UserAppearancePresetFile file;
         // 모르는 키 · 빠진 필수 칸 · 읽지 못한 값은 키 이름과 함께 오류로 남는다.
-        if ( ConfigManager::readConfigJSON( file, text, "appearance presets" ) == false )
+        if ( ConfigSubsystem::readConfigJSON( file, text, "appearance presets" ) == false )
             return false;
         if ( kFormat.accept( static_cast<uint32>( file._formatVersion ), "appearance presets" ) == false )
             return false;

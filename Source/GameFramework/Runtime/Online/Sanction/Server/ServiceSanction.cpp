@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"

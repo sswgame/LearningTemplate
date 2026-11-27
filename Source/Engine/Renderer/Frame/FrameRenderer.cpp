@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -15,10 +15,10 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
@@ -31,14 +31,14 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -111,7 +111,7 @@ namespace sw
         return request;
     }
 
-    bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskManager* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
+    bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                     const OcclusionCullingConfig& occlusionConfig )
     {
         _pDevice = pDevice;
@@ -131,7 +131,7 @@ namespace sw
         if ( pTaskManager != nullptr )
             bindSubsystemSlots( pTaskManager );
         else if ( engine::areEngineSubsystemsBound() )
-            bindSubsystemSlots( &engine::getSubsystem<TaskManager>() );
+            bindSubsystemSlots( &engine::getSubsystem<TaskSubsystem>() );
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
         _state._gpuPassTimeline.bindProfiler( _host._pProfiler );
 
@@ -170,7 +170,7 @@ namespace sw
         return true;
     }
 
-    void FrameRenderer::bindSubsystemSlots( TaskManager* pTaskManager )
+    void FrameRenderer::bindSubsystemSlots( TaskSubsystem* pTaskManager )
     {
         _state._pTaskManager = pTaskManager;
     }
@@ -352,10 +352,10 @@ namespace sw
         // 모듈 구간(ExtensionRenderPass M3) — 확장 훅부터 기록 · 제출까지 모듈 코드가 도는 동안 레지스트리의 렌더 잠금을 쥔다(등록 해제의 flush 가 이 잠금을 기다린다).
         // 미리보기 씬 렌더러는 모듈 확장을 받지 않는다(확장은 주 렌더러의 파이프라인에 붙는다). 구간이 끝나면 모듈이 넣은 콜백을 모두 놓는다(소멸 코드가 모듈 안에 있다).
         // 확장이 읽고 쓰는 첨부도 패스 고르기가 보므로(`applyViewPassSelection`) 고르기보다 먼저 모은다.
-        RenderExtensionRegistry* const pExtensionRegistry = _host._pExtensions;
+        RenderExtensionRegistrySubsystem* const pExtensionRegistry = _host._pExtensions;
         if ( pExtensionRegistry == nullptr )
             return drawPacket( pDevice, packet );
-        RenderExtensionRegistry::RenderScope moduleScope( *pExtensionRegistry );
+        RenderExtensionRegistrySubsystem::RenderScope moduleScope( *pExtensionRegistry );
         // 선언이 그래프에 묶인 것과 다르면 `drawPacket` 이 모듈 노드를 새로 넣어 다시 묶는다.
         if ( _extensionHost.collectFrame( *pExtensionRegistry, _state._outputWidth, _state._outputHeight ) )
             _bCallbacksBound = SW_FALSE;
@@ -396,7 +396,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
         // 렌더링 런타임 디버그: 프레임 디버거 · 통계는 주 시점 씬 드로우를 센다(`FrameRecorder::drawBatchGroup` 의 허용), 그래프 사본은 요청한 프레임에 컴파일 결과를 옮긴다.
-        RenderDebugRegistry* const pRenderDebug = _state._pRenderDebug;
+        RenderDebugRegistrySubsystem* const pRenderDebug = _state._pRenderDebug;
         if ( pRenderDebug != nullptr )
         {
             pRenderDebug->beginFrame( _state._graph.getExecutionOrder() );
@@ -422,7 +422,7 @@ namespace sw
 
     void FrameRenderer::executePacketWithoutDrawing( IRHIDevice* pDevice, RenderFramePacket& packet )
     {
-        // 그리지 않고 진행하는 프레임(`SimulationOnlyFrameCounter`) — 다음 패킷이 이어 쓸 상태만 받는다. 기록 · 제출하지 않는다.
+        // 그리지 않고 진행하는 프레임(`SimulationOnlyFrameCounterSubsystem`) — 다음 패킷이 이어 쓸 상태만 받는다. 기록 · 제출하지 않는다.
         // 받는 것: GPU 장면의 CPU 사본과 고친 구간 업로드(빠뜨리면 다음에 그릴 때 인스턴스가 옛 값이다).
         // 받지 않는 것: 라이트 · 그림자 · 안개 · 캔버스 · 데칼 · 추가 뷰 · 입자 — 다음 패킷이 통째로 다시 싣는 값이다. GPU 입자는 누적 단계 요청이라 다음에 그릴 때 따라잡는다.
         if ( isReady() == false || pDevice == nullptr || packet._bValid == SW_FALSE )
@@ -459,7 +459,7 @@ namespace sw
         if ( engine::areEngineSubsystemsBound() == false )
             return;
         // 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)이면 아래 프레임당 상한을 모두 푼다 — 상한 안에 무엇이 드느냐가 워커의 도착 순서에 달린다.
-        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`Engine::submitRenderPacket`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
         SW_PROFILE_SCOPE( "RT.TextureRegionUpdates" );
         TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
@@ -979,7 +979,7 @@ namespace sw
         // 바뀐 셰이더를 쓰는 PSO 만 놓고 다시 만든다(언리얼 셰이더 핫 리로드와 같은 범위). PSO 는 바이트코드를 박아 넣은 객체라 레이아웃만 새로 만들면
         // 화면이 옛 셰이더 그대로다. 패스 자원(상수 버퍼 · 풀 · 라이트 버퍼 · 그래프)은 셰이더와 무관해 그대로 둔다 — 예전에는 셰이더 하나에 모두 놓고 동기로 다시 만들었다.
         //
-        // ShaderRecompiler 가 바뀐 ShaderCache 항목을 새 바이트로 바꾼 뒤에 알렸고(그래야 새 바이트코드를 집는다), 이 함수는 렌더 스레드가
+        // ShaderRecompiler 가 바뀐 ShaderCacheSubsystem 항목을 새 바이트로 바꾼 뒤에 알렸고(그래야 새 바이트코드를 집는다), 이 함수는 렌더 스레드가
         // 프레임을 기록하기 전에 돈다 — GPU 를 기다리지 않는다. 옛 PSO 는 디바이스가 그것을 쓴 프레임의 GPU 완료 뒤로 미뤄 놓는다(백엔드 해제 큐).
         for ( const string& shaderPath : listShaderPath )
         {
@@ -1083,7 +1083,7 @@ namespace sw
     void FrameRenderer::reportRenderTargetMemory() const
     {
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 패널 `RenderTargetRegistry` 와 같은 목록). `[Profile] GPU memory by kind` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
+        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 패널 `RenderTargetRegistrySubsystem` 와 같은 목록). `[Profile] GPU memory by kind` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
         // 패스 고르기가 첨부를 만들거나 놓은 프레임에만 부른다.
         uint64 totalBytes = 0;
         for ( const auto& [name, attachment] : _state.getMainView()._transientPool.getAll() )
@@ -1116,8 +1116,8 @@ namespace sw
 
     void FrameRenderer::publishRenderTargets() const
     {
-        RenderTargetRegistry* const pRegistry = _host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderDebugChecks* const   pChecks   = _passExecutor.findDebugChecks();
+        RenderTargetRegistrySubsystem* const pRegistry = _host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
+        IRenderDebugChecks* const            pChecks   = _passExecutor.findDebugChecks();
         if ( pRegistry == nullptr || pChecks == nullptr )
             return;
 
@@ -1489,8 +1489,8 @@ namespace sw
         // 겹침 모드(ShadedWireframe)는 배치를 Lit 으로 한 번 더 그리므로 Lit 변형도 모은다.
         auto viewModeBits = []( RenderViewMode viewMode ) -> uint32
         {
-            const uint32 bit = 1u << static_cast<uint32>( RenderViewModeUtil::getPipelineMode( viewMode ) );
-            return RenderViewModeUtil::getInfo( viewMode )._bOverlay ? ( bit | ( 1u << static_cast<uint32>( RenderViewMode::Lit ) ) ) : bit;
+            const uint32 bit = 1u << static_cast<uint32>( getViewModePipeline( viewMode ) );
+            return getViewModeInfo( viewMode )._bOverlay ? ( bit | ( 1u << static_cast<uint32>( RenderViewMode::Lit ) ) ) : bit;
         };
         uint32 viewModeMask = viewModeBits( _state.getMainView()._settings._viewMode );
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
@@ -1504,17 +1504,17 @@ namespace sw
     bool FrameRenderer::supportsViewMode( RenderViewMode viewMode ) const
     {
         // 와이어프레임 채우기가 없는 디바이스(Vulkan fillModeNonSolid 없음)는 와이어프레임 모드를 받지 않는다 — 솔리드 그림이 와이어프레임으로 통과하지 않게.
-        const bool bNeedsWireframe = RenderViewModeUtil::getInfo( viewMode )._bWireframe;
+        const bool bNeedsWireframe = getViewModeInfo( viewMode )._bWireframe;
         const bool bDrawable       = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
         if ( bDrawable )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", RenderViewModeUtil::getInfo( viewMode )._pName );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", getViewModeInfo( viewMode )._pName );
         return false;
     }
 
     void FrameRenderer::setViewMode( RenderViewMode viewMode )
     {
-        // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(RenderViewModeUtil::isIndex).
+        // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(isRenderViewModeValue).
         if ( viewMode >= RenderViewMode::Count )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "setViewMode: %# is not a view mode - the main output keeps its mode", static_cast<uint32>( viewMode ) );
@@ -1528,7 +1528,7 @@ namespace sw
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
-        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", RenderViewModeUtil::getInfo( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", getViewModeInfo( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getViewMode() const
@@ -1550,7 +1550,7 @@ namespace sw
         const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )
             return;
-        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeUtil::getInfo( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", getViewModeInfo( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const

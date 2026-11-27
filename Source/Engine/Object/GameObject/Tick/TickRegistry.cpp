@@ -13,8 +13,8 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Tick/TickBatchRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include <algorithm>
@@ -666,8 +666,8 @@ namespace sw
     bool TickRegistry::refresh( GameObjectManager& manager )
     {
         // 일괄 틱 타입이 등록 · 해제됐으면(모듈 적재 · 해제) 모두 다시 훑는다 — 오브젝트가 어느 목록에 갈지가 바뀌었고, 내려간 함수를 들고 있으면 안 된다.
-        TickBatchRegistry* const pBatchRegistry  = manager.getSceneEngineSubsystems()._pTickBatchRegistry;
-        const uint32             batchGeneration = pBatchRegistry != nullptr ? pBatchRegistry->getGeneration() : 0;
+        TickBatchRegistrySubsystem* const pBatchRegistry  = manager.getSceneEngineSubsystems()._pTickBatchRegistry;
+        const uint32                      batchGeneration = pBatchRegistry != nullptr ? pBatchRegistry->getGeneration() : 0;
         if ( batchGeneration != _batchGeneration )
         {
             _batchGeneration = batchGeneration;
@@ -783,9 +783,9 @@ namespace sw
 
         // 계층에서 꺼진 오브젝트는 목록에 두지 않는다(언리얼 · 유니티가 꺼진 것의 틱을 목록에서 빼는 것과 같다). 켜지고 꺼질 때
         // `GameObject::refreshActiveInHierarchy` 가 표시하므로 다음 틱 전에 여기로 다시 온다. 항목 버퍼가 다시 지어졌으므로 칸도 새로 쓴다.
-        const bool         bActive        = pObj->isActiveInHierarchy();
-        TickBatchRegistry* pBatchRegistry = manager.getSceneEngineSubsystems()._pTickBatchRegistry;
-        uint32             cursor         = 0;
+        const bool                  bActive        = pObj->isActiveInHierarchy();
+        TickBatchRegistrySubsystem* pBatchRegistry = manager.getSceneEngineSubsystems()._pTickBatchRegistry;
+        uint32                      cursor         = 0;
         for ( uint32 group = 0; group < kGroupCount; ++group )
         {
             const uint32 begin = cursor;
@@ -1018,7 +1018,7 @@ namespace sw
         return stageOrder;
     }
 
-    TickTypeDispatch TickRegistry::resolveTypeDispatch( TickBatchRegistry* pBatchRegistry, const Component* pComp )
+    TickTypeDispatch TickRegistry::resolveTypeDispatch( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp )
     {
         const TypeInfo* pType = pComp->findCachedTypeInfo();
         auto            found = _mapTypeDispatch.find( pType );
@@ -1032,7 +1032,7 @@ namespace sw
         return dispatch;
     }
 
-    void TickRegistry::addMembership( TickBatchRegistry* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end )
+    void TickRegistry::addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end )
     {
         TickItemList& listItem = pObj->_listTickItem;
         // 모드는 그 오브젝트 그룹 항목의 가장 큰 선언이다 — 오브젝트 안 순서를 한 스레드(Task) · 게임 스레드(Main)가 지키게.
@@ -1177,7 +1177,7 @@ namespace sw
         }
     }
 
-    void TickRegistry::refreshStageBatches( TickBatchRegistry* pBatchRegistry )
+    void TickRegistry::refreshStageBatches( TickBatchRegistrySubsystem* pBatchRegistry )
     {
         // 스테이지 항목도 모드의 일괄 함수로 돈다(가상 호출 대신). 자리 키가 같은 타입 · 서브틱을 붙여 두었으므로 이웃한 같은 (함수, 서브틱 id) 를 한 목록으로
         // 묶으면 디스패치가 파도와 같은 잡으로 목록 하나를 함수 한 번에 넘긴다. 한 스테이지에 한 오브젝트의 항목은 하나라 묶어도 오브젝트 안 순서는 그대로다.

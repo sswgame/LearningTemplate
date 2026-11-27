@@ -6,7 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"

@@ -10,19 +10,19 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
@@ -215,7 +215,7 @@ namespace sw
             static bool runSave( const vector<string>& listArgument, string& outReply )
             {
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistry::readDiskPathArgument( listArgument[1], path, outReply ) == false )
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
                     return false;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -238,7 +238,7 @@ namespace sw
             static bool runLoad( const vector<string>& listArgument, string& outReply )
             {
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistry::readDiskPathArgument( listArgument[1], path, outReply ) == false )
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
                     return false;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )

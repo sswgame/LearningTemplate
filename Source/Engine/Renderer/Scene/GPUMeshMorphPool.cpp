@@ -11,7 +11,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw
@@ -133,25 +133,25 @@ namespace sw
             const auto           it     = _mapSkinSource.find( dataID );
             if ( it != _mapSkinSource.end() )
             {
-                it->second._pMesh     = pMesh;
-                it->second._seenStamp = _updateCount;
+                it->second._pMesh      = pMesh;
+                it->second._seenUpdate = _updateCount;
                 ++it->second._refCount;
                 continue;
             }
             SkinSource source{};
-            source._pMesh     = pMesh;
-            source._seenStamp = _updateCount;
-            source._refCount  = 1;
+            source._pMesh      = pMesh;
+            source._seenUpdate = _updateCount;
+            source._refCount   = 1;
             _mapSkinSource.emplace( dataID, source );
             _listScratchSkinAdded.push_back( dataID );
         }
 
         // 이번 목록에 없는 원본은 구간을 미뤄 돌려준다(앞 프레임들이 아직 읽는 중일 수 있다 — 이번 `update` 의 펜스 값이 끝나야 다시 나간다). 포인터는 따라가지 않는다.
-        const uint64 retireStamp = _gpuFence.getLastSignalValue();
+        const uint64 retireFenceValue = _gpuFence.getLastSignalValue();
         _listScratchSkinRemoved.clear();
         for ( const auto& [dataID, source] : _mapSkinSource )
         {
-            if ( source._seenStamp != _updateCount )
+            if ( source._seenUpdate != _updateCount )
                 _listScratchSkinRemoved.push_back( dataID );
         }
         for ( const IdentityToken& dataID : _listScratchSkinRemoved )
@@ -159,10 +159,10 @@ namespace sw
             const SkinSource& source = _mapSkinSource.find( dataID )->second;
             if ( source._restBase != kInvalidBase )
             {
-                _skinRestAllocator.freeDeferred( source._restBase, source._restCount, retireStamp );
-                _skinWeightAllocator.freeDeferred( source._weightBase, source._restCount, retireStamp );
+                _skinRestAllocator.freeDeferred( source._restBase, source._restCount, retireFenceValue );
+                _skinWeightAllocator.freeDeferred( source._weightBase, source._restCount, retireFenceValue );
                 if ( source._deltaCount > 0 )
-                    _skinRestAllocator.freeDeferred( source._deltaBase, source._deltaCount, retireStamp );
+                    _skinRestAllocator.freeDeferred( source._deltaBase, source._deltaCount, retireFenceValue );
             }
             _mapSkinSource.erase( dataID );
         }
@@ -563,9 +563,9 @@ namespace sw
 
     bool GPUMeshMorphPool::updateMorphMeshes( IRHIDevice* pDevice, const vector<Mesh*>& listMorphMesh )
     {
-        const uint64 retireStamp   = _gpuFence.getLastSignalValue();
-        const bool   bMarkedChange = markListedMorphMeshes( listMorphMesh );
-        const bool   bChanged      = sweepUnlistedMorphMeshes( retireStamp ) || bMarkedChange;
+        const uint64 retireFenceValue = _gpuFence.getLastSignalValue();
+        const bool   bMarkedChange    = markListedMorphMeshes( listMorphMesh );
+        const bool   bChanged         = sweepUnlistedMorphMeshes( retireFenceValue ) || bMarkedChange;
         if ( _mapMorphEntry.empty() )
         {
             // 모프 메시가 없다 — 모프 구간을 통째로 놓는다. 스킨 구간은 0 에서 시작한다.
@@ -611,28 +611,28 @@ namespace sw
                 continue;
             }
             MorphEntry& entry = it->second;
-            if ( entry._seenStamp == _updateCount )
+            if ( entry._seenUpdate == _updateCount )
                 continue; // 같은 메시가 목록에 또 있다
-            entry._seenStamp = _updateCount;
-            entry._pMesh     = pMesh;
+            entry._seenUpdate = _updateCount;
+            entry._pMesh      = pMesh;
             if ( entry._base == kInvalidBase )
                 _listScratchRetry.push_back( contentID ); // 예산 때문에 못 들어간 메시
         }
         return bChanged;
     }
 
-    bool GPUMeshMorphPool::sweepUnlistedMorphMeshes( uint64 retireStamp )
+    bool GPUMeshMorphPool::sweepUnlistedMorphMeshes( uint64 retireFenceValue )
     {
         // 2) 쓸기: 이번 목록에 없는 메시의 구간과 칸을 돌려준다. 메시는 따라가지 않는다.
         _listScratchRemoved.clear();
         for ( const auto& [contentID, entry] : _mapMorphEntry )
         {
-            if ( entry._seenStamp != _updateCount )
+            if ( entry._seenUpdate != _updateCount )
                 _listScratchRemoved.push_back( contentID );
         }
         for ( const IdentityToken& contentID : _listScratchRemoved )
         {
-            releaseMorphEntry( _mapMorphEntry.find( contentID )->second, retireStamp );
+            releaseMorphEntry( _mapMorphEntry.find( contentID )->second, retireFenceValue );
             _mapMorphEntry.erase( contentID );
         }
         return _listScratchRemoved.empty() == false;
@@ -718,10 +718,10 @@ namespace sw
         GPUMeshMorphPoolInternal::uploadAll( pDevice, _rest, _listScratchRest.data(), capacity * shaderslot::kMorphFloat4PerVertex );
     }
 
-    void GPUMeshMorphPool::releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireStamp )
+    void GPUMeshMorphPool::releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireFenceValue )
     {
         if ( inoutEntry._base != kInvalidBase )
-            _morphAllocator.freeDeferred( inoutEntry._base, inoutEntry._count, retireStamp );
+            _morphAllocator.freeDeferred( inoutEntry._base, inoutEntry._count, retireFenceValue );
         if ( inoutEntry._slot != kInvalidBase )
             (void)_freeMorphSlot.release( _listPoolMorph, inoutEntry._slot ); // 비우기 전 값(메시)은 쓰지 않는다
         inoutEntry._base = kInvalidBase;

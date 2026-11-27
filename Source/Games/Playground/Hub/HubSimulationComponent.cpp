@@ -2,15 +2,15 @@
 
 #include "Games/Playground/Hub/HubSimulationComponent.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -50,7 +50,7 @@ namespace sw
     void HubSimulationComponent::tryStartLink()
     {
         // 세션은 기동 때(전용 서버) 열리거나 플레이 중에(클라이언트 `net.ticketconnect` · 온라인 흐름) 열린다 — 링크가 걸리는 첫 틱에 한 번 세운다.
-        const NetLinkValue* pLink = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( _bLinkTried != SW_FALSE && ( pLink == nullptr || pLink->_sessionSerial != _linkSessionSerial ) )
         {
             stopLink(); // 매치 서버로 옮기며 허브 세션을 떠났거나 서버가 세션을 닫았다(틱 사이에 새 세션이 열린 것까지 번호로 가린다) — 다시 걸리면 새로 세운다

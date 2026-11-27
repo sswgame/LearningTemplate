@@ -3,7 +3,7 @@
  * @brief WebGPU 자원(버퍼 · 텍스처 · 파이프라인)과 전송 · bindless 등록입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 

@@ -4,8 +4,8 @@
 
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"

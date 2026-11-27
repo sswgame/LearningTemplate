@@ -6,10 +6,10 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
@@ -20,7 +20,7 @@
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
@@ -415,7 +415,7 @@ namespace sw::editor
         insertEntry( inoutData, displayPath, fileStat, makeContent( nullptr, bMeta ? &text : nullptr ) );
     }
 
-    void EditorAssetIndex::scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskManager* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
+    void EditorAssetIndex::scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
     {
         using Internal = EditorAssetIndexInternal;
         const Stopwatch stopwatch;
@@ -656,7 +656,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorAssetIndexScanJob::request( const AbsolutePath& contentRoot, TaskManager* pTaskManager )
+    void EditorAssetIndexScanJob::request( const AbsolutePath& contentRoot, TaskSubsystem* pTaskManager )
     {
         const uint32 generation = beginRequest( contentRoot );
         submitJob( "EditorAssetIndexScan", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexScanJob::runJob ), MakeTaskArgs( _pState, generation, pTaskManager ) );
@@ -666,7 +666,7 @@ namespace sw::editor
     {
         const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
         const uint32            generation = args.get<uint32>( 1 );
-        TaskManager* const      pTasks     = args.get<TaskManager*>( 2 );
+        TaskSubsystem* const    pTasks     = args.get<TaskSubsystem*>( 2 );
 
         AbsolutePath contentRoot;
         if ( readInput( pState, generation, contentRoot ) == false )

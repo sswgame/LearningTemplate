@@ -4,7 +4,7 @@
 
 namespace sw
 {
-    const utf8* CursorShapeUtil::toCSSName( CursorShape shape )
+    const utf8* toCursorCSSName( CursorShape shape )
     {
         switch ( shape )
         {

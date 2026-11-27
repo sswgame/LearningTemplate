@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // ValueNoiseTest: 좌표 해시(`HashUtil::hashCoord`. 상태 없음, 좌표 · 씨앗에 민감, constexpr)와 값 노이즈(격자점 = 해시, 0..1, 연속, 옥타브 1 미만은 1), 1D · 3D 값 노이즈와 1D 펄린(-1..1, 연속). nogpu.
 

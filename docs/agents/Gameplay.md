@@ -15,13 +15,13 @@ Stop at the first yes.
 3. **It finds other components** → `ComponentRegistry`: put `SW_REGISTERED_COMPONENT( T )` in the class body, read `getAll<T>()` (no mark, no compile). Never `forEachGameObject` + `getComponent` or `forEachComponentOfType` on a frame path.
 4. **Pick the mode** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch` (default) waves of non-virtual calls per type; `Task` few or uneven ticks (planners, solves, game modes); `Main` main-thread-only APIs (input, UI, render queue).
    - 주기마다만 할 일은 손 타이머 대신 형식의 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스마다 다른 주기)로 선언한다. 프레임이 주기보다 길면 `TickContext::getIntervalCount` 만큼 돈다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 그대로다.
-5. **It looks at the whole scene once per frame** → an `ISceneFrameSystem` attached by the first user and removed by the last, reads/writes declared in `getFrameAccess`. `ISceneParallelFrameSystem` when it touches only its own members, else `ISceneMainFrameSystem`. A spatial lookup is a `SceneSpatialGrid` layer the owner fills in `onRegister`, not a frame system.
+5. **It looks at the whole scene once per frame** → an `ISceneFrameSystem` attached by the first user and removed by the last, reads/writes declared in `getFrameAccess`. `ISceneParallelFrameSystem` when it touches only its own members, else `ISceneMainFrameSystem`. A spatial lookup is a `SceneSpatialGridSubsystem` layer the owner fills in `onRegister`, not a frame system.
 6. **It changes structure or writes another object** (create, destroy, re-parent, attach, register a primitive, damage someone else) → `executeOrDeferPostTickOnComponent( *this, … )` or `executeOrDeferPostTick`.
    - **Do not defer to get an order** — the queue runs in worker order. Read in a later group or use a prerequisite sub-tick.
    - Game-thread-only work (physics queries, camera registry, render state, ability event dispatch) goes through the queue only for an **event**. A type must not defer its whole tick every frame: the tick keeps own-object work and one place walks the components with `GameObjectManager::forEachActiveRegistered<T>` — Engine types a scene service (`SW_SCENE_SUBSYSTEM( Type, ApplyPrePhysics, access )`), GameFramework types a frame system whose `runMain` puts **one** job on the queue. An event-only deferral keeps a one-line reason at the call. A reader needing another type's result earlier makes the order explicit with a "once per frame" call (`GroundSurfaceComponent::sampleGroundOnce`).
 - 병렬 틱이 남을 읽어 단언에 걸리면 `readOther` · 틱 뒤 작업 · 그룹 옮기기로 고친다. 틱 비용 기반 분배는 기본 정책으로 두지 않는다.
-- 이미 안에서 나눠 도는 서비스(`MeshLODSystem` · `TextureStreamingSystem` · `SceneAudio` · `SceneVFXProvider` · `NetObjectTable` · `SceneNetLink`)는 서비스 파도에 넣지 않는다.
-- 근접 장치 · 감지 · 넷 관심 격자는 `SceneSpatialGrid` 로 옮기지 않는다(다시 볼 조건: 근접 노드 × 태그 후보가 프레임당 1 만 초과 → 노드에 필수 `range` 칸 + 태그 층 격자, 자극 64 개 넘게 모으는 키트 → `PhysicsCharacter3D` 층 질의). 캐릭터 일괄 이동은 유지한다.
+- 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetLinkSubsystem`)는 서비스 파도에 넣지 않는다.
+- 근접 장치 · 감지 · 넷 관심 격자는 `SceneSpatialGridSubsystem` 로 옮기지 않는다(다시 볼 조건: 근접 노드 × 태그 후보가 프레임당 1 만 초과 → 노드에 필수 `range` 칸 + 태그 층 격자, 자극 64 개 넘게 모으는 키트 → `PhysicsCharacter3D` 층 질의). 캐릭터 일괄 이동은 유지한다.
 
 ## SceneIterationKey
 

@@ -3,7 +3,7 @@
 #include "Programs/ReflectionParser/TypeMap/ReflectBuiltinsLoader.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

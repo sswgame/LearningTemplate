@@ -5,14 +5,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw
 {
     bool NetSendThrottleSettings::loadInto( NetEndpointConfig& inoutSettings )
     {
-        const expected<NetSendThrottleSettings> settings = ConfigManager::readConfig( kConfigFile );
+        const expected<NetSendThrottleSettings> settings = ConfigSubsystem::readConfig( kConfigFile );
         if ( settings.has_value() == false )
         {
             SW_LOG_ERROR_ID( "NetSendThrottleSettings.ConfigInvalid", "%# (%#) - the net endpoint stays closed", settings.error().message(), settings.error().detail() );

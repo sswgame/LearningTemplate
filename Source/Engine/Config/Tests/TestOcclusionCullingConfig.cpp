@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -13,7 +13,7 @@ using namespace sw;
 /** @brief [OcclusionCullingConfigTest] 커밋한 Config/Engine/OcclusionCulling.json 은 읽히고 맞다. */
 SW_TEST_CASE( OcclusionCullingConfigTest, CommittedFileLoadsAndValidates )
 {
-    SW_EXPECT_TRUE( ConfigManager::readConfig( OcclusionCullingConfig::kConfigFile ).has_value() );
+    SW_EXPECT_TRUE( ConfigSubsystem::readConfig( OcclusionCullingConfig::kConfigFile ).has_value() );
 }
 
 /** @brief [OcclusionCullingConfigTest] 발자국은 1 ~ 4, 깊이 치우침은 0 이상이다 — 밖이면 이유가 있다. */

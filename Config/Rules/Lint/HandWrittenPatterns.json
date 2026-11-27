@@ -14,7 +14,7 @@
         "Source/Engine/Serialization/Compose/AssetComposer.cpp": "기반 자신이다",
         "Source/Engine/Serialization/Inherit/DataCatalogInheritance.cpp": "감싼 카탈로그 글의 차이를 만드는 아래 함수다(makeFileDelta)",
         "Source/Engine/Graphics/Material/Material.cpp": "글을 돌려주는 API 다(saveToString) — 쓰기는 부르는 쪽이 한다",
-        "Source/Engine/Audio/AudioEvent.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
+        "Source/Engine/Audio/AudioEventLibrary.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
         "Source/Editor/Common/Asset/ModelImport/ModelImportMaterial.cpp": "임포트가 견본과의 차이 글을 만들어 넘긴다 — 쓰기는 임포트 절차가 한다"
     },
     "_assetEntrance": {
@@ -24,7 +24,7 @@
         "Source/Engine/Animation/Scene/VertexAnimationCookList.cpp|VertexAnimationCookList::loadFromAsset": "쿠킹 작업 안에서만 읽는 목록이다 — 쿠킹 문맥에는 withAsset 을 쓰지 않는다(AssetComposeContext::withAsset 머리말, 층은 쿠킹본에 펼치지 않는다)",
         "Source/Editor/Common/Config/EditorIconGlyphTable.cpp|EditorIconGlyphTable::loadFromAsset": "에디터 설정 표다 — 게임 팩의 덮어쓰기 층 · 접속 대조와 무관하다",
         "Source/Engine/Config/PackEngineSettings.cpp|PackEngineSettings::loadFromPack": "팩 설정이 덮어쓰기 층 목록 · 경로 교체 표를 정한다(PackEngineSettingsSubsystem 이 AssetComposition::setLayers) — 그 파일을 층으로 읽으면 층이 자기를 정하는 순환이다(CultureTable 과 같은 까닭)",
-        "Source/Engine/Serialization/Inherit/DataCatalogReferences.cpp|DataCatalogReferenceRules::loadFromAsset": "카탈로그 참조 검사의 규칙 표 자신이다 — 쿠커 · 에디터 · 런타임이 같은 표를 보아야 하고(쿠킹 문맥에는 withAsset 이 없다), 층으로 바뀌면 같은 데이터의 검사가 팩마다 달라진다",
+        "Source/Engine/Serialization/Inherit/DataCatalogReferenceRules.cpp|DataCatalogReferenceRules::loadFromAsset": "카탈로그 참조 검사의 규칙 표 자신이다 — 쿠커 · 에디터 · 런타임이 같은 표를 보아야 하고(쿠킹 문맥에는 withAsset 이 없다), 층으로 바뀌면 같은 데이터의 검사가 팩마다 달라진다",
         "Source/Engine/Serialization/JSON/JSONDocument.cpp|JSONDocument::loadAsset": "JSON 에셋 입구 자신이다(loadAsset… 는 싣는 길로 센다) — 합치기 · 덮어쓰기 층은 XML 형식(AssetComposer)만 다루어 JSON 에 실을 문맥이 없다",
         "Source/Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.cpp|MaterialGraphViewModel::load": "에디터가 고칠 원본을 읽는다 — 층 · 합치기를 거치면 층의 값이 원본 저장에 구워진다(AssetComposer 의 SaveWouldBake 와 같은 까닭). 부모는 findBasePath 로 따로 든다",
         "Source/GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.cpp|SQLMigrationRunner::loadMigrations": "SQL 이주 글이다 — XML 합치기 · 층의 형식이 아니고, 이주는 서버 저장소 스키마라 팩 층으로 바뀌면 안 된다"
@@ -34,7 +34,7 @@
         "Source/Core/TestFramework/TestRunner.cpp": "테스트 자식 역할(runChild)은 늘 -test · -unattended 로 뜬다 — Core 의 테스트 실행기라 부모 명령줄 서비스를 쥐지 않는다",
         "Source/DevTools/Client/Automation/Runner/AutomationPerBackend.cpp": "백엔드 자식은 늘 -scenario 로 뜬다 — 그 인자가 곧 자동화 판정이다(CommandLine::isAutomatedRun). 실행 파일은 실행기 옵션이 준다",
         "Source/Engine/Telemetry/CrashReportSubsystem.cpp": "크래시 보고 업로더(보고 폴더 하나만 받는 업로드 전용 실행)다 — 게임 · 에디터 실행이 아니라 사용자 설정 · 품질을 읽지 않는다",
-        "Source/Engine/Graphics/Shader/Compile/ShaderCompilerBackend.cpp": "엔진이 아닌 도구(tint — SPIR-V 를 WGSL 로)다",
+        "Source/Engine/Graphics/Shader/Compile/ShaderBackendRunResult.cpp": "엔진이 아닌 도구(tint — SPIR-V 를 WGSL 로)다",
         "Source/Editor/Panels/OutputLog/Model/EditorSourceLocation.cpp": "엔진이 아닌 도구(사람이 고른 소스 편집기)다",
         "Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.cpp": "엔진이 아닌 도구(Tracy 프로파일러)다"
     },

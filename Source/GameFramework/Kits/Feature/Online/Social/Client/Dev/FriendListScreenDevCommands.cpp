@@ -7,9 +7,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -27,8 +27,8 @@ namespace sw
             {
                 if ( listArgument.size() != 1 )
                     return false;
-                FriendList* const pFriends = game::findSubsystem<FriendList>();
-                UISystem* const   pUI      = game::findSubsystem<UISystem>();
+                FriendList* const  pFriends = game::findSubsystem<FriendList>();
+                UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )
                     outReply = "social.friendlist: no friend list model in the game scope";
                 else

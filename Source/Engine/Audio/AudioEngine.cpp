@@ -9,9 +9,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioTypes.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 
 namespace sw
@@ -173,8 +173,8 @@ namespace sw
         shared_ptr<AudioMixer> pMixer = make_shared<AudioMixer>();
         if ( pMixer->initialize( _pMixer->getDesc(), layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioEngine.MixerGraphCannotRun", "The mixer graph cannot run with %# output channels - keeping %# channels", AudioChannelLayoutUtil::getChannelCount( layout ),
-                             AudioChannelLayoutUtil::getChannelCount( _layout ) );
+            SW_LOG_ERROR_ID( "AudioEngine.MixerGraphCannotRun", "The mixer graph cannot run with %# output channels - keeping %# channels", audio::getChannelCount( layout ),
+                             audio::getChannelCount( _layout ) );
             return false;
         }
         _layout = layout;
@@ -798,7 +798,7 @@ namespace sw
     {
         if ( pOutput == nullptr )
             return;
-        const uint32 channelCount = AudioChannelLayoutUtil::getChannelCount( _layout );
+        const uint32 channelCount = audio::getChannelCount( _layout );
         if ( isInitialized() == false || _pMixer == nullptr )
         {
             Memory::set( pOutput, 0, static_cast<size_t>( frameCount ) * channelCount * sizeof( float32 ) );

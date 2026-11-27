@@ -3,7 +3,7 @@
  * @brief WebGPU 기록 컨텍스트와 패스별 커맨드 리스트입니다. 슬롯은 DX11 처럼 기록 상태에 적었다가 그리기 · 디스패치 직전에 바인드 그룹 0 으로 짓습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/RHICommandListForwarder.h"

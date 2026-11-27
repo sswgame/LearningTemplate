@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Chat/Server/ChatService.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"

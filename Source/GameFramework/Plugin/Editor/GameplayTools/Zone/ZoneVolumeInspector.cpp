@@ -19,7 +19,7 @@
 #include "Editor/Panels/Inspector/Model/InspectorComponentManager.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h"

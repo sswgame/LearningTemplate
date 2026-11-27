@@ -10,9 +10,9 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 namespace sw::editor
@@ -36,8 +36,8 @@ namespace sw::editor
         outState._bLastSplitFailed = _bLastFailed;
         outState._bHasGameCamera   = SW_FALSE;
 
-        Scene*        pScene        = editor::getActiveScene();
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        Scene*          pScene        = editor::getActiveScene();
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pScene == nullptr || pSceneManager == nullptr || pScene->getObjectManager() == nullptr )
             return;
         const SceneSettings& settings  = pScene->getSceneSettings();
@@ -99,10 +99,10 @@ namespace sw::editor
 
     bool StreamingCellsViewModel::refreshPreview()
     {
-        *_pPreview                 = StreamingCellPreview{};
-        _bHasPreview               = SW_FALSE;
-        Scene*        pScene       = editor::getActiveScene();
-        SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
+        *_pPreview                   = StreamingCellPreview{};
+        _bHasPreview                 = SW_FALSE;
+        Scene*          pScene       = editor::getActiveScene();
+        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr )
             return false; // 활성 씬이 없을 수 있다 — 패널이 빈 안내를 그린다
         const bool bSplit = StreamingCellPreview::build( *pScene, *_pPreview );

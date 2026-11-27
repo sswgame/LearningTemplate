@@ -8,7 +8,7 @@
 #include "Core/Math/MatrixMath.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/RenderTargetDeclaration.h"
+#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -50,8 +50,8 @@ namespace sw
         , _lensShift{ 0.0f, 0.0f }
         , _bOrthographic{ SW_FALSE }
         , _cutFrame{ 0 }
-        , _cutStamp{ 0 }
-        , _arrCutSeenStamp{}
+        , _cutSequence{ 0 }
+        , _arrCutSeenSequence{}
         , _cameraRegistration{}
     {
     }
@@ -70,15 +70,15 @@ namespace sw
     void CameraComponent::markCut()
     {
         _cutFrame = getSceneFrame( *this );
-        ++_cutStamp;
+        ++_cutSequence;
     }
 
     bool CameraComponent::consumeCut( CameraCutReader reader )
     {
-        uint32& seen = _arrCutSeenStamp[reader];
-        if ( _cutStamp == seen )
+        uint32& seen = _arrCutSeenSequence[reader];
+        if ( _cutSequence == seen )
             return false;
-        seen = _cutStamp; // 낡은 컷도 본 것으로 적어 둔다(다음 `markCut` 까지 다시 묻지 않게)
+        seen = _cutSequence; // 낡은 컷도 본 것으로 적어 둔다(다음 `markCut` 까지 다시 묻지 않게)
         return getSceneFrame( *this ) <= _cutFrame + 1;
     }
 

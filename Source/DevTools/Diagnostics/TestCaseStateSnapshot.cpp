@@ -3,21 +3,21 @@
 #include "DevTools/Diagnostics/TestCaseStateSnapshot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestWait.h"
 
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw
@@ -148,23 +148,23 @@ namespace sw
 
     TestCaseStateSnapshot::Snapshot TestCaseStateSnapshot::capture()
     {
-        using Internal             = TestCaseStateSnapshotInternal;
-        const SceneManager& scenes = engine::getSubsystem<SceneManager>();
-        Snapshot            snapshot;
-        snapshot._subscriberCount   = engine::getSubsystem<EventDispatcher>().getSubscriberCount();
-        snapshot._commandCount      = engine::getSubsystem<DevCommandRegistry>().getCount();
-        snapshot._pauseRequestCount = engine::getSubsystem<GameTimeScale>().getPauseRequestCount();
+        using Internal               = TestCaseStateSnapshotInternal;
+        const SceneSubsystem& scenes = engine::getSubsystem<SceneSubsystem>();
+        Snapshot              snapshot;
+        snapshot._subscriberCount   = engine::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount();
+        snapshot._commandCount      = engine::getSubsystem<DevCommandRegistrySubsystem>().getCount();
+        snapshot._pauseRequestCount = engine::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount();
         snapshot._sceneCount        = scenes.getLoadedScenes().size() + scenes.getPreviewScenes().size();
         _listDomainScratch.clear();
         engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( _listDomainScratch );
         snapshot._domainHash                 = Internal::hashTexts( _listDomainScratch );
         snapshot._tagHash                    = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
-        const DeterministicRunPolicy& policy = engine::getSubsystem<DeterministicRun>().getPolicy();
+        const DeterministicRunPolicy& policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
         const uint64                  flags  = uint64{ policy._bFinishAssetJobsEachFrame } | ( uint64{ policy._bWaitForAnimationClips } << 1 ) | ( uint64{ policy._bFreezeEnvironmentTime } << 2 ) |
                              ( uint64{ policy._bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( policy._realTimeFrameRate ) ) << 8 );
         snapshot._policyHash   = HashUtil::combine( flags, HashUtil::makeHash( policy._fixedFrameDelta ) );
         snapshot._variableHash = hashVariables();
-        snapshot._taskCount    = engine::getSubsystem<TaskManager>().getActiveTaskCount();
+        snapshot._taskCount    = engine::getSubsystem<TaskSubsystem>().getActiveTaskCount();
         return snapshot;
     }
 
@@ -180,8 +180,8 @@ namespace sw
 
     void TestCaseStateSnapshot::endCase( vector<string>& outListLeak )
     {
-        using Internal     = TestCaseStateSnapshotInternal;
-        TaskManager& tasks = engine::getSubsystem<TaskManager>();
+        using Internal       = TestCaseStateSnapshotInternal;
+        TaskSubsystem& tasks = engine::getSubsystem<TaskSubsystem>();
         // 결과를 돌려준 태스크도 잠깐은 남은 수에 있다 — 빠지기를 기다린다. 케이스가 흘린 비동기 일도 여기서 끝나 그 로그가 이 케이스의 것이 된다.
         const bool bTasksDone = tasks.getActiveTaskCount() <= _before._taskCount || test::waitUntil( [&tasks, this]
         { return tasks.getActiveTaskCount() <= _before._taskCount; } );

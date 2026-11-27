@@ -3,7 +3,7 @@
  * @brief 씬의 바람입니다. 방향, 세기, 돌풍, 풍속을 담습니다. 식생(`FoliageComponent`)이 틱마다 읽어 머티리얼에 싣고, 돛(`BoatComponent`)과 천(`ClothComponent`)이 풍속을 힘으로 읽습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 

@@ -8,11 +8,11 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

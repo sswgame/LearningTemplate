@@ -8,7 +8,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

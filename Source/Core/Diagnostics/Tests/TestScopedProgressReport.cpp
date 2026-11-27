@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 using namespace sw;

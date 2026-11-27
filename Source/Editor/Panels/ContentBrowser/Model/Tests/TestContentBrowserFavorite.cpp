@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_set.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Config/EditorDefaultAssets.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"

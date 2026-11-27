@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskFuture.h"
 
@@ -24,7 +24,7 @@ namespace sw
     struct SceneHandle;
     class ScreenTransitionController;
     class Widget;
-    enum class SceneLoadKind : uint8; // Engine/Scene/SceneManager.h
+    enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
 
     /**
      * @class GameSceneFlow
@@ -54,7 +54,7 @@ namespace sw
         GameSceneFlow& operator=( const GameSceneFlow& ) = delete;
 
         /**
-         * @brief 다시 선 인스턴스인지(활성 씬이 이미 있다) 정하고, 씬 로드 받아들임 알림(`SceneManager::onSceneLoadRequested`)을 겁니다 — 첫 씬 요청(`onInitialize` 안) 앞이다.
+         * @brief 다시 선 인스턴스인지(활성 씬이 이미 있다) 정하고, 씬 로드 받아들임 알림(`SceneSubsystem::onSceneLoadRequested`)을 겁니다 — 첫 씬 요청(`onInitialize` 안) 앞이다.
          * @details 언리얼 로딩 화면 모듈이 PreLoadMap 을 구독하는 것과 같다. 씬 매니저가 없는 게임 범위(테스트)에서는 알림을 걸지 않는다.
          */
         SubsystemInitResult initializeSubsystem() override;
@@ -66,7 +66,7 @@ namespace sw
 
         /**
          * @brief 한 프레임을 넘깁니다 — 화면 전환(페이드)을 진행하고, 로딩 화면을 갱신하고, 끝난 씬 로드마다 `SceneLoadCompletedEvent` 를 냅니다(요청 순서).
-         * @details 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중으로 본다. 페이드와 로딩 화면은 실제 시간(`GameTimeScale::getUnscaledDeltaTime`)으로 돈다 —
+         * @details 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중으로 본다. 페이드와 로딩 화면은 실제 시간(`GameTimeScaleSubsystem::getUnscaledDeltaTime`)으로 돈다 —
          *          게임 시간으로 돌리면 정지 메뉴(게임 시간 0)가 뜬 동안 페이드가 반쯤 검은 채로 멈춘다.
          */
         void update();
@@ -143,7 +143,7 @@ namespace sw
         };
 
         /**
-         * @brief @p scenePath 의 로드를 `SceneManager` 에 게임 이동으로 맡깁니다. 로딩 화면은 `onSceneLoadRequested` 가 붙인다.
+         * @brief @p scenePath 의 로드를 `SceneSubsystem` 에 게임 이동으로 맡깁니다. 로딩 화면은 `onSceneLoadRequested` 가 붙인다.
          * @return 경로가 비었으면 조용히 false, 맡기지 못했으면 알리고 false 입니다(그때는 이벤트도 없습니다).
          */
         [[nodiscard]] bool requestLoadScene( const string& scenePath, const utf8* pWhich, uint32 sessionTravel );

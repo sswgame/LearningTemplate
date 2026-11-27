@@ -119,7 +119,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 
 #### Acronyms
 
-- Capitals everywhere: `UISystem`, `GPUScene`, `updateUI`, `entityID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
+- Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `entityID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
 - Two capital acronyms never touch (`RHIUI…`).
 - Lower-case extensions and paths, `gv_` prefixes and third-party names keep their spelling.
 - A new acronym goes to `_acronyms` and is rewritten everywhere in one commit; third-party spellings and serialized keys go to `_acronymKeep` with a reason. Lint `naming-words` enforces.
@@ -137,7 +137,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings`(언리얼 Editor Preferences ↔ Project Settings) |
 | `Params` | Call arguments bundled into one value |
 | `Context` | The environment handed to a callee for one call, pass or frame. A per-thing record the owner keeps is a `Record` |
-| `Unit` | A game-play unit, an animated skeletal mesh in `AnimationSystem`, or a measurement unit |
+| `Unit` | A game-play unit, an animated skeletal mesh in `AnimationSubsystem`, or a measurement unit |
 
 `RT` means render thread. A render target is spelled `RenderTarget`.
 

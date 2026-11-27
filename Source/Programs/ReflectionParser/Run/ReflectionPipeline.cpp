@@ -6,11 +6,11 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
@@ -530,10 +530,10 @@ namespace sw
         SW_LOG_INFO_ID( "ReflectionPipeline.ParallelFallback", "Parsing %# inputs one by one on %# workers (cap tuning.max_parallel_parses = %#)",
                         static_cast<uint32>( listPending.size() ), workerCount, _pSession->_config._maxParallelParses );
 
-        TaskManager taskManager;
+        TaskSubsystem taskManager;
         if ( taskManager.initialize( workerCount ) == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedInitializeTaskManager", "Failed to initialize TaskManager." );
+            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedInitializeTaskManager", "Failed to initialize TaskSubsystem." );
             return static_cast<int32>( listPending.size() );
         }
 

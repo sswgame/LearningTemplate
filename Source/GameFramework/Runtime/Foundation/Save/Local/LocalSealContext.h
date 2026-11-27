@@ -12,22 +12,22 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
 
 namespace sw
 {
-    class CompressionCodecRegistry;
+    class CompressionCodecRegistrySubsystem;
     class INetSecurityProvider;
 
     /** @brief 봉투를 만들고 열 때 쓰는 인터페이스들입니다(모두 빌려 쓴다). 봉인하지 않는 슬롯만 쓰면 암호 인터페이스와 키는 비워도 됩니다. */
     struct SW_GF_API LocalSealContext
     {
-        INetSecurityProvider*     _pSecurityProvider{ nullptr };
-        ILocalStoreKeyProvider*   _pKeyProvider{ nullptr };
-        CompressionCodecRegistry* _pCodecRegistry{ nullptr }; ///< 비면 `CompressionCodecRegistry::getActive()`
+        INetSecurityProvider*              _pSecurityProvider{ nullptr };
+        ILocalStoreKeyProvider*            _pKeyProvider{ nullptr };
+        CompressionCodecRegistrySubsystem* _pCodecRegistry{ nullptr }; ///< 비면 `CompressionCodecRegistrySubsystem::getActive()`
 
         // 봉투를 만들고 엽니다. 쓰는 인터페이스들이 스레드 안전하므로 아무 스레드에서나 부를 수 있습니다.
         static constexpr uint8  kEnvelopeVersion = 0;

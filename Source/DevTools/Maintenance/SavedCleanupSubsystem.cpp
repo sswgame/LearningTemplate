@@ -12,7 +12,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 
 namespace sw
 {
@@ -84,7 +84,7 @@ namespace sw
 
     void SavedCleanupSubsystem::run( const StopToken& stopToken )
     {
-        const expected<RetentionSettings> loaded = ConfigManager::readConfig( RetentionSettings::kConfigFile );
+        const expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# (%#) - nothing is removed", loaded.error().message(), loaded.error().detail() );

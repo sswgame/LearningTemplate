@@ -4,15 +4,15 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Color.h"
 
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 struct ImDrawList;
 

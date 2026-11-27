@@ -4,7 +4,7 @@
  * @details `HotReloadTracker.h` 는 불투명 선언만 든다 — 리플렉션 매크로 헤더를 집계의 모든 사용자에게 끌어오지 않으려고 열거자를 쓰는 단위만 이 헤더를 넣는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

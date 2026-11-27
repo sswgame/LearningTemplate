@@ -7,14 +7,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Sequencer/SequenceDiagnostics.h"
+#include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Sequencer/SequencePlayer.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
@@ -233,7 +233,7 @@ namespace sw
         SW_TRANSIENT uint8          _bTimelineOnly     : 1; ///< 시간만 잰다(`copyTimelineFrom`). 저장하지 않는다
         [[maybe_unused]] uint8      _reserved          : 2;
         Subscription                _hudHide;       ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
-        Subscription                _cutsceneLayer; ///< 재생 동안 켠 컷씬 레이어(`InputManager::enableSharedLayer`). 저장하지 않는다
+        Subscription                _cutsceneLayer; ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
         Subscription                _cutsceneBlock; ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
         SW_TRANSIENT SequencePlayer _player;
         /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 저장하지 않는다. */

@@ -6,15 +6,15 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -1241,7 +1241,7 @@ namespace sw
             static uint32 validateVelocityOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32                       issueCount{ 0 };
-                const GBufferAttachmentDesc& velocitySpec = GBufferLayout::kArrAttachment[GBufferLayout::kVelocitySlot];
+                const GBufferAttachmentDesc& velocityAttachmentDesc = GBufferLayout::kArrAttachment[GBufferLayout::kVelocitySlot];
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor = pass._listResolvedColorOutput;
@@ -1256,13 +1256,13 @@ namespace sw
                                              sourcePath, pass._name, getEnumName( pass._type ), outputName.c_str() );
                             ++issueCount;
                         }
-                        const RenderPassAttachment* pAttachment = findAttachment( desc, outputName.view() );
-                        const float4                clear       = pAttachment != nullptr ? pAttachment->_clearColor : float4{};
-                        const bool                  bSpecMatch  = pAttachment != nullptr && pAttachment->_format == velocitySpec._format && clear._x == 0.0f && clear._y == 0.0f;
-                        if ( bSpecMatch == false )
+                        const RenderPassAttachment* pAttachment  = findAttachment( desc, outputName.view() );
+                        const float4                clear        = pAttachment != nullptr ? pAttachment->_clearColor : float4{};
+                        const bool                  bFormatMatch = pAttachment != nullptr && pAttachment->_format == velocityAttachmentDesc._format && clear._x == 0.0f && clear._y == 0.0f;
+                        if ( bFormatMatch == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityFormat", "[%#] pass '%#': velocity '%#' must be %# cleared to 0 (G-buffer layout v%#)", sourcePath, pass._name,
-                                             outputName.c_str(), getEnumName( velocitySpec._format ), GBufferLayout::kVersion );
+                                             outputName.c_str(), getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
                         const bool bForwardShape = pass._type == RenderPassKind::GBuffer || ( listColor.size() == 2 && outputIndex == 1 );

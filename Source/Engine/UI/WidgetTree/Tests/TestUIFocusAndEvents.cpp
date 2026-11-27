@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"

@@ -13,7 +13,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 namespace sw::editor

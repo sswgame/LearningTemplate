@@ -2,7 +2,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -10,10 +10,10 @@
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Destruction/Fracture/FractureRenderUnits.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Destruction/Fracture/PolygonFracture.h"
+#include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 

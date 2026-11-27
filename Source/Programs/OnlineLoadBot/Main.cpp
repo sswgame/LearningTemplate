@@ -20,7 +20,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"

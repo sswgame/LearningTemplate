@@ -3,7 +3,7 @@
  * @brief 콜라이더 크기 손잡이 하나의 값입니다. 손잡이 도구 View 가 셰이프 헤더 없이 들 수 있게 계산(`EditorColliderHandleMath`)에서 떼어 둔다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw::editor

@@ -1,22 +1,22 @@
 /**
  * @file FrameProfileSession.h
  * @brief `-gv_profileFrames=N` · `-gv_profileSeconds=S` 계측 한 회분입니다(워밍업 버리기 → 측정 → 보고 → 종료 요청). 개발 도구(`DevTools`)에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
- * @details 예전에는 엔진(`Engine`)이 값으로 들고 프레임 끝마다 불러 배포 바이너리에 계측 실행 · 테스트용 변수가 실렸다. 계측의 재료(`FrameProfiler` · 보고 형식
+ * @details 예전에는 엔진(`Engine`)이 값으로 들고 프레임 끝마다 불러 배포 바이너리에 계측 실행 · 테스트용 변수가 실렸다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
  *          `FrameProfileReport` · GPU 메모리 표)는 엔진에 두고, 언제 재고 언제 끝낼지는 개발 도구가 프레임 끝 훅(`DevToolsHost::onFrameEnd`)에서 정한다 —
  *          언리얼 `stat startfile` · `-benchmark` 처럼 계측 실행은 개발 쪽의 일이다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Profiling/FrameProfileReport.h"
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
     class IEngineRenderDriver;
 
     /**
@@ -24,7 +24,7 @@ namespace sw
      * @brief 프레임 프로파일 한 회분의 진행 상태를 들고 판정합니다. 개발 도구가 기동 단계 범위에 하나 둔다(`DevToolsHost::addStartupSubsystems`).
      * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load durationSeconds>`)가 씬 플레이를 시작한 프레임에
      *          넣은 목표(`gv_profileSeconds`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
-     * @note `FrameProfiler` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
+     * @note `FrameProfilerSubsystem` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
      */
     class FrameProfileSession final : public Subsystem
     {
@@ -119,7 +119,7 @@ namespace sw
          */
         void reportHitches() const;
         /** @brief 측정 창의 값(벽시계 · 히치 · 페이싱 · 할당 · 구간 표)을 `_report` 에 담습니다. 로그 표와 같은 값이다. */
-        void fillReport( const FrameProfiler& profiler, uint64 frames, int64 elapsedMicro );
+        void fillReport( const FrameProfilerSubsystem& profiler, uint64 frames, int64 elapsedMicro );
 
     private:
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */

@@ -6,10 +6,10 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineScope.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
 #include "GameFramework/Runtime/Foundation/Flow/ILoadingScreen.h"
@@ -55,7 +55,7 @@ namespace sw
 
     SubsystemInitResult GameSceneFlow::initializeSubsystem()
     {
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         // 인스턴스가 살아 있는 월드 위에 다시 섰다(게임 모듈 핫 리로드 · 백엔드 교체) — 첫 씬을 요청하지 않는다(`requestFirstScene`).
         _bResumingWorld = ( pSceneManager != nullptr && pSceneManager->findActiveObjectManager() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( _bResumingWorld == SW_TRUE )
@@ -80,15 +80,15 @@ namespace sw
     void GameSceneFlow::update()
     {
         // 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중이다. 페이드를 먼저 진행하고, 로딩 화면이 닫히면 페이드 인을 건다.
-        const SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
-        const bool          bLoading      = _listPendingSceneLoad.empty() == false || ( pSceneManager != nullptr && pSceneManager->isTransitioning() );
+        const SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const bool            bLoading      = _listPendingSceneLoad.empty() == false || ( pSceneManager != nullptr && pSceneManager->isTransitioning() );
         // 로드 진행은 씬 매니저의 프리로드가 안다(쿠킹이 구운 목록이 없으면 모른다 — 로딩 화면은 진행 막대를 접는다).
         optional<float32> loadProgress;
         float32           progressValue = 0.0f;
         if ( pSceneManager != nullptr && pSceneManager->tryGetLoadProgress( progressValue ) )
             loadProgress = progressValue;
         // 페이드와 로딩 화면은 실제 시간으로 돌린다. 게임 시간으로 돌리면 정지 메뉴(게임 시간 0)가 뜬 동안 페이드가 반쯤 검은 채로 멈춘다.
-        const float32 realDeltaTime = game::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count();
+        const float32 realDeltaTime = game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
         _screenTransition.update( realDeltaTime );
         if ( _pLoadingScreen != nullptr )
             _pLoadingScreen->update( realDeltaTime, bLoading, loadProgress, _screenTransition );
@@ -213,10 +213,10 @@ namespace sw
                                scenePath.c_str() );
             return false;
         }
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
         {
-            SW_LOG_WARNING_ID( "GameSceneFlow.SceneNotOpenedNo", "The %# scene '%#' is not opened - no SceneManager service", pWhich, scenePath.c_str() );
+            SW_LOG_WARNING_ID( "GameSceneFlow.SceneNotOpenedNo", "The %# scene '%#' is not opened - no SceneSubsystem service", pWhich, scenePath.c_str() );
             endSessionTravel( sessionTravel );
             return false;
         }
@@ -267,7 +267,7 @@ namespace sw
         for ( const PendingSceneLoad& finished : listFinished )
         {
             // 부르는 자리마다 푼다 — 앞 알림이 다른 씬을 열어 이 씬을 내렸으면 밀려난 것과 같다(nullptr).
-            Scene* const pScene = game::getSubsystem<SceneManager>().resolveScene( finished._future.get() );
+            Scene* const pScene = game::getSubsystem<SceneSubsystem>().resolveScene( finished._future.get() );
             if ( pScene != nullptr )
                 updateTitleSaveBlock( finished._scenePath );
             SceneLoadCompletedEvent event{};

@@ -2,8 +2,8 @@
 // 자격 없이 붙는 길로 대신하지 않는다. 로그인 → 티켓의 성공 길은 로그인 서버 두 프로세스 시나리오(OnlineKits F5 `net.ticketconnect`)가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpointSecurity.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketConnector.h"
 

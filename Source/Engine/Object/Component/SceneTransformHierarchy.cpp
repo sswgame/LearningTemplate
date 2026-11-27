@@ -15,11 +15,11 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -290,7 +290,7 @@ namespace sw
     {
         // 렌더 프리미티브는 칸에 적힌 번호로 레지스트리에 바로 찍는다(메시 컴포넌트는 훅을 끈다). 그 밖의 파생은 알림 비트로 훅을 받는다.
         const uint32 primitiveIndex = page._arrPrimitiveIndex[pageIndex];
-        if ( primitiveIndex != SceneTransformStorage::kNoPrimitive && pRegistry != nullptr )
+        if ( primitiveIndex != SceneTransformStorageSubsystem::kNoPrimitive && pRegistry != nullptr )
             pRegistry->markTransformDirty( primitiveIndex );
         SceneComponent* pOwner = page._arrOwner[pageIndex];
         if ( ( page._arrFlag[pageIndex] & SceneTransformPage::kNotifyOwner ) != 0 && pOwner != nullptr )
@@ -306,7 +306,7 @@ namespace sw
         if ( ( page._arrFlag[pageIndex] & ( SceneTransformPage::kHasParent | SceneTransformPage::kHasChildren ) ) == 0 )
         {
             // 잎 루트다. 순서를 기다릴 부모도 내려갈 자식도 없으니 여기서 곧장 월드를 만든다 — 컴포넌트를 만지지 않는다.
-            SceneTransformStorage::composeWorld( page, pageIndex, nullptr, nullptr );
+            SceneTransformStorageSubsystem::composeWorld( page, pageIndex, nullptr, nullptr );
             notifyWorldUpdated( page, pageIndex, pRegistry );
             return true;
         }
@@ -318,7 +318,7 @@ namespace sw
         return false;
     }
 
-    bool SceneTransformHierarchy::applyPendingSlot( SceneTransformStorage& storage, uint32 transformSlot, PrimitiveRegistry& registry )
+    bool SceneTransformHierarchy::applyPendingSlot( SceneTransformStorageSubsystem& storage, uint32 transformSlot, PrimitiveRegistry& registry )
     {
         SceneTransformPage* pPage = storage.findPage( transformSlot );
         if ( pPage == nullptr )
@@ -402,13 +402,13 @@ namespace sw
         // 같은 칸을 만지지 않는다. 목록 하나를 잡 하나로 주면 가장 많이 틱한 스레드(먼저 청크를 집는 게임 스레드)의 목록이 합류를 붙잡는다.
         struct PendingSlotJob
         {
-            SceneTransformStorage* _pStorage{ nullptr };
-            PrimitiveRegistry*     _pRegistry{ nullptr };
-            const vector<uint32>*  _pSlotList{ nullptr };
-            const uint32*          _pActiveSlot{ nullptr };
-            const uint32*          _pActiveStart{ nullptr }; ///< 목록마다 시작 번호, 끝에 전체 수(`activeCount + 1` 개)
-            uint32                 _activeCount{ 0 };
-            atomic<uint32>         _changedCount{ 0 };
+            SceneTransformStorageSubsystem* _pStorage{ nullptr };
+            PrimitiveRegistry*              _pRegistry{ nullptr };
+            const vector<uint32>*           _pSlotList{ nullptr };
+            const uint32*                   _pActiveSlot{ nullptr };
+            const uint32*                   _pActiveStart{ nullptr }; ///< 목록마다 시작 번호, 끝에 전체 수(`activeCount + 1` 개)
+            uint32                          _activeCount{ 0 };
+            atomic<uint32>                  _changedCount{ 0 };
 
             void applyRange( uint32 start, uint32 end )
             {
@@ -432,7 +432,7 @@ namespace sw
             }
         };
         PendingSlotJob job{};
-        job._pStorage     = &engine::getSubsystem<SceneTransformStorage>();
+        job._pStorage     = &engine::getSubsystem<SceneTransformStorageSubsystem>();
         job._pRegistry    = &registry;
         job._pSlotList    = _pPendingSlotScratch;
         job._pActiveSlot  = _listActiveScratchSlot.data();

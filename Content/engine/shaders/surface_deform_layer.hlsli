@@ -1,5 +1,5 @@
 /**
- * surface_deform_layer.hlsli — 씬의 표면 변형 층(C++ SurfaceDeformSystem)을 읽는 함수 묶음. 지면(surface_deform.hlsl)과 지형(terrain.hlsl)이 같은 식을 쓴다.
+ * surface_deform_layer.hlsli — 씬의 표면 변형 층(C++ SurfaceDeformSubsystem)을 읽는 함수 묶음. 지면(surface_deform.hlsl)과 지형(terrain.hlsl)이 같은 식을 쓴다.
  *
  * 층은 머티리얼 칸이 아니라 패스가 거는 값이다 — 엔진 텍스처 칸 SurfaceDeform(g_SurfaceDeformIndex)과 패스 상수 g_SurfaceDeformParams(창)를
  * 씬 지오메트리 패스마다 한 번 건다(C++ FrameRecorder::registerInstanceBuffer · FrameRenderer::updatePassConstants). 그래서 정점 셰이더와 그림자 패스가

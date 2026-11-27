@@ -2,7 +2,7 @@
  * @file ComponentStateCodec.h
  * @brief PROPERTY 밖의 컴포넌트 런타임 상태(`serializeState` · `restoreState`)를 오브젝트 하나씩 뜨고 되돌리는 형식마다의 코덱과 그 등록입니다.
  * @details 리플렉션 PROPERTY 는 오브젝트 상태가 이미 옮긴다. 보통 클래스로 든 시뮬레이션(지형 편집 · 부지 배치 · 디렉터)은 그 밖이라, 오브젝트를 내렸다 다시 짓는 길(스트리밍 셀 ·
- *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneManager::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
+ *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneSubsystem::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
  *          길마다 다른 목록을 두면 한 길만 빠진 상태가 생긴다. 언리얼 `UObject::Serialize` 재정의가 레벨 스트리밍 · 세이브에 함께 실리는 자리다.
  *          등록: 게임 형식은 `StatefulComponentRegistrar` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
  *
@@ -14,7 +14,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -58,7 +58,7 @@ namespace sw
         template <typename TComponent>
         static ComponentStateCodec make( const utf8* pTypeName )
         {
-            return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::restoreState<TComponent> };
+            return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::readState<TComponent> };
         }
 
         /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 빈 코덱은 거절하고 false 입니다. 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
@@ -97,7 +97,7 @@ namespace sw
             archive.writeData( outBytes );
         }
         template <typename TComponent>
-        static void restoreState( Component& component, vector<uint8>&& bytes )
+        static void readState( Component& component, vector<uint8>&& bytes )
         {
             static_cast<TComponent&>( component ).restoreState( std::move( bytes ) );
         }

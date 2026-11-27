@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
@@ -12,8 +12,8 @@
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
-#include "Engine/UI/Layout/UIScale.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/Layout/UIScaleSettings.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -719,7 +719,7 @@ SW_TEST_CASE( UIPreviewLogicTest, ViewportSafeInsetsTakeTheLargerPerEdge )
 }
 
 /**
- * @brief [UIPreviewLogicTest] 기기 견본의 뷰포트가 고르는 화면 태그 — 게임 UI(`UISystem::syncScreenTags`)와 미리보기(`UIOffscreenScreens::setView`)가 같은 함수(`UIScaleSettings::makeScreenTags`)를 지난다.
+ * @brief [UIPreviewLogicTest] 기기 견본의 뷰포트가 고르는 화면 태그 — 게임 UI(`UISubsystem::syncScreenTags`)와 미리보기(`UIOffscreenScreensSubsystem::setView`)가 같은 함수(`UIScaleSettings::makeScreenTags`)를 지난다.
  *        세로 휴대 기기는 dp 너비(물리 / density)가 경계보다 좁아 compact · portrait, 돌리면 regular · landscape, 크기 0(최소화)은 등급이 없다
  */
 SW_TEST_CASE( UIPreviewLogicTest, DevicePresetPicksScreenTags )

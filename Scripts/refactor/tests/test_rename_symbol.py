@@ -177,6 +177,24 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertNotEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "reads", "new": "uses", "why": "t"}])]), 0)
         self.assertIn("int reads", self.read("Source/Engine/Short.cpp"))
 
+    def test_paths_limit_the_rename(self) -> None:
+        self.write("Source/Engine/Short.cpp", "int reads = 0;\n// https://example.org/reads/x\n")
+        self.write("Source/Other/Short.cpp", "int reads = 1;\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        pairs = self.write_pairs([{"old": "reads", "new": "uses", "why": "t", "ban": False, "paths": ["Source/Engine/Short.cpp"]}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(self.read("Source/Engine/Short.cpp"), "int uses = 0;\n// https://example.org/reads/x\n")   # 주소 안은 그대로
+        self.assertEqual(self.read("Source/Other/Short.cpp"), "int reads = 1;\n")
+
+    def test_external_names_stay(self) -> None:
+        self.write("Source/Engine/Jolt.h", "#include <Jolt/Physics/OldWidgetPanel.h>\nJPH::OldWidgetPanel a; JPH::Body::OldWidgetPanel b; sw::OldWidgetPanel c;\n")
+        self.write("ThirdParty/lib/src/OldWidgetPanel.cpp", "int OldWidgetPanel;\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(self.read("Source/Engine/Jolt.h"),
+                         "#include <Jolt/Physics/OldWidgetPanel.h>\nJPH::OldWidgetPanel a; JPH::Body::OldWidgetPanel b; sw::NewWidgetPanel c;\n")   # 바깥 이름공간 · <…> include 는 그대로
+        self.assertEqual(self.read("ThirdParty/lib/src/OldWidgetPanel.cpp"), "int OldWidgetPanel;\n")   # 서드파티 소스는 남의 코드
+
     def test_old_name_is_banned_with_reason(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
         banned = json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]

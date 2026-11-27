@@ -21,7 +21,7 @@
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 #include "Editor/Common/Workspace/View/EditorRenderViews.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -30,7 +30,7 @@
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
 
 namespace sw::editor
@@ -83,7 +83,7 @@ namespace sw::editor
             [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorReflectionProbeBakeSession& session = editor::getSubsystem<EditorReflectionProbeBakeSession>();
-                outValue                                        = static_cast<float64>( session.getFinishedRunCount( editor::getSubsystem<SceneManager>().getSceneGeneration() ) );
+                outValue                                        = static_cast<float64>( session.getFinishedRunCount( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) );
                 return true;
             }
 
@@ -208,7 +208,7 @@ namespace sw::editor
     {
         Scene*             pScene       = editor::getActiveScene();
         GameObjectManager* pManager     = editor::getActiveObjectManager();
-        SceneManager&      sceneManager = editor::getSubsystem<SceneManager>();
+        SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr || pManager == nullptr )
         {
             SW_LOG_WARNING_ID( "EditorReflectionProbeBake.ReflectionProbeBakeRefused", "Reflection probe bake refused: there is no active scene" );
@@ -333,7 +333,7 @@ namespace sw::editor
             return;
         }
         // 쓸 경로는 찍기 전에 정한다 - 씬 · 서비스는 이 스레드에서만 본다(워커는 경로 사본을 받는다). 저장 안 한 씬이면 찍지 않는다.
-        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneManager::saveActiveSceneAs`)
+        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
         if ( sceneAssetID.empty() )
         {
             reportFailure( "the scene has never been saved - save it before baking reflection probes" );

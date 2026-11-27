@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
@@ -91,7 +91,7 @@ namespace
     }
 
     /** @brief 지역 씬 매니저에 에셋 id @p pSceneID 의 빈 씬을 활성으로 세우고 오브젝트 하나를 둡니다. 실패하면 nullptr 입니다. */
-    sw::GameObjectManager* openSceneWithOneObject( sw::SceneManager& sceneManager, const utf8* pSceneID )
+    sw::GameObjectManager* openSceneWithOneObject( sw::SceneSubsystem& sceneManager, const utf8* pSceneID )
     {
         sw::Scene* const pScene = sceneManager.createEmptyActiveScene( pSceneID );
         if ( pScene == nullptr )
@@ -142,7 +142,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
 {
     const ScopedSceneStateCodec codec;
     SubsystemScope              scope;
-    SceneManager&               sceneManager = scope.emplaceSubsystem<SceneManager>();
+    SceneSubsystem&             sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -212,8 +212,8 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
  */
 SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
 {
-    SubsystemScope scope;
-    SceneManager&  sceneManager = scope.emplaceSubsystem<SceneManager>();
+    SubsystemScope  scope;
+    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -241,8 +241,8 @@ SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
  */
 SW_TEST_CASE( GameStateSnapshotTest, ReadSceneIDPeeksTheHeaderOnly )
 {
-    SubsystemScope scope;
-    SceneManager&  sceneManager = scope.emplaceSubsystem<SceneManager>();
+    SubsystemScope  scope;
+    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -276,8 +276,8 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadSceneIDPeeksTheHeaderOnly )
  */
 SW_TEST_CASE( GameStateSnapshotTest, FailedRestoreKeepsScene )
 {
-    SubsystemScope scope;
-    SceneManager&  sceneManager = scope.emplaceSubsystem<SceneManager>();
+    SubsystemScope  scope;
+    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -314,8 +314,8 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
  } ) ); };
     AssetRegistry previous = AssetRegistry::install( makeOne( "scenes/a.scene.xml" ) );
 
-    SubsystemScope scope;
-    SceneManager&  sceneManager = scope.emplaceSubsystem<SceneManager>();
+    SubsystemScope  scope;
+    SceneSubsystem& sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     vector<uint8> bytes;
     {

@@ -5,13 +5,13 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Network/FileServe/FileServeContentSource.h"
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 #include <thread>
 
@@ -219,8 +219,8 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     StringBuilder<constant::buffer::kMax512> missingPath;
     missingPath.appendFormat( "%#/missing.pack", mountRoot.str() );
 
-    AsyncFileIO       io;
-    AsyncFileIOConfig settings{};
+    AsyncFileIOSubsystem io;
+    AsyncFileIOConfig    settings{};
     settings._backendKind           = AsyncIOBackendKind::ThreadPool;
     settings._threadPoolThreadCount = 2;
     SW_REQUIRE_TRUE( io.initialize( settings ) );

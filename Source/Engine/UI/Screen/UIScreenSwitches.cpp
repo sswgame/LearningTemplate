@@ -1,0 +1,46 @@
+#include "pch.h"
+
+#include "Engine/UI/Screen/UIScreenSwitches.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 등록된 스위치((순서, 이름) 순 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. */
+        SW_DEFINE_REGISTRATION_LIST( getScreenSwitchRegistrations, const UIScreenSwitchRegistration, "UIScreenSwitchRegistry", RegistrationOrder::ByOrderThenName, true )
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    bool UIScreenSwitches::registerSwitch( const UIScreenSwitchRegistration* pRegistration )
+    {
+        const bool bInvalidRegistration = pRegistration == nullptr || pRegistration->_pName == nullptr || pRegistration->_pFunction == nullptr;
+        if ( bInvalidRegistration )
+            return false;
+        return getScreenSwitchRegistrations().addLogged( pRegistration, "UI screen switch", pRegistration->_pName, pRegistration->_order ) == RegistrationResult::Added;
+    }
+
+    void UIScreenSwitches::unregisterSwitch( const UIScreenSwitchRegistration* pRegistration )
+    {
+        (void)getScreenSwitchRegistrations().remove( pRegistration ); // 등록되어 있지 않은 스위치를 빼는 것은 할 일이 없다
+    }
+
+    const UIScreenSwitchRegistration* UIScreenSwitches::find( string_view name )
+    {
+        return getScreenSwitchRegistrations().findByName( name );
+    }
+
+    uint32 UIScreenSwitches::getCount()
+    {
+        return getScreenSwitchRegistrations().getCount();
+    }
+
+    const UIScreenSwitchRegistration* UIScreenSwitches::getAt( uint32 index )
+    {
+        return getScreenSwitchRegistrations().getAt( index );
+    }
+} // namespace sw

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
@@ -21,11 +21,11 @@
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Audio/AudioEngineState.h"
-#include "Engine/Audio/AudioEvent.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/AudioPublishedState.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/TypeInfo.h"
 

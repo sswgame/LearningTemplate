@@ -10,7 +10,7 @@
 #include "Core/Network/Message/NetSendBudget.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetDeliveryNotification.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -342,7 +342,7 @@ namespace sw
         (void)bAccepted;
     }
 
-    void MMOReplicator::setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold )
+    void MMOReplicator::setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold )
     {
         _parallel.setTaskManager( pTaskManager, serialThreshold );
     }

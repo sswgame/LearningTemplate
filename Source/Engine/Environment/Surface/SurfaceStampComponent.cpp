@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
-#include "Engine/Environment/Surface/SurfaceDeformSystem.h"
+#include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -72,9 +72,9 @@ namespace sw
         }
         if ( _bValidStamp == SW_FALSE )
             return;
-        const float3         point  = pScene->getWorldPosition();
-        const float32        yaw    = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
-        SurfaceDeformSystem& deform = manager.getSubsystem<SurfaceDeformSystem>();
+        const float3            point  = pScene->getWorldPosition();
+        const float32           yaw    = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
+        SurfaceDeformSubsystem& deform = manager.getSubsystem<SurfaceDeformSubsystem>();
         if ( _mode == SurfaceStampMode::Hold )
         {
             // 씬을 비워 변형 층이 도장을 잃었으면 옮기기가 거짓이다 — 다시 붙잡는다.
@@ -104,7 +104,7 @@ namespace sw
     void SurfaceStampComponent::removePersistentStamp( GameObjectManager& manager )
     {
         if ( _held.isValid() )
-            manager.getSubsystem<SurfaceDeformSystem>().removePersistentStamp( _held );
+            manager.getSubsystem<SurfaceDeformSubsystem>().removePersistentStamp( _held );
         _held          = SurfaceStampHandle{};
         _bHasLastPoint = SW_FALSE;
     }

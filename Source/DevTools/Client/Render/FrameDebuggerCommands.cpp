@@ -2,7 +2,7 @@
  * @file DevTools/Client/Render/FrameDebuggerCommands.cpp
  * @brief 프레임 디버거 개발 명령 `framedebug` 입니다 — 게임 중(에디터 없이)에 유니티 Frame Debugger 의 이벤트 고르기를 한다.
  * @details `framedebug on`(전체 프레임을 기록 — 건너뛰지 않음) · `framedebug <패스> <드로우>`(그 드로우까지 그린다) · `framedebug next|prev`(기록 안에서 한 칸) · `framedebug off`.
- *          상태는 `RenderDebugRegistry` 가 들고 에디터 렌더 디버거 창 · HUD `framedebug` 범주가 같은 값을 본다. 화면과 렌더 타깃(`gpu.show` — 언리얼 `vis`)이 그 지점의 그림이다.
+ *          상태는 `RenderDebugRegistrySubsystem` 가 들고 에디터 렌더 디버거 창 · HUD `framedebug` 범주가 같은 값을 본다. 화면과 렌더 타깃(`gpu.show` — 언리얼 `vis`)이 그 지점의 그림이다.
  */
 #include "pch.h"
 
@@ -10,9 +10,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
         struct FrameDebuggerCommandsInternal
         {
             /** @brief 지금 멈춤 지점을 한 줄로 적습니다(기록에 있으면 그 드로우의 PSO · 인덱스 · 묶음 수까지). */
-            static string describeStop( const RenderDebugRegistry& registry )
+            static string describeStop( const RenderDebugRegistrySubsystem& registry )
             {
                 const FrameDebuggerSettings settings = registry.getFrameDebugger();
                 if ( settings._bEnabled == SW_FALSE )
@@ -32,7 +32,7 @@ namespace sw
                 registry.copyDrawEvents( listEvent );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "stopped at %# draw %#", settings._stopPass.c_str(), settings._stopDraw );
-                if ( const optional<uint32> index = RenderDebugRegistry::findStopEvent( listEvent, settings ) )
+                if ( const optional<uint32> index = RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ) )
                 {
                     const FrameDebugDrawEvent& event = listEvent[*index];
                     reply.appendFormat( " (event %# of %#, PSO %#, %# indices, %# batches)", *index + 1, static_cast<uint32>( listEvent.size() ), event._pso, event._indexCount,
@@ -43,7 +43,7 @@ namespace sw
 
             static bool runFrameDebug( const vector<string>& listArgument, string& outReply )
             {
-                RenderDebugRegistry* const pRegistry = engine::findSubsystem<RenderDebugRegistry>();
+                RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                 {
                     outReply = "no renderer debug registry in this process";
@@ -63,7 +63,7 @@ namespace sw
                 {
                     vector<FrameDebugDrawEvent> listEvent;
                     pRegistry->copyDrawEvents( listEvent );
-                    settings = RenderDebugRegistry::stepStop( listEvent, settings, listArgument[0] == "next" ? 1 : -1 );
+                    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, listArgument[0] == "next" ? 1 : -1 );
                 }
                 else if ( listArgument.size() == 2 )
                 {

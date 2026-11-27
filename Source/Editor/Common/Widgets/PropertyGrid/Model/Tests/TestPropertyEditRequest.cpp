@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"

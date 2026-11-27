@@ -5,12 +5,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
@@ -69,12 +69,12 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
-        const InputManager* const pInput = game::findSubsystem<InputManager>();
-        const bool                bValid = pInput != nullptr && InputActionCheckUtil::hasAllActions( pInput->getInputMap(),
-                                                                                                     { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
-                                                                                                       &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
-                                                                                                     "CityBuildInputComponent" );
-        _bActionsValid                   = bValid ? SW_TRUE : SW_FALSE;
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const bool                  bValid = pInput != nullptr && InputActionCheckUtil::hasAllActions( pInput->getInputMap(),
+                                                                                                       { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
+                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
+                                                                                                       "CityBuildInputComponent" );
+        _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
     }
 
     void CityBuildInputComponent::serializeState( StateIO& io )
@@ -165,7 +165,7 @@ namespace sw
         (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundSelect ) );
     }
 
-    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputManager& input )
+    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input )
     {
         _bCursorValid                                = SW_FALSE;
         const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );

@@ -4,14 +4,14 @@
 
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
@@ -832,7 +832,7 @@ namespace sw
                         report( scope, graph._listNode[listLayer.front()]._name, "LayerOutsideMaterial", "a Layer node belongs in a material graph, not in a subgraph or a layer" );
                         return false;
                     }
-                    const expected<MaterialGraphLayerLimits> limits = ConfigManager::readConfig( MaterialGraphLayerLimits::kConfigFile );
+                    const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax1024> message;

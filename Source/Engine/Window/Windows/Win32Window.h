@@ -3,7 +3,7 @@
  * @brief Windows 전용(Win32 API 기반) GenericWindow 구현입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/GenericWindow.h"
 

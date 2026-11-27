@@ -14,8 +14,8 @@
 #include "Editor/Common/Workspace/Layout/EditorStateStore.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 
-#include "Engine/Config/ConfigManager.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 namespace sw::editor
@@ -411,7 +411,7 @@ namespace sw::editor
 
     void MemoryViewModel::captureLocal()
     {
-        const expected<MemorySnapshotPolicy> policy = ConfigManager::readConfig( MemorySnapshotPolicy::kConfigFile );
+        const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             _statusLine = SW_LOCKEYFORMAT( "EditorMemory", "NoPolicyStatus", TextArgumentList().addText( "reason", string{ policy.error().detail() } ) );
@@ -495,7 +495,7 @@ namespace sw::editor
 
     AbsolutePath MemoryViewModel::reserveExportFolder()
     {
-        const expected<MemorySnapshotPolicy> policy = ConfigManager::readConfig( MemorySnapshotPolicy::kConfigFile );
+        const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             _statusLine = SW_LOCKEYFORMAT( "EditorMemory", "NoPolicyStatus", TextArgumentList().addText( "reason", string{ policy.error().detail() } ) );

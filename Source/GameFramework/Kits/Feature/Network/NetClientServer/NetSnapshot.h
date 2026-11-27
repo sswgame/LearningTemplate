@@ -6,11 +6,11 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Replication/NetInputWindow.h"
+#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 
-#include "Engine/Network/NetMessageBody.h"
+#include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

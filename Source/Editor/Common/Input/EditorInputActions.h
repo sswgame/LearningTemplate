@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
@@ -106,7 +106,7 @@ namespace sw::editor
          */
         void forwardEditorKeyboard( bool bEditorOwnsKeyboard );
         /** @brief 넣은 눌린 키를 모두 놓습니다. 큐가 차서 못 넣은 키는 다음에 다시 시도합니다. */
-        void releaseForwardedKeys( InputManager& input );
+        void releaseForwardedKeys( InputSubsystem& input );
         /** @brief 글을 치는 중이거나 재배치 창이 키를 받는 중이면 true 입니다 — 명령 · 패널 액션이 모두 멈춘다. */
         bool areActionsBlocked() const;
 

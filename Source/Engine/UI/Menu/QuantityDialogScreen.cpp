@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 
@@ -51,7 +51,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle QuantityDialogScreen::open( UISystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult )
+    UIScreenHandle QuantityDialogScreen::open( UISubsystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult )
     {
         if ( maxCount < 1 || title.empty() || onResult.isBound() == false )
         {

@@ -2,10 +2,10 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 

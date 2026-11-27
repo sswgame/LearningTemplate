@@ -3,7 +3,7 @@
  * @brief 끝에 붙여도 원소 주소가 움직이지 않는 배열입니다(언리얼 `TChunkedArray` 자리). 디버그 빌드에서는 RaceDetectContext 로 동시 접근을 잡아냅니다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 

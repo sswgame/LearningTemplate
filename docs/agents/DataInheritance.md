@@ -104,9 +104,9 @@
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadBundle` — 게임 시작 · 쿠킹 · `InputMapBundleTest` · 패널 다시 읽기 강제).
 - **액션 이름**: 두 게임 이상이 같은 뜻이면 접두어 없는 공용 이름 하나(`Move`, `Interact`; 정의 `Content/common/input/`, 코드는 `Engine/Input/Map/CommonInputActions.h`). 한 게임만 쓰면 게임 접두어(`Farm.Use`) — 다른 게임에 같은 뜻이 생기면 공용으로 옮긴다. 묶인 키가 아니라 뜻이 기준. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지.
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
-- 우선순위: 공통 < 키트 < 게임 차이 < 플레이어 재배치(`UserSettingsManager::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
+- 우선순위: 공통 < 키트 < 게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
 - 입력 맵 패널에서 게임만의 변경은 차이 파일에 `<override>` 로 적는다(공통 파일을 고치면 다른 게임도 바뀐다).
 
 ## 합치지 않은 것
 
-- `PrefabOverrides` 합치기(열쇠가 지역 id 키, 씬 인스턴스는 사라진 대상을 경고로 넘긴다), `_listRenderFeatureRef`(여러 파일 믹스인 — 이름이 겹치면 오류), JSON 설정(`ConfigManager` 층), 오디오 `_parentEvent`(래퍼 안 이벤트), `AudioEffectDef` 목록(열쇠가 비는 원소), 스케줄 `<Archetype>`, `SkeletonVariant` 칸(곱해지고 쌓인다 — `Skeleton::mergeVariantText`)은 위 구조에 올리지 않는다. 같은 일을 다시 하려면 이 줄의 까닭이 사라졌는지 먼저 본다.
+- `PrefabOverrides` 합치기(열쇠가 지역 id 키, 씬 인스턴스는 사라진 대상을 경고로 넘긴다), `_listRenderFeatureRef`(여러 파일 믹스인 — 이름이 겹치면 오류), JSON 설정(`ConfigSubsystem` 층), 오디오 `_parentEvent`(래퍼 안 이벤트), `AudioEffectDef` 목록(열쇠가 비는 원소), 스케줄 `<Archetype>`, `SkeletonVariant` 칸(곱해지고 쌓인다 — `Skeleton::mergeVariantText`)은 위 구조에 올리지 않는다. 같은 일을 다시 하려면 이 줄의 까닭이 사라졌는지 먼저 본다.

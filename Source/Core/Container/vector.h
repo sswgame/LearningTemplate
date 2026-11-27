@@ -6,7 +6,7 @@
  *          std 짝이 없는 것 — 인라인 할당자(`small_vector`)는 std 구성에서도 자체 구현에 담고, `frame_vector` 는 아레나 할당자라 그대로 std::vector 에 들어간다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/InlineAllocator.h"
 #include "Core/Foundation/StdHeaders.h"

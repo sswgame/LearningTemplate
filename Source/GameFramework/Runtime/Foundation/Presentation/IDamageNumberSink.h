@@ -5,7 +5,7 @@
  *          언리얼의 게임플레이 큐(피해 표시는 클라이언트의 큐 처리기가 그린다)와 같은 갈림이다(기억).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

@@ -10,7 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
@@ -288,7 +288,7 @@ namespace sw
     {
         // 설정 XML 과 같은 엄격한 읽기다 — 모르는 속성, 빠진 필수 칸, 읽지 못한 값이 모두 오류다.
         const string label{ sourceLabel };
-        if ( ConfigManager::readConfigXMLDocument( this, *StaticType(), text, label.c_str() ) == false )
+        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), text, label.c_str() ) == false )
             return nullopt;
         optional<AssetGUID> guid = AssetGUID::tryParse( _guid );
         if ( guid.has_value() == false )

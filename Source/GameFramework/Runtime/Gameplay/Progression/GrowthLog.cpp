@@ -5,8 +5,8 @@
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {

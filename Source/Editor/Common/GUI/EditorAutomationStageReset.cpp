@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 
-#include "Engine/Automation/Scenario/AutomationStageReset.h"
+#include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
 
 #include "imgui_internal.h"
 

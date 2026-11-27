@@ -3,15 +3,15 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -175,12 +175,12 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
                                                 float3{ 1010.0f, 0.0f, 0.0f },
                                                 float3{}
     } ) );
-    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRun>().getPolicy();
+    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     DeterministicRunPolicy       finish   = previous;
     finish._bFinishAssetJobsEachFrame     = SW_TRUE; // 갱신이 걸린 문서 읽기를 기다린다
-    engine::getSubsystem<DeterministicRun>().setPolicy( finish );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
     subLevels.update( 0.0f );
-    engine::getSubsystem<DeterministicRun>().setPolicy( previous );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );
     objects.mergePendingAdds();
     const SceneComponent* pBox = Util::findScene( objects, "Shop/Box" );
     SW_REQUIRE_NOT_NULL( pBox );
@@ -189,7 +189,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 
 /**
  * @brief [WorldOriginTest] 원점을 옮기면 씬 공간 색인도 같은 프레임에 새 자리를 본다 — 지역 볼륨이 다음 `SpatialIndex` 단계 전에 옛 자리 격자로 골라 대상을 내보냈다 다시 들이지 않는다
- * @details `Scene::shiftWorldOrigin` → `ISceneSubsystem::onWorldOriginShifted` → `SceneSpatialGrid` 의 길을 잇는다(격자 자체는 `SceneSpatialGridTest.OriginShiftRefreshesTheFrontBuffer`).
+ * @details `Scene::shiftWorldOrigin` → `ISceneSubsystem::onWorldOriginShifted` → `SceneSpatialGridSubsystem` 의 길을 잇는다(격자 자체는 `SceneSpatialGridTest.OriginShiftRefreshesTheFrontBuffer`).
  */
 SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
 {
@@ -201,8 +201,8 @@ SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
     SW_REQUIRE_NOT_NULL( pObject );
     SceneComponent* pGround = pObject->getPrimarySceneComponent();
     SW_REQUIRE_NOT_NULL( pGround );
-    SceneSpatialGrid& grid  = objects.getSubsystem<SceneSpatialGrid>();
-    SlotHandle        entry = grid.add( kLayer, *pGround, *pGround, 0.0f );
+    SceneSpatialGridSubsystem& grid  = objects.getSubsystem<SceneSpatialGridSubsystem>();
+    SlotHandle                 entry = grid.add( kLayer, *pGround, *pGround, 0.0f );
     grid.addLayerReader( kLayer );
     grid.requireCellSize( kLayer, 4.0f );
     vector<Component*> listKey;

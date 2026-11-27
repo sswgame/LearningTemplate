@@ -3,7 +3,7 @@
  * @brief 상수 버퍼 페이지 안의 한 구간(버퍼 핸들 · 오프셋 · 크기)입니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

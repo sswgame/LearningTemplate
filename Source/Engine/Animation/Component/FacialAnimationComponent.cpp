@@ -11,7 +11,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
-#include "Engine/Animation/Facial/LiveLinkFace.h"
+#include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"

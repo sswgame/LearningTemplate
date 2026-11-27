@@ -3,7 +3,7 @@
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -20,18 +20,18 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Scene/EditorSceneViewUtil.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h"
+#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 // 맵 검사 결과의 안전한 고침(`ValidationPropertyEdit`)을 적용합니다 — 되돌리기 한 단계, 적용 뒤 그 오브젝트를 다시 검증합니다(ImGui 없음).
@@ -80,11 +80,11 @@ namespace sw::editor
 
             static State& getState() { return getEditorState<State>(); }
 
-            /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssues`). 씬이 없으면 nullptr 입니다. */
+            /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
             static const ValidationIssueLog* findActiveIssueLog()
             {
                 const GameObjectManager* pManager = editor::getActiveObjectManager();
-                return pManager != nullptr ? &pManager->getSubsystem<SceneValidationIssues>().getLog() : nullptr;
+                return pManager != nullptr ? &pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog() : nullptr;
             }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
@@ -92,7 +92,7 @@ namespace sw::editor
             {
                 if ( pLog == nullptr )
                     return 0;
-                const uint64 generation = editor::getSubsystem<SceneManager>().getSceneGeneration();
+                const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 return ( generation << 32u ) ^ ( static_cast<uint64>( pLog->getRevision() ) + 1u );
             }
 
@@ -107,8 +107,8 @@ namespace sw::editor
             /** @brief 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄웁니다. */
             static void notifyOnSceneChange( const MapCheckCounts& counts )
             {
-                const SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
-                const uint64        generation   = sceneManager.getSceneGeneration();
+                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+                const uint64          generation   = sceneManager.getSceneGeneration();
                 if ( generation == getState()._toastSceneGeneration )
                     return;
                 getState()._toastSceneGeneration = generation;
@@ -245,7 +245,7 @@ namespace sw::editor
         pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
-            (void)ObjectValidation::reportGameObject( *pObject, false ); // 결과는 그 씬의 표(SceneValidationIssues)에 남고 테이블이 읽는다
+            (void)ObjectValidation::reportGameObject( *pObject, false ); // 결과는 그 씬의 표(SceneValidationIssuesSubsystem)에 남고 테이블이 읽는다
         }
         (void)EditorMapCheck::runAll( *pManager ); // 오브젝트 밖의 검사(카탈로그 · 키트) — 결과는 같은 표에 남는다
         SW_LOG_INFO_ID( "MapCheckPanel.MapCheckObjectChecked", "Map Check: %# object(s) checked in %# ms", listObject.size(), stopwatch.getElapsedMilliseconds() );

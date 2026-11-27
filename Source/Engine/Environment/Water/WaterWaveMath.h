@@ -7,7 +7,7 @@
  *          고정점 반복으로 찾은 뒤의 높이다(`computeSurfaceHeight`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
@@ -40,7 +40,7 @@ namespace sw
     /**
      * @struct WaterWaveMath
      * @brief 거스트너 변위, 노멀, 수면 높이를 계산합니다. 파도는 `kMaxWaveCount` 개까지이고, 진폭 0 인 슬롯은 빈 슬롯입니다.
-     * @details @p gravity 는 깊은 물 분산의 중력 크기(m/s²)다. 물은 설정된 물리 중력(`PhysicsSystem::getConfiguredGravityMagnitude`)을 넘기고
+     * @details @p gravity 는 깊은 물 분산의 중력 크기(m/s²)다. 물은 설정된 물리 중력(`PhysicsSubsystem::getConfiguredGravityMagnitude`)을 넘기고
      *          같은 값을 머티리얼(`waveParams.x`)로 셰이더에 싣는다. 값을 따로 적지 않는다.
      */
     struct SW_API WaterWaveMath

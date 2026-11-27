@@ -8,15 +8,15 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Navigation/NavigationTypes.h"
+#include "Engine/Navigation/NavPath.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -100,7 +100,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 내비게이션 테이블 하나입니다. 씬의 내비게이션(`SceneNavigation`)이 처음 쓸 때 읽습니다.
+     * @brief 내비게이션 테이블 하나입니다. 씬의 내비게이션(`SceneNavigationSubsystem`)이 처음 쓸 때 읽습니다.
      * @details 쿠킹본(`.navmesh`)은 베이크에 들어간 값의 해시(`computeAgentTypeHash`)를 함께 적어 두고, 테이블이 바뀌면 런타임이 다시 베이크한다.
      */
     REFLECT()

@@ -8,7 +8,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -82,7 +82,7 @@ namespace sw
 
     optional<float64> InterpToMovementComponent::findCurrentSeconds( const GameObjectManager& manager ) const
     {
-        const SceneNetLink& link = manager.getSubsystem<SceneNetLink>();
+        const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
         if ( link.isBound() && link.get()._role == NetLinkRole::Server )
             return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickSeconds ); // 서버의 바닥은 월드의 서버 시계다
         const ControlSystem* pControl = ControlSystem::find( manager );

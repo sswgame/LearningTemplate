@@ -11,7 +11,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

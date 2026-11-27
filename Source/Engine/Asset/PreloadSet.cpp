@@ -97,7 +97,7 @@ namespace sw
         }
     }
 
-    void PreloadSet::update( AssetStreamingQueue& queue )
+    void PreloadSet::update( AssetStreamingQueueSubsystem& queue )
     {
         State& state = *_state;
         if ( state._bCancelled == SW_TRUE )
@@ -130,7 +130,7 @@ namespace sw
         }
     }
 
-    void PreloadSet::cancel( AssetStreamingQueue& queue )
+    void PreloadSet::cancel( AssetStreamingQueueSubsystem& queue )
     {
         State& state      = *_state;
         state._bCancelled = SW_TRUE;

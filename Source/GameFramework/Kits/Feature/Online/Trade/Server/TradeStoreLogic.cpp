@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"

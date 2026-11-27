@@ -12,12 +12,12 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetRequest.h"
+#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"

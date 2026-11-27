@@ -11,8 +11,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneSettings.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -25,9 +25,9 @@ namespace sw::editor
     void DataLayersViewModel::gather( DataLayersViewState& outState )
     {
         outState._listRow.clear();
-        outState._content           = DataLayersContent::NoActiveScene;
-        Scene* const        pScene  = editor::getActiveScene();
-        SceneManager* const pScenes = editor::findSubsystem<SceneManager>();
+        outState._content             = DataLayersContent::NoActiveScene;
+        Scene* const          pScene  = editor::getActiveScene();
+        SceneSubsystem* const pScenes = editor::findSubsystem<SceneSubsystem>();
         if ( pScene == nullptr || pScenes == nullptr || pScene->getObjectManager() == nullptr )
             return;
         if ( _sceneGeneration != pScenes->getSceneGeneration() )

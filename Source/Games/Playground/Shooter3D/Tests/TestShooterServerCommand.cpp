@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Games/Playground/Shooter3D/Tests/ShooterServerTestWorld.h"
 

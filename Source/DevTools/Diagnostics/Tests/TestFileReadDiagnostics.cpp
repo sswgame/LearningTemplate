@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/TestFramework/ScopedGlobalVariableValue.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"

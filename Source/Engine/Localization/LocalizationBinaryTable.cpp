@@ -3,7 +3,7 @@
 #include "Engine/Localization/LocalizationBinaryTable.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/StringUtil.h"
 

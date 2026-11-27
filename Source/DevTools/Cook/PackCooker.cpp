@@ -17,11 +17,11 @@
 #include "DevTools/Cook/PackReachableSet.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Asset/AssetFormat.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
@@ -31,20 +31,20 @@
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackTypes.h"
-#include "Engine/Content/Pack/PackWriter.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Content/Pack/PackHeader.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -727,7 +727,7 @@ namespace sw
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
                     GameConfig gameConfig;
-                    if ( ConfigManager::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
+                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;

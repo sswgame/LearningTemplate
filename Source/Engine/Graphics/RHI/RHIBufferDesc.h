@@ -3,7 +3,7 @@
  * @brief 범용 버퍼 서술체와 버퍼 부분 갱신 조각입니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {

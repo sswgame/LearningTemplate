@@ -10,7 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"
@@ -23,7 +23,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/WallClock.h"
@@ -584,7 +584,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
     sw::formatstring( expectedTime.data(), expectedTime.capacity(), "%#-%#-%# %#:%#:%#.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
-    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeStamp ) );
+    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 
 /**

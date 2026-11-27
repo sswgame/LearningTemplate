@@ -15,14 +15,14 @@
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputGlyphStyle.h"
-#include "Engine/Input/InputManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -33,23 +33,23 @@ namespace sw
 {
     struct AutomationStep;
 
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @struct UIScenarioSteps
      * @brief `<ExpectUI focus="이름|none" screen="문서 경로|none" screens="수"/>` 입니다. 적은 속성만 확인하며 하나 이상 적어야 합니다.
      * @details `focus` 는 포커스 위젯의 이름(조각 안이면 `조각.이름`)이고 `none` 은 포커스 없음이다. `screen` 은 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로
-     *          (`normalizePath` 를 쓰며 대소문자 무시)이고, 코드 화면이거나 없으면 `none` 이다. `screens` 는 메뉴 스택 깊이(`UISystem::getMenuStackDepth` — 포커스를 받는 열린 화면, HUD · Overlay · 닫는 중 제외)다.
+     *          (`normalizePath` 를 쓰며 대소문자 무시)이고, 코드 화면이거나 없으면 `none` 이다. `screens` 는 메뉴 스택 깊이(`UISubsystem::getMenuStackDepth` — 포커스를 받는 열린 화면, HUD · Overlay · 닫는 중 제외)다.
      */
     struct UIScenarioSteps
     {
         static constexpr utf8 kExpectUIKind[]   = "ExpectUI";
-        static constexpr utf8 kLayoutDumpKind[] = "UILayoutDump"; ///< `<UILayoutDump file="x.txt"/>` 입니다. `UISystem::makeLayoutDump` 를 산출물 폴더에 씁니다.
+        static constexpr utf8 kLayoutDumpKind[] = "UILayoutDump"; ///< `<UILayoutDump file="x.txt"/>` 입니다. `UISubsystem::makeLayoutDump` 를 산출물 폴더에 씁니다.
 
         /** @brief 속성을 검사합니다. 모르는 속성, 빈 단계, 수가 아닌 `screens` 면 그 이유입니다. */
         [[nodiscard]] static expected<void> validateExpectUI( const AutomationStep& step );
         /** @brief @p ui 가 단계의 기대와 같으면 true 입니다. 다르면 false 를 반환하고 @p outFailure 에 기대와 실제를 둡니다. */
-        [[nodiscard]] static bool isExpectUIMet( const UISystem& ui, const AutomationStep& step, string& outFailure );
+        [[nodiscard]] static bool isExpectUIMet( const UISubsystem& ui, const AutomationStep& step, string& outFailure );
     };
 } // namespace sw
 
@@ -61,7 +61,7 @@ namespace sw
         {
             static constexpr utf8 kNone[] = "none";
 
-            static string describeFocus( const UISystem& ui )
+            static string describeFocus( const UISubsystem& ui )
             {
                 const UIFocusManager& focus   = ui.getInputRouter().getFocusManager();
                 const WidgetTree*     pTree   = focus.getFocusedTree();
@@ -71,7 +71,7 @@ namespace sw
                 return pWidget->getName().empty() ? string( "(unnamed)" ) : string( pWidget->getName().c_str() );
             }
 
-            static string describeActiveScreen( const UISystem& ui )
+            static string describeActiveScreen( const UISubsystem& ui )
             {
                 const UIScreen* pScreen = ui.getActiveScreen();
                 if ( pScreen == nullptr || pScreen->getDocumentPath().empty() )
@@ -83,7 +83,7 @@ namespace sw
             [[nodiscard]] static bool readActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                const UISystem* pUISystem = engine::findSubsystem<UISystem>();
+                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
                 {
                     outValue.setText( "no UI system" );
@@ -94,9 +94,9 @@ namespace sw
             }
 
             /** @brief 초기화된 UI 시스템입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
-            static const UISystem* findReadyUI( AutomationWatchValue& outValue )
+            static const UISubsystem* findReadyUI( AutomationWatchValue& outValue )
             {
-                const UISystem* pUISystem = engine::findSubsystem<UISystem>();
+                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
                 {
                     outValue.setText( "no UI system" );
@@ -106,7 +106,7 @@ namespace sw
             }
 
             /** @brief 포커스 위젯입니다(없으면 nullptr). */
-            static const Widget* findFocusedWidget( const UISystem& ui )
+            static const Widget* findFocusedWidget( const UISubsystem& ui )
             {
                 const UIFocusManager& focus = ui.getInputRouter().getFocusManager();
                 const WidgetTree*     pTree = focus.getFocusedTree();
@@ -117,7 +117,7 @@ namespace sw
             [[nodiscard]] static bool readFocusedWidget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                const UISystem* pUISystem = findReadyUI( outValue );
+                const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
                 outValue.setText( describeFocus( *pUISystem ) );
@@ -127,7 +127,7 @@ namespace sw
             /** @brief 포커스 위젯이 입력 칸이면 그것입니다. 아니면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const TextInputWidget* findFocusedTextInput( AutomationWatchValue& outValue )
             {
-                const UISystem* pUISystem = findReadyUI( outValue );
+                const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return nullptr;
                 const TextInputWidget* pInput = castTo<TextInputWidget>( findFocusedWidget( *pUISystem ) );
@@ -161,7 +161,7 @@ namespace sw
             /** @brief 감시 값 `UI.ActionGlyph`(key = 액션 이름)입니다. 지금 입력 장치로 그 액션을 그리는 글리프 글입니다(리치 텍스트 `[action=…]` 이 보이는 것과 같다). */
             [[nodiscard]] static bool readActionGlyph( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const UISystem* pUISystem = findReadyUI( outValue );
+                const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
                 outValue.setText( pUISystem->getActionGlyphs().findGlyph( query._key ) );
@@ -172,7 +172,7 @@ namespace sw
             [[nodiscard]] static bool readGlyphStyle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                const UISystem* pUISystem = findReadyUI( outValue );
+                const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
                 outValue.setEnum( pUISystem->getActionGlyphs().getStyle() );
@@ -209,7 +209,7 @@ namespace sw
             [[nodiscard]] static bool readTextOverflowCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                const UISystem* pUISystem = findReadyUI( outValue );
+                const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
                 uint32 count = 0;
@@ -223,18 +223,18 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Time.Paused` 입니다. 게임 시간 정지 요청(일시정지 메뉴 · 로딩 화면 — `GameTimeScale::addPauseRequest`)이 하나라도 걸려 있으면 1 입니다. */
+            /** @brief 감시 값 `Time.Paused` 입니다. 게임 시간 정지 요청(일시정지 메뉴 · 로딩 화면 — `GameTimeScaleSubsystem::addPauseRequest`)이 하나라도 걸려 있으면 1 입니다. */
             [[nodiscard]] static bool readTimePaused( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                outValue.setNumber( engine::getSubsystem<GameTimeScale>().isPaused() ? 1.0 : 0.0 );
+                outValue.setNumber( engine::getSubsystem<GameTimeScaleSubsystem>().isPaused() ? 1.0 : 0.0 );
                 return true;
             }
 
             static bool runExpectUI( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const UISystem& ui = engine::getSubsystem<UISystem>();
-                string          failure;
+                const UISubsystem& ui = engine::getSubsystem<UISubsystem>();
+                string             failure;
                 if ( UIScenarioSteps::isExpectUIMet( ui, step, failure ) == false )
                     runner.recordFailure( step, failure );
                 return true;
@@ -245,7 +245,7 @@ namespace sw
             {
                 const string       file = step.readValidatedProperties<AutomationFileStepParams>()._file;
                 const AbsolutePath path = runner.resolveOutputPath( file );
-                if ( FileUtil::writeTextFile( path, engine::getSubsystem<UISystem>().makeLayoutDump() ) == false )
+                if ( FileUtil::writeTextFile( path, engine::getSubsystem<UISubsystem>().makeLayoutDump() ) == false )
                 {
                     fixed_string<constant::buffer::kMax512> message;
                     formatstring( message.data(), message.capacity(), "could not write %#", path.str() );
@@ -260,7 +260,7 @@ namespace sw
              */
             static AutomationReadiness readLoadingScreen()
             {
-                const UISystem* pUISystem = engine::findSubsystem<UISystem>();
+                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
                     return AutomationReadiness::notApplicable();
                 const bool bCovering = pUISystem->isOnScreenSuppressed() == false && pUISystem->isLoadingScreenShown();
@@ -298,7 +298,7 @@ namespace sw
         return step.readProperties( params );
     }
 
-    bool UIScenarioSteps::isExpectUIMet( const UISystem& ui, const AutomationStep& step, string& outFailure )
+    bool UIScenarioSteps::isExpectUIMet( const UISubsystem& ui, const AutomationStep& step, string& outFailure )
     {
         using Internal = UIScenarioStepsInternal;
         bool bPassed   = true;

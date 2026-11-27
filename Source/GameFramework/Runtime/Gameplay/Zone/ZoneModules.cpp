@@ -12,16 +12,16 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Character/Fit/SurfaceState.h"
-#include "Engine/Environment/Surface/SurfaceDeformSystem.h"
-#include "Engine/Environment/Surface/SurfaceStamp.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
+#include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
+#include "Engine/Environment/Surface/SurfaceStampDef.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/PhysicsField.h"
+#include "Engine/Physics/PhysicsFieldSample.h"
 
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
@@ -268,7 +268,7 @@ namespace sw
 
         /**
          * @brief 내비 비용입니다 — 에이전트 종류(행위자 종류)마다 이 지역의 내비 영역을 지나는 비용 · 통행 금지를 정합니다(일반 NPC 는 용암을 돌아가고 화염 정령은 지난다).
-         * @details 영역 표시는 지역 아래 기하의 `NavMeshModifierComponent` 가 하고(베이크), 비용 · 금지는 이 모듈이 씬의 거름에 건다(`SceneNavigation::setAgentAreaCost`).
+         * @details 영역 표시는 지역 아래 기하의 `NavMeshModifierComponent` 가 하고(베이크), 비용 · 금지는 이 모듈이 씬의 거름에 건다(`SceneNavigationSubsystem::setAgentAreaCost`).
          *          대상과 상관없는 일이라 입력이 시작할 때 한 번 한다.
          */
         class ZoneNavAreaProcessor final : public IZoneModuleProcessor
@@ -286,12 +286,12 @@ namespace sw
 
             void onSourceBegin( GameObjectManager& manager, const ZoneCompiledModule& module ) const override
             {
-                const GameplayContext empty;
-                const hashed_string   area( module.getText( hashed_string( "area" ) ).c_str() );
-                const float32         cost     = module.evaluateNumber( hashed_string( "cost" ), empty );
-                const bool            bBlocked = module.evaluateNumber( hashed_string( "blocked" ), empty ) != 0.0f;
-                SceneNavigation&      nav      = manager.getSubsystem<SceneNavigation>();
-                const string&         agents   = module.getText( hashed_string( "agents" ) );
+                const GameplayContext     empty;
+                const hashed_string       area( module.getText( hashed_string( "area" ) ).c_str() );
+                const float32             cost     = module.evaluateNumber( hashed_string( "cost" ), empty );
+                const bool                bBlocked = module.evaluateNumber( hashed_string( "blocked" ), empty ) != 0.0f;
+                SceneNavigationSubsystem& nav      = manager.getSubsystem<SceneNavigationSubsystem>();
+                const string&             agents   = module.getText( hashed_string( "agents" ) );
                 if ( agents.empty() )
                 {
                     (void)nav.setAgentAreaCost( hashed_string{}, area, cost, bBlocked == false ); // 빈 이름은 기본 종류 — 모르는 영역은 내비가 알린다
@@ -336,7 +336,7 @@ namespace sw
         };
 
         /**
-         * @brief 표면 도장입니다 — 안에 있는 동안 표면 변형 층(`SurfaceDeformSystem`)에 도장을 찍습니다: 대상 둘레의 파묻힘 테두리, 중심의 빨려드는 깔때기, 끌린 자국.
+         * @brief 표면 도장입니다 — 안에 있는 동안 표면 변형 층(`SurfaceDeformSubsystem`)에 도장을 찍습니다: 대상 둘레의 파묻힘 테두리, 중심의 빨려드는 깔때기, 끌린 자국.
          * @details 도장 칸(`shape` · `size` · `depth` · `rimHeight` · `rimWidth` · `fillSpeed` · `spinSpeed` · `armCount`)은 `SurfaceStampDef` 와 같고, 수치 칸은 식이라
          *          위치 값을 읽는다(`depth="0.12 * zoneDepth01"` — 안쪽일수록 깊은 깔때기). 자리는 `at`(대상 발 `Target` · 당김 중심 `Center`)이고 `interval` 초마다(0 = 매 프레임) 찍는다.
          *          매 프레임 다시 찍는 도장은 붙잡은 도장과 같다 — 머무는 동안 메워지지 않고, 나가면 자기 속도로 메워진다(처리기는 상태를 갖지 않아 핸들을 들지 않는다).
@@ -401,7 +401,7 @@ namespace sw
                     const SceneComponent* const pRoot = context._pTarget->getPrimarySceneComponent();
                     yaw                               = pRoot != nullptr ? pRoot->getLocalRotation()._y : 0.0f;
                 }
-                context._pManager->getSubsystem<SurfaceDeformSystem>().stamp( stamp, bAtCenter ? sample._center : sample._position, yaw );
+                context._pManager->getSubsystem<SurfaceDeformSubsystem>().stamp( stamp, bAtCenter ? sample._center : sample._position, yaw );
             }
 
         private:

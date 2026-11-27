@@ -1,10 +1,10 @@
 // MinimapTest — 표시가 놓일 자리(보는 쪽이 위, 범위 밖은 가장자리)를 본다(nogpu, 화면 없음).
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -50,9 +50,9 @@ SW_TEST_CASE( MinimapTest, OutOfRangeSticksToTheEdge )
 /** @brief [MinimapTest] 빙의를 따라간다 — 다른 폰에 빙의하면 그 폰이 가운데이고, 남의 빙의는 보지 않으며, 놓으면 제 오브젝트로 돌아온다 */
 SW_TEST_CASE( MinimapTest, FollowsThePossessedPawn )
 {
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
 

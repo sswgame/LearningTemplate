@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/CharacterLODSettings.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

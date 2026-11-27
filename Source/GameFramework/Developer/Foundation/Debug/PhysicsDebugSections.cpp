@@ -2,7 +2,7 @@
  * @file PhysicsDebugSections.cpp
  * @brief 런타임 물리 접촉 디버거(HUD 섹션 `contacts`)와 캐릭터 이동 디버거(`movement`)입니다. 읽기만 한다.
  * @details 셰이프 와이어프레임(Physics Shapes 시각화)과 물리 HUD 통계는 형상 · 전체 수를 본다. 여기는 대상 하나의 시뮬레이션 상태다 —
- *          접촉 · 트리거의 시작과 끝(고정 용량 기록 `ScenePhysics::collectContactLog`, Jolt · Box2D 같은 의미), 이동 요청 → 내비 희망/회피 → 실제 속도,
+ *          접촉 · 트리거의 시작과 끝(고정 용량 기록 `ScenePhysicsSubsystem::collectContactLog`, Jolt · Box2D 같은 의미), 이동 요청 → 내비 희망/회피 → 실제 속도,
  *          접지 · 바닥 법선과 경사 한계, 디딘 바디가 실어 나른 속도, 켰으면(`movement.history on`) 최근 스텝 기록. 언리얼 `p.VisualizeMovement` ·
  *          Chaos 디버거의 접촉 목록과 같은 자리다.
  */
@@ -12,14 +12,14 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 
@@ -59,7 +59,7 @@ namespace sw
                 const GameObject* pTarget = GameplayDebugTarget::findTargetObject( *pManager );
                 writer.addLine( "target", pTarget != nullptr ? string( pTarget->getName().c_str() ) : string( "all objects" ) );
                 vector<PhysicsContactLogEntry> listEntry;
-                pManager->getSubsystem<ScenePhysics>().collectContactLog( listEntry );
+                pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
                 uint32 lineCount = 0;
                 for ( auto it = listEntry.rbegin(); it != listEntry.rend(); ++it )
                 {

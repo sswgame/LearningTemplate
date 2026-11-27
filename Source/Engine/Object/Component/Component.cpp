@@ -7,14 +7,14 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/StateHashBuilder.h"
-#include "Engine/Object/Component/ComponentDefaults.h"
+#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
 
 namespace sw
@@ -111,7 +111,7 @@ namespace sw
                             return true;
                         case ReflectBuiltinLayout::Float32:
                         case ReflectBuiltinLayout::Int32:
-                            foldComponents( inoutBuilder, traits._layout, ReflectedValueUtil::getBuiltinComponentCount( builtinIndex ), pValue );
+                            foldComponents( inoutBuilder, traits._layout, reflect::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
                             return false;
@@ -237,7 +237,7 @@ namespace sw
         // `applyTypeDefaults( 파생 TypeInfo )` 를 부른다.
         //
         // 기반 타입 노드(`<SceneComponent>` 같은)도 기본값을 가질 수 있으므로, 상속 체인을
-        // 루트 → 파생 순서로 적용하는 일은 `ComponentDefaults::apply` 가 맡는다.
+        // 루트 → 파생 순서로 적용하는 일은 `ComponentDefaultsSubsystem::apply` 가 맡는다.
     }
 
     void Component::onBeginPlay()
@@ -514,9 +514,9 @@ namespace sw
 
     void Component::applyTypeDefaults( const TypeInfo* pTypeInfo )
     {
-        // 기본값은 엔진 범위의 `ComponentDefaults` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
+        // 기본값은 엔진 범위의 `ComponentDefaultsSubsystem` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
         if ( pTypeInfo != nullptr && engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<ComponentDefaults>().apply( this, *pTypeInfo );
+            engine::getSubsystem<ComponentDefaultsSubsystem>().apply( this, *pTypeInfo );
     }
 
     void Component::setActive( bool bActive )

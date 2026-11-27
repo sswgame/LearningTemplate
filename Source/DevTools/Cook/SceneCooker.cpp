@@ -14,7 +14,7 @@
 #include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"

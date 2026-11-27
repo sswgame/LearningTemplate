@@ -3,7 +3,7 @@
 #include "Games/Playground/Hub/Server/HubProfileStore.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"

@@ -1,6 +1,6 @@
 /**
  * @file SceneSubLevelSubsystem.h
- * @brief 런타임에 다른 씬을 활성 씬에 더하고 빼는 씬 서브시스템입니다(언리얼 `ULevelStreamingDynamic::LoadLevelInstance` · 유니티 `SceneManager.LoadSceneAsync( Additive )` 자리).
+ * @brief 런타임에 다른 씬을 활성 씬에 더하고 빼는 씬 서브시스템입니다(언리얼 `ULevelStreamingDynamic::LoadLevelInstance` · 유니티 `SceneSubsystem.LoadSceneAsync( Additive )` 자리).
  *
  * [모델 — 런타임 씬 인스턴스]
  * 하위 레벨은 씬 파일 안의 씬 인스턴스(`<entity scene=…>`)를 실행 중에 놓은 것이다. 월드는 하나(오브젝트 매니저 하나)이고, 더한 씬의 엔티티는 앵커 오브젝트 아래에 펼친다.
@@ -21,7 +21,7 @@
  * [세이브 — 데이터 레이어 묶음과 같은 꼴] 세이브 봉투는 하위 레벨 오브젝트를 씬 섹션에서 빼고(`isSubLevelObject`) 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태(목적 `Snapshot`)를 싣는다.
  * 복원은 매니저를 비우면(`onSceneCleared`) 하위 레벨을 모두 버리고, 세이브에 실린 것을 그 상태로 다시 세운다(`applySaveState` — 문서를 다시 읽지 않는다. 아직 읽는 중에 저장한 것만 다시 읽는다).
  *
- * [스트리밍 · 복제] 하위 레벨은 셀에 들지 않는다(앵커가 늘 올라 있고 멤버는 앵커의 자식이다). 더하기 · 빼기는 프로세스마다의 일이다 — 서버의 복제(`NetObjectTable` 번호 · MMO 관심 영역)는
+ * [스트리밍 · 복제] 하위 레벨은 셀에 들지 않는다(앵커가 늘 올라 있고 멤버는 앵커의 자식이다). 더하기 · 빼기는 프로세스마다의 일이다 — 서버의 복제(`NetObjectTableSubsystem` 번호 · MMO 관심 영역)는
  * 게임이 하위 레벨 오브젝트에 번호를 매길 때만 따르고, 클라이언트는 같은 이름으로 같은 하위 레벨을 더한다(언리얼도 스트리밍 레벨 상태를 게임이 클라이언트에 맞춘다).
  *
  * [받지 않는 하위 레벨] 스트리밍하는 씬(셀이 있다) · 데이터 레이어를 쓰는 씬은 하위 레벨로 받지 않는다(오류). 하위 레벨은 한 묶음으로 오르내리는 단위라 그 안을 다시 나누지 않는다.
@@ -31,9 +31,9 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
@@ -41,7 +41,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneSubLevelTypes.h"
+#include "Engine/Scene/SceneSubLevelCapture.h"
 
 namespace sw
 {

@@ -5,14 +5,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 using namespace sw;
 

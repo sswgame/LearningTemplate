@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -14,9 +14,9 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneObjectHash.h"
@@ -135,7 +135,7 @@ namespace
             return true;
         }
         // 내장 타입은 표(`ReflectBuiltins.xxx`)의 State 역할 · Layout 으로 바꾼다 — 상태 해시가 접는 길과 같은 칸이라 형식 이름을 따로 나열하지 않는다.
-        const ReflectBuiltinIndex builtinIndex = ReflectedValueUtil::findBuiltinIndex( typeName );
+        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( typeName );
         if ( builtinIndex != ReflectBuiltinIndex::kNone )
         {
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
@@ -146,7 +146,7 @@ namespace
                 case ReflectBuiltinLayout::Number:
                 {
                     float64 number = 0.0;
-                    return ReflectedValueUtil::readNumber( builtinIndex, pValue, number ) && ReflectedValueUtil::writeNumber( builtinIndex, pValue, number + 1.0 );
+                    return reflect::readNumber( builtinIndex, pValue, number ) && reflect::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
                 case ReflectBuiltinLayout::Float32:
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
@@ -310,7 +310,7 @@ namespace
 SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 {
     const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectedValueUtil::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, reflect::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

@@ -1,14 +1,14 @@
 /**
  * @file AudioListenerComponent.h
  * @brief 리스너(귀)를 카메라가 아닌 곳에 두는 컴포넌트입니다 — 3인칭에서 캐릭터 머리, 분할 화면의 둘째 플레이어, 2D 화면 팬의 반폭 지정.
- * @details 씬에 이것이 없으면 게임 카메라가 리스너입니다(`SceneAudio`). 칸 번호(`_listenerIndex`, 0..3)가 같은 것이 여럿이면 나중 것이 이깁니다.
+ * @details 씬에 이것이 없으면 게임 카메라가 리스너입니다(`SceneAudioSubsystem`). 칸 번호(`_listenerIndex`, 0..3)가 같은 것이 여럿이면 나중 것이 이깁니다.
  */
 #pragma once
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Audio/AudioSpatial.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -26,11 +26,11 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 지난 프레임에 엔진에 넣은 상태입니다(속도는 자리 차이로, 트랜스폼이 그대로면 자리 · 앞 · 위를 이것에서 잇는다). `SceneAudio` 만 씁니다. */
+        /** @brief 지난 프레임에 엔진에 넣은 상태입니다(속도는 자리 차이로, 트랜스폼이 그대로면 자리 · 앞 · 위를 이것에서 잇는다). `SceneAudioSubsystem` 만 씁니다. */
         SW_TRANSIENT AudioListenerState _lastState;
-        /** @brief `_lastState` 를 만든 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudio` 만 씁니다. */
+        /** @brief `_lastState` 를 만든 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudioSubsystem` 만 씁니다. */
         SW_TRANSIENT uint32 _seenTransformVersion;
-        /** @brief `_lastState` 가 유효한지입니다. `SceneAudio` 만 씁니다. */
+        /** @brief `_lastState` 가 유효한지입니다. `SceneAudioSubsystem` 만 씁니다. */
         SW_TRANSIENT bool _bHasLastState;
 
         /** @brief 칸 0 · 3D 로 만듭니다. */
@@ -46,7 +46,7 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
 
         /**
-         * @brief 이 리스너의 상태입니다(자리 · 앞 · 위 · 모드 · 반폭). 속도는 `SceneAudio` 가 넣습니다.
+         * @brief 이 리스너의 상태입니다(자리 · 앞 · 위 · 모드 · 반폭). 속도는 `SceneAudioSubsystem` 가 넣습니다.
          * @param bPoseUnchanged 참이면 자리 · 앞 · 위를 지난 상태(`_lastState`)에서 잇고 월드 행렬을 읽지 않습니다(트랜스폼 변경 번호가 같을 때).
          */
         AudioListenerState makeListenerState( bool bPoseUnchanged ) const;

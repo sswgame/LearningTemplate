@@ -18,7 +18,7 @@
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 namespace sw::editor
@@ -310,13 +310,13 @@ namespace sw::editor
 
     uint32 PropertyEditTarget::findSceneKey( const GameObject& object )
     {
-        const SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getPreviewSceneKeyOf( object.getManager() ) : kInvalidSceneKey;
     }
 
     GameObject* PropertyEditTarget::findObject( uint32 sceneKey, uint64 objectID )
     {
-        const SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return nullptr;
         Scene* pScene = ( sceneKey != kInvalidSceneKey ) ? pSceneManager->findPreviewScene( sceneKey ) : pSceneManager->getActiveScene();

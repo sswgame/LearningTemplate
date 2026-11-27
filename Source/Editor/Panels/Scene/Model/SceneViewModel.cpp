@@ -15,8 +15,8 @@
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutStore.h"
 
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
@@ -120,7 +120,7 @@ namespace sw::editor
 
     float32 SceneViewModel::getUnscaledDeltaTime()
     {
-        return editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count();
+        return editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
     }
 
     void SceneViewModel::gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outListRow )

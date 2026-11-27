@@ -13,7 +13,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateStore.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -150,10 +150,10 @@ namespace sw::editor
             outListPage.push_back( std::move( pPackPage ) );
         }
 
-        const ConfigManager* const pConfigManager = editor::findSubsystem<ConfigManager>();
+        const ConfigSubsystem* const pConfigManager = editor::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
-            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigManager - there is nothing to list" );
+            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigSubsystem - there is nothing to list" );
             return;
         }
         vector<ProjectSettingsEntry> listEntry;

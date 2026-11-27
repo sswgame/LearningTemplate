@@ -10,11 +10,11 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/View/DisplayOutput.h"
+#include "Engine/Graphics/View/DisplayOutputDesc.h"
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
 
 namespace sw

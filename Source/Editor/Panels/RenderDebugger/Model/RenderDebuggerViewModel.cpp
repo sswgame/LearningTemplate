@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 
@@ -20,7 +20,7 @@ namespace sw::editor
         struct RenderDebuggerViewModelInternal
         {
             /** @brief 프로파일러 이름 @p pName 의 마지막 프레임 카운터 값입니다. 프로파일러가 없으면 0 입니다. */
-            static uint64 readCounter( FrameProfiler* pProfiler, const utf8* pName )
+            static uint64 readCounter( FrameProfilerSubsystem* pProfiler, const utf8* pName )
             {
                 return pProfiler != nullptr ? pProfiler->getLastFrameCount( pProfiler->registerScope( pName ) ) : 0u;
             }
@@ -30,8 +30,8 @@ namespace sw::editor
     RenderDebuggerSources RenderDebuggerViewModel::findEditorSources()
     {
         RenderDebuggerSources sources{};
-        sources._pRegistry                                 = editor::findSubsystem<RenderDebugRegistry>();
-        sources._pProfiler                                 = editor::findSubsystem<FrameProfiler>();
+        sources._pRegistry                                 = editor::findSubsystem<RenderDebugRegistrySubsystem>();
+        sources._pProfiler                                 = editor::findSubsystem<FrameProfilerSubsystem>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
         return sources;
@@ -48,21 +48,21 @@ namespace sw::editor
             _state._pOcclusion = _sources._pOcclusion;
             _state._occlusion  = _state._pOcclusion != nullptr ? OcclusionTileStats::make( *_state._pOcclusion ) : OcclusionTileStats{};
         }
-        using Internal                      = RenderDebuggerViewModelInternal;
-        FrameProfiler* const pProfiler      = _sources._pProfiler;
-        _state._streaming._textureCount     = Internal::readCounter( pProfiler, "RT.TextureStreaming.textures" );
-        _state._streaming._belowWantedCount = Internal::readCounter( pProfiler, "RT.TextureStreaming.belowWanted" );
-        _state._streaming._missingMipCount  = Internal::readCounter( pProfiler, "RT.TextureStreaming.missingMips" );
-        _state._streaming._uploadsWaiting   = Internal::readCounter( pProfiler, "RT.TextureUpload.waiting" );
-        _state._streaming._residentBytes    = Internal::readCounter( pProfiler, "RT.TextureStreaming.residentBytes" );
-        _state._streaming._poolBytes        = Internal::readCounter( pProfiler, "RT.TextureStreaming.poolBytes" );
-        _state._streaming._bytesInFlight    = Internal::readCounter( pProfiler, "RT.TextureStreaming.bytesInFlight" );
+        using Internal                          = RenderDebuggerViewModelInternal;
+        FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
+        _state._streaming._textureCount         = Internal::readCounter( pProfiler, "RT.TextureStreaming.textures" );
+        _state._streaming._belowWantedCount     = Internal::readCounter( pProfiler, "RT.TextureStreaming.belowWanted" );
+        _state._streaming._missingMipCount      = Internal::readCounter( pProfiler, "RT.TextureStreaming.missingMips" );
+        _state._streaming._uploadsWaiting       = Internal::readCounter( pProfiler, "RT.TextureUpload.waiting" );
+        _state._streaming._residentBytes        = Internal::readCounter( pProfiler, "RT.TextureStreaming.residentBytes" );
+        _state._streaming._poolBytes            = Internal::readCounter( pProfiler, "RT.TextureStreaming.poolBytes" );
+        _state._streaming._bytesInFlight        = Internal::readCounter( pProfiler, "RT.TextureStreaming.bytesInFlight" );
         return _state;
     }
 
     void RenderDebuggerViewModel::syncRegistry()
     {
-        RenderDebugRegistry* const pRegistry = _sources._pRegistry;
+        RenderDebugRegistrySubsystem* const pRegistry = _sources._pRegistry;
         if ( pRegistry == nullptr )
             return;
         _state._frameDebugger = pRegistry->getFrameDebugger();
@@ -71,7 +71,7 @@ namespace sw::editor
             _eventSerial = pRegistry->getDrawEventSerial();
             pRegistry->copyDrawEvents( _state._listEvent );
         }
-        _state._stopEvent = _state._frameDebugger._bEnabled != SW_FALSE ? RenderDebugRegistry::findStopEvent( _state._listEvent, _state._frameDebugger ) : nullopt;
+        _state._stopEvent = _state._frameDebugger._bEnabled != SW_FALSE ? RenderDebugRegistrySubsystem::findStopEvent( _state._listEvent, _state._frameDebugger ) : nullopt;
 
         if ( pRegistry->getGraphSerial() != _graphSerial )
         {
@@ -111,7 +111,7 @@ namespace sw::editor
         const RenderGraphSnapshot& graph = _state._listGraph[_state._graphIndex];
         _state._graphLayout              = RenderGraphLayout::make( graph );
         // 패스 GPU 시간(`GPU.<패스>` — 프로파일러 · gpu.timings 와 같은 구간). 재지 않은 패스(계측 꺼짐 · 슬롯 밖)는 음수로 둔다.
-        FrameProfiler* const pProfiler = _sources._pProfiler;
+        FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
         for ( const RenderGraphSnapshotPass& pass : graph._listPass )
         {
             float32 milliseconds = -1.0f;
@@ -150,7 +150,7 @@ namespace sw::editor
     {
         if ( _sources._pRegistry == nullptr )
             return;
-        _state._frameDebugger = RenderDebugRegistry::stepStop( _state._listEvent, _state._frameDebugger, delta );
+        _state._frameDebugger = RenderDebugRegistrySubsystem::stepStop( _state._listEvent, _state._frameDebugger, delta );
         _sources._pRegistry->setFrameDebugger( _state._frameDebugger );
     }
 

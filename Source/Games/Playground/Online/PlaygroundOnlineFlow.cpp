@@ -2,16 +2,16 @@
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
@@ -120,7 +120,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Playground.MatchBusy", "[Playground] match '%#' is refused - another match is queued or running (step %#)", definition._name.c_str(), static_cast<int32>( _matchState ) );
             return false;
         }
-        const GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        const GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( netSession.getRole() == GameNetRole::Server )
         {
             SW_LOG_WARNING_ID( "Playground.MatchHostCannotLeave", "[Playground] match '%#' is refused - this process hosts the session its players are in", definition._name.c_str() );
@@ -238,11 +238,11 @@ namespace sw
 
     void PlaygroundOnlineFlow::beginMatch( OnlineSession& session )
     {
-        const GameNetSession& netSession = game::getSubsystem<GameNetSession>();
-        const bool            bInHub     = netSession.getRole() == GameNetRole::Client;
-        _hubAddress                      = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
-        _bHubTicket                      = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
-        _matchState                      = PlaygroundMatchState::MatchTicket;
+        const GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
+        const bool                     bInHub     = netSession.getRole() == GameNetRole::Client;
+        _hubAddress                               = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
+        _bHubTicket                               = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
+        _matchState                               = PlaygroundMatchState::MatchTicket;
         (void)session.get<AccountClient>().issueGameTicket( ServiceKeyUtil::makeHex64( _assignment._serverID ) ); // 답은 `update` 가 받는다
     }
 
@@ -266,7 +266,7 @@ namespace sw
         if ( bMatch == false && _matchState != PlaygroundMatchState::HubTicket )
             return; // 매치와 상관없는 티켓(개발 명령)이다
         // 세션을 여는 것은 앞 세션(허브)을 닫는 일이다 — 링크를 먼저 떼고 한 프레임을 돌려, 씬의 컴포넌트가 앞 세션의 처리기를 내린 뒤에 연다(`update`).
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         _pendingTicket = ticket;
         (void)session;
     }
@@ -286,10 +286,10 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        GameNetSession&       netSession   = game::getSubsystem<GameNetSession>();
-        SceneManager&         sceneManager = game::getSubsystem<SceneManager>();
-        NetConnectCredentials credentials;
-        GameNetSessionParams  params;
+        GameNetSessionSubsystem& netSession   = game::getSubsystem<GameNetSessionSubsystem>();
+        SceneSubsystem&          sceneManager = game::getSubsystem<SceneSubsystem>();
+        NetConnectCredentials    credentials;
+        GameNetSessionParams     params;
         AccountClient::makeConnectCredentials( ticket, credentials );
         const bool bOpened = netSession.makeTicketClientParams( address, credentials, params ) && netSession.initialize( params );
         if ( bOpened == false )
@@ -327,7 +327,7 @@ namespace sw
     {
         if ( _matchState != PlaygroundMatchState::MatchConnect )
             return;
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( netSession.getConnectedCount() == 0 )
         {
             if ( netSession.hasConnectFailed() == false )
@@ -336,7 +336,7 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        game::getSubsystem<SceneManager>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
+        game::getSubsystem<SceneSubsystem>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
         _matchState = PlaygroundMatchState::Playing;
         if ( game::getSubsystem<MinigameFlow>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
             return;
@@ -350,13 +350,13 @@ namespace sw
         const bool    bPlaying  = _matchState == PlaygroundMatchState::Playing;
         // 판 도중 서버를 잃었다(서버가 내려감 · 시간 초과) — 남은 화면에 세워 두지 않고 나온다. 들어가는 · 나오는 중이면 끝난 뒤에 본다.
         const bool bLost = bPlaying && minigames.getStack().findMatchID() != 0 && minigames.isEntering() == false && minigames.isLeaving() == false &&
-                           game::getSubsystem<GameNetSession>().getConnectedCount() == 0;
+                           game::getSubsystem<GameNetSessionSubsystem>().getConnectedCount() == 0;
         if ( bLost )
             (void)minigames.leave( hashed_string( kResultDisconnected ) ); // 실패는 leave 가 알렸다
         if ( bPlaying && minigames.getStack().findMatchID() == 0 )
         {
             // 나갔다(판 끝 · 나가기 · 장치 밖 씬 이동). 곧 서는 허브 씬이 매치 세션에 붙지 않게 링크를 먼저 뗀다 — 세션은 매치 씬이 내려간 뒤에 닫는다.
-            game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+            game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
             _matchState = PlaygroundMatchState::Leaving;
         }
         if ( _matchState == PlaygroundMatchState::Leaving && minigames.isLeaving() == false )
@@ -379,7 +379,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::leaveHub()
     {
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         _bReconnectHub     = SW_FALSE;
         _reconnectDeadline = 0;
         _matchState        = PlaygroundMatchState::HubLost;
@@ -387,7 +387,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::updateHubLoss( OnlineSession& session, GameInstance& instance )
     {
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( _matchState == PlaygroundMatchState::HubLost )
         {
             if ( _bReconnectHub == SW_TRUE )
@@ -427,13 +427,13 @@ namespace sw
             return;
         }
         _matchState = PlaygroundMatchState::HubLost;
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
     }
 
     void PlaygroundOnlineFlow::reconnectHub( OnlineSession& session )
     {
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         netSession.shutdown();
         if ( _hubAddress.isValid() == false )
         {
@@ -463,7 +463,7 @@ namespace sw
             leaveHub();
             return;
         }
-        game::getSubsystem<SceneManager>().setNetLink( netSession.makeNetLink() );
+        game::getSubsystem<SceneSubsystem>().setNetLink( netSession.makeNetLink() );
         clearMatch();
     }
 

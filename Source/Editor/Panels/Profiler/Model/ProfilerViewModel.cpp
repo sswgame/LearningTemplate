@@ -3,7 +3,7 @@
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
@@ -13,8 +13,8 @@
 #include "Editor/Panels/Profiler/Model/EditorTracyLauncher.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -24,9 +24,9 @@ namespace sw::editor
     {
     }
 
-    FrameProfiler& ProfilerViewModel::getFrameProfiler()
+    FrameProfilerSubsystem& ProfilerViewModel::getFrameProfiler()
     {
-        return editor::getSubsystem<FrameProfiler>(); // 필수 서비스: 없으면 버그
+        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
     }
 
     MemoryProfiler* ProfilerViewModel::findMemoryProfiler()
@@ -56,7 +56,7 @@ namespace sw::editor
 
     uint32 ProfilerViewModel::getWorkerCount()
     {
-        return static_cast<uint32>( editor::getSubsystem<TaskManager>().getWorkerCount() );
+        return static_cast<uint32>( editor::getSubsystem<TaskSubsystem>().getWorkerCount() );
     }
 
 #if !defined( SW_SHIPPING )

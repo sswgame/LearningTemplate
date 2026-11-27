@@ -7,14 +7,14 @@
  *          길이를 포함하지 않는다). 게임은 아무 스레드에서나 `NetEndpoint::sendMessage` · `receiveMessage` · `pollEvents` 를 부릅니다 — `NetEndpoint`
  *          가 잠금으로 지킨다. 스레드가 도는 동안에는 `NetEndpoint::update` 를 직접 부르지 않습니다.
  *
- *          작업 스레드 풀(`TaskManager`)에 맡기지 않는 까닭: 소켓을 기다리며 잠드는 일이라 풀의 워커 하나를 붙잡게 된다. 로그 · 파일 감시와 같은
+ *          작업 스레드 풀(`TaskSubsystem`)에 맡기지 않는 까닭: 소켓을 기다리며 잠드는 일이라 풀의 워커 하나를 붙잡게 된다. 로그 · 파일 감시와 같은
  *          "기다리는 일은 전용 스레드" 규칙입니다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <thread>
 

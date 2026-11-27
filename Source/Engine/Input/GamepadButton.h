@@ -4,13 +4,13 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
     /**
      * @brief 게임패드 슬롯 수입니다. XInput 규격이 네 개이고, 조이스틱도 `js0`~`js3` 로 맞춥니다.
-     * @details 패드 번호의 범위는 이 상수 하나가 정한다. 슬롯을 만드는 `InputManager` 와 파일의 `pad` 속성을 읽는 `InputMap` 이 같이 쓴다.
+     * @details 패드 번호의 범위는 이 상수 하나가 정한다. 슬롯을 만드는 `InputSubsystem` 와 파일의 `pad` 속성을 읽는 `InputMap` 이 같이 쓴다.
      */
     inline constexpr uint32 kMaxGamepadSlot = 4;
 

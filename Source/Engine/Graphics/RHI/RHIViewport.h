@@ -3,8 +3,8 @@
  * @brief 렌더 패스가 그리는 크기와 뷰포트입니다.
  */
 #pragma once
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {

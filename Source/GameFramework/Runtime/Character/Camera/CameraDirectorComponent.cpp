@@ -9,10 +9,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -23,7 +23,7 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -276,7 +276,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeInputMap3", "Photo mode input map '%#' lacks the photo actions listed above - not entered", mapPath );
             return false;
         }
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         photoInputMap->setInputManager( pInput );
         // 게임이 멈춰도 조종자는 프레임마다 의도를 만든다 — 막지 않으면 자유 카메라를 돌리는 입력이 폰의 시선 · 발동으로도 샌다(세션 중에는 멈추지도 않는다).
         if ( pInput != nullptr )
@@ -286,7 +286,7 @@ namespace sw
         }
         _photoInputMap = std::move( photoInputMap );
         _photoMode.begin( _director.getPose() );
-        _photoPause = game::getSubsystem<GameTimeScale>().addPauseRequest( GamePauseReason::Player );
+        _photoPause = game::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
         // UI 는 이 컴포넌트가 모른다 — 숨길 레이어는 속성(데이터)이 정하고, 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
         IUILayerVisibility* pLayerVisibility = game::findSubsystem<IUILayerVisibility>();
         if ( pLayerVisibility != nullptr )
@@ -494,7 +494,7 @@ namespace sw
     void CameraDirectorComponent::gatherContextInput()
     {
         _listHeldContext.clear();
-        const InputManager* pInput = _bReadInput ? game::findSubsystem<InputManager>() : nullptr;
+        const InputSubsystem* pInput = _bReadInput ? game::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return;
         const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
@@ -528,7 +528,7 @@ namespace sw
             return;
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
-            gatherPhotoModeInput( game::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
+            gatherPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
         else
         {
             gatherContextInput();
@@ -555,7 +555,7 @@ namespace sw
 
     void CameraDirectorComponent::gatherInput( float32 deltaTime )
     {
-        const InputManager* pInput = _bReadInput ? game::findSubsystem<InputManager>() : nullptr;
+        const InputSubsystem* pInput = _bReadInput ? game::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return;
         const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다
@@ -615,7 +615,7 @@ namespace sw
     {
         using Internal      = CameraDirectorComponentInternal;
         const bool bNoInput = _bReadInput == false || _photoInputMap == nullptr;
-        if ( bNoInput || game::findSubsystem<InputManager>() == nullptr )
+        if ( bNoInput || game::findSubsystem<InputSubsystem>() == nullptr )
             return;
         _photoInputMap->update( unscaledDeltaTime );
         const GameInputView inputMap( *_photoInputMap, game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다

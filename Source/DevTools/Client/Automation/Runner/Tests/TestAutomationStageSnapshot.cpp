@@ -1,7 +1,7 @@
 // AutomationStageSnapshotTest — 자동화 단계 지문의 비교: 새로 남은 상태와 늘어난 수를 이름으로 대고, 처음 센 수 · 줄어든 수 · 같은 상태는 새지 않은 것이다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationStageSnapshot.h"
 
@@ -14,18 +14,18 @@ SW_TEST_CASE( AutomationStageSnapshotTest, NamesNewStatesAndGrownCounts )
 {
     AutomationStageSnapshot baseline;
     baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
-    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcher subscribers", {}, uint64{ 12 } } );
-    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager loaded scenes", {}, uint64{ 1 } } );
+    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 12 } } );
+    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 1 } } );
     SW_EXPECT_TRUE( AutomationStageSnapshot::describeLeaks( baseline, baseline ).empty() );
 
     AutomationStageSnapshot current;
     current._listEntry.push_back( AutomationStageSnapshotEntry{ "UISubtitles", "subtitles", nullopt } );
     current._listEntry.push_back( AutomationStageSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
-    current._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcher subscribers", {}, uint64{ 13 } } );
-    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager loaded scenes", {}, uint64{ 0 } } );
-    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
+    current._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 13 } } );
+    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 0 } } );
+    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
     const vector<string> listLeak = AutomationStageSnapshot::describeLeaks( baseline, current );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listLeak.size() );
     SW_EXPECT_EQUAL( string( "UISubtitles: subtitles" ), listLeak[0] );
-    SW_EXPECT_EQUAL( string( "EventDispatcher subscribers: 12 -> 13" ), listLeak[1] );
+    SW_EXPECT_EQUAL( string( "EventDispatcherSubsystem subscribers: 12 -> 13" ), listLeak[1] );
 }

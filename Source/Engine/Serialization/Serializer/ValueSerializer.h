@@ -3,13 +3,13 @@
  * @brief 값 하나(프로퍼티 오프셋을 더한 주소)를 바이너리 · 글로 쓰고 읽습니다. 직렬화기 셋(Binary · JSON · XML) · diff · 아카이브가 함께 쓰는 값 경로입니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TextAddress.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw

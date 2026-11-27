@@ -25,7 +25,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -38,31 +38,31 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
-#include "Engine/Graphics/RHI/RHIIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
-#include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
+#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Renderer/Capture/FrameCapture.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/PostProcess/FramePostGrade.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
+#include "Engine/Renderer/Frame/PostProcess/PostGradeConstants.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
@@ -360,7 +360,7 @@ namespace sw
         prepareShadowCacheLayerResource();
         registerViewResources( _state.getMainView() );
         const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
-        // 병렬 기록이 가능하면(백엔드 capability, TaskManager, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
+        // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
         // 첫 프레임처럼 그래프가 아직 컴파일되지 않았으면(getExecutionOrder() 가 비어 있으면) 직렬 경로로 간다.
         const bool bCanRunParallel = _state._pTaskManager != nullptr &&
                                      pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE &&
@@ -687,8 +687,8 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        const GPUPixelInspector* const pInspector = _state._pPixelInspector;
-        string                         attachment;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string    name    = hashed_string::findInterned( attachment );
@@ -700,8 +700,8 @@ namespace sw
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다. 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        const GPUPixelInspector* const pInspector = _state._pPixelInspector;
-        string                         attachment;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string name = hashed_string::findInterned( attachment );
@@ -1140,7 +1140,7 @@ namespace sw
                         cmd.uavBarrier( entry.getBuffer() );
                         ++uavBarrierCount;
                     }
-                    else if ( const optional<RHIBufferState> state = RenderGraphAccessUtil::findBufferState( barrier._access ) )
+                    else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
                         if ( entry._bGraphOwned && barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess )
@@ -1156,7 +1156,7 @@ namespace sw
                     cmd.uavBarrierTexture( entry.getTexture() );
                     ++uavBarrierCount;
                 }
-                else if ( const optional<RHITextureState> state = RenderGraphAccessUtil::findTextureState( barrier._access ) )
+                else if ( const optional<RHITextureState> state = findRenderGraphTextureState( barrier._access ) )
                 {
                     listTransition.push_back( RHITextureTransition{ entry.getTexture(), *state } );
                 }

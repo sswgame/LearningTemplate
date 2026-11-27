@@ -3,7 +3,7 @@
  * @brief 셰이더 바이트코드 리플렉션 데이터입니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"

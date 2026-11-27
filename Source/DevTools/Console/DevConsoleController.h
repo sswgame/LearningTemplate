@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
 
     /** @class IDevConsoleView @brief 콘솔의 그리는 쪽입니다(클라이언트의 런타임 UI 오버레이 `DevConsoleOverlay`). 서버는 그리는 쪽 없이 입력 · 시작 명령만 돈다. */
@@ -33,8 +33,8 @@ namespace sw
     /**
      * @class DevConsoleController
      * @brief 에디터 없이 띄운 게임 창의 개발 콘솔입니다.
-     * @details 여는 키와 편집 키는 셸 InputMap(`default.input.xml`)의 액션이고, 글자는 `InputManager` 의 글자 입력(포커스 `DevConsole`)으로 받는다.
-     *          열려 있는 동안 `InputManager` 키보드 포커스를 가진다. 그동안 게임 쪽 키 조회와 통합 InputMap 의 키보드 · 패드 바인딩은 "안 눌림" 으로 보인다(패드는 `InputManager::isGamepadControlVisibleToGame`).
+     * @details 여는 키와 편집 키는 셸 InputMap(`default.input.xml`)의 액션이고, 글자는 `InputSubsystem` 의 글자 입력(포커스 `DevConsole`)으로 받는다.
+     *          열려 있는 동안 `InputSubsystem` 키보드 포커스를 가진다. 그동안 게임 쪽 키 조회와 통합 InputMap 의 키보드 · 패드 바인딩은 "안 눌림" 으로 보인다(패드는 `InputSubsystem::isGamepadControlVisibleToGame`).
      *          명령, `gv_`, 자동완성, 기록의 해석은 `DevConsole` 이 하고, 그리기는 런타임 UI 오버레이(`DevConsoleOverlay`)가 한다.
      *          테스트는 UI 없이 `RawInputEvent` 를 넣어 돌린다.
      */
@@ -56,8 +56,8 @@ namespace sw
          * @brief @p pInput 에 콘솔용 글자 콜백을 등록하고, @p pUI 가 있으면 그 위에 그릴 오버레이를 둡니다.
          * @return 그릴 오버레이를 두었으면 true 입니다. 없어도 입력은 받습니다.
          */
-        [[nodiscard]] bool initialize( InputManager* pInput, unique_ptr<IDevConsoleView> view );
-        /** @brief 글자 콜백을 해제하고 키보드 포커스를 게임에 돌려준 뒤 오버레이를 닫습니다. `InputManager` 보다 먼저 부릅니다. */
+        [[nodiscard]] bool initialize( InputSubsystem* pInput, unique_ptr<IDevConsoleView> view );
+        /** @brief 글자 콜백을 해제하고 키보드 포커스를 게임에 돌려준 뒤 오버레이를 닫습니다. `InputSubsystem` 보다 먼저 부릅니다. */
         void shutdown();
 
         /**
@@ -91,9 +91,9 @@ namespace sw
         string                      _inputLine;
         string                      _pendingText; /**< 이번 프레임에 온 글자입니다(`update` 가 비웁니다). */
         unique_ptr<IDevConsoleView> _pWindow;     ///< 그리는 쪽(없으면 nullptr — 전용 서버 · UI 없는 실행)
-        InputManager*               _pInput;
+        InputSubsystem*             _pInput;
         Subscription                _textInputSubscription; ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
-        Subscription                _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputManager::claimKeyboardFocus`)
+        Subscription                _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */
         uint8                       _bShellMapComplete : 1; /**< 검사한 디버그 키 맵에 콘솔 레이어와 액션이 모두 있었는지 나타냅니다. */

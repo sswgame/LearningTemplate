@@ -16,7 +16,7 @@
  */
 #pragma once
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/PackedTypesFwd.h"
 #include "Core/Math/VectorMath.h"
 

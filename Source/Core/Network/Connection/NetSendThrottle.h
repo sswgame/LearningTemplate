@@ -14,9 +14,9 @@
  *          스레드: 잠금이 없다. `NetEndpoint` 슬롯의 값 멤버로 그 잠금 안에서만 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 namespace sw
 {

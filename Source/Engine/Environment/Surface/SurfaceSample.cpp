@@ -5,8 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -14,8 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -28,7 +28,7 @@ namespace sw
             /** @brief 셰이프가 이름을 적지 않았을 때의 재질 이름 — 물리 씬이 만드는 규칙(첫 재질)과 같다. 설정이 없으면 비어 있다. */
             static hashed_string findUnnamedMaterial( const GameObjectManager& manager )
             {
-                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
+                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
                 return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
             }
 
@@ -66,7 +66,7 @@ namespace sw
             {
                 if ( hit._body.isValid() == false )
                     return float3{};
-                const ScenePhysics& physics = manager.getSubsystem<sw::ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = manager.getSubsystem<sw::ScenePhysicsSubsystem>();
                 if ( hit._bIs2D )
                 {
                     const IPhysicsScene2D* pScene2D = physics.findScene2D();

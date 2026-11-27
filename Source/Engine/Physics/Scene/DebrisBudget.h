@@ -2,13 +2,13 @@
  * @file DebrisBudget.h
  * @brief 한 씬의 떨어진 파편 바디 장부입니다. 씬 전체의 상한을 넘으면 씬 전체에서 (작은 것 먼저, 오래된 것 먼저) 고른 바디를 그 주인의 몫으로 넘깁니다.
  * @details 예전에는 상한 검사를 오브젝트마다 했다 — 먼저 틱한 오브젝트가 자기 파편을 지워 값을 치렀고, 더 오래된 다른 오브젝트의 파편은 남았다(감사 S-11).
- *          장부는 씬(`ScenePhysics`)이 하나 들고 프레임 끝 훅 앞에 한 번 고르며(`planRemovals`), 주인(파괴 컴포넌트)은 자기 몫만 꺼내 지운다(`takeRemovals`).
+ *          장부는 씬(`ScenePhysicsSubsystem`)이 하나 들고 프레임 끝 훅 앞에 한 번 고르며(`planRemovals`), 주인(파괴 컴포넌트)은 자기 몫만 꺼내 지운다(`takeRemovals`).
  *          언리얼 Chaos 의 씬 단위 잔해 정리(제거 타이머 · 최대 수)와 같은 자리다. 상한은 물리 설정의 `_maxDebrisBodyCount` 다. 게임 스레드에서만 만진다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

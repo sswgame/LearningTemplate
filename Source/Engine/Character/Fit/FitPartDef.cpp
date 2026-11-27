@@ -6,7 +6,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

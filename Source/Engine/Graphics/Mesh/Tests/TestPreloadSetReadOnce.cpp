@@ -1,13 +1,13 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/File/IContentFileSource.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/AssetStreamingQueue.h"
+#include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/PreloadSet.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -46,12 +46,12 @@ namespace
             count( path );
             return _inner.readTextFile( path, outText );
         }
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             count( path );
             return _inner.readFileAsync( io, path, priority, onComplete );
         }
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override
         {
             count( path );
@@ -125,7 +125,7 @@ SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
     const CountingContentFileSource counter{ IContentFileSource::getCurrent(), kFileName };
     const ScopedContentFileSource   bind{ counter };
 
-    AssetStreamingQueue queue;
+    AssetStreamingQueueSubsystem queue;
     queue.initialize();
     {
         PreloadSet preload{ vector<string>{ path }, StreamingPriority::Normal, 4 };

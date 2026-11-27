@@ -5,13 +5,13 @@
 #include "pch.h"
 
 #include "Core/Math/Math.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSnapshotMixer.h"
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -34,7 +34,7 @@ using namespace sw;
 
 /**
  * @brief [SceneAudioReleaseTest] 리버브 존 안에서 씬이 비면 그 스냅샷의 세기가 0 으로 내려간다 — 다음 씬에 동굴 리버브가 남지 않는다
- * @details 변이: `SceneAudio::onSceneCleared` 가 걸어 둔 스냅샷을 내리지 않으면 마지막 단언이 진다.
+ * @details 변이: `SceneAudioSubsystem::onSceneCleared` 가 걸어 둔 스냅샷을 내리지 않으면 마지막 단언이 진다.
  */
 SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
 {
@@ -47,8 +47,8 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
     SW_REQUIRE_TRUE( offline.getEngine().loadMixer( mixer ) );
     offline.renderBlocks( 1 );
 
-    GameObjectManager manager;
-    SceneAudio&       sceneAudio = manager.getSubsystem<SceneAudio>();
+    GameObjectManager    manager;
+    SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
     sceneAudio.setAudioEngine( &offline.getEngine() );
     GameObject* const pObject = manager.createGameObject( hashed_string( "Cave" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -77,7 +77,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
 {
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
-    SceneAudio&              sceneAudio = manager.getSubsystem<SceneAudio>();
+    SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
     sceneAudio.setAudioEngine( &offline.getEngine() );
     constexpr AudioEmitterID kEmitter{ 7 };
     offline.getEngine().setEmitter( kEmitter, float3{ 1.0f, 2.0f, 3.0f }, float3{} );

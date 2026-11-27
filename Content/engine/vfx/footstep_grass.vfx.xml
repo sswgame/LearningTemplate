@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="9c9cb43d93da40d7a2b403903c39f818"?>
 <!-- 발걸음 효과(표면 종류 표 engine/environment/default.surfacekinds.xml 의 반응 _effect) — 풀 — 풀잎 조각 몇이 튀고 옅은 흙먼지가 인다.
-     반복하지 않는 한 번 터지기다: 발걸음 반응(SurfaceFootprintSystem)이 효과 풀 오브젝트를 돌려 쓰며 발 자리에서 다시 튼다. 텍스처는 Kenney 파티클 팩(CC0). -->
+     반복하지 않는 한 번 터지기다: 발걸음 반응(SurfaceFootprintSubsystem)이 효과 풀 오브젝트를 돌려 쓰며 발 자리에서 다시 튼다. 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="Blades" _texturePath="guid:9d6790535755c5cc665b36378db9c994" _blendMode="Alpha" _bLooping="false"

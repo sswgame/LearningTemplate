@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

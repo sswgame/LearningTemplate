@@ -19,8 +19,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -46,7 +46,7 @@ namespace sw
                 SceneGroundQuery( GameObjectManager& manager, bool bPlanar, uint64 ownerObjectID )
                     : _manager{ manager }
                     , _ownerObjectID{ ownerObjectID }
-                    , _layerMask{ PhysicsSystem::getGroundQueryLayerMask() }
+                    , _layerMask{ PhysicsSubsystem::getGroundQueryLayerMask() }
                     , _bPlanar{ bPlanar }
                 {
                 }
@@ -54,9 +54,9 @@ namespace sw
                 bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const override
                 {
                     PhysicsQueryFilter filter{};
-                    filter._ignoreUserData      = _ownerObjectID;
-                    filter._layerMask           = _layerMask; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
-                    const ScenePhysics& physics = _manager.getSubsystem<sw::ScenePhysics>();
+                    filter._ignoreUserData               = _ownerObjectID;
+                    filter._layerMask                    = _layerMask; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
+                    const ScenePhysicsSubsystem& physics = _manager.getSubsystem<sw::ScenePhysicsSubsystem>();
                     if ( _bPlanar )
                     {
                         const IPhysicsQueryScene2D* pScene = physics.findScene2D();
@@ -800,7 +800,7 @@ namespace sw
         RigPrepareContext prepare{};
         prepare._worldFromModel = _worldFromModel;
         prepare._deltaSeconds   = context._deltaSeconds;
-        prepare._worldGravity   = PhysicsSystem::getConfiguredGravity();
+        prepare._worldGravity   = PhysicsSubsystem::getConfiguredGravity();
         prepare._pGroundQuery   = ( _pGroundQueryOverride != nullptr ) ? _pGroundQueryOverride : _groundQuery.get();
         // 등급은 지난 LOD 판정의 결과다. 뷰를 받지 않은 시스템(테스트, 서버)에서는 기본값(등급 0)이라 모든 노드가 켜진다.
         prepare._lodState = skeletalMesh.getAnimationLODState();

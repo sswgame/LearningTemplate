@@ -6,7 +6,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/DevOnlineExtension.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"

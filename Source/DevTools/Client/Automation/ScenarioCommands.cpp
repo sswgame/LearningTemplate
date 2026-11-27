@@ -3,7 +3,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
 
 namespace sw

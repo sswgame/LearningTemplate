@@ -10,14 +10,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
     class AssetPaths;
     class DerivedDataCache;
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -109,7 +109,7 @@ namespace sw::editor
     {
         vector<AssetSourceBatchItem> _listItem;
         const AssetPaths*            _pAssetPaths{ nullptr };  ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
-        TaskManager*                 _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        TaskSubsystem*               _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control{};
     };
 
@@ -220,7 +220,7 @@ namespace sw::editor
          * @param pTaskManager 사슬을 나눠 돌 작업 시스템(빌림, nullptr 이면 이 스레드가 직렬로). 부르는 쪽이 찾아 넘긴다 — 워커에서 불릴 수 있어 여기서는 에디터 서비스 범위(`findEditorScope`)를 읽지 않는다.
          * @param derivedDataCache 결과를 찾고 넣는 DDC(보통 `DerivedDataCache::open` — 부르는 쪽이 읽어 넘긴다, 테스트는 임시 폴더 층)
          */
-        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskManager* pTaskManager,
+        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskSubsystem* pTaskManager,
                                                            const DerivedDataCache& derivedDataCache );
 
         /**
@@ -234,7 +234,7 @@ namespace sw::editor
          * @param pControl 취소 · 진행(빌림). nullptr 이면 끝까지 돈다.
          */
         [[nodiscard]] static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
-                                                               TaskManager* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr );
+                                                               TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr );
 
         /**
          * @brief 핫 리로드 묶음의 @p listEntry 원본을 한 번에 임포트하고(`importSources`) 항목마다 결과를 적습니다. 문제는 오류로 남깁니다. 워커에서 불린다.

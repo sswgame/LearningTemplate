@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspace.h"
@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -29,7 +29,7 @@ namespace
     struct EditorPlaySessionRestoreTestInternal
     {
         /** @brief 지역 씬 매니저에 오브젝트 하나짜리 편집 씬을 세웁니다. 실패하면 nullptr 입니다. */
-        static GameObject* openEditScene( SceneManager& sceneManager )
+        static GameObject* openEditScene( SceneSubsystem& sceneManager )
         {
             Scene* const             pScene   = sceneManager.createEmptyActiveScene( "Edit" );
             GameObjectManager* const pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
@@ -42,7 +42,7 @@ namespace
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
@@ -64,7 +64,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SubsystemScope                  scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
@@ -89,7 +89,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
@@ -112,7 +112,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SubsystemScope                  scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
@@ -143,12 +143,12 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneAs( domain.makeDiskPath( "edit.scene.xml" ) ) );
 
     sceneManager.setWorldPlaying( true );
-    SW_EXPECT_LOG( "SceneManager.SceneSaveWhilePlaying" );
+    SW_EXPECT_LOG( "SceneSubsystem.SceneSaveWhilePlaying" );
     SW_EXPECT_FALSE( sceneManager.saveActiveScene() );
     SW_EXPECT_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "copy.scene.xml" ) ) );
     sceneManager.setWorldPlaying( false );
@@ -170,7 +170,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDir
 SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pFirst = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );

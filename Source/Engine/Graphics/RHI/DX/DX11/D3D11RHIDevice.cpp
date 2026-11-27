@@ -23,9 +23,9 @@
     #include "Engine/Foundation/EnginePlatformHeaders.h"
     #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
-    #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+    #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/RHI/DX/DXGITearing.h"
-    #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+    #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
     #include <thread>
 
@@ -916,9 +916,9 @@ namespace sw
             return false;
         if ( _clockQuery == nullptr )
         {
-            D3D11_QUERY_DESC stampDesc{};
-            stampDesc.Query = D3D11_QUERY_TIMESTAMP;
-            if ( isHrSuccess( _device->CreateQuery( &stampDesc, &_clockQuery ), "CreateQuery" ) == false )
+            D3D11_QUERY_DESC timestampQueryDesc{};
+            timestampQueryDesc.Query = D3D11_QUERY_TIMESTAMP;
+            if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &_clockQuery ), "CreateQuery" ) == false )
                 return false;
         }
 
@@ -968,8 +968,8 @@ namespace sw
 
         D3D11_QUERY_DESC disjointDesc{};
         disjointDesc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
-        D3D11_QUERY_DESC stampDesc{};
-        stampDesc.Query = D3D11_QUERY_TIMESTAMP;
+        D3D11_QUERY_DESC timestampQueryDesc{};
+        timestampQueryDesc.Query = D3D11_QUERY_TIMESTAMP;
 
         for ( uint32 frameIndex = 0; frameIndex < constant::render::kMaxFrameCountInFlight; ++frameIndex )
         {
@@ -978,7 +978,7 @@ namespace sw
                 return;
             for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
             {
-                if ( isHrSuccess( _device->CreateQuery( &stampDesc, &frame._arrQuery[slotIndex] ), "CreateQuery" ) == false )
+                if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &frame._arrQuery[slotIndex] ), "CreateQuery" ) == false )
                     return;
             }
         }

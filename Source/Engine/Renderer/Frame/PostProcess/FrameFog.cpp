@@ -21,9 +21,9 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
@@ -39,7 +39,7 @@ namespace sw
             /// 비교 보기의 경계(화면 uv.x)입니다 — 화면 반이다(언리얼 분할 비교와 같이 가운데).
             static constexpr float32 kCompareSplit = 0.5f;
             /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다 — 값 하나라 원자 변수로 둔다.
-            /** @brief 상태입니다 — 엔진 범위의 `FrameFogVolumeStatus` 가 든다. */
+            /** @brief 상태입니다 — 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다. */
             static std::atomic<uint8>& lastMainVolumeState();
 
             /// 볼륨 안개 컴퓨트 입력의 행 번호입니다(volumetric_fog.hlsl 의 kRow* 와 같은 순서).
@@ -75,15 +75,15 @@ namespace sw
     } // namespace
 
     /**
-     * @class FrameFogVolumeStatus
+     * @class FrameFogVolumeSubsystem
      * @brief 주 렌더러의 마지막 볼륨 안개 상태(렌더 스레드가 쓰고 게임 스레드가 읽는다) — 예전 함수 정적(감춘 싱글턴)을 엔진 범위 서브시스템이 든다. 엔진을 다시 세우면 새로 선다.
      */
-    class FrameFogVolumeStatus final : public Subsystem
+    class FrameFogVolumeSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "FrameFogVolumeStatus";
+        static constexpr const utf8* kSubsystemName = "FrameFogVolumeSubsystem";
 
-        FrameFogVolumeStatus()
+        FrameFogVolumeSubsystem()
             : _state{ static_cast<uint8>( FogVolumeState::NoFog ) }
         {
         }
@@ -98,12 +98,12 @@ namespace sw
     private:
         std::atomic<uint8> _state;
 
-        SW_SUBSYSTEM_SLOT( FrameFogVolumeStatus, Required );
+        SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required );
     };
 
     std::atomic<uint8>& FrameFogInternal::lastMainVolumeState()
     {
-        return engine::getSubsystem<FrameFogVolumeStatus>().getState();
+        return engine::getSubsystem<FrameFogVolumeSubsystem>().getState();
     }
 
     FrameFog::FrameFog( IRHIDevice* const& pDevice, const FramePSOManager& psoManager )
@@ -266,5 +266,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( FrameFogVolumeStatus, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( FrameFogVolumeStatus ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( FrameFogVolumeSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( FrameFogVolumeSubsystem ) );
 } // namespace sw

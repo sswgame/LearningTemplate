@@ -4,14 +4,14 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Character/Hit/MeleeHitWindow.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

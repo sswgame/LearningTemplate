@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
 #include "Engine/Character/Socket/SocketSet.h"
@@ -17,8 +17,8 @@ using namespace sw;
  */
 SW_TEST_CASE( AnimationNotifyTableTest, FootContactReadsUnderscoreProperties )
 {
-    const AnimationNotifyHandlerRegistry& registry = sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistry>();
-    AnimationNotifyTable                  table;
+    const AnimationNotifyHandlerRegistrySubsystem& registry = sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>();
+    AnimationNotifyTable                           table;
     SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<AnimationNotifies>
         <Notify name="FootL" handler="Footstep" socket="foot_l"/>
         <FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0.6"/>
@@ -40,7 +40,7 @@ namespace
         AnimationNotifyTable                     table;
         StringBuilder<constant::buffer::kMax256> xml;
         xml.appendFormat( R"(<AnimationNotifies><Notify name="FootL" handler="Footstep" socket="foot_l"/>%#</AnimationNotifies>)", pLine );
-        return table.loadFromXMLText( xml.view(), "bad", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistry>() );
+        return table.loadFromXMLText( xml.view(), "bad", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
     }
 } // namespace
 
@@ -80,7 +80,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildTableMergesByKeys )
     AnimationNotifyTable                     table;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<AnimationNotifies _base=\"%#\"><Notify name=\"FootR\" _op=\"Remove\"/><FootContact notify=\"FootL\" bone=\"foot.b\"/></AnimationNotifies>", baseID );
-    SW_REQUIRE_TRUE( table.loadFromXMLText( xml.view(), "child", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistry>() ) );
+    SW_REQUIRE_TRUE( table.loadFromXMLText( xml.view(), "child", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, table.getEntries().size() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     SW_EXPECT_TRUE( table.getFootContacts()[0]._bone == hashed_string( "foot.b" ) );
@@ -157,8 +157,8 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
 /** @brief [AnimationNotifyTableTest] 소켓으로 맞히는 처리기는 HitWindow 뿐이다 — 그 표를 단 유닛은 화면 밖에서도 본을 갱신해야 한다(`SkeletalMeshComponent::requireBonesWhenNotRendered`). 발소리 · 카메라 흔들림 · 이벤트는 요구하지 않는다(이벤트 맞힘은 시간 단계 알림이다) */
 SW_TEST_CASE( AnimationNotifyTableTest, OnlyHitWindowUsesBonesForHitDetection )
 {
-    const sw::AnimationNotifyHandlerRegistry registry;
-    const sw::IAnimationNotifyHandler*       pHitWindow = registry.findHandler( sw::hashed_string( "HitWindow" ) );
+    const sw::AnimationNotifyHandlerRegistrySubsystem registry;
+    const sw::IAnimationNotifyHandler*                pHitWindow = registry.findHandler( sw::hashed_string( "HitWindow" ) );
     SW_REQUIRE_NOT_NULL( pHitWindow );
     SW_EXPECT_TRUE( pHitWindow->usesBonesForHitDetection() );
     for ( const utf8* pName : { "PlaySound", "SpawnPrefab", "Footstep", "CameraShake", "AbilityEvent", "MotionWarp" } )

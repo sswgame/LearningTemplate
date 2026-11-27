@@ -11,7 +11,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/TaskProfileHook.h"
 
 #include "Engine/Profiling/IProfilerBackend.h"
@@ -47,7 +47,7 @@ namespace sw
         static void shutdown();
 
         /**
-         * @brief 외부 출력 @p backend 를 활성으로 꽂고 계측을 잇습니다 — 태스크 · 스테이지 구간 훅, @p bObserveAllocations 면 할당 관찰, 엔진 `FrameProfiler`(카운터 그래프 · GPU 타임스탬프가
+         * @brief 외부 출력 @p backend 를 활성으로 꽂고 계측을 잇습니다 — 태스크 · 스테이지 구간 훅, @p bObserveAllocations 면 할당 관찰, 엔진 `FrameProfilerSubsystem`(카운터 그래프 · GPU 타임스탬프가
          *        그 경로를 탄다). 이미 같은 출력이 활성이면 아무것도 하지 않고 true 입니다.
          * @note @p backend 는 프로세스 수명이어야 합니다(늦게 닫히는 구간이 그것을 부른다 — `setActiveBackend` 와 같은 규칙).
          * @return 이 빌드에 외부 출력이 없으면(Shipping) false 입니다.

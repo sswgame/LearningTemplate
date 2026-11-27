@@ -10,20 +10,20 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/DebugDraw/DebugDrawQueue.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Observability/DebugChannel.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -276,7 +276,7 @@ namespace sw
     {
         // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
         // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeoutMilli`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
-        TaskManager& taskManager = engine::getSubsystem<TaskManager>();
+        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         if ( taskManager.isStageComplete( _pollStage ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
@@ -315,7 +315,7 @@ namespace sw
     {
         // 도는 읽기는 이미지가 내려가기 전에 끝낸다 — 요청 시한이 있어 길어야 그만큼이다.
         if ( _pollStage.isValid() )
-            engine::getSubsystem<TaskManager>().waitStage( _pollStage, "ServerPoseOverlay::shutdown" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( _pollStage, "ServerPoseOverlay::shutdown" );
         if ( _pClient != nullptr )
             _pClient->disconnect();
         _pClient.reset();

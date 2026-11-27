@@ -29,10 +29,10 @@ namespace sw
         if ( _interpolation == CurveInterpolation::Eased )
         {
             // 블렌드 곡선은 정규화 시간을 받는다 — 스프링이 초를 쓰므로 길이는 구간 길이다.
-            BlendCurveDef spec{};
-            spec._curve    = _easing;
-            spec._duration = span;
-            return _value + ( next._value - _value ) * evaluateBlendWeight( spec, t );
+            BlendCurveDef curveDef{};
+            curveDef._curve    = _easing;
+            curveDef._duration = span;
+            return _value + ( next._value - _value ) * evaluateBlendWeight( curveDef, t );
         }
         // 에르미트 기저: h00 · p0 + h10 · dt · m0 + h01 · p1 + h11 · dt · m1
         const float32 t2  = t * t;

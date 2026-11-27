@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -35,7 +35,7 @@
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
-#include "Engine/Renderer/Frame/View/RenderConvergence.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
@@ -58,18 +58,18 @@ namespace sw
     class IRHIDevice;
     class Material;
     class Mesh;
-    class RenderExtensionRegistry;
-    class FrameProfiler;
-    class GPUPixelInspector;
+    class RenderExtensionRegistrySubsystem;
+    class FrameProfilerSubsystem;
+    class GPUPixelInspectorSubsystem;
     class MaterialCache;
     class MaterialInstance;
-    class RenderDebugRegistry;
-    class RenderTargetRegistry;
+    class RenderDebugRegistrySubsystem;
+    class RenderTargetRegistrySubsystem;
     class Scene;
     class ShaderBindingLayout;
-    class SimulationOnlyFrameCounter;
+    class SimulationOnlyFrameCounterSubsystem;
     class TaskArgs;
-    class TaskManager;
+    class TaskSubsystem;
     class Texture2D;
 
     /** @brief FrameRenderer 의 초기화와 파이프라인 상태를 나타냅니다. */
@@ -107,13 +107,13 @@ namespace sw
      */
     struct FrameRendererHost
     {
-        FrameProfiler*              _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-        RenderExtensionRegistry*    _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-        RenderTargetRegistry*       _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-        MaterialCache*              _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-        GPUPixelInspector*          _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-        SimulationOnlyFrameCounter* _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-        RenderDebugRegistry*        _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+        FrameProfilerSubsystem*              _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
+        RenderExtensionRegistrySubsystem*    _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
+        RenderTargetRegistrySubsystem*       _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
+        MaterialCache*                       _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
+        GPUPixelInspectorSubsystem*          _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
+        SimulationOnlyFrameCounterSubsystem* _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
+        RenderDebugRegistrySubsystem*        _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
     };
 
     /**
@@ -148,10 +148,10 @@ namespace sw
         FrameRenderer& operator=( const FrameRenderer& ) = delete;
 
         /**
-         * @brief 디바이스, TaskManager, 설정 사본, 읽은 파이프라인, 가림 판정 설정으로 초기화합니다. 렌더 스레드에서도 부르므로 파일을 열지 않는다.
+         * @brief 디바이스, TaskSubsystem, 설정 사본, 읽은 파이프라인, 가림 판정 설정으로 초기화합니다. 렌더 스레드에서도 부르므로 파일을 열지 않는다.
          * @details @p settings 는 게임 스레드가 뜬 사본이다(`RenderFrameSettings::capture`) — 렌더러는 전역 변수를 읽지 않는다. 첫 패킷부터는 패킷의 사본을 쓴다.
          */
-        [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskManager* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
+        [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingConfig& occlusionConfig );
         /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererHost`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
         void bindHost( const FrameRendererHost& host )
@@ -162,12 +162,12 @@ namespace sw
         }
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
-         * @details @p mainRenderer 의 TaskManager 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
+         * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
          *          호스트(`FrameRendererHost`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
-        /** @brief 핫패스에서 쓰는 TaskManager 를 연결합니다. */
-        void bindSubsystemSlots( TaskManager* pTaskManager );
+        /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
+        void bindSubsystemSlots( TaskSubsystem* pTaskManager );
         /** @brief GPU 자원을 해제하고 종료합니다. */
         void shutdown();
 

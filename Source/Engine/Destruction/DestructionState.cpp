@@ -7,17 +7,17 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Destruction/DestructionDamage.h"
+#include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include <algorithm>
@@ -454,7 +454,7 @@ namespace sw
         const FractureGraph& fractureGraph = *_pGraph;
         vector<float32>      listIncoming( listNode.size(), 0.0f );
         bool                 bBroke  = false;
-        const float32        gravity = PhysicsSystem::getConfiguredGravityMagnitude(); // 설정된 물리 중력이다. 서버와 클라이언트가 같은 설정을 읽는다.
+        const float32        gravity = PhysicsSubsystem::getConfiguredGravityMagnitude(); // 설정된 물리 중력이다. 서버와 클라이언트가 같은 설정을 읽는다.
         for ( size_t order = listQueue.size(); order > 0; --order )
         {
             const uint32 current = listQueue[order - 1];

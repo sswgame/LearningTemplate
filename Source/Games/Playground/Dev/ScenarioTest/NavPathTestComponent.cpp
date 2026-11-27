@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Scene/NavPathSolver.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /**
      * @class NavPathTestComponent
@@ -54,7 +54,7 @@ namespace sw
         PROPERTY( Category = "Probe", DisplayName = "Target", Tooltip = "Name of the object the probe asks a path to" )
         hashed_string _target;
 
-        SceneNavigation*           _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        SceneNavigationSubsystem*  _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         SW_TRANSIENT float3        _origin;           ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         SW_TRANSIENT NavPathTicket _probe;
         SW_TRANSIENT NavPathTicket _cancelPending; ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
@@ -135,7 +135,7 @@ namespace sw
     void NavPathTestComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigation>();
+        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
     }
 
     void NavPathTestComponent::onUnregister( GameObjectManager& manager )

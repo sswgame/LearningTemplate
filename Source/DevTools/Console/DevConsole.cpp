@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
@@ -76,7 +76,7 @@ namespace sw
             }
 
             /**
-             * @brief 남길(기록 · 출력 · 로그) 줄입니다 — 비밀 인자를 받는 명령이면 그 자리를(`DevCommandRegistry::makeMaskedLine`), 비밀 값 변수에 쓰는 줄이면 값을 가린다.
+             * @brief 남길(기록 · 출력 · 로그) 줄입니다 — 비밀 인자를 받는 명령이면 그 자리를(`DevCommandRegistrySubsystem::makeMaskedLine`), 비밀 값 변수에 쓰는 줄이면 값을 가린다.
              */
             static string makeMaskedLine( GlobalVariableManager* pVariables, string_view line )
             {
@@ -85,9 +85,9 @@ namespace sw
                     return string( line );
                 // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
                 const bool                    bSet     = StringUtil::equals( listToken[0], "set", true );
-                const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistry>().findCommand( listToken[0] );
+                const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
                 if ( pCommand != nullptr )
-                    return DevCommandRegistry::makeMaskedLine( *pCommand, line );
+                    return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
                 const size_t nameIndex = bSet ? 1 : 0;
                 if ( listToken.size() <= nameIndex + 1 || isSecretVariable( pVariables, listToken[nameIndex] ) == false )
                     return string( line );
@@ -136,10 +136,10 @@ namespace sw
             {
                 outReply = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
                 vector<string> listName;
-                engine::getSubsystem<DevCommandRegistry>().collectNames( prefix, listName );
+                engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, listName );
                 for ( const string& name : listName )
                 {
-                    const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistry>().findCommand( name );
+                    const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
                     outReply += "\n  ";
                     outReply += pCommand->_pUsage;
                     outReply += " - ";
@@ -200,10 +200,10 @@ namespace sw
             return DevConsoleInternal::writeVariable( getVariables(), listToken[1], DevConsoleInternal::joinFrom( listToken, 2 ), outReply );
         }
 
-        if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistry>().findCommand( head ) )
+        if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
             const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
-            if ( DevCommandRegistry::run( *pCommand, listArgument, outReply ) )
+            if ( DevCommandRegistrySubsystem::run( *pCommand, listArgument, outReply ) )
                 return DevConsoleResult::Ok;
             if ( outReply.empty() == false )
                 outReply += "\n";
@@ -330,14 +330,14 @@ namespace sw
                     outListCandidate.push_back( pBuiltin );
             }
             vector<string> listCommand;
-            engine::getSubsystem<DevCommandRegistry>().collectNames( partial, listCommand );
+            engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, listCommand );
             outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
             addVariables();
         }
         else if ( listToken.size() == 2 && ( StringUtil::equals( listToken[0], "set", true ) || StringUtil::equals( listToken[0], "get", true ) ) )
             addVariables();
         else if ( listToken.size() == 2 && StringUtil::equals( listToken[0], "help", true ) )
-            engine::getSubsystem<DevCommandRegistry>().collectNames( partial, outListCandidate );
+            engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
         VectorUtil::sort( outListCandidate );
     }
 

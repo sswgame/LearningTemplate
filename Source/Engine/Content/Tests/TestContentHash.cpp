@@ -3,13 +3,13 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/ContentHash.h"
 
 /**
  * @file TestContentHash.cpp
- * @brief 쿠킹 판정이 쓰는 내용 해시(`ContentHash::computeBytes`)의 값과 영속 해시 캐시(`ContentHashCache::load` · `save`)를 굳히는 테스트입니다.
+ * @brief 쿠킹 판정이 쓰는 내용 해시(`ContentHash::computeBytes`)의 값과 영속 해시 캐시(`ContentHashCacheSubsystem::load` · `save`)를 굳히는 테스트입니다.
  * @details 해시는 원시 바이트의 FNV-1a 64 입니다. 값이 바뀌면 모든 쿠킹 기록(`.cookrec`)이 낡아 한 번에 다시 굽게 되므로 고정 값으로 단언한다.
  *          캐시 테스트는 서비스의 캐시가 아니라 따로 지은 캐시 둘(앞 프로세스 · 뒤 프로세스 자리)로 한다.
  */
@@ -37,7 +37,7 @@ namespace sw
 
         AbsolutePath makeCachePath()
         {
-            return AbsolutePath::tryMake( test::makeScratchPath( "ContentHashCache.bin" ).str() ).value();
+            return AbsolutePath::tryMake( test::makeScratchPath( "ContentHashCacheSubsystem.bin" ).str() ).value();
         }
     } // namespace
 } // namespace sw
@@ -72,13 +72,13 @@ SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
     writeHourOldFile( path, "aged content" );
     const uint64 expected = ContentHash::computeBytes( makeBytes( "aged content" ) );
     {
-        ContentHashCache first;
+        ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() ); // 파일이 아직 없다 — 빈 캐시로 성공
         SW_EXPECT_EQUAL( first.computeFile( path ), expected );
         SW_EXPECT_NOT_EQUAL( first.getHashedByteCount(), uint64( 0 ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
-    ContentHashCache second;
+    ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.computeFile( path ), expected );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 0 ) );
@@ -96,7 +96,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     int64 writeTicks = 0;
     SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( path, writeTicks ) );
     {
-        ContentHashCache first;
+        ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
         first.recordOwnWrite( path );
         SW_EXPECT_EQUAL( first.computeFile( path ), ContentHash::computeBytes( makeBytes( "aaaa" ) ) );
@@ -105,7 +105,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같다.
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "bbbb" ) );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ) );
-    ContentHashCache second;
+    ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.computeFile( path ), ContentHash::computeBytes( makeBytes( "bbbb" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 4 ) );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "aaaa" ) );
     int64 writeTicks = 0;
     SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( path, writeTicks ) );
-    ContentHashCache cache;
+    ContentHashCacheSubsystem cache;
     cache.recordOwnWrite( path );
     SW_EXPECT_EQUAL( cache.computeFile( path ), ContentHash::computeBytes( makeBytes( "aaaa" ) ) );
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같고 이 캐시에는 알림이 없다.
@@ -134,7 +134,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     const AbsolutePath cachePath = makeCachePath();
     writeHourOldFile( path, "versioned" );
     {
-        ContentHashCache first;
+        ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
         SW_EXPECT_NOT_EQUAL( first.computeFile( path ), uint64( 0 ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
@@ -142,13 +142,13 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( cachePath, bytes ) );
     SW_REQUIRE_TRUE( bytes.size() >= 8 );
-    const uint32 otherVersion = ContentHashCache::kCacheFormat._version + 1; // 머리: 표지(4 B) 뒤의 판(4 B, 리틀 엔디언)
+    const uint32 otherVersion = ContentHashCacheSubsystem::kCacheFormat._version + 1; // 머리: 표지(4 B) 뒤의 판(4 B, 리틀 엔디언)
     for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
     {
         bytes[4 + byteIndex] = static_cast<uint8>( otherVersion >> ( 8 * byteIndex ) );
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ) );
-    ContentHashCache second;
+    ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.computeFile( path ), ContentHash::computeBytes( makeBytes( "versioned" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 9 ) );

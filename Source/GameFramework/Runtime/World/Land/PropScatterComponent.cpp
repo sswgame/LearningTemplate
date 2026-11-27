@@ -4,7 +4,7 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 

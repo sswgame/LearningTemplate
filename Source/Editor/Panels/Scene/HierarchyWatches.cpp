@@ -15,7 +15,7 @@
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

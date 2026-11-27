@@ -5,9 +5,9 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/HashUtil.h"
@@ -19,7 +19,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
@@ -622,7 +622,7 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle PackManager::readFileAsync( AsyncFileIO& io, string_view relativePath, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackManager::readFileAsync( AsyncFileIOSubsystem& io, string_view relativePath, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         if ( relativePath.empty() )
             return AsyncReadHandle{};
@@ -645,7 +645,7 @@ namespace sw
         return pReader != nullptr ? pReader->findFileSize( pathHash ) : nullopt;
     }
 
-    AsyncReadHandle PackManager::readRangeAsync( AsyncFileIO& io, string_view relativePath, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle PackManager::readRangeAsync( AsyncFileIOSubsystem& io, string_view relativePath, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                  const AssetReadCompleteDelegate& onComplete ) const
     {
         if ( relativePath.empty() )

@@ -2,12 +2,12 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 /**
  * @brief [MeshRenderDataTest] 메시가 태어날 때 프록시가 통보 목록에 들고, 메시가 사라지면 함께 빠지는지 — 에셋 해제 ↔ GPU 자원 해제가 한 수명인지 검증

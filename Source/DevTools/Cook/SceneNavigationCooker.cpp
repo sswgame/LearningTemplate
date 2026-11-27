@@ -9,7 +9,7 @@
 
 #include "DevTools/Cook/CookStore.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -17,7 +17,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/Navigation/NavMeshAsset.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -52,9 +52,9 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot2", "Navmesh cook could not build scene '%#'", sceneAssetPath );
             return false;
         }
-        GameObjectManager&    manager    = *scene.getObjectManager();
-        SceneNavigation&      navigation = manager.getSubsystem<SceneNavigation>();
-        vector<hashed_string> listAgentType;
+        GameObjectManager&        manager    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
+        vector<hashed_string>     listAgentType;
         manager.forEachComponentOfType<NavMeshSurfaceComponent>( SceneIterationKey{}, [&listAgentType]( NavMeshSurfaceComponent* pSurface )
         {
             if ( pSurface->getAgentTypes().empty() )

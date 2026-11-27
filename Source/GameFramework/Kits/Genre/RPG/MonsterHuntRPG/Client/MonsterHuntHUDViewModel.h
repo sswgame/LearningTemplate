@@ -3,7 +3,7 @@
  * @brief 몬스터 사냥 HUD 문서가 보이는 값(보상 · 체력 · 스태미나 · 오일 · 독성 · 단서 · 단계마다의 묶음 보임)입니다 — `MonsterHuntAvatarComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"

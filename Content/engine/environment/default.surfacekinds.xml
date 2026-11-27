@@ -4,9 +4,9 @@
 	모든 물리 재질이 여기에 종류를 가져야 한다(테스트 SurfaceKindTest.ShippedTableCoversPhysicsMaterials). 물 속에 선 발은 _waterKind 를 낸다(SurfaceSample).
 	_moveScale 은 걷는 속도 배율(물리 마찰이 아니다), _rollingResistance · _gripScale 은 바디 없는 탈것(KinematicVehicle)의 구름 저항 계수 · 옆 그립 배율이다.
 
-	발걸음 반응(SurfaceFootprintSystem): 종류마다 <_step>(마른 땅) 한 벌과 <_wetStep>(젖은 땅 — 땅의 젖음이 _wetThreshold 이상) 한 벌. 젖은 반응이 없으면 젖어도 마른 반응이다.
+	발걸음 반응(SurfaceFootprintSubsystem): 종류마다 <_step>(마른 땅) 한 벌과 <_wetStep>(젖은 땅 — 땅의 젖음이 _wetThreshold 이상) 한 벌. 젖은 반응이 없으면 젖어도 마른 반응이다.
 	  _effect     밟은 자리에서 한 번 터지는 효과(engine/vfx/footstep_*.vfx.xml — 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙 · 풀). 씬마다 _stepEffectPoolSize 개를 돌려 쓴다.
-	  _footprint  표면 변형 층(SurfaceDeformSystem)에 찍는 도장 — 지면 머티리얼(surface_deform.hlsl · terrain.hlsl)이 꺼져 보이고 _fillSpeed 로 메워진다(눈은 깊고 느리게, 모래는 얕고 빠르게).
+	  _footprint  표면 변형 층(SurfaceDeformSubsystem)에 찍는 도장 — 지면 머티리얼(surface_deform.hlsl · terrain.hlsl)이 꺼져 보이고 _fillSpeed 로 메워진다(눈은 깊고 느리게, 모래는 얕고 빠르게).
 	              높이장 · 충돌은 고치지 않는다. 비가 오면 꺼진 자리에 물이 고인다(셰이더 — 깊이 × 젖음).
 	  _feetWetness 발을 적시는 정도 — 물 · 젖은 진흙을 밟은 발은 그 뒤 _wetFeetSteps 걸음 동안 마른 땅에 젖은 자국(크기 _wetPrintSize, _wetPrintDrySpeed 로 마름)을 남긴다.
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/playground/shooter3d/layers/footsteps).

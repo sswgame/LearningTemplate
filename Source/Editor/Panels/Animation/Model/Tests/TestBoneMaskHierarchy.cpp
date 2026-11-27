@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/Animation/Model/BoneMaskHierarchy.h"
 
-#include "Engine/Animation/Graph/AnimationBoneMask.h"
+#include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

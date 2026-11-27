@@ -9,11 +9,11 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {
@@ -90,7 +90,7 @@ namespace sw
         /**
          * @brief 마지막 `step` 동안 깨어 있던(움직였을 수 있는) 바디입니다. 핸들 순서이고 다음 `step` 까지 그대로입니다.
          * @details 스텝 앞이나 뒤에 깨어 있던 바디를 모두 든다 — 이 스텝에 잠든 바디(마지막으로 조금 움직였다)와 이 스텝에 깨어난 바디가 빠지지 않는다.
-         *          정적 바디와 내내 잠든 바디는 들지 않는다. 바디 자세를 읽는 쪽(`ScenePhysics`)은 이 목록만 돌아 잠든 · 정적 바디마다 스텝마다
+         *          정적 바디와 내내 잠든 바디는 들지 않는다. 바디 자세를 읽는 쪽(`ScenePhysicsSubsystem`)은 이 목록만 돌아 잠든 · 정적 바디마다 스텝마다
          *          백엔드를 부르지 않는다(Jolt `GetActiveBodies`, Box2D 바디 이동 이벤트, 유니티 · 언리얼의 활성 바디 목록과 같은 자리).
          */
         virtual const vector<PhysicsBodyHandle>& getMovedBodies() const                                                                       = 0;

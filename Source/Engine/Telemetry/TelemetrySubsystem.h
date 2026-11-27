@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -22,11 +22,11 @@
 #include "Core/Time/ExponentialBackoff.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
-#include "Engine/Telemetry/TelemetryUploader.h"
 
 #include <condition_variable>
 
@@ -35,7 +35,7 @@ namespace sw
     struct UserSettingEvent;
 
     class TelemetryEvent;
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /** @brief 스풀 파일마다 첫 줄로 적는 이 실행의 문맥입니다. */
     struct TelemetryContext
@@ -191,7 +191,7 @@ namespace sw
         void setConsent( bool bEnabled );
         bool hasConsent() const;
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void bindConsentSetting( UserSettingsManager& settings );
+        void bindConsentSetting( UserSettingsSubsystem& settings );
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.
          * @details 참조로 받아 "없음" 을 넘길 수 없습니다 — 업로더는 항상 하나이고, 호출부는 따로 널 검사 · 기본값 처리를 하지 않습니다.
@@ -267,7 +267,7 @@ namespace sw
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
         OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         string _currentScene                SW_GUARDED_BY( _mutex );
-        UserSettingsManager*                _pSettings;
+        UserSettingsSubsystem*              _pSettings;
         float64 _sessionSeconds             SW_GUARDED_BY( _mutex );
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
         float32 _flushTimer                 SW_GUARDED_BY( _mutex );

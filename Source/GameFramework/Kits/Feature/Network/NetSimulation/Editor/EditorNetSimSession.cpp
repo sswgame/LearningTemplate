@@ -9,7 +9,7 @@
 #include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
 
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -67,7 +67,7 @@ namespace sw::editor
             detailBuilder.appendFormat( "%# (1 to %#)", settings._clientCount, kMaxClients );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
         }
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no scene manager" } );
 

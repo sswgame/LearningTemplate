@@ -6,7 +6,7 @@
  *          함께 쓴다 — `lock` · `unlock`(공유는 `lock_shared` · `unlock_shared`)이 있는 타입이면 된다.
  */
 #pragma once
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 
 #include <mutex>
 

@@ -16,7 +16,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
@@ -29,12 +29,12 @@ namespace sw::editor
      */
     struct EditorBackgroundJobGroup
     {
-        TaskStageHandle _stage; ///< 낸 잡(게임 스레드에서 낸다 — `TaskManager::addToStage`)
+        TaskStageHandle _stage; ///< 낸 잡(게임 스레드에서 낸다 — `TaskSubsystem::addToStage`)
         StopSource      _stop;  ///< `requestEditorBackgroundStop` 이 올린다(내리지 않는다)
     };
 
     /**
-     * @brief 잡 본문을 TaskManager 워커에 제출합니다. TaskManager 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌립니다.
+     * @brief 잡 본문을 TaskSubsystem 워커에 제출합니다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌립니다.
      * @details 작업 시스템은 부르는 스레드(에디터 서비스 범위를 등록한 스레드)에서 찾는다 — 워커 본문은 범위를 찾지 않는다(`findEditorScope`).
      */
     void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args );

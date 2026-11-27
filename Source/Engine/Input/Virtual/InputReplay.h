@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Input/RawInputEvent.h"
@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
 
     /**
      * @struct InputReplayFrame
@@ -32,7 +32,7 @@ namespace sw
     /**
      * @class InputReplay
      * @brief 입력 계층 QA 녹화입니다(키 바인딩과 포커스까지 재현). 게임플레이 리플레이와 네트워크가 싣는 것은 행동(의도)이지 이것이 아닙니다.
-     * @details 재생은 `InputManager::attachVirtualInput( replay )` 로 붙여서 한다. 녹화한 n 번째 프레임의 이벤트를 붙인 뒤 n 번째 `beginFrame` 에 낸다
+     * @details 재생은 `InputSubsystem::attachVirtualInput( replay )` 로 붙여서 한다. 녹화한 n 번째 프레임의 이벤트를 붙인 뒤 n 번째 `beginFrame` 에 낸다
      *          (벽시계와 프레임 속도에는 영향받지 않는다). 일시정지는 떼는 것이고, 탐색은 `seekTo` 이다.
      */
     class SW_API InputReplay final : public IVirtualInputSource
@@ -51,7 +51,7 @@ namespace sw
          * @param maxFrameCount 0 이 아니면 그 프레임 수를 채운 순간 녹화를 스스로 마칩니다(고정 용량 — 버그 리포트 입력 기록이 메모리를 끝없이 쓰지 않게).
          */
         void startRecording( string_view replayName = {}, uint32 maxFrameCount = 0 );
-        /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputManager::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). 상한에 닿으면 녹화를 마칩니다. */
+        /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputSubsystem::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). 상한에 닿으면 녹화를 마칩니다. */
         void recordFrame( float32 deltaTime, const vector<RawInputEvent>& listEvent );
         /** @brief 입력 녹화를 마칩니다. */
         void stopRecording();
@@ -63,7 +63,7 @@ namespace sw
          * @brief 장치 상태를 지우고 녹화한 [0, @p frameIndex) 프레임을 순서대로 재생해 그 프레임 직전 상태를 만듭니다(되감기와 탐색).
          * @details 이 리플레이의 붙임은 먼저 풀어야 한다(다른 원천의 붙임은 그대로 둔다). 다음에 상태를 지우지 않고 붙이면(`attachVirtualInput( replay, mode, false )`) @p frameIndex 부터 낸다.
          */
-        void seekTo( InputManager& input, uint32 frameIndex );
+        void seekTo( InputSubsystem& input, uint32 frameIndex );
 
         /** @brief 바이너리 파일(.swreplay)로 저장합니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

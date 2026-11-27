@@ -4,7 +4,7 @@
  * @details clang 인자 · SDK 경로 · 컴포넌트 기반 타입은 Config/Environment/parser_config.defaults.json 에서, 설정 키 · CLI 플래그는 `ParserConfigKeys.h` 에 있습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -95,7 +95,7 @@ namespace sw
     struct CameraPresetDef;
     class GameInputView;
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
     class SkirmishGameModeComponent;
 
     /**
@@ -141,14 +141,14 @@ namespace sw
         [[nodiscard]] bool hasValidNames( const SkirmishGameModeComponent& director ) const;
         /** @brief 디렉터의 이번 걸음 알림을 소리 · 로그로 냅니다. 유닛이 부서지는 소리는 구경에서도 나고, 나머지는 이 화면 사람의 것만 알린다. */
         void playStepEvents( const GameObjectManager& manager, const SkirmishGameModeComponent& director ) const;
-        void updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputManager& input, const GameInputView& inputMap );
+        void updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputSubsystem& input, const GameInputView& inputMap );
         void updateDrag( SkirmishGameModeComponent& director, const GameInputView& inputMap, const float3& point, bool bPointValid );
         /** @brief 명령 액션(`_orderAction`, 오른쪽 클릭)입니다. 선택한 유닛에 커서 위치로 상황에 맞는 명령(이동, 공격, 채취, 집결)을 냅니다. */
         void issueOrder( SkirmishGameModeComponent& director, const float3& point, bool bQueue );
         void orderBuild( SkirmishGameModeComponent& director, const hashed_string& buildingID, const float3& point );
         void trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`getMousePositionNormalized`). 맵 밖이면 false 입니다. */
-        [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const InputManager& input, float3& outPoint ) const;
+        [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const InputSubsystem& input, float3& outPoint ) const;
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
 
     private:

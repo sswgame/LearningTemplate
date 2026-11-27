@@ -4,14 +4,14 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
-#include "Engine/Localization/LocalizationDocuments.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/Tests/LocalizationTestUtil.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Localization/TimeZoneInfo.h"
@@ -369,7 +369,7 @@ SW_TEST_CASE( TimeZoneTest, TableRejectsBadRowsAndUnknownNamesAreNotFound )
     SW_EXPECT_LOG( "TimeZoneTable.CannotRead" );
     SW_EXPECT_FALSE( table.loadFromAsset( writeTable( "missing.xml", R"(<TimeZoneInfo _name="UTC" _daylightRule="None" />)" ) ) );
 
-    sw::LocalizationManager localization;
+    sw::LocalizationSubsystem localization;
     SW_REQUIRE_TRUE( localization.loadTimeZoneTable( sw::AssetID{ "engine/localization/timezones.xml" } ) );
     sw::TimeZoneInfo zone;
     SW_REQUIRE_TRUE( localization.findTimeZone( "Asia/Kolkata", zone ) );
@@ -525,14 +525,14 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     koEntries.appendFormat( "\"ui.start\": { \"text\": \"시작\" }, \"ui.quit\": { \"text\": \"종료\", \"sourceHash\": \"%#\" }", staleHash );
     LocalizationTestUtil::writeTranslation( folder, "ko", koEntries.view() );
 
-    sw::LocalizationManager cooker;
+    sw::LocalizationSubsystem cooker;
     SW_REQUIRE_TRUE( cooker.mountProject( sw::test::ScopedScratchDomain::toID( project ), sw::LocalizationScope::Game ) );
     sw::vector<uint8> bytes;
     SW_REQUIRE_TRUE( cooker.cookBinaryTable( "ko", bytes ) );
     sw::vector<uint8> none;
     SW_EXPECT_FALSE( cooker.cookBinaryTable( "fr", none ) ); // 글이 없는 문화권
 
-    sw::LocalizationManager runtime; // 프로젝트를 올리지 않은 배포본
+    sw::LocalizationSubsystem runtime; // 프로젝트를 올리지 않은 배포본
     SW_REQUIRE_TRUE( runtime.loadBinaryTable( bytes.data(), bytes.size() ) );
     SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
     SW_REQUIRE_NOT_NULL( runtime.findStringByText( "ui.start" ) );
@@ -569,7 +569,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
 
     sw::vector<uint8> bytes;
     table.toBytes( bytes );
-    sw::LocalizationManager runtime;
+    sw::LocalizationSubsystem runtime;
     SW_REQUIRE_TRUE( runtime.loadBinaryTable( bytes.data(), bytes.size() ) );
     SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
     SW_REQUIRE_NOT_NULL( runtime.findStringByText( kKeyA ) );
@@ -578,7 +578,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
     SW_EXPECT_EQUAL( sw::string( "나" ), sw::string( runtime.findStringByText( kKeyB ) ) );
 
     // 낱개 표(키 글이 있는 읽기 길)도 둘을 따로 받는다 — 충돌 검사가 32 비트 쌍을 거절하지 않는다.
-    sw::LocalizationManager loose;
+    sw::LocalizationSubsystem loose;
     loose.setString( "en", sw::hashed_string( kKeyA ), "A" );
     loose.setString( "en", sw::hashed_string( kKeyB ), "B" );
     SW_REQUIRE_TRUE( loose.setCurrentLanguage( "en" ) );
@@ -590,18 +590,18 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
 
 namespace sw
 {
-    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(`LocalizationManager` 의 friend). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
+    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(`LocalizationSubsystem` 의 friend). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
     struct LocalizationManagerTestAccess
     {
-        static void setCheckKeyHash( LocalizationManager& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { manager._pCheckKeyHash = pKeyHash; }
+        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { manager._pCheckKeyHash = pKeyHash; }
         /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
-        [[nodiscard]] static bool mountCooked( LocalizationManager& manager, const AssetID& projectID ) { return manager.mountProjectFrom( projectID, LocalizationScope::Game, ContentSource::Cooked ); }
+        [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID ) { return manager.mountProjectFrom( projectID, LocalizationScope::Game, ContentSource::Cooked ); }
         /** @brief 지금 읽어 둔 쿠킹된 이진 표 수입니다(조회 사슬만큼인지 본다). */
-        static size_t countCookedTables( const LocalizationManager& manager )
+        static size_t countCookedTables( const LocalizationSubsystem& manager )
         {
             ScopedSharedLock<shared_mutex> lock{ manager._mutex };
             size_t                         count = 0;
-            for ( const LocalizationManager::MountedProject& project : manager._listProject )
+            for ( const LocalizationSubsystem::MountedProject& project : manager._listProject )
                 count += project._mapCookedTable.size();
             return count;
         }
@@ -634,8 +634,8 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     const sw::AssetID projectID = sw::test::ScopedScratchDomain::toID( project );
     for ( const sw::string& culture : listCulture )
     {
-        sw::vector<uint8>       bytes;
-        sw::LocalizationManager cookManager; // 쿠커(DevTools `LocalizationCooker::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
+        sw::vector<uint8>         bytes;
+        sw::LocalizationSubsystem cookManager; // 쿠커(DevTools `LocalizationCooker::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
         SW_REQUIRE_TRUE( cookManager.mountProject( projectID, sw::LocalizationScope::Game ) );
         SW_REQUIRE_TRUE( cookManager.cookBinaryTable( culture, bytes ) );
         SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::FileUtil::getFileNamePart( projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture ) ) ), bytes.data(), bytes.size() ) );
@@ -646,7 +646,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ko.translation.xml" ) ) );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ja.translation.xml" ) ) );
 
-    sw::LocalizationManager runtime;
+    sw::LocalizationSubsystem runtime;
     SW_REQUIRE_TRUE( sw::LocalizationManagerTestAccess::mountCooked( runtime, projectID ) );
     SW_EXPECT_TRUE( runtime.hasLanguage( "ko" ) ); // 아직 읽지 않았어도 고를 수 있다
     SW_EXPECT_FALSE( runtime.hasLanguage( "ja" ) );
@@ -710,9 +710,9 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
     const sw::AbsolutePath              project = LocalizationTestUtil::writeProject( folder, "en", R"([ "ko" ])" );
     LocalizationTestUtil::writeSourceTable( folder, "en", R"("ui.start": { "source": "Start" }, "ui.quit": { "source": "Quit" })" );
 
-    sw::LocalizationManager manager;
+    sw::LocalizationSubsystem manager;
     sw::LocalizationManagerTestAccess::setCheckKeyHash( manager, &craftSameKeyHash );
-    SW_EXPECT_LOG( "LocalizationManager.KeyHashCollision" );
+    SW_EXPECT_LOG( "LocalizationSubsystem.KeyHashCollision" );
     SW_EXPECT_FALSE( manager.mountProject( sw::test::ScopedScratchDomain::toID( project ), sw::LocalizationScope::Game ) );
     SW_EXPECT_TRUE( manager.getMountedProjectNames().empty() );
 

@@ -16,34 +16,34 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Automation/IAutomationRuntime.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
-#include "Engine/Console/DebugOverlayState.h"
+#include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -61,7 +61,7 @@ namespace sw
             static constexpr int32 kScenarioSectionOrder = -100;
 
             /** @brief 활성 씬의 오브젝트 매니저입니다(씬이 없으면 nullptr). */
-            static GameObjectManager* findActiveObjectManager() { return engine::getSubsystem<SceneManager>().findActiveObjectManager(); }
+            static GameObjectManager* findActiveObjectManager() { return engine::getSubsystem<SceneSubsystem>().findActiveObjectManager(); }
 
             /**
              * @brief `objects` 섹션의 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
@@ -77,7 +77,7 @@ namespace sw
             /** @brief 프로파일러 구간 @p slot 의 마지막으로 접힌 프레임 시간(밀리초)입니다. */
             static float64 readLastFrameMilliseconds( uint32 slot )
             {
-                return static_cast<float64>( engine::getSubsystem<FrameProfiler>().getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMillisecond;
+                return static_cast<float64>( engine::getSubsystem<FrameProfilerSubsystem>().getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMillisecond;
             }
 
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
@@ -121,10 +121,10 @@ namespace sw
 
             static void writeTiming( DebugHUDSectionWriter& writer )
             {
-                FrameProfiler&      profiler  = engine::getSubsystem<FrameProfiler>();
-                static const uint32 s_gtSlot  = profiler.registerScope( "GT.Frame" );
-                static const uint32 s_rtSlot  = profiler.registerScope( "RT.Frame" );
-                static const uint32 s_gpuSlot = profiler.registerScope( "GPU.Frame" );
+                FrameProfilerSubsystem& profiler  = engine::getSubsystem<FrameProfilerSubsystem>();
+                static const uint32     s_gtSlot  = profiler.registerScope( "GT.Frame" );
+                static const uint32     s_rtSlot  = profiler.registerScope( "RT.Frame" );
+                static const uint32     s_gpuSlot = profiler.registerScope( "GPU.Frame" );
                 writer.addLineFormat( "game thread", "%.2f ms", readLastFrameMilliseconds( s_gtSlot ) );
                 writer.addLineFormat( "render thread", "%.2f ms", readLastFrameMilliseconds( s_rtSlot ) );
                 writer.addLineFormat( "GPU", "%.2f ms", readLastFrameMilliseconds( s_gpuSlot ) );
@@ -132,10 +132,10 @@ namespace sw
 
             static void writeDraw( DebugHUDSectionWriter& writer )
             {
-                FrameProfiler&      profiler    = engine::getSubsystem<FrameProfiler>();
-                static const uint32 s_drawSlot  = profiler.registerScope( "RT.Draw.indirectCalls" );
-                static const uint32 s_batchSlot = profiler.registerScope( "RT.Draw.gpuBatchCount" );
-                static const uint32 s_quadSlot  = profiler.registerScope( "UI.CanvasQuads" );
+                FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
+                static const uint32     s_drawSlot  = profiler.registerScope( "RT.Draw.indirectCalls" );
+                static const uint32     s_batchSlot = profiler.registerScope( "RT.Draw.gpuBatchCount" );
+                static const uint32     s_quadSlot  = profiler.registerScope( "UI.CanvasQuads" );
                 writer.addLineFormat( "draw calls", "%#", profiler.getLastFrameCount( s_drawSlot ) );
                 writer.addLineFormat( "GPU batches", "%#", profiler.getLastFrameCount( s_batchSlot ) );
                 const GameObjectManager* pManager = findActiveObjectManager();
@@ -144,7 +144,7 @@ namespace sw
                 // 렌더링 런타임 디버그 줄(언리얼 `stat rhi` · Godot Monitors 의 프리미티브 · VRAM): 삼각형은 주 시점 씬 드로우의 상한(GPU 컬링 전), 전이는 그래프가 낸 수.
                 static const uint32 s_transitionSlot = profiler.registerScope( "RT.Graph.transitions" );
                 writer.addLineFormat( "graph transitions", "%#", profiler.getLastFrameCount( s_transitionSlot ) );
-                if ( RenderDebugRegistry* const pDebug = engine::findSubsystem<RenderDebugRegistry>() )
+                if ( RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                 {
                     pDebug->requestStats(); // 보이는 동안만 렌더러가 센다
                     const RenderFrameStats stats = pDebug->getStats();
@@ -212,7 +212,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                const ScenePhysics& physics = pManager->getSubsystem<sw::ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = pManager->getSubsystem<sw::ScenePhysicsSubsystem>();
                 if ( const IPhysicsBodyScene3D* pScene3D = physics.findScene3D() )
                     writer.addLineFormat( "bodies 3D", "%#", pScene3D->getBodyCount() );
                 if ( const IPhysicsBodyScene2D* pScene2D = physics.findScene2D() )
@@ -226,7 +226,7 @@ namespace sw
             static void drawPhysics( const DebugHUDSectionDraw& draw )
             {
                 PhysicsDebugQueueRenderer renderer{ draw._queue, hashed_string( "physics" ) };
-                draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysics>().drawDebug( renderer );
+                draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>().drawDebug( renderer );
             }
 
             static void writeAudio( DebugHUDSectionWriter& writer )
@@ -245,7 +245,7 @@ namespace sw
 
             static void writeInput( DebugHUDSectionWriter& writer )
             {
-                const InputManager& input = engine::getSubsystem<InputManager>();
+                const InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 writer.addLine( "device", LocalizedText::findEnum( input.getActiveGlyphStyle() ) );
                 writer.addLine( "keyboard", getKeyboardFocusName( input.getKeyboardFocus() ) );
                 if ( const MouseDevice* pMouse = input.getMouse() )
@@ -330,9 +330,9 @@ namespace sw
 
             static void writeOverlay( DebugHUDSectionWriter& writer )
             {
-                // 게임이 쓴 디버그 값(`DebugOverlayState`)이다. 에디터 게임 뷰의 줄과 같은 것이다.
+                // 게임이 쓴 디버그 값(`DebugOverlaySubsystem`)이다. 에디터 게임 뷰의 줄과 같은 것이다.
                 vector<DebugOverlayRow> listRow;
-                engine::getSubsystem<DebugOverlayState>().collectRows( listRow );
+                engine::getSubsystem<DebugOverlaySubsystem>().collectRows( listRow );
                 if ( listRow.empty() )
                     writer.addLine( "values", "none" );
                 for ( const DebugOverlayRow& row : listRow )
@@ -379,14 +379,14 @@ namespace sw
             static void drawFlags( const DebugHUDSectionDraw& draw, const utf8* pCategory, uint32 flags )
             {
                 PhysicsDebugQueueRenderer renderer{ draw._queue, hashed_string( pCategory ) };
-                draw._scene.getObjectManager()->getSubsystem<SceneNavigation>().drawDebug( renderer, flags );
+                draw._scene.getObjectManager()->getSubsystem<SceneNavigationSubsystem>().drawDebug( renderer, flags );
             }
 
             static void drawStream( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navstream", NavDebugDrawFlag::kCluster ); }
             static void drawMesh( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navmesh", NavDebugDrawFlag::kMesh ); }
             static void drawAgents( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navagents", NavDebugDrawFlag::kPath | NavDebugDrawFlag::kVelocity ); }
             static void drawObstacles( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navobstacles", NavDebugDrawFlag::kObstacle ); }
-            static void drawSurface( const DebugHUDSectionDraw& draw ) { draw._scene.getObjectManager()->getSubsystem<SceneNavigation>().updateDebugView( draw._bShown ); }
+            static void drawSurface( const DebugHUDSectionDraw& draw ) { draw._scene.getObjectManager()->getSubsystem<SceneNavigationSubsystem>().updateDebugView( draw._bShown ); }
 
             /** @brief 디버그 HUD `navstream` — 종류마다 타일(내비 데이터 청크) 로드 상태 · 대략 그래프 · 먼 경로 수, 대상 에이전트의 먼 경로 상태입니다. */
             static void writeStreamSection( DebugHUDSectionWriter& writer )
@@ -397,8 +397,8 @@ namespace sw
                     writer.addLine( "navigation", "no active scene" );
                     return;
                 }
-                const SceneNavigation& navigation = pManager->getSubsystem<SceneNavigation>();
-                vector<NavStreamStats> listStats;
+                const SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
+                vector<NavStreamStats>          listStats;
                 navigation.collectStreamStats( listStats );
                 if ( listStats.empty() )
                     writer.addLine( "navmesh", "none prepared" );
@@ -420,12 +420,12 @@ namespace sw
                     formatstring( label.data(), label.capacity(), "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
-                const uint32 pendingPathCount = pManager->getSubsystem<SceneNavigation>().getPendingPathRequestCount();
+                const uint32 pendingPathCount = pManager->getSubsystem<SceneNavigationSubsystem>().getPendingPathRequestCount();
                 writer.addLineFormat( "path requests waiting", "%#", pendingPathCount );
-                const DebugHUDRegistry*      pRegistry = engine::findSubsystem<DebugHUDRegistry>();
-                const GameObjectHandle       target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
-                const GameObject*            pTarget   = target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
-                const NavMeshAgentComponent* pAgent    = pTarget != nullptr ? pTarget->getComponent<NavMeshAgentComponent>() : nullptr;
+                const DebugHUDRegistrySubsystem* pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const GameObjectHandle           target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
+                const GameObject*                pTarget   = target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
+                const NavMeshAgentComponent*     pAgent    = pTarget != nullptr ? pTarget->getComponent<NavMeshAgentComponent>() : nullptr;
                 if ( pAgent == nullptr )
                     return;
                 const utf8* pMode = pAgent->isInVirtualMove() ? "virtual (coarse graph)" : ( pAgent->isFollowingCoarseRoute() ? "intermediate target" : "fine path" );

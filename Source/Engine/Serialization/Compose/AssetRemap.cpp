@@ -34,7 +34,7 @@ namespace sw
                 AssetTagTest _test;    ///< 컴파일한 `when`
             };
 
-            /** @brief 표 전체입니다(`AssetRemapTable` 이 든다). */
+            /** @brief 표 전체입니다(`AssetRemapTableSubsystem` 이 든다). */
             struct State
             {
                 mutex          _mutex{};
@@ -55,15 +55,15 @@ namespace sw
     } // namespace
 
     /**
-     * @class AssetRemapTable
+     * @class AssetRemapTableSubsystem
      * @brief 지금 읽은 경로 교체 표입니다(엔진 서비스 서브시스템 — 예전 함수 정적은 엔진을 다시 세워도 앞 엔진의 표가 남았다). `AssetRemap` 의 정적 창구가 이것을 쓴다.
      */
-    class AssetRemapTable final : public Subsystem
+    class AssetRemapTableSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AssetRemapTable";
+        static constexpr const utf8* kSubsystemName = "AssetRemapTableSubsystem";
 
-        AssetRemapTable()
+        AssetRemapTableSubsystem()
             : _state{}
         {
         }
@@ -78,7 +78,7 @@ namespace sw
     private:
         AssetRemapInternal::State _state;
 
-        SW_SUBSYSTEM_SLOT( AssetRemapTable, Required );
+        SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required );
     };
 } // namespace sw
 
@@ -138,7 +138,7 @@ namespace sw
                 return false;
             }
         }
-        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTable>().getState();
+        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
         ScopedLock<mutex>          lock{ state._mutex };
         state._listEntry = std::move( listEntry );
         state._entryCount.store( static_cast<uint32>( state._listEntry.size() ) );
@@ -158,7 +158,7 @@ namespace sw
 
     void AssetRemap::clear()
     {
-        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTable>().getState();
+        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
         ScopedLock<mutex>          lock{ state._mutex };
         state._listEntry.clear();
         state._entryCount.store( 0 );
@@ -167,7 +167,7 @@ namespace sw
     bool AssetRemap::resolve( string_view assetID, string& outAssetID )
     {
         // 모든 파일 읽기가 지난다 — 엔진이 서기 전(설정 · 기동 파일)에는 교체 표도 없다(표는 엔진의 팩 설정이 읽는다).
-        AssetRemapTable* const pTable = engine::findSubsystem<AssetRemapTable>();
+        AssetRemapTableSubsystem* const pTable = engine::findSubsystem<AssetRemapTableSubsystem>();
         if ( pTable == nullptr || pTable->getState()._entryCount.load() == 0 )
             return false;
         AssetRemapInternal::State& state = pTable->getState();
@@ -199,5 +199,5 @@ namespace sw
 namespace sw
 {
     // 경로 교체 표 — 팩 설정(`PackEngineSettingsSubsystem`)이 채우고 파일 읽기(`AssetIO`)가 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRemapTable, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetRemapTable ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRemapTableSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetRemapTableSubsystem ) );
 } // namespace sw

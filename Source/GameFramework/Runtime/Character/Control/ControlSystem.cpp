@@ -7,12 +7,12 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -122,9 +122,9 @@ namespace sw
         return true;
     }
 
-    InputManager* ControlSystem::findInputManager() const
+    InputSubsystem* ControlSystem::findInputManager() const
     {
-        return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputManager>();
+        return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputSubsystem>();
     }
 
     const IInputCaptureQuery* ControlSystem::findInputCapture() const

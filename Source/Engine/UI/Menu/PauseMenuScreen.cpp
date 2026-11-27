@@ -4,8 +4,8 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -16,7 +16,7 @@ namespace sw
         struct PauseMenuScreenInternal
         {
             /** @brief 전역 명령 표에 있을 때만 보이는 버튼입니다. 위젯 이름이 명령 이름과 같습니다. */
-            static constexpr const utf8* kArrSessionButton[] = { UIGlobalCommandRegistry::kLeaveMinigame, UIGlobalCommandRegistry::kReturnToTitle, UIGlobalCommandRegistry::kQuitGame };
+            static constexpr const utf8* kArrSessionButton[] = { UIGlobalCommandRegistrySubsystem::kLeaveMinigame, UIGlobalCommandRegistrySubsystem::kReturnToTitle, UIGlobalCommandRegistrySubsystem::kQuitGame };
         };
     } // namespace
 } // namespace sw
@@ -39,7 +39,7 @@ namespace sw
         }
         if ( command == hashed_string( "OpenOptions" ) )
         {
-            if ( UISystem* pUI = getUISystem(); pUI != nullptr )
+            if ( UISubsystem* pUI = getUISystem(); pUI != nullptr )
                 (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
             return true;
         }
@@ -50,7 +50,7 @@ namespace sw
                 continue;
             if ( getUISystem() == nullptr )
                 return false; // 화면 스택 밖의 화면이다 — 화면 디스패치가 경고한다
-            UIGlobalCommandRegistry& commands = engine::getSubsystem<UIGlobalCommandRegistry>();
+            UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
             if ( commands.hasCommand( command ) == false )
                 return false; // 처리하는 쪽이 없다 — 화면 디스패치가 경고한다
             close();
@@ -64,9 +64,9 @@ namespace sw
         UIScreen::onTick( deltaSeconds );
         if ( getUISystem() == nullptr )
             return;
-        const UIGlobalCommandRegistry& commands          = engine::getSubsystem<UIGlobalCommandRegistry>();
-        static const hashed_string     s_arrButtonName[] = { hashed_string( PauseMenuScreenInternal::kArrSessionButton[0] ), hashed_string( PauseMenuScreenInternal::kArrSessionButton[1] ),
-                                                             hashed_string( PauseMenuScreenInternal::kArrSessionButton[2] ) };
+        const UIGlobalCommandRegistrySubsystem& commands          = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
+        static const hashed_string              s_arrButtonName[] = { hashed_string( PauseMenuScreenInternal::kArrSessionButton[0] ), hashed_string( PauseMenuScreenInternal::kArrSessionButton[1] ),
+                                                                      hashed_string( PauseMenuScreenInternal::kArrSessionButton[2] ) };
         static_assert( SW_COUNT_OF( s_arrButtonName ) == SW_COUNT_OF( PauseMenuScreenInternal::kArrSessionButton ) );
         for ( const hashed_string& buttonName : s_arrButtonName )
         {

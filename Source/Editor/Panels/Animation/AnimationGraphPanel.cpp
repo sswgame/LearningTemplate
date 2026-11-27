@@ -22,10 +22,10 @@
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -797,7 +797,7 @@ namespace sw::editor
         }
         // 계약을 어기는 편집(빈 입력 · 섹션 차례 · 없는 링크)은 들이지 않는다 — 까닭은 표가 오류로 남겼다.
         _poseDraftNodeID = 0;
-        if ( AnimationPoseNodeRegistry::isSatisfiedBy( *pType, edited, node._name ) )
+        if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, edited, node._name ) )
             AnimationGraphEditModel::setPoseNode( node._poseNode, getGraphEditSession(), std::move( edited ) );
     }
 

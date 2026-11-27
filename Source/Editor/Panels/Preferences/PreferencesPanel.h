@@ -4,7 +4,7 @@
  * @details 섹션 목록 · 고른 섹션 · 숨길 프로퍼티 · 되돌리기 · 저장 기다리기는 `PreferencesViewModel`(Model/, ImGui 없음)이 들고, 이 창은 목록 · 그리드 그리기와 검색 칸만 든다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"

@@ -108,7 +108,7 @@ namespace sw
         return bValid;
     }
 
-    bool RigJiggleNode::registerNodes( RigNodeRegistry& registry )
+    bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( hashed_string( kTypeName ), &RigJiggleNodeFactory::create );
     }

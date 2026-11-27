@@ -1,16 +1,16 @@
 // PhysicsOriginShiftTest — 월드 원점 이동은 컴포넌트가 주인이 아닌 바디(래그돌 · 파편 자리)도 옮기고 속도를 지킨다. 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 using namespace sw;
@@ -19,7 +19,7 @@ using namespace sw;
 SW_TEST_CASE( PhysicsOriginShiftTest, BodiesWithoutComponentsMoveWithTheOrigin )
 {
     Scene            scene{ "Shift" };
-    IPhysicsScene3D* pScene = scene.getObjectManager()->getSubsystem<ScenePhysics>().getScene3D();
+    IPhysicsScene3D* pScene = scene.getObjectManager()->getSubsystem<ScenePhysicsSubsystem>().getScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;

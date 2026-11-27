@@ -10,7 +10,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include <renderdoc_app.h>
 

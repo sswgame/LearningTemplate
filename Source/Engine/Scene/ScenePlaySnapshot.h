@@ -2,17 +2,17 @@
  * @file Engine/Scene/ScenePlaySnapshot.h
  * @brief 플레이(PIE)를 시작할 때 찍은 편집 씬의 롤백 스냅샷입니다 — Stop 이 이것으로 편집 씬을 되돌린다.
  * @details 편집기(`EditorPlaySession`)가 찍고 되돌리지만 형은 엔진 것이다. 에디터 모듈을 리로드하는 동안 스냅샷은 씬 관리자가 맡는다
- *          (`SceneManager::holdPlaySnapshot`) — 조립 기록(`Scene::AssemblySnapshot`)은 바이트로 옮기기에 크고, 엔진 라이브러리는 리로드하지 않으니
+ *          (`SceneSubsystem::holdPlaySnapshot`) — 조립 기록(`Scene::AssemblySnapshot`)은 바이트로 옮기기에 크고, 엔진 라이브러리는 리로드하지 않으니
  *          형의 모양이 옛 이미지와 함께 바뀌지 않는다(바이트만 받는 `IModuleStateStore` 와 다른 까닭). 언리얼이 PIE 동안 편집 월드를 엔진 쪽에 두는 자리다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw
@@ -35,7 +35,7 @@ namespace sw
             vector<uint8>  _bytes;
             string         _prefabPath; ///< 씬이 이 오브젝트에 연결한 프리팹 경로(`Scene::getEntityPrefabPath`). 씬을 다시 만들 때 복원한다
             /**
-             * @brief 중첩 프리팹 부품 표시(`PrefabInstanceRegistry`)입니다. `_bNestedPart` 가 false 면 부품이 아닙니다.
+             * @brief 중첩 프리팹 부품 표시(`PrefabInstanceRegistrySubsystem`)입니다. `_bNestedPart` 가 false 면 부품이 아닙니다.
              * @details 레지스트리는 놓인 오브젝트의 표시를 제거하므로, 플레이 중에 지워진 부품을 원래 id 로 복원할 때 이 값으로 다시 기록한다.
              */
             PrefabNestedPart _nestedPart;
@@ -53,7 +53,7 @@ namespace sw
         /** @brief Keep Simulation Changes 로 저장한 오브젝트의 플레이 중 상태입니다. Stop 이 씬을 되돌린 뒤 편집 씬에 적용합니다(`EditorPlaySession::keepObjectState`). */
         vector<ObjectSnapshot> _listKept;
         /**
-         * @brief 스냅샷을 찍을 때의 활성 씬입니다. 씬 세대(`SceneManager::getSceneGeneration`), 이름, 소스 경로를 저장합니다.
+         * @brief 스냅샷을 찍을 때의 활성 씬입니다. 씬 세대(`SceneSubsystem::getSceneGeneration`), 이름, 소스 경로를 저장합니다.
          * @details Stop 할 때 활성 씬의 세대가 다르면 플레이 중에 씬이 바뀐 것이다. 게임 코드가 다음 레벨을 열었을 때가 그렇다.
          *          이때는 편집하던 씬을 저장해 둔 이름과 소스 경로로 다시 만든 뒤 되돌린다(`EditorPlaySession::restoreSnapshot`).
          */

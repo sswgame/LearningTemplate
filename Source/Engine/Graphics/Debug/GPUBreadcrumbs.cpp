@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    uint32 GPUBreadcrumbLog::registerPass( string_view name )
+    uint32 GPUBreadcrumbLogSubsystem::registerPass( string_view name )
     {
         const uint64            hash = HashUtil::computeStringHash64( name, false );
         const ScopedDeferredLog deferredLog;
@@ -36,7 +36,7 @@ namespace sw
         return _count;
     }
 
-    bool GPUBreadcrumbLog::resolve( uint32 id, utf8* pOutName, uint32 capacity )
+    bool GPUBreadcrumbLogSubsystem::resolve( uint32 id, utf8* pOutName, uint32 capacity )
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
@@ -47,7 +47,7 @@ namespace sw
 
     bool GPUBreadcrumbs::isEnabled()
     {
-        const GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>();
+        const GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         return pLog != nullptr && pLog->isEnabled(); // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
     }
 
@@ -55,7 +55,7 @@ namespace sw
     {
         if ( isEnabled() == false || name.empty() )
             return 0;
-        GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>();
+        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         return pLog != nullptr ? pLog->registerPass( name ) : 0; // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
     }
 
@@ -63,8 +63,8 @@ namespace sw
     {
         if ( pOutName == nullptr || capacity == 0 )
             return false;
-        pOutName[0]                  = '\0';
-        GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>();
+        pOutName[0]                           = '\0';
+        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         return pLog != nullptr && pLog->resolve( id, pOutName, capacity );
     }
 
@@ -73,7 +73,7 @@ namespace sw
         const uint32 id = registerPass( passName );
         if ( id == 0 )
             return 0;
-        engine::findSubsystem<GPUBreadcrumbLog>()->recordRecorded( id ); // id 가 0 이 아니면 표가 있다(`registerPass`)
+        engine::findSubsystem<GPUBreadcrumbLogSubsystem>()->recordRecorded( id ); // id 가 0 이 아니면 표가 있다(`registerPass`)
         commands.writeBreadcrumb( id );
         return id;
     }
@@ -114,14 +114,14 @@ namespace sw
 
     uint32 GPUBreadcrumbs::getLastRecordedID()
     {
-        const GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>();
+        const GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         return pLog != nullptr ? pLog->getLastRecordedID() : 0;
     }
 
     void GPUBreadcrumbs::reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount )
     {
         // 보고 여부는 이 실행(서비스 범위)의 것이다. 표가 없으면(엔진 없는 도구) 막을 상태가 없어 늘 보고한다 — 이름은 풀지 못한다.
-        GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>();
+        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         if ( pLog != nullptr && pLog->claimLostReport() == false )
             return;
         const utf8* pBackendName = pBackend != nullptr ? pBackend : "unknown";
@@ -227,5 +227,5 @@ namespace sw
 namespace sw
 {
     // 디바이스 소실 보고의 패스 이름 표 — 백엔드를 바꿔도 같은 실행의 것이다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( GPUBreadcrumbLog, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( GPUBreadcrumbLog ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( GPUBreadcrumbLogSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( GPUBreadcrumbLogSubsystem ) );
 } // namespace sw

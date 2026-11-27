@@ -14,8 +14,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 
@@ -87,8 +87,8 @@ namespace sw::editor
 
     void BugReportViewModel::goTo( const string& directory )
     {
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
-        string        reply;
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        string          reply;
         if ( pSceneManager == nullptr || BugReport::goTo( *pSceneManager, directory, reply ) == false )
             SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", reply.c_str() );
         else

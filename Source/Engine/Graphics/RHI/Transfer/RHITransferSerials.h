@@ -10,7 +10,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 
@@ -73,7 +73,7 @@ namespace sw
     class SW_API RHITransferSerials
     {
     public:
-        /** @brief @p deviceGeneration 은 이 장치의 세대입니다(`RHIBackendRegistry::createDevice` 가 붙인다, 0 이 아니다). */
+        /** @brief @p deviceGeneration 은 이 장치의 세대입니다(`RHIBackendRegistrySubsystem::createDevice` 가 붙인다, 0 이 아니다). */
         explicit RHITransferSerials( uint32 deviceGeneration );
 
         RHITransferSerials( const RHITransferSerials& )            = delete;

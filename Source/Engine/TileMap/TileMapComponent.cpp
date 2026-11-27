@@ -15,9 +15,9 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 
@@ -585,7 +585,7 @@ namespace sw
         // 타일 충돌은 씬의 2D 물리 씬의 정적 바디다(유니티 TilemapCollider2D) — 강체를 막고, 2D 콜라이더(센서)가 겹침으로 본다.
         // 청크마다 바디 하나(셰이프 여럿)라 칸 하나를 칠하면 그 청크만 다시 만든다 — 다른 청크에 닿은 쌍은 End → Begin 을 거짓으로 받지 않는다
         // (유니티 TilemapCollider2D 의 늦은 반영 · Godot TileMapLayer 의 사분면 바디).
-        IPhysicsScene2D* pScene = pManager->getSubsystem<sw::ScenePhysics>().getScene2D();
+        IPhysicsScene2D* pScene = pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getScene2D();
         if ( pScene == nullptr )
             return;
         _listChunkBody.resize( static_cast<size_t>( _chunkGrid.getChunkCount() ) );
@@ -656,7 +656,7 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
-        IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysics>().findScene2D() : nullptr;
+        IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
         if ( pScene == nullptr )
             return;
         float2  origin{};
@@ -709,7 +709,7 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
-        IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysics>().findScene2D() : nullptr;
+        IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
         if ( pScene != nullptr )
         {
             for ( const PhysicsBodyHandle& body : _listChunkBody )

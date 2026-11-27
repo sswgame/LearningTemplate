@@ -135,7 +135,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 ## 렌더 · RHI 결정
 
 - **G버퍼:** 속성 추가는 남는 채널 · 정밀도 검사 뒤 판(`SW_GBUFFER_LAYOUT_VERSION`)을 올린다. 겹친 엽(박막 · 털 · 스타킹 · 비단)은 포워드 전용(`MATERIAL_FORWARD_ONLY`) — 칸을 늘리면 모든 디퍼드 픽셀이 대역폭을 치른다. 모바일 · 웹은 측정 전까지 포워드. 포워드 · 디퍼드 비교는 같은 장면 · 해상도 · 플랫폼에서 GPU 시간 · G버퍼 대역폭 · PSO 수 · 라이트 수로.
-- **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinSlot`)마다 — 메시 사본을 만들지 않고, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSystem::isGPUSelectable`).
+- **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinSlot`)마다 — 메시 사본을 만들지 않고, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
 - **구조 버퍼 범위:** 원소 수 상수(`g_Sw<Name>Count`)와 함께 넘기고 읽기 함수 한 곳에서 범위 밖이면 0 을 돌려준다(`if` 로 — 삼항은 양쪽을 평가). 셰이더 `GetDimensions` 로 원소 수를 읽지 않는다(GLSL 변환 · DX12 루트 SRV 에서 뜻이 갈린다).
 - **선택 스테이지:** 스트림 아웃은 RHI 에 더하지 않는다. 지오메트리 · 테셀레이션은 `RHICapabilities` 가 참인 곳만, WebGPU 대체와 함께. 지형 · 풀 전용 경로는 테셀레이션보다 compute 배치 + 간접.
 - **RHI 형식 지원:** 형식 · 용도 조합은 실제 자원 · 렌더 상태로 질의하고, 미지원 경로는 백엔드별 시나리오로 본다.
@@ -144,5 +144,5 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 - **자동 렌더 배율:** GPU 타임스탬프(`GPUFrameClock`)로만 — 벽시계 · CPU `RT.Frame` 으로 대신하지 않는다. 타임스탬프 없는 장치는 오류 한 번 뒤 끈다.
 - **입자 정렬:** 뜻 없는 조합(더하기 블렌드 · 띠 · 불투명 메시 + 정렬)과 GPU `ViewDepth` 에서 `_maxParticles` > 512 는 로드 오류(조용히 건너뛰지 않는다). CPU 입자 방출기는 기능 차이로 남긴다.
 - **업로드 · 스레드:** 전용 업로드 스레드는 넣지 않는다 — 메시 GPU 생성 대기를 없애려면 "보이는 메시는 그 프레임에 있다" 계약부터 바꾼다. 기록 경로의 잎 락(`_onlineBlockMutex` · `_cmdListPoolMutex`)은 두고, 줄무늬 락은 쓰지 않는다. 병렬 구간 임시 멈춤은 넣지 않는다.
-- **확장:** 기본 씬 수집과 `RenderExtensionRegistry` 는 합치지 않는다 — 같은 기능을 두 번 구현하는 사례가 나올 때만 공통 기여 API. `IEngineRenderDriver` 경계 · 프로브 revision 캐시 · 머티리얼 변경 감지는 유지한다.
+- **확장:** 기본 씬 수집과 `RenderExtensionRegistrySubsystem` 는 합치지 않는다 — 같은 기능을 두 번 구현하는 사례가 나올 때만 공통 기여 API. `IEngineRenderDriver` 경계 · 프로브 revision 캐시 · 머티리얼 변경 감지는 유지한다.
 - **디버그:** 새 보기 모드(가림 · 스트리밍)는 만들지 않는다 — 창 · HUD 에 같은 정보가 있다. 손 포인터 병렬 본문(셰이더 쿠킹 사슬 · GPUSceneBuilder 트랜스폼 복사 · `PathModifierUtil` 정합)은 형식으로 담을 수 없어 둔다.

@@ -11,10 +11,10 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/Collision/SweepHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -97,12 +97,12 @@ namespace sw
     {
         PhysicsComponent::onRegister( manager );
         registerFixedStep<&BoxCollider2DComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
-        manager.getSubsystem<sw::ScenePhysics>().registerCollider2D( this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().registerCollider2D( this );
     }
 
     void BoxCollider2DComponent::onUnregister( GameObjectManager& manager )
     {
-        manager.getSubsystem<sw::ScenePhysics>().unregisterCollider2D( this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().unregisterCollider2D( this );
         PhysicsComponent::onUnregister( manager );
     }
 
@@ -161,7 +161,7 @@ namespace sw
 
         // 바디(지난 프레임의 상자)가 아니라 지금 상자로 측정한다 — 등록 전후로 답이 갈리지 않는다. 레이어 행렬은 물리 씬의 것 그대로다.
         static const CollisionLayers s_defaultLayers{};
-        const ScenePhysics*          pPhysics = getScenePhysics() != nullptr ? getScenePhysics() : pOther->getScenePhysics();
+        const ScenePhysicsSubsystem* pPhysics = getScenePhysics() != nullptr ? getScenePhysics() : pOther->getScenePhysics();
         const IPhysicsScene2D*       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         const CollisionLayers&       layers   = pScene != nullptr ? pScene->getLayerCollision() : s_defaultLayers;
 
@@ -189,7 +189,7 @@ namespace sw
                  aMin._y <= maxB._y && aMax._y >= minB._y );
     }
 
-    void BoxCollider2DComponent::createBody( ScenePhysics& physics, const float2& center, const float2& halfExtents )
+    void BoxCollider2DComponent::createBody( ScenePhysicsSubsystem& physics, const float2& center, const float2& halfExtents )
     {
         IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene == nullptr )
@@ -217,7 +217,7 @@ namespace sw
 
     void BoxCollider2DComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         // 시작 전(편집 중)이거나 꺼진 콜라이더는 겹침에 들지 않는다 — 유니티도 꺼진 콜라이더를 시뮬레이션에서 뺀다.
         if ( isSimulated() == false )
         {
@@ -233,7 +233,7 @@ namespace sw
         const bool bTransformChanged = consumeTransformChange().hasChanged(); // 상자는 트랜스폼의 것이다(보간해 쓰지 않는다)
         const bool bTeleported       = consumeTeleport();
         const bool bRebuild          = consumeRebuild();
-        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysics::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
+        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         SW_ASSERT( _body.isValid() == false || pScene->isBodyValid( _body ) );
         const bool bSameInput = _body.isValid() && bTransformChanged == false && bTeleported == false && bRebuild == false && _bodyOffsetPos == _offsetPos &&
                                 _bodyOffsetScale == _offsetScale && _bodyLayerName == _layer && _bBodyTrigger == _bTrigger;
@@ -256,7 +256,7 @@ namespace sw
 
         // 순간이동 표시는 위에서 쓰고 지웠다 — 바디가 새로 들어도 남겨 두면 다음 이동을 잘못 건너뛴다.
         // 이번 프레임의 출발점 — 시작한 자리 또는 지난 프레임의 중심이다. 순간이동했거나 출발점이 없으면 제자리다(쓸지 않고, 움직인 상대로도 보지 않는다).
-        // 쓸기는 여기서 하지 않는다 — 모든 콜라이더가 이번 자리로 옮겨진 뒤 씬 물리가 부른다(`ScenePhysics::sweepContinuousColliders2D`).
+        // 쓸기는 여기서 하지 않는다 — 모든 콜라이더가 이번 자리로 옮겨진 뒤 씬 물리가 부른다(`ScenePhysicsSubsystem::sweepContinuousColliders2D`).
         _frameFromCenter = ( _bSweepOriginValid && bTeleported == false ) ? _sweepOrigin : center;
         // 레이어 · 트리거가 바뀌면 다시 만든다 — 세터는 표시를 남기지 않으므로 매 프레임 바디를 만든 값과 비교한다. 크기(상자 값 · 트랜스폼 배율)만 바뀌면
         // 바디는 두고 셰이프만 간다 — 다시 만들면 겹쳐 있던 쌍마다 끝 → 시작이 난다(감사 S-4, 강체 `applyScaledShape` 와 같다).
@@ -309,7 +309,7 @@ namespace sw
         return overlap;
     }
 
-    void BoxCollider2DComponent::sweepPassedBodies( ScenePhysics& physics, const vector<BoxCollider2DComponent*>& listMoved )
+    void BoxCollider2DComponent::sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved )
     {
         using Internal                = BoxCollider2DComponentInternal;
         const IPhysicsScene2D* pScene = physics.findScene2D();
@@ -377,7 +377,7 @@ namespace sw
         }
     }
 
-    void BoxCollider2DComponent::releasePhysics( ScenePhysics& physics )
+    void BoxCollider2DComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         _bSweepOriginValid = false; // 다시 켠 콜라이더가 꺼진 자리에서 쓸리지 않게
         if ( _body.isValid() == false )

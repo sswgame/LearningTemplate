@@ -13,10 +13,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -248,7 +248,7 @@ namespace sw
     {
         SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#: %#", error.message(), error.detail() );
         // 시작할 수 없는 자동화 실행 — 초기화 실패(17)가 아니라 로드 오류(11)로 끝낸다(`App::getInitFailureExitCode`)
-        engine::getSubsystem<QuitRequest>().request( ProcessExitCode::LoadError );
+        engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::LoadError );
         return SubsystemInitResult::Failed;
     }
 } // namespace sw

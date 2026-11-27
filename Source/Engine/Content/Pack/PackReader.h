@@ -3,13 +3,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/Pack/PackTypes.h"
+#include "Engine/Content/Pack/PackHeader.h"
 
 namespace sw
 {
@@ -116,13 +116,13 @@ namespace sw
          *          유효하지 않은 핸들을 돌려줍니다 — 그때 @p onComplete 는 불리지 않습니다.
          * @return 건 읽기의 핸들(취소 · 기다리기). 항목이 없으면 `isValid() == false` 입니다.
          */
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
 
         /**
          * @brief `readRange` 의 비동기 꼴입니다 — 텍스처 밉 범위(`TextureMipLayout`). 걸친 블록만 읽어 IO 완료를 받은 쪽에서 풀고 CRC 를 맞춘다(압축 항목도 된다).
          * @details 항목이 없거나 범위가 항목 밖이면(오류 로그) 아무것도 걸지 않고 유효하지 않은 핸들입니다 — 그때 @p onComplete 는 불리지 않는다(`readFileAsync` 와 같은 약속).
          */
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
 
         /** @brief 팩 헤더의 사본입니다(잠금 아래에서 복사한다 — 참조는 `close` 와 겹친다). */
         PackHeader getHeader() const;
@@ -192,7 +192,7 @@ namespace sw
         /** @brief 계획대로 동기로 읽어 풉니다(`readFile` · `readRange` 의 본문). */
         [[nodiscard]] bool readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
         /** @brief 계획대로 비동기 읽기를 겁니다(`readFileAsync` · `readRangeAsync` 의 본문). */
-        AsyncReadHandle readPlannedAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
         /**
          * @brief 디스크에서 읽은 걸친 블록의 저장 바이트(@p storedBytes)를 블록마다 풀고 CRC 를 맞춘 뒤 계획의 범위를 @p outBytes 에 담습니다. 동기 · 비동기 읽기가 같은 길을 씁니다.
          * @param packPath 실패 로그에 적을 팩 경로

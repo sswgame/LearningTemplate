@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 
 // MouseDeviceTest - 이동량의 원천 규칙(nogpu): 원시 원천은 값이 아니라 출처(플랫폼 등록 뒤 온 원시 보고 · 그 프레임의 원시 이벤트)로 정한다(감사 P-1).
@@ -81,7 +81,7 @@ SW_TEST_CASE( MouseDeviceTest, RawEventFrameWithZeroSumStaysRaw )
 /** @brief [MouseDeviceTest] 큐에 넣은 원시 이동 이벤트는 한 프레임에 모두 쌓여 장치 이동량과 시선 누적이 된다 */
 SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 

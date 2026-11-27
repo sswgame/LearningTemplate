@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Serialization/Serializer/Archive.h"

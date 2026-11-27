@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Rig/RigAsset.h"
@@ -74,7 +74,7 @@ SW_TEST_CASE( RigAssetTest, RejectsUnknownKey )
 /** @brief [RigAssetTest] 데이터가 종류를 다른 대소문자로 적어도 노드의 종류 이름은 등록 이름이다 — 종류로 노드를 고르는 쪽(지글 그룹 검증 · 몸 흔들림)이 빠뜨리지 않는다 */
 SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 {
-    const unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistry>().createNode( hashed_string( "jiggle" ) );
+    const unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( hashed_string( "jiggle" ) );
     SW_REQUIRE_TRUE( node != nullptr );
     SW_EXPECT_TRUE( node->getTypeName().view() == RigJiggleNode::kTypeName );
     SW_EXPECT_TRUE( node->clone()->getTypeName().view() == RigJiggleNode::kTypeName );

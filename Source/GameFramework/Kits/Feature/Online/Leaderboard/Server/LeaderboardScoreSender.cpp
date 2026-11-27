@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
 
-#include "Core/Network/Message/NetRequest.h"
+#include "Core/Network/Message/NetRequestClient.h"
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 

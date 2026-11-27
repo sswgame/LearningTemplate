@@ -3,7 +3,7 @@
  * @brief 밭 칸 하나의 흙 모습 — 디렉터 밭의 같은 칸을 따라 풀 · 갈았음 · 물 줌 색을 입힙니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"

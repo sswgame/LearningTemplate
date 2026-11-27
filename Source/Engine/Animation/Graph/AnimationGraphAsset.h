@@ -7,13 +7,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Graph/AnimationBoneMask.h"
+#include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Content/AssetID.h"
@@ -138,12 +138,12 @@ namespace sw
      * @struct AnimationGraphPoseNodeDef
      * @brief 포즈 노드 상태의 데이터입니다(XML 노드의 "pose_node").
      * @details XML 형식은 `<pose_node type="BlendPoses" weight="WaveWeight"><inputs><item>Idle</item><item>Wave</item></inputs></pose_node>` 이다.
-     *          종류는 포즈 노드 표(`AnimationPoseNodeRegistry`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
+     *          종류는 포즈 노드 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
      *          그 종류의 계약이다(`AnimationPoseNodeType::_validate`). 모르는 종류 · 계약 위반은 로드 오류다(기본값으로 채우지 않는다).
      */
     struct AnimationGraphPoseNodeDef
     {
-        hashed_string                   _type{};                                  /**< 노드 종류 이름(`AnimationPoseNodeRegistry`)입니다. 비면 포즈 노드 상태가 아닙니다. */
+        hashed_string                   _type{};                                  /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
         vector<hashed_string>           _listInput;                               /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
         hashed_string                   _weightParameter;                         /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         AnimationMirrorAxis             _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다(XML "mirror_axis"). */

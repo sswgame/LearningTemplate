@@ -7,7 +7,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/String/StringUtil.h"
 
-    #include "Engine/Config/RHIBackendType.h"
+    #include "Engine/Config/RHIBackend.h"
     #include "Engine/Window/GenericWindow.h"
     #include "Engine/Window/NativeWindowEvent.h"
 

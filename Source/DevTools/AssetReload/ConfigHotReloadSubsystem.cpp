@@ -11,7 +11,7 @@
 #include "DevTools/AssetReload/HotReloadTracker.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    ConfigHotReloadSubsystem::ConfigHotReloadSubsystem( ConfigManager& configManager, FileWatchService& fileWatch )
+    ConfigHotReloadSubsystem::ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileWatchService& fileWatch )
         : _configManager{ configManager }
         , _fileWatch{ fileWatch }
         , _configWatch{}
@@ -52,7 +52,7 @@ namespace sw
 
     span<const utf8* const> ConfigHotReloadSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { ConfigManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

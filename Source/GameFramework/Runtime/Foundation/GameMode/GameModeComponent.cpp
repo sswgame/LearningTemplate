@@ -11,10 +11,10 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/ReflectVisit.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -213,7 +213,7 @@ namespace sw
     void GameModeComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
     {
         Component::foldStateHash( inoutBuilder );
-        if ( _bStarted == SW_FALSE || SceneNetLink::findBoundFor( *this ) != nullptr )
+        if ( _bStarted == SW_FALSE || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
             return;
         Archive state;
         writeState( state );

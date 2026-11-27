@@ -6,11 +6,11 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -25,17 +25,17 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Renderer/Extension/RenderExtension.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -56,7 +56,7 @@ namespace sw
         [[nodiscard]] bool applyViewModeToDesc( RHIPipelineStateDesc& desc, RenderViewMode viewMode )
         {
             bool                      bChanged{ false };
-            const RenderViewModeInfo& info = RenderViewModeUtil::getInfo( viewMode );
+            const RenderViewModeInfo& info = getViewModeInfo( viewMode );
             if ( info._bWireframe )
             {
                 desc._renderState._fillMode = FillMode::Wireframe;
@@ -90,7 +90,7 @@ namespace sw
 
             // 셰이딩을 바꾸는 모드(Unlit, Normals, Depth, Overdraw)는 조명 항을 셰이더에서 컴파일 아웃한다. 런타임 분기가 아니라 퍼뮤테이션이다.
             // define 은 쿠커와 같은 원본(findViewModeDefine)에서 얻는다. 쿠커가 쿠킹하지 않은 define 은 Shipping 에서 PSO 를 만들 수 없다.
-            const utf8* pViewModeDefine = RenderViewModeUtil::getInfo( viewMode )._pShaderDefine;
+            const utf8* pViewModeDefine = getViewModeInfo( viewMode )._pShaderDefine;
             if ( pViewModeDefine == nullptr )
                 return bChanged;
             for ( const string& existing : desc._listShaderDefine )
@@ -161,7 +161,7 @@ namespace sw
         struct ShaderWarmJob
         {
             const ShaderCompileDesc* _pShader{ nullptr };
-            ShaderCache*             _pShaders{ nullptr };
+            ShaderCacheSubsystem*    _pShaders{ nullptr };
 
             void run( uint32 start, uint32 end )
             {
@@ -854,7 +854,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.prewarmShaders" );
             ShaderWarmJob warmJob{};
             warmJob._pShader  = listShader.data();
-            warmJob._pShaders = &engine::getSubsystem<ShaderCache>();
+            warmJob._pShaders = &engine::getSubsystem<ShaderCacheSubsystem>();
             engine::runParallelByCost( static_cast<uint32>( listShader.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &ShaderWarmJob::run, &warmJob ) );
         }
 
@@ -866,7 +866,7 @@ namespace sw
                 return;
             vector<ShaderCompileDesc> listShader;
             appendShaderWarm( desc, listShader );
-            ShaderCache& shaderCache = engine::getSubsystem<ShaderCache>();
+            ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
             for ( const ShaderCompileDesc& shader : listShader )
             {
                 (void)shaderCache.request( shader ); // 결과는 캐시에 남는다 — 실패는 뒤의 PSO 생성이 경로와 함께 알린다
@@ -1214,7 +1214,7 @@ namespace sw
             {
                 // 컴파일 실패다. 패스 PSO(다른 셰이더 · 다른 보기 모드)로 그리면 틀린 그림이 통과하므로 이 조합은 그리지 않고 오류를 남긴다.
                 SW_LOG_ERROR_ID( "FramePSOManager.MaterialPSOVariantView", "Material PSO variant '%#' (view mode %#) failed to build - these batches are not drawn", desc._vertexShaderPath,
-                                 RenderViewModeUtil::getInfo( viewMode )._pName );
+                                 getViewModeInfo( viewMode )._pName );
                 return RenderPSOCache::MaterialPSOEntry::failed();
             }
             registerLayout( pso._handle, desc );
@@ -1357,7 +1357,7 @@ namespace sw
         {
             // GL 은 컨텍스트가 스레드에 묶여 빌더 스레드에서 만들 수 없다 — 렌더 스레드가 같은 줄을 예산 안에서 만든다.
             // 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 빌더 스레드를 쓰지 않는다 — 변형이 언제 준비되느냐가 컴파일 시간(셰이더 캐시가 비었는가)에 달린다.
-            return _frameSettings._bPSOAsync != SW_FALSE && engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_FALSE && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
+            return _frameSettings._bPSOAsync != SW_FALSE && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_FALSE && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
         }
 
         void pollMaterialPSOBuilds()
@@ -1367,7 +1367,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.pumpBuilds" );
             // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
             // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
-            const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE || engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE; // 결정적 실행은 시간 예산 없이 이 프레임에 모두 만든다
+            const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE; // 결정적 실행은 시간 예산 없이 이 프레임에 모두 만든다
             const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
             (void)_pCache->pollMaterialPSOBuilds( _pDevice, usesAsyncMaterialPSOBuilder(), budgetMicroseconds );
             // 새 변형의 레이아웃은 폴백 stride 를 모으던 시점에는 없었다. 그 셰이더가 다른 크기의 MaterialData 를 선언하면 그 stride 의 폴백이 없고, 머티리얼 없는 배치가
@@ -1485,7 +1485,7 @@ namespace sw
         bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
                               span<const uint32>& outListVariant ) const
         {
-            const RenderViewMode pipelineMode = RenderViewModeUtil::getPipelineMode( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
+            const RenderViewMode pipelineMode = getViewModePipeline( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
             for ( const BatchPSORowRange& row : _listBatchPSORow )
             {
                 if ( row._passPSO != passPSO || ( row._bTransparentBatch != SW_FALSE ) != bTransparentBatch )

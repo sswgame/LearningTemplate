@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 
 #include <algorithm>
@@ -82,7 +82,7 @@ namespace sw
         const uint32 oldCount = static_cast<uint32>( _listPrimitive.size() );
         const uint32 newCount = ( oldCount == 0 ) ? kInitialMeshSlotCount : oldCount * 2u;
         _listPrimitive.resize( newCount, nullptr );
-        _listPrimitiveTransformSlot.resize( newCount, SceneTransformStorage::kInvalidSlot );
+        _listPrimitiveTransformSlot.resize( newCount, SceneTransformStorageSubsystem::kInvalidSlot );
         _listPrimitiveSerial.resize( newCount, 0u );
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
         _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
@@ -145,7 +145,7 @@ namespace sw
         // 칸을 비우고 프리리스트에 돌려준다 — 다른 프리미티브는 옮기지 않으므로 번호가 그대로다(옮기면 옮긴 칸과 그 뒤 인스턴스 항목이 모두 바뀐다).
         // 빈 칸을 더티로 올려 빌더가 그 칸의 후보를 빼게 한다. 트랜스폼 비트는 뜻이 없어 내린다.
         _listPrimitive[slot]              = nullptr;
-        _listPrimitiveTransformSlot[slot] = SceneTransformStorage::kInvalidSlot;
+        _listPrimitiveTransformSlot[slot] = SceneTransformStorageSubsystem::kInvalidSlot;
         _listFreePrimitiveSlot.push_back( slot );
         if ( slot < _dirtyFlagCapacity )
         {

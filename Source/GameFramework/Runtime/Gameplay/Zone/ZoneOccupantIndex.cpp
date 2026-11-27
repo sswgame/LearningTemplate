@@ -5,7 +5,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
@@ -13,14 +13,14 @@ namespace sw
 {
     void ZoneOccupantIndex::addLayerReader( GameObjectManager& manager )
     {
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         grid.addLayerReader( PhysicsComponent::getCharacterSpatialLayer() );
         grid.addLayerReader( PhysicsComponent::getBodySpatialLayer() );
     }
 
     void ZoneOccupantIndex::removeLayerReader( GameObjectManager& manager )
     {
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         grid.removeLayerReader( PhysicsComponent::getCharacterSpatialLayer() );
         grid.removeLayerReader( PhysicsComponent::getBodySpatialLayer() );
     }
@@ -29,7 +29,7 @@ namespace sw
                                              vector<ZoneOccupantCandidate>& outListCandidate )
     {
         outListCandidate.clear();
-        SceneSpatialGrid&           grid           = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem&  grid           = manager.getSubsystem<SceneSpatialGridSubsystem>();
         const SpatialGridLayerDesc& characterLayer = PhysicsComponent::getCharacterSpatialLayer();
         const SpatialGridLayerDesc& bodyLayer      = PhysicsComponent::getBodySpatialLayer();
         grid.requireCellSize( characterLayer, cellSize );

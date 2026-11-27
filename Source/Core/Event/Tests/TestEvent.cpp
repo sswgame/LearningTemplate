@@ -1,11 +1,11 @@
-// EventDispatcher — 즉시 발행 · 큐(push → processEvents) · 고정 ID 이벤트 · 채널 필터 · 아레나 넘침 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
+// EventDispatcherSubsystem — 즉시 발행 · 큐(push → processEvents) · 고정 ID 이벤트 · 채널 필터 · 아레나 넘침 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
 // 워커 스레드의 push · 버스 스레드 판정 · 복사한 이벤트의 큐 링크.
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 namespace
@@ -98,7 +98,7 @@ SW_TEST_CASE( EventTest, DispatcherPushAndDispatch )
     s_LastResizeWidth  = 0;
     s_LastResizeHeight = 0;
 
-    sw::EventDispatcher                           dispatcher;
+    sw::EventDispatcherSubsystem                  dispatcher;
     sw::Delegate<void( const ResizeProbeEvent& )> del          = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ResizeProbeEvent& )>, onResizeProbe );
     sw::Subscription                              subscription = dispatcher.subscribe<ResizeProbeEvent>( del );
 
@@ -126,7 +126,7 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
     s_bCloseReceived    = false;
     s_bActivateReceived = false;
 
-    sw::EventDispatcher                             dispatcher;
+    sw::EventDispatcherSubsystem                    dispatcher;
     sw::Delegate<void( const CloseProbeEvent& )>    closeDel    = SW_DELEGATE_FUNCTION( sw::Delegate<void( const CloseProbeEvent& )>, onCloseProbe );
     sw::Delegate<void( const ActivateProbeEvent& )> activateDel = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ActivateProbeEvent& )>, onActivateProbe );
 
@@ -157,7 +157,7 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
     s_LastResizeWidth  = 0;
     s_LastResizeHeight = 0;
 
-    sw::EventDispatcher                           dispatcher;
+    sw::EventDispatcherSubsystem                  dispatcher;
     sw::Delegate<void( const ResizeProbeEvent& )> resizeDel    = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ResizeProbeEvent& )>, onResizeProbe );
     sw::Subscription                              subscription = dispatcher.subscribe<ResizeProbeEvent>( resizeDel );
 
@@ -181,7 +181,7 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
  */
 SW_TEST_CASE( EventTest, EventDispatcherChannelFiltering )
 {
-    sw::EventDispatcher dispatcher;
+    sw::EventDispatcherSubsystem dispatcher;
 
     static int32 s_uiChannelReceived{ 0 };
     static int32 s_audioChannelReceived{ 0 };
@@ -219,7 +219,7 @@ SW_TEST_CASE( EventTest, EventDispatcherChannelFiltering )
  */
 SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
 {
-    sw::EventDispatcher dispatcher;
+    sw::EventDispatcherSubsystem dispatcher;
 
     int32 receivedCount{ 0 };
     int32 lastReceivedIndex{ -1 };
@@ -262,7 +262,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
  */
 SW_TEST_CASE( EventTest, ClearDestroysQueuedEvents )
 {
-    sw::EventDispatcher dispatcher;
+    sw::EventDispatcherSubsystem dispatcher;
 
     DestructorCountingEvent::s_liveCount = 0;
     {
@@ -288,10 +288,10 @@ SW_TEST_CASE( EventTest, ClearDestroysQueuedEvents )
  */
 SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
 {
-    sw::EventDispatcher    dispatcher;
-    uint32                 receivedCount = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<DestructorCountingEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const DestructorCountingEvent& )>, [&receivedCount]( const DestructorCountingEvent& event )
-     {
+    sw::EventDispatcherSubsystem dispatcher;
+    uint32                       receivedCount = 0;
+    const sw::Subscription       subscription  = dispatcher.subscribe<DestructorCountingEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const DestructorCountingEvent& )>, [&receivedCount]( const DestructorCountingEvent& event )
+           {
         (void)event;
         ++receivedCount;
     } ) );
@@ -318,7 +318,7 @@ SW_TEST_CASE( EventTest, DestructorDestroysQueuedEvents )
 {
     DestructorCountingEvent::s_liveCount = 0;
     {
-        sw::EventDispatcher dispatcher;
+        sw::EventDispatcherSubsystem dispatcher;
         {
             DestructorCountingEvent queued;
             queued._payload = "종료 직전에 밀어 넣은 이벤트";
@@ -340,7 +340,7 @@ SW_TEST_CASE( EventTest, DestructorDestroysQueuedEvents )
  */
 SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 {
-    sw::EventDispatcher dispatcher;
+    sw::EventDispatcherSubsystem dispatcher;
 
     int32                  receivedCount = 0;
     int32                  widthSum      = 0;
@@ -389,10 +389,10 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
  */
 SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
 {
-    sw::EventDispatcher dispatcher;
-    bool                bOtherThreadBeforeOwner = false;
-    sw::thread          before( sw::ThreadTestAccess::getKey(), [&dispatcher, &bOtherThreadBeforeOwner]()
-             { bOtherThreadBeforeOwner = dispatcher.isBusThread(); } );
+    sw::EventDispatcherSubsystem dispatcher;
+    bool                         bOtherThreadBeforeOwner = false;
+    sw::thread                   before( sw::ThreadTestAccess::getKey(), [&dispatcher, &bOtherThreadBeforeOwner]()
+                      { bOtherThreadBeforeOwner = dispatcher.isBusThread(); } );
     before.join();
     SW_EXPECT_TRUE( bOtherThreadBeforeOwner );
     SW_EXPECT_TRUE( dispatcher.isBusThread() );

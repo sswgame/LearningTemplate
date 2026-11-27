@@ -7,16 +7,16 @@
 
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/Devices/TouchDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {
@@ -149,15 +149,15 @@ namespace sw
 
     UIInputRouter::~UIInputRouter() = default;
 
-    bool UIInputRouter::initialize( InputManager& inputManager, const AssetID& assetID )
+    bool UIInputRouter::initialize( InputSubsystem& inputManager, const AssetID& assetID )
     {
         const string_view uiInputMapPath = assetID.view();
         _pInput                          = &inputManager;
         _bPointerKnown                   = SW_FALSE;
         _consumption.clear();
-        _textInputSubscription = _pInput->bindTextInputCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
+        _textInputSubscription = _pInput->bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
         _textCompositionSubscription =
-            _pInput->bindTextCompositionCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
+            _pInput->bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
         if ( uiInputMapPath.empty() )
             return true;
         _uiInputMap = make_unique<InputMap>();

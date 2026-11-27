@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -203,7 +203,7 @@ SW_TEST_CASE( RHITransferTest, AcceptingSerialZeroTripsAnAssert )
 }
 
 /**
- * @brief [RHITransferTest] 시리얼 발급기는 장치가 받은 세대를 티켓에 싣는다(세대 번호는 장치를 만드는 등록표가 붙인다 — `RHIBackendRegistry::createDevice`)
+ * @brief [RHITransferTest] 시리얼 발급기는 장치가 받은 세대를 티켓에 싣는다(세대 번호는 장치를 만드는 등록표가 붙인다 — `RHIBackendRegistrySubsystem::createDevice`)
  */
 SW_TEST_CASE( RHITransferTest, SerialsCarryTheDeviceGeneration )
 {

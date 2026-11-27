@@ -9,7 +9,7 @@
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/GamepadButton.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
 
@@ -17,7 +17,7 @@ namespace sw::editor
 {
     SW_EDITOR_SUBSYSTEM( ViewportInputOverlaySettings, 20 );
 
-    void ViewportInputOverlayState::gather( const InputManager& input, bool bWithActions, ViewportInputOverlayState& outState )
+    void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {
         // 오버레이 버튼 차례(`ViewportOverlayFaceButton`)의 패드 버튼이다.
         static constexpr auto kArrPadButton = makeEnumTable<ViewportOverlayFaceButton, GamepadButton>( GamepadButton::A, GamepadButton::B, GamepadButton::X, GamepadButton::Y );

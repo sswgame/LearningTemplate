@@ -2,7 +2,7 @@
 
 #include "Engine/Content/Pack/PackCompressionUtil.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {
@@ -24,7 +24,7 @@ namespace sw
         if ( findCodecType( packType, codecType ) == false )
             return nullptr;
 
-        CompressionCodecRegistry* pActive = CompressionCodecRegistry::getActive();
+        CompressionCodecRegistrySubsystem* pActive = CompressionCodecRegistrySubsystem::getActive();
         return pActive != nullptr ? pActive->getCodec( codecType ) : nullptr;
     }
 } // namespace sw

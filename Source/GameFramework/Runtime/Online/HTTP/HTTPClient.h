@@ -5,7 +5,7 @@
  *          - `https://` 는 그 호스트에 `registerTLSContext` 한 컨텍스트가 있어야 한다(서버 이름 검사와 신뢰는 컨텍스트가 정한다). 없으면 전송 실패로 끝난다.
  *          - 시한은 요청한 때부터 센다(`_timeoutMs`). 시각은 생성자에서 받은 단조 시계(`IClock`)로 읽어 벽시계 보정에 흔들리지 않는다. 넘으면 연결을 끊고 전송 실패다. 응답 본문 상한을 넘어도 전송 실패다.
  *          - 호스트가 이름이면 전용 해석 스레드(`PlatformSocketUtil::resolveAddress`, 처음 쓸 때 시작한다)에 맡기고, 해석되면 `update` 가 연결한다.
- *            DNS 왕복은 막는 호출이라 요청 경로(주인 스레드, 잠금)와 TaskManager 워커에서 하지 않는다. libcurl 의 스레드 해석기에 해당한다.
+ *            DNS 왕복은 막는 호출이라 요청 경로(주인 스레드, 잠금)와 TaskSubsystem 워커에서 하지 않는다. libcurl 의 스레드 해석기에 해당한다.
  *            풀리지 않으면 전송 실패("could not resolve host"), 해석 중에도 시한은 흐른다. 숫자 주소는 해석 없이 바로 연결한다.
  *          언리얼 FHttpModule 과 libcurl multi 처럼 비동기 요청과 완료 회수 구조다.
  */
@@ -17,12 +17,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Task/DedicatedWorker.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"

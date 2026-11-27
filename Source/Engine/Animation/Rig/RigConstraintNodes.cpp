@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
-#include "Engine/Animation/Rig/RigBuiltinNodes.h"
+#include "Engine/Animation/Rig/RigIKNodes.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
@@ -474,7 +474,7 @@ namespace sw
 
 namespace sw
 {
-    bool RigConstraintNodes::registerNodes( RigNodeRegistry& registry )
+    bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( "CopyTransform", &RigConstraintNodesFactory::createCopyTransform ) &&
                registry.registerNode( "Position", &RigConstraintNodesFactory::createPosition ) &&

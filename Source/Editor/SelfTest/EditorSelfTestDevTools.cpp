@@ -44,14 +44,14 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometry.h"
 
 #include "Engine/Config/GameAutoplay.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -227,14 +227,14 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)context.expect( editor::getSubsystem<DevCommandRegistry>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
+                    (void)context.expect( editor::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
                     (void)context.expect( pConsole->getDevConsole().submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
                     // 정한 배율을 본다 — 멈춘 편집기는 첫 Play 까지 로딩 화면의 정지 요청이 남아 실효 배율(`get`)이 0 이다.
-                    (void)context.expect( editor::getSubsystem<GameTimeScale>().getSetting() == 0.75f, "the console command did not change the time scale" );
-                    editor::getSubsystem<GameTimeScale>().set( 1.0f );
+                    (void)context.expect( editor::getSubsystem<GameTimeScaleSubsystem>().getSetting() == 0.75f, "the console command did not change the time scale" );
+                    editor::getSubsystem<GameTimeScaleSubsystem>().set( 1.0f );
                     return EditorSelfTestStep::Continue;
                 }
-                const bool bPaused = editor::getSubsystem<GameTimeScale>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
+                const bool bPaused = editor::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
                 const bool bShown  = pConsole->isMessageInSnapshot( bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
                 if ( bShown == false && stepIndex < kMaxWaitFrame )
                     return EditorSelfTestStep::Continue;
@@ -583,10 +583,10 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static EditorSelfTestStep runGameViewPointerOriginReachesTheGame( EditorSelfTestContext& context )
             {
-                const GameViewPanel* pPanel        = openGameView( context );
-                EditorContext&       editorContext = editor::getSubsystem<EditorContext>();
-                const UISystem&      uiSystem      = editor::getSubsystem<UISystem>();
-                const InputManager&  input         = editor::getSubsystem<InputManager>();
+                const GameViewPanel*  pPanel        = openGameView( context );
+                EditorContext&        editorContext = editor::getSubsystem<EditorContext>();
+                const UISubsystem&    uiSystem      = editor::getSubsystem<UISubsystem>();
+                const InputSubsystem& input         = editor::getSubsystem<InputSubsystem>();
                 if ( pPanel == nullptr )
                     return EditorSelfTestStep::Done;
                 // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorUIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.

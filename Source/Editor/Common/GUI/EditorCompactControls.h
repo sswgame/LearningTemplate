@@ -3,7 +3,7 @@
  * @brief 긴 글 단추 대신 쓰는 짧은 컨트롤(아이콘 단추 · 보기 옵션 팝업 · 기본값 되돌리기)입니다. 패널마다 같은 모양으로 그립니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

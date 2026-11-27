@@ -8,11 +8,11 @@
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -131,7 +131,7 @@ namespace sw
 
     void TerrainColliderComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         SW_PROFILE_SCOPE( "GT.TerrainCollider.onPhysicsFrameBegin" );
         if ( isSimulated() == false )
         {
@@ -203,7 +203,7 @@ namespace sw
             SW_LOG_WARNING_ID( "TerrainColliderComponent.TerrainColliderTerrainNo", "Terrain collider on '%#': the terrain has no solid cells", getOwner()->getName().c_str() );
     }
 
-    PhysicsBodyDesc3D TerrainColliderComponent::makeChunkBodyDesc( const ScenePhysics& physics, const float3& origin ) const
+    PhysicsBodyDesc3D TerrainColliderComponent::makeChunkBodyDesc( const ScenePhysicsSubsystem& physics, const float3& origin ) const
     {
         PhysicsBodyDesc3D desc;
         desc._position = origin;
@@ -216,7 +216,7 @@ namespace sw
         return desc;
     }
 
-    void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysics& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
+    void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
         const TerrainComponent* pTerrain = getOwner() != nullptr ? getOwner()->getComponent<TerrainComponent>() : nullptr;
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
@@ -232,7 +232,7 @@ namespace sw
         }
     }
 
-    void TerrainColliderComponent::releasePhysics( ScenePhysics& physics )
+    void TerrainColliderComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         _triangleCount              = 0;
         IPhysicsBodyScene3D* pScene = physics.findScene3D();

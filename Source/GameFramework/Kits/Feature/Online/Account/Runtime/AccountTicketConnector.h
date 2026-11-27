@@ -2,18 +2,18 @@
  * @file AccountTicketConnector.h
  * @brief 로그인 서버에 계정으로 로그인해 게임 접속 티켓을 받아 오는 막는 도우미입니다(OnlineKits F5 의 클라이언트 쪽 구동기).
  * @details 로그인 서비스 포트에 연결해 Hello → 로그인 → 티켓 요청까지 시한 안에 진행하고 `NetConnectCredentials` 를 돌려준다. 그 뒤 부르는 쪽이
- *          `GameNetSession::makeTicketClientParams( 게임 주소, 자격 )` 로 세션 인자를 만들어 `initialize` 한다(`net.ticketconnect` 개발 명령이 그 조립이다).
+ *          `GameNetSessionSubsystem::makeTicketClientParams( 게임 주소, 자격 )` 로 세션 인자를 만들어 `initialize` 한다(`net.ticketconnect` 개발 명령이 그 조립이다).
  *          티켓은 계정 세션에 묶여 있어 로그인 연결을 열어 둔 채 쓴다 — 도우미 객체가 살아 있는 동안 연결이 유지되고 `shutdown` 이 닫는다.
  *          막는 호출이라 게임 루프가 아닌 자리(개발 명령 · 도구 · 시나리오 구동기)에서 쓴다. 비밀번호는 요청 구조체에만 있고 로그인을 보낸 뒤 지운다.
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"

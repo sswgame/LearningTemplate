@@ -19,13 +19,13 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -472,7 +472,7 @@ namespace sw
             float3{ low._x, _heightfield.getOrigin()._y + _heightMin,  low._z},
             float3{high._x, _heightfield.getOrigin()._y + _heightMax, high._z}
         };
-        pManager->getSubsystem<SceneNavigation>().invalidateArea( box, true );
+        pManager->getSubsystem<SceneNavigationSubsystem>().invalidateArea( box, true );
     }
 
     bool TerrainComponent::isResolutionUsable( uint32 resolution ) const

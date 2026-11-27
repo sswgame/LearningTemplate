@@ -1,11 +1,11 @@
 /**
  * @file ImGuiOSInputFilter.h
  * @brief 무인 자동화 동안 플랫폼 백엔드가 ImGui 입력 큐에 넣는 사람의 장치 사건을 지웁니다.
- * @details 엔진 입력 층(`InputManager::shouldDropNativeEvent`)은 창 메시지를 막지만, ImGui 플랫폼 백엔드는 메시지 없이도 실제 커서를
+ * @details 엔진 입력 층(`InputSubsystem::shouldDropNativeEvent`)은 창 메시지를 막지만, ImGui 플랫폼 백엔드는 메시지 없이도 실제 커서를
  *          묻습니다(Win32 `ImGui_ImplWin32_NewFrame` 의 `GetCursorPos` · 커서 아래 뷰포트, X11 `XQueryPointer`). 그 호출을 이 범위로 감쌉니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

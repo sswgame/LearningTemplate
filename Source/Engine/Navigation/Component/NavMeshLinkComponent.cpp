@@ -8,7 +8,7 @@
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -41,7 +41,7 @@ namespace sw
         , _bBidirectional{ true }
         , _bLinkEnabled{ true }
         , _reportedBounds{ AABB::empty() }
-        , _navIndex{ SceneNavigation::kNotRegistered }
+        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _bEnabledDirty{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -50,14 +50,14 @@ namespace sw
     void NavMeshLinkComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigation>().registerLink( this );
+        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerLink( this );
         // 플레이 중에 생긴 링크는 그 위치의 타일을 다시 베이크해야 포함된다(내비메시가 아직 없으면 알림은 버려진다).
         invalidateLinkArea();
     }
 
     void NavMeshLinkComponent::onUnregister( GameObjectManager& manager )
     {
-        SceneNavigation& navigation = manager.getSubsystem<SceneNavigation>();
+        SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
         if ( _reportedBounds.isValid() )
             navigation.invalidateArea( _reportedBounds, true );
         _navRegistration.reset();
@@ -77,7 +77,7 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr )
             return;
-        SceneNavigation& navigation = pManager->getSubsystem<SceneNavigation>();
+        SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
         if ( _reportedBounds.isValid() )
             navigation.invalidateArea( _reportedBounds, true );
         float3 start{};
@@ -146,7 +146,7 @@ namespace sw
         if ( _areaName.empty() == false && area.has_value() == false )
         {
             const GameObject* pOwner = getOwner();
-            SW_LOG_ERROR_ID( "SceneNavigation.NavMeshLinkNamesUnknown", "NavMesh link on '%#' names unknown area '%#' - baked as the object's area", pOwner != nullptr ? pOwner->getName().c_str() : "",
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavMeshLinkNamesUnknown", "NavMesh link on '%#' names unknown area '%#' - baked as the object's area", pOwner != nullptr ? pOwner->getName().c_str() : "",
                              _areaName.c_str() );
         }
         outLink._area = area.value_or( fallbackArea );

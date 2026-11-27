@@ -1,19 +1,19 @@
 /**
  * @file ProfilerScopeHistory.h
  * @brief 에디터 프로파일러 패널의 상태와 집계를 담당합니다. ImGui 에 의존하지 않으며 `EditorTest` 가 테스트합니다. 그리기는 `ProfilerPanel` 이 합니다.
- * @details 엔진의 `FrameProfiler` 는 세션 전체를 합친 통계(`-gv_profileFrames` 보고)를 보관한다. 패널은 최근 N 프레임을 실시간으로 보여 줘야 하므로
+ * @details 엔진의 `FrameProfilerSubsystem` 는 세션 전체를 합친 통계(`-gv_profileFrames` 보고)를 보관한다. 패널은 최근 N 프레임을 실시간으로 보여 줘야 하므로
  *          프레임마다 마지막으로 집계된 값(`getLastFrameNanos`, `getLastFrameCount`)을 구간별 링 버퍼에 담고, 창 안에서 p50, p99, 최대를 계산한다.
  *          이 클래스는 엔진 테이블만 읽으므로 Tracy 가 꺼진 빌드에서도 같게 동작한다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -94,7 +94,7 @@ namespace sw::editor
          * @brief 프로파일러가 새 프레임을 집계했으면 그 값을 한 항목 담습니다.
          * @return 담았으면 true 입니다. 프레임 수가 그대로이면 false 이며, 같은 프레임에 두 번 그리거나 프로파일러가 꺼져 있을 때가 해당합니다.
          */
-        bool capture( const FrameProfiler& profiler );
+        bool capture( const FrameProfilerSubsystem& profiler );
         /** @brief 담은 값을 모두 비웁니다. 창 크기는 그대로입니다. */
         void reset();
 

@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include "Games/Playground/Hub/HubCardTableComponent.h"
 

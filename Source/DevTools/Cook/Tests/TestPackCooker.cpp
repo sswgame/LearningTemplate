@@ -6,16 +6,16 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PackCooker.h"
 
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;
@@ -250,11 +250,11 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
 
 /**
  * @brief [PackCookerTest] 저장소의 실제 팩 규칙(`Config/Engine/PackConfig.json`)은 저작 번역 XML(원문 `*.strings.xml` · 번역 `*.translation.xml`)을 팩 색인에 넣지 않는다 — 어느 빌드 타깃이든
- * @details 쿠킹본 구성은 프로젝트 파일과 `.locres` 만 읽는다(`LocalizationManager::readCookedProject`). 고르기와 팩 쓰기가 모두 이 판정(`shouldIncludeFile`)을 지난다(감사 A-16).
+ * @details 쿠킹본 구성은 프로젝트 파일과 `.locres` 만 읽는다(`LocalizationSubsystem::readCookedProject`). 고르기와 팩 쓰기가 모두 이 판정(`shouldIncludeFile`)을 지난다(감사 A-16).
  */
 SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
 {
-    const expected<PackConfig> loadedConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig&                       config = *loadedConfig;
     fixed_string<constant::buffer::kMax128> stringTable;

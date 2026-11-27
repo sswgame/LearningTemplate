@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/OutputLog/Model/OutputLogRows.h"
 
@@ -12,7 +12,7 @@ using namespace sw::editor;
 SW_TEST_CASE( OutputLogLineTest, SourceIsAppendedOnlyWhenKnown )
 {
     LogEntry entry;
-    entry._timeStamp   = "t";
+    entry._timeText    = "t";
     entry._tag         = "Tag";
     entry._message     = "hello";
     const string plain = OutputLogRows::formatEntryLine( entry );

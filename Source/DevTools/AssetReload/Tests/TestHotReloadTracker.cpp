@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
 #include "DevTools/AssetReload/HotReloadTracker.h"

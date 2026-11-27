@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/Component/AudioAmbientEmitterComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -53,5 +53,5 @@ SW_TEST_CASE( AudioVolumesTest, ReverbZoneBlendsInsideItsBoundary )
     SW_EXPECT_NEAR( 0.0f, pZone->computeIntensity( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, pZone->computeIntensity( float3{ 4.0f, 0.0f, 0.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, pZone->computeIntensity( float3{ 0.0f, 0.0f, 0.0f } ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, manager.getSubsystem<SceneAudio>().findZoneIntensity( hashed_string( "Cave" ) ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, manager.getSubsystem<SceneAudioSubsystem>().findZoneIntensity( hashed_string( "Cave" ) ), 0.0f );
 }

@@ -4,13 +4,13 @@
  * @details 렌더 스레드가 프레임 끝에 한 번 부릅니다(패스 수만큼 도는 루프 하나). 타임스탬프를 쓰는 일은 패스를 기록하는 쪽
  *          (`FrameRecorder::submitGraph` 와 `onGraphPassExecute`)이 하고, 패스 시간을 쓸지 말지는 이 클래스의 `isRecording` 이 정합니다.
  *          계측 스위치와 읽기의 주인은 `GPUFrameClock` 이고, 이 클래스는 시계가 읽은 프레임을 받아 보고합니다(쿼리는 한 벌).
- *          프로파일러는 렌더러 초기화 때 주입받으므로 테스트가 자기 `FrameProfiler` 로 보고 결과를 확인할 수 있습니다.
+ *          프로파일러는 렌더러 초기화 때 주입받으므로 테스트가 자기 `FrameProfilerSubsystem` 로 보고 결과를 확인할 수 있습니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 
@@ -19,7 +19,7 @@ namespace sw
     struct RHITimestampFrame;
     struct RenderGraphPassDesc;
 
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
     class IRHIDevice;
 
     /**
@@ -38,7 +38,7 @@ namespace sw
          * @brief 보고할 프로파일러를 정합니다. nullptr 이면 타임스탬프를 쓰지도 읽지도 않습니다.
          * @details 슬롯 번호는 프로파일러마다 다르므로 다른 프로파일러로 바뀌면 등록해 둔 슬롯을 버리고 다시 등록합니다.
          */
-        void bindProfiler( FrameProfiler* pProfiler );
+        void bindProfiler( FrameProfilerSubsystem* pProfiler );
         /** @brief 이번 프레임에 패스 타임스탬프를 써야 하면 true 입니다. 프로파일러가 있고 켜져 있을 때만 씁니다(`GPUFrameClock::readBack` 이 스위치를 켜는 한 이유). */
         bool isRecording() const;
 
@@ -98,7 +98,7 @@ namespace sw
         /// @brief 프레임 패스 번호에서 Tracy 지점을 찾는 목록입니다(`_listPassSite` 와 같은 규칙).
         vector<const ProfileZoneSite*> _listFramePassSite;
         /// @brief 보고할 프로파일러입니다. 렌더러 초기화 때 주입받습니다.
-        FrameProfiler* _pProfiler;
+        FrameProfilerSubsystem* _pProfiler;
         /// @brief GPU 시계를 읽지 못한 디바이스입니다. 블로킹 읽기(DX11, Vulkan)를 프레임마다 다시 하지 않기 위해 기억합니다.
         const IRHIDevice* _pFailedDevice;
         /// @brief `GPU.Compute` 와 `GPU.Frame` 의 프로파일러 슬롯입니다. 처음 한 번만 등록하므로 프레임마다 선형 탐색을 하지 않습니다.

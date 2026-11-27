@@ -2,17 +2,17 @@
 
 #include "GameFramework/Client/Flow/LoadingScreenController.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/DeterministicRun.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
@@ -119,10 +119,10 @@ namespace sw
                 return SubsystemInitResult::Failed;
             setSettings( settings );
         }
-        UISystem* pUISystem = game::findSubsystem<UISystem>();
+        UISubsystem* pUISystem = game::findSubsystem<UISubsystem>();
         bindUISystem( pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr );
         // 버스가 없는 범위(도구 · 테스트)는 받을 이벤트도 없다.
-        EventDispatcher* const pDispatcher = game::findSubsystem<EventDispatcher>();
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
         _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const SceneLoadCompletedEvent& )>, &LoadingScreenController::onSceneLoadCompleted, this ) );
@@ -142,8 +142,8 @@ namespace sw
     void LoadingScreenController::onSceneLoadCompleted( const SceneLoadCompletedEvent& event )
     {
         _loadFailureDialog.reset();
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const bool                bSuperseded   = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const bool                  bSuperseded   = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
         if ( event._bSuccess || bSuperseded || _pUISystem == nullptr || _pUISystem->isInitialized() == false )
             return;
         ConfirmDialogDesc desc{};
@@ -155,7 +155,7 @@ namespace sw
         const string levelName = event._levelName;
         _loadFailureDialog     = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
             {
-            SceneManager* const pScenes = game::findSubsystem<SceneManager>();
+            SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pScenes != nullptr && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", levelName.c_str() );
         } ) ) );
@@ -212,7 +212,7 @@ namespace sw
 
     LoadingScreenController::~LoadingScreenController() = default;
 
-    void LoadingScreenController::bindUISystem( UISystem* pUISystem )
+    void LoadingScreenController::bindUISystem( UISubsystem* pUISystem )
     {
         if ( _pUISystem == pUISystem )
             return;
@@ -257,7 +257,7 @@ namespace sw
         {
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( loadProgress );
-            const bool bSkipMinimum = game::getSubsystem<DeterministicRun>().getPolicy()._bSkipLoadingScreenMinimum == SW_TRUE;
+            const bool bSkipMinimum = game::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bSkipLoadingScreenMinimum == SW_TRUE;
             if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds ) )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );

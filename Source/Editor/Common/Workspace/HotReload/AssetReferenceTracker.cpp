@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
@@ -82,6 +82,6 @@ namespace sw::editor
         // 이 스캔이 지금까지의 변경을 모두 담는다 — 그 뒤에 오는 변경만 기억한다.
         changeSource.discardChangedPaths();
         // 워커는 에디터 범위를 찾지 않는다 — 여기서 찾아 넘긴다. 작업 관리자는 엔진 기동이 늘 올리므로 없으면 버그다.
-        _job.request( editor::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::getSubsystem<TaskManager>() );
+        _job.request( editor::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::getSubsystem<TaskSubsystem>() );
     }
 } // namespace sw::editor

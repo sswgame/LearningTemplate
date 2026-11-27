@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Curve/BlendCurve.h"
@@ -35,7 +35,7 @@ namespace sw
      *
      *          마우스 잠금: 폰이 바라면(`PawnComponent::needsMouseLock`, 1인칭) 쥘 때 커서를 창 가운데에 잠그고 숨긴다.
      *          잠금 토글 액션(`_mouseLockAction`, 기본 `ToggleMouseLock`, Esc)이 해제하고 다시 적용한다. 빙의를 풀거나 지워질 때 적용한 잠금을 해제한다.
-     *          그런 폰의 시선은 잠금이 실제로 적용된 동안만 쌓는다(`InputManager::isMouseLockActive`).
+     *          그런 폰의 시선은 잠금이 실제로 적용된 동안만 쌓는다(`InputSubsystem::isMouseLockActive`).
      *          포커스 밖, Alt, 개발 콘솔, 클릭 전에는 풀린 커서를 움직여도 화면이 돌지 않는다.
      *          배타 가상 입력은 OS 포인터를 쥐지 않으므로 잠금 요청만 본다.
      *          이 모두를 조종 시스템 단계(게임 스레드)에서 바꾼다.
@@ -78,7 +78,7 @@ namespace sw
         /** @brief "game" 채널에 빙의 이벤트를 냅니다. */
         void sendPossessionChanged( const GameObjectHandle& pawnObject );
         /** @brief 잠금과 커서 숨김을 @p bLocked 로 맞춥니다. 이 조종자가 건 것만 풉니다. */
-        void applyMouseLock( InputManager& input, bool bLocked );
+        void applyMouseLock( InputSubsystem& input, bool bLocked );
 
     private:
         PROPERTY( Category = "Player", DisplayName = "View Blend", Tooltip = "Blend used when the view target follows possession" )
@@ -93,7 +93,7 @@ namespace sw
         hashed_string _mouseLockAction;
 
         SW_TRANSIENT vector<Subscription> _listPawnLayer;                      ///< 빙의한 폰의 입력 레이어(`InputMap::pushLayer`)
-        Subscription                      _mouseLock;                          ///< 이 조종자가 쥔 마우스 잠금(`InputManager::claimMouseLock`)
+        Subscription                      _mouseLock;                          ///< 이 조종자가 쥔 마우스 잠금(`InputSubsystem::claimMouseLock`)
         SW_TRANSIENT GameObjectHandle     _previousPawn;                       ///< 마지막으로 놓은 폰의 오브젝트(이벤트의 앞 폰)
         SW_TRANSIENT TComponentHandle<PawnComponent> _warnedPawn;              ///< 빠진 액션을 이미 경고한 폰
         SW_TRANSIENT uint8                           _bMouseLockRequested : 1; ///< 빙의한 폰을 위해 잠금을 유지하려 한다(토글 액션이 뒤집는다)

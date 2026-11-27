@@ -3,8 +3,8 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Scene/StreamingCellGrid.h"
 
@@ -47,7 +47,7 @@ namespace
         }
 
         /** @brief MMO 판 — 관찰자마다 받은 메시지 바이트의 해시 + 보낸 갱신 수(마지막 칸)입니다. */
-        static vector<uint64> runMMO( TaskManager* pTaskManager )
+        static vector<uint64> runMMO( TaskSubsystem* pTaskManager )
         {
             NetEndpointConfig settings;
             settings._sendInterval = 1.0 / 20.0;
@@ -118,7 +118,7 @@ namespace
 SW_TEST_CASE( MMOReplicatorParallelTest, MMOReplicatorSendsTheSameViewsOnWorkerThreads )
 {
     // 키트는 엔진 서비스 표(EngineServices.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
-    TaskManager taskManager;
+    TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 3 ) );
     const vector<uint64> listSerial   = MMOReplicatorParallelTestInternal::runMMO( nullptr );
     const vector<uint64> listParallel = MMOReplicatorParallelTestInternal::runMMO( &taskManager );

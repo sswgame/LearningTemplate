@@ -15,7 +15,7 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
@@ -27,7 +27,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Physics/Component/BoxCollider2DComponent.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -352,7 +352,7 @@ namespace sw::editor
 
         EditorPickResult best{};
         best._distance                     = MathUtil::kMaxFloat;
-        const float64 vertexAnimationClock = pManager->getSubsystem<AnimationSystem>().getCrowd().getClock(); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
+        const float64 vertexAnimationClock = pManager->getSubsystem<AnimationSubsystem>().getCrowd().getClock(); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
 
         pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObj )
         {

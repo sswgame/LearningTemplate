@@ -13,7 +13,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -90,7 +90,7 @@ namespace sw
         void setSpawnInside( TriggerSpawnInside spawnInside );
         /**
          * @brief 이번 프레임을 처리합니다 — 안에 든 대상을 고르고 위치 값을 내 `ZoneTracker` 에 넘깁니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다). 준비되지 않았으면 할 일이 없다.
-         * @details 후보는 씬을 돌지 않고 씬 공간 색인(`ZoneOccupantIndex` → `SceneSpatialGrid`)에서 자기 수평 사각형에 든 것만 받는다 — 움직인 개체만 색인에서 옮긴다.
+         * @details 후보는 씬을 돌지 않고 씬 공간 색인(`ZoneOccupantIndex` → `SceneSpatialGridSubsystem`)에서 자기 수평 사각형에 든 것만 받는다 — 움직인 개체만 색인에서 옮긴다.
          */
         void updateZone( GameObjectManager& manager, float32 deltaTime );
         /** @brief 든 대상을 모두 내보냅니다(이탈 할 일이 돈다). 꺼진 볼륨에 `ZoneSystem` 이 프레임마다 부른다 — 다시 켜지면 다음 `updateZone` 에서 진입한다(다시 켜짐은 나타남이다). */

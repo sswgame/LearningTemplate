@@ -18,16 +18,16 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
@@ -60,7 +60,7 @@ namespace sw
             /** @brief 넷 세션이 열렸으면 true 입니다(엔진 서비스가 없는 범위는 혼자 하는 게임으로 본다). */
             static bool isNetSessionActive()
             {
-                const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->isActive();
             }
 
@@ -74,7 +74,7 @@ namespace sw
             /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -gv_firstMinigame=<매치형>`). */
             static bool isOpeningMatchServer()
             {
-                const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server && MinigameFlow::findActivePlayScene() == nullptr;
             }
         };
@@ -113,7 +113,7 @@ namespace sw
     SubsystemInitResult MinigameFlow::initializeSubsystem()
     {
         // 누가 요청했든 게임 이동을 듣는다 — 세이브 불러오기 · 타이틀로 · 시나리오의 씬 열기가 칸 스택을 낡게 만든다(씬 흐름 `GameSceneFlow` 와 같은 알림).
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr )
             _worldPlayChanged = pSceneManager->onWorldPlayChanged().add( SW_DELEGATE_METHOD( Delegate<void( bool )>, &MinigameFlow::onWorldPlayChanged, this ) );
         if ( pSceneManager != nullptr )
@@ -182,8 +182,8 @@ namespace sw
 
     Scene* MinigameFlow::findActivePlayScene()
     {
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        Scene* const              pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        Scene* const                pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         return ( pScene != nullptr && pScene->getObjectManager() != nullptr ) ? pScene : nullptr;
     }
 
@@ -235,7 +235,7 @@ namespace sw
         if ( outDefinition.validate( game::getSubsystem<GameFeatureRegistry>(), assetPath ) == false )
             return false;
         // 입력 서비스가 없는 실행(전용 서버)은 켤 입력이 없다.
-        const InputManager* const pInput = game::findSubsystem<InputManager>();
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         return pInput == nullptr || outDefinition.validateInputLayers( pInput->getInputMap(), assetPath );
     }
 
@@ -311,7 +311,7 @@ namespace sw
             (void)pAutosave->saveNow( AutosaveTrigger::AreaChanged, definition._name ); // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다
         MinigameSuspendedScene suspended;
         suspended._scenePath    = pScene->getSourcePath();
-        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLink>().isServerWorld() ? SW_TRUE : SW_FALSE;
+        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
         if ( _owner.captureSnapshot( SerializePurpose::Snapshot, suspended._snapshot ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameFlow.SceneNotCaptured", "Minigame '%#': the active scene could not be captured before switching scenes - nothing is entered", pName );
@@ -382,10 +382,10 @@ namespace sw
 
     bool MinigameFlow::enterDefinition( MinigameDefinition definition, const optional<SubLevelPlacement>& placement )
     {
-        const string              name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
-        Scene* const              pScene      = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
-        const bool                bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
+        const string                       name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
+        Scene* const                       pScene      = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
+        const bool                         bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
         if ( bReplicated && game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds <= 0.0f )
         {
             SW_LOG_ERROR_ID( "MinigameFlow.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReadySeconds must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -700,8 +700,8 @@ namespace sw
 
     bool MinigameFlow::preload( string_view name )
     {
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        MinigameDefinition  definition;
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        MinigameDefinition    definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
         const bool bReading = pSceneManager->preloadScene( definition._map.get() );
@@ -809,8 +809,8 @@ namespace sw
 
     void MinigameFlow::deliverPendingResults()
     {
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const Scene* const        pScene        = MinigameFlow::findActivePlayScene();
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const Scene* const          pScene        = MinigameFlow::findActivePlayScene();
         if ( _stack.getResultCount() == 0 || pScene == nullptr || pSceneManager->isTransitioning() || isEntering() || isLeaving() )
             return;
         // 꺼낸 뒤에 넘긴다 — 받는 쪽이 다시 나가기 · 들어가기를 맡겨도 같은 결과가 두 번 가지 않는다.
@@ -941,7 +941,7 @@ namespace sw
                 return;
             }
             if ( pSuspended->_bServerWorld == SW_TRUE )
-                pScene->getObjectManager()->getSubsystem<SceneNetLink>().markServerWorld();
+                pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
             ++_restoreCount;
             SW_LOG_INFO_ID( "MinigameFlow.Restored", "Returned to '%#' - the captured scene is restored", pSuspended->_scenePath.c_str() );
             // 복원은 오브젝트를 되살리고 상태 적용 · 시작은 그 뒤 단계다 — 지금 알리면 보상이 복원 값에 덮인다(언리얼 레벨 전환 뒤 BeginPlay 이후의 결과 전달과 같은 자리).
@@ -954,7 +954,7 @@ namespace sw
 
     unique_ptr<GameFeatureScope> MinigameFlow::activate( const MinigameDefinition& definition, ActivationRole role )
     {
-        InputManager* const          pInput = game::findSubsystem<InputManager>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        InputSubsystem* const        pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                              definition._name, GameFeatureScope::CatalogRule::Declared, definition._listCatalog );
         if ( scope->activateFeatures( definition._listFeature ) == false )
@@ -980,8 +980,8 @@ namespace sw
 
     void MinigameFlow::updateReplication()
     {
-        Scene* const              pScene = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
+        Scene* const                       pScene = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->isBound() == false )
         {
             stopReplication();
@@ -1169,8 +1169,8 @@ namespace sw
 
     bool MinigameFlow::isServerWorldReady() const
     {
-        const Scene* const        pScene = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
+        const Scene* const                 pScene = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->hasAuthority() )
             return true;
         if ( _replicationHandler.isActive() == false || _replicationClient.isKnown() == false )
@@ -1193,7 +1193,7 @@ namespace sw
 
     bool MinigameFlow::openLocalUsers( GameFeatureScope& scope, const MinigameDefinition& definition )
     {
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
             return true;
         if ( pInput->openLocalUsers( static_cast<uint32>( definition._localPlayerCount ) ) == false )
@@ -1207,10 +1207,10 @@ namespace sw
     {
         if ( definition._listInputContext.empty() )
             return true;
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
-            SW_LOG_ERROR_ID( "MinigameFlow.InputContextNeedsInput", "Minigame '%#' lists input contexts but the engine service InputManager is not bound to the game services", definition._name.c_str() );
+            SW_LOG_ERROR_ID( "MinigameFlow.InputContextNeedsInput", "Minigame '%#' lists input contexts but the engine service InputSubsystem is not bound to the game services", definition._name.c_str() );
             return false;
         }
         const InputMap& inputMap = pInput->getInputMap();

@@ -10,16 +10,16 @@
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Presentation/IUILayerVisibility.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
@@ -240,8 +240,8 @@ namespace sw
         IUILayerVisibility* pLayerVisibility = engine::findSubsystem<IUILayerVisibility>();
         if ( _bHideHUD == SW_TRUE && pLayerVisibility != nullptr )
             _hudHide = pLayerVisibility->addLayerHideRequest( UILayerMask::HUD );
-        const bool    bNeedsInput = _playerMovement == SequencePlayerMovement::Blocked || _bSkippable == SW_TRUE || _bAllowFastForward == SW_TRUE;
-        InputManager* pInput      = bNeedsInput ? engine::findSubsystem<InputManager>() : nullptr;
+        const bool      bNeedsInput = _playerMovement == SequencePlayerMovement::Blocked || _bSkippable == SW_TRUE || _bAllowFastForward == SW_TRUE;
+        InputSubsystem* pInput      = bNeedsInput ? engine::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
         // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
@@ -285,8 +285,8 @@ namespace sw
         if ( _cutsceneLayer.isActive() == false )
             return false;
         // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
-        const GameTimeScale* pTimeScale = engine::findSubsystem<GameTimeScale>();
-        InputManager*        pInput     = engine::findSubsystem<InputManager>();
+        const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
+        InputSubsystem*               pInput     = engine::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr || ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) )
             return false;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).

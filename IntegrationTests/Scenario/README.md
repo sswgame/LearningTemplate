@@ -105,11 +105,11 @@
 
 ## 결정적 실행
 
-- 시나리오 세션은 `DeterministicRun`(`Engine/Foundation/DeterministicRun.h`)의 `_bFinishAssetJobsEachFrame` 을 켜 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
+- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Foundation/DeterministicRunSubsystem.h`)의 `_bFinishAssetJobsEachFrame` 을 켜 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
 - `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-gv_environmentAnimate=0`.
 - 물리는 구성마다 같은 비트다(Jolt `CROSS_PLATFORM_DETERMINISTIC=ON`, `Engine/Physics` TU 는 `sw_mark_deterministic_sources` 로 FMA 축약을 끈다). 렌더는 대상이 아니다 — 골든 문턱 안의 백엔드 · 구성 차이는 렌더 차이다.
 - 소스 정책(개발 실행)은 셰이더 DDC(`Saved/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
-- 로딩 화면은 씬 로드 알림(`SceneManager::onSceneLoadRequested`, 요청마다 `SceneLoadKind` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
+- 로딩 화면은 씬 로드 알림(`SceneSubsystem::onSceneLoadRequested`, 요청마다 `SceneLoadKind` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
 
 ## 새 시나리오 · 기준 파일(`changed` 단계)
 

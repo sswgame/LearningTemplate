@@ -26,7 +26,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
@@ -195,7 +195,7 @@ namespace sw
             bAnyCollision                          = bAnyCollision || ( pCPUSimulation != nullptr && def._collision._mode != VFXCollisionMode::None );
             bAnyWorldSpace                         = bAnyWorldSpace || def._space == VFXSimulationSpace::World;
         }
-        const IPhysicsQueryScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysics>().findScene3D() : nullptr;
+        const IPhysicsQueryScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
         const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.invert() : float4x4{};
 
@@ -271,7 +271,7 @@ namespace sw
 
     void VFXComponent::play()
     {
-        // 이펙트 품질(사용자 설정)이 바뀌었으면 새 배율로 다시 짓고 시작한다 — 풀의 효과(`VFXEffectPool`)는 파일을 다시 읽지 않아 씬이 끝날 때까지 옛 품질이었다.
+        // 이펙트 품질(사용자 설정)이 바뀌었으면 새 배율로 다시 짓고 시작한다 — 풀의 효과(`VFXEffectPoolSubsystem`)는 파일을 다시 읽지 않아 씬이 끝날 때까지 옛 품질이었다.
         if ( VFXComponentInternal::readSpawnScale() != _spawnScale )
         {
             const vector<uint8> listEnabled = _listEmitterEnabled;

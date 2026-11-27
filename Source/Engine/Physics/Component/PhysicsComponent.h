@@ -1,14 +1,14 @@
 /**
  * @file PhysicsComponent.h
- * @brief 강체 물리 컴포넌트(바디 · 관절 · 캐릭터, 2D · 3D)의 기반입니다 — 씬의 물리(`ScenePhysics`)에 등록되고, 프레임마다 정해진 순서로 불립니다.
+ * @brief 강체 물리 컴포넌트(바디 · 관절 · 캐릭터, 2D · 3D)의 기반입니다 — 씬의 물리(`ScenePhysicsSubsystem`)에 등록되고, 프레임마다 정해진 순서로 불립니다.
  * @details 컴포넌트는 틱하지 않습니다(병렬 틱에서 물리 씬을 만지면 같은 그룹의 다른 오브젝트가 스케줄에 따라 다른 자리를 본다). 매니저가 틱 ·
- *          트랜스폼 적용이 끝난 뒤 게임 스레드에서 `ScenePhysics::step` 을 부르고, 그것이 틱 시스템의 고정 스텝 그룹(`FixedStepGroup`)을 차례로 돕니다.
+ *          트랜스폼 적용이 끝난 뒤 게임 스레드에서 `ScenePhysicsSubsystem::step` 을 부르고, 그것이 틱 시스템의 고정 스텝 그룹(`FixedStepGroup`)을 차례로 돕니다.
  *          컴포넌트는 등록 자리(`onRegister`)에서 쓰는 그룹마다 메서드를 명시 등록하고(`registerFixedStep<&T::메서드>( manager, 그룹 )`), 고정 스텝 목록
  *          (`FixedStepTickList`)이 단계(바디 Early → 관절 Normal → 캐릭터 Late) 순으로 메서드별 일괄 함수를 부른다(가상 호출이 아니다). 엔진 타입은 아래 이름을 쓴다:
  *
  *          1. `onPhysicsFrameBegin` — 시작 전이면 아무것도 하지 않고, 시작했으면 바디를 만들거나(처음) 트랜스폼의 바깥 변화(코드가 옮김 ·
  *             `teleportTo`)를 바디로 옮깁니다.
- *          2. 고정 스텝마다 `onPrePhysicsStep`(키네마틱 목표 · 캐릭터 이동) → 씬 step → 그 스텝에 깨어 있던 강체만 자세 기록(`ScenePhysics` 가
+ *          2. 고정 스텝마다 `onPrePhysicsStep`(키네마틱 목표 · 캐릭터 이동) → 씬 step → 그 스텝에 깨어 있던 강체만 자세 기록(`ScenePhysicsSubsystem` 가
  *             백엔드의 `getMovedBodies` 를 돈다 — 정적 · 잠든 바디는 부르지 않는다) → `onPostPhysicsStep`.
  *          3. `onPhysicsFrameEnd`(보간 비 `FixedStepContext::getAlpha`) — 마지막 두 스텝 사이를 보간한 자세를 트랜스폼에 씁니다(유니티 Rigidbody interpolation).
  *
@@ -21,20 +21,20 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct SpatialGridLayerDesc;
     class GameObjectManager;
-    class ScenePhysics;
+    class ScenePhysicsSubsystem;
 
     /** @brief 물리 컴포넌트가 도는 단계입니다. 관절은 바디가 있어야 만들 수 있어 그 뒤입니다. */
     enum class PhysicsComponentPhase : uint8
@@ -74,7 +74,7 @@ namespace sw
     REFLECT( Abstract, Category = "Physics", DisplayName = "Physics Component", Tooltip = "Base of rigid body, joint and character components", Meta = "Icon=Physics, IconColor=Physics" )
     class SW_API PhysicsComponent : public SceneComponent
     {
-        friend class ScenePhysics; ///< 등록 자리(`_physicsIndex`)를 적는다
+        friend class ScenePhysicsSubsystem; ///< 등록 자리(`_physicsIndex`)를 적는다
 
     public:
         // 물리 컴포넌트가 함께 쓰는 자세 · 셰이프 도우미입니다.
@@ -107,7 +107,7 @@ namespace sw
         ~PhysicsComponent() override = default;
 
         /**
-         * @brief 3D 캐릭터 컨트롤러 · 3D 강체가 등록 동안 올리는 씬 공간 색인 층입니다(`SceneSpatialGrid`, XZ, 자리는 이 컴포넌트의 월드 자리).
+         * @brief 3D 캐릭터 컨트롤러 · 3D 강체가 등록 동안 올리는 씬 공간 색인 층입니다(`SceneSpatialGridSubsystem`, XZ, 자리는 이 컴포넌트의 월드 자리).
          * @details 거르기(움직이는 강체인지, 캐릭터와 한 오브젝트인지)는 읽는 쪽이 지금 상태로 한다 — 바디 종류가 바뀌어도 항목을 옮기지 않는다. 사용자(지역 볼륨)가 하나라도 있으면 맞춘다.
          */
         static const SpatialGridLayerDesc& getCharacterSpatialLayer();
@@ -125,14 +125,14 @@ namespace sw
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 등록된 씬의 물리입니다(등록 전이면 nullptr). */
-        ScenePhysics* getScenePhysics() const { return _pScenePhysics; }
+        ScenePhysicsSubsystem* getScenePhysics() const { return _pScenePhysics; }
         /** @brief 이 컴포넌트의 단계입니다. */
         PhysicsComponentPhase getPhysicsPhase() const { return _phase; }
         /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
         TickPhase getFixedStepPhase() const;
         /**
          * @brief 이 물체 밑의 스트리밍 셀이 올라 있지 않고 몸 아래 받쳐 줄 충돌도 없어 시뮬레이션에서 뺐으면 true 입니다. 저장하지 않는 실행 상태입니다.
-         * @details 쥐고 푸는 것은 물리 서비스 한 곳이다(`ScenePhysics` 가 프레임마다 `SceneStreamingSubsystem::isFloorMissing` 을 묻는다). 쥔 동안은 시뮬레이션 밖이라(`isSimulated`)
+         * @details 쥐고 푸는 것은 물리 서비스 한 곳이다(`ScenePhysicsSubsystem` 가 프레임마다 `SceneStreamingSubsystem::isFloorMissing` 을 묻는다). 쥔 동안은 시뮬레이션 밖이라(`isSimulated`)
          *          다음 물리 프레임에 바디를 놓고, 풀면 지금 트랜스폼에서 다시 만든다 — 운동은 0 에서 다시 시작한다.
          */
         bool isStreamingHeld() const { return _bStreamingHeld; }
@@ -147,7 +147,7 @@ namespace sw
         virtual bool needsStreamingFloor() const { return false; }
         /**
          * @brief 바닥(스트리밍 셀)이 없는 자리에서 받쳐 줄 충돌을 찾을 몸 모양(오브젝트 로컬, 월드 배율 @p scale 을 먹인 것)을 @p outListShape 끝에 더합니다. `needsStreamingFloor` 가 true 인 형식이 낸다.
-         * @details 몸 모양을 아래로 쓸어 찾는다(`ScenePhysics::updateStreamingHolds`) — 자리 하나의 광선은 비탈 · 가장자리에 걸친 큰 바디의 받침을 놓친다.
+         * @details 몸 모양을 아래로 쓸어 찾는다(`ScenePhysicsSubsystem::updateStreamingHolds`) — 자리 하나의 광선은 비탈 · 가장자리에 걸친 큰 바디의 받침을 놓친다.
          */
         virtual void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const { (void)scale, (void)outListShape; }
         /** @brief `TeleportType::ResetPhysics` 순간이동이 부릅니다 — 이어받은 운동을 다음 물리 프레임에 지운다(틱 워커에서도 불리므로 입력 칸에 넘긴다). 기본은 할 일 없음. */
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 백엔드 셰이프를 @p scale 로 지었다고 적습니다(바디 · 캐릭터를 만든 직후). */
         void markShapeScale( const float3& scale ) { _shapeScale = scale; }
         /**
-         * @brief 백엔드 바디 · 캐릭터를 만든 직후 부릅니다. 등록 뒤 처음이면 이 오브젝트가 물리에 막 나타났다고 물리에 알린다(`ScenePhysics::markObjectSpawned`).
+         * @brief 백엔드 바디 · 캐릭터를 만든 직후 부릅니다. 등록 뒤 처음이면 이 오브젝트가 물리에 막 나타났다고 물리에 알린다(`ScenePhysicsSubsystem::markObjectSpawned`).
          * @details 그 바디의 첫 스텝 겹침 진입이 "안에서 생김"(`OverlapInfo::_bOtherSpawnedInside`)이 된다. 다시 켜짐 · 다시 짓기 · 스트리밍 쥠 풀림은 같은 등록의 둘째 바디라 알리지 않는다
          *          — 트리거 계약의 나타남(스폰 · 로그인 · 불러오기 · 셀 오름)만 남는다.
          */
@@ -208,13 +208,13 @@ namespace sw
          * @brief 백엔드 객체(바디 · 관절 · 캐릭터)를 놓습니다. 몇 번 불려도 됩니다.
          * @details 고정 스텝 훅과 달리 가상 그대로다 — 스텝마다가 아니라 해제 · 플레이 끝에 한 번 부르는 수명 훅이라 일괄 호출로 얻을 것이 없다(언리얼 `OnDestroyPhysicsState` 자리).
          */
-        virtual void releasePhysics( ScenePhysics& physics ) { (void)physics; }
+        virtual void releasePhysics( ScenePhysicsSubsystem& physics ) { (void)physics; }
         /**
          * @brief 지금 트랜스폼 자리의 3D 정적 바디(막는 것, 트리거 아님)를 서술해 @p outListBody 에 붙입니다. 시작 전(편집 중)에도 불립니다.
-         * @details `ScenePhysics::createStaticScene3D` 가 오프라인 베이크(라이트 프로브)의 가림 씬을 이것으로 세운다. 움직이는 바디는 내지 않는다 —
+         * @details `ScenePhysicsSubsystem::createStaticScene3D` 가 오프라인 베이크(라이트 프로브)의 가림 씬을 이것으로 세운다. 움직이는 바디는 내지 않는다 —
          *          베이크에는 정적인 것만 든다(유니티 Contribute GI · 언리얼 Lightmass 의 Static 과 같은 나눔).
          */
-        virtual void appendStaticBodies3D( const ScenePhysics& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
+        virtual void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
         {
             (void)physics;
             (void)outListBody;
@@ -224,16 +224,16 @@ namespace sw
         /** @brief 일괄 함수 @p pFunction 을 이 컴포넌트의 그룹 @p group 으로 고정 스텝 목록에 넣습니다(`registerFixedStep`). 이미 있으면 오류를 남깁니다. */
         void registerFixedStepFunction( GameObjectManager& manager, FixedStepGroup group, FixedStepBatchFunction pFunction );
 
-        ScenePhysics*                      _pScenePhysics;
-        SW_TRANSIENT uint32                _physicsIndex;           ///< `ScenePhysics` 의 단계 목록 자리. 없으면 `kNotRegistered`
-        SW_TRANSIENT uint32                _floorMissingIndex;      ///< 바닥 없는 자리 목록(`ScenePhysics::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`
+        ScenePhysicsSubsystem*             _pScenePhysics;
+        SW_TRANSIENT uint32                _physicsIndex;           ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
+        SW_TRANSIENT uint32                _floorMissingIndex;      ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`
         SW_TRANSIENT uint32                _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
         SW_TRANSIENT float3                _syncedLocalPosition;    ///< 마지막으로 맞춘 때의 로컬 자리(`consumeTransformChange` 가 바깥이 바꾼 몫을 가른다)
         SW_TRANSIENT float3                _syncedLocalRotation;    ///< 마지막으로 맞춘 때의 로컬 회전
         SW_TRANSIENT float3                _shapeScale;             ///< 백엔드 셰이프를 지은 월드 배율(`isShapeScaleStale`). 바디 · 캐릭터가 없으면 뜻이 없다
         SW_TRANSIENT PhysicsComponentPhase _phase;
         SW_TRANSIENT bool                  _bRebuildPending; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
-        SW_TRANSIENT bool                  _bStreamingHeld;  ///< 물리 서비스만 쓴다(`ScenePhysics::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
+        SW_TRANSIENT bool                  _bStreamingHeld;  ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
         SW_TRANSIENT bool                  _bSyncedParented; ///< 마지막으로 맞춘 때 부모가 있었다
         SW_TRANSIENT bool                  _bBodyCreated;    ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
         SW_TRANSIENT atomic<bool> _bTeleportPending;         ///< 틱 중 다른 워커가 세울 수 있어 원자값이다

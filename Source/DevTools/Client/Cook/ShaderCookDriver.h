@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Cook/IShaderCookService.h"
@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Required )
         vector<ShaderCookSampleAxis> _listCoverAxis;
 
-        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
     };
 

@@ -27,9 +27,9 @@
     #if !defined( SW_SHIPPING )
         #include "Core/CommandLine/CommandLine.h"
 
-        #include "Engine/Config/ConfigManager.h"
-        #include "Engine/Config/ConfigOverride.h"
+        #include "Engine/Config/ConfigSubsystem.h"
         #include "Engine/Config/EngineConfig.h"
+        #include "Engine/Config/PlatformConfigOverride.h"
         #include "Engine/Network/Dev/PlainHTTPClient.h"
         #include "Engine/Network/FileServe/FileServeContentSource.h"
         #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -78,7 +78,7 @@ namespace
             if ( section.isObject() )
             {
                 const auto sectionJSON = section.dump();
-                bRead                  = sectionJSON.has_value() && sw::ConfigManager::readConfigJSON( &settings, *sw::FileServeConfig::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
+                bRead                  = sectionJSON.has_value() && sw::ConfigSubsystem::readConfigJSON( &settings, *sw::FileServeConfig::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
             }
         }
         if ( bRead == false )

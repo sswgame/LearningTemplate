@@ -2,7 +2,7 @@
 
 #include "Engine/Renderer/RenderThread.h"
 
-#include "Core/Concurrency/DiskIOScope.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -11,7 +11,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -20,14 +20,14 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/View/RenderConvergence.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw
@@ -42,7 +42,7 @@ namespace sw
              * @brief 스크린샷 우편함 서비스입니다. 렌더러를 짓지 않는 호스트(전용 서버)와 서비스 범위가 서지 않은 곳에는 없어 nullptr 입니다.
              * @details 없으면 요청을 받을 곳이 없다 — 정적 창구는 요청을 오류로 알리고 버리며, 읽는 창구는 "아직 아무것도 처리하지 않았다" 로 답한다.
              */
-            static ScreenshotRequestQueue* findMailbox() { return engine::findSubsystem<ScreenshotRequestQueue>(); }
+            static ScreenshotRequestQueueSubsystem* findMailbox() { return engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); }
 
             /** @brief 사진 쓰기를 맡긴 쪽입니다. 끝 알림 · 로그가 다르다. */
             enum class ScreenshotWriteKind : uint8
@@ -57,16 +57,16 @@ namespace sw
              */
             struct ScreenshotFileWrite
             {
-                AbsolutePath               _path;     ///< 쓸 파일. 바이트 요청이면 비었다
-                string                     _name;     ///< 로그에 남길 이름(`ScreenshotRequest::_name`)
-                vector<uint8>              _bytes;    ///< GPU 에서 읽은 그대로의 바이트
-                RHITextureMipSpan          _layout{}; ///< `_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다
-                RHIFormat                  _format{ RHIFormat::R8G8B8A8_UNORM };
-                ScreenshotRequestQueue*    _pMailbox{ nullptr }; ///< 다 쓰면 알린다 - 엔진 종료는 모듈을 내리기 전에 엔진 태스크를 모두 기다린다
-                shared_ptr<atomic<uint32>> _pInFlight;           ///< 실행 중 요청: 쓰는 중인 수(0 이 될 때까지 다음 요청을 꺼내지 않는다)
-                ScreenshotWriteKind        _kind{ ScreenshotWriteKind::Requested };
-                uint32                     _ticket{ 0 };                      ///< 실행 중 요청의 표(`ScreenshotRequestQueue::put` · `putForPNGBytes`)
-                ScreenshotOutput           _output{ ScreenshotOutput::File }; ///< 실행 중 요청: PNG 바이트면 파일을 쓰지 않는다
+                AbsolutePath                     _path;     ///< 쓸 파일. 바이트 요청이면 비었다
+                string                           _name;     ///< 로그에 남길 이름(`ScreenshotRequest::_name`)
+                vector<uint8>                    _bytes;    ///< GPU 에서 읽은 그대로의 바이트
+                RHITextureMipSpan                _layout{}; ///< `_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다
+                RHIFormat                        _format{ RHIFormat::R8G8B8A8_UNORM };
+                ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr }; ///< 다 쓰면 알린다 - 엔진 종료는 모듈을 내리기 전에 엔진 태스크를 모두 기다린다
+                shared_ptr<atomic<uint32>>       _pInFlight;           ///< 실행 중 요청: 쓰는 중인 수(0 이 될 때까지 다음 요청을 꺼내지 않는다)
+                ScreenshotWriteKind              _kind{ ScreenshotWriteKind::Requested };
+                uint32                           _ticket{ 0 };                      ///< 실행 중 요청의 표(`ScreenshotRequestQueueSubsystem::put` · `putForPNGBytes`)
+                ScreenshotOutput                 _output{ ScreenshotOutput::File }; ///< 실행 중 요청: PNG 바이트면 파일을 쓰지 않는다
             };
 
             /** @brief 바이트 요청의 PNG 를 만들어 우편함에 둔다(`requestScreenshotPNGBytes`). 풀지 못하면 실패로 알린다. */
@@ -421,7 +421,7 @@ namespace sw
             {
                 // 이 스레드가 태스크를 기다리며 받은 도우미 슬롯을 반환한다. 렌더 스레드는 백엔드 교체와 토글마다 새로 만들어진다.
                 if ( engine::areEngineSubsystemsBound() )
-                    engine::getSubsystem<TaskManager>().releaseCurrentThreadHelperSlot();
+                    engine::getSubsystem<TaskSubsystem>().releaseCurrentThreadHelperSlot();
                 break;
             }
 
@@ -735,7 +735,7 @@ namespace sw
             }
         }
 
-        // 패킷이 실은 사진(`ScreenshotRequestQueue::putForNextPacket` — 자동화 `<Screenshot>` 등)이다. 이 패킷(그 게임 프레임)이 그린 이미지를 찍는다.
+        // 패킷이 실은 사진(`ScreenshotRequestQueueSubsystem::putForNextPacket` — 자동화 `<Screenshot>` 등)이다. 이 패킷(그 게임 프레임)이 그린 이미지를 찍는다.
         // 대기 프레임 규칙은 적용하지 않는다(맡긴 쪽이 시점을 정했다).
         // 그 프레임의 화면은 지금만 있어 읽기는 여기서 하고, 파일 쓰기는 워커가 한다 - 기다리는 쪽(시나리오 `<Pass/>`)은 처리 수로 끝을 안다.
         // 예전에는 장마다 이 스레드(인라인 제출이면 게임 스레드)에서 써 다음 프레임이 그만큼 늦었다.
@@ -751,7 +751,7 @@ namespace sw
             if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, pWrite->_bytes, pWrite->_layout ) )
             {
                 pWrite->_layout._pData = nullptr;
-                engine::getSubsystem<TaskManager>()
+                engine::getSubsystem<TaskSubsystem>()
                     .emplaceTask( "PacketScreenshotWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, RenderThreadInternal::runScreenshotFileWrite ), MakeTaskArgs( pWrite ) )
                     .submit();
             }
@@ -831,7 +831,7 @@ namespace sw
 
     uint32 RenderThread::requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
-        ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox();
+        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
         if ( pMailbox == nullptr )
         {
             SW_LOG_ERROR_ID( "RenderThread.ScreenshotNotRequestedHost", "Screenshot '%#' was not requested - this host has no screenshot mailbox (no renderer)", filePath.str() );
@@ -842,13 +842,13 @@ namespace sw
 
     ScreenshotTicketState RenderThread::findScreenshotResult( uint32 ticket )
     {
-        const ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox();
+        const ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
         return pMailbox != nullptr ? pMailbox->findResult( ticket ) : ScreenshotTicketState::Unknown;
     }
 
     uint32 RenderThread::requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
-        ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox();
+        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
         if ( pMailbox == nullptr )
         {
             SW_LOG_ERROR_ID( "RenderThread.ScreenshotBytesNotRequestedHost", "Screenshot byte request '%#' was not requested - this host has no screenshot mailbox (no renderer)", requestName );
@@ -859,7 +859,7 @@ namespace sw
 
     bool RenderThread::takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
     {
-        ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox();
+        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
         return pMailbox != nullptr && pMailbox->takePNGBytes( ticket, outPNGBytes ); // 우편함이 없으면 받은 사진이 없다
     }
 
@@ -868,8 +868,8 @@ namespace sw
         // 앞 요청을 워커가 쓰는 중이면 꺼내지 않는다 - 표의 결과가 요청 순서대로 나오게(끝 차단 `hasUnfinishedRequest` 가 받은 수와 처리 수를 견준다).
         if ( _requestedScreenshot._ticket != 0 || _pRequestedScreenshotWritesInFlight->load() > 0 )
             return;
-        ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox();
-        ScreenshotRequest             request;
+        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
+        ScreenshotRequest                      request;
         if ( pMailbox == nullptr || pMailbox->take( request ) == false )
             return;
         _requestedScreenshot = std::move( request );
@@ -880,7 +880,7 @@ namespace sw
     void RenderThread::reportPacketScreenshotNotWritten( const RenderFramePacket& packet ) const
     {
         SW_LOG_WARNING_ID( "RenderThread.PacketScreenshotNotWritten", "Packet screenshot was not written: %#", packet._screenshotPath.c_str() );
-        if ( ScreenshotRequestQueue* const pMailbox = RenderThreadInternal::findMailbox() )
+        if ( ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox() )
             pMailbox->reportPacketCaptureCompleted();
     }
 
@@ -912,7 +912,7 @@ namespace sw
         if ( bRead )
         {
             (void)_pRequestedScreenshotWritesInFlight->fetch_add( 1 ); // 제출 전에 센다 - 다음 프레임의 `takeScreenshotRequest` 가 쓰는 중임을 놓치지 않는다
-            engine::getSubsystem<TaskManager>()
+            engine::getSubsystem<TaskSubsystem>()
                 .emplaceTask( "RequestedScreenshotWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, RenderThreadInternal::runScreenshotFileWrite ), MakeTaskArgs( pWrite ) )
                 .submit();
             return;

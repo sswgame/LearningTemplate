@@ -16,7 +16,7 @@
 #include "Editor/Panels/Multiplayer/MultiplayerTab.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {

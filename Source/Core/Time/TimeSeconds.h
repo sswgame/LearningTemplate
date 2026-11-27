@@ -8,7 +8,7 @@
  *          길이를 풀어 수식에 쓸 때는 `count()` 를 눈에 보이게 적는다. 같은 형식끼리만 더하고 빼고 견주며, 배율(float)을 곱할 수 있다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <type_traits>
 

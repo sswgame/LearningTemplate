@@ -3,9 +3,9 @@
 // 표본은 기본값 없이 Min 이 있는 칸을 가진 실제 형식 `RenderConfig`(구조체 칸 `_textureStreaming` 포함)다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -23,7 +23,7 @@ namespace
     [[nodiscard]] bool loadCommittedRender( RenderConfig& outRender )
     {
         EngineConfig engine{};
-        if ( ConfigManager::readConfigJSON( engine, shipping_host::kEngineConfigJSON, "EngineConfig.json (configure-time copy)" ) == false )
+        if ( ConfigSubsystem::readConfigJSON( engine, shipping_host::kEngineConfigJSON, "EngineConfig.json (configure-time copy)" ) == false )
             return false;
         outRender = engine._render;
         return true;

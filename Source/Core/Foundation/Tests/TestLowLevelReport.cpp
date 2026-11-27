@@ -7,7 +7,7 @@
 #include "Core/Foundation/LowLevelReporterSlot.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstdio>
 #include <cstring>

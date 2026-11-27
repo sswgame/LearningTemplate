@@ -18,8 +18,8 @@
 #include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
-#include "Engine/Config/ConfigManager.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
@@ -32,7 +32,7 @@ namespace sw
             /** @brief 정책을 읽어 이 프로세스의 스냅숏을 찍습니다. 정책이 없으면 이유를 @p outReply 에 담고 false 입니다. */
             [[nodiscard]] static bool captureLocal( MemorySnapshotPolicy& outPolicy, MemorySnapshot& outSnapshot, string& outReply )
             {
-                expected<MemorySnapshotPolicy> policy = ConfigManager::readConfig( MemorySnapshotPolicy::kConfigFile );
+                expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                 {
                     outReply = "memory: ";
@@ -69,7 +69,7 @@ namespace sw
                 if ( captureLocal( policy, snapshot, outReply ) == false )
                     return true;
                 AbsolutePath root = MemorySnapshotExport::getDefaultRoot( policy );
-                if ( listArgument.size() == 1 && DevCommandRegistry::readDiskPathArgument( listArgument[0], root, outReply ) == false )
+                if ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], root, outReply ) == false )
                     return true; // 답이 이유다(절대 경로만 받는다)
                 const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
@@ -101,7 +101,7 @@ namespace sw
                 if ( listArgument.size() > 1 )
                     return false;
                 const string                   sheetName = listArgument.empty() ? string{ getMemorySheetSchema( MemorySheetKind::Tags )._pName } : listArgument[0];
-                expected<MemorySnapshotPolicy> policy    = ConfigManager::readConfig( MemorySnapshotPolicy::kConfigFile );
+                expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                 {
                     outReply = "memory.exportinfo: no policy";

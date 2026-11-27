@@ -4,20 +4,20 @@
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
  * @details 색 그대로(RGBA)는 GPU 텍스처를 그대로 ImGui 이미지로 등록하고, 채널 하나 · 깊이(선형화) · 픽셀 값은 렌더 스레드가 CPU 로 읽은 스냅샷으로 만든다.
  *          스냅샷은 타깃을 고를 때, 다시 읽기를 요청할 때, 자동일 때 간격마다 다시 읽는다. 렌더 타깃 보기는 문서 데이터가 아니라 되돌리기에 남지 않는다.
- * @note 목록은 `RenderTargetRegistry` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
+ * @note 목록은 `RenderTargetRegistrySubsystem` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewSettings.h"
 
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw::editor

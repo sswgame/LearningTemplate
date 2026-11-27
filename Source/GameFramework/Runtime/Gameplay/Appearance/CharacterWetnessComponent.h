@@ -12,7 +12,7 @@
  *          언리얼에는 이 자리의 내장 기능이 없고(게임이 Material Parameter Collection 에 젖음을 쓴다) 유니티 HDRP 의 Wetness 도 머티리얼 값만 준다 — 값을 정하는 규칙은 이 컴포넌트다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"

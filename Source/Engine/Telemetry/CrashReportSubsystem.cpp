@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/pair.h"
-#include "Core/Diagnostics/CrashContext.h"
+#include "Core/Diagnostics/CrashContextStore.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -13,9 +13,9 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Telemetry/CrashReportUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -237,7 +237,7 @@ namespace sw
             applyConsentToExisting();
     }
 
-    void CrashReportSubsystem::bindConsentSetting( UserSettingsManager& settings )
+    void CrashReportSubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &CrashReportSubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다

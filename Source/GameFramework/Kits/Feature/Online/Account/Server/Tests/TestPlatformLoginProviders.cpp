@@ -4,11 +4,11 @@
 #include "pch.h"
 
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
-#include "Core/Network/Transport/StreamTypes.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Serialization/JSON/JSONWriter.h"
 

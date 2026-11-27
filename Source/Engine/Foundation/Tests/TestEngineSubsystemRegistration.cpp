@@ -9,11 +9,11 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 // 칸을 가진 타입은 외부 연결이어야 한다(칸이 형식의 정적 멤버다) — 익명 namespace 에 둘 수 없다.
 namespace sw::engine_registration_test
@@ -416,13 +416,13 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
 SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
 {
     SW_REQUIRE_TRUE( engine::areEngineSubsystemsBound() );
-    QuitRequest* const                      pBefore = &engine::getSubsystem<QuitRequest>();
+    QuitRequestSubsystem* const             pBefore = &engine::getSubsystem<QuitRequestSubsystem>();
     SubsystemScope                          otherScope;
     const engine::EngineSubsystemBindResult result = engine::bindEngineSubsystems( otherScope );
     SW_EXPECT_TRUE( result._kind == engine::EngineSubsystemBindKind::AlreadyBound );
     engine::unbindEngineSubsystems( otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
     SW_EXPECT_TRUE( engine::areEngineSubsystemsBound() );
-    SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequest>() == pBefore );
+    SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );
     SW_EXPECT_TRUE( engine::getEngineSubsystems() != &otherScope );
 }
 

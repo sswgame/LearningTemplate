@@ -5,7 +5,7 @@
  *          이 ViewModel 이 그 `IShortcutBindings` 다 — 단축키는 사용자 설정이라 되돌리기에 남지 않는다(언리얼 Keyboard Shortcuts 도 트랜잭션 밖이다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Panels/Preferences/Model/ShortcutCaptureViewModel.h"
 

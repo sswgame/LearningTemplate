@@ -2,17 +2,17 @@
 
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
 
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
-    void GPUUploadQueue::bindDevice( IRHIDevice* pDevice, TaskManager* pTaskManager )
+    void GPUUploadQueue::bindDevice( IRHIDevice* pDevice, TaskSubsystem* pTaskManager )
     {
         // 쌓여 있던 요청은 옛 디바이스의 것이므로 버린다. 필요한 메시는 다음 프레임 GT 가 다시 요청한다.
         _listPendingMesh.clear();

@@ -4,10 +4,10 @@
 
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/Text/TextMeasureCache.h"
 
 namespace sw

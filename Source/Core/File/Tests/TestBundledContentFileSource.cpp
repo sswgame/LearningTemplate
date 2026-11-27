@@ -8,12 +8,12 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
@@ -152,8 +152,8 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
     const BundledContentFileSource source( reader, "/app/Packs", "Packs" );
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
-        AsyncFileIO       io;
-        AsyncFileIOConfig settings;
+        AsyncFileIOSubsystem io;
+        AsyncFileIOConfig    settings;
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -195,7 +195,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeReadInBundle )
         {"Packs/second.pack", "0123456789"}
     } ) );
     const BundledContentFileSource source( reader, "/app/Packs", "Packs" );
-    AsyncFileIO                    io;
+    AsyncFileIOSubsystem           io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     vector<uint8>   range;

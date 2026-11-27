@@ -6,16 +6,16 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "GameFramework/Client/Flow/LoadingScreenViewModel.h"
 #include "GameFramework/GameFrameworkExports.h"
@@ -31,7 +31,7 @@ namespace sw
 
     class ScreenTransitionController;
     class UIScreen;
-    class UISystem;
+    class UISubsystem;
 
     /** @brief 로딩 화면의 겉모습과 시간 설정입니다. `GameInstance` 가 gamesettings 로 채웁니다. */
     struct LoadingScreenSettings
@@ -55,7 +55,7 @@ namespace sw
      *            `update` 는 로드가 끝났고 최소 표시 시간이 지났으면 화면을 닫고 페이드 인을 시작한다.
      *            닫기 애니메이션 역할이며, 검은 화면에서 씬이 드러난다. 페이드는 입력을 막지 않는다.
      *            문서에 `Spinner` 가 있으면 돌리고, `Tip` 이 있으면 팁 하나를 넣는다. 팁 키는 `findStringByText` 로 문자열을 찾는다(없으면 원문 그대로).
-     *            진행률은 부르는 쪽이 넘긴다(`update` 의 `loadProgress` — 씬 매니저의 프리로드 진행 `SceneManager::tryGetLoadProgress`). 문서에 `Progress` 슬라이더가 있으면
+     *            진행률은 부르는 쪽이 넘긴다(`update` 의 `loadProgress` — 씬 매니저의 프리로드 진행 `SceneSubsystem::tryGetLoadProgress`). 문서에 `Progress` 슬라이더가 있으면
      *            값이 있을 때 보이고(입력은 받지 않는다) 없으면 접는다.
      *            팁 목록은 gamesettings 의 `_loadingTips` 파일(`loadTipsFromAsset`)이 채운다.
      *          - 페이드: `ScreenFade::getOverlayAlpha` 가 0 보다 크면 Overlay 층(입력 없음, 로딩 화면 아래)에 페이드 판 문서(`UIEngineDocuments::_screenFade`)를 띄우고 불투명도를 그 알파로 둔다.
@@ -95,8 +95,8 @@ namespace sw
         LoadingScreenController& operator=( const LoadingScreenController& ) = delete;
 
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
-        void      bindUISystem( UISystem* pUISystem );
-        UISystem* getUISystem() const { return _pUISystem; }
+        void         bindUISystem( UISubsystem* pUISystem );
+        UISubsystem* getUISystem() const { return _pUISystem; }
 
         /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
         void                         setSettings( const LoadingScreenSettings& settings );
@@ -167,7 +167,7 @@ namespace sw
         LoadingScreenProxy     _loadingScreenPort;
         LoadingScreenSettings  _settings;
         string                 _currentTip;
-        UISystem*              _pUISystem;
+        UISubsystem*           _pUISystem;
         LoadingScreenViewModel _viewModel; ///< 로딩 화면 문서가 읽는 진행 · 팁 — 화면보다 먼저 선언해 화면이 먼저 닫힌다
         UIOwnedScreen          _loadingScreen;
         UIOwnedScreen          _fadeScreen;

@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -228,7 +228,7 @@ namespace sw
 
         {
             // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `runParallel` 이 합류까지, Task 모드는 자기 스테이지(`waitStage`)를 기다린다.
-            // 주의: `TaskManager::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지
+            // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지
             // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 스테이지를 만들어 `waitStage` 로 기다린다.
             // 두 단계가 같은 구간에 쌓여 프레임 합이 된다 — 감시 값 `Scene.ComponentTickMs` 의 재료(`kComponentTickScopeName`).
             SW_PROFILE_SCOPE( kComponentTickScopeName );
@@ -242,10 +242,10 @@ namespace sw
     {
         static_assert( kEnumCount<FixedStepGroup> == 4, "fixed step scope names follow FixedStepGroup" );
         static const ProfileScopeID kArrGroupScopeID[kEnumCount<FixedStepGroup>] = {
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd", __func__, __FILE__, __LINE__ ),
         };
         const ScopedFrameProfile groupScope{ kArrGroupScopeID[static_cast<uint32>( group )] };
         return _fixedStepTickList.run( group, context );
@@ -267,10 +267,10 @@ namespace sw
         // 그룹마다 구간 하나(모드 + 그 그룹의 스테이지) — 두 단계가 같은 `GT.Scene.tick.components` 에 섞여 PrePhysics 와 PostPhysics 가 갈리지 않았다.
         static_assert( TickRegistry::kGroupCount == 4, "tick group scope names follow TickGroup" );
         static const ProfileScopeID kArrGroupScopeID[TickRegistry::kGroupCount] = {
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfiler::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate", __func__, __FILE__, __LINE__ ),
         };
         for ( uint32 group = firstGroup; group < endGroup && group < TickRegistry::kGroupCount; ++group )
         {
@@ -325,12 +325,12 @@ namespace sw
         }
 
         // Task 모드: 오브젝트마다 태스크 하나를 먼저 띄운다 — 파도 장벽에 묶이지 않고 파도와 겹쳐 돈다. 작업 풀이 없으면(엔진 없는 테스트) 파도 뒤에 차례로 돈다.
-        const bool      bAsyncTask  = taskCount > 0 && engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskManager>().getWorkerCount() > 0;
+        const bool      bAsyncTask  = taskCount > 0 && engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0;
         const uint32    taskOrdinal = ++_dispatchOrdinal;
         TaskStageHandle taskStage{};
         if ( bAsyncTask )
         {
-            TaskManager& taskManager = engine::getSubsystem<TaskManager>();
+            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
             _listEntryTask.clear();
             _listEntryTask.resize( taskCount ); // 태스크가 원소 주소를 들므로 띄우기 전에 크기를 정한다
             taskStage = taskManager.createStage();
@@ -362,7 +362,7 @@ namespace sw
 
         if ( bAsyncTask )
         {
-            engine::getSubsystem<TaskManager>().waitStage( taskStage, "SceneTickScheduler" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( taskStage, "SceneTickScheduler" );
         }
         else if ( taskCount > 0 )
         {
@@ -477,7 +477,7 @@ namespace sw
         }
 
         // 작업 풀이 없으면(엔진 없는 테스트) 위상 순으로 이 스레드가 돈다.
-        const bool bAsync = engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskManager>().getWorkerCount() > 0;
+        const bool bAsync = engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0;
         if ( bAsync == false )
         {
             for ( const uint32 index : listOrder )
@@ -487,7 +487,7 @@ namespace sw
             return;
         }
 
-        TaskManager&    taskManager = engine::getSubsystem<TaskManager>();
+        TaskSubsystem&  taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskStageHandle taskStage   = taskManager.createStage();
         // 간선 있는 스테이지마다 프레임마다 돈다 — 항목 핸들은 인라인 버퍼에 든다(위의 위상 정렬 배열처럼 스테이지마다 힙을 잡지 않는다).
         static constexpr size_t                         kInlineStageItemCount = 64;

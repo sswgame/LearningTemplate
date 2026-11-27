@@ -1,9 +1,9 @@
 // IntentReplayBarTest: 되감기 막대를 열기 전의 계약: 호스트는 평소처럼 돌고 닫기 · 갱신은 할 일이 없으며, 틱 길이 · 되감기 틱 수가 0 이면 열지 않는다(화면 없음 — nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Intent/IntentReplayBar.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
@@ -27,7 +27,7 @@ SW_TEST_CASE( IntentReplayBarTest, ClosedBarLeavesTheHostRunning )
 SW_TEST_CASE( IntentReplayBarTest, RefusesToOpenWithoutPositiveSteps )
 {
     SW_EXPECT_LOG( "IntentReplayBar.IntentReplayBarRefusedOpenTick" );
-    UISystem            uiSystem;
+    UISubsystem         uiSystem;
     IntentRewindSession session;
     IntentReplayBar     bar;
     SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, 0.0f, 4 ) );

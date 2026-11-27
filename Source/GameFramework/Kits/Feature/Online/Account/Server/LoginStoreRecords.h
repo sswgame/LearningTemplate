@@ -4,11 +4,11 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Network/Security/NetSecurityTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Security/NetSecurity.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Serialization/Serializer/SecretValue.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"

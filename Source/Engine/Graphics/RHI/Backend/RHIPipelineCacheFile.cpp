@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -17,7 +17,7 @@ namespace sw
     string RHIPipelineCacheFile::makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion )
     {
         StringBuilder<constant::buffer::kMax128> path;
-        path.appendFormat( "ShaderCache/%#_%08x_%08x_%016x.bin", prefix, vendorID, deviceID, driverVersion );
+        path.appendFormat( "ShaderCacheSubsystem/%#_%08x_%08x_%016x.bin", prefix, vendorID, deviceID, driverVersion );
         return string{ path.c_str() };
     }
 
@@ -56,7 +56,7 @@ namespace sw
         const int64 nowNanoseconds = MonotonicClock::nowNanoseconds();
         if ( isPeriodicSaveDue( nowNanoseconds, _lastSaveNanoseconds, _saveIntervalNanoseconds, cacheBytes, _lastSavedBytes ) )
         {
-            TaskManager& taskManager = engine::getSubsystem<TaskManager>();
+            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
             if ( taskManager.isStageComplete( _saveStage ) == false )
                 return; // 앞 저장이 아직 쓰는 중이다(느린 디스크) — 시각을 옮기지 않아 다음 프레임에 다시 본다
             TaskHandle saveTask = taskManager.emplaceTask( "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
@@ -72,7 +72,7 @@ namespace sw
         if ( isOpen() == false )
             return;
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<TaskManager>().waitStage( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};
     }

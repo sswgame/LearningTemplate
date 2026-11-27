@@ -5,16 +5,16 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "GameFramework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
@@ -181,7 +181,7 @@ namespace sw
         // 소켓으로 보내는 일이라 틱 워커에서 돌지 않는다.
         context.deferPostTickOnComponent( *this, []( HubCardTableComponent& table )
         {
-            const NetLinkValue* const pLink = SceneNetLink::findBoundFor( table );
+            const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( table );
             if ( pLink == nullptr )
             {
                 table.stopRole();

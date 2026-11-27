@@ -7,7 +7,7 @@
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 

@@ -3,14 +3,14 @@
 
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/MissingComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Serialization/Tests/HandleTestComponents.h"
+#include "Engine/Object/GameObject/Serialization/Tests/HandleTargetTestComponent.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;

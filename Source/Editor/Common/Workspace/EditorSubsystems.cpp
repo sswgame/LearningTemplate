@@ -19,7 +19,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <atomic>
 
@@ -144,13 +144,13 @@ namespace sw::editor
 
     Scene* getActiveScene()
     {
-        SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
     }
 
     Scene* getFocusedScene()
     {
-        SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getFocusedScene() : nullptr;
     }
 
@@ -236,13 +236,13 @@ namespace sw::editor
 
     GameObjectManager* getActiveObjectManager()
     {
-        const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
     }
 
     Scene* findSceneOf( const GameObjectManager* pManager )
     {
-        const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr || pManager == nullptr )
             return nullptr;
         Scene* pActive = pSceneManager->getActiveScene();

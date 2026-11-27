@@ -8,9 +8,9 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/ObjectIDAllocator.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
@@ -20,7 +20,7 @@ namespace sw
     void TriggerSpawnWindow::markAppeared( const GameObjectManager& manager )
     {
         _appearedFrame     = manager.getRunningUpdateCount();
-        _appearedStep      = manager.getSubsystem<ScenePhysics>().getStepCount();
+        _appearedStep      = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount();
         _watermarkFrame    = _appearedFrame;
         _watermarkPrevious = manager.getObjectIDAllocator().peekNextObjectID();
         _watermarkCurrent  = _watermarkPrevious;
@@ -39,7 +39,7 @@ namespace sw
     bool TriggerSpawnWindow::isOverlapSpawnEntry( const GameObjectManager& manager, const OverlapInfo& overlap ) const
     {
         // 볼륨 쪽: 나타난 뒤 첫 물리 스텝의 진입. 활성자 쪽: 물리가 상대 첫 바디의 첫 스텝 진입을 표시했다 — 둘 다 스텝으로 재고 프레임 수를 가정하지 않는다.
-        const bool bVolumeAppeared = manager.getSubsystem<ScenePhysics>().getStepCount() <= _appearedStep + 1;
+        const bool bVolumeAppeared = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount() <= _appearedStep + 1;
         return bVolumeAppeared || overlap._bOtherSpawnedInside == SW_TRUE;
     }
 
@@ -191,7 +191,7 @@ namespace sw
         if ( authority == TriggerAuthority::Local )
             return true;
         // 서버 판정 — 클라이언트 월드도 같은 트리거 계약으로 진입을 내지만 일하지 않는다(서버가 낸 결과를 복제로 받는다).
-        return manager.getSubsystem<SceneNetLink>().hasAuthority();
+        return manager.getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
     }
 
     bool TriggerComponent::hasActivationAuthority() const

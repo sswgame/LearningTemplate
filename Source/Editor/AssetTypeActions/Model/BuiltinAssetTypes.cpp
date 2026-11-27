@@ -20,19 +20,19 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Animation/Sprite/SpriteLibrary.h"
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/Environment/Terrain/LayerWeightsAsset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 
 namespace sw::editor
 {
@@ -96,12 +96,12 @@ namespace sw::editor
         /** @brief 지형이 읽을 때만 읽는다 — 엔진 캐시가 없어 핫 리로드 대상이 아니다(`TerrainComponent::reloadTerrain`). 지형 브러시가 칠해 저장한다. */
         const EditorAssetMatchRule kArrLayerWeightsRule[] = { EditorAssetMatchRule::engineType( LayerWeightsAsset::kAssetType ) };
         const EditorAssetMatchRule kArrFractureRule[]     = { EditorAssetMatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
-        /** @brief UI 문서다. 그 문서로 연 화면을 다시 만든다(`UISystem`). */
+        /** @brief UI 문서다. 그 문서로 연 화면을 다시 만든다(`UISubsystem`). */
         const EditorAssetMatchRule kArrUIDocumentRule[] = { EditorAssetMatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
 
         /**
          * @brief 카탈로그 데이터와 전용 종류가 없는 데이터 문서입니다.
-         * @details 지역화 문서는 로드한 프로젝트를 다시 읽는다(`LocalizationManager`). UI 스타일 시트는 쓰는 화면을 다시 맞춘다. 믹서 그래프 · 이벤트 라이브러리는
+         * @details 지역화 문서는 로드한 프로젝트를 다시 읽는다(`LocalizationSubsystem`). UI 스타일 시트는 쓰는 화면을 다시 맞춘다. 믹서 그래프 · 이벤트 라이브러리는
          *          오디오 서비스가 지금 쓰는 파일만 다시 읽는다(엔진 캐시 `AudioData`).
          */
         const EditorAssetMatchRule kArrDataRule[] = {

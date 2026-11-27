@@ -3,7 +3,7 @@
  * @brief 감기는 16 비트 시퀀스의 비교를 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

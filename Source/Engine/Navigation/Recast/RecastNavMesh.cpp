@@ -11,7 +11,7 @@
 #include "Engine/Navigation/Recast/DetourNavCrowd.h"
 #include "Engine/Navigation/Recast/RecastTileCache.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 
 #include <recastnavigation/DetourAlloc.h>
 #include <recastnavigation/DetourNavMesh.h>

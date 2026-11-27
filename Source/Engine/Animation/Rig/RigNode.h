@@ -6,18 +6,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigNodeParams.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -285,7 +285,7 @@ namespace sw
 
         /** @brief 같은 종류와 같은 파라미터의 새 노드를 만듭니다(상태는 초기화됩니다). */
         virtual unique_ptr<RigNode> clone() const = 0;
-        /** @brief 종류 이름입니다 — 이 노드를 만든 등록부(`RigNodeRegistry::createNode`)가 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
+        /** @brief 종류 이름입니다 — 이 노드를 만든 등록부(`RigNodeRegistrySubsystem::createNode`)가 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
         const hashed_string& getTypeName() const { return _typeName; }
         /** @brief 노드 자기 키를 읽습니다(공통 키는 에셋이 읽었습니다). */
         [[nodiscard]] virtual bool parse( RigXMLReader& reader ) = 0;
@@ -338,7 +338,7 @@ namespace sw
         RigNodeCommonParams _common; ///< 공통 키 · 기본값 · 범위(RigNodeParams.h)
 
     private:
-        friend class RigNodeRegistry;
+        friend class RigNodeRegistrySubsystem;
 
         hashed_string _typeName; ///< 등록 이름. 등록부만 적는다
     };

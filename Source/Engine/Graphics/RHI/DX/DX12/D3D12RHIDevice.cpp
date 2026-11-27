@@ -26,10 +26,10 @@
     #include "Engine/Foundation/EngineSubsystems.h"
     #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
-    #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+    #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-    #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
-    #include "Engine/Profiling/FrameProfiler.h"
+    #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+    #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
     #include <D3D12MemAlloc.h> // Windows SDK 의 d3d12.h 뒤다(ThirdParty/d3d12-memory-allocator — HEADERS_ALREADY_INCLUDED)
 
@@ -2172,7 +2172,7 @@ namespace sw
         // Present 의 300 us 가 어디로 가는지 측정하려고 닫기 · 제출 / DXGI Present / 펜스 신호 · 다음 이미지로 나눠 측정한다.
         {
             SW_PROFILE_SCOPE( "RT.Present.submit" );
-            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfiler>().registerScope( "RT.Present.submit.listCount" );
+            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( "RT.Present.submit.listCount" );
             if ( _frameStreamState._bRecording != SW_FALSE && _pActiveFrameList != nullptr )
             {
                 SW_PROFILE_SCOPE( "RT.Present.submit.close" );
@@ -2228,7 +2228,7 @@ namespace sw
                 if ( _listPendingSubmit.empty() == false && _commandQueue != nullptr )
                 {
                     SW_PROFILE_SCOPE( "RT.Present.submit.execute" );
-                    engine::getSubsystem<FrameProfiler>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
+                    engine::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
                     _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ),
                                                         _listPendingSubmit.data() );
                 }

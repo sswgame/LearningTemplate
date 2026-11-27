@@ -2,11 +2,11 @@
  * @file ScopedTimer.h
  * @brief 스코프 동안의 시간을 재고 소멸할 때 로그 한 줄로 남기는 진단 도구입니다.
  * @details 로그를 쓰므로 진단 층에 둔다 — 시계 층(Time)에 두면 로그 한 줄 때문에 Time 이 Log 위에 서고, 그 아래 층(Subsystem · Concurrency)이
- *          시계를 함수 포인터 · `std::chrono` 로 우회했다. 프레임 루프에는 넣지 않는다(스코프마다 한 줄, `FrameProfiler` 참고).
+ *          시계를 함수 포인터 · `std::chrono` 로 우회했다. 프레임 루프에는 넣지 않는다(스코프마다 한 줄, `FrameProfilerSubsystem` 참고).
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 

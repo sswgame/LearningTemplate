@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -176,7 +176,7 @@ namespace sw
     {
         collectBoxes();
         collectFloors();
-        const NetLinkValue* pLink = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         _bReplica                 = pLink != nullptr && pLink->_role == NetLinkRole::Client ? SW_TRUE : SW_FALSE;
         if ( _bReplica == SW_FALSE )
         {
@@ -319,7 +319,7 @@ namespace sw
     {
         if ( isMatchEnded() )
             return true; // 돌아갈 맵을 기다린다
-        const NetLinkValue* const       pLink   = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* const       pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
         const MinigameFlow* const       pFlow   = game::findSubsystem<MinigameFlow>();
         const MinigameDefinition* const pActive = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         const bool                      bServer = pLink != nullptr && pLink->_role == NetLinkRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다

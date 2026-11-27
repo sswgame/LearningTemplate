@@ -16,7 +16,7 @@ namespace sw
     {
         struct NavAreaNameValidationInternal
         {
-            /** @brief `SceneNavigation::getSettings` 와 같은 파일을 읽습니다. 못 읽으면 기본 표입니다. */
+            /** @brief `SceneNavigationSubsystem::getSettings` 와 같은 파일을 읽습니다. 못 읽으면 기본 표입니다. */
             static NavMeshSettings loadSettingsFromFile()
             {
                 NavMeshSettings settings;

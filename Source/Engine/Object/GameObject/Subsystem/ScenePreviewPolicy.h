@@ -1,10 +1,10 @@
 /**
  * @file Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h
- * @brief 미리보기 씬의 틱 정책입니다(`SceneManager::createPreviewScene`). 씬 서브시스템(`ISceneSubsystem::applyPreviewPolicy`)이 자기 몫(오디오 · 물리)을 읽습니다.
+ * @brief 미리보기 씬의 틱 정책입니다(`SceneSubsystem::createPreviewScene`). 씬 서브시스템(`ISceneSubsystem::applyPreviewPolicy`)이 자기 몫(오디오 · 물리)을 읽습니다.
  * @details 씬 서브시스템 계약 옆에 둔다 — 기능 폴더(Physics · Audio)가 씬 매니저 헤더를 include 하지 않고 정책을 읽게.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -20,7 +20,7 @@ namespace sw
     };
 
     /**
-     * @brief 미리보기 씬의 틱 정책입니다(`SceneManager::createPreviewScene`). 프리팹 창은 틱 · 물리 없음, 애니메이션 창은 틱만, 래그돌 창은 물리까지입니다.
+     * @brief 미리보기 씬의 틱 정책입니다(`SceneSubsystem::createPreviewScene`). 프리팹 창은 틱 · 물리 없음, 애니메이션 창은 틱만, 래그돌 창은 물리까지입니다.
      */
     struct ScenePreviewPolicy
     {
@@ -31,7 +31,7 @@ namespace sw
         bool             _bPlay{ false };                      ///< 만들 때 `beginPlay`, 내릴 때 `endPlay` 를 부를지(컴포넌트의 `onBeginPlay` 에 기대는 창)
         /**
          * @brief 이 씬 물리의 고정 스텝(초)입니다. 0 이면 엔진 설정의 고정 스텝(`EngineConfig::_fixedDeltaTime`)을 쓴다 — 정책의 기본값이지 빠진 값의 대체가 아니다.
-         * @details 래그돌 · 물리 에셋 창이 관절 한계를 촘촘한 스텝으로 보려고 쓴다(`ScenePhysics::setFixedStepOverride`). 음수는 오류다.
+         * @details 래그돌 · 물리 에셋 창이 관절 한계를 촘촘한 스텝으로 보려고 쓴다(`ScenePhysicsSubsystem::setFixedStepOverride`). 음수는 오류다.
          */
         float32 _fixedStepOverride{ 0.0f };
     };

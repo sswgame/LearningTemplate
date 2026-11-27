@@ -4,7 +4,7 @@
  * @details `AutomationWatch.h` 는 에디터 창(View)도 읽어 씬 헤더(GameObject)를 끌어올 수 없다(EditorLayers.toml panelViewGuard).
  */
 #pragma once
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw

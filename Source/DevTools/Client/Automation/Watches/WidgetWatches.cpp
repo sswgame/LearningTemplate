@@ -4,13 +4,13 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 
@@ -40,15 +40,15 @@ namespace sw
         [[nodiscard]] bool readDeferredGlyphs( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
-            const UISystem* pUI = engine::findSubsystem<UISystem>();
-            outValue            = pUI != nullptr ? static_cast<float64>( pUI->getPaintState().getDeferredGlyphCount() ) : 0.0;
+            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
+            outValue               = pUI != nullptr ? static_cast<float64>( pUI->getPaintState().getDeferredGlyphCount() ) : 0.0;
             return pUI != nullptr && pUI->isInitialized();
         }
 
         /** @brief 지금 UI 뷰포트를 읽습니다(초기화 전이면 false). 아래 화면 대응 감시 값이 함께 쓴다. */
         [[nodiscard]] bool readViewport( UIViewport& outViewport )
         {
-            const UISystem* pUI = engine::findSubsystem<UISystem>();
+            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
             if ( pUI == nullptr || pUI->isInitialized() == false )
                 return false;
             outViewport = pUI->getViewport();
@@ -186,10 +186,10 @@ namespace sw
         [[nodiscard]] bool readHUDHidden( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
-            const UISystem* pUI = engine::findSubsystem<UISystem>();
+            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
             if ( pUI == nullptr )
                 return false;
-            outValue = UILayerUtil::contains( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
+            outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
             return true;
         }
     } // namespace

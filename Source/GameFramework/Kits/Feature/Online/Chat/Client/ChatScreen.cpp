@@ -6,8 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextInputWidget.h"
@@ -43,7 +43,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle ChatScreen::open( UISystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
+    UIScreenHandle ChatScreen::open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
     {
         const UIScreenHandle handle  = ui.openScreen<ChatScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );

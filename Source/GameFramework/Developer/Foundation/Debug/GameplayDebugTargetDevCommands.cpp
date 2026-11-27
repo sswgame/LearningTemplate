@@ -6,9 +6,9 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

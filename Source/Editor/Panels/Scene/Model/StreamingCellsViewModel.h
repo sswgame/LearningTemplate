@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -116,7 +116,7 @@ namespace sw::editor
 
     private:
         unique_ptr<StreamingCellPreview> _pPreview;               ///< 지난 미리보기(헤더가 씬 쿠커를 보지 않게 앞 선언으로 든다)
-        uint64                           _previewSceneGeneration; ///< 미리보기를 만들 때의 `SceneManager::getSceneGeneration`
+        uint64                           _previewSceneGeneration; ///< 미리보기를 만들 때의 `SceneSubsystem::getSceneGeneration`
         uint8                            _bHasPreview  : 1;
         uint8                            _bLastFailed  : 1; ///< 지난 단추가 나누지 못했다
         [[maybe_unused]] uint8           _reservedFlag : 6;

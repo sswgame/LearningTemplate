@@ -2,7 +2,7 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/VFX/VFXEmitterClock.h"
 

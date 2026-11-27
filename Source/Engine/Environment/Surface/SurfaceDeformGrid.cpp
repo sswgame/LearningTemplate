@@ -7,7 +7,7 @@
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Environment/Surface/SurfaceStamp.h"
+#include "Engine/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/Foundation/EngineParallel.h"
 
 namespace sw

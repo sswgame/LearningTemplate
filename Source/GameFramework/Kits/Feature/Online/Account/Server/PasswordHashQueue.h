@@ -1,6 +1,6 @@
 /**
  * @file PasswordHashQueue.h
- * @brief 비밀번호 해시(Argon2id)를 저장소 워커가 아닌 작업 풀(`TaskManager`) 위에서 돌리는 상한 있는 줄입니다(감사 O-3).
+ * @brief 비밀번호 해시(Argon2id)를 저장소 워커가 아닌 작업 풀(`TaskSubsystem`) 위에서 돌리는 상한 있는 줄입니다(감사 O-3).
  * @details 해시 하나가 19 MiB · 2 회라 저장소 워커에서 돌리면 로그인 폭주가 원장 · 우편 · 거래의 일을 뒤에 세웠다. 이 줄은 해시를 저장소 밖으로 빼고 두 상한을 둔다:
  *          동시에 도는 해시 `_maxConcurrentPasswordHashes`(메모리 상한 = 그 수 × 19 MiB × 2)와 기다리는 해시 `_maxQueuedPasswordHashes`.
  *          - 자리는 티켓으로만 얻는다. `tryReserve` 가 (도는 + 기다리는 + 티켓) 수가 두 상한의 합이면 빈 값을 주고 부른 쪽은 `kBusy` 로 답한다. `submit` 은 티켓을
@@ -15,11 +15,11 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/NetSecurityTypes.h"
+#include "Core/Network/Security/NetSecurity.h"
 #include "Core/Task/TaskHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -29,7 +29,7 @@ namespace sw
 {
     class IPasswordHasher;
     class PasswordHashQueue;
-    class TaskManager;
+    class TaskSubsystem;
 
     /** @brief 해시 줄의 상한입니다. 기본값이 없다 — 키트 설정(`AccountKitConfig`)이 정하고, 1 미만이면 `initialize` 가 기동 오류를 낸다. */
     struct PasswordHashQueueConfig
@@ -109,7 +109,7 @@ namespace sw
         PasswordHashQueue& operator=( const PasswordHashQueue& ) = delete;
 
         /** @brief 작업 풀과 해시 구현(스레드 안전)을 빌리고 상한을 정합니다. 상한이 1 미만이면 오류입니다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] expected<void> initialize( TaskManager& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings );
+        [[nodiscard]] expected<void> initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings );
         /** @brief 자리 하나를 잡습니다. (도는 + 기다리는 + 쓰지 않은 티켓) 수가 두 상한의 합이면 빈 값입니다 — 부른 쪽이 `kBusy` 로 답한다. */
         [[nodiscard]] optional<PasswordHashTicket> tryReserve();
         /** @brief 티켓의 자리로 해시를 맡깁니다. 돌 자리가 있으면 바로 작업 풀에, 없으면 기다리는 줄에 넣습니다. 반환값은 완료의 `_jobID` 입니다. */
@@ -151,7 +151,7 @@ namespace sw
         vector<unique_ptr<HashJob>>    _listRunning;                    ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
         deque<unique_ptr<HashJob>>     _listWaiting;                    ///< 돌 자리를 기다리는 일(맡긴 순서)
         TaskStageHandle                _stage;                          ///< 맡긴 해시 전부 — 종료가 기다린다
-        TaskManager*                   _pTaskManager;
+        TaskSubsystem*                 _pTaskManager;
         IPasswordHasher*               _pHasher;
         PasswordHashQueueConfig        _settings;
         uint64                         _nextJobID;

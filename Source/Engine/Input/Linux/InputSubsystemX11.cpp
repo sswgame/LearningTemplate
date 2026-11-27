@@ -1,0 +1,557 @@
+#include "pch.h"
+
+#include "Core/Foundation/PlatformOSHeaders.h"
+
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Window/MainWindowSubsystem.h"
+
+#if defined( SW_PLATFORM_LINUX )
+    #include "Core/Concurrency/atomic.h"
+    #include "Core/Foundation/X11Headers.h"
+
+    #include "Engine/Input/Devices/GamepadDevice.h"
+    #include "Engine/Input/Devices/KeyboardDevice.h"
+    #include "Engine/Input/Devices/MouseDevice.h"
+    #include "Engine/Input/Linux/LinuxGamepadDevice.h"
+    #include "Engine/Input/Map/InputKeyTable.h"
+    #include "Engine/Input/RawInputEvent.h"
+    #include "Engine/Window/GenericWindow.h"
+    #include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"
+    #include "Engine/Window/NativeWindowEvent.h"
+    #include "Engine/Window/WindowTextInputEvent.h"
+
+    #include <X11/XKBlib.h>
+    #include <linux/input-event-codes.h>
+
+    #include "Core/Foundation/X11MacroUndef.h"
+
+namespace sw
+{
+    namespace
+    {
+        /**
+         * @brief 접근성(XKB) · 포커스 상태와 X11 · Wayland 이벤트 변환을 모읍니다.
+         * @details 창마다의 네이티브 자원(입력기 · 입력 문맥 · 커서)은 창(`X11Window`)이 소유하고 창과 함께 내린다 — 여기 정적 칸으로 두면
+         *          창을 다시 만들 때 옛 창 · Display 를 가리키는 캐시가 남는다. 포커스 · 포인터 자리 · 알린 기록도 입력 관리자의 칸이다
+         *          (`_bNativeWindowFocused` · `_lastPlatformPointer` · `_unsupportedReportedMask`) — 언리얼 `FLinuxApplication` 이 같은 상태를 멤버로 든다.
+         */
+        struct X11InputInternal
+        {
+
+            /**
+             * @brief X11 창이면 서버 연결과 창 ID 를 담고 true 입니다. X11 호출(`XQueryPointer` 등)은 이 함수로 얻은 값으로만 한다.
+             * @details Wayland 창의 `getNativeDisplay` 는 wl_display* 라 `Display*` 로 읽으면 죽는다(`GenericWindow::tryGetX11Surface`). X11 창이 아니거나 연결이 아직 없으면 false 이고 출력은 비어 있다.
+             *          이 입력 관리자는 창 종류를 가르지 않는다 — X11 서버 호출(보조 폴링 · 가운데 되돌리기 · 포인터 잡기 · AccessX 억제)은 이 함수가 true 일 때만 하고, false 인 창(Wayland)에는
+             *          그 동작이 해당 없음이라 건너뛰는 것이 정상이다. 창이 스스로 하는 동작(커서 모양 · 커서 숨기기는 두 창 모두, 포인터 묶기는 Wayland)은 `GenericWindow` 의 질의로 가르고 안 되면 한 번 오류로 알린다.
+             */
+            [[nodiscard]] static bool tryGetX11( const GenericWindow* pWindow, Display*& pOutDisplay, Window& outWindow )
+            {
+                pOutDisplay = nullptr;
+                outWindow   = 0;
+                X11SurfaceHandles handles;
+                if ( pWindow == nullptr || pWindow->tryGetX11Surface( handles ) == false )
+                    return false;
+                pOutDisplay = static_cast<Display*>( handles._pDisplay );
+                outWindow   = static_cast<Window>( handles._window );
+                return true;
+            }
+
+            /** @brief 창이 못 하는 동작을 알린 기록의 비트입니다(`markUnsupportedReported`). */
+            static constexpr uint32 kUnsupportedPointerLockBit   = 1u << 0; ///< 포인터 묶기
+            static constexpr uint32 kUnsupportedCursorShapeBit   = 1u << 1; ///< 커서 모양
+            static constexpr uint32 kUnsupportedCursorVisibleBit = 1u << 2; ///< 커서 숨기기 · 보이기
+
+            /** @brief @p mask 에 @p featureBit 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
+            static bool markUnsupportedReported( atomic<uint32>& mask, uint32 featureBit ) { return ( mask.fetch_or( featureBit ) & featureBit ) == 0; }
+
+            /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
+            static MouseButton mapWaylandButton( uint32 button )
+            {
+                switch ( button )
+                {
+                    case BTN_LEFT:
+                    {
+                        return MouseButton::Left;
+                    }
+                    case BTN_MIDDLE:
+                    {
+                        return MouseButton::Middle;
+                    }
+                    case BTN_RIGHT:
+                    {
+                        return MouseButton::Right;
+                    }
+                    case BTN_SIDE:
+                    {
+                        return MouseButton::X1;
+                    }
+                    case BTN_EXTRA:
+                    {
+                        return MouseButton::X2;
+                    }
+                    default:
+                    {
+                        return MouseButton::Count;
+                    }
+                }
+            }
+
+            /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
+            static MouseButton mapButton( uint32 xButton )
+            {
+                switch ( xButton )
+                {
+                    case Button1:
+                    {
+                        return MouseButton::Left;
+                    }
+                    case Button2:
+                    {
+                        return MouseButton::Middle;
+                    }
+                    case Button3:
+                    {
+                        return MouseButton::Right;
+                    }
+                    case 8:
+                    {
+                        return MouseButton::X1;
+                    }
+                    case 9:
+                    {
+                        return MouseButton::X2;
+                    }
+                    default:
+                    {
+                        return MouseButton::Count;
+                    }
+                }
+            }
+
+            /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */
+            static void postWheelButton( InputSubsystem& manager, uint32 xButton )
+            {
+                switch ( xButton )
+                {
+                    case Button4:
+                    {
+                        manager.postRawEvent( RawInputEvent::makeMouseWheel( 1.0f ) );
+                        break;
+                    }
+                    case Button5:
+                    {
+                        manager.postRawEvent( RawInputEvent::makeMouseWheel( -1.0f ) );
+                        break;
+                    }
+                    case 6:
+                    {
+                        manager.postRawEvent( RawInputEvent::makeMouseHorizontalWheel( -1.0f ) );
+                        break;
+                    }
+                    case 7:
+                    {
+                        manager.postRawEvent( RawInputEvent::makeMouseHorizontalWheel( 1.0f ) );
+                        break;
+                    }
+                    default:
+                    {
+                        break;
+                    }
+                }
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    void InputSubsystem::pollPlatform()
+    {
+        // 키보드는 X11 이벤트(KeyPress/KeyRelease)로 빠짐없이 들어오므로 폴링 폴백이 필요 없다
+        // (Win32 의 GetAsyncKeyState 폴백은 메시지 유실을 메우기 위한 것이고, X11 에는 같은 문제가 없다).
+        // 마우스는 창 밖에서 버튼을 뗀 경우처럼 이벤트를 놓칠 수 있는 경로가 있어 위치와 버튼을 보조로 폴링한다.
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr || _pMouse == nullptr )
+            return;
+        // 포인터가 창 안에 있고 포커스도 있으면 MotionNotify/ButtonRelease 가 빠짐없이 들어오므로
+        // 보조 폴링이 필요 없다. XQueryPointer 는 서버와 동기 왕복하는 호출이라 프레임마다 부르면 그만큼 비용이 든다
+        // (Win32 의 GetAsyncKeyState/GetCursorPos 는 값싼 호출이라 그쪽에는 없는 문제다).
+        // 놓칠 수 있는 이벤트는 "창 밖에서 뗀 버튼" 이고, 그것은 포인터가 나갔거나 포커스를 잃은 경우에만 생긴다.
+        if ( _pMouse->isPointerInside() && _bNativeWindowFocused == SW_TRUE )
+            return;
+
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+            return; // X11 창이 아니면 해당 없음 — Wayland 는 위치를 물어볼 길이 없고 들어옴 · 나감 · 버튼이 빠짐없이 온다
+
+        Window rootReturn{}, childReturn{};
+        int32  rootX{}, rootY{}, winX{}, winY{};
+        // XQueryPointer 의 mask_return 은 unsigned int 라 uint32 와 폭이 같다.
+        uint32 maskReturn{};
+        if ( XQueryPointer( pDisplay, x11Window, &rootReturn, &childReturn, &rootX, &rootY, &winX, &winY, &maskReturn ) )
+        {
+            _pMouse->setPosition( winX, winY );
+            // 잠금을 다시 잡느라 삼킨 버튼은 떼어질 때까지 눌리지 않은 것으로 둔다(이벤트 경로와 같은 규칙).
+            _pMouse->setButtonDown( MouseButton::Left, isMouseButtonConsumed( MouseButton::Left ) == false && ( maskReturn & Button1Mask ) != 0 );
+            _pMouse->setButtonDown( MouseButton::Middle, isMouseButtonConsumed( MouseButton::Middle ) == false && ( maskReturn & Button2Mask ) != 0 );
+            _pMouse->setButtonDown( MouseButton::Right, isMouseButtonConsumed( MouseButton::Right ) == false && ( maskReturn & Button3Mask ) != 0 );
+        }
+    }
+
+    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
+    {
+        processNativeEvent( event );
+    }
+
+    // 길이를 나누지 않는다: Win32 짝과 같이 이벤트 종류별로 갈라 주는 `switch` 디스패처다.
+    void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
+    {
+        if ( event._message == NativeWindowEvent::kMessageTextInput && event._lParam != 0 )
+        {
+            postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) );
+            return;
+        }
+        if ( event._message == NativeWindowEvent::kMessageWayland && event._lParam != 0 )
+        {
+            const WaylandInputEvent& input = *reinterpret_cast<const WaylandInputEvent*>( event._lParam );
+            // X11 분기와 같은 규칙이다 — 장치 상태는 바꾸지 않고 큐에만 넣는다. 키는 xkb keysym(= X11 KeySym)이라 같은 키 표를 쓴다.
+            switch ( input._kind )
+            {
+                case WaylandInputKind::KeyDown:
+                case WaylandInputKind::KeyUp:
+                {
+                    const Key  key   = InputKeyTable::mapX11Key( static_cast<uint64>( input._keySym ), input._keyCode );
+                    const bool bDown = input._kind == WaylandInputKind::KeyDown;
+                    if ( key == Key::LeftAlt || key == Key::RightAlt )
+                        onPlatformAltChanged( bDown );
+                    postRawEvent( bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key ) );
+                    break;
+                }
+                case WaylandInputKind::PointerMove:
+                {
+                    _lastPlatformPointer = int2{ input._x, input._y };
+                    postRawEvent( RawInputEvent::makeMouseMove( input._x, input._y ) );
+                    break;
+                }
+                case WaylandInputKind::PointerDown:
+                case WaylandInputKind::PointerUp:
+                {
+                    const bool        bDown  = input._kind == WaylandInputKind::PointerDown;
+                    const MouseButton button = X11InputInternal::mapWaylandButton( input._button );
+                    if ( button == MouseButton::Count )
+                        break;
+                    if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
+                        break;
+                    // Wayland 버튼 이벤트에는 좌표가 없다 — 마지막 움직임의 자리를 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다).
+                    postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, _lastPlatformPointer._x, _lastPlatformPointer._y )
+                                        : RawInputEvent::makeMouseButtonUp( button, _lastPlatformPointer._x, _lastPlatformPointer._y ) );
+                    break;
+                }
+                case WaylandInputKind::PointerWheel:
+                {
+                    if ( input._wheel != 0.0f )
+                        postRawEvent( RawInputEvent::makeMouseWheel( input._wheel ) );
+                    if ( input._horizontalWheel != 0.0f )
+                        postRawEvent( RawInputEvent::makeMouseHorizontalWheel( input._horizontalWheel ) );
+                    break;
+                }
+                case WaylandInputKind::PointerRelative:
+                {
+                    // 포인터가 잠긴 동안의 움직임이다(위치는 서 있다) — Win32 WM_INPUT 과 같이 위치 없이 이동량만 넘긴다.
+                    postRawEvent( RawInputEvent::makeMouseRawDelta( input._relativeX, input._relativeY ) );
+                    break;
+                }
+                case WaylandInputKind::PointerEnter:
+                case WaylandInputKind::PointerLeave:
+                {
+                    postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == WaylandInputKind::PointerEnter ) );
+                    break;
+                }
+                case WaylandInputKind::FocusGained:
+                case WaylandInputKind::FocusLost:
+                {
+                    const bool bFocused   = input._kind == WaylandInputKind::FocusGained;
+                    _bNativeWindowFocused = bFocused ? SW_TRUE : SW_FALSE;
+                    onPlatformFocusChanged( bFocused );
+                    postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
+                    break;
+                }
+            }
+            return;
+        }
+        if ( event._message != NativeWindowEvent::kMessageX11 || event._lParam == 0 )
+            return;
+
+        const XEvent* pXev = reinterpret_cast<const XEvent*>( event._lParam );
+        // 장치 상태는 여기서 바꾸지 않는다. 큐에만 넣고 `beginFrame` 이 순서대로 적용한다(Win32 와 같은 규칙,
+        // `InputSubsystem::beginFrame` 설명 참고). 여기서 상태를 바로 바꾸면 엣지가 사라진다.
+        switch ( pXev->type )
+        {
+            case KeyPress:
+            case KeyRelease:
+            {
+                // 반복 이벤트는 Press 만 온다 — 창이 연결을 열 때 감지 가능한 자동 반복을 켠다(`X11Window::initializeWindow`).
+                const KeySym keySym = XLookupKeysym( const_cast<XKeyEvent*>( &pXev->xkey ), 0 );
+                const Key    key    = InputKeyTable::mapX11Key( static_cast<uint64>( keySym ), pXev->xkey.keycode );
+                const bool   bDown  = ( pXev->type == KeyPress );
+                if ( key == Key::LeftAlt || key == Key::RightAlt )
+                    onPlatformAltChanged( bDown );
+                if ( bDown )
+                    postRawEvent( RawInputEvent::makeKeyDown( key ) );
+                else
+                    postRawEvent( RawInputEvent::makeKeyUp( key ) );
+                // 글자는 창이 키 뒤에 글 이벤트로 낸다(`X11InputMethod`).
+                break;
+            }
+            case ButtonPress:
+            case ButtonRelease:
+            {
+                const bool  bDown  = ( pXev->type == ButtonPress );
+                const int32 mouseX = static_cast<int32>( pXev->xbutton.x );
+                const int32 mouseY = static_cast<int32>( pXev->xbutton.y );
+                // 버튼 이벤트에도 좌표를 실어 보낸다. 좌표 없이(0, 0) 보내면 클릭할 때마다 커서가 창 왼쪽 위로 튄다.
+                const MouseButton button = X11InputInternal::mapButton( pXev->xbutton.button );
+                if ( button == MouseButton::Count )
+                {
+                    if ( bDown )
+                        X11InputInternal::postWheelButton( *this, pXev->xbutton.button );
+                    break;
+                }
+                // 창 안의 누름만 여기로 온다(창 관리자의 제목 표시줄은 우리 창 밖이다). 포커스를 잃었다 돌아온 뒤 잠금을 다시 잡는 지점이다.
+                // 잠금을 건 그 누름과 짝인 뗌은 게임에 넘기지 않는다(Win32 와 같은 규칙).
+                if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
+                    break;
+                postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, mouseX, mouseY ) : RawInputEvent::makeMouseButtonUp( button, mouseX, mouseY ) );
+                break;
+            }
+            case MotionNotify:
+            {
+                const int32 mouseX = static_cast<int32>( pXev->xmotion.x );
+                const int32 mouseY = static_cast<int32>( pXev->xmotion.y );
+                postRawEvent( RawInputEvent::makeMouseMove( mouseX, mouseY ) );
+                break;
+            }
+            case EnterNotify:
+            {
+                postWindowStateEvent( RawInputEvent::makePointerCrossing( true ) );
+                break;
+            }
+            case LeaveNotify:
+            {
+                postWindowStateEvent( RawInputEvent::makePointerCrossing( false ) );
+                break;
+            }
+            // 포커스: OS 쪽 일(포인터 잡기와 놓기)은 지금 하고, 장치 상태 리셋은 큐 순서 안에서 한다. 포커스를 얻어도 잠금은
+            // 다시 걸지 않는다. 제목 표시줄이나 닫기 버튼을 눌러 돌아온 사용자가 그 버튼까지 포인터를 가져갈 수 있어야 하기 때문이다.
+            case FocusIn:
+            {
+                _bNativeWindowFocused = SW_TRUE;
+                onPlatformFocusChanged( true );
+                postWindowStateEvent( RawInputEvent::makeFocusChange( true ) );
+                break;
+            }
+            case FocusOut:
+            {
+                _bNativeWindowFocused = SW_FALSE;
+                onPlatformFocusChanged( false );
+                postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
+                break;
+            }
+            case ConfigureNotify:
+            {
+                syncMouseLock();
+                break;
+            }
+            default:
+            {
+                break;
+            }
+        }
+    }
+
+    void InputSubsystem::registerPlatformGamepads()
+    {
+        // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 `/dev/input/js*`
+        // 를 읽는 구현이라는 것뿐이다. 연결되지 않은 슬롯은 poll() 이 재시도 타이머로 넘어간다.
+        registerGamepadSlots<LinuxGamepadDevice>();
+    }
+
+    void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
+    {
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr )
+            return;
+        // 창이 스스로 커서를 숨긴다(X11 투명 커서 · Wayland `wl_pointer.set_cursor`). 못 하면 커서가 그대로 보이므로 한 번 오류로 알린다.
+        if ( pWindow->setCursorVisible( bVisible ) == false && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedCursorVisibleBit ) )
+            SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotHideShow", "This window cannot hide or show the cursor (Wayland needs a pointer device and a cursor theme) - the cursor stays as it is" );
+    }
+
+    void InputSubsystem::applyCursorShapePlatform()
+    {
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr )
+            return;
+        // 창이 스스로 모양을 바꾼다(X11 글꼴 커서 · Wayland `wp_cursor_shape_manager_v1`). 컴포지터에 그 확장이 없으면 못 바꾸고, 기본 화살표를 청한 것이면 이미 그 모양이라 알릴 일이 없다.
+        // 다른 모양을 청했는데 못 바꾸는 것은 오류로 한 번 알린다(조용히 건너뛰지 않는다).
+        const bool bApplied     = pWindow->supportsCursorShape() && pWindow->setCursorShape( _cursorShape );
+        const bool bNeedsReport = bApplied == false && _cursorShape != CursorShape::Arrow;
+        if ( bNeedsReport && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedCursorShapeBit ) )
+            SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotChangeCursor", "This window cannot change the cursor shape (Wayland needs the compositor's cursor-shape-v1) - the cursor keeps its current shape" );
+    }
+
+    void InputSubsystem::applyMouseLockMode()
+    {
+        if ( _pMouse == nullptr )
+            return;
+
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr )
+            return;
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        {
+            // X11 이 아닌 창은 포인터를 스스로 묶는다 — 클라이언트가 포인터를 옮길 수 없는 Wayland 는 가두기(ConfinedToWindow) · 잠그기(LockedInCenter)를 zwp_pointer_constraints 로 컴포지터에 청한다.
+            // 잠긴 포인터는 가운데로 되돌릴 필요가 없다(제자리에 서 있고 상대 이동만 온다). 못 걸면 잠그지 않은 채로 한 번 오류로 알린다.
+            // "X11 연결 전"과 헷갈리지 않는다: 창은 `initializeWindow` 가 성공한 뒤에야 `MainWindowSubsystem` 에 들어오고(`App.cpp` adopt), 다시 만들기(`recreate`)는 같은 스레드에서 끝나므로 여기 온 X11 창은 항상 연결이 있다.
+            // 그래서 이 갈래는 X11 이 아닌 창뿐이다. 실패해도 상태가 바뀌지 않아 다음 동기화가 다시 청한다(포인터 장치가 늦게 생긴 경우).
+            const MouseLockMode     mode = _pMouse->getLockMode();
+            const WindowPointerLock lock = mode == MouseLockMode::LockedInCenter ? WindowPointerLock::Locked : ( mode == MouseLockMode::ConfinedToWindow ? WindowPointerLock::Confined : WindowPointerLock::Released );
+            if ( pWindow->setPointerLock( lock ) == false && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedPointerLockBit ) )
+                SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotLockPointer", "This window cannot lock the pointer (Wayland needs the compositor's pointer-constraints, relative-pointer for a centre lock, and a pointer device) - the pointer stays free" );
+            return;
+        }
+
+        // 포커스가 없는 창은 포인터를 잡지 않는다. 잡으면 창 관리자의 장식(제목 표시줄)에도 갈 수 없다.
+        if ( _bNativeWindowFocused == SW_FALSE )
+        {
+            XUngrabPointer( pDisplay, CurrentTime );
+            XFlush( pDisplay );
+            return;
+        }
+
+        // X11 XGrabPointer 는 창 전체에만 가둘 수 있다. 임의의 서브 사각형에 가두는 기능은 네이티브로
+        // 없어서, 포인터를 MotionNotify 마다 되돌리는 소프트웨어 클리핑이 필요하다(여기서는 구현하지 않는다).
+        const uint32 mask = ButtonPressMask | ButtonReleaseMask | PointerMotionMask;
+        // owner_events=1(True), confine_to/cursor 뒤 두 인자는 각각 x11Window/None(0). X11MacroUndef.h 가
+        // True/None 매크로를 지우므로 리터럴 값을 쓴다.
+        XGrabPointer( pDisplay, x11Window, 1, mask, GrabModeAsync, GrabModeAsync, x11Window, 0, CurrentTime );
+        XFlush( pDisplay );
+
+        if ( _pMouse->getLockMode() == MouseLockMode::LockedInCenter )
+            recenterLockedCursorPlatform();
+    }
+
+    void InputSubsystem::recenterLockedCursorPlatform()
+    {
+        const bool bCannotRecenter = _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter || _bNativeWindowFocused == SW_FALSE;
+        if ( bCannotRecenter )
+            return;
+
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr )
+            return;
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+            return; // X11 창이 아니면 해당 없음 — Wayland 는 포인터를 옮길 수 없고 잠긴 포인터는 되돌릴 필요가 없다(`applyMouseLockMode`)
+
+        XWindowAttributes attrs{};
+        if ( XGetWindowAttributes( pDisplay, x11Window, &attrs ) == 0 )
+            return;
+        const int2 center{ attrs.width / 2, attrs.height / 2 };
+        if ( _pMouse->getPosition() == center )
+            return;
+
+        XWarpPointer( pDisplay, 0, x11Window, 0, 0, 0, 0, center._x, center._y );
+        XFlush( pDisplay );
+        // 되돌림은 사용자가 움직인 것이 아니다. XWarpPointer 가 만드는 MotionNotify(가운데)는 다음 프레임에 델타 0 으로 들어온다.
+        _pMouse->setPositionWithoutDelta( center._x, center._y );
+    }
+
+    void InputSubsystem::releaseMouseLockMode()
+    {
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        if ( pWindow == nullptr )
+            return;
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        {
+            (void)pWindow->setPointerLock( WindowPointerLock::Released ); // 풀기는 항상 되고, 걸린 것이 없으면 아무 일도 없다
+            return;
+        }
+
+        XUngrabPointer( pDisplay, CurrentTime );
+        XFlush( pDisplay );
+    }
+
+    bool InputSubsystem::isWindowFocusedPlatform() const
+    {
+        // X11 포커스는 FocusIn/FocusOut 으로만 알 수 있다(서버에 묻는 XGetInputFocus 는 왕복 호출이다). 창이 뜬 직후 FocusIn 전이면 false 이므로 첫 클릭에 잡는다.
+        const bool bHasWindow = MainWindowSubsystem::findMainWindow() != nullptr;
+        return _bWindowFocused == SW_TRUE && ( bHasWindow == false || _bNativeWindowFocused == SW_TRUE );
+    }
+
+    void InputSubsystem::disableWindowsAccessibilityShortcuts()
+    {
+        // 이름은 Windows API 시절 이름을 그대로 쓰지만(공용 InputSubsystem.h 의 공개 API), 여기서는 X11
+        // AccessX(XKB StickyKeys/SlowKeys/BounceKeys)를 억제한다. 게임 도중 방향키를 연타하다
+        // AccessX 팝업이 뜨는 것을 막기 위해서다.
+        GenericWindow* pWindow           = MainWindowSubsystem::findMainWindow();
+        const bool     bNothingToDisable = pWindow == nullptr || _bAccessibilityShortcutsDisabled == SW_TRUE;
+        if ( bNothingToDisable )
+            return;
+
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+            return; // X11 창이 아니면 해당 없음 — Wayland 에는 클라이언트가 끌 AccessX 가 없다(컴포지터의 설정이다)
+
+        XkbDescPtr pXkb = XkbAllocKeyboard();
+        if ( pXkb == nullptr )
+            return;
+
+        // 반환값 0 은 X11 Success 이다. X11MacroUndef.h 가 Success 매크로를 지우므로 리터럴 0 을 쓴다.
+        if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
+        {
+            _arrSavedAccessibilityFlags[0] = pXkb->ctrls->enabled_ctrls; // 끄기 전 값은 이 관리자의 칸이다
+            pXkb->ctrls->enabled_ctrls &= static_cast<uint32>( ~( XkbStickyKeysMask | XkbSlowKeysMask | XkbBounceKeysMask | XkbAccessXKeysMask ) );
+            XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
+            _bAccessibilityShortcutsDisabled = SW_TRUE;
+        }
+        XkbFreeKeyboard( pXkb, 0, 1 ); // freeDesc=1(True). X11MacroUndef.h 가 True 매크로를 지운다.
+    }
+
+    void InputSubsystem::restoreWindowsAccessibilityShortcuts()
+    {
+        // 이 함수는 InputSubsystem::shutdown 이 부르는 유일한 플랫폼 훅이다. 입력기 · 커서는 창이 소유하고 창과 함께 내리므로 여기서는 포커스 기록만 지운다.
+        _bNativeWindowFocused = SW_FALSE;
+
+        GenericWindow* pWindow           = MainWindowSubsystem::findMainWindow();
+        const bool     bNothingToRestore = pWindow == nullptr || _bAccessibilityShortcutsDisabled == SW_FALSE;
+        if ( bNothingToRestore )
+            return;
+
+        Display* pDisplay  = nullptr;
+        Window   x11Window = 0;
+        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+            return; // 끈 적이 없는 창(X11 이 아니다)이다
+
+        XkbDescPtr pXkb = XkbAllocKeyboard();
+        if ( pXkb == nullptr )
+            return;
+
+        if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
+        {
+            pXkb->ctrls->enabled_ctrls = _arrSavedAccessibilityFlags[0];
+            XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
+            _bAccessibilityShortcutsDisabled = SW_FALSE;
+        }
+        XkbFreeKeyboard( pXkb, 0, 1 );
+    }
+} // namespace sw
+
+#endif

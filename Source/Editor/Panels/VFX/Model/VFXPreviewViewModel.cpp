@@ -27,7 +27,7 @@
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
@@ -229,7 +229,7 @@ namespace sw::editor
         }
         syncTarget( *pScene, *pSubject );
         // 몸은 씬 시간(재생 막대의 멈춤 · 한 프레임 · 속도)으로 돈다 — 멈추면 트레일과 몸이 함께 선다.
-        const SceneManager*       pSceneManager = editor::findSubsystem<SceneManager>();
+        const SceneSubsystem*     pSceneManager = editor::findSubsystem<SceneSubsystem>();
         const ScenePreviewPolicy* pPolicy       = pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
         _orbitAngle += frameDeltaSeconds * ( pPolicy != nullptr ? pPolicy->_timeScale : 1.0f ) * kTargetOrbitSpeed;
         GameObjectManager* pManager = pScene->getObjectManager();

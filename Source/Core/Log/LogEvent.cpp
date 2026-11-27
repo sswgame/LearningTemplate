@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/WallClock.h"
 

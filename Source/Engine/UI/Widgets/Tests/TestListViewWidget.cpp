@@ -1,10 +1,10 @@
 #include "pch.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/UI/Layout/UILayoutPass.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 

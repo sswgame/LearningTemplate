@@ -7,17 +7,17 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
@@ -520,7 +520,7 @@ namespace sw
 
     const hashed_string& ValueSerializer::ValueCodecs::getHandlerName() const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? ReflectedValueUtil::getBuiltinTypeName( _builtinIndex ) : _handlerName;
+        return _builtinIndex != ReflectBuiltinIndex::kNone ? reflect::getBuiltinTypeName( _builtinIndex ) : _handlerName;
     }
 
     const EnumInfo* ValueSerializer::ValueCodecs::findEnum( const SerializeContext& context ) const

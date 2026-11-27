@@ -3,7 +3,7 @@
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Content/AssetIO.h"

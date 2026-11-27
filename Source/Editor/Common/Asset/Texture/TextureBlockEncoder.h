@@ -8,13 +8,13 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -32,6 +32,6 @@ namespace sw::editor
          * @details EAC R11 · RG11 은 R · RG 채널만 쓴다. 입력의 다른 채널은 버린다. 블록은 4×4 화소마다 독립이라 가로 띠로 잘라 @p pTaskManager 와 나눠 인코딩한다(결과 바이트는 같다).
          * @param pTaskManager 띠를 나눠 돌 작업 시스템(빌림, 워커에서 불려도 된다). nullptr 이면 이 스레드가 차례로 한다.
          */
-        [[nodiscard]] static bool encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskManager* pTaskManager = nullptr );
+        [[nodiscard]] static bool encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskSubsystem* pTaskManager = nullptr );
     };
 } // namespace sw::editor

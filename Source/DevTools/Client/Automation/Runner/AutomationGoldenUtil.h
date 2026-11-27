@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/DevToolsAPI.h"
@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Required )
         uint32 _advanceDrawnFrames{ 0 };
 
-        /** @brief 칸 사이의 규칙을 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 칸 사이의 규칙을 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const
         {
             if ( _measure._deepMinDistance < _measure._differingMinDistance )

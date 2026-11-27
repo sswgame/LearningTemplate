@@ -7,8 +7,8 @@
  *          - 서비스 스레드 하나에서만 씁니다. 채팅 키트가 시작하기 전이나 내린 뒤의 호출은 무시됩니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServerKitName.h"

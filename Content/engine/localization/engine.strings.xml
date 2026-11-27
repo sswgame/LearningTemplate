@@ -275,37 +275,37 @@
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.CameraSignal" source="Camera">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Event" source="Event">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Finished" source="Finished">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Span" source="Span">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Started" source="Started">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Stopped" source="Stopped">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.UnboundBinding" source="Unbound">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Clip" source="Clip">
@@ -375,7 +375,7 @@
 		</entry>
 		<entry key="Enum.Unknown" source="unknown">
 			<origins>
-				<item>Source/Engine/Localization/LocText.cpp</item>
+				<item>Source/Engine/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">

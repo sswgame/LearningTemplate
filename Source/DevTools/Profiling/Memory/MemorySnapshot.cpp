@@ -10,7 +10,7 @@
 
 #include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {

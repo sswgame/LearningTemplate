@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="e53509e8d26740b3ba52a414e8c9a894"?>
 <!-- 발걸음 효과(표면 종류 표 engine/environment/default.surfacekinds.xml 의 반응 _effect) — 젖은 바닥 물 튀김 — 비에 젖은 돌 · 나무를 밟을 때의 작은 물방울.
-     반복하지 않는 한 번 터지기다: 발걸음 반응(SurfaceFootprintSystem)이 효과 풀 오브젝트를 돌려 쓰며 발 자리에서 다시 튼다. 텍스처는 Kenney 파티클 팩(CC0). -->
+     반복하지 않는 한 번 터지기다: 발걸음 반응(SurfaceFootprintSubsystem)이 효과 풀 오브젝트를 돌려 쓰며 발 자리에서 다시 튼다. 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="Droplets" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _bLooping="false"

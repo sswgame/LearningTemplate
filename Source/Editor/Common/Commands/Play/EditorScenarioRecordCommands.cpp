@@ -21,9 +21,9 @@
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -120,7 +120,7 @@ namespace sw::editor
             {
                 if ( getState()._recorder.isRecording() == false )
                     return;
-                getState()._recorder.update( editor::getSubsystem<InputManager>(), editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
+                getState()._recorder.update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
             }
         };
     } // namespace

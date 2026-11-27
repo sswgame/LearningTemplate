@@ -10,7 +10,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Content/ContentFolderWatch.h"
+#include "Engine/Content/IContentFolderWatch.h"
 
 namespace sw
 {

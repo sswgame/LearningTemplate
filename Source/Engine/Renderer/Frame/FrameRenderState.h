@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeRolloverUtil.h"
@@ -16,7 +16,7 @@
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Debug/GPUMessage.h"
+#include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -33,12 +33,12 @@
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Lighting/RealtimeProbeUpdater.h"
 #include "Engine/Renderer/Lighting/ShadowCache.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/VFX/VFXGPUMeshReadback.h"
 #include "Engine/Renderer/VFX/VFXParticleRenderer.h"
@@ -46,9 +46,9 @@
 
 namespace sw
 {
-    class GPUPixelInspector;
-    class RenderDebugRegistry;
-    class TaskManager;
+    class GPUPixelInspectorSubsystem;
+    class RenderDebugRegistrySubsystem;
+    class TaskSubsystem;
 
     /**
      * @brief 이번 프레임의 주 광원 값입니다(`g_KeyLightDirIntensity` · `g_KeyLightColor`). 패킷이 값을 실어 오면 그 값을, 아니면 빛 없음을 씁니다.
@@ -104,9 +104,9 @@ namespace sw
         /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
         RenderGraph _frameGraph{};
         /** @brief 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기)입니다. 주 렌더러만 호스트가 건다 — 화면 밖 렌더러는 nullptr 이라 기록하지 않는다. */
-        RenderDebugRegistry* _pRenderDebug{ nullptr };
+        RenderDebugRegistrySubsystem* _pRenderDebug{ nullptr };
         /** @brief 개발 명령의 픽셀 · 스레드 선택과 첨부 보기입니다. 주 렌더러만 호스트가 건다(`_pRenderDebug` 와 같다). */
-        const GPUPixelInspector* _pPixelInspector{ nullptr };
+        const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
          * @details 콜백을 묶을 때(`FrameRecorder::bindPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
@@ -237,7 +237,7 @@ namespace sw
         /** @brief GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수의 되읽기입니다(자동화 감시 값 `VFX.GPUMesh*`). 프레임 끝에 요청하고 프레임 앞에서 도착한 사본을 낸다. */
         VFXGPUMeshReadback _vfxMeshReadback{};
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
-        TaskManager*     _pTaskManager{ nullptr };
+        TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         FrameLightState  _frameLight{}; ///< float4 둘(32바이트)이다.

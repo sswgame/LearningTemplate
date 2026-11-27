@@ -11,7 +11,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 #include "ModuleManager/Host/IHostDevLayer.h"
 

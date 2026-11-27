@@ -5,7 +5,7 @@
  *          여기서는 놓기 전에 고르고, 같은 값이 되돌리기 기록보다 먼저 입혀져 다시 실행해도 같은 자세로 돌아온다(위치와 같은 규칙).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw::editor

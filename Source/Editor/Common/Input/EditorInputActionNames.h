@@ -6,7 +6,7 @@
  *          언리얼은 단축키가 C++ 명령 멤버(`TCommands<>`)를 가리켜 오타가 컴파일 오류이고, 여기는 단축키가 데이터라 읽을 때 대조한다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor::editorinput
 {

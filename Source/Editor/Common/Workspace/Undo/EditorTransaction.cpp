@@ -15,7 +15,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -255,11 +255,11 @@ namespace sw::editor
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 명령은 기록할 때의 씬 키를 기억해 활성 씬이 바뀌어도 그 미리보기 씬에서 되돌린다(`ObjectSnapshot`).
             // 선택은 범위(씬 · 스택)만 알려 주고 기록하지 않는다 — 선택은 되돌리기 기록 밖이다(`EditorSelectionUpdateQueue`).
-            SceneManager* pPreviewSceneManager = editor::findSubsystem<SceneManager>();
-            CommandStack* pPreviewStack        = pPreviewScope->findPreviewCommandStack();
+            SceneSubsystem* pPreviewSceneManager = editor::findSubsystem<SceneSubsystem>();
+            CommandStack*   pPreviewStack        = pPreviewScope->findPreviewCommandStack();
             if ( pPreviewSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneManager - the edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
                 return;
             }
             pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObj, before, after, label ) );
@@ -267,8 +267,8 @@ namespace sw::editor
         }
 
         // 선택 조회(②): 스택이나 씬 관리자가 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 기록은 못 남겨도 dirty 는 표시한다.
-        CommandStack* pStack        = EditorTransactionInternal::getCommandStack();
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        CommandStack*   pStack        = EditorTransactionInternal::getCommandStack();
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pStack == nullptr || pSceneManager == nullptr )
         {
             EditorTransaction::markActiveSceneDirty();
@@ -282,7 +282,7 @@ namespace sw::editor
         if ( pObj == nullptr || beforeKey == afterKey )
             return;
 
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr ) // 종료 뒤 · 테스트 · 도구뿐이다 — 기록은 못 남겨도 dirty 는 표시한다(`recordModify` 와 같다)
         {
             EditorTransaction::markActiveSceneDirty();
@@ -316,7 +316,7 @@ namespace sw::editor
         if ( pObj == nullptr )
             return;
 
-        SceneManager*          pSceneManager = editor::findSubsystem<SceneManager>();
+        SceneSubsystem*        pSceneManager = editor::findSubsystem<SceneSubsystem>();
         const EditorSelection* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
         if ( pPreviewScope != nullptr )
         {
@@ -324,7 +324,7 @@ namespace sw::editor
             CommandStack* pPreviewStack = pPreviewScope->findPreviewCommandStack();
             if ( pSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneManager - the lifetime edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneSubsystem - the lifetime edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
                 return;
             }
             pPreviewStack->push( ObjectSnapshot::makeLifetime( *pSceneManager, pObj, edit, label ) );

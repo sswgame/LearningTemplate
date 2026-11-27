@@ -6,10 +6,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Animation/Facial/LipSync.h"
-#include "Engine/Animation/Facial/LiveLinkFace.h"
+#include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
+#include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -24,7 +24,7 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/Visual/MeshLODSettings.h"
 
 using namespace sw;

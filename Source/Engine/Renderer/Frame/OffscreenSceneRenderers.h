@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -29,7 +29,7 @@ namespace sw
     class SW_API OffscreenSceneRenderers
     {
     public:
-        /** @brief 캡처 씬 키의 표시 비트입니다. 미리보기 씬 키(`SceneManager::getPreviewSceneKey` — 1 부터 센다)와 겹치지 않는 공간이다. */
+        /** @brief 캡처 씬 키의 표시 비트입니다. 미리보기 씬 키(`SceneSubsystem::getPreviewSceneKey` — 1 부터 센다)와 겹치지 않는 공간이다. */
         static constexpr uint32 kCaptureSceneKeyBit = 0x80000000u;
 
         OffscreenSceneRenderers();

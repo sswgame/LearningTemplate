@@ -3,7 +3,7 @@
  * @brief 머티리얼 위에 드로우나 액터 단위로 런타임 값을 덮어쓰는 인스턴스(언리얼 MaterialInstanceDynamic 자리)를 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Material/Material.h"

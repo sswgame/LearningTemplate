@@ -15,10 +15,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -122,10 +122,10 @@ namespace sw
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
                 zoneName.append( pName );
-                const utf8* const arrFunction[] = { "TaskManager::executeTask", "TaskManager::waitStage", "TaskManager::runParallelRange" }; // 열거자 순서
+                const utf8* const arrFunction[] = { "TaskSubsystem::executeTask", "TaskSubsystem::waitStage", "TaskSubsystem::runParallelRange" }; // 열거자 순서
                 static_assert( sizeof( arrFunction ) / sizeof( arrFunction[0] ) == static_cast<size_t>( TaskProfileZoneKind::WaitJoin ) + 1, "종류마다 함수 이름 하나" );
                 entry._key   = key;
-                entry._pSite = ProfilerBackend::registerZoneSite( zoneName.c_str(), arrFunction[static_cast<uint32>( kind )], "Source/Core/Task/TaskManager.cpp", static_cast<uint32>( kind ) );
+                entry._pSite = ProfilerBackend::registerZoneSite( zoneName.c_str(), arrFunction[static_cast<uint32>( kind )], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
                 return entry._pSite;
             }
 
@@ -185,7 +185,7 @@ namespace sw
             ProfilerBackendInternal::s_allocationObserverRegistration = Memory::registerAllocationObserver( &ProfilerBackendInternal::kObserver );
         // 카운터 그래프 · GPU 타임스탬프는 엔진 프로파일러 경로를 탄다. 켜 두지 않으면 외부 출력에 GPU 줄이 없다.
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<FrameProfiler>().setEnabled( true );
+            engine::getSubsystem<FrameProfilerSubsystem>().setEnabled( true );
         return true;
 #else
         return false;

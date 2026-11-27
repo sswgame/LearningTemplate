@@ -5,10 +5,10 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
-#include "Core/Network/Transport/StreamTypes.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/LoopbackPkceLoginClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"

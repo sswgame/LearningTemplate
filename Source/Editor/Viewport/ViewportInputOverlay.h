@@ -6,14 +6,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
 } // namespace sw
 
 struct ImDrawList;
@@ -60,7 +60,7 @@ namespace sw::editor
          * @brief @p input 의 첫 패드와 입력 맵을 읽어 @p outState 를 채웁니다(Model — `Model/ViewportInputOverlaySettings.cpp`).
          * @param bWithActions 눌린 액션 목록까지 모으면 true 입니다(오버레이의 커맨드 기록이 켜졌을 때).
          */
-        static void gather( const InputManager& input, bool bWithActions, ViewportInputOverlayState& outState );
+        static void gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState );
     };
 } // namespace sw::editor
 

@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Ray.h"
 
@@ -23,7 +23,7 @@ namespace sw
 
     class ICameraCollisionProbe;
 
-    /** @brief 이번 프레임의 카메라 입력입니다. `InputManager` 를 보는 컴포넌트가 채우고, 모드는 프리셋의 `<Input>` 이 받는 것만 씁니다. */
+    /** @brief 이번 프레임의 카메라 입력입니다. `InputSubsystem` 를 보는 컴포넌트가 채우고, 모드는 프리셋의 `<Input>` 이 받는 것만 씁니다. */
     struct CameraModeInput
     {
         float2  _lookDelta{};           ///< 시점 이동량(`Camera.Look`). 마우스면 픽셀이고, +y 는 화면 아래다

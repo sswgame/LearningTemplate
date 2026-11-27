@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
@@ -13,10 +13,10 @@
 #include "Engine/Environment/Terrain/Tests/TerrainTestServices.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsContact.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -41,7 +41,7 @@ namespace
         }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
-        static uint32 countEdges( const ScenePhysics& physics, PhysicsBodyHandle body )
+        static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
             uint32 count = 0;
             for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
@@ -89,7 +89,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     pCrate->setBodyType( PhysicsBodyType::Dynamic );
     pCrate->setLocalPosition( float3{ origin._x + 8.0f, groundHeight + 0.45f, origin._z + 8.0f } );
 
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     uint32 edges = 0;
     for ( uint32 frame = 0; frame < 60; ++frame )

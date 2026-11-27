@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Widgets/UserWidget.h"
 
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 
 namespace sw
 {

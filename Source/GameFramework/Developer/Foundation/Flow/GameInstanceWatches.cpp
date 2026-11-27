@@ -7,22 +7,22 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapBundle.h"
-#include "Engine/Localization/LocalizationManager.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Object/Component/ComponentDefaults.h"
+#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameInstanceClientHook.h"
@@ -64,7 +64,7 @@ namespace sw
             [[nodiscard]] static bool readCaptureMilliseconds( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                FrameProfiler* const pProfiler = game::findSubsystem<FrameProfiler>();
+                FrameProfilerSubsystem* const pProfiler = game::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
                     return false;
                 const uint32 slot  = pProfiler->registerScope( GameInstance::kSaveCaptureScopeName );

@@ -6,7 +6,7 @@
 
 #include "Core/Container/string.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Autosave.h"

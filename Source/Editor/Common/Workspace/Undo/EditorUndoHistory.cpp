@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
@@ -69,7 +69,7 @@ namespace sw::editor
     SubsystemInitResult EditorUndoHistory::initializeSubsystem()
     {
         // 선택 조회(②): 에디터 컨텍스트만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
-        SceneManager* const pSceneManager = editor::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
         _sceneInvalidatedSubscription = pSceneManager->onSceneObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
@@ -95,7 +95,7 @@ namespace sw::editor
         _sceneInvalidatedSubscription.reset();
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 기록도 없다.
         IModuleStateStore* const pStore        = editor::findSubsystem<IModuleStateStore>();
-        SceneManager* const      pSceneManager = editor::findSubsystem<SceneManager>();
+        SceneSubsystem* const    pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pStore == nullptr || pSceneManager == nullptr )
             return;
         Archive archive;

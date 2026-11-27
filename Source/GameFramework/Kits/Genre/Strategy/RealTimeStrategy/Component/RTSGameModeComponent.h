@@ -6,7 +6,7 @@
  *          파생은 둘이다: 1 대 1 한 판(`SkirmishGameModeComponent`, 자기 맵 · 지갑)과, 도시 건설 미니게임이 공유 땅 · 지갑 위에 얹는 디렉터(게임 몫 — 두 키트를 섞는다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Reflection/ReflectionMacros.h"

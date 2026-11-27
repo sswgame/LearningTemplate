@@ -1,6 +1,6 @@
 // EXPECT-ERROR: carries more than one of PROPERTY(), SW_CODEC_STATE and SW_TRANSIENT
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

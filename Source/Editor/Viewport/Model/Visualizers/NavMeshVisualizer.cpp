@@ -1,14 +1,14 @@
 /**
  * @file NavMeshVisualizer.cpp
- * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`SceneNavigation::drawDebug` 의 `NavDebugDrawFlag::kMesh`). 베이크는 `navigation.bake` 커맨드입니다.
+ * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`SceneNavigationSubsystem::drawDebug` 의 `NavDebugDrawFlag::kMesh`). 베이크는 `navigation.bake` 커맨드입니다.
  */
 #include "pch.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -24,8 +24,8 @@ namespace sw::editor
         {
             if ( args._pObjectManager == nullptr )
                 return;
-            const SceneNavigation&   navigation = static_cast<const GameObjectManager*>( args._pObjectManager )->getSubsystem<SceneNavigation>();
-            EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::NavMesh };
+            const SceneNavigationSubsystem& navigation = static_cast<const GameObjectManager*>( args._pObjectManager )->getSubsystem<SceneNavigationSubsystem>();
+            EditorVisualizerLineSink        sink{ outDrawList, EditorVisualizerStatSlot::NavMesh };
             navigation.drawDebug( sink, NavDebugDrawFlag::kMesh );
         }
     } // namespace

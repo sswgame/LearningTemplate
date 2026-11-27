@@ -1,10 +1,10 @@
 // DevConsoleRegistryTest — 개발 명령 · 디버그 HUD 레지스트리: 등록 규칙, 찾기 · 이름 모으기, 인자 읽기, HUD 켜짐 상태 글(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 using namespace sw;
 
@@ -35,20 +35,20 @@ SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
 {
     // 틀리면: 가리지 않으면 비밀번호가 로그 파일에 남고, 자리를 하나 어긋나 세면 계정 이름이 가려지고 비밀번호가 남는다.
     const DevCommandRegistration login{ "net.login", "net.login <host:port> <account> <password> [build]", "help", &doNothingCommand, nullptr };
-    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** 1.0.0" ), DevCommandRegistry::makeMaskedLine( login, "net.login 127.0.0.1:1 alice hunter2 1.0.0" ) );
-    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice ***" ), DevCommandRegistry::makeMaskedLine( login, "net.login 127.0.0.1:1 alice \"two words\"" ) );
-    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** *** ***" ), DevCommandRegistry::makeMaskedLine( login, "net.login 127.0.0.1:1 alice two words 1.0.0" ) );
-    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1" ), DevCommandRegistry::makeMaskedLine( login, "net.login 127.0.0.1:1" ) );
+    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** 1.0.0" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice hunter2 1.0.0" ) );
+    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice \"two words\"" ) );
+    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** *** ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice two words 1.0.0" ) );
+    SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1" ) );
 
     const DevCommandRegistration plain{ "teleport", "teleport <object> <x>", "help", &doNothingCommand, nullptr };
-    SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistry::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );
+    SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistrySubsystem::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );
 }
 
 /** @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않는다. 뺀 뒤에는 찾지 못한다 */
 SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    DevCommandRegistry           registry;
+    DevCommandRegistrySubsystem  registry;
     const DevCommandRegistration first  = makeCommand( "debug.draw" );
     const DevCommandRegistration second = makeCommand( "DEBUG.DRAW" );
     SW_REQUIRE_TRUE( registry.registerEntry( &first ) );
@@ -71,7 +71,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 /** @brief [DevConsoleRegistryTest] 이름 모으기는 접두어(대소문자 무시)로 거르고 사전순이다 */
 SW_TEST_CASE( DevConsoleRegistryTest, CollectNamesByPrefix )
 {
-    DevCommandRegistry           registry;
+    DevCommandRegistrySubsystem  registry;
     const DevCommandRegistration zebra = makeCommand( "net.zebra" );
     const DevCommandRegistration alpha = makeCommand( "net.alpha" );
     const DevCommandRegistration other = makeCommand( "hud" );
@@ -92,15 +92,15 @@ SW_TEST_CASE( DevConsoleRegistryTest, CollectNamesByPrefix )
 SW_TEST_CASE( DevConsoleRegistryTest, CountArgument )
 {
     uint32 value = 77;
-    SW_EXPECT_TRUE( DevCommandRegistry::readCountArgument( "0", value ) );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readCountArgument( "0", value ) );
     SW_EXPECT_EQUAL( uint32( 0 ), value );
-    SW_EXPECT_TRUE( DevCommandRegistry::readCountArgument( "1000000", value ) );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readCountArgument( "1000000", value ) );
     SW_EXPECT_EQUAL( uint32( 1000000 ), value );
 
     value = 77;
     for ( const utf8* pBad : { "", "-1", "+1", " 1", "1.5", "abc", "1000001", "10000000", "99999999999999999999999" } )
     {
-        SW_EXPECT_FALSE( DevCommandRegistry::readCountArgument( pBad, value ) );
+        SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readCountArgument( pBad, value ) );
     }
     SW_EXPECT_EQUAL( uint32( 77 ), value );
 }
@@ -110,9 +110,9 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 {
     AbsolutePath absolutePath;
     string       reply;
-    SW_EXPECT_TRUE( DevCommandRegistry::readDiskPathArgument( test::makeScratchPath( "a.txt" ).str(), absolutePath, reply ) );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readDiskPathArgument( test::makeScratchPath( "a.txt" ).str(), absolutePath, reply ) );
     SW_EXPECT_FALSE( absolutePath.empty() );
-    SW_EXPECT_FALSE( DevCommandRegistry::readDiskPathArgument( "relative/a.txt", absolutePath, reply ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readDiskPathArgument( "relative/a.txt", absolutePath, reply ) );
     SW_EXPECT_TRUE( reply.find( "relative/a.txt" ) != string::npos );
 
     bool bValue = true;
@@ -128,7 +128,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 {
     SW_EXPECT_LOG( "DebugHUD.DebugHUDSectionReserved" );
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    DebugHUDRegistry registry;
+    DebugHUDRegistrySubsystem registry;
     for ( const utf8* pBad : { "list", "OPACITY", "on", "off", "1", "two words", "a,b", "-minus" } )
     {
         const DebugHUDSectionRegistration bad = makeSection( pBad );
@@ -163,7 +163,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 /** @brief [DevConsoleRegistryTest] HUD 범주: 줄 본문 없이 그리기만 해도 받고, 둘 다 없으면 받지 않는다 */
 SW_TEST_CASE( DevConsoleRegistryTest, HUDCategoryDrawOnly )
 {
-    DebugHUDRegistry                  registry;
+    DebugHUDRegistrySubsystem         registry;
     const DebugHUDSectionRegistration drawOnly{ "navmesh", "Title", nullptr, 0, DebugHUDSectionFlag::kNone, []( const DebugHUDSectionDraw& /*draw*/ ) {}, "Nav" };
     const DebugHUDSectionRegistration empty{ "empty", "Title", nullptr, 0, DebugHUDSectionFlag::kNone };
     SW_EXPECT_TRUE( registry.registerEntry( &drawOnly ) );

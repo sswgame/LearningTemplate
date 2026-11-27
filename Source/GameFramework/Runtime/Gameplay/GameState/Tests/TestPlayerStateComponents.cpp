@@ -1,13 +1,13 @@
 #include "pch.h"
 
 #include "Core/Container/span.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -304,10 +304,10 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
 
     Scene scene{ "Parts" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
-    GameObjectManager&       objects   = *scene.getObjectManager();
-    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
-    PrefabInstanceRegistry&  parts     = objects.getSubsystem<PrefabInstanceRegistry>();
-    const auto               moveTo    = [&objects, &streaming]( const float3& position )
+    GameObjectManager&               objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem&         streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    PrefabInstanceRegistrySubsystem& parts     = objects.getSubsystem<PrefabInstanceRegistrySubsystem>();
+    const auto                       moveTo    = [&objects, &streaming]( const float3& position )
     {
         const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );

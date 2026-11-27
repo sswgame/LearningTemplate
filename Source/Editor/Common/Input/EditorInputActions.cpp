@@ -17,7 +17,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 #include "Editor/Common/Workspace/View/EditorRenderViews.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 
 #include <imgui.h>
@@ -66,13 +66,13 @@ namespace sw::editor
     SubsystemInitResult EditorInputActions::initializeSubsystem()
     {
         // 엔진 입력 매니저는 클라이언트 호스트에 늘 있다(필수) — 에디터 키도 같은 장치 · 같은 맵 규칙으로 판정한다.
-        return _shortcuts.connect( editor::getSubsystem<InputManager>() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        return _shortcuts.connect( editor::getSubsystem<InputSubsystem>() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
     void EditorInputActions::shutdownSubsystem()
     {
         // 입력 매니저는 에디터보다 오래 산다 — 키보드 주인과 넣은 키를 돌려 두고, 맵이 그것을 가리킨 채 남지 않게 끊는다(끊긴 맵의 `update` 는 아무것도 하지 않는다).
-        InputManager& input = editor::getSubsystem<InputManager>();
+        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
         releaseForwardedKeys( input );
         _toolFocus.reset();
         _shortcuts.disconnect();
@@ -145,12 +145,12 @@ namespace sw::editor
         if ( bEditorOwns == false )
             _toolFocus.reset();
         else if ( _toolFocus.isActive() == false )
-            _toolFocus = editor::getSubsystem<InputManager>().claimKeyboardFocus( InputKeyboardFocus::Tool );
+            _toolFocus = editor::getSubsystem<InputSubsystem>().claimKeyboardFocus( InputKeyboardFocus::Tool );
     }
 
     void EditorInputActions::forwardEditorKeyboard( bool bEditorOwnsKeyboard )
     {
-        InputManager& input = editor::getSubsystem<InputManager>();
+        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
         if ( bEditorOwnsKeyboard == false )
         {
             releaseForwardedKeys( input );
@@ -171,7 +171,7 @@ namespace sw::editor
         }
     }
 
-    void EditorInputActions::releaseForwardedKeys( InputManager& input )
+    void EditorInputActions::releaseForwardedKeys( InputSubsystem& input )
     {
         for ( const Key key : EnumRange<Key>{} )
         {

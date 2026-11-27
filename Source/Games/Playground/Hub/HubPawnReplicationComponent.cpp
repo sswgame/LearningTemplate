@@ -7,7 +7,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -18,7 +18,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -158,7 +158,7 @@ namespace sw
     void HubPawnReplicationComponent::runNetFrame( GameObjectManager& manager )
     {
         const float32                 seconds = consumeRealSeconds();
-        const NetLinkValue*           pLink   = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue*           pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
         const HubSimulationComponent* pHub    = getOwner() != nullptr ? getOwner()->getComponent<HubSimulationComponent>() : nullptr;
         if ( pLink == nullptr || pHub == nullptr )
         {

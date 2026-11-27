@@ -16,11 +16,11 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
-#include "Engine/Physics/Collision/PhysicsContact.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Jolt/JoltSoftBodySet.h"
@@ -293,7 +293,7 @@ namespace sw
         void OnContactPersisted( const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ioSettings ) override;
     };
 
-    class JoltJobSystem;
+    class JoltJobManager;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -301,7 +301,7 @@ namespace sw
         friend class JoltContactListener;
 
     public:
-        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobSystem* pJobSystem );
+        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem );
         ~JoltPhysicsScene() override;
 
         JoltPhysicsScene( const JoltPhysicsScene& )            = delete;
@@ -444,7 +444,7 @@ namespace sw
             float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
             float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
             float32                         _groundYawRate{ 0.0f };
-            uint32                          _moveStamp{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_characterMoveStamp`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
+            uint32                          _moveSequence{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_characterMoveSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
         };
 
         /** @brief 일괄 이동의 한 칸입니다(핸들을 게임 스레드에서 푼 기록). 이동 동안 `_characters` 에 넣고 빼지 않으므로 포인터가 산다. */
@@ -537,7 +537,7 @@ namespace sw
         JoltContactListener                   _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
         JoltTempAllocator                     _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
         JPH::PhysicsSystem                    _system;
-        JoltJobSystem*                        _pJobSystem;
+        JoltJobManager*                       _pJobSystem;
         vector<JPH::Ref<JoltPhysicsMaterial>> _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
         SlotHandleTable<BodyRecord>           _bodies;
         SlotHandleTable<JointRecord>          _joints;
@@ -549,7 +549,7 @@ namespace sw
         vector<CharacterMoveJob>                  _listCharacterMoveJob;        ///< 지금 일괄 이동의 칸(`moveCharacters` 동안만 뜻이 있다 — 청크가 읽기만 한다)
         float32                                   _characterMoveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
         uint32                                    _characterMoveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
-        uint32                                    _characterMoveStamp;          ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
+        uint32                                    _characterMoveSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
         JoltVehicleSet                            _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
         JoltSoftBodySet                           _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         SlotHandleTable<ShapeRecord>              _shapes;

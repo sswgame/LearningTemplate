@@ -1,7 +1,7 @@
 /**
  * @file SurfaceSample.h
  * @brief 공통 표면 질의입니다. 한 점 아래가 어떤 표면인지(종류 · 젖음 · 법선 · 표면 속도)를 형식(콜라이더 · 지형 레이어 · 물)과 상관없이 한 모양으로 냅니다.
- * @details 발소리(`Footstep` 알림), 발자국(`SurfaceFootprintSystem`), 디딘 표면의 이동 계수(`GroundSurfaceComponent`), 진단 명령(`surface.probe`)이 모두 이 질의 하나를 쓴다.
+ * @details 발소리(`Footstep` 알림), 발자국(`SurfaceFootprintSubsystem`), 디딘 표면의 이동 계수(`GroundSurfaceComponent`), 진단 명령(`surface.probe`)이 모두 이 질의 하나를 쓴다.
  *          형식별 데이터를 한 포맷으로 합치지 않고, 각 형식이 물리 재질 이름 하나를 내는 어댑터다(`SurfaceKind.h` 머리말).
  *          - 물: 맞은 점이 물(`WaterBodyComponent`)의 수면 아래면 그 물이 적은 종류(`getSurfaceKind` — 용암 호수), 비면 표의 물 종류다. 깊이도 함께 낸다.
  *          - 지형 레이어: 맞은 바디가 지형의 오브젝트면 그 점의 레이어 가중치(`TerrainComponent::computeLayerWeightsAt`)에서 가장 무거운 레이어가 재질을 적었으면 그 재질이다.
@@ -12,7 +12,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

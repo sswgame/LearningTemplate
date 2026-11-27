@@ -1,6 +1,6 @@
 // EXPECT-ERROR: Parse failed
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

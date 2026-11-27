@@ -137,7 +137,7 @@ namespace sw::editor
             }
 
             /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. */
-            static AutomationStepHold holdCapture( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdCapture( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorUICapture* const pCapture = findSubsystem<EditorUICapture>();
                 Session* const         pSession = findSession();

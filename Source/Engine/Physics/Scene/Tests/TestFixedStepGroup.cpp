@@ -3,15 +3,15 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -123,7 +123,7 @@ namespace
             _pBody->_pLog = &_listLog;
         }
 
-        ScenePhysics& getPhysics() { return _manager.getSubsystem<ScenePhysics>(); }
+        ScenePhysicsSubsystem& getPhysics() { return _manager.getSubsystem<ScenePhysicsSubsystem>(); }
 
         /** @brief 0 스텝 프레임을 한 번 돌아 누적기를 설정에 맞추고 기록을 비운 뒤, 고정 스텝 길이를 돌려줍니다. */
         float32 configure()
