@@ -543,6 +543,12 @@ namespace sw
          * @details 등록하지 않으면 배리어를 내지 않고 상태만 추적한다. 직렬 경로도 같은 콜백으로 배리어를 받는다.
          */
         void setLevelPrologue( const RenderGraphLevelPrologueFn& prologue ) { _levelPrologue = prologue; }
+        /**
+         * @brief 켜면 패스마다 그 앞에 전역 장벽(`IRHICommandList::fullBarrier`)을 넣어 GPU 가 패스를 하나씩 끝내고 다음을 시작하게 합니다(언리얼 `r.RDG.ImmediateMode` 자리).
+         * @details 장벽 누락 찾기용이다(`-gv_serializePasses`, 배포는 늘 끔). 켜서 그림이 바뀌면 그래프가 추론한 장벽(`appendPassBarriers`)이 빠진 곳이 있다.
+         *          비동기 컴퓨트 큐는 다른 큐라 이 장벽이 묶지 않는다 — 같이 보려면 `-gv_asyncCompute=0` 으로 띄운다.
+         */
+        void setSerializePasses( bool bSerialize ) { _bSerializePasses = bSerialize ? 1u : 0u; }
 
         /**
          * @brief 렌더 패스 사이의 의존성을 검사하고 위상 정렬합니다.
@@ -695,6 +701,7 @@ namespace sw
 
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
         RenderGraphLevelPrologueFn _levelPrologue;
+        uint8                      _bSerializePasses{ 0 }; ///< 패스마다 앞에 전역 장벽(`setSerializePasses`)
         /// @brief 이번 레벨(직렬이면 이번 패스)의 배리어입니다. 프레임마다 다시 써서 할당을 반복하지 않습니다.
         vector<RenderGraphBarrier> _listLevelBarrier;
         /// @brief 배리어를 추리는 동안 쓰는 스크래치입니다. 자원 이름에서 `_listLevelBarrier` 인덱스를 찾는 맵이며, 레벨 안의 중복을 제거합니다.

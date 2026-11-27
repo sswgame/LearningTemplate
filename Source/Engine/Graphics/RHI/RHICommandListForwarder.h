@@ -54,6 +54,7 @@ namespace sw
         void dispatchThreads( uint32 x, uint32 y, uint32 z ) override { _pContext->dispatchThreads( x, y, z ); }
         void uavBarrier( RHIBufferHandle buffer ) override { _pContext->uavBarrier( buffer ); }
         void uavBarrierTexture( RHITextureHandle texture ) override { _pContext->uavBarrierTexture( texture ); }
+        void fullBarrier() override { _pContext->fullBarrier(); }
         void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) override
         {
             _pContext->setGraphicsRootConstants( num32BitValues, pData, destOffsetIn32BitValues );

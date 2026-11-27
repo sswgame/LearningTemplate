@@ -1042,6 +1042,10 @@ namespace sw
         _importedResourceTable.reset();
         _framePassRecorder.beginFrame( *_pCmd, _importedResourceTable );
         RenderGraph& frameGraph = _state._frameGraph;
+        // 장벽 누락 찾기(`-gv_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
+        const bool bSerializePasses = _state._settings._bSerializePasses != SW_FALSE;
+        frameGraph.setSerializePasses( bSerializePasses );
+        _state._graph.setSerializePasses( bSerializePasses );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
         bool bOk = true;

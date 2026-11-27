@@ -30,9 +30,14 @@ namespace sw
         /// 이보다 패스가 적은 레벨은 병렬로 기록하지 않고 이어 기록한다 — 패스 하나짜리 레벨은 나눌 일이 없다(언리얼 RDG `r.RDG.ParallelExecute.PassMin` 도 폭을 따로 벌리지 않는다).
         constexpr size_t kMinParallelWidth = 2;
 
-        /** @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다. */
-        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList )
+        /**
+         * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
+         * @param bFullBarrier 패스 앞에 전역 장벽을 넣는다(`RenderGraph::setSerializePasses` — 장벽 누락 찾기).
+         */
+        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bFullBarrier )
         {
+            if ( bFullBarrier && pCmdList != nullptr )
+                pCmdList->fullBarrier();
             RenderGraphPassContext passContext;
             passContext._passName    = node._name;
             passContext._payload     = node._payload;
@@ -48,7 +53,7 @@ namespace sw
             node._execute( passContext );
         }
 
-        RHIClosedCommandList recordRenderPass( RenderGraphNode* pNode, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bAlreadyBegun )
+        RHIClosedCommandList recordRenderPass( RenderGraphNode* pNode, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bAlreadyBegun, bool bFullBarrier )
         {
             const bool bNodeNotRecordable = pNode == nullptr || pCmdList == nullptr || pNode->_execute.isBound() == false;
             if ( bNodeNotRecordable )
@@ -57,7 +62,7 @@ namespace sw
             // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
             if ( bAlreadyBegun == false )
                 pCmdList->beginCommandList();
-            recordPassBody( *pNode, listAccess, pCmdList );
+            recordPassBody( *pNode, listAccess, pCmdList, bFullBarrier );
             return pCmdList->closeCommandList();
         }
 
@@ -247,9 +252,10 @@ namespace sw
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
         bool                 _bAlreadyBegun{ false };
-        RHIClosedCommandList _closed{}; ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RHIClosedCommandList _closed{};              ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        bool                 _bFullBarrier{ false }; ///< 패스 앞에 전역 장벽(`RenderGraph::setSerializePasses`)
 
-        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCmdList, _bAlreadyBegun ); }
+        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCmdList, _bAlreadyBegun, _bFullBarrier ); }
     };
 } // namespace sw
 
@@ -982,7 +988,7 @@ namespace sw
             issueBarriers( pList );
             if ( node._execute.isBound() )
             {
-                recordPassBody( node, node._listAccess, pList );
+                recordPassBody( node, node._listAccess, pList, _bSerializePasses != 0 );
                 applyExitAccesses( context, node, node._listAccess );
             }
 
@@ -1028,7 +1034,7 @@ namespace sw
                 // 패스 문맥은 병렬 · 큐 실행과 같은 함수가 만든다 — 직렬만 리스트를 빠뜨리던 사본(`uavBarrier` · `transition` 이 조용히 무동작)을 두지 않는다.
                 if ( node._execute.isBound() )
                 {
-                    recordPassBody( node, pass._listAccess, pCmdList );
+                    recordPassBody( node, pass._listAccess, pCmdList, _bSerializePasses != 0 );
                     applyExitAccesses( context, node, pass._listAccess );
                 }
             }
@@ -1097,7 +1103,7 @@ namespace sw
                 issueBarriers( pSerialList );
                 for ( const ParallelPassEntry& entry : listPassEntry )
                 {
-                    recordPassBody( *entry._pNode, *entry._pListAccess, pSerialList );
+                    recordPassBody( *entry._pNode, *entry._pListAccess, pSerialList, entry._bFullBarrier );
                     applyExitAccesses( context, *entry._pNode, *entry._pListAccess );
                 }
                 continue;
@@ -1205,6 +1211,7 @@ namespace sw
 
             // 리스트는 `prepareParallelCommandLists` 가 모두 마련했다.
             listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCmdList[pass._nodeIndex].get(), &pass._listAccess } );
+            listPassEntry.back()._bFullBarrier = _bSerializePasses != 0;
         }
     }
 

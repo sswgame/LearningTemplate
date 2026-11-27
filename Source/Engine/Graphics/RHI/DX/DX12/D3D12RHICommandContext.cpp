@@ -904,6 +904,22 @@ namespace sw
         commandListForRecord()->ResourceBarrier( 1, &barrier );
     }
 
+    void D3D12RHICommandContext::fullBarrierNative()
+    {
+        if ( _pCmdList == nullptr )
+            return;
+        // 레거시 배리어에는 전역 장벽이 없다. 리소스 없는 UAV 배리어("any UAV access could require the barrier")와 리소스 없는 앨리어싱 배리어("any tiled resource could
+        // cause aliasing")를 함께 내 드라이버가 앞선 일을 끝내고 캐시를 비우게 한다.
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12
+        D3D12_RESOURCE_BARRIER arrBarrier[2]{};
+        arrBarrier[0].Type                     = D3D12_RESOURCE_BARRIER_TYPE_UAV;
+        arrBarrier[0].UAV.pResource            = nullptr;
+        arrBarrier[1].Type                     = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+        arrBarrier[1].Aliasing.pResourceBefore = nullptr;
+        arrBarrier[1].Aliasing.pResourceAfter  = nullptr;
+        commandListForRecord()->ResourceBarrier( 2, arrBarrier );
+    }
+
     void D3D12RHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
     {
         const RHIBufferTransition transition{ buffer, newState };

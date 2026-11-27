@@ -50,6 +50,7 @@ namespace sw
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur)
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
+        uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
 
         /**
          * @brief 지금의 변수 값으로 사본을 뜹니다. 게임 스레드 전용(Debug 단언)입니다 — 진단 정책도 여기서 내보낸다(`RenderDiagnostics::publish`).

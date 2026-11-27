@@ -427,6 +427,14 @@ namespace sw
          *          DX11 · WebGPU 는 디스패치 · 패스가 순서를 지켜 할 일이 없다.
          */
         virtual void uavBarrierTexture( RHITextureHandle texture ) = 0;
+        /**
+         * @brief 앞선 모든 GPU 일이 끝나고 그 쓰기가 보인 뒤에 다음 일을 시작하게 하는 전역 장벽입니다. 장벽 누락 찾기 전용이다(`RenderGraph::setSerializePasses`, 언리얼 `r.RDG.ImmediateMode`).
+         * @details 렌더 패스 밖에서 낸다(열린 패스는 닫는다). 리소스 상태는 바꾸지 않는다. 백엔드:
+         *          DX12 는 리소스 없는 UAV 배리어와 리소스 없는 앨리어싱 배리어(문서: "NULL, which indicates that any UAV access could require the barrier"),
+         *          Vulkan 은 ALL_COMMANDS → ALL_COMMANDS 전역 VkMemoryBarrier(MEMORY_WRITE → MEMORY_READ | MEMORY_WRITE), GL 은 glMemoryBarrier( GL_ALL_BARRIER_BITS ),
+         *          DX11 · WebGPU 는 장벽 API 가 없고 런타임이 위험을 추적해 순서를 지키므로 할 일이 없다.
+         */
+        virtual void fullBarrier() = 0;
 
     protected:
         /** @brief 네이티브 기록을 닫습니다. 부르는 쪽은 `closeCommandList` 를 쓴다. */

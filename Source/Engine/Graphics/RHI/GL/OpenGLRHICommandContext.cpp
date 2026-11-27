@@ -467,6 +467,14 @@ namespace sw
         glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
     }
 
+    void OpenGLRHICommandContext::fullBarrierNative()
+    {
+        // 특수값 GL_ALL_BARRIER_BITS 는 이 문맥이 지원하는 장벽을 모두 넣는다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glMemoryBarrier.xhtml).
+        if ( _pDevice->_bInitialized == SW_FALSE )
+            return;
+        glMemoryBarrier( GL_ALL_BARRIER_BITS );
+    }
+
     void OpenGLRHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
     {
         (void)buffer;

@@ -68,6 +68,7 @@ namespace sw
         void                     copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         void                     uavBarrierNative( RHIBufferHandle buffer ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
+        void                     fullBarrierNative() override;
 
     private:
         /**

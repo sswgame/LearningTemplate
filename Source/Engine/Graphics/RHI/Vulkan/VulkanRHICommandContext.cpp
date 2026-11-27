@@ -461,6 +461,20 @@ namespace sw
                               &barrier, 0, nullptr );
     }
 
+    void VulkanRHICommandContext::fullBarrierNative()
+    {
+        VkCommandBuffer cmd = commandBuffer();
+        if ( cmd == VK_NULL_HANDLE )
+            return;
+        // 렌더 패스 밖의 전역 메모리 장벽 — 앞 범위는 제출 순서로 앞선 모든 명령, 뒤 범위는 뒤의 모든 명령이다
+        // (https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html). 레이아웃은 바꾸지 않는다.
+        VkMemoryBarrier barrier{};
+        barrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr );
+    }
+
     void VulkanRHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
     {
         VkCommandBuffer                             cmd       = commandBuffer();

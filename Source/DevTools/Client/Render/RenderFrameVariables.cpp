@@ -60,6 +60,11 @@ namespace sw
      * @details 두 모드 모두 기록 순서가 곧 실행 순서다 — 즉시 모드는 제출 '시점'만 다르다. 제출 횟수가 늘어 오버헤드가 크지만 GPU 오류(DEVICE_HUNG, 검증 레이어)가 어느 제출에서 났는지 좁히기 쉽다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_rhiImmediateSubmit, kDefaultFrameSettings._bRHIImmediateSubmit != SW_FALSE, "RHI 커맨드 리스트를 프레임 끝에 모아 제출하지 않고 즉시 제출 (디버깅용, 오버헤드 큼)" );
+    /**
+     * @brief `-gv_serializePasses=1`: 렌더 그래프가 패스마다 앞에 전역 장벽(`IRHICommandList::fullBarrier`)을 넣어 GPU 가 패스를 하나씩 끝낸다(언리얼 `r.RDG.ImmediateMode` 자리).
+     * @details 켠 그림과 끈 그림이 같아야 한다. 다르면 그래프가 추론한 장벽이 빠진 패스가 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-gv_asyncCompute=0` 과 함께 쓴다).
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_serializePasses, kDefaultFrameSettings._bSerializePasses != SW_FALSE, "렌더 그래프 패스마다 전역 장벽 (true=패스를 하나씩 GPU 에서 끝냄, 장벽 누락 찾기용)" );
 
     namespace
     {
@@ -76,6 +81,7 @@ namespace sw
                 inoutSettings._bPSOAsync             = gv_psoAsync ? SW_TRUE : SW_FALSE;
                 inoutSettings._psoVariantDelayFrames = gv_psoVariantDelayFrames > 0 ? static_cast<uint32>( gv_psoVariantDelayFrames ) : 0u; // 음수는 늦추지 않음
                 inoutSettings._bRHIImmediateSubmit   = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
+                inoutSettings._bSerializePasses      = gv_serializePasses ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace

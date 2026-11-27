@@ -511,6 +511,12 @@ namespace sw
         uavBarrierNative( buffer );
     }
 
+    void IRHICommandContext::fullBarrier()
+    {
+        endRenderPassBefore( "fullBarrier" );
+        fullBarrierNative();
+    }
+
     void IRHICommandContext::beginTextureAlias( RHITextureHandle texture )
     {
         if ( isTextureHandleValid( texture, "beginTextureAlias" ) == false )

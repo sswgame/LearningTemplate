@@ -103,6 +103,7 @@ namespace sw
         void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) final;
         void uavBarrier( RHIBufferHandle buffer ) final;
         void uavBarrierTexture( RHITextureHandle texture ) final;
+        void fullBarrier() final;
         void beginTextureAlias( RHITextureHandle texture ) final;
 
         // ------------------------------------------------------------------------------
@@ -152,6 +153,8 @@ namespace sw
         virtual void uavBarrierNative( RHIBufferHandle buffer )                                                                                                     = 0;
         /** @brief `uavBarrierTexture` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). */
         virtual void uavBarrierTextureNative( RHITextureHandle texture ) = 0;
+        /** @brief `fullBarrier` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있다). */
+        virtual void fullBarrierNative() = 0;
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
         /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단은 기반이 이미 했다. */
