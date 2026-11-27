@@ -424,6 +424,13 @@ namespace sw
         {
             uploadBytes += pArrInitialData[mip].SysMemSlicePitch;
         }
+        if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingSoloMaxBytes )
+        {
+            // 링 백엔드의 `TooLarge` 와 같은 규칙이다 — 다시 내도 같아 `Busy` 가 아니다.
+            SW_LOG_ERROR_ID( "D3D11.UploadExceedsStaging", "%#: %# bytes exceed the %#-byte D3D11 staging budget and the %#-byte single transfer limit; raise _rhi._stagingSingleMaxMegabytes to transfer it",
+                             pCaller, uploadBytes, _uploadStagingBudget.getBudgetBytes(), _stagingSoloMaxBytes );
+            return RHITransferSubmit::rejected();
+        }
         UploadStaging staging = allocateUploadStaging( uploadBytes );
         if ( staging.isReserved() == false )
             return RHITransferSubmit::busy(); // 앞선 업로드를 GPU 가 끝내면 예산이 돌아온다 — 호출자가 다음 프레임에 다시 낸다
@@ -503,6 +510,7 @@ namespace sw
             return false;
         }
         _uploadStagingBudget.initialize( deviceDesc._stagingRingBytes );
+        _stagingSoloMaxBytes  = deviceDesc._stagingSoloMaxBytes;
         _directUploadMaxBytes = deviceDesc._directUploadMaxBytes;
 
         // DX12 와 같게 FLIP_DISCARD 를 쓴다(DXGI 의 HWND 규칙). 한 HWND 에 플립 모델 스왑체인을 한 번 만든 뒤에는,

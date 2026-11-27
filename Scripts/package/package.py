@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-@file pack.py
+@file package.py
 @brief 배포 패키지 하나를 만든다 — Shipping 빌드, 팩 쿠킹, 스테이징(실행 파일 · DLL · 팩 · 서버 설정 · 서드파티 고지), 검사.
+데스크톱 · 웹 · Android 패키지의 입구는 이 명령 하나다(언리얼 BuildCookRun 의 -platform). 게임은 하나뿐이라 `GAME_NAME` 이다.
 
 에디터의 Packaging 창과 사람이 같은 진입점을 쓴다(언리얼 Package Project, 유니티 Build Settings 의 Build). 단계마다
 `[package] step k/4 <단계>` 한 줄을 찍고, 끝나면 `[package] done <폴더> <바이트>` 또는 `[package] FAILED <단계> <이유>` 와 종료 코드(0 · 1)다.
@@ -16,10 +17,11 @@
 | 플랫폼 | 프리셋 | 묶는 도구 | 패키지 |
 | --- | --- | --- | --- |
 | `Desktop` | 위 표(이 호스트) | 이 스크립트 | `<산출 폴더>/<게임>-<타깃>` |
-| `Web` | `Web-Shipping` | `web_package.make_web_package` | `<산출 폴더>/<게임>-Web`(브라우저 폴더) |
-| `Android` | `Android-Shipping` | `android_apk.make_apk` | `<산출 폴더>/<게임>-Android`(서명한 디버그 APK) |
+| `Web` | `Web-Shipping` | `web_package_builder.make_web_package` | `<산출 폴더>/<게임>-Web`(브라우저 폴더) |
+| `Android` | `Android-Shipping` | `android_apk_builder.make_apk` | `<산출 폴더>/<게임>-Android`(서명한 디버그 APK) |
 
-Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있다 — `--target Server` · `--rhi` 는 실패다. 쿠킹은 데스크톱과 같은 길(호스트 개발 빌드)이다.
+Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있다. `--target Server` · `--rhi` 는 실패다. 쿠킹은 데스크톱과 같은 길(호스트 개발 빌드)이다.
+`--serve` 는 웹 패키지를 교차 출처 격리 헤더를 주는 로컬 서버(http://localhost:8080)로 띄운다. 다른 플랫폼에 주면 실패다.
 
 스테이징은 빌드 폴더 `Bin` 의 맨 위 DLL(쿠킹 전용 셰이더 컴파일러는 뺀다)과 그 타깃의 실행 파일, `THIRD_PARTY_NOTICES.txt`, 서버면 `ClientOnlyTypes.json`, 그리고 `Packs/` 가운데 공용 팩과 그 게임의 팩만 베낀다
 (`Bin/Packs` 에는 모든 게임의 팩이 구워져 있다 — 이름은 `list_pack_name_of_game` 이 게임 프리셋의 `_packRoot` 로 정한다). 쿠킹은 빌드의 `CookAssets`
@@ -31,9 +33,10 @@ Dev 산출물(`Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테�
 서버 패키지에도 같은 모드를 담는다 — 서버와 클라이언트의 구성 해시가 같아야 핸드셰이크가 통한다.
 
 사용법:
-    py -3 -m Scripts package --target Client --game Playground
-    py -3 -m Scripts package --target Server --game Playground --rhi DirectX12 --output Saved/Packages
-    py -3 -m Scripts package --platform Web --game Playground
+    py -3 -m Scripts package --target Client
+    py -3 -m Scripts package --target Server --rhi DirectX12 --output Saved/Packages
+    py -3 -m Scripts package --platform Web --serve
+    py -3 -m Scripts package --platform Android --skip-build                                         # build/Android-Shipping 을 APK 로 묶기만
     py -3 -m Scripts package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
 """
 
@@ -50,6 +53,7 @@ from common.paths import get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, HOST  # noqa: E402
+from common.project_constants import GAME_NAME  # noqa: E402
 from package.pack_files import PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
@@ -88,7 +92,6 @@ class PackageRequest:
     """한 번의 패키징 요청."""
 
     target: str
-    game: str
     rhi: str
     output_root: Path
     platform: str = DESKTOP_PLATFORM
@@ -108,7 +111,7 @@ def begin_step(request: PackageRequest, step_index: int) -> None:
 
 def make_staging_dir(request: PackageRequest, output_root: Path) -> Path:
     """`<산출 폴더>/<게임>-<타깃>` 입니다. 데스크톱이 아니면 타깃 대신 플랫폼 이름이다(그 플랫폼은 클라이언트뿐이다)."""
-    return output_root / f"{request.game}-{request.target if request.platform == DESKTOP_PLATFORM else request.platform}"
+    return output_root / f"{GAME_NAME}-{request.target if request.platform == DESKTOP_PLATFORM else request.platform}"
 
 
 def find_preset(request: PackageRequest) -> str:
@@ -165,8 +168,8 @@ def measure_bytes(path: Path) -> int:
 
 
 def _make_configure_definitions(request: PackageRequest) -> list[str]:
-    """그 게임 · 백엔드를 고르는 구성 값입니다."""
-    list_definition = [f"-DSW_ACTIVE_GAME={request.game}"]
+    """게임 · 백엔드를 고르는 구성 값입니다."""
+    list_definition = [f"-DSW_ACTIVE_GAME={GAME_NAME}"]
     if request.rhi and request.target == "Client":
         list_definition.append(f"-DSW_SHIPPING_RHI_BACKEND={request.rhi}")
     return list_definition
@@ -204,9 +207,9 @@ def stage_platform_package(request: PackageRequest, project_root: Path, bin_dir:
     pack_dir = bin_dir / PACK_FOLDER_NAME
     try:
         if request.platform == WEB_PLATFORM:
-            make_web_package(request.game, build_dir, pack_dir, staging_dir, project_root)
+            make_web_package(GAME_NAME, build_dir, pack_dir, staging_dir, project_root)
             return
-        apk = make_apk(request.game, find_preset(request), build_dir, pack_dir, project_root)
+        apk = make_apk(GAME_NAME, find_preset(request), build_dir, pack_dir, project_root)
     except (WebPackageError, ApkError) as error:
         raise PackageError(str(error)) from error
     if staging_dir.exists():
@@ -230,7 +233,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     pack_dir = bin_dir / PACK_FOLDER_NAME
     if pack_dir.is_dir():
         (staging_dir / PACK_FOLDER_NAME).mkdir()
-        for pack in select_staged_packs(project_root, pack_dir, request.game):
+        for pack in select_staged_packs(project_root, pack_dir, GAME_NAME):
             destination = staging_dir / PACK_FOLDER_NAME / pack.name
             shutil.copy2(pack, destination)
             request.list_copied.append(destination)
@@ -245,7 +248,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
             shutil.copy2(path, mod_dir / path.name)
             request.list_copied.append(mod_dir / path.name)
     if request.target == "Server":
-        server_config = project_root / "Config" / "Server" / f"{request.game}.json"
+        server_config = project_root / "Config" / "Server" / f"{GAME_NAME}.json"
         if server_config.is_file():
             destination = staging_dir / "Config" / "Server" / server_config.name
             destination.parent.mkdir(parents=True)
@@ -309,21 +312,24 @@ def make_package(request: PackageRequest, project_root: Path) -> Path:
 
 class PackageCommand(Command):
     name = "package"
-    help = "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다"
+    help = "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")
         parser.add_argument("--target", choices=sorted(MAP_TARGET_PRESET), default="Client", help="빌드 타깃(Client · Server)")
-        parser.add_argument("--game", default="Playground", help="게임 프리셋 이름(Config/Game/<이름>.json, SW_ACTIVE_GAME)")
         parser.add_argument("--rhi", default="", help="Shipping 이 정적으로 링크할 백엔드(쿠킹 표 이름 — DirectX12 · DirectX11 · Vulkan · OpenGL)")
         parser.add_argument("--output", default="Saved/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
         parser.add_argument("--bin-dir", default="", help="스테이징할 빌드의 Bin(기본: 타깃 프리셋의 build/<프리셋>/Bin)")
         parser.add_argument("--skip-build", action="store_true", help="구성 · 빌드를 건너뛴다(이미 빌드된 Bin 을 쓴다)")
         parser.add_argument("--skip-cook", action="store_true", help="쿠킹을 건너뛴다(Bin/Packs 를 그대로 쓴다). 빌드를 하면 빌드가 쿠킹한다")
         parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 Saved/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
+        parser.add_argument("--serve", action="store_true", help="웹 패키지를 묶은 뒤 교차 출처 격리 헤더를 주는 로컬 서버로 띄운다(--platform Web 만)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        request = PackageRequest(target=args.target, game=args.game, rhi=args.rhi, output_root=Path(args.output), platform=args.platform,
+        if args.serve and args.platform != WEB_PLATFORM:
+            print(f"[package] FAILED {LIST_STEP_NAME[0]} --serve needs --platform {WEB_PLATFORM}", flush=True)
+            return ExitCode.USAGE_ERROR
+        request = PackageRequest(target=args.target, rhi=args.rhi, output_root=Path(args.output), platform=args.platform,
                                  bin_dir=Path(args.bin_dir) if args.bin_dir else None, skip_build=args.skip_build, skip_cook=args.skip_cook,
                                  list_mod_id=[part.strip() for part in args.mods.split(",") if part.strip()])
         try:
@@ -332,5 +338,8 @@ class PackageCommand(Command):
             print(f"[package] FAILED {request.current_step} {error}", flush=True)   # 에디터 패키징 창이 이 줄을 읽는다
             return ExitCode.FAILURE
         print(f"[package] done {staging_dir} {measure_bytes(staging_dir)}", flush=True)
+        if args.serve:
+            from package.web_package_builder import DEFAULT_PORT, serve
+            serve(staging_dir, DEFAULT_PORT)
         return ExitCode.PASSED
 

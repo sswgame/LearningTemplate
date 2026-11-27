@@ -7,6 +7,7 @@ Scripts/common/tool_download.py
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -99,50 +100,67 @@ def archive_member_target(name: str, dest_root: Path) -> Path:
     return _require_inside(dest_root / normalized_name, dest_root, name)
 
 
-def _require_safe_tar_member(member: tarfile.TarInfo, dest_root: Path) -> None:
-    """tar 항목 하나를 검사한다. 심볼릭 링크는 가리키는 곳까지, 하드 링크는 원본 이름까지 @p dest_root 안이어야 하고, 장치 · FIFO 는 받지 않는다."""
-    target = archive_member_target(member.name, dest_root)
-    if member.issym():
-        link_name = member.linkname.replace("\\", "/")
-        if link_name.startswith("/") or PureWindowsPath(link_name).drive:
-            raise RuntimeError(f"[Archive] symlink {member.name!r} points to an absolute path: {member.linkname!r}")
-        _require_inside(target.parent / link_name, dest_root, member.name)
-    elif member.islnk():
-        archive_member_target(member.linkname, dest_root)
-    elif not (member.isfile() or member.isdir()):
-        raise RuntimeError(f"[Archive] unsupported member type (device · FIFO): {member.name!r}")
+def _member_parts(name: str) -> tuple[str, ...]:
+    return tuple(part for part in name.replace("\\", "/").split("/") if part not in ("", "."))
 
 
-def extract_zip_safe(archive_path: Path, dest_path: Path) -> None:
-    """Zip 을 @p dest_path 에 푼다. 항목 하나라도 밖으로 풀리면 아무것도 풀지 않고 멈춘다(`archive_member_target`)."""
-    import zipfile  # 풀 때만
-    dest_path.mkdir(parents=True, exist_ok=True)
-    dest_root = dest_path.resolve()
-    with zipfile.ZipFile(archive_path, "r") as zip_handle:
-        for info in zip_handle.infolist():
-            archive_member_target(info.filename, dest_root)
-        zip_handle.extractall(dest_root)   # zipfile 은 심볼릭 링크를 만들지 않는다(링크 글을 보통 파일로 쓴다)
+def _require_no_link_on_the_way(parts: tuple[str, ...], link_set: set[tuple[str, ...]], name: str) -> None:
+    """@p parts 의 앞 마디(끝 마디 빼고)에 압축본의 심볼릭 링크가 있으면 멈춘다. 링크를 폴더처럼 지나가면 이름만으로는 실제 자리를 알 수 없다."""
+    for length in range(1, len(parts)):
+        if parts[:length] in link_set:
+            raise RuntimeError(f"[Archive] {name!r} passes through the symlink {'/'.join(parts[:length])!r}")
 
 
-def extract_tar_safe(archive_path: Path, dest_path: Path, select: Callable[[tarfile.TarInfo], bool] | None = None) -> int:
+def _require_safe_tar_members(list_member: list[tarfile.TarInfo], dest_root: Path) -> None:
     """
-    tar(.gz · .xz · .bz2)를 @p dest_path 에 푼다. @p select 가 있으면 참인 항목만 푼다. 위험한 항목(`_require_safe_tar_member`)을 만나면 멈춘다.
-    항목마다 바로 앞에서 검사하고 푼다. 앞서 푼 링크를 따라가야 밖으로 나가는 이름(`a` → `..` 뒤의 `a/x`)도 resolve 가 잡는다.
-    표준 `data` 필터(3.11.4 · 3.12 부터)가 있으면 겹쳐 건다(하한 3.11 의 앞 판에는 없다). 푼 항목 수를 돌려준다.
+    풀 tar 항목 전부를 풀기 전에 검사한다. 이름은 `archive_member_target` 를 거치고, 심볼릭 링크는 가리키는 곳이 @p dest_root 안,
+    하드 링크는 원본 이름이 안전해야 하며, 장치 · FIFO 는 받지 않는다. 이름도 링크 대상도 다른 링크를 폴더처럼 지나면 안 된다
+    (`a` → `.` 가 있으면 `b` → `a/..` 는 글자로는 안쪽이어도 실제로는 밖이다). 파일 시스템을 보지 않고 이름만으로 판정한다.
+    """
+    link_set = {_member_parts(member.name) for member in list_member if member.issym()}
+    for member in list_member:
+        target = archive_member_target(member.name, dest_root)
+        parts = _member_parts(member.name)
+        _require_no_link_on_the_way(parts, link_set, member.name)
+        if member.issym():
+            link_name = member.linkname.replace("\\", "/")
+            if link_name.startswith("/") or PureWindowsPath(link_name).drive:
+                raise RuntimeError(f"[Archive] symlink {member.name!r} points to an absolute path: {member.linkname!r}")
+            _require_no_link_on_the_way(parts[:-1] + _member_parts(link_name), link_set, member.name)
+            _require_inside(Path(os.path.normpath(target.parent / link_name)), dest_root, member.name)
+        elif member.islnk():
+            archive_member_target(member.linkname, dest_root)
+            _require_no_link_on_the_way(_member_parts(member.linkname), link_set, member.name)
+        elif not (member.isfile() or member.isdir()):
+            raise RuntimeError(f"[Archive] unsupported member type (device · FIFO): {member.name!r}")
+
+
+def extract_archive_safe(archive_path: Path, dest_path: Path, select: Callable[[str], bool] | None = None) -> int:
+    """
+    zip · tar(.gz · .xz · .bz2)를 @p dest_path 에 푼다. @p select 가 있으면 이름이 참인 항목만 푼다. 푼 항목 수를 돌려준다.
+    고른 항목을 모두 먼저 검사해, 하나라도 위험하면(절대 경로 · 드라이브 · `..` · 밖을 가리키거나 다른 링크를 지나는 링크 · 장치)
+    아무것도 풀지 않고 RuntimeError 로 멈춘다. 건너뛰고 나머지를 풀면 반쯤 풀린 도구가 남기 때문이다.
+    zipfile 은 심볼릭 링크를 만들지 않는다(링크 글을 보통 파일로 쓴다). tar 는 표준 `data` 필터(3.11.4 · 3.12 부터)가 있으면 겹쳐 건다.
     """
     import tarfile  # 풀 때만
+    import zipfile
     dest_path.mkdir(parents=True, exist_ok=True)
     dest_root = dest_path.resolve()
-    count = 0
+    if zipfile.is_zipfile(archive_path):
+        with zipfile.ZipFile(archive_path, "r") as zip_handle:
+            list_info = [info for info in zip_handle.infolist() if select is None or select(info.filename)]
+            for info in list_info:
+                archive_member_target(info.filename, dest_root)
+            for info in list_info:
+                zip_handle.extract(info, dest_root)
+        return len(list_info)
     with tarfile.open(archive_path, "r:*") as tar_handle:
         tar_handle.extraction_filter = getattr(tarfile, "data_filter", None)
-        for member in tar_handle:
-            if select is not None and not select(member):
-                continue
-            _require_safe_tar_member(member, dest_root)
+        list_member = [member for member in tar_handle if select is None or select(member.name)]
+        _require_safe_tar_members(list_member, dest_root)
+        for member in list_member:   # 압축본 순서대로라 압축 스트림은 처음으로 한 번만 되감는다
             tar_handle.extract(member, dest_root)
-            count += 1
-    return count
+    return len(list_member)
 
 
 def require_sha256(value: Any, label: str) -> str:

@@ -50,6 +50,7 @@
 #include "Engine/Serialization/XML/XMLBinary.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "sw/config/ConfigConstants.h"
 #include "sw/config/CookContract.gen.h"
 
 #include <algorithm>
@@ -697,7 +698,7 @@ namespace sw
              */
             [[nodiscard]] static bool mergeGameCookRules( const PackCookParams& params, const vector<string>& listDomain, PackCookRules& inoutRules )
             {
-                const AbsolutePath   folder = params._projectRoot.join( GameConfig::kConfigFolder );
+                const AbsolutePath   folder = params._projectRoot.join( sw::config::kDirRuntimeGamePreset );
                 vector<AbsolutePath> listConfigPath;
                 const bool           bListed = FileUtil::forEachDirectoryEntry( folder, false, [&listConfigPath]( const DirectoryEntry& entry )
                           {

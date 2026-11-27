@@ -20,34 +20,28 @@
 
 namespace sw
 {
+#if defined( SW_DO_CHECKS )
     // ------------------------------------------------------------------------------
-    // 1) ILockObserver — 잠금 시도 · 획득 · 해제를 듣는 쪽(교착 검출기 `DeadlockDetector`)
-    //    mutex · thread 는 이 인터페이스만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
+    // 1) LockObserver — 잠금 시도 · 획득 · 해제를 듣는 함수 표(교착 검출기 `DeadlockDetector`)
+    //    mutex · thread 는 이 표만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
     // ------------------------------------------------------------------------------
     /**
-     * @brief 대기 사건을 받는 인터페이스입니다 — `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다). `mutex::bindLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
-     * @details `mutex` 는 잠금 추적을 켠 실행(`mutex::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다). 검사 구성에서는
+     * @brief 대기 사건을 받는 함수 표입니다. `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `mutex::bindLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
+     * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileHook` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
+     *          `mutex` 는 잠금 추적을 켠 실행(`mutex::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
      *          재진입 가드(`MutexReentryGuard`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
      */
-    class SW_API ILockObserver
+    struct LockObserver
     {
-    public:
-        ILockObserver() = default;
-        /** @brief 가상 소멸자입니다. */
-        virtual ~ILockObserver() = default;
+        /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser` 입니다. */
+        using RecordFunc = void ( * )( void* pUser, void* pLock );
 
-        /** @brief 복사를 금지합니다. */
-        ILockObserver( const ILockObserver& ) = delete;
-        /** @brief 복사 대입을 금지합니다. */
-        ILockObserver& operator=( const ILockObserver& ) = delete;
-
-        /** @brief 락 획득을 시도하기 직전에 불립니다. */
-        virtual void recordLockAttempt( void* pLock ) = 0;
-        /** @brief 락을 얻은 뒤 불립니다. */
-        virtual void recordLockAcquired( void* pLock ) = 0;
-        /** @brief 락을 풀기 직전에 불립니다. */
-        virtual void recordLockReleased( void* pLock ) = 0;
+        void*      _pUser{ nullptr };           ///< 함수들의 첫 인자로 그대로 넘긴다
+        RecordFunc _pRecordAttempt{ nullptr };  ///< 락 획득을 시도하기 직전
+        RecordFunc _pRecordAcquired{ nullptr }; ///< 락을 얻은 뒤
+        RecordFunc _pRecordReleased{ nullptr }; ///< 락을 풀기 직전
     };
+#endif
 } // namespace sw
 
 namespace sw
@@ -80,20 +74,24 @@ namespace sw
         /** @brief 잡고 있는 락을 풉니다. */
         void unlock() SW_RELEASE_LOCK();
 
+#if defined( SW_DO_CHECKS )
         /** @brief 잠금 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using LockObserverSubscription = ObserverSlot<ILockObserver>::Subscription;
+        using LockObserverSubscription = ObserverSlot<const LockObserver>::Subscription;
         /** @brief 걸린 잠금 관찰자를 잠깐 떼어 두는 범위입니다(테스트가 엔진 검출기를 비우고 자기 관찰자를 걸 때). */
-        using LockObserverSuspension = ObserverSlot<ILockObserver>::Suspension;
+        using LockObserverSuspension = ObserverSlot<const LockObserver>::Suspension;
 
         /**
          * @brief 잠금 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다.
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static LockObserverSubscription bindLockObserver( ILockObserver* pObserver );
-        /** @brief 걸린 관찰자를 범위 동안 떼어 둡니다 — 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
+        [[nodiscard]] static LockObserverSubscription bindLockObserver( const LockObserver* pObserver );
+        /** @brief 걸린 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
         [[nodiscard]] static LockObserverSuspension suspendLockObserver();
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */
-        static ILockObserver* getLockObserver();
+        static const LockObserver* getLockObserver();
+        /** @brief 걸린 잠금 관찰자의 @p pRecord 에 사건 하나를 재진입 가드 안에서 알립니다. 추적 깃발은 보지 않는다(`thread` 의 시작 · 끝 · 합류는 늘 알린다). */
+        static void notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock );
+#endif
 
         /**
          * @brief `mutex` · `shared_mutex` 의 독점 잠금을 관찰자에 알리기 시작합니다. 시작할 때 한 번 부르고 끄지 않는다 — 켜기 전에 쥔 잠금은 탐지기가 모른다.
@@ -212,43 +210,32 @@ namespace sw
         uint8 _bEntered : 1;
     };
 
+    inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock )
+    {
+        MutexReentryGuard guard;
+        if ( !guard )
+            return;
+        const LockObserver* const pObserver = getLockObserver();
+        if ( pObserver != nullptr )
+            ( pObserver->*pRecord )( pObserver->_pUser, pLock );
+    }
+
     inline void mutex::notifyLockAttempt( void* pLock )
     {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) == false )
-            return;
-        MutexReentryGuard guard;
-        if ( guard )
-        {
-            ILockObserver* pObserver = getLockObserver();
-            if ( pObserver != nullptr )
-                pObserver->recordLockAttempt( pLock );
-        }
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
+            notifyLockObserver( &LockObserver::_pRecordAttempt, pLock );
     }
 
     inline void mutex::notifyAcquired( void* pLock )
     {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) == false )
-            return;
-        MutexReentryGuard guard;
-        if ( guard )
-        {
-            ILockObserver* pObserver = getLockObserver();
-            if ( pObserver != nullptr )
-                pObserver->recordLockAcquired( pLock );
-        }
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
+            notifyLockObserver( &LockObserver::_pRecordAcquired, pLock );
     }
 
     inline void mutex::notifyReleased( void* pLock )
     {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) == false )
-            return;
-        MutexReentryGuard guard;
-        if ( guard )
-        {
-            ILockObserver* pObserver = getLockObserver();
-            if ( pObserver != nullptr )
-                pObserver->recordLockReleased( pLock );
-        }
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
+            notifyLockObserver( &LockObserver::_pRecordReleased, pLock );
     }
 #else
     inline void mutex::notifyLockAttempt( void* /*pLock*/ )

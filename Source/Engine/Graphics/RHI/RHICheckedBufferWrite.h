@@ -8,6 +8,10 @@
 
 namespace sw
 {
+    /// @brief 버퍼 구간 갱신 · 버퍼 복사가 받는 오프셋 · 크기 정렬(바이트)입니다. WebGPU 큐 쓰기 · `copyBufferToBuffer` 규칙을 다섯 백엔드에 같이 둔다
+    ///        (https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer "bufferOffset ... multiple of 4", "size ... multiple of 4").
+    constexpr uint32 kRHIBufferCopyAlignment = 4;
+
     /**
      * @class RHICheckedBufferWrite
      * @brief 버퍼의 쓰기 칸 안에 드는 한 덩어리 쓰기입니다(`updateConstantBuffer` · `writeConstantBufferSlice`). `check` 만 만듭니다.
@@ -54,6 +58,7 @@ namespace sw
         /**
          * @brief 조각마다 [_dstOffset, _dstOffset + _sizeBytes) 가 @p bufferBytes 안이면 갱신을 만듭니다. 하나라도 넘으면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다(넘는 조각만 빼지 않는다).
          * @details 핸들 0 · 조각 0 개는 할 일이 없는 빈 갱신이다. 조각이 있는데 원본이 없으면 오류다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다.
+         *          오프셋 · 크기가 `kRHIBufferCopyAlignment` 의 배수가 아닌 조각이 있으면 범위 밖과 같이 갱신 전체를 거절한다. WebGPU 만 버리고 다른 백엔드는 받던 입력을 다섯 백엔드가 같이 거절한다.
          */
         [[nodiscard]] static RHICheckedBufferRegions check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount,
                                                             const utf8* pCaller );
@@ -64,6 +69,8 @@ namespace sw
         const RHIBufferCopyRegion& getRegion( uint32 index ) const { return _pRegions[index]; }
         /** @brief 조각 @p index 의 원본 바이트입니다(원본 블롭 + `_srcOffset`). */
         const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._srcOffset; }
+        /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)이 센다. */
+        uint64 getTotalBytes() const { return _totalBytes; }
 
     private:
         RHICheckedBufferRegions() = default;
@@ -72,22 +79,20 @@ namespace sw
         RHIBufferHandle            _buffer{ 0 };
         const uint8*               _pBaseSource{ nullptr };
         const RHIBufferCopyRegion* _pRegions{ nullptr };
+        uint64                     _totalBytes{ 0 };
         uint32                     _regionCount{ 0 };
     };
 
     /**
      * @class RHICheckedBufferReadback
      * @brief 원본 버퍼 앞부분을 되읽기 버퍼 앞부분으로 옮기는, 두 버퍼 안에 드는 복사입니다(`IRHICommandList::copyBufferToReadback`). `check` 만 만듭니다.
-     * @details 복사 크기는 4 의 배수로 올린다. WebGPU `copyBufferToBuffer` 는 크기가 4 의 배수가 아니면 명령 묶음 전체를 버리고, 다른 백엔드는 그대로 옮긴다
+     * @details 복사 크기는 `kRHIBufferCopyAlignment` 의 배수로 올린다. WebGPU `copyBufferToBuffer` 는 크기가 4 의 배수가 아니면 명령 묶음 전체를 버리고, 다른 백엔드는 그대로 옮긴다
      *          (https://developer.mozilla.org/en-US/docs/Web/API/GPUCommandEncoder/copyBufferToBuffer "size ... multiples of 4").
      *          그래서 올린 크기가 두 버퍼 안에 들 때만 받는다. 읽는 쪽(`readReadbackBuffer`)은 요청한 크기만 읽는다.
      */
     class RHICheckedBufferReadback
     {
     public:
-        /** @brief 버퍼 복사가 받는 크기 정렬(바이트)입니다. */
-        static constexpr uint32 kCopyAlignment = 4;
-
         /**
          * @brief 4 의 배수로 올린 @p sizeBytes 가 두 버퍼 안이면 복사를 만듭니다. 아니면 @p pCaller 이름으로 `RHI.CopyBufferToReadbackOutside` 를 남기고 빈 복사입니다.
          * @details 핸들 0 · 크기 0 은 할 일이 없는 빈 복사다. 바이트 수가 0 이면 놓은 핸들이라 알리지 않는다(`copyBufferRegion` 과 같다). 같은 버퍼는 거절한다.
@@ -97,7 +102,7 @@ namespace sw
         bool            isEmpty() const { return _copyBytes == 0; }
         RHIBufferHandle getSource() const { return _source; }
         RHIBufferHandle getReadback() const { return _readback; }
-        /** @brief 옮기는 바이트(요청 크기를 `kCopyAlignment` 로 올린 값)입니다. 두 버퍼 안이다. */
+        /** @brief 옮기는 바이트(요청 크기를 `kRHIBufferCopyAlignment` 로 올린 값)입니다. 두 버퍼 안이다. */
         uint32 getCopyBytes() const { return _copyBytes; }
 
     private:

@@ -34,7 +34,8 @@ def make_header_text(spec: CookContractConfig) -> str:
     """생성 헤더의 전체 글입니다."""
     list_backend_row = [
         ", ".join(
-            [backend.name, f'"{backend.shader_folder}"', backend.shader_target, backend.command_line_argument, f'"{backend.command_line_name}"']
+            [backend.name, f'"{backend.shader_folder}"', backend.shader_target, backend.command_line_argument, f'"{backend.command_line_name}"',
+             f'"{backend.module_name}"']
         )
         for backend in spec.list_backend
     ]
@@ -52,9 +53,10 @@ def make_header_text(spec: CookContractConfig) -> str:
 
 /**
  * @brief RHI 백엔드 표입니다. 줄 순서 = RHIBackend 열거값입니다.
- * @details X( Backend, ShaderFolder, ShaderTarget, CommandLineArgument, CommandLineName )
+ * @details X( Backend, ShaderFolder, ShaderTarget, CommandLineArgument, CommandLineName, Module )
  *          Backend = RHIBackend 열거자, ShaderFolder = 셰이더 바이너리 폴더 이름, ShaderTarget = ShaderTargetFormat 열거자,
- *          CommandLineArgument = CommandLineArgument 열거자, CommandLineName = 명령줄 플래그 · 쿠커가 받는 백엔드마다 하나뿐인 이름(소문자 문자열).
+ *          CommandLineArgument = CommandLineArgument 열거자, CommandLineName = 명령줄 플래그 · 쿠커가 받는 백엔드마다 하나뿐인 이름(소문자 문자열),
+ *          Module = 장치 모듈 이름(문자열). 뒤에 열이 늘 수 있으니 쓰는 쪽은 쓰는 열 뒤를 `...` 로 받는다.
  */
 {_emit_macro("SW_RHI_BACKEND_TABLE", list_backend_row)}
 

@@ -40,6 +40,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.BufferWriteSourceMissing", "%#: %# regions for buffer %# without source data; skipped", pCaller, regionCount, buffer.getPacked() );
             return regions;
         }
+        uint64 totalBytes = 0;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = pRegions[regionIndex];
@@ -49,10 +50,19 @@ namespace sw
                                  bufferBytes, buffer.getPacked() );
                 return regions;
             }
+            // 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
+            if ( region._dstOffset % kRHIBufferCopyAlignment != 0 || region._sizeBytes % kRHIBufferCopyAlignment != 0 )
+            {
+                SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: region %# [%#, +%#) of buffer %# is not %#-byte aligned; the whole update is skipped", pCaller, regionIndex, region._dstOffset,
+                                 region._sizeBytes, buffer.getPacked(), kRHIBufferCopyAlignment );
+                return regions;
+            }
+            totalBytes += region._sizeBytes;
         }
         regions._buffer      = buffer;
         regions._pBaseSource = static_cast<const uint8*>( pBaseSource );
         regions._pRegions    = pRegions;
+        regions._totalBytes  = totalBytes;
         regions._regionCount = regionCount;
         return regions;
     }
@@ -68,7 +78,7 @@ namespace sw
             return copy;
         }
         // 복사 크기는 4 의 배수로 올린다(WebGPU copyBufferToBuffer 규칙). 올린 크기도 두 버퍼 안이어야 다섯 백엔드가 같은 바이트를 옮긴다.
-        const uint64 copyBytes = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ kCopyAlignment } );
+        const uint64 copyBytes = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ kRHIBufferCopyAlignment } );
         if ( copyBytes > sourceBytes || copyBytes > readbackBytes )
         {
             SW_LOG_ERROR_ID( "RHI.CopyBufferToReadbackOutside", "%#: %# bytes (copied as %#) do not fit the source (%# bytes) and the readback buffer (%# bytes); skipped", pCaller, sizeBytes, copyBytes,

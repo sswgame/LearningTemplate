@@ -13,6 +13,7 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
@@ -21,40 +22,50 @@ namespace sw::editor
     namespace
     {
         /**
-         * @brief 형식 표의 한 줄입니다 — DXGI 이름(로그에 쓰는 이름)과, 임포터가 써 내는 DXGI 번호와 sRGB 짝을 함께 든다.
-         * @details sRGB 짝이 없으면 `_srgbName` 이 비고 `_srgbDXGIFormat` 이 `_dxgiFormat` 과 같다. 번호는 `dxgiformat.h` 의 값이다(이 파일은 DirectXTex 를 끌어오지 않는다).
+         * @brief 형식 표의 한 줄입니다 — 임포터가 써 내는 DXGI 번호와 sRGB 짝입니다. 이름(로그 · 규칙 파일의 `format`)은 로더 표(`DDSFormat::kArrFormatRow`)가 가진다.
+         * @details sRGB 짝이 없으면 `_srgbDXGIFormat` 이 `_dxgiFormat` 과 같다. 번호는 `dxgiformat.h` 의 값이다(이 파일은 DirectXTex 를 끌어오지 않는다).
          */
-        struct TextureImportFormatName
+        struct TextureImportFormatEntry
         {
-            string_view         _dxgiName;
             TextureImportFormat _format;
             uint32              _dxgiFormat;
-            string_view         _srgbName;
             uint32              _srgbDXGIFormat;
         };
-        static constexpr TextureImportFormatName kArrTextureImportFormatName[] = {
-            {         "BC1_UNORM",               TextureImportFormat::BC1, 71,      "BC1_UNORM_SRGB", 72},
-            {         "BC3_UNORM",               TextureImportFormat::BC3, 77,      "BC3_UNORM_SRGB", 78},
-            {         "BC4_UNORM",               TextureImportFormat::BC4, 80,                    "", 80},
-            {         "BC5_UNORM",               TextureImportFormat::BC5, 83,                    "", 83},
-            {         "BC6H_UF16",              TextureImportFormat::BC6H, 95,                    "", 95},
-            {         "BC7_UNORM",               TextureImportFormat::BC7, 98,      "BC7_UNORM_SRGB", 99},
-            {    "B8G8R8A8_UNORM",          TextureImportFormat::B8G8R8A8, 87, "B8G8R8A8_UNORM_SRGB", 91},
-            {    "R8G8B8A8_UNORM",          TextureImportFormat::R8G8B8A8, 28, "R8G8B8A8_UNORM_SRGB", 29},
-            {"R16G16B16A16_FLOAT", TextureImportFormat::R16G16B16A16Float, 10,                    "", 10},
-            {          "R8_UNORM",                TextureImportFormat::R8, 61,                    "", 61},
+        static constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
+            {              TextureImportFormat::BC1, 71, 72},
+            {              TextureImportFormat::BC3, 77, 78},
+            {              TextureImportFormat::BC4, 80, 80},
+            {              TextureImportFormat::BC5, 83, 83},
+            {             TextureImportFormat::BC6H, 95, 95},
+            {              TextureImportFormat::BC7, 98, 99},
+            {         TextureImportFormat::B8G8R8A8, 87, 91},
+            {         TextureImportFormat::R8G8B8A8, 28, 29},
+            {TextureImportFormat::R16G16B16A16Float, 10, 10},
+            {               TextureImportFormat::R8, 61, 61},
         };
 
-        /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
-        [[nodiscard]] const TextureImportFormatName& findFormatEntryInternal( TextureImportFormat format )
+        /** @brief 임포터가 써 내는 번호가 모두 로더 표에 있는지입니다 — 없으면 낸 DDS 를 로더가 읽지 못하고 형식 이름도 없다. */
+        constexpr bool isEveryImportFormatListed()
         {
-            for ( const TextureImportFormatName& entry : kArrTextureImportFormatName )
+            for ( const TextureImportFormatEntry& entry : kArrTextureImportFormatEntry )
+            {
+                if ( DDSFormat::findRow( entry._dxgiFormat ) == nullptr || DDSFormat::findRow( entry._srgbDXGIFormat ) == nullptr )
+                    return false;
+            }
+            return true;
+        }
+        static_assert( isEveryImportFormatListed(), "an import format writes a DXGI number that DDSFormat::kArrFormatRow does not list" );
+
+        /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
+        [[nodiscard]] const TextureImportFormatEntry& findFormatEntryInternal( TextureImportFormat format )
+        {
+            for ( const TextureImportFormatEntry& entry : kArrTextureImportFormatEntry )
             {
                 if ( entry._format == format )
                     return entry;
             }
             SW_ASSERT( false ); // 표는 열거자를 모두 담는다
-            return kArrTextureImportFormatName[0];
+            return kArrTextureImportFormatEntry[0];
         }
 
     } // namespace
@@ -184,12 +195,12 @@ namespace sw::editor
 
     string_view TextureImportFormatTable::getName( TextureImportFormat format )
     {
-        return findFormatEntryInternal( format )._dxgiName;
+        return DDSFormat::findRow( findFormatEntryInternal( format )._dxgiFormat )->_pName; // 번호가 표에 있음은 위 static_assert 가 본다
     }
 
     uint32 TextureImportFormatTable::getDXGIFormat( TextureImportFormat format, bool bSRGB )
     {
-        const TextureImportFormatName& entry = findFormatEntryInternal( format );
+        const TextureImportFormatEntry& entry = findFormatEntryInternal( format );
         return bSRGB ? entry._srgbDXGIFormat : entry._dxgiFormat;
     }
 

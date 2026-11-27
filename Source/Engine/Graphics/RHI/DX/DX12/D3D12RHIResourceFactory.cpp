@@ -730,7 +730,7 @@ namespace sw
 
     RHIBufferHandle D3D12RHIResourceFactory::createGPUVertexBufferNative( uint32 sizeBytes )
     {
-        // default 힙 — 복사의 도착이 된다(업로드 힙 `createVertexBuffer` 는 못 된다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
+        // default 힙 — 복사의 도착이 된다(`createVertexBuffer` · `createIndexBuffer` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( _pDevice->createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
             return 0;

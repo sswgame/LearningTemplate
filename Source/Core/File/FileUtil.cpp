@@ -825,18 +825,6 @@ namespace sw
         return true;
     }
 
-    optional<AbsolutePath> FileUtil::requireAbsolutePath( string_view path )
-    {
-        // 빈 글도 절대가 아니다 - `canAcceptPathInput` 은 빈 글을 통과시키므로(열기 실패로 드러난다) 여기서 따로 거절한다.
-        if ( path.empty() || PlatformFileUtil::canAcceptPathInput( path ) == false )
-        {
-            if ( path.empty() )
-                SW_LOG_ERROR_ID( "File.RelativePath", "An empty path was given where an absolute disk path is required" );
-            return nullopt;
-        }
-        return AbsolutePath::tryMake( path );
-    }
-
     AbsolutePath FileUtil::toDiskPath( string_view text )
     {
         // 빈 글은 그대로 빈 경로 - `canAcceptPathInput` 이 상대 경로에 `File.RelativePath` 를 남긴다(OS 경계와 같은 오류 하나).
@@ -847,11 +835,6 @@ namespace sw
                 return std::move( *path );
         }
         return AbsolutePath{ string{} };
-    }
-
-    bool FileUtil::makeAbsolutePath( string_view path, string& outResult )
-    {
-        return PlatformFileSystem::makeAbsolute( path, outResult );
     }
 
     optional<AbsolutePath> FileUtil::makeCanonicalPath( const AbsolutePath& path )

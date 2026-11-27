@@ -1,6 +1,6 @@
 /**
  * @file PackagingViewModel.h
- * @brief 패키징 창의 모델 — 게임 설정 목록(활성 팩의 게임 고르기), 타깃 · 게임 · 백엔드 · 산출 폴더 · 건너뛰기 설정, 진입점 명령 만들기, 백그라운드 실행 잡과 결과 받기 · 진행,
+ * @brief 패키징 창의 모델 — 플랫폼 · 타깃 · 백엔드 · 산출 폴더 · 건너뛰기 설정(게임은 하나뿐이라 고르지 않는다), 진입점 명령 만들기, 백그라운드 실행 잡과 결과 받기 · 진행,
  *        최근 로그 줄. ImGui 를 모릅니다.
  * @details 패널(`PackagingPanel`)은 콤보 · 체크칸 · 진행 막대 · 로그를 그리기만 한다 — 버그 리포트 · 데이터 테이블 `Model/` 과 같은 선이다
  *          (언리얼 Project Launcher 의 프로필 · 작업 상태와 Slate 창이 나뉜 것과 같다). 진행 줄 읽기는 `PackagingProgress` 다.
@@ -76,7 +76,7 @@ namespace sw::editor
 
         /** @brief 도는 패키징을 끝내고 기다립니다(모듈이 언로드되기 전). */
         void cancelAndWait();
-        /** @brief 게임 목록을 아직 모으지 않았으면 모으고, 끝난 실행의 출력을 받아 진행을 정합니다. 그리기마다 부릅니다. */
+        /** @brief 끝난 실행의 출력을 받아 진행을 정합니다. 그리기마다 부릅니다. */
         void update();
         /** @brief 패키징이 도는 중이면 true 입니다(설정 · 시작 단추를 막는다). */
         [[nodiscard]] bool isBusy() const;
@@ -106,16 +106,13 @@ namespace sw::editor
         /** @brief 결과 폴더 @p folder 를 파일 탐색기로 엽니다(`EditorAssetFileCommands::showInFileExplorer` — 못 띄우면 경고가 남는다). View 가 커맨드 헤더를 보지 않게 여기를 지난다. */
         static void showInFileExplorer( const string& folder );
 
-        const vector<string>& getGames() const { return _listGame; }
-        uint32&               editGameIndex() { return _gameIndex; }
-        uint32                getGameIndex() const { return _gameIndex; }
-        uint32&               editPlatformIndex() { return _platformIndex; }
-        uint32                getPlatformIndex() const { return _platformIndex; }
-        uint32&               editTargetIndex() { return _targetIndex; }
-        uint32                getTargetIndex() const { return _targetIndex; }
-        uint32&               editRHIIndex() { return _rhiIndex; }
-        uint32                getRHIIndex() const { return _rhiIndex; }
-        /** @brief 비면 진입점의 기본 산출 폴더입니다(`pack.py --output` 의 기본값이 원본이다). 바뀐 값은 다음 Package 가 쓴다. */
+        uint32& editPlatformIndex() { return _platformIndex; }
+        uint32  getPlatformIndex() const { return _platformIndex; }
+        uint32& editTargetIndex() { return _targetIndex; }
+        uint32  getTargetIndex() const { return _targetIndex; }
+        uint32& editRHIIndex() { return _rhiIndex; }
+        uint32  getRHIIndex() const { return _rhiIndex; }
+        /** @brief 비면 진입점의 기본 산출 폴더입니다(`package.py --output` 의 기본값이 원본이다). 바뀐 값은 다음 Package 가 쓴다. */
         string& editOutputFolder() { return _outputFolder; }
         bool&   editSkipBuild() { return _bSkipBuild; }
         bool&   editSkipCook() { return _bSkipCook; }
@@ -130,24 +127,19 @@ namespace sw::editor
         uint32 getLiveLineCount() const { return _liveLineCount; }
 
     private:
-        /** @brief `Config/Game/` 의 게임 설정 파일 이름을 모으고 활성 팩의 게임을 고릅니다. */
-        void refreshGames();
         /** @brief 끝난 실행의 출력을 받아 진행을 정합니다. */
         void collectResult();
 
     private:
         unique_ptr<EditorExternalToolJob> _pJob;
-        vector<string>                    _listGame;
         vector<string>                    _listLine;
         uint32                            _liveLineCount{ 0 }; ///< 끝나기 전에 받은 줄 수(`getLiveLineCount`) — 시작할 때 비운다
         string                            _outputFolder;
         PackagingProgress                 _progress;
-        uint32                            _gameIndex;
         uint32                            _platformIndex;
         uint32                            _targetIndex;
         uint32                            _rhiIndex;
         bool                              _bSkipBuild; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         bool                              _bSkipCook;  ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        uint8                             _bGamesLoaded : 1;
     };
 } // namespace sw::editor

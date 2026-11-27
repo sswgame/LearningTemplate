@@ -680,6 +680,13 @@ namespace sw
         for ( size_t index = 0; index < listOperation.size(); ++index )
         {
             const shared_ptr<TextureLoadOperation>& pOperation = listOperation[index];
+            if ( bBlocking == false && pDevice->isUploadBudgetSpent() )
+            {
+                // 이 프레임의 업로드 바이트 예산(텍스처 · 버퍼 공용)을 다 썼다 — 나머지는 순서를 지켜 앞에 되돌려 놓고 다음 프레임에 낸다.
+                ScopedLock<mutex> lock{ _impl->_awaitingMutex };
+                _impl->_listAwaitingUpload.insert( _impl->_listAwaitingUpload.begin(), std::make_move_iterator( listOperation.begin() + static_cast<ptrdiff_t>( index ) ), std::make_move_iterator( listOperation.end() ) );
+                break;
+            }
             pOperation->_pDevice.store( pDevice, std::memory_order_release );
             if ( pOperation->runCompletionIfPending() == false )
                 continue;
@@ -841,7 +848,8 @@ namespace sw
                 completeUpgrade( read._request._key, false, Texture2DRetiredResource{} );
                 continue;
             }
-            const bool                bFrameFull = submitCount >= maxCount;
+            // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
+            const bool                bFrameFull = submitCount >= maxCount || ( budget._bFinishEachFrame == SW_FALSE && pDevice->isUploadBudgetSpent() );
             const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->_bytes, _impl->_qualityMipDrop.load( std::memory_order_relaxed ), false );
             if ( step == Texture2DUploadStep::Submitted )
             {

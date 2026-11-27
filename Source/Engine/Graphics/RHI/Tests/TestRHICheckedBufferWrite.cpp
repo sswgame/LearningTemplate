@@ -56,6 +56,34 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
 }
 
 /**
+ * @brief [RHICheckedBufferWriteTest] 오프셋이나 크기가 4 의 배수가 아닌 조각이 하나라도 있으면 갱신 전체가 빈 값이고, 받은 갱신은 조각 크기의 합을 센다
+ * @details WebGPU 큐 쓰기 규칙을 입구가 다섯 백엔드에 같이 본다. 변이: 정렬 검사를 빼면 둘째 · 셋째 검사가 만들어져 지고, 합을 빼먹으면 첫 검사의 128 이 틀린다.
+ *          팩토리 입구(`updateBufferRegions`)가 검사를 건너뛰면 정렬 밖 갱신이 백엔드에 닿아 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
+{
+    const uint8               arrData[128]{};
+    const RHIBufferCopyRegion arrAligned[2]{
+        { 0,  0, 64},
+        {64, 64, 64}
+    };
+    const RHIBufferCopyRegion     unalignedSize{ 0, 0, 6 };
+    const RHIBufferCopyRegion     unalignedOffset{ 0, 2, 8 };
+    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, arrAligned, 2, "test" );
+    SW_REQUIRE_FALSE( aligned.isEmpty() );
+    SW_EXPECT_EQUAL( uint64{ 128 }, aligned.getTotalBytes() );
+    SW_EXPECT_LOG( "RHI.BufferRegionUnaligned" );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedSize, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedOffset, 1, "test" ).isEmpty() );
+
+    test::FakeRHIBufferFactory factory;
+    factory._bufferAccessBytes = 256;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+}
+
+/**
  * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 범위 밖 구조 · 기하 버퍼 갱신과 페이지 밖 구간 쓰기를 백엔드에 넘기지 않는다
  * @details 변이: 입구가 검사를 건너뛰고 `…Native` 를 바로 부르면 백엔드 수가 올라 진다.
  */
@@ -76,6 +104,30 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     const RHIBufferCopyRegion region{ 0, 120, 16 };
     SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 받은(`Accepted`) 버퍼 갱신의 바이트만 장치의 프레임 업로드 예산에 세고, 거절 · `Busy` 인 갱신은 세지 않는다
+ * @details 변이: 입구가 `chargeUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    factory._bufferAccessBytes = 128;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    const uint8 arrData[128]{};
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
+    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
+    SW_EXPECT_EQUAL( uint64{ 64 }, device.getUploadBytesThisFrame() );
+    SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
 }
 
 /** @brief [RHICheckedBufferWriteTest] 되읽기 버퍼보다 큰 읽기는 입구가 거절하고 백엔드에 닿지 않는다(Vulkan 만 알리지 않던 것). 변이: 입구 검사를 빼면 읽기 수가 올라 진다. */

@@ -745,7 +745,7 @@ namespace sw
 
         /**
          * @brief 다른 스레드 · 프레임 밖 버퍼 업로드가 쓰는 스테이징 블록 하나의 크기(MB)입니다(Vulkan 업로드 커맨드버퍼 — 블록을 나눠 쓰고 프레임 펜스 뒤에 돌려받는다).
-         * @details 한 업로드가 블록보다 크면 그 업로드만 전용 스테이징을 쓴다. DX12 의 구조 버퍼 스테이징 슬롯 자리다.
+         * @details 한 업로드가 블록보다 크면 그 업로드만 전용 스테이징을 쓴다. Vulkan 만 읽는다(DX12 버퍼 갱신은 설정 없이 커지는 스테이징 슬롯 `RHIStagingPlacement` 를 쓴다).
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _uploadStagingMegabytes{};
@@ -753,6 +753,14 @@ namespace sw
         /** @brief 업로드 스테이징 블록이 이만큼 프레임 동안 쓰이지 않으면 놓습니다(블록 하나는 늘 남긴다). 업로드가 몰린 뒤의 상주 메모리를 돌려준다. */
         PROPERTY( Min = 1 )
         uint32 _uploadStagingIdleFrames{};
+
+        /**
+         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::chargeUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
+         * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
+         *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
+         */
+        PROPERTY( Min = 1, Meta = "Units=MB" )
+        uint32 _uploadMegabytesPerFrame{};
 
         /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary`)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다(R-13). */
         PROPERTY( Min = 1, Units = s )
@@ -780,7 +788,8 @@ namespace sw
         bool _bPreferMinimumPower{};
 
         /**
-         * @brief 업로드 스테이징 용량(MB)입니다. GL · Vulkan 은 링 크기(이보다 큰 업로드 하나는 링이 빌 때 혼자 들어간다), DX11 은 복사 중인 스테이징 텍스처 합의 상한이다.
+         * @brief 텍스처 전송이 GPU 복사를 기다리는 동안 쥐는 업로드 스테이징 바이트의 상한(MB)입니다. 다섯 백엔드가 같은 뜻으로 읽는다.
+         *        DX12 · Vulkan · GL 은 이 크기의 링으로, DX11 은 업로드마다 만드는 스테이징 텍스처의 합(`RHIStagingBudget`)으로 지킨다. 이보다 큰 한 장은 복사 중인 것이 없을 때 혼자 들어간다(`_stagingSingleMaxMegabytes` 까지).
          * @details 64 는 측정값이 아니라 4096² BC7 밉 체인(약 21 MiB) 몇 장을 동시에 담는 추정이다(RHIAsyncUploads 2.2, M1 이 조정한다).
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
@@ -794,7 +803,7 @@ namespace sw
         uint32 _readbackRingMegabytes{};
 
         /**
-         * @brief 링보다 큰 업로드 · 텍스처 읽기 한 장을 일회성 버퍼로 받는 상한(MB)입니다(GL · Vulkan). 넘으면 `Rejected`, 0 이면 링보다 큰 한 장은 모두 `Rejected` 다.
+         * @brief 링(`_stagingRingMegabytes`)보다 큰 업로드 · 텍스처 읽기 한 장을 혼자 받는 상한(MB)입니다(링 백엔드는 일회성 버퍼, DX11 은 예산 전부). 넘으면 `Rejected`, 0 이면 링보다 큰 한 장은 모두 `Rejected` 다.
          * @details 512 는 측정값이 아니라 8192² RGBA8 그림자 스냅샷(256 MiB)과 8K RGBA16F 뷰(약 253 MiB)를 받고 그 두 배에서 멈추는 추정이다. 한도가 없으면 잘못된 요청 하나가 그 크기의 버퍼를 만든다.
          */
         PROPERTY( Required, Meta = "Units=MB" )

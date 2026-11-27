@@ -938,20 +938,18 @@ SW_TEST_CASE( FileTest, OpenFileSizeRewindsToTheStart )
 
 namespace
 {
-    /** @brief 아무것도 하지 않는 읽기 관찰자입니다(칸의 주인만 본다). */
-    class SilentReadObserverForTest final : public sw::IFileReadObserver
+    void ignoreDeviceReadForTest( void*, size_t )
     {
-    public:
-        void recordDeviceRead( size_t ) override {}
-        void recordFileOpenedForRead( const sw::DiskPath&, size_t ) override {}
-    };
-
-    /** @brief 아무것도 하지 않는 쓰기 관찰자입니다. */
-    class SilentWriteObserverForTest final : public sw::IFileWriteObserver
+    }
+    void ignoreFileOpenedForTest( void*, const sw::DiskPath&, size_t )
     {
-    public:
-        void recordFileWritten( const sw::AbsolutePath& ) override {}
-    };
+    }
+    void ignoreFileWrittenForTest( void*, const sw::AbsolutePath& )
+    {
+    }
+    /** @brief 아무것도 하지 않는 읽기 · 쓰기 관찰자입니다(칸의 주인만 본다 — 케이스는 사본마다 주소가 다른 것을 쓴다). */
+    constexpr sw::FileReadObserver  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
+    constexpr sw::FileWriteObserver kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
 
     sw::expected<void> allowEveryWriteForTest( sw::string_view )
     {
@@ -966,10 +964,10 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
 {
     const sw::PlatformFileUtil::ReadObserverSuspension  readSuspension  = sw::PlatformFileUtil::suspendReadObserver();
     const sw::PlatformFileUtil::WriteObserverSuspension writeSuspension = sw::PlatformFileUtil::suspendWriteObserver();
-    SilentReadObserverForTest                           firstRead;
-    SilentReadObserverForTest                           secondRead;
-    SilentWriteObserverForTest                          firstWrite;
-    SilentWriteObserverForTest                          secondWrite;
+    const sw::FileReadObserver                          firstRead       = kSilentReadObserverForTest;
+    const sw::FileReadObserver                          secondRead      = kSilentReadObserverForTest;
+    const sw::FileWriteObserver                         firstWrite      = kSilentWriteObserverForTest;
+    const sw::FileWriteObserver                         secondWrite     = kSilentWriteObserverForTest;
 
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다

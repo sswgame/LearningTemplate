@@ -189,7 +189,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\" blend=\"0.4\"/></links>" ) );
 
     const sw::AbsolutePath               childPath = domain.makeDiskPath( "child.animgraph.xml" );
-    const sw::optional<sw::AbsolutePath> absPath   = sw::FileUtil::requireAbsolutePath( childPath.str() );
+    const sw::optional<sw::AbsolutePath> absPath   = sw::AbsolutePath::tryMake( childPath.str() );
     SW_REQUIRE_TRUE( absPath.has_value() );
     SW_REQUIRE_TRUE( graph.saveToFile( *absPath ) );
     sw::string written;

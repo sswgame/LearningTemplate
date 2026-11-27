@@ -356,7 +356,7 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     const test::ScopedScratchDomain domain;
     const auto                      saveAndLoad = [&domain]( const SceneDocument& doc, const utf8* pFileName )
     {
-        const optional<AbsolutePath> binPath = FileUtil::requireAbsolutePath( domain.makeDiskPath( pFileName ).str() );
+        const optional<AbsolutePath> binPath = AbsolutePath::tryMake( domain.makeDiskPath( pFileName ).str() );
         const bool                   bSaved  = binPath.has_value() && doc.saveBinary( *binPath );
         SW_EXPECT_TRUE( bSaved );
         if ( bSaved == false )
@@ -402,7 +402,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     constexpr const utf8*           kFileName = "streamcancel.scene.bin";
     const ScopedFreeRunningPolicy   policy;
     const test::ScopedScratchDomain domain;
-    const optional<AbsolutePath>    binPath = FileUtil::requireAbsolutePath( domain.makeDiskPath( kFileName ).str() );
+    const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
     SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
 
@@ -557,7 +557,7 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellEntities )
     constexpr const utf8*           kFileName = "streammaxid.scene.bin";
     const ScopedFreeRunningPolicy   policy;
     const test::ScopedScratchDomain domain;
-    const optional<AbsolutePath>    binPath = FileUtil::requireAbsolutePath( domain.makeDiskPath( kFileName ).str() );
+    const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
     SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
 

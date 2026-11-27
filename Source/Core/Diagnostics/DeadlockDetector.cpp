@@ -6,11 +6,24 @@
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/String/StringBuilder.h"
 
+#if defined( SW_DO_CHECKS )
 namespace sw
 {
+    namespace
+    {
+        /** @brief 잠금 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 검출기다. */
+        struct DeadlockDetectorInternal
+        {
+            static void recordAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock ); }
+            static void recordAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock ); }
+            static void recordReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
+        };
+    } // namespace
+
     DeadlockDetector::DeadlockDetector()
         : _bInitialized{ SW_FALSE }
         , _mutex{}
+        , _lockObserver{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
         , _mapThreadState{}
         , _mapLockOwner{}
     {
@@ -31,7 +44,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = mutex::bindLockObserver( this );
+        _lockObserverRegistration = mutex::bindLockObserver( &_lockObserver );
     }
 
     /**
@@ -220,3 +233,4 @@ namespace sw
     }
 
 } // namespace sw
+#endif

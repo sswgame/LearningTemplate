@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import tool_download  # noqa: E402
-from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, require_sha256  # noqa: E402
+from common.tool_download import archive_member_target, ensure_cached_download, extract_archive_safe, require_sha256  # noqa: E402
 
 
 def _can_symlink(folder: Path) -> bool:
@@ -71,16 +71,20 @@ class ArchiveTest(unittest.TestCase):
             handle.writestr("ok.txt", "ok")
             handle.writestr("../evil.txt", "evil")
         with self.assertRaises(RuntimeError):
-            extract_zip_safe(archive, self.dest)
+            extract_archive_safe(archive, self.dest)
         self.assertEqual(list(self.dest.iterdir()), [])
         self.assertFalse((self.folder / "evil.txt").exists())
 
     def test_tar_stops_on_traversal_absolute_and_outward_links(self) -> None:
-        for list_member in ([("../evil", b"x", None)], [("/abs", b"x", None)], [("link", None, "/etc")], [("a/link", None, "../../outside")]):
+        list_case = ([("../evil", b"x", None)], [("/abs", b"x", None)], [("link", None, "/etc")], [("a/link", None, "../../outside")],
+                     [("a", None, "."), ("b", None, "a/..")],   # 글자로는 안쪽이지만 `a` 를 지나면 뿌리의 부모다
+                     [("a", None, "."), ("a/x", b"x", None)])
+        for list_member in list_case:
             archive = self.folder / "bad.tar.gz"
-            _write_tar(archive, list_member)
+            _write_tar(archive, [("ok.txt", b"ok", None), *list_member])
             with self.assertRaises(RuntimeError, msg=repr(list_member)):
-                extract_tar_safe(archive, self.dest)
+                extract_archive_safe(archive, self.dest)
+            self.assertEqual(list(self.dest.iterdir()), [], "위험 항목이 있으면 앞의 안전한 항목도 풀지 않는다")
 
     def test_tar_writes_selected_files_and_inside_links(self) -> None:
         archive = self.folder / "good.tar.gz"
@@ -89,7 +93,7 @@ class ArchiveTest(unittest.TestCase):
         if has_link:
             list_member.append(("kit/bin/clang++", None, "clang"))
         _write_tar(archive, list_member)
-        count = extract_tar_safe(archive, self.dest, lambda member: not member.name.endswith(".txt"))
+        count = extract_archive_safe(archive, self.dest, lambda name: not name.endswith(".txt"))
         self.assertEqual(count, len(list_member) - 1)
         self.assertEqual((self.dest / "kit" / "bin" / "clang").read_bytes(), b"clang")
         self.assertFalse((self.dest / "kit" / "doc.txt").exists())
@@ -97,13 +101,12 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual((self.dest / "kit" / "bin" / "clang++").read_bytes(), b"clang")
 
     def test_tar_link_through_earlier_link_is_caught(self) -> None:
-        if not _can_symlink(self.folder):
-            self.skipTest("이 계정은 심볼릭 링크를 만들 수 없다")
         archive = self.folder / "chain.tar.gz"
         # `a/b` → `..` 는 안쪽(뿌리)이지만, 그 뒤 `a/b/l` → `../x` 는 실제로 뿌리 밖이다. 이름만 보면 `a/x` 라 안쪽으로 보인다.
         _write_tar(archive, [("a", None, None), ("a/b", None, ".."), ("a/b/l", None, "../x")])
         with self.assertRaises(RuntimeError):
-            extract_tar_safe(archive, self.dest)
+            extract_archive_safe(archive, self.dest)
+        self.assertEqual(list(self.dest.iterdir()), [])
 
 
 class PinnedHashTest(unittest.TestCase):

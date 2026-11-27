@@ -1024,7 +1024,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     source._listPass[0]._cullMode = CullMode::Front;
 
     const AbsolutePath           childPath = test::makeScratchPath( "child.xml" );
-    const optional<AbsolutePath> childFile = FileUtil::requireAbsolutePath( childPath.str() );
+    const optional<AbsolutePath> childFile = AbsolutePath::tryMake( childPath.str() );
     SW_REQUIRE_TRUE( childFile.has_value() );
     SW_REQUIRE_TRUE( ReflectedXMLFile::saveDescAsChild( *childFile, source, AssetID{ "engine/pipeline/forwardpipeline.xml" } ) );
     string childText;
@@ -1037,7 +1037,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     SW_EXPECT_EQUAL( XMLSerializer::serialize( &source, typeInfo ), XMLSerializer::serialize( &rereadChild, typeInfo ) );
 
     const AbsolutePath           fullPath = test::makeScratchPath( "full.xml" );
-    const optional<AbsolutePath> fullFile = FileUtil::requireAbsolutePath( fullPath.str() );
+    const optional<AbsolutePath> fullFile = AbsolutePath::tryMake( fullPath.str() );
     SW_REQUIRE_TRUE( fullFile.has_value() );
     SW_REQUIRE_TRUE( ReflectedXMLFile::saveDesc( *fullFile, source ) );
     RenderPipelineDesc rereadFull;

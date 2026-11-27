@@ -263,7 +263,7 @@ namespace sw
                                                                     entry._indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._pMesh );
         }
-        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다.
+        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다(내용을 담아 만든 인덱스 버퍼의 구간 갱신).
         // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_bUploadRetry`).
         const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
                                               ? RHISubmitResult::Accepted
@@ -304,7 +304,7 @@ namespace sw
         }
         if ( oldVertexBuffer != 0 )
             _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
-        _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(업로드 힙)
+        _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(새 인덱스 버퍼에 구간 갱신)
         _allocator.reset( capacity );
         _indexAllocator.reset( indexCapacity );
         _liveVertexCount = 0;

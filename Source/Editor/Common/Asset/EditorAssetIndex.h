@@ -127,7 +127,7 @@ namespace sw::editor
      * @class EditorAssetIndex
      * @brief 콘텐츠 트리의 에셋 색인입니다. 전체 스캔과 바뀐 파일 읽기는 워커(`scan` · `readChanges`), 읽은 줄 넣기(`applyReadChanges`)와 질의는 UI 스레드에서만 합니다.
      * @details 바뀐 파일 하나의 비용은 그 파일의 참조 수에 비례한다 — 전체 목록을 지우거나 정렬하지 않는다(이 색인 앞의 참조 역색인은 파일 하나에도 전체 `removeIf` + 정렬을 했다).
-     *          참조는 텍스트에서 `engine/` · `common/` · `game/` · `editor/` · `scratch/` 로 시작하는 경로와 GUID 참조(`guid:<32자>`)다. GUID 참조는 물을 때 지금 경로로 푼다 —
+     *          참조는 텍스트에서 도메인(`AssetReferenceFields::getDomains` — `engine/` · `scratch/` …)으로 시작하는 경로와 GUID 참조(`guid:<32자>`)다. GUID 참조는 물을 때 지금 경로로 푼다 —
      *          대상을 옮겨도 참조자는 그대로다(옮기기가 글을 고칠 필요가 없다).
      *          정체성은 텍스트 에셋의 머리(`AssetGUIDHeader`)와 원본 곁 `.meta` 에서 읽는다(런타임 `AssetRegistry` 의 줄은 파일 감시가 따로 고친다).
      */
@@ -143,7 +143,7 @@ namespace sw::editor
          *          @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않는다. 작업 도메인(실행마다 새 사본)의 파일은 캐시에 두지 않는다.
          */
         static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
-        /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · 도메인 표) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
+        /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_listDomain`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
         static constexpr uint32 kScanPayloadVersion = 0;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
         void assign( EditorAssetIndexData&& data );
@@ -191,7 +191,7 @@ namespace sw::editor
 
         /** @brief 참조를 훑는 텍스트 에셋이면 true 입니다. 확장자로 정한다(자동화 시나리오 · 리다이렉트 표는 참조자가 아니다). */
         static bool isTextAsset( string_view path );
-        /** @brief 텍스트 하나에서 참조를 뽑아 @p outListLink 에 더합니다(비우지 않는다). 대상이 있는지는 보지 않는다. @p listMountedDomain 은 고정 도메인 표 밖의 붙인 디스크 도메인 이름이다. */
+        /** @brief 텍스트 하나에서 참조를 뽑아 @p outListLink 에 더합니다(비우지 않는다). 대상이 있는지는 보지 않는다. @p listMountedDomain 은 프로젝트 도메인(`AssetReferenceFields::getDomains`) 밖의 붙인 디스크 도메인 이름이다. */
         static void extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain = {} );
         /**
          * @brief 파일의 글에서 줄의 내용을 뽑습니다. @p pText 는 텍스트 에셋의 글, @p pMetaText 는 원본 곁 `.meta` 의 글이고, 없으면 nullptr 입니다. 아무 스레드에서나 부른다.

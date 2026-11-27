@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
 from scaffold.tests.kit_skeleton_checks import find_naming_problems, find_problems  # noqa: E402
-from scaffold.new_kit import KIT_ROOT, REFERENCE_TABLE, add_reference_rows, describe_invalid_request, make_files  # noqa: E402
+from scaffold.new_kit import KIT_ROOT, REFERENCE_TABLE, add_reference_rows, describe_invalid_request, make_files, make_plan  # noqa: E402
 
 GROUP = "Feature/World"
 
@@ -64,6 +64,16 @@ class NewKitTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             add_reference_rows("<Other/>", "ZzFishing")
 
+    def test_plan_picks_the_skeleton_by_group(self) -> None:
+        root = get_project_root()
+        plan = make_plan(root, "ZzFishing", GROUP)
+        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/GF_ZzFishing.module.json", plan.map_file)
+        self.assertEqual([row[0] for row in plan.list_table], [REFERENCE_TABLE])
+        online = make_plan(root, "ZzGuildHall", "Feature/Online")
+        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/GF_Server_ZzGuildHall.module.json", online.map_file)
+        self.assertEqual(len(online.list_table), 2)
+        self.assertTrue(all(text != new_text for _, text, new_text in online.list_table))
+
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -73,7 +83,7 @@ class NewKitTest(unittest.TestCase):
             self.assertIn("PascalCase", describe_invalid_request(root, "fishing", GROUP) or "")
             self.assertIn("group folder", describe_invalid_request(root, "ZzFishing", "Feature/Nowhere") or "")
             self.assertIn("group folder", describe_invalid_request(root, "ZzFishing", "Feature/../Feature") or "")
-            self.assertIn("new-online-kit", describe_invalid_request(root, "ZzFishing", "Feature/Online") or "")
+            self.assertIsNone(describe_invalid_request(root, "ZzFishing", "Feature/Online"))   # 온라인 묶음은 온라인 뼈대의 검사를 지난다
             (root / KIT_ROOT / GROUP / "Other").mkdir()
             (root / KIT_ROOT / GROUP / "Other" / "GF_ZzFishing.module.json").write_text("{}", encoding="utf-8")
             self.assertIn("already exists", describe_invalid_request(root, "ZzFishing", GROUP) or "")
