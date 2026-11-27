@@ -464,6 +464,11 @@ namespace sw
         _memoryTracker->setDriverBudget( budget );
     }
 
+    optional<vector<RHIMemoryHeapStats>> IRHIDevice::queryGPUMemoryHeaps() const
+    {
+        return nullopt;
+    }
+
     void IRHIDevice::setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, std::thread::id renderThreadID )
     {
         if ( pfnFlush != nullptr )

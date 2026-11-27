@@ -19,6 +19,8 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
+#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+
 namespace sw::editor
 {
     /** @brief "스냅숏 없음" 번호입니다(보는 스냅숏 · 비교의 앞). */
@@ -47,6 +49,18 @@ namespace sw::editor
         MemoryDiffStatus _status{};    ///< 비교 표의 상태(비교 표를 지을 때 채운다 — 비교가 아니면 쓰지 않는다)
     };
 
+    /** @brief GPU 할당기 힙 한 줄입니다(그릴 글과 조각화 몫). */
+    struct MemoryHeapRow
+    {
+        string  _name{};
+        string  _allocatedText{};
+        string  _reservedText{};
+        string  _budgetText{}; ///< 예산을 모르면 "-"
+        string  _largestFreeText{};
+        string  _fragmentationText{};
+        float32 _fragmentation{ 0.0f }; ///< 0 ~ 1 (`RHIMemoryHeapStats::computeFragmentation`)
+    };
+
     /** @brief Memory 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MemoryViewState
     {
@@ -58,6 +72,7 @@ namespace sw::editor
         string                    _gpuDescription{};                  ///< GPU 백엔드 · 바이트 기준
         string                    _source{};                          ///< 원천(local · 원격 주소)
         vector<MemoryTagBar>      _listTagBar{};
+        vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
         MemorySheetKind           _sheet{ MemorySheetKind::Tags };
         vector<MemoryTableColumn> _listColumn{};
         vector<MemoryTableRow>    _listRow{};
@@ -165,6 +180,8 @@ namespace sw::editor
         static string formatBytes( uint64 bytes );
         /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
         static string formatSignedBytes( int64 bytes );
+        /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */
+        static void buildHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow );
 
     private:
         /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
@@ -174,17 +191,19 @@ namespace sw::editor
 
     private:
         vector<shared_ptr<const MemorySnapshot>> _listSnapshot;
-        int32                                    _currentIndex;
-        int32                                    _compareIndex;
-        MemorySheetKind                          _sheet;
-        uint32                                   _sortColumn;
-        string                                   _nameFilter;
-        uint32                                   _filterIndex;
-        string                                   _statusLine;
-        uint32                                   _visibleRowCount;
-        uint32                                   _finishedExportCount;
-        MemoryExportJob                          _exportJob;
-        uint8                                    _bSortDescending : 1;
-        [[maybe_unused]] uint8                   _reserved        : 7;
+        /// 스냅숏과 같은 차례의 GPU 힙 통계 — 이 프로세스를 찍을 때 장치에 물은 값이다(원격 · 할당기 없는 백엔드는 nullopt). 스냅숏 형식(원격 · CSV)에는 싣지 않는다.
+        vector<optional<vector<RHIMemoryHeapStats>>> _listSnapshotHeap;
+        int32                                        _currentIndex;
+        int32                                        _compareIndex;
+        MemorySheetKind                              _sheet;
+        uint32                                       _sortColumn;
+        string                                       _nameFilter;
+        uint32                                       _filterIndex;
+        string                                       _statusLine;
+        uint32                                       _visibleRowCount;
+        uint32                                       _finishedExportCount;
+        MemoryExportJob                              _exportJob;
+        uint8                                        _bSortDescending : 1;
+        [[maybe_unused]] uint8                       _reserved        : 7;
     };
 } // namespace sw::editor

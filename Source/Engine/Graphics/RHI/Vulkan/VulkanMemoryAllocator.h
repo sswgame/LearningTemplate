@@ -14,6 +14,7 @@
 namespace sw
 {
     struct RHIMemoryBudget;
+    struct RHIMemoryHeapStats;
 
     /** @brief Vulkan 버퍼의 메모리 자리입니다. 기본값이 없다 — 만드는 쪽이 CPU 가 무엇을 하는지로 고른다. */
     enum class VulkanBufferMemory : uint8
@@ -167,6 +168,8 @@ namespace sw
         }
         /** @brief 이 프로세스의 힙별 사용량과 예산입니다(사용량은 모든 힙, 예산 · 남은 양은 기기 로컬 힙). `VK_EXT_memory_budget` 이 없으면 false 입니다(VMA 의 어림값을 드라이버 값으로 내지 않는다). */
         [[nodiscard]] bool queryBudget( RHIMemoryBudget& outBudget ) const;
+        /** @brief 메모리 힙마다의 통계입니다(`vmaCalculateStatistics` 의 memoryHeap · `vmaGetHeapBudgets`). 할당기가 없으면 비어 있다. 느린 질의라 디버그 화면만 부른다. */
+        [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryHeaps() const;
         /** @brief 살아 있는 `VkDeviceMemory` 수입니다(블록 + 전용 할당 — 장치 한도 `maxMemoryAllocationCount` 의 분자이고 한도는 VMA 가 지킨다). */
         uint32 computeBlockCount() const;
 

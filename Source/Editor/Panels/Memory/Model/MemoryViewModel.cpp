@@ -11,10 +11,14 @@
 #include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
+#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
@@ -26,6 +30,8 @@ namespace sw::editor
         {
             /** @brief 요약에 보이는 태그 막대 수입니다(큰 태그부터). */
             static constexpr uint32 kTagBarCount = 8;
+            /** @brief 몫(0 ~ 1)을 백분율로 옮기는 배율입니다(힙 조각화 칸). */
+            static constexpr float64 kPercentScale = 100.0;
 
             /** @brief 정렬 · 거르기 전의 칸 하나입니다(숫자 칸은 값으로 정렬한다). */
             struct SortCell
@@ -143,6 +149,7 @@ namespace sw::editor
 
     MemoryViewModel::MemoryViewModel()
         : _listSnapshot{}
+        , _listSnapshotHeap{}
         , _currentIndex{ kMemoryNoSnapshot }
         , _compareIndex{ kMemoryNoSnapshot }
         , _sheet{ MemorySheetKind::Tags }
@@ -356,11 +363,15 @@ namespace sw::editor
         if ( _currentIndex < 0 )
             return;
 
-        const MemorySnapshot& snapshot = *_listSnapshot[static_cast<size_t>( _currentIndex )];
-        outState._cpuText              = formatBytes( snapshot._cpuLiveBytes );
-        outState._gpuText              = formatBytes( snapshot._gpuLiveBytes );
-        outState._gpuDescription       = snapshot._gpuDescription;
-        outState._source               = snapshot._source;
+        const MemorySnapshot& snapshot                    = *_listSnapshot[static_cast<size_t>( _currentIndex )];
+        outState._cpuText                                 = formatBytes( snapshot._cpuLiveBytes );
+        outState._gpuText                                 = formatBytes( snapshot._gpuLiveBytes );
+        outState._gpuDescription                          = snapshot._gpuDescription;
+        outState._source                                  = snapshot._source;
+        const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex )];
+        outState._listHeapRow.clear();
+        if ( heaps.has_value() )
+            buildHeapRows( *heaps, outState._listHeapRow );
 
         // 태그 막대 — 살아 있는 바이트가 큰 태그부터(로그 보고 · Profiler 메모리 탭과 같은 순서).
         vector<const MemoryRow*> listTag;
@@ -403,9 +414,11 @@ namespace sw::editor
         if ( _listSnapshot.size() >= kMaxSnapshotCount )
         {
             _listSnapshot.erase( _listSnapshot.begin() );
+            _listSnapshotHeap.erase( _listSnapshotHeap.begin() );
             _compareIndex = _compareIndex > 0 ? _compareIndex - 1 : kMemoryNoSnapshot;
         }
         _listSnapshot.push_back( make_shared<const MemorySnapshot>( std::move( snapshot ) ) );
+        _listSnapshotHeap.push_back( nullopt );
         _currentIndex = static_cast<int32>( _listSnapshot.size() ) - 1;
     }
 
@@ -418,6 +431,29 @@ namespace sw::editor
             return;
         }
         addSnapshot( MemorySnapshotSources::makeEngine( policy->_allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" ) );
+        // 힙 통계는 할당기가 모든 블록을 도는 질의라 찍을 때만 묻는다(유니티 Memory Profiler 도 스냅숏에 힙을 담는다).
+        const IRHIDevice* const pDevice = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        if ( pDevice != nullptr )
+            _listSnapshotHeap.back() = pDevice->queryGPUMemoryHeaps();
+    }
+
+    void MemoryViewModel::buildHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow )
+    {
+        outListRow.clear();
+        for ( const RHIMemoryHeapStats& heap : listHeap )
+        {
+            MemoryHeapRow&                          row = outListRow.emplace_back();
+            StringBuilder<constant::buffer::kMax64> nameBuilder;
+            nameBuilder.appendFormat( "Heap %# (%#)", heap._heapIndex, heap._bDeviceLocal != SW_FALSE ? "device local" : "system" );
+            row._name            = string( nameBuilder.view() );
+            row._allocatedText   = formatBytes( heap._allocationBytes );
+            row._reservedText    = formatBytes( heap._blockBytes );
+            row._budgetText      = heap._bBudgetKnown != SW_FALSE ? formatBytes( heap._budgetBytes ) : string{ "-" };
+            row._largestFreeText = formatBytes( heap._largestFreeRangeBytes );
+            row._fragmentation   = heap.computeFragmentation();
+            StringUtil::appendNumber( row._fragmentationText, static_cast<float64>( row._fragmentation ) * MemoryViewModelInternal::kPercentScale, 1 );
+            row._fragmentationText += " %";
+        }
     }
 
     void MemoryViewModel::captureRemote()

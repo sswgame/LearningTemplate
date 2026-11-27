@@ -713,6 +713,31 @@ namespace sw
         return true;
     }
 
+    optional<vector<RHIMemoryHeapStats>> D3D12RHIDevice::queryGPUMemoryHeaps() const
+    {
+        if ( _allocator == nullptr )
+            return nullopt;
+        D3D12MA::TotalStatistics statistics{};
+        _allocator->CalculateStatistics( &statistics );
+        D3D12MA::Budget arrBudget[2]{}; // MemorySegmentGroup 과 같은 차례(0 로컬 · 1 비로컬)
+        _allocator->GetBudget( &arrBudget[0], &arrBudget[1] );
+        vector<RHIMemoryHeapStats> listHeap;
+        for ( uint32 groupIndex = 0; groupIndex < SW_COUNT_OF( arrBudget ); ++groupIndex )
+        {
+            const D3D12MA::DetailedStatistics& detail = statistics.MemorySegmentGroup[groupIndex];
+            RHIMemoryHeapStats                 heap{};
+            heap._blockBytes            = detail.Stats.BlockBytes;
+            heap._allocationBytes       = detail.Stats.AllocationBytes;
+            heap._largestFreeRangeBytes = detail.UnusedRangeSizeMax;
+            heap._budgetBytes           = arrBudget[groupIndex].BudgetBytes;
+            heap._bBudgetKnown          = SW_TRUE;
+            heap._heapIndex             = groupIndex;
+            heap._bDeviceLocal          = groupIndex == 0 ? SW_TRUE : SW_FALSE;
+            listHeap.push_back( heap );
+        }
+        return listHeap;
+    }
+
     IRHIResourceFactory* D3D12RHIDevice::getResourceFactory()
     {
         return _resourceImpl.get();
