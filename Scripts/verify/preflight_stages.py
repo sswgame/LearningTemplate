@@ -62,7 +62,7 @@ class LintJob(Job):
 
 def run_shipping_check(shell: StageContext, *arguments: str) -> bool:
     """배포 구성의 기동 · 종료(shipping_check.py) — `--skip-build` 면 지어 둔 산출물만 띄운다."""
-    return shell.run_logged("shipping-check", [*SCRIPTS, "shipping-check", *arguments], "build/verify.shipping.log", 8, exit_name="shipping-check") == 0
+    return shell.run_logged("shipping-check", [*SCRIPTS, "preflight", "shipping-check", *arguments], "build/verify.shipping.log", 8, exit_name="shipping-check") == 0
 
 
 class ShippingBuildJob(Job):

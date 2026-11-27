@@ -43,7 +43,18 @@ def write_text(path: Path, text: str) -> None:
 
 
 def dump_naming_table(data: dict) -> str:
-    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    """금지 이름 표 글. 쓴 글을 다시 읽어 같은 표인지 본다 — 표가 깨지면 모든 린트가 서고, 작업자 프로세스 안에서는 까닭이 BrokenProcessPool 로만 보였다."""
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if json.loads(text) != data or not isinstance(data.get("_bannedNames"), dict):
+        raise ValueError("금지 이름 표를 쓰기 전 되읽기가 맞지 않는다(`_bannedNames` 가 객체여야 한다)")
+    return text
+
+
+def write_naming_table(path: Path, data: dict) -> None:
+    """금지 이름 표를 쓰고 파일에서 다시 읽어 JSON 인지 본다(손 편집 · 병합이 깬 표를 개명 도구가 덮어 감추지 않게)."""
+    write_text(path, dump_naming_table(data))
+    if json.loads(read_text(path)) != data:
+        raise ValueError(f"{path}: 쓴 금지 이름 표를 다시 읽으니 다르다")
 
 
 def is_rename_table(relative_path: str) -> bool:

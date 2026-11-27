@@ -15,6 +15,10 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history quarantine [--ctest-exclude]              # 표를 검사한다(만료 · 빠진 칸은 실패), --ctest-exclude 는 ctest -E 정규식을 찍는다
   py -3 -m Scripts verify-history costs [--write]                           # 시나리오 → 초 시간표(통과한 실행의 백엔드별 p50 합). --write 는 Config/Dev/ScenarioCosts.json 을 쓴다
   py -3 -m Scripts verify-history changed --preset <프리셋> [--base origin/main]  # 새로 들어온 · 바뀐 테스트 · 시나리오를 먼저 돈다(`changed_tests.py`)
+  py -3 -m Scripts verify-history skip <단계> <sha>                         # 단계 통과 기록으로 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1(`verify_record.py`)
+  py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/verify.stages.json)
+  py -3 -m Scripts verify-history ok <sha>                                 # Windows 통과를 적는다(build/verify.ok)
+  py -3 -m Scripts verify-history pre-push                                 # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
 
 묶음 검증(`Scripts/verify/preflight.sh`)이 ctest 마다 보고 폴더를 ingest 하고, ctest 에 격리 표를 `-E` 로 넘긴다.
 
@@ -38,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import sys
 from pathlib import Path
 
 from common.command import Command, ScriptContext  # noqa: E402
@@ -45,11 +50,12 @@ from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, SCENARIO_COSTS_PATH, STAGE_RESULTS, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, open_database, read_quarantine, read_reports, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
+from verify.verify_record import run_pre_push, run_skip, write_ok, write_stage  # noqa: E402
 
 
 class VerifyHistoryCommand(Command):
     name = "verify-history"
-    help = "테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed"
+    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed · skip · pass · ok(build/verify.ok) · pre-push(git 게이트)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="command", required=True)
@@ -74,9 +80,23 @@ class VerifyHistoryCommand(Command):
         changed_parser = sub.add_parser("changed", help="origin/main 뒤에 들어온 테스트 · 시나리오를 먼저 돈다(preflight changed 단계)")
         changed_parser.add_argument("--preset", required=True, help="빌드 프리셋(build/<프리셋> 의 ctest 항목을 쓴다)")
         changed_parser.add_argument("--base", default="origin/main", help="돈 적이 있는 쪽(기본 origin/main — push 는 검증한 커밋만 한다)")
+        for name, text in (("skip", "단계 통과 기록으로 건너뛸 수 있으면 0, 아니면 1"), ("pass", "단계 통과를 적는다(build/verify.stages.json)")):
+            record_parser = sub.add_parser(name, help=text)
+            record_parser.add_argument("stage")
+            record_parser.add_argument("sha")
+        sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
+        sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/verify.ok 인지 본다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
+        if args.command == "skip":
+            return run_skip(project_root, args.stage, args.sha)
+        if args.command == "pass":
+            return write_stage(project_root, args.stage, args.sha)
+        if args.command == "ok":
+            return write_ok(project_root, args.sha)
+        if args.command == "pre-push":
+            return run_pre_push(project_root, sys.stdin.read().splitlines())
         if args.command == "quarantine":
             list_entry, list_problem = read_quarantine(project_root, datetime.date.today())
             for problem in list_problem:
