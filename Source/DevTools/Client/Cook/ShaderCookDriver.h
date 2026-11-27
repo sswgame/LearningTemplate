@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @struct ShaderCookSummary
      * @brief 일괄 쿠킹이 한 일입니다. 실패나 계약 위반이 하나라도 있으면 `App --cook-shaders` 는 실패로 끝납니다.
@@ -73,7 +74,7 @@ namespace sw
         vector<ShaderCookSampleAxis> _listCoverAxis;
 
         /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
     };
 
     /**

@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -149,7 +150,7 @@ namespace sw
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
     {
-        if ( expected<void> valid = folder.validate(); valid.has_value() == false )
+        if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
             return valid;
         const AssetPaths&  assetPaths = engine::getSubsystem<AssetPaths>();
         const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );

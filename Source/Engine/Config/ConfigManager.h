@@ -32,6 +32,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     template <typename T>
@@ -55,13 +56,13 @@ namespace sw
         Invalid,    ///< 파일이 있는데 틀렸다. 키 이름과 함께 오류를 남겼다
     };
 
-    /** @brief 설정 형식이 칸 사이의 규칙을 스스로 검사하는지입니다(`expected<void> validate() const`). 칸 하나의 범위는 `PROPERTY( Min/Max )` 다. */
+    /** @brief 설정 형식이 칸 사이의 규칙을 스스로 검사하는지입니다(`void validate( ValidationContext& ) const`). 칸 하나의 범위는 `PROPERTY( Min/Max )` 다. */
     template <typename T, typename = void>
     struct HasConfigValidate : std::false_type
     {
     };
     template <typename T>
-    struct HasConfigValidate<T, std::void_t<decltype( std::declval<const T&>().validate() )>> : std::is_same<decltype( std::declval<const T&>().validate() ), expected<void>>
+    struct HasConfigValidate<T, std::void_t<decltype( std::declval<const T&>().validate( std::declval<ValidationContext&>() ) )>> : std::true_type
     {
     };
 
@@ -380,7 +381,9 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
             if constexpr ( HasConfigValidate<T>::value )
             {
-                if ( const expected<void> valid = config.validate(); valid.has_value() == false )
+                const auto pfnValidate = []( const void* pConfig, ValidationContext& context )
+                { static_cast<const T*>( pConfig )->validate( context ); };
+                if ( const expected<void> valid = validateConfig( &config, pfnValidate, pSourceLabel ); valid.has_value() == false )
                     return unexpected( valid.error() );
             }
             return config;
@@ -393,6 +396,8 @@ namespace sw
          *          구조체 필드 안의 모르는 키는 바깥 필드 이름과 본문으로 표시된다.
          */
         [[nodiscard]] static bool readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel );
+        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 오류 값으로 돌려줍니다(`ValidationContext::toExpected`). 템플릿이 ValidationContext 정의를 끌어오지 않게 .cpp 에 둔다. */
+        [[nodiscard]] static expected<void> validateConfig( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
         /**
          * @brief 설정 XML 요소 하나(`<Engine _windowTitle="…"/>` — 속성과 자식이 칸)를 @p pInstance 에 엄격하게 읽습니다.
          * @details 모르는 속성 · 자식, 읽지 못한 값, 빠진 필수 칸(`PROPERTY( Required )`, 맨 위 칸만), 범위 밖 숫자를 모두 오류 로그에 남기고 false 를 반환한다.

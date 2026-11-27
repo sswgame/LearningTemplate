@@ -15,6 +15,7 @@
 #include "Engine/Config/ConfigManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw
@@ -38,7 +39,7 @@ namespace sw
         _arrTagCounterSlot.fill( FrameProfiler::kInvalidSlot );
     }
 
-    expected<void> MemoryBudgetFile::validate() const
+    void MemoryBudgetFile::validate( ValidationContext& context ) const
     {
         array<uint8, kMemoryTagCount> arrListed{};
         for ( size_t index = 0; index < _listBudget.size(); ++index )
@@ -48,15 +49,24 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "entry %# '%#'", index, entry._tag );
             if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a budget entry names an unknown memory tag", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
+                return;
+            }
             if ( entry._megabytes <= 0.0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a budget entry's _megabytes must be a positive number", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
+                return;
+            }
             uint8& listed = arrListed[static_cast<uint32>( tag )];
             if ( listed == SW_TRUE )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "a budget entry lists its tag twice", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry lists its tag twice (%#)", detailBuilder.view() );
+                return;
+            }
             listed = SW_TRUE;
         }
-        return {};
+        return;
     }
 
     expected<void> MemoryBudgetMonitor::applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )

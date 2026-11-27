@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -21,20 +22,32 @@ namespace sw
         };
     } // namespace
 
-    expected<void> AutomationScratchFolder::validate() const
+    void AutomationScratchFolder::validate( ValidationContext& context ) const
     {
         fixed_string<constant::buffer::kMax64> scratchPrefix;
         formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
         if ( _sourceID.empty() || _scratchID.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> needs from=\"<resource id>\" and as=\"scratch/<name>\"" } );
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<resource id>\" and as=\"scratch/<name>\"" );
+            return;
+        }
         const bool bLeavesTree = AssetPaths::hasParentDirectoryComponent( _sourceID ) || AssetPaths::hasParentDirectoryComponent( _scratchID );
         if ( bLeavesTree )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> ids may not use '..'" } );
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
+            return;
+        }
         if ( StringUtil::startsWith( _scratchID, scratchPrefix ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> must sit under scratch/", _scratchID } );
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch as> must sit under scratch/ (%#)", _scratchID );
+            return;
+        }
         if ( StringUtil::startsWith( _sourceID, scratchPrefix ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch from> must be a tracked folder, not another scratch copy", _sourceID } );
-        return {};
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch from> must be a tracked folder, not another scratch copy (%#)", _sourceID );
+            return;
+        }
+        return;
     }
 
     string AutomationScratch::rebaseText( string_view text, string_view fromID, string_view toID )

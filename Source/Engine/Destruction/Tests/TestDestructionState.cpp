@@ -9,6 +9,7 @@
 #include "Engine/Destruction/DestructionState.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include <limits>
 
@@ -188,7 +189,7 @@ SW_TEST_CASE( DestructionStateTest, InitializeMakesOneGroupWithTheRootActive )
 {
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
-    SW_REQUIRE_TRUE( graph.validate() );
+    SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
 
     DestructionState state;
     SW_EXPECT_FALSE( state.isInitialized() );
@@ -480,7 +481,7 @@ SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsThe
     const float32       gravity = PhysicsSystem::getConfiguredGravityMagnitude();
     const FractureGraph graph   = Util::makeHangingGraph( DestructionState::kMaxSupportPass );
     const uint32        top     = graph._leafCount - 1;
-    SW_REQUIRE_TRUE( graph.validate() );
+    SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     DestructionProfile profile = Util::makeProfile();
     profile._supportStrength   = gravity; // 약한 연결이 버티는 하중은 꼭대기 무게의 1/10 이다
     vector<uint8> listAnchor( graph._leafCount, 0 );

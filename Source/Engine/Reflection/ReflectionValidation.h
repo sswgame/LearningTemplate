@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/EngineMinimal.h"
@@ -121,6 +122,18 @@ namespace sw
             value.validate( context );
             return context.report();
         }
+        /**
+         * @brief @p value 를 검사하고 오류가 있으면 오류 값으로 돌려줍니다(`toExpected`). 결과를 오류 값으로 흘려보내는 자리(설정 읽기 · 쿡 · 자동화 단계)가 쓴다.
+         */
+        template <typename T>
+        [[nodiscard]] static expected<void> validateToExpected( const T& value, const string_view sourceLabel )
+        {
+            ValidationContext context( sourceLabel );
+            value.validate( context );
+            return context.toExpected();
+        }
+        /** @brief 오류가 없으면 빈 값, 있으면 `InvalidArgument` 오류 값입니다. 오류 글(`detail`)은 출처 이름과 결과 글(`joinMessages`)이다. */
+        [[nodiscard]] expected<void> toExpected() const;
 
         /** @brief 결과에 붙일 출처(오브젝트)입니다. */
         void setSource( uint64 sourceID, string_view sourceLabel );

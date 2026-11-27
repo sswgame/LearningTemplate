@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -479,7 +480,7 @@ namespace sw
                 AutomationScratchFolder folder;
                 folder._sourceID  = params._from.isSet() ? params._from.get() : string{};
                 folder._scratchID = std::move( params._as );
-                if ( expected<void> valid = folder.validate(); valid.has_value() == false )
+                if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
                     return valid;
                 _testOptions._listScratchFolder.push_back( std::move( folder ) );
                 continue;

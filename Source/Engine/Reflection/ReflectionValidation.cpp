@@ -169,6 +169,17 @@ namespace sw
         return hasError() == false;
     }
 
+    expected<void> ValidationContext::toExpected() const
+    {
+        if ( hasError() == false )
+            return {};
+        Error error{ ErrorKind::InvalidArgument, "the data does not pass validation" };
+        if ( _sourceLabel.empty() == false )
+            error.appendDetail( _sourceLabel ).appendDetail( ": " );
+        error.appendDetail( joinMessages() );
+        return unexpected( error );
+    }
+
     string ValidationContext::joinMessages() const
     {
         string result;

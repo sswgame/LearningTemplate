@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct ReflectionProbeFace;
 
     /**
@@ -110,7 +111,7 @@ namespace sw
         float32 computeLevelRoughness( uint32 level ) const;
 
         /** @brief 범위와 텍셀 수가 맞는지 봅니다. 틀리면 그 까닭입니다. */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
         /** @brief 비웁니다. */
         void clear();
 

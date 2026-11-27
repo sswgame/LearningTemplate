@@ -16,6 +16,7 @@
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -334,20 +335,29 @@ namespace sw
         { return input.computeCurrentHash() != input._contentHash; } );
     }
 
-    expected<void> DerivedDataConfig::validate() const
+    void DerivedDataConfig::validate( ValidationContext& context ) const
     {
         if ( _listLayer.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the DDC config needs at least one layer", kConfigFile.getPath() } );
+        {
+            context.addError( "DerivedDataConfig.Invalid", "the DDC config needs at least one layer" );
+            return;
+        }
         for ( const DerivedDataLayerConfig& entry : _listLayer )
         {
             // 폴더와 환경 변수 중 정확히 하나 — 둘 다 적으면 어느 쪽이 이기는지가 숨은 규칙이 된다.
             if ( entry._name.empty() || entry._root.empty() == entry._rootEnvironment.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a DDC layer needs a _name and exactly one of _root or _rootEnvironment", entry._name } );
+            {
+                context.addError( "DerivedDataConfig.Invalid", "a DDC layer needs a _name and exactly one of _root or _rootEnvironment (%#)", entry._name );
+                return;
+            }
             // 쓰는 층은 정리 규칙이 필수다 — 없으면 쿠킹 팩 항목이 코드 지문마다 쌓여 디스크를 채운다(2026-11-19 로컬 111 GB).
             if ( entry._access == DerivedDataAccess::ReadWrite && entry._unusedFileAgeDays == 0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1", entry._name } );
+            {
+                context.addError( "DerivedDataConfig.Invalid", "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1 (%#)", entry._name );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer )

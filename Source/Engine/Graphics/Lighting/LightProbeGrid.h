@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @struct LightProbeGridLayout
      * @brief 격자의 모양입니다 — 시작점, 축마다 간격, 축마다 프로브 수. 볼륨이 자기 트랜스폼에서 만들고 파일이 같은 값을 싣습니다.
@@ -63,7 +64,7 @@ namespace sw
         vector<SH9Color>     _listProbe; ///< 프로브마다 하나, 번호 순서(`LightProbeGridLayout::computeProbeIndex`)
 
         /** @brief 모양과 프로브 수가 맞는지(간격이 양수, 프로브가 모양만큼 있는지) 봅니다. */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
         /** @brief 비웁니다. */
         void clear();
 

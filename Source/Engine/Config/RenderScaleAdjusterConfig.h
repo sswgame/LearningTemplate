@@ -11,6 +11,7 @@
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -46,23 +47,44 @@ namespace sw
         uint32 _discardSamples{ 0 };
 
         /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`ConfigManager::readConfig` · `RenderScaleAdjuster::configure` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const
+        void validate( ValidationContext& context ) const
         {
             if ( _budgetMs <= 0.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_budgetMs must be > 0", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_budgetMs must be > 0" );
+                return;
+            }
             if ( _minScale <= 0.0f || _minScale > 1.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_minScale must be in (0, 1]", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_minScale must be in (0, 1]" );
+                return;
+            }
             if ( _stepDown <= 0.0f || _stepUp <= 0.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_stepDown and _stepUp must be > 0", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_stepDown and _stepUp must be > 0" );
+                return;
+            }
             if ( _stepUp >= _stepDown )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_stepUp must be smaller than _stepDown (otherwise the scale oscillates)", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_stepUp must be smaller than _stepDown (otherwise the scale oscillates)" );
+                return;
+            }
             if ( _overRatio < 1.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_overRatio must be >= 1", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_overRatio must be >= 1" );
+                return;
+            }
             if ( _headroomRatio <= 0.0f || _headroomRatio >= 1.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_headroomRatio must be in (0, 1)", kConfigFile.getPath() } );
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_headroomRatio must be in (0, 1)" );
+                return;
+            }
             if ( _downFrames == 0 || _upFrames == 0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_downFrames and _upFrames must be >= 1", kConfigFile.getPath() } );
-            return {};
+            {
+                context.addError( "RenderScaleAdjusterConfig.Invalid", "_downFrames and _upFrames must be >= 1" );
+                return;
+            }
+            return;
         }
     };
 } // namespace sw

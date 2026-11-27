@@ -17,6 +17,7 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Destruction/Fracture/FractureSiteUtil.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -1521,7 +1522,7 @@ namespace sw::editor
         asset._seed  = settings._seed;
         MeshFractureInternal::collectBounds( listWelded, asset._boundsMin, asset._boundsMax );
         cut.fillPieces( pieces, listLeafOrder, settings, bProxy, asset );
-        if ( const expected<void> valid = asset.validate(); valid.has_value() == false )
+        if ( const expected<void> valid = ValidationContext::validateToExpected( asset, {} ); valid.has_value() == false )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error().message() } );
         }
