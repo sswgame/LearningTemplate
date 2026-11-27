@@ -9,6 +9,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -38,6 +39,7 @@
 #include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -258,4 +260,42 @@ namespace sw
 
     SW_DEV_COMMAND( MovementHistory, "movement.history", "movement.history on|off",
                     "Record the last character controller steps (request, result) for the movement debugger (hud.print movement)", &CharacterControllerHistoryWatchesInternal::runHistory );
+} // namespace sw
+
+namespace sw
+{
+    namespace
+    {
+        struct RigidBodyPushCommandInternal
+        {
+            /**
+             * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
+             * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigidbodyreactions`). 강체가 없으면 그 까닭이 답이다.
+             */
+            static bool runPush( const vector<string>& listArgument, string& outReply )
+            {
+                float3     velocity{};
+                const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) &&
+                                     StringUtil::parseFloat( listArgument[3], velocity._z );
+                if ( bParsed == false )
+                    return false;
+                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
+                RigidBodyComponent*                      pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+                StringBuilder<constant::buffer::kMax256> reply;
+                if ( pBody == nullptr )
+                {
+                    reply.appendFormat( "no object named '%#' with a rigid body in the active scene", listArgument[0] );
+                    outReply = string( reply.view() );
+                    return false;
+                }
+                pBody->setLinearVelocity( velocity );
+                reply.appendFormat( "pushed %#", listArgument[0] );
+                outReply = string( reply.view() );
+                return true;
+            }
+        };
+    } // namespace
+
+    SW_DEV_COMMAND( ObjectPush, "object.push", "object.push <name> <vx> <vy> <vz>", "Set the linear velocity (m/s) of a named object's rigid body (slide and roll reaction checks)",
+                    &RigidBodyPushCommandInternal::runPush );
 } // namespace sw

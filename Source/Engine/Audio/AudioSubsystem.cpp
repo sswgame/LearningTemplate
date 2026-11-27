@@ -835,6 +835,39 @@ namespace sw
             pEngine->stop( playingID, fadeSeconds );
     }
 
+    SoundEmitterID AudioSoundPlayer::postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID )
+    {
+        outPlayingID         = SoundPlayingID{};
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr )
+            return SoundEmitterID{};
+        // 한 번 쓰는 에미터와 같은 번호 칸이다 — 다른 점은 부른 쪽이 놓을 때까지 지우지 않는 것뿐이다.
+        const AudioEmitterID emitterID{ kOneShotEmitterBase + _nextOneShotEmitter.fetch_add( 1 ) };
+        pEngine->setEmitter( emitterID, position, float3{} );
+        outPlayingID = pEngine->postEvent( eventName, emitterID );
+        return SoundEmitterID{ emitterID.getValue() };
+    }
+
+    void AudioSoundPlayer::updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value )
+    {
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr || emitterID.isValid() == false )
+            return;
+        const AudioEmitterID audioEmitterID{ emitterID.getValue() };
+        pEngine->setEmitter( audioEmitterID, position, float3{} );
+        pEngine->setEmitterParameter( audioEmitterID, parameter, value );
+    }
+
+    void AudioSoundPlayer::releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds )
+    {
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr || emitterID.isValid() == false )
+            return;
+        if ( playingID.isValid() )
+            pEngine->stop( playingID, fadeSeconds );
+        pEngine->removeEmitter( AudioEmitterID{ emitterID.getValue() } ); // 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다(한 번 쓰는 에미터와 같다)
+    }
+
     AudioEngine* AudioSoundPlayer::findEngine() const
     {
         return _audio.isInitialized() ? &_audio.getEngine() : nullptr;

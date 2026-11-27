@@ -28,12 +28,19 @@ namespace sw
 
             bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const override { return false; } // 유도 대상이 없다
 
-            bool sweep( const ProjectileState& /*projectile*/, const float3& /*from*/, const float3& to, ProjectileHit& outHit ) const override
+            bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
             {
-                if ( _map.getTile( _map.computeTileX( to._x ), _map.computeTileY( to._y ) ) != PlatformTile::Solid )
+                const int32 tileX = _map.computeTileX( to._x );
+                const int32 tileY = _map.computeTileY( to._y );
+                if ( _map.getTile( tileX, tileY ) != PlatformTile::Solid )
                     return false;
+                // 법선은 탄이 들어온 칸 쪽 면이다(가로로 넘었으면 옆면, 아니면 윗면 · 아랫면). 이미 벽 칸 안에서 출발했으면 들어온 면이 없어 0 이다.
                 outHit._position = to;
-                outHit._kind     = ProjectileHitKind::Surface;
+                if ( _map.computeTileX( from._x ) != tileX )
+                    outHit._normal = float3{ from._x < to._x ? -1.0f : 1.0f, 0.0f, 0.0f };
+                else if ( _map.computeTileY( from._y ) != tileY )
+                    outHit._normal = float3{ 0.0f, from._y < to._y ? -1.0f : 1.0f, 0.0f };
+                outHit._kind = ProjectileHitKind::Surface;
                 return true;
             }
 

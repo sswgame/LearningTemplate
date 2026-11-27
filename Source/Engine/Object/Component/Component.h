@@ -269,6 +269,7 @@ namespace sw
         PhysicsBodyHandle _otherBody{};       ///< 상대 쪽 바디
         float3            _point{};           ///< 대표 접촉점(월드)
         float3            _normal{};          ///< 이 오브젝트에서 상대를 향하는 법선(월드)
+        hashed_string     _otherSurface{};    ///< 닿은 상대 셰이프의 물리 재질 이름(비면 셰이프가 적지 않은 것 — `SurfaceSample::resolveMaterialName` 이 표면 종류로 바꾼다)
         float32           _impulse{ 0.0f };   ///< 접촉 충격량 크기(뉴턴초)
         bool              _bIs2D{ false };    ///< 2D 물리 씬의 접촉이면 true
     };

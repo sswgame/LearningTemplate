@@ -37,7 +37,8 @@ namespace sw
                 for ( const ShooterArenaBox& box : listBox )
                 {
                     float32 hitDistance = 0.0f;
-                    if ( Ray::intersectAABB( ray, box._min, box._max, distance, hitDistance ) && hitDistance < distance )
+                    float3  normal{};
+                    if ( box.intersectRay( ray, distance, hitDistance, normal ) && hitDistance < distance )
                         return false;
                 }
                 return true;

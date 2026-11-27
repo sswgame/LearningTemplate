@@ -1,0 +1,363 @@
+#include "pch.h"
+
+#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
+
+#include "Core/Foundation/BuildInfo.h"
+#include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Subsystem/SubsystemScope.h"
+
+#include "Engine/Environment/Surface/SurfaceSample.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/Visual/Component/DecalComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SurfaceReactionSubsystemInternal
+        {
+            /** @brief 셰이프가 재질 이름을 적지 않았으면(빈 표면) @p unnamedSurface 입니다(`SurfaceSample::resolveMaterialName` 과 같은 규칙). */
+            static const hashed_string& nameSurface( const hashed_string& surface, const hashed_string& unnamedSurface ) { return surface.empty() ? unnamedSurface : surface; }
+
+            static float3 toFloat3( const float3& value ) { return value; }
+            static float3 toFloat3( const float2& value ) { return float3{ value._x, value._y, 0.0f }; }
+
+            /** @brief @p vector 에서 법선 @p normal(단위) 성분을 뺀 접선 성분의 크기입니다. */
+            static float32 computeTangentSpeed( const float3& vector, const float3& normal )
+            {
+                const float3 tangent = vector - normal * vector.dot( normal );
+                return tangent.getLength();
+            }
+
+            template <typename TEvent>
+            static SurfaceReactionPairKey makePair( const TEvent& event )
+            {
+                return SurfaceReactionPairKey{ event._bodyA.packed(), event._bodyB.packed() };
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    RigidBodyReactionResolver::RigidBodyReactionResolver( const RigidBodyReactionConfig& config )
+        : _config{ config }
+        , _mapLastImpact{}
+        , _mapLoop{}
+    {
+    }
+
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
+    {
+        using Internal = SurfaceReactionSubsystemInternal;
+        for ( const PhysicsContactEvent3D& event : listEvent )
+        {
+            if ( event.isOverlap() == false )
+                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
+                            event._point, event._normal, event._relativeVelocity, event._relativeLinearVelocity, event._impulse, table, now, outListRequest );
+        }
+    }
+
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
+    {
+        using Internal = SurfaceReactionSubsystemInternal;
+        for ( const PhysicsContactEvent2D& event : listEvent )
+        {
+            if ( event.isOverlap() == false )
+                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
+                            Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ), Internal::toFloat3( event._relativeVelocity ),
+                            Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
+        }
+    }
+
+    void RigidBodyReactionResolver::releaseAll( vector<SurfaceReactionRequest>& outListRequest )
+    {
+        for ( const auto& [pair, pReaction] : _mapLoop )
+        {
+            SurfaceReactionRequest request;
+            request._pReaction = pReaction;
+            request._pair      = pair;
+            request._action    = SurfaceReactionAction::LoopStop;
+            outListRequest.push_back( request );
+        }
+        _mapLoop.clear();
+        _mapLastImpact.clear();
+    }
+
+    const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceKindTable& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
+                                                                       bool& outbSideB )
+    {
+        static const TagContainer kNoTags{}; // 강체에는 부른 쪽 태그가 없다 — 태그 조건 줄은 맞지 않는다
+        outbSideB                        = false;
+        const SurfaceKindDef*     pKindA = surfaceA.empty() ? nullptr : table.findKind( surfaceA );
+        const SurfaceReactionDef* pRow   = pKindA != nullptr ? pKindA->findReaction( event, false, kNoTags ) : nullptr;
+        if ( pRow != nullptr )
+            return pRow;
+        const SurfaceKindDef* pKindB = surfaceB.empty() ? nullptr : table.findKind( surfaceB );
+        pRow                         = pKindB != nullptr ? pKindB->findReaction( event, false, kNoTags ) : nullptr;
+        outbSideB                    = pRow != nullptr;
+        return pRow;
+    }
+
+    void RigidBodyReactionResolver::resolveOne( const SurfaceReactionPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB,
+                                                const float3& point, const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse,
+                                                const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
+    {
+        using Internal = SurfaceReactionSubsystemInternal;
+        // 법선은 A → B 다 — A 표면의 밖은 +법선, B 표면의 밖은 −법선이다.
+        const float3 unitNormal  = normal.getLengthSquared() > MathUtil::kEpsilon ? float3{ normal }.normalize() : float3{ 0.0f, 1.0f, 0.0f };
+        const auto   makeRequest = [&]( const SurfaceReactionDef* pReaction, bool bSideB, float32 speed, SurfaceReactionAction action )
+        {
+            SurfaceReactionRequest request;
+            request._pReaction = pReaction;
+            request._point     = point;
+            request._normal    = bSideB ? -unitNormal : unitNormal;
+            request._speed     = speed;
+            request._pair      = pair;
+            request._action    = action;
+            outListRequest.push_back( request );
+        };
+        const auto loopFound = _mapLoop.find( pair );
+        switch ( phase )
+        {
+            case PhysicsContactPhase::Begin:
+            {
+                if ( impulse < _config._impactMinImpulse )
+                    break;
+                const auto lastFound = _mapLastImpact.find( pair );
+                if ( lastFound != _mapLastImpact.end() && now - lastFound->second < static_cast<float64>( _config._repeatIntervalSeconds ) )
+                    break; // 같은 짝이 튀며 다시 닿았다 — 억제 시간 안의 충돌은 내지 않는다
+                bool                            bSideB    = false;
+                const SurfaceReactionDef* const pReaction = findReaction( table, surfaceA, surfaceB, SurfaceEvent::Impact, bSideB );
+                if ( pReaction == nullptr )
+                    break;
+                _mapLastImpact[pair] = now;
+                makeRequest( pReaction, bSideB, relativeVelocity.getLength(), SurfaceReactionAction::Play );
+                break;
+            }
+            case PhysicsContactPhase::Stay:
+            {
+                // 구름: 몸은 면을 따라 가는데 접점은 거의 서 있다(각속도 × 반경 ≈ 속도). 아니면 미끄러짐이 문턱 이상일 때 끌림이다.
+                const float32             slipSpeed = Internal::computeTangentSpeed( relativeVelocity, unitNormal );
+                const float32             moveSpeed = Internal::computeTangentSpeed( relativeLinearVelocity, unitNormal );
+                const bool                bRolling  = moveSpeed >= _config._rollMinSpeed && slipSpeed <= _config._rollMaxSlipRatio * moveSpeed;
+                const bool                bSliding  = bRolling == false && slipSpeed >= _config._slideMinSpeed;
+                bool                      bSideB    = false;
+                const SurfaceReactionDef* pReaction = nullptr;
+                if ( bRolling || bSliding )
+                    pReaction = findReaction( table, surfaceA, surfaceB, bRolling ? SurfaceEvent::Roll : SurfaceEvent::Slide, bSideB );
+                const float32 speed = bRolling ? moveSpeed : slipSpeed;
+                if ( loopFound != _mapLoop.end() && loopFound->second == pReaction )
+                {
+                    makeRequest( pReaction, bSideB, speed, SurfaceReactionAction::LoopUpdate );
+                    break;
+                }
+                if ( loopFound != _mapLoop.end() )
+                {
+                    makeRequest( loopFound->second, false, 0.0f, SurfaceReactionAction::LoopStop );
+                    _mapLoop.erase( loopFound );
+                }
+                // 상한에 닿으면 새 접촉은 조용하다 — 잡은 소리를 빼앗지 않는다(끊김이 새 소리보다 거슬린다).
+                if ( pReaction != nullptr && pReaction->_sound.empty() == false && _mapLoop.size() < _config._maxLoopVoices )
+                {
+                    _mapLoop.emplace( pair, pReaction );
+                    makeRequest( pReaction, bSideB, speed, SurfaceReactionAction::LoopStart );
+                }
+                break;
+            }
+            case PhysicsContactPhase::End:
+            {
+                if ( loopFound != _mapLoop.end() )
+                {
+                    makeRequest( loopFound->second, false, 0.0f, SurfaceReactionAction::LoopStop );
+                    _mapLoop.erase( loopFound );
+                }
+                // 억제 시간이 지난 충돌 기억은 지운다 — 떨어진 짝이 쌓이지 않게(튀어 다시 닿는 짝은 시간 안이라 남는다).
+                const auto lastFound = _mapLastImpact.find( pair );
+                if ( lastFound != _mapLastImpact.end() && now - lastFound->second >= static_cast<float64>( _config._repeatIntervalSeconds ) )
+                    _mapLastImpact.erase( lastFound );
+                break;
+            }
+        }
+    }
+} // namespace sw
+
+namespace sw
+{
+    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+
+    SurfaceReactionSubsystem::SurfaceReactionSubsystem( GameObjectManager& manager )
+        : _manager{ manager }
+        , _pResolver{}
+        , _pTable{}
+        , _mapVoice{}
+        , _listRequest{}
+        , _listDecal{}
+        , _lastReactionSound{}
+        , _now{ 0.0 }
+        , _decalSpawnedCount{ 0 }
+    {
+        const EngineConfig* const pConfig = findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        if ( pConfig != nullptr )
+            _pResolver = make_unique<RigidBodyReactionResolver>( pConfig->_rigidBodyReaction );
+    }
+
+    SurfaceReactionSubsystem::~SurfaceReactionSubsystem()
+    {
+        onSceneCleared();
+    }
+
+    void SurfaceReactionSubsystem::onSceneCleared()
+    {
+        _listRequest.clear();
+        if ( _pResolver != nullptr )
+            _pResolver->releaseAll( _listRequest );
+        for ( const SurfaceReactionRequest& request : _listRequest )
+        {
+            apply( request );
+        }
+        _listRequest.clear();
+        _listDecal.clear();
+        _pTable.reset();
+        _lastReactionSound = hashed_string{};
+        _decalSpawnedCount = 0;
+    }
+
+    uint32 SurfaceReactionSubsystem::countActiveDecals() const
+    {
+        uint32 count = 0;
+        for ( const GameObjectHandle& handle : _listDecal )
+        {
+            count += _manager.resolveGameObject( handle ) != nullptr ? 1u : 0u;
+        }
+        return count;
+    }
+
+    void SurfaceReactionSubsystem::update( float32 deltaTime )
+    {
+        if ( build::kWithClientCode == false )
+            return; // 보이고 들리는 것뿐이다
+        _now += static_cast<float64>( deltaTime );
+        const ScenePhysicsSubsystem&         physics    = _manager.getSubsystem<ScenePhysicsSubsystem>();
+        const vector<PhysicsContactEvent3D>& listEvent3 = physics.getFrameEvents3D();
+        const vector<PhysicsContactEvent2D>& listEvent2 = physics.getFrameEvents2D();
+        // 엔진 설정이 없는 씬은 엔진 없이 선 매니저(단위 테스트)다 — 엔진의 설정 파일은 `_rigidBodyReaction` 이 Required 라 값이 빠지면 읽기가 멈춘다.
+        if ( _pResolver == nullptr || ( listEvent3.empty() && listEvent2.empty() && _pResolver->getLoopCount() == 0 ) )
+            return;
+        const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+        if ( pTable == nullptr )
+            return; // 까닭은 findDefault 가 남겼다
+        _listRequest.clear();
+        // 표가 바뀌었으면(다시 읽힘) 잡은 소리의 줄이 옛 표를 가리킨다 — 모두 놓고 새 표로 다시 잡는다.
+        if ( _pTable != nullptr && _pTable != pTable )
+            _pResolver->releaseAll( _listRequest );
+        _pTable                            = pTable;
+        const hashed_string unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
+        _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, *pTable, unnamedSurface, _now, _listRequest );
+        _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, *pTable, unnamedSurface, _now, _listRequest );
+        for ( const SurfaceReactionRequest& request : _listRequest )
+        {
+            apply( request );
+        }
+    }
+
+    void SurfaceReactionSubsystem::apply( const SurfaceReactionRequest& request )
+    {
+        ISoundPlayer* const pSound = findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        switch ( request._action )
+        {
+            case SurfaceReactionAction::Play:
+            case SurfaceReactionAction::LoopStart:
+            {
+                const SurfaceReactionDef& reaction = *request._pReaction;
+                _lastReactionSound                 = reaction._sound;
+                if ( reaction._effect.isSet() && _pTable != nullptr )
+                    (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), request._point, _pTable->_stepEffectPoolSize );
+                if ( request._action == SurfaceReactionAction::Play )
+                {
+                    if ( pSound != nullptr && reaction._sound.empty() == false )
+                        (void)pSound->postEventAt( reaction._sound, request._point );
+                    spawnDecal( reaction, request._point, request._normal );
+                    break;
+                }
+                LoopVoice voice;
+                if ( pSound != nullptr )
+                {
+                    voice._emitter = pSound->postEventHeld( reaction._sound, request._point, voice._playing );
+                    pSound->updateHeldEmitter( voice._emitter, request._point, _pResolver->getConfig()._speedParameter, request._speed );
+                }
+                _mapVoice[request._pair] = voice;
+                break;
+            }
+            case SurfaceReactionAction::LoopUpdate:
+            {
+                const auto found = _mapVoice.find( request._pair );
+                if ( pSound != nullptr && found != _mapVoice.end() )
+                    pSound->updateHeldEmitter( found->second._emitter, request._point, _pResolver->getConfig()._speedParameter, request._speed );
+                break;
+            }
+            case SurfaceReactionAction::LoopStop:
+            {
+                const auto found = _mapVoice.find( request._pair );
+                if ( found == _mapVoice.end() )
+                    break;
+                if ( pSound != nullptr )
+                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, _pResolver->getConfig()._loopFadeSeconds );
+                _mapVoice.erase( found );
+                break;
+            }
+        }
+    }
+
+    void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )
+    {
+        if ( build::kWithClientCode == false || reaction._decal.empty() )
+            return;
+        const float32 depth = _pResolver != nullptr ? _pResolver->getConfig()._decalDepth : 0.0f; // 설정이 없으면 아래 spawnDecal 이 오류로 멈춘다
+        (void)spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( point, normal, 0.0f, reaction._decalSize, depth ) );
+    }
+
+    GameObject* SurfaceReactionSubsystem::spawnDecal( const string& prefabPath, const float4x4& world )
+    {
+        if ( build::kWithClientCode == false )
+            return nullptr;
+        if ( _pResolver == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "SurfaceReaction.DecalNoEngineConfig", "Decal '%#' is not spawned - the scene has no EngineConfig for the decal cap (_rigidBodyReaction._maxDecals)", prefabPath.c_str() );
+            return nullptr;
+        }
+        GameObject* const pDecal = DecalComponent::spawnOnSurface( _manager, prefabPath, world );
+        if ( pDecal == nullptr )
+            return nullptr; // 까닭은 spawnOnSurface 가 남겼다
+        keepDecal( _manager, _listDecal, pDecal->getHandle(), _pResolver->getConfig()._maxDecals );
+        ++_decalSpawnedCount;
+        return pDecal;
+    }
+
+    void SurfaceReactionSubsystem::keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount )
+    {
+        size_t keptCount = 0;
+        for ( const GameObjectHandle& handle : inoutListDecal )
+        {
+            if ( manager.resolveGameObject( handle ) != nullptr )
+                inoutListDecal[keptCount++] = handle;
+        }
+        inoutListDecal.resize( keptCount );
+        while ( inoutListDecal.empty() == false && inoutListDecal.size() >= maxCount )
+        {
+            if ( GameObject* const pOldest = manager.resolveGameObject( inoutListDecal.front() ); pOldest != nullptr )
+                manager.destroyGameObject( pOldest );
+            inoutListDecal.erase( inoutListDecal.begin() );
+        }
+        inoutListDecal.push_back( decal );
+    }
+} // namespace sw

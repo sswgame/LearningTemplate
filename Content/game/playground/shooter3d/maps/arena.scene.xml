@@ -335,6 +335,27 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 45 도로 돌린 벽(플레이어 시작 자리 (0, -16) 왼쪽 4.5 m, 3인칭 카메라가 서는 뒤쪽을 비운다). 탄흔 데칼이 돌린 면의 법선에 붙는지 보는 자리(시나리오 automation/shooter3d_hitdecals). -->
+		<entity id="122" name="AngledWall">
+			<GameObject _schemaVersion="0" _name="AngledWall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-4.5,1,-15"
+					               _localRotation="0,0.7853982,0"
+					               _localScale="3,2,0.3"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:9e327da44de61e7e84ec2aba599d4825"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="1.5,1,0.15" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="41" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
@@ -1203,7 +1224,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.34,0.83,0.78" />
+					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.78,0.83,0.34" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1223,7 +1244,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.34,0.83,0.78" />
+					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.78,0.83,0.34" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1423,7 +1444,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.22,0.35,0.42" />
+					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.42,0.35,0.22" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1543,7 +1564,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.42,0.24" />
+					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.24,0.42,0.33" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1599,9 +1620,9 @@
 					                          _attachOwnerID="0"
 					                          _attachComponent="None"
 					                          _snapshot="Cave"
-					                          _halfExtents="5,4,5"
-					                          _radius="5"
-					                          _fadeDistance="1"
+					                          _halfExtents="4,3,4"
+					                          _radius="4"
+					                          _blendRadius="1"
 					                          _shape="Box" />
 				</_listComponent>
 			</GameObject>

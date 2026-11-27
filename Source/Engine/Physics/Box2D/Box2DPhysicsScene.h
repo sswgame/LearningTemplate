@@ -172,6 +172,13 @@ namespace sw
             hashed_string                   _material{};
         };
 
+        /** @brief Box2D 셰이프 하나의 주인 바디와 재질 이름입니다(접촉 사건이 표면 종류를 싣는다). */
+        struct ShapeOwner
+        {
+            PhysicsBodyHandle _body{};
+            hashed_string     _material{};
+        };
+
         /** @brief 셰이프 하나를 바디에 붙입니다. 셰이프 id(체인이면 선분들)를 기록에 더합니다. */
         [[nodiscard]] bool attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle );
         /** @brief 체인 셰이프(점 4 개 이상)를 바디에 붙이고 선분들을 기록에 더합니다. */
@@ -200,6 +207,10 @@ namespace sw
         /** @brief 켜진 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(`drawDebug` 와 `drawBodyDebug` 가 나눠 쓴다). */
         void              drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const;
         PhysicsBodyHandle findHandleOfShape( b2ShapeId shapeID ) const;
+        /** @brief 셰이프 @p shapeID 의 바디와 재질입니다(맵 조회 한 번). 모르는 셰이프면 nullptr 입니다. */
+        const ShapeOwner* findShapeOwner( b2ShapeId shapeID ) const;
+        /** @brief 이번 스텝의 고체 시작 · 유지 사건에 두 바디의 상대 속도(접점 · 중심)를 채웁니다. */
+        void fillContactVelocity();
         /** @brief 쌍 예외 필터 관절 테이블에서 @p body 가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). */
         void removePairJoints( PhysicsBodyHandle body );
         /** @brief 스텝이 낸 Box2D 이벤트를 추적기에 넣고 충격량을 채웁니다. */
@@ -221,7 +232,7 @@ namespace sw
         SlotHandleTable<JointRecord>              _joints;
         SlotHandleTable<CharacterRecord>          _characters;
         SlotHandleTable<ShapeRecord>              _shapes;
-        unordered_map<uint64, PhysicsBodyHandle>  _mapShapeToBody;     ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
+        unordered_map<uint64, ShapeOwner>         _mapShapeToBody;     ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디 · 재질로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
         map<pair<uint64, uint64>, b2JointId>      _mapPairToJoint;     ///< 충돌을 끈 바디 쌍(작은 핸들 먼저)에서 필터 관절로 가는 맵이다.
         mutable vector<b2ContactData>             _listContactScratch; ///< 충격량을 읽을 때 쓰는 버퍼다(할당을 재사용한다).
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;

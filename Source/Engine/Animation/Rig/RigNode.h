@@ -88,11 +88,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 땅 질의의 결과입니다(월드). */
+    /** @brief 땅 질의의 결과입니다(월드). 법선은 기본이 0 이다 — 채우지 않은 답을 평평한 땅으로 여기지 않고 리그가 오류로 버린다(`Rig.GroundNormalMissing`). */
     struct RigGroundHit
     {
         float3 _position{};
-        float3 _normal{ 0.0f, 1.0f, 0.0f };
+        float3 _normal{}; ///< 닿은 면의 바깥 법선(월드, 단위)
     };
 } // namespace sw
 

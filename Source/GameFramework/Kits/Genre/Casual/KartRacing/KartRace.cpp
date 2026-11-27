@@ -94,7 +94,7 @@ namespace sw
 
         bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override
         {
-            (void)from; // 수평 거리로 끝점만 본다(껍질은 차보다 느리지 않아 끝점이면 충분하다)
+            // 수평 거리로 끝점만 본다(껍질은 차보다 느리지 않아 끝점이면 충분하다). 선분은 법선이 몸을 정면으로 지났을 때만 쓴다.
             const KartItemDef* pItem = _race._pItemCatalog != nullptr ? _race._pItemCatalog->find( projectile._defID ) : nullptr;
             if ( pItem == nullptr )
                 return false;
@@ -111,6 +111,7 @@ namespace sw
                 if ( float3::getHorizontalDistanceSquared( kart._motor.getPosition(), to ) > reach * reach )
                     continue;
                 outHit._position = to;
+                outHit._normal   = ProjectileHit::makeBodyNormal( to, kart._motor.getPosition(), to - from );
                 outHit._other    = racer;
                 outHit._kind     = ProjectileHitKind::Target;
                 return true;

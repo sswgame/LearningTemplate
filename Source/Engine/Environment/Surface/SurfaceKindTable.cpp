@@ -37,19 +37,34 @@ namespace sw
             bOk = false;
         }
         // 칸 · 범위(이동 계수 0..1, 도장 칸 >= 0, 변형 격자 크기)는 PROPERTY 가 정본이고 `loadDesc` 가 본다. 여기서는 칸 사이의 규칙만 본다.
+        _mapKindIndex.clear();
+        _mapKindIndex.reserve( _listKind.size() );
         for ( size_t kindIndex = 0; kindIndex < _listKind.size(); ++kindIndex )
         {
             const SurfaceKindDef& kind = _listKind[kindIndex];
-            for ( size_t otherIndex = 0; otherIndex < kindIndex; ++otherIndex )
+            if ( _mapKindIndex.emplace( kind._name, static_cast<uint32>( kindIndex ) ).second == false )
             {
-                if ( _listKind[otherIndex]._name == kind._name )
+                SW_LOG_ERROR_ID( "Surface.KindDuplicate", "%#: surface kind '%#' appears twice", path, kind._name.c_str() );
+                bOk = false;
+            }
+            for ( const SurfaceReactionDef& reaction : kind._listReaction )
+            {
+                if ( reaction._footprint.validate( path, kind._name.view() ) == false )
+                    bOk = false;
+                // 도장 · 발 적시기는 발걸음만, 데칼은 탄 맞음 · 충돌만 읽는다 — 다른 사건 줄에 적으면 조용히 버려지는 칸이라 오류다.
+                if ( reaction._event != SurfaceEvent::Footstep && ( reaction._footprint.isSet() || reaction._feetWetness > 0.0f ) )
                 {
-                    SW_LOG_ERROR_ID( "Surface.KindDuplicate", "%#: surface kind '%#' appears twice", path, kind._name.c_str() );
+                    SW_LOG_ERROR_ID( "Surface.ReactionFootOnlyField", "%#: surface kind '%#' reaction '%#' sets _footprint or _feetWetness, which only footstep rows use", path, kind._name.c_str(),
+                                     reaction._name.c_str() );
+                    bOk = false;
+                }
+                if ( reaction._decal.empty() == false && reaction._event != SurfaceEvent::ProjectileHit && reaction._event != SurfaceEvent::Impact )
+                {
+                    SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface kind '%#' reaction '%#' sets _decal, which only ProjectileHit and Impact rows use", path, kind._name.c_str(),
+                                     reaction._name.c_str() );
                     bOk = false;
                 }
             }
-            if ( kind._step._footprint.validate( path, kind._name.view() ) == false || kind._wetStep._footprint.validate( path, kind._name.view() ) == false )
-                bOk = false;
         }
         if ( bOk && ( _wetPrintSize._x <= 0.0f || _wetPrintSize._y <= 0.0f ) )
         {
@@ -68,7 +83,26 @@ namespace sw
 
     const SurfaceKindDef* SurfaceKindTable::findKind( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&SurfaceKindDef::_name>( _listKind, name );
+        const auto found = _mapKindIndex.find( name );
+        return found != _mapKindIndex.end() ? &_listKind[found->second] : nullptr;
+    }
+
+    bool SurfaceReactionDef::matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    {
+        if ( _event != event || ( _bWet && bGroundWet == false ) )
+            return false;
+        return VectorUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
+        { return tags.hasTag( tag ) == false; } ) == false;
+    }
+
+    const SurfaceReactionDef* SurfaceKindDef::findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    {
+        for ( const SurfaceReactionDef& reaction : _listReaction )
+        {
+            if ( reaction.matches( event, bGroundWet, tags ) )
+                return &reaction;
+        }
+        return nullptr;
     }
 
     const SurfaceKindDef& SurfaceKindTable::getWaterKind() const

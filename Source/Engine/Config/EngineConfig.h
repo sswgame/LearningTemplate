@@ -132,6 +132,41 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @struct RigidBodyReactionConfig
+     * @brief 강체 접촉 반응(`SurfaceReactionSubsystem`)의 정책 값입니다 — 충돌 · 끌림 · 구름을 내는 문턱, 같은 짝의 반복 억제, 동시 반복 소리 수, 데칼 수.
+     * @details 언리얼 Physical Material 의 Impact 문턱 · 유니티 `OnCollisionEnter` 의 relativeVelocity 문턱을 게임마다 손으로 쓰던 자리를 한 벌로 둔다.
+     */
+    REFLECT()
+    struct SW_API RigidBodyReactionConfig
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Tooltip = "Contact start impulse (N s) at or above which an Impact reaction plays" )
+        float32 _impactMinImpulse{};
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Slip speed at the contact point from which a Slide reaction plays" )
+        float32 _slideMinSpeed{};
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )
+        float32 _rollMinSpeed{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "A body rolls while the slip speed stays below this share of its speed along the surface (angular speed x radius ~ speed)" )
+        float32 _rollMaxSlipRatio{};
+        PROPERTY( Required, Min = 0.0, Units = s, Tooltip = "Shortest time between two Impact reactions of the same body pair" )
+        float32 _repeatIntervalSeconds{};
+        PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Slide and Roll loop voices held at once; contacts beyond this stay silent" )
+        uint32 _maxLoopVoices{};
+        PROPERTY( Required, Min = 0.0, Units = s, Tooltip = "Fade of a Slide or Roll loop when its contact ends" )
+        float32 _loopFadeSeconds{};
+        PROPERTY( Required, Tooltip = "Sound parameter the loop events map to volume and pitch (contact speed in m/s)" )
+        hashed_string _speedParameter{};
+        PROPERTY( Required, Min = 1, Max = 1024, Tooltip = "Decals spawned at runtime (bullet holes, impact scuffs, hit blood) kept at once in a scene; the oldest is removed beyond this" )
+        uint32 _maxDecals{};
+        PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Projection depth of a reaction decal" )
+        float32 _decalDepth{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @struct TerrainConfig @brief 지형(`TerrainComponent`)의 정책 값입니다. */
     REFLECT()
     struct SW_API TerrainConfig
@@ -847,6 +882,9 @@ namespace sw
 
         PROPERTY()
         AudioConfig _audio{}; ///< 오디오 출력 장치 다시 열기 간격 · 클립 캐시 예산 · 크로스페이드 · 가림 검사 수
+
+        PROPERTY( Required )
+        RigidBodyReactionConfig _rigidBodyReaction{}; ///< 강체 접촉 반응의 문턱 · 반복 억제 · 반복 소리 수 · 데칼 수
 
         PROPERTY( Required )
         TerrainConfig _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수

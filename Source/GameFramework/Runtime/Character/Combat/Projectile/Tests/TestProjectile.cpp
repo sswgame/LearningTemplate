@@ -28,9 +28,6 @@ namespace
     <OnHit call="flag.add(burns, 1)"/>
   </Projectile>
   <Projectile id="shell" tags="Ammo.Shell" damage="60" speed="40" range="200"/>
-  <Impact id="body_fire" surface="Body" when="Ammo.Incendiary" size="0.3"/>
-  <Impact id="body" surface="Body" size="0.18"/>
-  <Impact id="cover" surface="Cover" size="0.1"/>
 </ProjectileCatalog>)xml";
 
     /** @brief x 축 위의 점 대상 몇 개와 x = `_wallX` 의 벽입니다. 대상 번호는 목록 인덱스입니다. */
@@ -40,6 +37,7 @@ namespace
         vector<float3> _listTarget{};
         float32        _wallX{ 1000.0f };
         float32        _hitRadius{ 0.5f };
+        bool           _bWallNormal{ true }; ///< 거짓이면 벽이 법선을 채우지 않는다(법선을 빠뜨린 세계)
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
@@ -67,6 +65,7 @@ namespace
                 {
                     best             = along;
                     outHit._position = closest;
+                    outHit._normal   = ProjectileHit::makeBodyNormal( closest, _listTarget[index], direction );
                     outHit._other    = static_cast<int32>( index );
                     outHit._kind     = ProjectileHitKind::Target;
                     bHit             = true;
@@ -76,7 +75,7 @@ namespace
             {
                 const float32 ratio = ( _wallX - from._x ) / ( to._x - from._x );
                 outHit._position    = from + segment * ratio;
-                outHit._normal      = float3{ -1.0f, 0.0f, 0.0f };
+                outHit._normal      = _bWallNormal ? float3{ -1.0f, 0.0f, 0.0f } : float3{};
                 outHit._surface     = hashed_string( "Wall" );
                 outHit._kind        = ProjectileHitKind::Surface;
                 bHit                = true;
@@ -194,20 +193,6 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
     const ResolvedShot shot = ResolvedShot::resolve( round, {}, { pierce, negative } );
     SW_EXPECT_EQUAL( 2, shot._pierceCount );
     SW_EXPECT_NEAR( 0.0f, shot._damage, kProjectileTolerance );
-}
-
-/** @brief [ProjectileTest] 맞음 효과는 탄과 표면의 조합이다 — 같은 표면도 소이탄이면 위의 특정한 줄이, 아니면 일반 줄이 이긴다. 없는 표면은 없음이다 */
-SW_TEST_CASE( ProjectileTest, ImpactDependsOnSurfaceAndProjectile )
-{
-    ProjectileCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
-    const hashed_string        body( "Body" );
-    const ProjectileImpactDef* pFire  = catalog.findImpact( body, catalog.find( hashed_string( "incendiary" ) )->_tags );
-    const ProjectileImpactDef* pPlain = catalog.findImpact( body, catalog.find( hashed_string( "rifle_round" ) )->_tags );
-    SW_REQUIRE_TRUE( pFire != nullptr && pPlain != nullptr );
-    SW_EXPECT_TRUE( pFire->_id == hashed_string( "body_fire" ) );
-    SW_EXPECT_TRUE( pPlain->_id == hashed_string( "body" ) );
-    SW_EXPECT_TRUE( catalog.findImpact( hashed_string( "Water" ), TagContainer{} ) == nullptr );
 }
 
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */
@@ -341,6 +326,43 @@ SW_TEST_CASE( ProjectileTest, BounceReflectsOffSurfaces )
     SW_EXPECT_TRUE( plain.getProjectiles().empty() );
     SW_REQUIRE_EQUAL( 1, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
     SW_EXPECT_TRUE( listEvent[0]._hit._kind == ProjectileHitKind::Surface );
+}
+
+/**
+ * @brief [ProjectileTest] 법선을 채우지 않은 표면 맞음은 튕기지 않고 오류를 남기며 그 자리에서 끝난다 — 법선의 기본값이 0 이라 위(+Y)로 튕기지 않는다.
+ *        맞음 법선이 없으면 데칼 · 튕김이 면을 알 수 없다(사격장 히트스캔의 `ShooterPlayer.HitNormalMissing` 과 같은 규칙).
+ */
+SW_TEST_CASE( ProjectileTest, BounceWithoutANormalEndsTheProjectile )
+{
+    LineWorld world;
+    world._wallX       = 1.0f;
+    world._bWallNormal = false;
+    ProjectileSimulation simulation;
+    ProjectileState      ball = Util::makeBullet( 30.0f );
+    ball._bounceLeft          = 1;
+    ball._restitution         = 0.5f;
+    (void)simulation.spawn( ball );
+    vector<ProjectileEvent> listEvent;
+    SW_EXPECT_LOG( "Projectile.BounceNormalMissing" );
+    for ( int32 step = 0; step < 5; ++step )
+    {
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
+    }
+    SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
+    SW_EXPECT_EQUAL( 0, Util::countKind( listEvent, ProjectileEvent::Kind::Bounced ) );
+    SW_REQUIRE_EQUAL( 1, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
+    SW_EXPECT_TRUE( listEvent[0]._hit._normal.getLengthSquared() == 0.0f );
+}
+
+/** @brief [ProjectileTest] 구 · 원 몸의 맞음 법선은 가운데에서 맞은 점 쪽이고, 가운데를 지나면 탄이 온 쪽이다. 갈 곳도 없으면 0 이다(채운 척하지 않는다) */
+SW_TEST_CASE( ProjectileTest, BodyNormalPointsOutOfTheBody )
+{
+    const float3 side = ProjectileHit::makeBodyNormal( float3{ 2.0f, 0.5f, 0.0f }, float3{ 2.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } );
+    SW_EXPECT_NEAR( 1.0f, side._y, kProjectileTolerance );
+    const float3 through = ProjectileHit::makeBodyNormal( float3{ 2.0f, 0.0f, 0.0f }, float3{ 2.0f, 0.0f, 0.0f }, float3{ 3.0f, 0.0f, 0.0f } );
+    SW_EXPECT_NEAR( -1.0f, through._x, kProjectileTolerance );
+    const float3 none = ProjectileHit::makeBodyNormal( float3{}, float3{}, float3{} );
+    SW_EXPECT_TRUE( none.getLengthSquared() == 0.0f );
 }
 
 /** @brief [ProjectileTest] 유도탄은 대상 쪽으로 꺾이고 속력은 그대로다. 평면 제약이 있으면 평면 밖으로 나가지 않는다 */

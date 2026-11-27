@@ -82,34 +82,41 @@ namespace sw
         {
             for ( const ShooterArenaBox& box : listBox )
             {
-                if ( resolved._y >= box._max._y )
+                if ( resolved._y >= box.getTop() )
                     continue; // 상자 위다. 뛰어 오른 경우는 막지 않는다(높이가 낮은 상자).
-                const float3  closest = ShooterGameModeComponentInternal::closestPointXz( resolved, box._min, box._max );
-                float3        offset  = float3{ resolved._x - closest._x, 0.0f, resolved._z - closest._z };
+                // 상자 틀에서 축 상자로 밀고 월드로 되돌린다(돌린 상자도 같은 규칙). 닿지 않으면 자리를 건드리지 않는다.
+                float3        local   = box.toBoxSpace( resolved );
+                const float3& half    = box._halfSize;
+                const float3  closest = ShooterGameModeComponentInternal::closestPointXz( local, half * -1.0f, half );
+                float3        offset  = float3{ local._x - closest._x, 0.0f, local._z - closest._z };
                 const float32 length  = offset.getLength();
                 if ( length >= radius )
                     continue;
                 if ( length < 1.0e-5f )
                 {
                     // 중심이 상자 안이면 가장 얕은 면으로 민다.
-                    const float32 arrPush[4] = { resolved._x - box._min._x, box._max._x - resolved._x, resolved._z - box._min._z, box._max._z - resolved._z };
+                    const float32 arrPush[4] = { local._x + half._x, half._x - local._x, local._z + half._z, half._z - local._z };
                     int32         shallow    = 0;
                     for ( int32 sideIndex = 1; sideIndex < 4; ++sideIndex )
                     {
                         shallow = arrPush[sideIndex] < arrPush[shallow] ? sideIndex : shallow;
                     }
                     if ( shallow == 0 )
-                        resolved._x = box._min._x - radius;
+                        local._x = -half._x - radius;
                     else if ( shallow == 1 )
-                        resolved._x = box._max._x + radius;
+                        local._x = half._x + radius;
                     else if ( shallow == 2 )
-                        resolved._z = box._min._z - radius;
+                        local._z = -half._z - radius;
                     else
-                        resolved._z = box._max._z + radius;
-                    continue;
+                        local._z = half._z + radius;
                 }
-                offset   = offset * ( radius / length );
-                resolved = float3{ closest._x + offset._x, resolved._y, closest._z + offset._z };
+                else
+                {
+                    offset = offset * ( radius / length );
+                    local  = float3{ closest._x + offset._x, local._y, closest._z + offset._z };
+                }
+                const float3 pushed = box.fromBoxSpace( local );
+                resolved            = float3{ pushed._x, resolved._y, pushed._z };
             }
         }
         return resolved;

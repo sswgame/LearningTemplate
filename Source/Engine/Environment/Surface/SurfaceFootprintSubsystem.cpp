@@ -28,7 +28,7 @@ namespace sw
         return found != _mapKind.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootstepRecord::note( const hashed_string& kind, const SurfaceStepResponse& step, bool bWet )
+    void SurfaceFootstepRecord::note( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
     {
         SurfaceFootstepKindStats& note = _mapKind[kind];
         ++note._count;
@@ -59,15 +59,19 @@ namespace sw
         _wetPrintCount = 0;
     }
 
-    const SurfaceStepResponse* SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID )
+    const SurfaceReactionDef* SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID )
     {
         SW_ASSERT( sample._pKind != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
         const SurfaceKindDef&                    kind   = *sample._pKind;
         const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
         if ( pTable == nullptr )
-            return nullptr; // 표를 읽지 못한 까닭은 findDefault 가 남겼다
-        const bool                 bWet = kind.isWetStep( sample._wetness, pTable->_wetThreshold );
-        const SurfaceStepResponse& step = kind.selectStep( sample._wetness, pTable->_wetThreshold );
+            return nullptr;                            // 표를 읽지 못한 까닭은 findDefault 가 남겼다
+        static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
+        static const TagContainer       kNoTags{};
+        const bool                      bGroundWet = sample._wetness >= pTable->_wetThreshold;
+        const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags );
+        const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
+        const bool                      bWet       = step._bWet;
         _sceneRecord.note( kind._name, step, bWet );
         if ( ownerObjectID != 0 )
             _mapObjectRecord[ownerObjectID].note( kind._name, step, bWet );
@@ -91,7 +95,7 @@ namespace sw
         return found != _mapObjectRecord.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindTable& table, const SurfaceStepResponse& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
+    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
     {
         if ( ownerObjectID == 0 )
             return;

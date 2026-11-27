@@ -1,9 +1,9 @@
 /**
  * @file SurfaceFootprintSubsystem.h
- * @brief 씬 하나의 발걸음 반응입니다. 발걸음마다 밟은 표면 종류와 땅의 젖음으로 반응 한 벌(`SurfaceStepResponse`)을 골라 발자국 도장 · 소리 · 젖은 자국을 내고, 고른 반응을 돌려줍니다.
- * @details 반응은 데이터다(`SurfaceKindDef::_step` · `_wetStep`) — 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙이 모두 종류의 칸이고 코드에 지형 이름이 없다(언리얼 Physical Material
- *          별 발걸음 데이터 · 유니티 Terrain Layer 별 발걸음 표 자리). 고르는 규칙은 하나다: 땅의 젖음(`SurfaceSample::_wetness`)이 표의 `_wetThreshold` 이상이고 종류에
- *          젖은 반응이 있으면 젖은 반응, 아니면 마른 반응이다.
+ * @brief 씬 하나의 발걸음 반응입니다. 발걸음마다 밟은 표면 종류와 땅의 젖음으로 반응 표의 발걸음 줄(`SurfaceReactionDef`)을 골라 발자국 도장 · 소리 · 젖은 자국을 내고, 고른 줄을 돌려줍니다.
+ * @details 반응은 데이터다(`SurfaceKindDef::_listReaction`, 사건 `Footstep`). 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙이 모두 종류의 칸이고 코드에 지형 이름이 없다(언리얼 Physical Material
+ *          별 발걸음 데이터 · 유니티 Terrain Layer 별 발걸음 표 자리). 고르는 규칙은 표의 것 하나다(`SurfaceKindDef::findReaction`): 땅의 젖음(`SurfaceSample::_wetness`)이
+ *          표의 `_wetThreshold` 이상이면 젖은 줄도 맞고, 처음 맞는 줄이 이긴다. 맞는 줄이 없으면 빈 반응이다(세기는 그대로 오른다).
  *          - 발자국: 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 높이장 · 충돌 · 내비를 고치지 않고 지면 머티리얼이 꺼져 보인다. 남는 시간은 도장의 메워지는 속도가 정한다.
  *          - 젖은 자국: 반응이 발을 적시면(`_feetWetness` — 물 · 젖은 진흙) 그 걸음꾼은 표의 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남긴다(같은 층의 젖음 채널,
  *            걸음마다 옅어지고 `_wetPrintDrySpeed` 로 마른다). 걸음꾼은 오브젝트 id 로 센다.
@@ -27,7 +27,7 @@ namespace sw
 {
     struct SurfaceKindTable;
     struct SurfaceSample;
-    struct SurfaceStepResponse;
+    struct SurfaceReactionDef;
 
     class GameObjectManager;
 
@@ -57,7 +57,7 @@ namespace sw
         /** @brief 마지막 발걸음의 기록입니다. 발걸음이 없으면 nullptr 입니다. */
         const SurfaceFootstepKindStats* findLast() const { return findKind( _lastKind ); }
         /** @brief 발걸음 하나(종류 @p kind, 고른 반응 @p step, 젖음 @p bWet)를 적습니다. */
-        void note( const hashed_string& kind, const SurfaceStepResponse& step, bool bWet );
+        void note( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet );
     };
 
     /**
@@ -88,7 +88,7 @@ namespace sw
          * @param ownerObjectID 걸은 오브젝트 — 젖은 발을 센다(0 이면 젖은 자국을 남기지 않는다)
          * @return 고른 반응입니다(효과는 부르는 쪽이 튼다). 표면 종류 표를 읽지 못했으면 nullptr 입니다.
          */
-        const SurfaceStepResponse* addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID );
+        const SurfaceReactionDef* addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID );
 
         /** @brief 이 씬에서 찍은 발자국 수입니다(누적). */
         uint32 getPlacedCount() const { return _placedCount; }
@@ -110,7 +110,7 @@ namespace sw
         };
 
         /** @brief 젖은 발을 고칩니다 — 반응이 발을 적시면 다시 채우고, 마른 땅의 걸음이면 자국 하나를 찍고 줄입니다. */
-        void updateWetFeet( const SurfaceKindTable& table, const SurfaceStepResponse& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
+        void updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
         /** @brief 소리 이벤트 @p sound 를 @p point 에서 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
         void playSound( const hashed_string& sound, const float3& point ) const;
 

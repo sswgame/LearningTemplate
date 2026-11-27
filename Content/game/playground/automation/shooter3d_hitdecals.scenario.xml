@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="46ad537a62c64535a10e9632deb337fe"?>
+<!--
+  사격장 탄흔 데칼 — 상자 · 바닥 맞음(표면 종류 Default 의 ProjectileHit 줄 _decal = prefabs/scuff_decal)이 맞은 면의 법선에 데칼을 세운다.
+  적 없는 판(gv_shooterNoEnemies)에서 cheat.shooter.aim 으로 겨누고 한 발씩 쏜다. 사진은 섬광 · 탄도선이 사라진 뒤(Shooter.EffectsShowing 0)
+  다시 겨눠 반동을 지운 시점에서 찍는다 — 쏘기 전 사진과의 차이는 데칼뿐이다.
+  ① 정면 벽(Cover_10, 앞면 법선 -Z): Decal.HitSpawned 0 → 1, 데칼 위 축과 그 자리 면 법선(물리 광선을 다시 쏜 값) 사이 Decal.HitAngleError ≤ 1 도.
+  ② 45 도 벽(AngledWall): 1 → 2, 각 오차 ≤ 1 도. 막는 상자를 축 정렬로만 보면 법선이 45 도 어긋나 진다(음성 대조).
+  ③ 돌아서 45 도 벽을 본 뒤(정면 벽 데칼이 화면 밖) 정면 벽으로 돌아오면 데칼이 그대로 살아 있고(Decal.HitActive 2) 맞힌 직후와 같은 그림이다.
+  골든은 통합 때 기록한다(-scenario-record-missing-golden).
+  실행: App -scenario=game/playground/automation/shooter3d_hitdecals.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+-->
+<Scenario name="game.playground.shooter3d_hitdecals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Launch variable="gv_shooterNoEnemies" value="1"/>
+	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
+	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Expect watch="Decal.HitSpawned" equals="0"/>
+
+	<!-- ① 정면 벽 -->
+	<DevCommand line="cheat.shooter.aim Cover_10"/>
+	<Screenshot file="front_before.ppm"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Decal.HitSpawned" equals="1" timeoutFrames="10"/>
+	<Expect watch="Decal.HitActive" equals="1"/>
+	<Expect watch="Decal.HitAngleError" atMost="1"/>
+	<WaitUntil watch="Shooter.EffectsShowing" equals="0" timeoutFrames="60"/>
+	<DevCommand line="cheat.shooter.aim Cover_10"/>
+	<Screenshot file="front_after.ppm"/>
+	<ExpectImagesDiffer first="front_before.ppm" second="front_after.ppm" region="0.47,0.45,0.53,0.55" minDiffering="0.01" fullResolution="true"/>
+
+	<!-- ② 45 도 벽 -->
+	<WaitUntil watch="Shooter.FireReady" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cheat.shooter.aim AngledWall"/>
+	<Screenshot file="angled_before.ppm"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Decal.HitSpawned" equals="2" timeoutFrames="10"/>
+	<Expect watch="Decal.HitAngleError" atMost="1"/>
+	<WaitUntil watch="Shooter.EffectsShowing" equals="0" timeoutFrames="60"/>
+	<DevCommand line="cheat.shooter.aim AngledWall"/>
+	<Screenshot file="angled_after.ppm"/>
+	<ExpectImagesDiffer first="angled_before.ppm" second="angled_after.ppm" region="0.47,0.45,0.53,0.55" minDiffering="0.01" fullResolution="true"/>
+
+	<!-- ③ 정면 벽으로 돌아온다 -->
+	<DevCommand line="cheat.shooter.aim Cover_10"/>
+	<Expect watch="Decal.HitActive" equals="2"/>
+	<Screenshot file="front_return.ppm"/>
+	<ExpectImagesDiffer first="front_after.ppm" second="front_return.ppm" region="0.47,0.45,0.53,0.55" minDiffering="0" maxDiffering="0.005" fullResolution="true"/>
+	<Expect watch="Shooter.PlayerAlive" equals="1"/>
+
+	<ExpectImage file="front_after.ppm" golden="front_after"/>
+	<ExpectImage file="angled_after.ppm" golden="angled_after"/>
+	<Pass/>
+</Scenario>

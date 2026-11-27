@@ -65,6 +65,9 @@ namespace sw
         void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
         void               setParameter( const hashed_string& name, float32 value ) override;
         void               stop( SoundPlayingID playingID, float32 fadeSeconds ) override;
+        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
+        void               updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
+        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds ) override;
 
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */

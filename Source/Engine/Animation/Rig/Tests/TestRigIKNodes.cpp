@@ -652,6 +652,24 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementWithoutGroundLeavesThePose )
     SW_EXPECT_NEAR( position( kPelvis )._y, 1.0f, 1.0e-4f );
 }
 
+// 법선 없이 답한 땅은 닿은 것이 아니다 — 위쪽으로 대신해 발을 올리지 않고 오류를 남긴다(땅 결과의 법선 기본값은 0).
+SW_TEST_CASE_F( RigIKTest, FootPlacementIgnoresAGroundWithoutANormal )
+{
+    SW_REQUIRE_TRUE( load( makeFootPlacement( R"(interp_speed="0")" ) ) );
+    FakeRigGround ground;
+    ground._normal = float3{};
+    ground._leftY  = 0.2f;
+    ground._rightY = 0.2f;
+    SW_EXPECT_LOG( "Rig.GroundNormalMissing" );
+    for ( uint32 frame = 0; frame < 2; ++frame ) // 출력은 다음 준비가 옮긴다
+    {
+        _pose.setToReference( _skeleton );
+        run( &ground );
+    }
+    SW_EXPECT_NEAR( position( kPelvis )._y, 1.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( position( kFootL )._y, 0.1f, 1.0e-3f );
+}
+
 // 내림 · 올림은 상한에서 멈춘다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementClampsDropAndRaise )
 {

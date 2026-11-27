@@ -1,0 +1,122 @@
+<?asset guid="79dc407f1b3b414495c202cb5649d5e6"?>
+<Scene formatVersion="0" name="RigidBodyReactions">
+	<!-- 강체 반응 무대(시나리오 automation/rigidbodyreactions) — 돌 · 나무 · 금속 상자와 공이 반응 없는 바닥(Default)에 놓여 있다.
+	     바닥 종류에 강체 줄이 없어 반응은 몸 쪽 종류(Stone · Wood · Metal)의 Impact · Slide · Roll 줄에서 나온다(SurfaceReactionSubsystem — A 쪽 줄이 없으면 B 쪽).
+	     몸마다 RigidBodyReactionComponent 가 유지 사건을 켠다(끌림 · 구름). 공은 감쇠를 걸어 몇 초 안에 멈춘다. 처음 자리는 바닥에 닿은 채라 시작 충돌이 없다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,6,-12" _localRotation="0.42,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.25,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="StoneBox">
+			<GameObject _schemaVersion="0" _name="StoneBox" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Stone" _mass="5">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="WoodBox">
+			<GameObject _schemaVersion="0" _name="WoodBox" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="5">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="MetalBox">
+			<GameObject _schemaVersion="0" _name="MetalBox" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="4,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Metal" _mass="5">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Metal">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="StoneBall">
+			<GameObject _schemaVersion="0" _name="StoneBall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Stone" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="WoodBall">
+			<GameObject _schemaVersion="0" _name="WoodBall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="MetalBall">
+			<GameObject _schemaVersion="0" _name="MetalBall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="4,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Metal" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Metal">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<RigidBodyReactionComponent />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
