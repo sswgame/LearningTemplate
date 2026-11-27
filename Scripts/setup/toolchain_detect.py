@@ -26,7 +26,7 @@ from common.paths import normalize_path
 from common.host_platform import is_windows_host
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
 from common.run_process import run_process
-from common.tool_download import ensure_cached_download, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
+from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
 from common.toolchain_config import load_search_paths, record_engine_path
 
 
@@ -237,7 +237,7 @@ def _setup_build_tool(tool_name: str,
     archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search[sha256_key][platform_key()], label=tool_name)
 
     # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다.
-    extract_zip_safe(archive_path, tools_dir)
+    extract_archive_safe(archive_path, tools_dir)
     if not local_exe_path.is_file():
         raise RuntimeError(f"[{tool_name}] 압축을 풀었지만 {local_exe_path} 가 없습니다: {archive_path}")
     if not is_windows_host():

@@ -19,7 +19,7 @@ import subprocess
 from pathlib import Path
 
 from common.config_file import require_config, require_value  # noqa: E402
-from common.tool_download import ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
+from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
@@ -67,10 +67,7 @@ class PlatformSdk:
         url = self.require("jdk_download_urls")
         archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
                                          self.require("jdk_sha256"), label="JDK")
-        if is_windows_host():
-            extract_zip_safe(archive, root)
-        else:
-            extract_tar_safe(archive, root)
+        extract_archive_safe(archive, root)
         return next(root.glob("*/bin/java*")).parents[1]
 
     def install_android(self) -> Path:
@@ -82,7 +79,7 @@ class PlatformSdk:
                                              self.require("android_cmdline_tools_sha256"), label="Android")
             staging = root / "cmdline-tools" / "_staging"
             shutil.rmtree(staging, ignore_errors=True)
-            extract_zip_safe(archive, staging)
+            extract_archive_safe(archive, staging)
             (staging / "cmdline-tools").rename(latest)
             shutil.rmtree(staging, ignore_errors=True)
         # sdkmanager 는 Android CLI(`android sdk`)로 넘기는 껍데기가 됐고, Windows 배치 인자 분리가 `ndk;<판>` 의 `;` 를 끊어 "not found" 를 내고도 0 으로 끝났다.
