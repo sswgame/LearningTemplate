@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -165,20 +166,27 @@ namespace sw
 
     bool ElementRuleCatalog::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        string      sourceName;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, sourceName ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) == false )
+        {
+            (void)context.report();
             return false;
-        return loadRoot( XMLCatalogRoot{ root }, sourceName );
+        }
+        return loadRoot( XMLCatalogRoot{ root }, context.getSourceLabel() );
     }
 
     bool ElementRuleCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, ElementRuleCatalogInternal::kRootName, root ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         return loadRoot( XMLCatalogRoot{ root }, sourceName );
     }
 
