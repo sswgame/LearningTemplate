@@ -116,7 +116,10 @@ namespace sw
         if ( pScene == nullptr )
             return;
         if ( consumeRebuild() )
+        {
             releasePhysics( physics );
+            _bJointRejected = SW_FALSE; // 값이 바뀌었다 — 거절된 관절도 새 값으로 다시 지어 본다
+        }
 
         const RigidBodyComponent* pBodyA = getOwner()->getComponent<RigidBodyComponent>();
         const RigidBodyComponent* pBodyB = findConnectedBody();

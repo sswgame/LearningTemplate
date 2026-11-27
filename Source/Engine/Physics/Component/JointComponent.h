@@ -54,6 +54,8 @@ namespace sw
         void releasePhysics( ScenePhysics& physics ) override;
 
     private:
+        friend struct JointComponentTestAccess; ///< 테스트만 축을 직접 넣는다 — 배포 공개 API 에 축 세터를 두지 않는다
+
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체입니다. 없으면 nullptr(월드). */
         const RigidBodyComponent* findConnectedBody() const;
 
