@@ -1,18 +1,27 @@
 /**
  * @file EnumUtil.h
- * @brief 비트플래그 enum 을 검사하고 조합하는 도우미입니다. 전부 static · constexpr 이고 리플렉션(TypeRegistry)을 조회하지 않습니다.
+ * @brief 비트플래그 enum 을 검사하고 조합하는 도우미와, `ENUM( Flags )` 로 opt-in 한 열거형에만 열리는 비트 연산자입니다.
+ *        전부 constexpr 이고 리플렉션(TypeRegistry)을 조회하지 않습니다.
  *
- * @note 이 파일이 쓰는 것은 `<type_traits>` 의 넷(`is_enum_v` · `underlying_type_t` · `enable_if_t` · `false_type`)뿐입니다.
- *       `StdHeaders.h` 를 include 하지 말 것 — 비트플래그 연산자를 쓰려는 쪽이 `<regex>` 같은 무거운 헤더까지 끌어옵니다.
+ * @note ReflectionParser 가 만드는 `*.gen.h` 가 이 파일을 include 하고 열거형마다 `IsBitFlagEnum` 특수화 한 줄을 둡니다. 그 `*.gen.h` 를
+ *       모은 `FlagOps.gen.h` 는 타깃의 모든 TU 에 강제 include(`/FI`) 되므로, 여기서 include 한 이름은 모든 TU 에 이미 있는 이름이 되어
+ *       다른 헤더의 include 누락을 가립니다. 그래서 `<type_traits>` 밖에는 아무것도 include 하지 않습니다(`Macros.h` · `TypeAliases.h`
+ *       도 안 됩니다. 그래서 `SW_INLINE` · `uint64` 대신 constexpr 템플릿과 `unsigned long long` 을 씁니다).
  */
 #pragma once
-#include "Core/Foundation/BitFlagTrait.h"
-#include "Core/Foundation/Macros.h"
-
 #include <type_traits>
 
 namespace sw
 {
+    /**
+     * @brief ENUM(Flags) 로 선언한 타입만 true 로 특수화됩니다(ReflectionParser 가 enum 하나마다 한 줄씩 생성합니다).
+     * @details 아래 |, &, ^, ~, |=, &=, ^= 연산자는 이 트레이트가 true 인 타입에만 열려 있습니다. 그래서 opt-in 하지 않은
+     *          enum class 에는 적용되지 않고, `Color::Red | Color::Green` 같은 뜻 없는 조합은 여전히 컴파일 오류입니다.
+     */
+    template <typename E>
+    struct IsBitFlagEnum : std::false_type
+    {
+    };
 
     // ------------------------------------------------------------------------------
     // 1) EnumUtil — 비트플래그 enum 검사/조합 (전부 static, constexpr)
@@ -71,14 +80,11 @@ namespace sw
         {
             static_assert( std::is_enum_v<E>, "EnumUtil::bit requires an enum type" );
             static_assert( std::is_unsigned_v<TMask>, "EnumUtil::bit makes unsigned masks only" );
-            const uint64 index = static_cast<uint64>( value );
-            return index < sizeof( TMask ) * 8 ? static_cast<TMask>( uint64{ 1 } << index ) : TMask{ 0 };
+            const unsigned long long index = static_cast<unsigned long long>( value );
+            return index < sizeof( TMask ) * 8 ? static_cast<TMask>( 1ULL << index ) : TMask{ 0 };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 비트플래그 연산자 — sw::IsBitFlagEnum<E>로 opt-in 된 타입에만 적용
     // ------------------------------------------------------------------------------
@@ -93,48 +99,50 @@ namespace sw
      *          그래서 정의는 여기 한 번만 두고 전역에는 아래에서 using 선언으로 끌어와, 로직을 겹치지 않고 두 경우를 모두
      *          덮습니다. `IsBitFlagEnum<E>` 로 opt-in 하지 않은 타입은 SFINAE 로 후보에서 빠지므로 `RHIBufferUsage` 같은 다른
      *          `operator|` 와 함께 있어도 부딪히지 않습니다.
+     *          `SW_INLINE` 을 붙이지 않는 것은 `Macros.h` 를 끌어오지 않기 위해서입니다(constexpr 함수 템플릿은 이미 inline 이고,
+     *          몸통이 캐스트 한두 번이라 Release 최적화가 늘 펼칩니다).
      */
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E operator|( E lhs, E rhs ) noexcept
+    constexpr E operator|( E lhs, E rhs ) noexcept
     {
         return EnumUtil::setFlag( lhs, rhs );
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E operator&( E lhs, E rhs ) noexcept
+    constexpr E operator&( E lhs, E rhs ) noexcept
     {
         using Underlying = std::underlying_type_t<E>;
         return static_cast<E>( static_cast<Underlying>( lhs ) & static_cast<Underlying>( rhs ) );
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E operator^( E lhs, E rhs ) noexcept
+    constexpr E operator^( E lhs, E rhs ) noexcept
     {
         using Underlying = std::underlying_type_t<E>;
         return static_cast<E>( static_cast<Underlying>( lhs ) ^ static_cast<Underlying>( rhs ) );
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E operator~( E val ) noexcept
+    constexpr E operator~( E val ) noexcept
     {
         using Underlying = std::underlying_type_t<E>;
         return static_cast<E>( ~static_cast<Underlying>( val ) );
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E& operator|=( E& lhs, E rhs ) noexcept
+    constexpr E& operator|=( E& lhs, E rhs ) noexcept
     {
         return lhs = lhs | rhs;
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E& operator&=( E& lhs, E rhs ) noexcept
+    constexpr E& operator&=( E& lhs, E rhs ) noexcept
     {
         return lhs = lhs & rhs;
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    SW_INLINE constexpr E& operator^=( E& lhs, E rhs ) noexcept
+    constexpr E& operator^=( E& lhs, E rhs ) noexcept
     {
         return lhs = lhs ^ rhs;
     }
