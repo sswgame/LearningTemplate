@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/RHIEnums.h"
@@ -112,6 +113,39 @@ namespace sw
             return ImageUse::Count;
         }
 
+        /** @brief 레이아웃 @p layout 의 쓰임입니다. 표에 없으면 누가 어느 단계에서 만졌는지 모르므로 멈춘다(모든 단계로 덮으면 결함이 숨고 GPU 가 서서 기다린다). */
+        static const Use& requireImageUse( uint32 layout )
+        {
+            const ImageUse use = findImageUse( layout );
+            if ( use == ImageUse::Count )
+                reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kArrImageUse", layout );
+            return kArrImageUse[use]._use;
+        }
+
+        /// @brief 앞 쓰임을 알 수 없는 자리의 쓰임입니다. 같은 메모리를 쓴 다른 앨리어스(`beginImageAlias`)와 큐 사이 세마포어 대기(비동기 컴퓨트 포크 · 조인)가 쓴다.
+        ///        추적 상태가 그 자원의 앞 일을 말하지 못하므로 모든 단계의 쓰기를 기다리고 모든 접근에 보인다.
+        static constexpr Use kUnknownUse{ VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT };
+
+        /// @brief 디스패치 사이 UAV 장벽(쓰기 → 쓰기 · 읽기)의 쓰임입니다. 상태가 그대로라 레이아웃 전이 없이 가시성만 맞춘다.
+        ///        UAV 상태 줄(`kUnorderedAccessStages`)과 달리 픽셀 단계를 넣지 않는다. 디스패치 사이 장벽이 그래픽스 일까지 기다리지 않게 하려는 것이다.
+        static constexpr Use kComputeUnorderedAccess{ VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT };
+        /// @brief 호스트가 매핑으로 읽는 쓰임입니다(읽기 되돌림). 펜스 신호만으로는 호스트 읽기가 두 번째 범위에 들지 않는다.
+        static constexpr Use kHostRead{ VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT };
+
+        /** @brief 상태를 추적하지 않는 버퍼 복사(업로드)의 앞 · 뒤 쓰임입니다. 처음 상태(Common) 밖 모든 상태의 합이라 버퍼가 어느 상태로 읽히고 쓰였어도 덮는다. */
+        static constexpr Use anyBufferUse()
+        {
+            Use any{ 0, 0 };
+            for ( const RHIBufferState state : EnumRange<RHIBufferState>{} )
+            {
+                if ( state == RHIBufferState::Common )
+                    continue; // TOP_OF_PIPE 가 뒤 쪽에 들면 모든 단계를 세운다
+                any._stages |= kArrBufferUse[state]._stages;
+                any._access |= kArrBufferUse[state]._access;
+            }
+            return any;
+        }
+
         /** @brief 전이 하나의 앞 · 뒤 단계와 접근입니다. */
         struct Transition
         {
@@ -126,6 +160,51 @@ namespace sw
 
         /** @brief 묶음의 서브리소스 자리에 오면 자원 전체다(추적 상태의 같은 값 — 버퍼는 늘 이것이다). */
         static constexpr uint32 kWholeResource = RHITrackedSubresourceState<uint32>::kWholeResource;
+
+        /** @brief 이미지 @p image 전체(모든 밉 · 면)를 @p oldLayout 에서 @p newLayout 으로 옮기는 배리어입니다. 접근은 @p transition 의 것이다(단계는 부르는 쪽이 호출에 넘긴다). */
+        static VkImageMemoryBarrier makeImageBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, const Transition& transition )
+        {
+            VkImageMemoryBarrier barrier{};
+            barrier.sType                       = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+            barrier.srcAccessMask               = transition._srcAccess;
+            barrier.dstAccessMask               = transition._dstAccess;
+            barrier.oldLayout                   = static_cast<VkImageLayout>( oldLayout );
+            barrier.newLayout                   = static_cast<VkImageLayout>( newLayout );
+            barrier.srcQueueFamilyIndex         = VK_QUEUE_FAMILY_IGNORED;
+            barrier.dstQueueFamilyIndex         = VK_QUEUE_FAMILY_IGNORED;
+            barrier.image                       = image;
+            barrier.subresourceRange.aspectMask = aspect;
+            barrier.subresourceRange.levelCount = VK_REMAINING_MIP_LEVELS;
+            barrier.subresourceRange.layerCount = VK_REMAINING_ARRAY_LAYERS;
+            return barrier;
+        }
+
+        /** @brief 버퍼 @p buffer 전체의 배리어입니다. 접근은 @p transition 의 것이다(단계는 부르는 쪽이 호출에 넘긴다). */
+        static VkBufferMemoryBarrier makeBufferBarrier( VkBuffer buffer, const Transition& transition )
+        {
+            VkBufferMemoryBarrier barrier{};
+            barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+            barrier.srcAccessMask       = transition._srcAccess;
+            barrier.dstAccessMask       = transition._dstAccess;
+            barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            barrier.buffer              = buffer;
+            barrier.offset              = 0;
+            barrier.size                = VK_WHOLE_SIZE;
+            return barrier;
+        }
+
+        /** @brief 이미지 배리어 @p barrier 를 추적 서브리소스 @p subresource (밉 + 면 x 밉 수 @p mipLevels) 하나로 좁힙니다. `kWholeResource` 면 그대로 둔다. */
+        static void narrowToSubresource( VkImageMemoryBarrier& barrier, uint32 subresource, uint32 mipLevels )
+        {
+            if ( subresource == kWholeResource )
+                return;
+            barrier.subresourceRange.baseMipLevel   = subresource % mipLevels;
+            barrier.subresourceRange.levelCount     = 1;
+            barrier.subresourceRange.baseArrayLayer = subresource / mipLevels;
+            barrier.subresourceRange.layerCount     = 1;
+        }
+
         /** @brief 묶음 하나가 모으는 배리어 수입니다. 차면 낸다. */
         static constexpr uint32 kBatchCapacity = 32;
 

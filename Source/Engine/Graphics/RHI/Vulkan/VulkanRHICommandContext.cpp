@@ -382,17 +382,9 @@ namespace sw
             return;
 
         // 컴퓨트 쓰기 → 컴퓨트 읽기 · 쓰기. 상태는 그대로라 레이아웃 전이가 아니라 가시성만 맞춘다.
-        VkBufferMemoryBarrier barrier{};
-        barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-        barrier.srcAccessMask       = VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.dstAccessMask       = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.buffer              = pRecord->_buffer;
-        barrier.offset              = 0;
-        barrier.size                = VK_WHOLE_SIZE;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 1,
-                              &barrier, 0, nullptr );
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        const VkBufferMemoryBarrier            barrier   = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kUAVToUAV );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -403,21 +395,9 @@ namespace sw
         if ( cmd == VK_NULL_HANDLE || pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
-        VkImageMemoryBarrier barrier{};
-        barrier.sType                           = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        barrier.srcAccessMask                   = VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.dstAccessMask                   = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.oldLayout                       = VK_IMAGE_LAYOUT_GENERAL;
-        barrier.newLayout                       = VK_IMAGE_LAYOUT_GENERAL;
-        barrier.srcQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-        barrier.image                           = pResolved->_image;
-        barrier.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-        barrier.subresourceRange.baseMipLevel   = 0;
-        barrier.subresourceRange.levelCount     = VK_REMAINING_MIP_LEVELS;
-        barrier.subresourceRange.baseArrayLayer = 0;
-        barrier.subresourceRange.layerCount     = VK_REMAINING_ARRAY_LAYERS;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        const VkImageMemoryBarrier             barrier   = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, kUAVToUAV );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -450,17 +430,7 @@ namespace sw
             if ( pRecord->_state.transitionTo( newState, stateBefore ) == false )
                 continue;
             const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[stateBefore], VulkanRHIBarrier::kArrBufferUse[newState] );
-
-            VkBufferMemoryBarrier barrier{};
-            barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            barrier.srcAccessMask       = transition._srcAccess;
-            barrier.dstAccessMask       = transition._dstAccess;
-            barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            barrier.buffer              = pRecord->_buffer;
-            barrier.offset              = 0;
-            barrier.size                = VK_WHOLE_SIZE;
-            batch.add( pRecord->_buffer, VulkanRHIBarrier::kWholeResource, transition, barrier );
+            batch.add( pRecord->_buffer, VulkanRHIBarrier::kWholeResource, transition, VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, transition ) );
         }
     }
 

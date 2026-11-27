@@ -29,26 +29,12 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 2D 색 이미지의 전체 밉 체인 배리어 뼈대입니다. 레이아웃과 접근 마스크만 채우면 됩니다.
-         * @details `transitionImageLayout` 은 밉 하나만 다루므로 업로드 · 리드백은 전체 밉 배리어를
-         *          직접 씁니다. `aspectMask` 나 `layerCount` 를
-         *          빠뜨린 새 배리어는 검증 계층이 잡아 주지만, **잡히는 곳이 배리어를 건 자리가 아니라
-         *          그 뒤의 전이**라 읽기 나쁩니다. 고정값은 한 곳에 둡니다.
-         */
-        VkImageMemoryBarrier makeWholeImageBarrier( VkImage image, uint32 mipLevels, uint32 arrayLayers )
+        /** @brief 전송 리스트 @p cmd 에 이미지 전체(모든 밉 · 면)를 @p oldLayout 에서 @p newLayout 으로 옮기는 배리어를 기록합니다. 단계 · 접근은 쓰임 표(`VulkanRHIBarrier`)가 정한다. */
+        void recordWholeLayoutBarrier( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect )
         {
-            VkImageMemoryBarrier barrier{};
-            barrier.sType                           = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-            barrier.srcQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-            barrier.dstQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-            barrier.image                           = image;
-            barrier.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-            barrier.subresourceRange.baseMipLevel   = 0;
-            barrier.subresourceRange.levelCount     = mipLevels;
-            barrier.subresourceRange.baseArrayLayer = 0;
-            barrier.subresourceRange.layerCount     = arrayLayers;
-            return barrier;
+            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
+            const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
+            vkCmdPipelineBarrier( cmd, transition._srcStages, transition._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         }
 
         /**
@@ -294,31 +280,16 @@ namespace sw
         // 패스 안에는 복사를 기록할 수 없다. 렌더 스레드의 위반은 공통 입구(IRHIDevice::beginBufferUpload)이 알리고 닫았다 — 남은 것은 공용 상태와 함께 닫는다.
         _pDevice->_frameStreamContext->endRenderPass();
 
-        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 컴퓨트 쓰기) 가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번
-        // 프레임이 읽는다. 상태 추적(_state)은 건드리지 않는다. 보수적인 마스크로 양쪽을 다 덮는다.
-        // 정점 · 인덱스 버퍼도 이 길로 올린다(기기 로컬 정적 자원 · 정점 풀, R-15). 정점 입력 단계의 읽기도 덮는다.
-        constexpr VkAccessFlags kConsumerAccess = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
-                                                  VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
-        constexpr VkPipelineStageFlags kConsumerStage = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-                                                        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-
-        VkBufferMemoryBarrier barrier{};
-        barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.buffer              = pRecord->_buffer;
-        barrier.offset              = 0;
-        barrier.size                = VK_WHOLE_SIZE;
-
-        barrier.srcAccessMask = kConsumerAccess;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        vkCmdPipelineBarrier( cmd, kConsumerStage, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 1, &barrier, 0, nullptr );
-
+        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.
+        // 상태 추적(_state)은 건드리지 않으므로 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 · 인덱스 버퍼도 이 길로 올린다 — R-15).
+        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
+        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest] );
+        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], kAnyUse );
+        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kBeforeCopy );
+        vkCmdPipelineBarrier( cmd, kBeforeCopy._srcStages, kBeforeCopy._dstStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
         vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
-
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = kConsumerAccess;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, kConsumerStage, 0, 0, nullptr, 1, &barrier, 0, nullptr );
+        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
+        vkCmdPipelineBarrier( cmd, kAfterCopy._srcStages, kAfterCopy._dstStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
     }
 
     RHIBufferHandle VulkanRHIResourceFactory::uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes )
@@ -741,21 +712,11 @@ namespace sw
         { return _pDevice->beginTransferJob( job ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
-            // 앞선 모든 큐 작업(이미 낸 프레임 · 전송)의 접근 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true,
-                                          VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            VkImageMemoryBarrier barrier = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
-
+            // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
-
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
-            barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                                  0, 0, nullptr, 0, nullptr, 1, &barrier );
+            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureUpload: vkQueueSubmit" ); },
@@ -804,9 +765,7 @@ namespace sw
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 이미지 전체를 TRANSFER_DST 로 옮긴다(추적 레이아웃이 서브리소스마다면 서브리소스마다). 구간 밖 픽셀은 지금 레이아웃에서 보존된다(UNDEFINED 였다면 원래 정의되지 않았다).
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true,
-                                          VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            VkImageMemoryBarrier barrier = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
 
             VkBufferImageCopy region{};
             region.bufferOffset                    = ringOffset;
@@ -819,14 +778,7 @@ namespace sw
             region.imageOffset                     = { static_cast<int32>( desc._x ), static_cast<int32>( desc._y ), 0 };
             region.imageExtent                     = { desc._width, desc._height, 1 };
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
-
-            barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr,
-                                  0, nullptr, 1, &barrier );
+            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureRegionUpload: vkQueueSubmit" ); },
@@ -966,15 +918,13 @@ namespace sw
         { return _pDevice->beginTransferJob( job ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
-            // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(ALL_COMMANDS 배리어 — 계약 3). 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
+            // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(계약 3). 그 쓰기는 추적 레이아웃의 쓰임 단계에서 끝났다(쓴 뒤 옮겼으면 그 전이가 이 단계로 이어 준다).
+            // 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
             uint32       layoutBeforeValue{ 0 };
             const bool   bWholeLayout = pRecord->_layout.tryLoadWhole( layoutBeforeValue );
             const uint32 aspect       = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true, VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT,
-                                          VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            const VkImageLayout  layoutBefore   = static_cast<VkImageLayout>( layoutBeforeValue );
-            VkImageMemoryBarrier barrier        = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
-            barrier.subresourceRange.aspectMask = aspect;
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true );
+            const VkImageLayout layoutBefore = static_cast<VkImageLayout>( layoutBeforeValue );
 
             VkBufferImageCopy region{};
             region.bufferOffset                    = ringOffset;
@@ -991,32 +941,23 @@ namespace sw
             // 깊이는 읽기 전 레이아웃으로 되돌린다 — 렌더 패스 · 그림자 샘플링이 추적 레이아웃에서 출발한다(UNDEFINED 였으면 샘플링 레이아웃).
             if ( bWholeLayout )
             {
-                layoutAfter           = ( bDepth && layoutBefore != VK_IMAGE_LAYOUT_UNDEFINED ) ? layoutBefore : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-                barrier.newLayout     = layoutAfter;
-                barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-                barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-                vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+                // 뒤 쪽은 돌아갈 레이아웃의 쓰임이다 — 다음 프레임은 그 레이아웃에서 그 단계로 출발한다.
+                layoutAfter = ( bDepth && layoutBefore != VK_IMAGE_LAYOUT_UNDEFINED ) ? layoutBefore : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layoutAfter, aspect );
             }
             else
             {
                 // 갈라진 추적은 서브리소스마다 원래 레이아웃으로 되돌린다 — 추적 값은 그대로다(layoutAfter 를 UNDEFINED 로 남겨 아래 저장을 건너뛴다).
-                _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
-                                              VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT );
+                _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false );
                 layoutAfter = VK_IMAGE_LAYOUT_UNDEFINED;
             }
 
-            // 복사가 쓴 바이트를 호스트가 읽게 한다. 펜스 신호만으로는 호스트 읽기가 두 번째 범위에 들지 않는다.
-            VkBufferMemoryBarrier hostBarrier{};
-            hostBarrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            hostBarrier.srcAccessMask       = VK_ACCESS_TRANSFER_WRITE_BIT;
-            hostBarrier.dstAccessMask       = VK_ACCESS_HOST_READ_BIT;
-            hostBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.buffer              = ring.getSpanBuffer( span )._buffer;
-            hostBarrier.offset              = ringOffset;
-            hostBarrier.size                = outLayout._sizeBytes;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
+            // 복사가 쓴 바이트를 호스트가 읽게 한다(`VulkanRHIBarrier::kHostRead`). 받는 구간만 건다.
+            constexpr VulkanRHIBarrier::Transition kCopyToHost = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], VulkanRHIBarrier::kHostRead );
+            VkBufferMemoryBarrier                  hostBarrier = VulkanRHIBarrier::makeBufferBarrier( ring.getSpanBuffer( span )._buffer, kCopyToHost );
+            hostBarrier.offset                                 = ringOffset;
+            hostBarrier.size                                   = outLayout._sizeBytes;
+            vkCmdPipelineBarrier( job._commandBuffer, kCopyToHost._srcStages, kCopyToHost._dstStages, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureReadback: vkQueueSubmit" ); },

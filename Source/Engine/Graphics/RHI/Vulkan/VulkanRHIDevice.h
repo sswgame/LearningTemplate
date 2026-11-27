@@ -753,10 +753,9 @@ namespace sw
         void rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore );
         /**
          * @brief 전송 리스트 @p cmd 에 텍스처를 추적 레이아웃에서 @p detourLayout 으로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
-         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다.
+         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
          */
-        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave, uint32 srcAccess, uint32 dstAccess,
-                                 VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage );
+        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
 
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.

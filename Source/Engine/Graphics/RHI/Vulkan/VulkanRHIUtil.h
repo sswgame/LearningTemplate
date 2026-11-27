@@ -201,12 +201,6 @@ namespace sw
             return VK_ATTACHMENT_STORE_OP_STORE;
         }
 
-        /// @brief 렌더 패스 의존성이 쓰는 첨부 단계 · 접근입니다. 값은 레이아웃 배리어의 쓰임 표(`VulkanRHIBarrier`)와 한 벌이다.
-        static constexpr VkPipelineStageFlags kColorAttachmentStages = VulkanRHIBarrier::kColorAttachment._stages;
-        static constexpr VkAccessFlags        kColorAttachmentAccess = VulkanRHIBarrier::kColorAttachment._access;
-        static constexpr VkPipelineStageFlags kDepthAttachmentStages = VulkanRHIBarrier::kDepthAttachment._stages;
-        static constexpr VkAccessFlags        kDepthAttachmentAccess = VulkanRHIBarrier::kDepthAttachment._access;
-
         static bool hasExtension( const vector<VkExtensionProperties>& listAvailableExt, const utf8* pName )
         {
             return VectorUtil::containsIf( listAvailableExt, [&]( const VkExtensionProperties& ext )

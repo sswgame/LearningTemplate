@@ -508,6 +508,7 @@ namespace sw
                 break;
             }
             case RHIBufferState::Common:
+            case RHIBufferState::Count: // 끝 표식이라 상태가 아니다
             {
                 break;
             }

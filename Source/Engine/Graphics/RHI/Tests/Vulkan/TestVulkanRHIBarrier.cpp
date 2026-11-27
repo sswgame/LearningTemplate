@@ -2,6 +2,7 @@
  * @file TestVulkanRHIBarrier.cpp
  * @brief Vulkan 배리어 쓰임 표(`VulkanRHIBarrier`)가 모든 상태 쌍에 단계 · 접근 · 레이아웃을 내는지와, 단계 쌍 묶음이 같은 쌍만 합치고 같은 자원의 전이 순서를 지키는지.
  * @details GPU 없이 본다. 내는 일은 기록 람다가 대신한다. 실제 동기화는 검증 층(-rhi-validation)을 켠 Vulkan 시나리오가 본다.
+ *          Vulkan 헤더를 포함하므로 Vulkan 백엔드가 꺼진 구성(웹 · 전용 서버)은 이 폴더를 짓지 않는다(Source/Engine/CMakeLists.txt).
  */
 #include "pch.h"
 
@@ -98,6 +99,34 @@ SW_TEST_CASE( VulkanRHIBarrierTest, TextureStatesMapToTableLayouts )
     }
     SW_EXPECT_TRUE( Barrier::kArrImageUse[Barrier::kArrTextureStateUse[RHITextureState::UnorderedAccess]._color]._layout == VK_IMAGE_LAYOUT_GENERAL );
     SW_EXPECT_TRUE( Barrier::kArrImageUse[Barrier::kArrTextureStateUse[RHITextureState::ShaderResource]._depth]._layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL );
+}
+
+/** @brief [VulkanRHIBarrierTest] 추적하지 않는 버퍼 복사의 쓰임은 Common 밖 모든 상태를 덮고, 뒤 쪽에 TOP_OF_PIPE(모든 단계를 세운다)를 넣지 않는다 */
+SW_TEST_CASE( VulkanRHIBarrierTest, AnyBufferUseCoversEveryStateButCommon )
+{
+    constexpr Barrier::Use kAny = Barrier::anyBufferUse();
+    for ( const RHIBufferState state : EnumRange<RHIBufferState>{} )
+    {
+        if ( state == RHIBufferState::Common )
+            continue;
+        const Barrier::Use& use = Barrier::kArrBufferUse[state];
+        SW_EXPECT_EQUAL( kAny._stages & use._stages, use._stages );
+        SW_EXPECT_EQUAL( kAny._access & use._access, use._access );
+    }
+    SW_EXPECT_EQUAL( kAny._stages & static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT ), 0u );
+    // 복사 앞은 앞 쓰임의 쓰기(셰이더 · 전송)만 넘긴다.
+    const Barrier::Transition beforeCopy = Barrier::Transition::make( kAny, Barrier::kArrBufferUse[RHIBufferState::CopyDest] );
+    SW_EXPECT_EQUAL( beforeCopy._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT ) );
+}
+
+/** @brief [VulkanRHIBarrierTest] 앞 앨리어스처럼 앞 쓰임을 모르는 전이는 모든 단계의 쓰기를 기다리고, 뒤 쪽은 새 레이아웃의 쓰임이다 */
+SW_TEST_CASE( VulkanRHIBarrierTest, UnknownUseWaitsForEveryWrite )
+{
+    const Barrier::Transition aliasToColor = Barrier::Transition::make( Barrier::kUnknownUse, Barrier::requireImageUse( VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL ) );
+    SW_EXPECT_EQUAL( aliasToColor._srcStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_ALL_COMMANDS_BIT ) );
+    SW_EXPECT_EQUAL( aliasToColor._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_MEMORY_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( aliasToColor._dstStages, Barrier::kColorAttachment._stages );
+    SW_EXPECT_EQUAL( aliasToColor._dstAccess, Barrier::kColorAttachment._access );
 }
 
 /** @brief [VulkanRHIBarrierTest] 묶음은 단계 쌍이 같은 배리어만 한 호출로 합치고, 쌍은 처음 나온 차례로 낸다 */

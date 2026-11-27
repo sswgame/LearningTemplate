@@ -119,6 +119,7 @@ namespace sw
         VertexOrConstant = 5,
         Index            = 6,
         CopySource       = 7, ///< `IRHICommandList::copyBufferToReadback` 의 원본. 복사가 끝나면 쓰던 상태로 되돌린다
+        Count,                ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
     };
 
     /**
@@ -130,21 +131,7 @@ namespace sw
         ShaderResource  = 0, ///< 샘플링(`prepareTextureForShaderRead`) — 깊이면 깊이 읽기 전용
         RenderTarget    = 1, ///< 컬러 또는 깊이 첨부(`prepareTextureForRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
         UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`prepareTextureForUnorderedAccess`)
-    };
-
-    // 두 상태의 열거자 수다(백엔드 표 `makeEnumTable` 이 읽는다). 끝 표식 `Count` 를 두면 백엔드마다 상태를 받는 switch 에 그 칸이 생겨 특수화로 준다. 열거자를 더하면 끝 열거자 이름을 바꾼다.
-    // 선언만 두어 `EnumArray.h` 를 끌어오지 않는다(이 헤더는 RHI 헤더 대부분이 포함한다). 기본 인자는 `EnumArray.h` 의 선언이 준다.
-    template <typename E, typename>
-    struct EnumCount;
-    template <>
-    struct EnumCount<RHIBufferState, void>
-    {
-        static constexpr size_t kValue = static_cast<size_t>( RHIBufferState::CopySource ) + 1;
-    };
-    template <>
-    struct EnumCount<RHITextureState, void>
-    {
-        static constexpr size_t kValue = static_cast<size_t>( RHITextureState::UnorderedAccess ) + 1;
+        Count,               ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
     };
 
     /**
