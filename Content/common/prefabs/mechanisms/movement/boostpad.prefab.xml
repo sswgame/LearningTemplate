@@ -3,7 +3,7 @@
 	<PrefabOverrides>
 		<Remove key="#9db080fc534fcdd9" />
 		<Override key="#edcbb43a3dfead50">
-			<BoxCollider2DComponent _offsetScale="3,0.5" />
+			<BoxCollider2DComponent _halfExtents="1.5,0.25" />
 		</Override>
 		<Override key="#0244d8c8807cd288">
 			<MeshComponent _localScale="3,0.05,4" />

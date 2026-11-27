@@ -3194,6 +3194,8 @@
     "EditorNetConditionsInternal": "EditorNetEmulationSettingsInternal — EditorNetConditions → EditorNetEmulationSettings 를 따른다(2026-11-27)",
     "EditorBakeRunState": "EditorBakeSession — 파일 이름(EditorBakeSession.h) · 옆 형식(EditorLightProbeBakeSession)과 맞춘다(2026-11-27)",
     "PhysicsShapeGatherer": "PhysicsShapeVisualizer — 다른 시각화 파일처럼 형식 이름을 파일 이름(Visualizer)에 맞춘다(2026-11-27)",
+    "getOffsetScale": "BoxCollider2DComponent::getHalfExtents — 2D 콜라이더 크기는 다른 2D 셰이프처럼 반 크기다(언리얼 BoxExtent · Box2D b2MakeBox)(2026-11-27)",
+    "setOffsetScale": "BoxCollider2DComponent::setHalfExtents — getOffsetScale → getHalfExtents 를 따른다(2026-11-27)",
     "RenderFrameSwitches": "RenderFrameVariables — gv_ 개발 변수 정의 파일은 …Variables(언리얼 CVar 묶음)(2026-11-27)",
     "RenderFrameSwitchesInternal": "RenderFrameVariablesInternal — RenderFrameSwitches → RenderFrameVariables 를 따른다(2026-11-27)",
     "RenderFrameSwitchesTest": "RenderFrameVariablesTest — RenderFrameSwitches → RenderFrameVariables 를 따른다(2026-11-27)",

@@ -12,7 +12,6 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/Collision/PhysicsQuery.h"
-#include "Engine/Physics/Collision/SweepHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysics.h"
 
@@ -30,13 +29,8 @@ namespace sw
             /** @brief 이보다 덜 움직였으면 연속 판정의 쓸기를 하지 않습니다(제자리 겹침은 센서가 측정한다). */
             static constexpr float32 kMinSweepDistance = 1.0e-4f;
 
-            static AABB makeColliderAABB( const float2& minB, const float2& maxB )
-            {
-                AABB box;
-                box._min = float3( minB._x, minB._y, 0.0f );
-                box._max = float3( maxB._x, maxB._y, 0.0f );
-                return box;
-            }
+            /** @brief 축 방향이 이보다 짧으면(배율 0) 그 축은 월드 축으로 둔다. */
+            static constexpr float32 kMinAxisLength = 1.0e-6f;
 
             static PhysicsShapeDesc2D makeBox( const float2& halfExtents )
             {
@@ -46,13 +40,29 @@ namespace sw
                 return shape;
             }
 
-            /** @brief 상대 운동 쓸기의 상자입니다. 깊이(Z)는 두 상자에 같은 두께를 준다 — 두께 0 끼리는 슬랩 검사가 경계 비교에 걸린다. */
-            static AABB makeSweepBox( const float2& center, const float2& halfExtents )
+            static float32 dot( const float2& a, const float2& b ) { return a._x * b._x + a._y * b._y; }
+
+            /** @brief 상자 @p box 를 축 @p axis 에 투영한 반 길이입니다. */
+            static float32 projectRadius( const BoxCollider2DShape& box, const float2& axis )
             {
-                AABB box;
-                box._min = float3( center._x - halfExtents._x, center._y - halfExtents._y, -1.0f );
-                box._max = float3( center._x + halfExtents._x, center._y + halfExtents._y, 1.0f );
-                return box;
+                return MathUtil::abs( dot( box._axisX, axis ) ) * box._halfExtents._x + MathUtil::abs( dot( box._axisY, axis ) ) * box._halfExtents._y;
+            }
+
+            /** @brief 상자 둘의 분리축 넷입니다(각 상자의 두 축). */
+            static void collectAxes( const BoxCollider2DShape& a, const BoxCollider2DShape& b, float2 ( &outArrAxis )[4] )
+            {
+                outArrAxis[0] = a._axisX;
+                outArrAxis[1] = a._axisY;
+                outArrAxis[2] = b._axisX;
+                outArrAxis[3] = b._axisY;
+            }
+
+            /** @brief 행렬 행(@p x, @p y)의 방향(단위)과 길이입니다. 길이가 0 이면 @p fallback 방향 · 길이 0 이다. */
+            static float2 normalizeAxis( float32 x, float32 y, const float2& fallback, float32& outLength )
+            {
+                const float2 axis{ x, y };
+                outLength = axis.getLength();
+                return outLength > kMinAxisLength ? axis * ( 1.0f / outLength ) : fallback;
             }
         };
     } // namespace
@@ -60,20 +70,97 @@ namespace sw
 
 namespace sw
 {
+    BoxCollider2DShape BoxCollider2DShape::makeAxisAligned( const float2& minB, const float2& maxB )
+    {
+        BoxCollider2DShape shape;
+        shape._center      = float2{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
+        shape._halfExtents = float2{ ( maxB._x - minB._x ) * 0.5f, ( maxB._y - minB._y ) * 0.5f };
+        return shape;
+    }
+
+    float32 BoxCollider2DShape::getAngle() const
+    {
+        return MathUtil::atan2( _axisX._y, _axisX._x );
+    }
+
+    void BoxCollider2DShape::computeBounds( float2& outMin, float2& outMax ) const
+    {
+        // 축마다 두 축 성분의 절댓값으로 반 크기를 모은다(언리얼 `FBox::TransformBy`).
+        const float32 extentX = MathUtil::abs( _axisX._x ) * _halfExtents._x + MathUtil::abs( _axisY._x ) * _halfExtents._y;
+        const float32 extentY = MathUtil::abs( _axisX._y ) * _halfExtents._x + MathUtil::abs( _axisY._y ) * _halfExtents._y;
+        outMin                = float2{ _center._x - extentX, _center._y - extentY };
+        outMax                = float2{ _center._x + extentX, _center._y + extentY };
+    }
+
+    bool BoxCollider2DShape::containsPoint( const float2& point ) const
+    {
+        using Internal      = BoxCollider2DComponentInternal;
+        const float2 offset = point - _center;
+        return MathUtil::abs( Internal::dot( offset, _axisX ) ) <= _halfExtents._x && MathUtil::abs( Internal::dot( offset, _axisY ) ) <= _halfExtents._y;
+    }
+
+    bool BoxCollider2DShape::overlaps( const BoxCollider2DShape& other ) const
+    {
+        using Internal = BoxCollider2DComponentInternal;
+        float2 arrAxis[4];
+        Internal::collectAxes( *this, other, arrAxis );
+        const float2 offset = other._center - _center;
+        for ( const float2& axis : arrAxis )
+        {
+            if ( MathUtil::abs( Internal::dot( offset, axis ) ) > Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis ) )
+                return false; // 이 축에서 갈린다
+        }
+        return true;
+    }
+
+    bool BoxCollider2DShape::sweep( const float2& delta, const BoxCollider2DShape& other, float32& outFraction ) const
+    {
+        // 축마다 겹치는 시점 구간 [들어감, 나감] 을 구해 모두의 교집합을 본다 — 들어감의 가장 늦은 때가 처음 닿는 때다.
+        using Internal = BoxCollider2DComponentInternal;
+        float2 arrAxis[4];
+        Internal::collectAxes( *this, other, arrAxis );
+        float32 enter = 0.0f;
+        float32 leave = 1.0f;
+        for ( const float2& axis : arrAxis )
+        {
+            const float32 gap      = Internal::dot( other._center - _center, axis );
+            const float32 reach    = Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis );
+            const float32 velocity = Internal::dot( delta, axis );
+            if ( MathUtil::abs( velocity ) <= Internal::kMinAxisLength )
+            {
+                if ( MathUtil::abs( gap ) > reach )
+                    return false; // 이 축으로 움직이지 않고 갈려 있다
+                continue;
+            }
+            const float32 first  = ( gap - reach ) / velocity;
+            const float32 second = ( gap + reach ) / velocity;
+            enter                = MathUtil::max( enter, MathUtil::min( first, second ) );
+            leave                = MathUtil::min( leave, MathUtil::max( first, second ) );
+            if ( enter > leave )
+                return false;
+        }
+        outFraction = enter;
+        return true;
+    }
+} // namespace sw
+
+namespace sw
+{
     BoxCollider2DComponent::BoxCollider2DComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
         , _offsetPos{ 0.0f, 0.0f }
-        , _offsetScale{ 0.0f, 0.0f }
+        , _halfExtents{ 0.0f, 0.0f }
         , _layer{}
         , _bContinuous{ false }
         , _bTrigger{ false }
         , _body{}
         , _bodyCenter{}
         , _bodyHalfExtent{}
+        , _bodyAxisX{ 1.0f, 0.0f }
         , _sweepOrigin{}
         , _frameFromCenter{}
         , _bodyOffsetPos{}
-        , _bodyOffsetScale{}
+        , _bodyHalfExtents{}
         , _bodyLayerName{}
         , _bodyLayer{ 0 }
         , _bBodyTrigger{ false }
@@ -86,10 +173,7 @@ namespace sw
     {
         PhysicsComponent::onBeginPlay();
         // 바디는 첫 물리 프레임에 생긴다. 그 전에 첫 틱이 옮긴 길(쏘자마자 얇은 적을 건너뛴 총알)도 쓸리도록 시작한 자리를 출발점으로 둔다.
-        float2 minB{};
-        float2 maxB{};
-        getBounds( minB, maxB );
-        _sweepOrigin       = float2{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
+        _sweepOrigin       = getWorldShape()._center;
         _bSweepOriginValid = true;
     }
 
@@ -106,29 +190,33 @@ namespace sw
         PhysicsComponent::onUnregister( manager );
     }
 
+    BoxCollider2DShape BoxCollider2DComponent::getWorldShape() const
+    {
+        // 상자(오프셋 · 반 크기)는 콜라이더의 로컬 공간에 있다 — 월드 행렬의 회전 · 배율을 받는다(유니티 `BoxCollider2D.size` · 언리얼 `BoxExtent`).
+        // 행렬 행의 XY 가 로컬 X · Y 의 월드 방향 × 배율이다 — 방향은 축, 길이는 반 크기에 곱한다.
+        using Internal            = BoxCollider2DComponentInternal;
+        const float4x4     world  = getWorldMatrix();
+        const float3       center = float3::transform( float3{ _offsetPos._x, _offsetPos._y, 0.0f }, world );
+        float32            scaleX = 0.0f;
+        float32            scaleY = 0.0f;
+        BoxCollider2DShape shape;
+        shape._center      = float2{ center._x, center._y };
+        shape._axisX       = Internal::normalizeAxis( world._11, world._12, float2{ 1.0f, 0.0f }, scaleX );
+        shape._axisY       = Internal::normalizeAxis( world._21, world._22, float2{ -shape._axisX._y, shape._axisX._x }, scaleY );
+        shape._halfExtents = float2{ _halfExtents._x * scaleX, _halfExtents._y * scaleY };
+        return shape;
+    }
+
     void BoxCollider2DComponent::getBounds( float2& outMin, float2& outMax ) const
     {
-        // 상자(오프셋 · 크기)는 콜라이더의 로컬 공간에 있다 — 월드 행렬의 회전 · 스케일을 받는다(유니티 `BoxCollider2D.size` · 언리얼 박스
-        // 범위). 월드 위치에 그대로 더하면 키운 콜라이더가 그려진 모습보다 작아진다. 물리는 축 정렬 상자로 판정하므로 돈 상자는 그것을
-        // 덮는 축 정렬 상자다 — 축마다 회전 · 스케일 성분의 절댓값으로 반 크기를 모은다(언리얼 `FBox::TransformBy`).
-        const float4x4 world   = getWorldMatrix();
-        const float3   center  = float3::transform( float3{ _offsetPos._x, _offsetPos._y, 0.0f }, world );
-        const float32  halfX   = _offsetScale._x * 0.5f;
-        const float32  halfY   = _offsetScale._y * 0.5f;
-        const float32  extentX = MathUtil::abs( world._11 ) * halfX + MathUtil::abs( world._21 ) * halfY;
-        const float32  extentY = MathUtil::abs( world._12 ) * halfX + MathUtil::abs( world._22 ) * halfY;
-
-        outMin = float2{ center._x - extentX, center._y - extentY };
-        outMax = float2{ center._x + extentX, center._y + extentY };
+        getWorldShape().computeBounds( outMin, outMax );
     }
 
     bool BoxCollider2DComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
     {
-        float2 minB{};
-        float2 maxB{};
-        getBounds( minB, maxB );
-        outCenter = float3{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f, getWorldPosition()._z };
-        outRadius = float2{ maxB._x - minB._x, maxB._y - minB._y }.getLength() * 0.5f;
+        const BoxCollider2DShape shape = getWorldShape();
+        outCenter                      = float3{ shape._center._x, shape._center._y, getWorldPosition()._z };
+        outRadius                      = shape._halfExtents.getLength(); // 반 대각선
         return true;
     }
 
@@ -149,9 +237,7 @@ namespace sw
     {
         if ( pOther == nullptr )
             return false;
-        float2 bMin{}, bMax{};
-        pOther->getBounds( bMin, bMax );
-        return overlapsBounds( bMin, bMax );
+        return getWorldShape().overlaps( pOther->getWorldShape() );
     }
 
     bool BoxCollider2DComponent::isTouching( const BoxCollider2DComponent* pOther ) const
@@ -165,39 +251,30 @@ namespace sw
         const IPhysicsScene2D*       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         const CollisionLayers&       layers   = pScene != nullptr ? pScene->getLayerCollision() : s_defaultLayers;
 
-        float2 aMin{}, aMax{}, bMin{}, bMax{};
-        getBounds( aMin, aMax );
-        pOther->getBounds( bMin, bMax );
         const uint8 layerA = pPhysics != nullptr ? pPhysics->resolveLayer( _layer ) : uint8{ 0 };
         const uint8 layerB = pPhysics != nullptr ? pPhysics->resolveLayer( pOther->_layer ) : uint8{ 0 };
-        return queryOverlaps( BoxCollider2DComponentInternal::makeColliderAABB( aMin, aMax ), layerA, BoxCollider2DComponentInternal::makeColliderAABB( bMin, bMax ), layerB, layers );
+        return layers.shouldCollide( layerA, layerB ) && getWorldShape().overlaps( pOther->getWorldShape() );
     }
 
     bool BoxCollider2DComponent::containsPoint( const float2& point ) const
     {
-        float2 aMin{}, aMax{};
-        getBounds( aMin, aMax );
-        return ( point._x >= aMin._x && point._x <= aMax._x &&
-                 point._y >= aMin._y && point._y <= aMax._y );
+        return getWorldShape().containsPoint( point );
     }
 
     bool BoxCollider2DComponent::overlapsBounds( const float2& minB, const float2& maxB ) const
     {
-        float2 aMin{}, aMax{};
-        getBounds( aMin, aMax );
-        return ( aMin._x <= maxB._x && aMax._x >= minB._x &&
-                 aMin._y <= maxB._y && aMax._y >= minB._y );
+        return getWorldShape().overlaps( BoxCollider2DShape::makeAxisAligned( minB, maxB ) );
     }
 
-    void BoxCollider2DComponent::createBody( ScenePhysics& physics, const float2& center, const float2& halfExtents )
+    void BoxCollider2DComponent::createBody( ScenePhysics& physics, const BoxCollider2DShape& shape )
     {
         IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene == nullptr )
             return;
         PhysicsBodyDesc2D desc;
-        desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( halfExtents ) );
-        desc._position      = center;
-        desc._rotation      = 0.0f;
+        desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
+        desc._position      = shape._center;
+        desc._rotation      = shape.getAngle();
         desc._userData      = getOwner()->getObjectID();
         desc._gravityFactor = 0.0f;
         desc._type          = PhysicsBodyType::Kinematic;
@@ -208,8 +285,9 @@ namespace sw
         _body               = pScene->createBody( desc );
         if ( _body.isValid() )
             markBodyCreated();
-        _bodyCenter     = center;
-        _bodyHalfExtent = halfExtents;
+        _bodyCenter     = shape._center;
+        _bodyAxisX      = shape._axisX;
+        _bodyHalfExtent = shape._halfExtents;
         _bodyLayerName  = _layer;
         _bodyLayer      = desc._layer;
         _bBodyTrigger   = _bTrigger;
@@ -236,7 +314,7 @@ namespace sw
         // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysics::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         SW_ASSERT( _body.isValid() == false || pScene->isBodyValid( _body ) );
         const bool bSameInput = _body.isValid() && bTransformChanged == false && bTeleported == false && bRebuild == false && _bodyOffsetPos == _offsetPos &&
-                                _bodyOffsetScale == _offsetScale && _bodyLayerName == _layer && _bBodyTrigger == _bTrigger;
+                                _bodyHalfExtents == _halfExtents && _bodyLayerName == _layer && _bBodyTrigger == _bTrigger;
         if ( bSameInput )
         {
             _frameFromCenter   = _bodyCenter;
@@ -245,14 +323,15 @@ namespace sw
             return;
         }
 
-        float2 minB{};
-        float2 maxB{};
-        getBounds( minB, maxB );
-        _bodyOffsetPos   = _offsetPos;
-        _bodyOffsetScale = _offsetScale;
-        const float2 center{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
-        const float2 halfExtents{ MathUtil::max( ( maxB._x - minB._x ) * 0.5f, BoxCollider2DComponentInternal::kMinHalfExtent ),
-                                  MathUtil::max( ( maxB._y - minB._y ) * 0.5f, BoxCollider2DComponentInternal::kMinHalfExtent ) };
+        BoxCollider2DShape shape   = getWorldShape();
+        _bodyOffsetPos             = _offsetPos;
+        _bodyHalfExtents           = _halfExtents;
+        shape._halfExtents         = float2{ MathUtil::max( shape._halfExtents._x, BoxCollider2DComponentInternal::kMinHalfExtent ),
+                                     MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };
+        const float2& center       = shape._center;
+        const float2& halfExtents  = shape._halfExtents;
+        const float32 angle        = shape.getAngle();
+        const bool    bPoseChanged = _bodyCenter != center || _bodyAxisX != shape._axisX;
 
         // 순간이동 표시는 위에서 쓰고 지웠다 — 바디가 새로 들어도 남겨 두면 다음 이동을 잘못 건너뛴다.
         // 이번 프레임의 출발점 — 시작한 자리 또는 지난 프레임의 중심이다. 순간이동했거나 출발점이 없으면 제자리다(쓸지 않고, 움직인 상대로도 보지 않는다).
@@ -265,7 +344,7 @@ namespace sw
         if ( bRebuild || bKindChanged )
         {
             releasePhysics( physics );
-            createBody( physics, center, halfExtents );
+            createBody( physics, shape );
         }
         else if ( bSizeChanged )
         {
@@ -276,24 +355,36 @@ namespace sw
                 return;
             }
             _bodyHalfExtent = halfExtents;
-            if ( _bodyCenter != center )
+            if ( bPoseChanged )
             {
-                pScene->setBodyTransform( _body, center, 0.0f );
+                pScene->setBodyTransform( _body, center, angle );
                 _bodyCenter = center;
+                _bodyAxisX  = shape._axisX;
             }
         }
         else if ( _body.isValid() == false )
         {
-            createBody( physics, center, halfExtents );
+            createBody( physics, shape );
         }
-        else if ( _bodyCenter != center )
+        else if ( bPoseChanged )
         {
-            pScene->setBodyTransform( _body, center, 0.0f );
+            pScene->setBodyTransform( _body, center, angle );
             _bodyCenter = center;
+            _bodyAxisX  = shape._axisX;
         }
         // 다시 만든 바디도 출발점을 잇는다 — 바디를 놓으며 지운 출발점을 이번 중심으로 다시 둔다.
         _sweepOrigin       = center;
         _bSweepOriginValid = true;
+    }
+
+    BoxCollider2DShape BoxCollider2DComponent::makeBodyShape( const float2& center ) const
+    {
+        BoxCollider2DShape shape;
+        shape._center      = center;
+        shape._axisX       = _bodyAxisX;
+        shape._axisY       = float2{ -_bodyAxisX._y, _bodyAxisX._x };
+        shape._halfExtents = _bodyHalfExtent;
+        return shape;
     }
 
     SweptOverlap2D BoxCollider2DComponent::makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const
@@ -328,12 +419,13 @@ namespace sw
         vector<SweptOverlap2D> listSwept;
 
         // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
-        const PhysicsShapeDesc2D box = Internal::makeBox( _bodyHalfExtent );
+        const PhysicsShapeDesc2D box   = Internal::makeBox( _bodyHalfExtent );
+        const float32            angle = makeBodyShape( _frameFromCenter ).getAngle();
         vector<PhysicsCastHit2D> listHit;
-        (void)pScene->shapeCastAll( box, _frameFromCenter, 0.0f, delta * ( 1.0f / length ), length, filter, listHit );
+        (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, listHit );
         vector<PhysicsBodyHandle> listAtEnd;
         if ( listHit.empty() == false )
-            (void)pScene->overlapShape( box, _bodyCenter, 0.0f, filter, listAtEnd );
+            (void)pScene->overlapShape( box, _bodyCenter, angle, filter, listAtEnd );
         for ( const PhysicsCastHit2D& hit : listHit )
         {
             const bool bMovedBody     = std::find_if( listMoved.begin(), listMoved.end(), [&hit]( const BoxCollider2DComponent* pOther )
@@ -349,8 +441,9 @@ namespace sw
 
         // 2) 이번 프레임에 움직인 콜라이더 — 둘 다 출발점에서, 이 이동에서 상대의 이동을 뺀 만큼 쓴다(Box2D 총알 TOI · 유니티 Continuous Dynamic).
         //    함께 움직인 상대(나란히 나는 산탄)는 차이가 없어 제자리 겹침이 전부다.
-        const AABB fromBox = Internal::makeSweepBox( _frameFromCenter, _bodyHalfExtent );
-        const AABB toBox   = Internal::makeSweepBox( _bodyCenter, _bodyHalfExtent );
+        //    상자는 바디의 회전 그대로다(분리축 쓸기 — `BoxCollider2DShape::sweep`).
+        const BoxCollider2DShape fromShape = makeBodyShape( _frameFromCenter );
+        const BoxCollider2DShape toShape   = makeBodyShape( _bodyCenter );
         for ( const BoxCollider2DComponent* pOther : listMoved )
         {
             const bool bSkipOther = pOther == this || layers.shouldCollide( _bodyLayer, pOther->_bodyLayer ) == false;
@@ -359,13 +452,12 @@ namespace sw
             const float2 relative = delta - ( pOther->_bodyCenter - pOther->_frameFromCenter );
             if ( relative.getLength() <= Internal::kMinSweepDistance )
                 continue;
-            SweepHit   hit{};
-            const AABB otherFromBox = Internal::makeSweepBox( pOther->_frameFromCenter, pOther->_bodyHalfExtent );
-            const bool bEntered     = SweepHit::sweepAABB( fromBox, float3( relative._x, relative._y, 0.0f ), otherFromBox, hit ) && hit._hitFraction > 0.0f;
-            const bool bStillInside = bEntered && toBox.intersects( Internal::makeSweepBox( pOther->_bodyCenter, pOther->_bodyHalfExtent ) );
+            float32    hitFraction  = 0.0f;
+            const bool bEntered     = fromShape.sweep( relative, pOther->makeBodyShape( pOther->_frameFromCenter ), hitFraction ) && hitFraction > 0.0f;
+            const bool bStillInside = bEntered && toShape.overlaps( pOther->makeBodyShape( pOther->_bodyCenter ) );
             if ( bEntered == false || bStillInside )
                 continue;
-            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner()->getObjectID(), hit._hitFraction, pOther->_bBodyTrigger ) );
+            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner()->getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
         }
 
         // 먼저 닿은 것이 먼저 받는다(총알이 뒤의 적부터 맞지 않는다). 같은 시점끼리는 모은 순서 그대로다.
