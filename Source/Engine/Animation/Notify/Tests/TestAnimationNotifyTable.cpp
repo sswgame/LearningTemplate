@@ -55,6 +55,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, FootContactRejectsMissingField )
 SW_TEST_CASE( AnimationNotifyTableTest, FootContactRejectsZeroSpeed )
 {
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // XML 칸 읽기는 형식 공통 id 로도 적는다
     SW_EXPECT_FALSE( loadFootContactLine( R"(<FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0"/>)" ) );
 }
 

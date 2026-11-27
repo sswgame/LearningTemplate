@@ -32,7 +32,7 @@ using namespace sw;
 SW_TEST_CASE( StringTest, UTF16ChunkKeepsSurrogatePairsWhole )
 {
     const utf16 arrUnit[] = { static_cast<utf16>( 'a' ), static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ) }; // a, U+1F600
-    SW_EXPECT_EQUAL( size_t{ 2 }, StringUtil::findUTF16CompleteLength( arrUnit, 2 ) );                                 // 쌍의 앞 절반에서 잘렸다 — 그 하나를 뺀다
+    SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( arrUnit, 2 ) );                                 // 쌍의 앞 절반에서 잘렸다 — 그 하나를 뺀다
     SW_EXPECT_EQUAL( size_t{ 3 }, StringUtil::findUTF16CompleteLength( arrUnit, 3 ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, StringUtil::findUTF16CompleteLength( arrUnit, 1 ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, StringUtil::findUTF16CompleteLength( arrUnit, 0 ) );

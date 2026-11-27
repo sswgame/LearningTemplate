@@ -345,13 +345,11 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
  */
 SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
 {
-    SW_EXPECT_LOG( "SceneDocument.BinarySceneCellBoundsInvalid" );
+    SW_EXPECT_LOG( "SceneDocument.BinarySceneStreamCorrupted" ); // 무한 경계는 `Archive` 의 실수 읽기가 거절한다
     SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
     SW_EXPECT_LOG( "SceneDocument.CellContentCorrupted" );
     SW_EXPECT_LOG( "StreamingCellGrid.WorldCellGridCell" );
     SW_EXPECT_LOG( "StreamingCellGrid.WorldCellGridLoading" );
-    SW_EXPECT_LOG( "SceneSettings.SceneStreamsButCell" );
-    SW_EXPECT_LOG( "SceneSettings.SceneNegativeUnloadMargin" );
     const float32                   infinity = std::numeric_limits<float32>::infinity();
     const test::ScopedScratchDomain domain;
     const auto                      saveAndLoad = [&domain]( const SceneDocument& doc, const utf8* pFileName )
@@ -388,12 +386,17 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     def._cellSize      = 10.0f;
     def._loadingRadius = infinity;
     SW_EXPECT_FALSE( StreamingCellGrid::tryCreate( def, grid ) );
-    SceneSettings settings       = Util::makeDocument( Util::kWholeBudgetMicroseconds )._sceneSettings;
+    SceneSettings settings = Util::makeDocument( Util::kWholeBudgetMicroseconds )._sceneSettings;
+    // 검사 결과는 로그가 아니라 문맥에 적히므로 id 를 문맥에서 센다.
     settings._cellGrid._cellSize = infinity;
-    SW_EXPECT_FALSE( ValidationContext::validateToExpected( settings, "Infinite" ).has_value() );
+    ValidationContext gridContext( "Infinite" );
+    settings.validate( gridContext );
+    SW_EXPECT_EQUAL( 1u, gridContext.countWithLogID( "SceneSettings.SceneStreamsButCell" ) );
     settings._cellGrid._cellSize = 10.0f;
     settings._unloadMargin       = infinity;
-    SW_EXPECT_FALSE( ValidationContext::validateToExpected( settings, "Infinite" ).has_value() );
+    ValidationContext marginContext( "Infinite" );
+    settings.validate( marginContext );
+    SW_EXPECT_EQUAL( 1u, marginContext.countWithLogID( "SceneSettings.SceneNegativeUnloadMargin" ) );
 }
 
 /** @brief [SceneStreamingTest] 쿠킹본의 셀은 색인만 읽고 내용은 비동기로 읽는다 — 읽는 중에 내리면 읽기가 취소되고 짓지 않으며, 다시 다가가면 끝까지 읽어 짓는다 */
