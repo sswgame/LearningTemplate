@@ -75,7 +75,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetChallenge.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
 #include "Core/Network/Connection/NetSlotTable.h"
 #include "Core/Network/NetAddress.h"

@@ -17,7 +17,7 @@
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Object/Component/CameraComponent.h"

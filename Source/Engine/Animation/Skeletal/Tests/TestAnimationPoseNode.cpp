@@ -6,7 +6,7 @@
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Animation/Tests/AnimationTestUtil.h"

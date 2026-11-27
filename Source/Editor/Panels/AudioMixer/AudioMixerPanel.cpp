@@ -21,7 +21,7 @@
 #include "Editor/Panels/AudioMixer/Model/AudioMixerViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>

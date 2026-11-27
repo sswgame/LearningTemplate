@@ -11,8 +11,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"

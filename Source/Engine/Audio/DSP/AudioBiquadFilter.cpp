@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 
 #include "Core/Math/MathUtil.h"
 

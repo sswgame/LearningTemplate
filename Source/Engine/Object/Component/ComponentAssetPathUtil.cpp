@@ -7,11 +7,11 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"

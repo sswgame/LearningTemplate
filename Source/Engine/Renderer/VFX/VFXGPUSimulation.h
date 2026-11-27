@@ -17,8 +17,8 @@
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
+#include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXEmitterClock.h"
-#include "Engine/VFX/VFXParticle.h"
 
 namespace sw
 {

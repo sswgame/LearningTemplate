@@ -17,9 +17,9 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Animation/AnimationPlayback.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
+#include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 
 namespace sw

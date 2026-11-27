@@ -9,7 +9,7 @@
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioPCM.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/DSP/AudioFFT.h"
 #include "Engine/Content/AssetIO.h"
 

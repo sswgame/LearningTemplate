@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Object/Component/TagComponent.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"

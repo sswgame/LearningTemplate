@@ -8,9 +8,9 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXEmitterClock.h"
-#include "Engine/VFX/VFXParticle.h"
 
 namespace sw
 {

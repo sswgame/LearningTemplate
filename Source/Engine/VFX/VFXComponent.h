@@ -13,10 +13,10 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXGPUEmitter.h"
-#include "Engine/VFX/VFXParticle.h"
 
 #include <variant>
 

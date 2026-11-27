@@ -3,7 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Animation/AnimationPlayback.h"
+#include "Engine/Animation/IAnimationPlayable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"

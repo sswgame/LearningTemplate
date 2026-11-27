@@ -5,8 +5,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Sequencer/SequenceDiagnostics.h"
+#include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/Log/Logger.h"

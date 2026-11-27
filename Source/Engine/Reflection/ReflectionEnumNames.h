@@ -6,8 +6,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/ReflectionConstants.h"
-#include "Engine/Reflection/ReflectionContainers.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw

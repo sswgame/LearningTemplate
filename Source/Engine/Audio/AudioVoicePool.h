@@ -13,7 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioVoice.h"
 

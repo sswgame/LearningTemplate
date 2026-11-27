@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"

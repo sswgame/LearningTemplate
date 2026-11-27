@@ -19,7 +19,7 @@
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Automation/IAutomationRuntime.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"

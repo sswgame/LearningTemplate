@@ -10,7 +10,7 @@
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/EngineMinimal.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

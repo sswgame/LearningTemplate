@@ -2,7 +2,7 @@
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 

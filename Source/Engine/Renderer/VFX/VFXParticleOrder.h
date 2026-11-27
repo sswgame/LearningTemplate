@@ -13,7 +13,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/VFX/VFXParticle.h"
+#include "Engine/VFX/GPUParticle.h"
 
 namespace sw
 {

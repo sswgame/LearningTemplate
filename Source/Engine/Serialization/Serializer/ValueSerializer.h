@@ -6,7 +6,7 @@
 #include "Core/Foundation/Expected.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TextAddress.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaMigrate.h"

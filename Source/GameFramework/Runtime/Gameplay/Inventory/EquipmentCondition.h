@@ -10,7 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

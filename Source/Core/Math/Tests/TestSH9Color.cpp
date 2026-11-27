@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestFramework.h"
 

@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetID.h"

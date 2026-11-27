@@ -6,7 +6,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"

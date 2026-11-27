@@ -14,7 +14,7 @@
         "Source/Engine/Serialization/Compose/AssetComposer.cpp": "기반 자신이다",
         "Source/Engine/Serialization/Inherit/DataCatalogInheritance.cpp": "감싼 카탈로그 글의 차이를 만드는 아래 함수다(makeFileDelta)",
         "Source/Engine/Graphics/Material/Material.cpp": "글을 돌려주는 API 다(saveToString) — 쓰기는 부르는 쪽이 한다",
-        "Source/Engine/Audio/AudioEvent.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
+        "Source/Engine/Audio/AudioEventLibrary.cpp": "문서 안 프리셋 항목 하나의 차이다. 파일 저장은 saveDelta 를 탄다",
         "Source/Editor/Common/Asset/ModelImport/ModelImportMaterial.cpp": "임포트가 견본과의 차이 글을 만들어 넘긴다 — 쓰기는 임포트 절차가 한다"
     },
     "_assetEntrance": {

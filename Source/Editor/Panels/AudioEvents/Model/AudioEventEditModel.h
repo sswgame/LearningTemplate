@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 
 namespace sw::editor
 {

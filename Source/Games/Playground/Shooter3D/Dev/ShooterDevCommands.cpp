@@ -12,8 +12,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"

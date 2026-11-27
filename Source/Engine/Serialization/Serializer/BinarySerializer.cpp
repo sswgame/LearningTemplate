@@ -7,8 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteStream.h"
 
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Serialization/Format/SchemaMigrate.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"

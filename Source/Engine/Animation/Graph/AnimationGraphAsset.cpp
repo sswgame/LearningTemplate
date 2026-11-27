@@ -7,7 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

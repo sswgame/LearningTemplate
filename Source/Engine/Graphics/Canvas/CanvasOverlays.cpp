@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Graphics/Canvas/CanvasOverlay.h"
+#include "Engine/Graphics/Canvas/CanvasOverlays.h"
 
 #include "Core/Registry/RegistrationList.h"
 

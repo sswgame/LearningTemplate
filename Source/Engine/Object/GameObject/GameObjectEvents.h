@@ -14,7 +14,7 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw

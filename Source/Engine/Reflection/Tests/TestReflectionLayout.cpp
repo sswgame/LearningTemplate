@@ -3,7 +3,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionContainers.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"

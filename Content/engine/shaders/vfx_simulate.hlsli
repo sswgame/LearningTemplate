@@ -86,7 +86,7 @@
 #define SW_VFX_PASS_STEP_SHIFT 8u
 
 #if !defined( __cplusplus )
-/** @brief 입자 하나의 렌더 입력입니다 — C++ `GPUParticle`(Engine/VFX/VFXParticle.h)과 같은 배치다. 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
+/** @brief 입자 하나의 렌더 입력입니다 — C++ `GPUParticle`(Engine/VFX/GPUParticle.h)과 같은 배치다. 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
 struct GPUParticle
 {
     float4 _positionSize; // xyz = 시뮬레이션 공간 위치(그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이 — 그 행렬의 배율이 곱해진다)

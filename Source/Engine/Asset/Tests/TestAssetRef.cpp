@@ -6,7 +6,7 @@
 #include "Engine/Asset/Tests/AssetRefSample.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"

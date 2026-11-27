@@ -14,7 +14,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 
 namespace sw
 {

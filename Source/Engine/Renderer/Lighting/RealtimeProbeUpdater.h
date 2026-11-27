@@ -19,7 +19,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

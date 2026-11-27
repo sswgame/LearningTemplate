@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"

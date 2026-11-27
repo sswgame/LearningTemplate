@@ -4,7 +4,7 @@
 
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 using namespace sw;
 

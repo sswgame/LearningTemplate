@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/TestFramework/TestFramework.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"

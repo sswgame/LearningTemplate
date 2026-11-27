@@ -7,7 +7,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 
 #include "Engine/Automation/IAutomationRuntime.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"

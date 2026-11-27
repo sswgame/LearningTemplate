@@ -10,7 +10,7 @@
 #include "DevTools/DevToolsAPI.h"
 #include "DevTools/Profiling/FrameHitchInjection.h"
 
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 namespace sw
 {

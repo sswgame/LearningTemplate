@@ -1,5 +1,5 @@
 /**
- * @file Engine/Graphics/Canvas/CanvasOverlay.h
+ * @file Engine/Graphics/Canvas/CanvasOverlays.h
  * @brief 캔버스(런타임 UI) 위에 겹쳐 칠하는 등록입니다 — 칠하는 쪽이 `SW_CANVAS_OVERLAY` 한 줄로 스스로 등록하고, 패킷의 캔버스 채우기는 등록을 순서대로 돌기만 합니다.
  * @details 디버그 드로우 겹치기 · 캔버스 테스트 그림 같은 개발 겹치기는 개발 도구(`DevTools/Client`)가 등록한다 — 엔진은 무엇이 붙었는지 모르고, 배포본에는 등록이 없어 사본도 만들지 않는다.
  *          예전에는 패킷 채우기가 두 개발 스위치를 직접 읽었다. 언리얼 `UDebugDrawService::Register`(뷰포트 위 디버그 칠하기 등록)와 같은 자리다.

@@ -34,7 +34,7 @@
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClip.h"
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/AudioMusicPlayer.h"

@@ -8,7 +8,7 @@
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

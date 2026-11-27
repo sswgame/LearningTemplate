@@ -6,7 +6,7 @@
 #include "Core/Serialization/ByteStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Audio/AudioStream.h"
+#include "Engine/Audio/AudioStreamSource.h"
 
 using namespace sw;
 

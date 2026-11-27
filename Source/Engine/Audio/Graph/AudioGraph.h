@@ -21,8 +21,8 @@
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSpatializer.h"
-#include "Engine/Audio/AudioStream.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/AudioStreamSource.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 
 namespace sw

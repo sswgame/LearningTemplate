@@ -12,8 +12,8 @@ Compression = 0
 "pch.h" = 0
 "pch.cpp" = 0
 "EngineMinimal.h" = 0
-"EngineHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
-"EngineHooks.cpp" = 0
+"EngineFrameHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
+"EngineFrameHooks.cpp" = 0
 "Reflection/ReflectionEnumMacros.h" = 0  # 열거형 표식(ENUM · ENUMERATOR)만 둔 잎 헤더(include 없음) — 엔진 pch(EngineMinimal.h)가 끌어 어느 층의 열거형에도 붙인다
 # 1 — 기반: 리플렉션 · 직렬화 · 설정 · 콘텐츠 파일 시스템 · 관측
 Reflection = 1
@@ -58,8 +58,8 @@ Network = 6
 UserSettings = 6
 Server = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
 "Automation/Scenario" = 6
-"Animation/AnimationPlayback.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
-"Animation/AnimationPlayback.cpp" = 6
+"Animation/IAnimationPlayable.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
+"Animation/IAnimationPlayable.cpp" = 6
 "Animation/Sprite" = 6               # 스프라이트 클립 · 라이브러리 에셋 — Visual 의 SpriteComponent 가 든다(언리얼 Paper2D 의 Flipbook 이 스프라이트 컴포넌트 곁에 있는 것과 같다)
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
 Animation = 7

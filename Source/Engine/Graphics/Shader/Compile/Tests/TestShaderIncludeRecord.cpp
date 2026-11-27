@@ -7,7 +7,7 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/CookJob.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 using namespace sw;
 

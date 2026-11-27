@@ -26,7 +26,7 @@
 #include "DevTools/Diagnostics/CrashInjector.h"
 #include "DevTools/Host/Client/EditorGameModuleManager.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"

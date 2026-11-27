@@ -9,7 +9,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/FunctionInfo.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/Tests/ScopedTestModule.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"

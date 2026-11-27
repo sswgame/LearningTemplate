@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"

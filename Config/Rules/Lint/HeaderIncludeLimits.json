@@ -12,7 +12,7 @@
         "Engine/Reflection/EnumNameCache.h": {"_limit": 5, "_reason": "열거 이름은 EnumInfo 만 본다 — TypeRegistry.h 대신 EnumInfo.h · TypeFqn.h · TypeLookupCache.h 를 포함한다"},
         "Engine/Serialization/Layout/LayoutSerializer.h": {"_limit": 9, "_reason": "타입은 이름 캐시(TypeLookupCache)로 찾고 TypeInfo 는 참조로만 든다 — TypeRegistry.h 대신 ReflectionFwd.h 를 포함한다. 서술자 표(LayoutFieldDesc)는 포인터로만 든다"},
         "Engine/Reflection/ReflectionInvoke.h": {"_limit": 10, "_reason": "TypeInfo · FunctionInfo · EventInfo 를 참조로만 받는다 — TypeInfo.h 대신 ReflectionFwd.h"},
-        "Engine/Reflection/ReflectionMetadata.h": {"_limit": 8, "_reason": "메타데이터 칸은 함수 포인터 별칭만 쓴다 — TypeInfo.h 대신 ReflectionMetadataBox.h"},
+        "Engine/Reflection/PropertyMetadata.h": {"_limit": 8, "_reason": "메타데이터 칸은 함수 포인터 별칭만 쓴다 — TypeInfo.h 대신 ReflectionMetadataBox.h"},
         "Engine/Object/Component/SceneComponent.h": {"_limit": 12, "_reason": "인라인 접근자는 트랜스폼 페이지만 본다 — 저장소(SceneTransformStorageSubsystem.h) 대신 SceneTransformPage.h"},
         "Engine/Renderer/Frame/FrameRendererUtil.h": {"_limit": 33, "_reason": "리플렉션 레지스트리를 쓰지 않는다 — TypeRegistry.h 포함을 지웠다. 뷰 설정만 쓴다 — RenderView.h 대신 RenderViewSettings.h. 34 → 38(사용자 결정 2026-11-20): 후처리 값의 AssetRef<Material> 칸(GUID 2 단계)이 AssetRef 최소 의존 넷을 더한다. 35 → 36(2026-11-27): AssetGUID 가 Core GUID 값을 든다(GUID.h). 36 → 37(2026-11-27): 패스 · 첨부 이름 상수를 RenderPassNames.h 로 나눴다(내용은 같고 파일이 하나 늘었다). 37 → 33(2026-11-27): 패스 서술 함수(컬러 출력 수 · RW 첨부 판정)를 주인(RenderGraphPassDesc · RenderPassKindInfo)으로 옮겨 종류 표 헤더를 끌어오지 않는다"},
         "Engine/Asset/AssetRef.h": {"_limit": 5, "_reason": "캐시 템플릿은 앞선 선언만 둔다 — acquire · request 를 부르는 TU 는 대상 종류의 헤더가 SharedAssetCache.h 를 읽는다. 4 → 5(2026-11-27): AssetGUID 가 Core GUID 값을 든다(GUID.h)"},

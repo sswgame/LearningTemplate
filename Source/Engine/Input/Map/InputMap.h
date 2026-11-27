@@ -28,7 +28,7 @@
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputUserDevices.h"
 #include "Engine/Input/Key.h"
-#include "Engine/Input/Map/InputBinding.h"
+#include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
 
 // 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)을 선언합니다.

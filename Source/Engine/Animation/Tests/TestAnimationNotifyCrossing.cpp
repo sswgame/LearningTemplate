@@ -4,7 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Animation/AnimationPlayback.h"
+#include "Engine/Animation/IAnimationPlayable.h"
 
 using namespace sw;
 

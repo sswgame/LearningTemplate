@@ -8,8 +8,8 @@
 #include "Core/String/string_splitter.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 

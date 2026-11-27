@@ -10,7 +10,7 @@
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 

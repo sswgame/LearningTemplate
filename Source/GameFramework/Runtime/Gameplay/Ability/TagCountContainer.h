@@ -10,7 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

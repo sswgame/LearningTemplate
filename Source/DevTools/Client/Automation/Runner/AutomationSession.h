@@ -20,7 +20,7 @@
 
 #include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/IAutomationRuntime.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 namespace sw
 {

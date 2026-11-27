@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/VFX/VFXParticle.h"
+#include "Engine/VFX/GPUParticle.h"
 
 namespace sw
 {

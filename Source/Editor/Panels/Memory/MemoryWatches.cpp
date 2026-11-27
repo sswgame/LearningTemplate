@@ -8,7 +8,7 @@
 #include "Editor/Panels/Memory/MemoryPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

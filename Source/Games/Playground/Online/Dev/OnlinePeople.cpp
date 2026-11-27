@@ -7,7 +7,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"

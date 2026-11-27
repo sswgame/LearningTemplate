@@ -25,7 +25,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitStream.h"
 
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"

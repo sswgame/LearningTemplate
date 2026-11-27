@@ -16,11 +16,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/ReflectionConstants.h"
 #include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeDesc.h"
 #include "Engine/Reflection/TypeRegistry.h"

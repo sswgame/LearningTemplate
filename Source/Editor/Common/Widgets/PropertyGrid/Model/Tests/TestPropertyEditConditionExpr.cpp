@@ -4,7 +4,7 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TextAddress.h"
 #include "Engine/Reflection/TypeInfo.h"

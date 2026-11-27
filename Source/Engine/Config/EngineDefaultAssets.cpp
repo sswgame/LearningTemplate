@@ -7,8 +7,8 @@
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 

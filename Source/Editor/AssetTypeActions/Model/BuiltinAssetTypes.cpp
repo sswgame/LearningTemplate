@@ -20,7 +20,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Animation/Sprite/SpriteLibrary.h"
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"

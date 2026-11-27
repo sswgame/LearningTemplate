@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetEndpointSecurity.h"
+#include "Core/Network/Connection/NetSecurityConfig.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"

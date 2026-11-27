@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"

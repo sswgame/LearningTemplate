@@ -13,7 +13,7 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 namespace sw
 {

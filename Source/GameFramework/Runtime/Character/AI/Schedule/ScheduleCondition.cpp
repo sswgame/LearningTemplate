@@ -7,7 +7,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"

@@ -13,7 +13,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/HeadlessSubsystem.h"

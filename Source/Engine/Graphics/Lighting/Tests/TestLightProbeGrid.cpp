@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Math/SH9Color.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestFramework.h"
 

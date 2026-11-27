@@ -8,9 +8,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Animation/AnimationPlayback.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
+#include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 namespace sw::test

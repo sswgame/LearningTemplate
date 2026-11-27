@@ -11,7 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Input/Map/InputBinding.h"
+#include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
 {

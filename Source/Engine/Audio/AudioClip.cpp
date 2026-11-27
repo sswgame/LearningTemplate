@@ -13,7 +13,7 @@
 #include "Engine/Audio/AudioDownmix.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPCM.h"
-#include "Engine/Audio/AudioStream.h"
+#include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Content/AssetIO.h"

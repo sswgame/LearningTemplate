@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Map/InputBinding.h"
+#include "Engine/Input/Map/ActionBinding.h"
 
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"

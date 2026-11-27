@@ -10,7 +10,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Renderer/Frame/View/RenderConvergence.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 

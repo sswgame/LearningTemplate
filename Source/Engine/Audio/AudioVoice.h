@@ -15,8 +15,8 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClip.h"
 #include "Engine/Audio/AudioPanDirection.h"
-#include "Engine/Audio/AudioStream.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/AudioStreamSource.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 
 namespace sw
 {

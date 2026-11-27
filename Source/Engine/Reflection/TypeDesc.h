@@ -13,7 +13,7 @@
 #include "Core/Task/TaskArgs.h"
 
 #include "Engine/Reflection/ContainerKind.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 
 namespace sw
 {

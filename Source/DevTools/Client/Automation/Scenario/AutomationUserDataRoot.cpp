@@ -13,7 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/QuitRequestSubsystem.h"

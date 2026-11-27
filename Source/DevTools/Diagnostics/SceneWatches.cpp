@@ -13,7 +13,7 @@
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 #include "DevTools/Diagnostics/DevSceneStreamingAccess.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"

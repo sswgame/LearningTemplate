@@ -11,7 +11,7 @@
 #include "DevTools/AssetReload/HotReloadTracker.h"
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"

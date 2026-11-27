@@ -6,7 +6,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Canvas/CanvasOverlay.h"
+#include "Engine/Graphics/Canvas/CanvasOverlays.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"

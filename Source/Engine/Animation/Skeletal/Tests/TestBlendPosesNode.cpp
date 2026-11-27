@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 
 using namespace sw;

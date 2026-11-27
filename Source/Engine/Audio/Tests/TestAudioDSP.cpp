@@ -8,7 +8,7 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/DSP/AudioEffect.h"
 
 #include <cmath>
