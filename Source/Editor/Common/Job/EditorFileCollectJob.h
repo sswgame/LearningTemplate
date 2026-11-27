@@ -22,19 +22,21 @@ namespace sw::editor
         string   _extension;
         bool     _bRecursive{ SW_FALSE };
     };
-    namespace sw::editor
-    {
-        /**
-         * @class EditorFileCollectJob
-         * @brief 폴더의 파일 목록을 워커에서 모으고 게임 스레드에서 꺼냅니다.
-         */
-        class EditorFileCollectJob final : public EditorBackgroundJob<EditorFileCollectInput, vector<DiskPath>>
-        {
-        public:
-            /** @brief 워커에 폴더 스캔을 요청합니다. 이미 대기 중이면 세대를 올립니다. */
-            void request( const DiskPath& folder, string_view extension, bool recursive );
+} // namespace sw::editor
 
-        private:
-            static void runJob( const TaskArgs& args );
-        };
-    } // namespace sw::editor
+namespace sw::editor
+{
+    /**
+     * @class EditorFileCollectJob
+     * @brief 폴더의 파일 목록을 워커에서 모으고 게임 스레드에서 꺼냅니다.
+     */
+    class EditorFileCollectJob final : public EditorBackgroundJob<EditorFileCollectInput, vector<DiskPath>>
+    {
+    public:
+        /** @brief 워커에 폴더 스캔을 요청합니다. 이미 대기 중이면 세대를 올립니다. */
+        void request( const DiskPath& folder, string_view extension, bool recursive );
+
+    private:
+        static void runJob( const TaskArgs& args );
+    };
+} // namespace sw::editor
