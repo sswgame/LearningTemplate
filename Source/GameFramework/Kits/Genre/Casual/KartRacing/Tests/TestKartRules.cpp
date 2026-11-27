@@ -14,6 +14,7 @@
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include <cstring>
 #include <limits>
@@ -470,6 +471,108 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
     sw::KartRace race;
     SW_EXPECT_TRUE( race.initialize( noItems, track, nullptr, nullptr ) );
     SW_EXPECT_FALSE( race.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() );
+}
+
+/**
+ * @brief [KartTrackTest] 중심선은 `SplinePath` 하나다. 같은 조절점이면 손으로 푼 닫힌 Catmull-Rom 꺾은선(조절점 사이 16 표본, 수평 누적 거리)과 길이 · 표본 · 투영 · 문이 같고,
+ *        씬 스플라인으로 연 트랙도 같다. 열린 스플라인은 거절한다
+ */
+SW_TEST_CASE( KartTrackTest, TrackReadsTheSharedSpline )
+{
+    SW_EXPECT_LOG( "KartTrack.SplineNotClosed" );
+    const sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, { 0.5f } );
+    sw::KartTrack          track;
+    SW_REQUIRE_TRUE( track.initialize( def ) );
+
+    const sw::vector<sw::float3>& listPoint    = def._listControlPoint;
+    const size_t                  pointCount   = listPoint.size();
+    constexpr int32               kSampleCount = 16;
+    sw::vector<sw::float3>        listExpected;
+    for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
+    {
+        for ( int32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
+        {
+            const float32 t = static_cast<float32>( sampleIndex ) / static_cast<float32>( kSampleCount );
+            listExpected.push_back( sw::float3::catmullRom( listPoint[( pointIndex + pointCount - 1 ) % pointCount], listPoint[pointIndex], listPoint[( pointIndex + 1 ) % pointCount],
+                                                            listPoint[( pointIndex + 2 ) % pointCount], t ) );
+        }
+    }
+    sw::vector<float32> listExpectedDistance;
+    float32             expectedLength = 0.0f;
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        listExpectedDistance.push_back( expectedLength );
+        const sw::float3& from = listExpected[index];
+        const sw::float3& to   = listExpected[( index + 1 ) % listExpected.size()];
+        expectedLength += sw::MathUtil::sqrt( ( to._x - from._x ) * ( to._x - from._x ) + ( to._z - from._z ) * ( to._z - from._z ) );
+    }
+    SW_EXPECT_NEAR( expectedLength, track.getLength(), 0.01f );
+    for ( size_t index = 0; index < listExpected.size(); index += 7 )
+    {
+        SW_EXPECT_NEAR( 0.0f, sw::float3::getDistance( listExpected[index], track.sample( listExpectedDistance[index] )._position ), 1.0e-3f );
+        SW_EXPECT_NEAR( listExpectedDistance[index], track.project( listExpected[index] )._distance, 0.01f );
+    }
+    SW_EXPECT_NEAR( expectedLength * 0.5f, track.getGate( 1 )._distance, 0.01f );
+
+    sw::SplinePath scenePath;
+    SW_REQUIRE_TRUE( scenePath.initialize( listPoint, sw::SplineKind::CatmullRom, true, kSampleCount ) );
+    sw::KartTrackDef sceneDef = def;
+    sceneDef._listControlPoint.clear(); // 씬 스플라인 트랙은 점을 적지 않는다
+    sw::KartTrack sceneTrack;
+    SW_REQUIRE_TRUE( sceneTrack.initialize( sceneDef, scenePath ) );
+    SW_EXPECT_NEAR( track.getLength(), sceneTrack.getLength(), 1.0e-4f );
+    SW_EXPECT_NEAR( track.getGate( 1 )._distance, sceneTrack.getGate( 1 )._distance, 1.0e-4f );
+
+    sw::SplinePath openPath;
+    SW_REQUIRE_TRUE( openPath.initialize( listPoint, sw::SplineKind::CatmullRom, false, kSampleCount ) );
+    SW_EXPECT_FALSE( sceneTrack.initialize( sceneDef, openPath ) );
+    SW_EXPECT_FALSE( sceneTrack.isValid() );
+}
+
+/**
+ * @brief [KartTrackTest] 씬 길 싣기: 폭은 길 단면 폭이고, 구간을 적은 표면 구간은 거리 범위를 길 구간에서 읽으며 적지 않은 구간은 그대로다. 없는 구간 · 길 없이 구간을 적으면 거절한다
+ */
+SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
+{
+    SW_EXPECT_LOG( "KartRacing.RoadSectionMissing" );
+    sw::SplineRoadShape road;
+    road._profile._width = 9.0f;
+    sw::SplineRoadSection sand;
+    sand._id   = "sand";
+    sand._from = 0.7f;
+    sand._to   = 0.74f;
+    road._listSection.push_back( sand );
+
+    sw::KartTrackDef       def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartSurfaceZoneDef fromRoad;
+    fromRoad._section    = "sand";
+    fromRoad._speedScale = 0.6f;
+    sw::KartSurfaceZoneDef ownSpan;
+    ownSpan._from        = 0.1f;
+    ownSpan._to          = 0.2f;
+    def._listSurfaceZone = { fromRoad, ownSpan };
+
+    sw::KartTrackDef applied = def;
+    SW_REQUIRE_TRUE( applied.applyRoad( &road ) );
+    SW_EXPECT_NEAR( 9.0f, applied._width, kKartTolerance );
+    SW_EXPECT_NEAR( 0.7f, applied._listSurfaceZone[0]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.74f, applied._listSurfaceZone[0]._to, kKartTolerance );
+    SW_EXPECT_NEAR( 0.1f, applied._listSurfaceZone[1]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.2f, applied._listSurfaceZone[1]._to, kKartTolerance );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( applied ) );
+    SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
+    const sw::KartTrackFrame frame = track.sample( track.getLength() * 0.72f );
+    SW_EXPECT_NEAR( 0.6f, track.sampleSurface( frame._position._x, frame._position._z )._speedScale, kKartTolerance );
+
+    sw::KartTrackDef noRoad = def;
+    SW_EXPECT_FALSE( noRoad.applyRoad( nullptr ) );
+    road._listSection.clear();
+    sw::KartTrackDef missing = def;
+    SW_EXPECT_FALSE( missing.applyRoad( &road ) );
+    sw::KartTrackDef plain = KartTestUtil::makeRingDef( 3, {} );
+    SW_EXPECT_TRUE( plain.applyRoad( nullptr ) ); // 구간을 적지 않은 트랙은 길 없이도 된다
+    SW_EXPECT_NEAR( 12.0f, plain._width, kKartTolerance );
 }
 
 /**

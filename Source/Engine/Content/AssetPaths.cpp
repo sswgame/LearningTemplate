@@ -40,6 +40,7 @@ namespace sw
             vector<string>       _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
             vector<AbsolutePath> _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
             vector<string>       _listHostExcludedGroup{}; ///< 이 호스트가 읽지 않는 에셋 묶음(`Texture` · `ShaderBinary` · `Audio`, 종류 표의 `_excludeGroup`)
+            AbsolutePath         _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
         };
 
         /**
@@ -169,7 +170,22 @@ namespace sw
             {
                 return left._contentRootFolderPath == right._contentRootFolderPath &&
                        left._listSearchPriority == right._listSearchPriority && left._listAssetFolder == right._listAssetFolder &&
-                       left._listHostExcludedGroup == right._listHostExcludedGroup;
+                       left._listHostExcludedGroup == right._listHostExcludedGroup && left._cookedOverlayFolder == right._cookedOverlayFolder;
+            }
+
+            /**
+             * @brief 콘텐츠 루트 아래 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 루트 밖(붙인 도메인 · 작업 도메인)이거나
+             *        그 자리에 파일이 없으면 빈 경로입니다. 폴더는 덮지 않는다(쿠킹 폴더에도 같은 이름의 폴더가 생겨 폴더 id 가 산출물 쪽으로 풀린다).
+             * @details 찾는 차례는 쿠킹 폴더 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
+             */
+            static AbsolutePath findInCookedOverlay( const AssetPathTable& table, const AbsolutePath& root, string_view key )
+            {
+                string underContent;
+                if ( table._cookedOverlayFolder.empty() || table._contentRootFolderPath.empty() ||
+                     PathText::tryMakePathUnderRoot( table._contentRootFolderPath.str(), root.str(), underContent ) == false )
+                    return {};
+                const AbsolutePath cooked = table._cookedOverlayFolder.join( PathText::normalizeSeparators( underContent ) ).join( key );
+                return FileUtil::exists( cooked ) && FileUtil::isDirectory( cooked ) == false ? cooked : AbsolutePath{};
             }
 
             /** @brief @p root 아래 도메인의 디스크 폴더입니다. 없으면 빈 경로입니다(새 표를 짓는 동안 그 표의 루트로 푼다). */
@@ -462,6 +478,57 @@ namespace sw
                 }
                 return {};
             }
+
+            /**
+             * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bCookedOverlay 면 콘텐츠 루트 자리마다 쿠킹 폴더를 먼저 본다.
+             * @return 찾은 경로입니다. 없으면 빈 경로입니다.
+             */
+            static AbsolutePath resolveLoose( State& state, string_view assetID, const string& lowerFile, bool bCookedOverlay )
+            {
+                const AssetPathTable& table = getTable( state ); // 표 하나를 잡아 그 안에서 읽는다
+                AbsolutePath          found;
+                if ( const optional<DomainLocation> location = mapGlobalIDToRoot( state, lowerFile ); location.has_value() )
+                {
+                    found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
+                    if ( found.empty() )
+                        found = tryUnderRoot( location->_root, location->_key );
+#if defined( SW_PLATFORM_POSIX )
+                    // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다.
+                    if ( found.empty() && lowerFile != assetID )
+                    {
+                        const string raw    = PathText::normalizeSeparators( assetID );
+                        const size_t slash  = raw.find( '/' );
+                        const string rawKey = slash != string::npos ? raw.substr( slash + 1 ) : location->_key;
+                        found               = tryUnderRoot( location->_root, rawKey );
+                    }
+                    // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
+                    // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
+                    if ( found.empty() )
+                    {
+                        if ( const optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerFile ); mounted.has_value() )
+                        {
+                            const AbsolutePath hit = FileUtil::findPathIgnoringCase( mounted->_root, mounted->_key );
+                            if ( hit.empty() == false && FileUtil::exists( hit ) )
+                                found = hit;
+                        }
+                    }
+#endif
+                    return found;
+                }
+                for ( const AbsolutePath& root : table._listAssetFolder )
+                {
+                    found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
+                    if ( found.empty() )
+                        found = tryUnderRoot( root, lowerFile );
+                    if ( found.empty() == false )
+                        return found;
+                }
+#if defined( SW_PLATFORM_POSIX )
+                if ( lowerFile != assetID )
+                    found = tryResolveAmong( table._listAssetFolder, assetID );
+#endif
+                return found;
+            }
         };
     } // namespace
 } // namespace sw
@@ -475,14 +542,48 @@ namespace sw
 
     AssetPaths::~AssetPaths() = default; // `State` 가 여기서 완전한 형식이다
 
-    void AssetPaths::openCookSession()
+    bool AssetPaths::openCookSession( const AbsolutePath& cookedFolder )
     {
+        AssetPathsInternal::assertSerialPhase( "openCookSession" );
+        const AbsolutePath  folder  = cookedFolder.empty() ? AbsolutePath{} : cookedFolder.join( {} );
+        const AbsolutePath& root    = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
+        const AbsolutePath& current = AssetPathsInternal::getTable( *_pState )._cookedOverlayFolder;
+        if ( folder.empty() )
+        {
+            SW_LOG_ERROR_ID( "AssetPaths.CookedFolderMissing", "Cannot open a cook session - the cooked folder is not an absolute path" );
+            return false;
+        }
+        // 콘텐츠 루트 안의 쿠킹 폴더는 원본 트리를 둘로 보이게 한다(쿠킹본이 원본 훑기에 섞인다).
+        if ( root.empty() == false && PathText::isPathAtOrUnderRoot( root.str(), folder.str() ) )
+        {
+            SW_LOG_ERROR_ID( "AssetPaths.CookedFolderInsideContentRoot", "Cannot open a cook session - the cooked folder '%#' is inside the content root", folder.str() );
+            return false;
+        }
+        if ( _pState->_cookSessionDepth.load( std::memory_order_acquire ) > 0 )
+        {
+            if ( PathText::isSameDiskPath( current.str(), folder.str() ) == false )
+            {
+                SW_LOG_ERROR_ID( "AssetPaths.CookedFolderConflict", "Cannot open a cook session over '%#' - the open session covers '%#'", folder.str(), current.str() );
+                return false;
+            }
+            _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
+            return true;
+        }
+        (void)AssetPathsInternal::publishTable( *_pState, [&folder]( AssetPathTable& table )
+        { table._cookedOverlayFolder = folder; } );
+        clearPathCache();
         _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
+        return true;
     }
 
     void AssetPaths::closeCookSession()
     {
-        _pState->_cookSessionDepth.fetch_sub( 1, std::memory_order_acq_rel );
+        AssetPathsInternal::assertSerialPhase( "closeCookSession" );
+        if ( _pState->_cookSessionDepth.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
+            return;
+        (void)AssetPathsInternal::publishTable( *_pState, []( AssetPathTable& table )
+        { table._cookedOverlayFolder = AbsolutePath{}; } );
+        clearPathCache();
     }
 
     bool AssetPaths::isCookSessionOpen() const
@@ -610,43 +711,10 @@ namespace sw
         }
         AssetPathsInternal::getPathStats().recordMiss();
 
+        // 쿠킹 폴더를 덮는 동안의 칸은 덮는 층을 켜고 끌 때(`openCookSession` · `closeCookSession` 의 `clearPathCache`) 버려진다. 쿠킹이 새로 쓴 산출물은
+        // `FileUtil` 의 만든 횟수가 올라 "없음" 칸이 낡는다. 파일 감시(`FileWatchService`)는 콘텐츠 트리만 보지만 쿠킹 폴더는 이 프로세스가 쓰므로 감시가 필요 없다.
         const string lowerFile = PathText::normalizePath( assetID ).str();
-
-        AbsolutePath found;
-        if ( const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( state, lowerFile ); location.has_value() )
-        {
-            found = AssetPathsInternal::tryUnderRoot( location->_root, location->_key );
-#if defined( SW_PLATFORM_POSIX )
-            // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다.
-            if ( found.empty() && lowerFile != assetID )
-            {
-                const string raw    = PathText::normalizeSeparators( assetID );
-                const size_t slash  = raw.find( '/' );
-                const string rawKey = slash != string::npos ? raw.substr( slash + 1 ) : location->_key;
-                found               = AssetPathsInternal::tryUnderRoot( location->_root, rawKey );
-            }
-            // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
-            // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
-            if ( found.empty() )
-            {
-                if ( const optional<DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( state, lowerFile ); mounted.has_value() )
-                {
-                    const AbsolutePath hit = FileUtil::findPathIgnoringCase( mounted->_root, mounted->_key );
-                    if ( hit.empty() == false && FileUtil::exists( hit ) )
-                        found = hit;
-                }
-            }
-#endif
-        }
-        else
-        {
-            const vector<AbsolutePath>& listAssetFolder = AssetPathsInternal::getTable( state )._listAssetFolder; // 표 하나를 잡아 그 안에서 읽는다
-            found                                       = AssetPathsInternal::tryResolveAmong( listAssetFolder, lowerFile );
-#if defined( SW_PLATFORM_POSIX )
-            if ( found.empty() && lowerFile != assetID )
-                found = AssetPathsInternal::tryResolveAmong( listAssetFolder, assetID );
-#endif
-        }
+        AbsolutePath found     = AssetPathsInternal::resolveLoose( state, assetID, lowerFile, true );
 
         if ( found.empty() )
             AssetPathsInternal::getMissingStats().recordMiss();
@@ -737,7 +805,15 @@ namespace sw
             return nullopt;
         }
         // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.
-        optional<DiskPath> existing = findLooseFile( id );
+        // 쿠킹 폴더를 덮는 동안에는 덮는 층을 빼고 찾는다(층은 읽기 전용이다. 원본 자리에 쓴다).
+        const bool         bCookedOverlay = AssetPathsInternal::getTable( *_pState )._cookedOverlayFolder.empty() == false;
+        optional<DiskPath> existing       = bCookedOverlay ? optional<DiskPath>{} : findLooseFile( id );
+        if ( bCookedOverlay )
+        {
+            AbsolutePath source = AssetPathsInternal::resolveLoose( *_pState, id, id, false );
+            if ( source.empty() == false )
+                existing = std::move( source );
+        }
         if ( existing.has_value() )
             return existing;
         const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );

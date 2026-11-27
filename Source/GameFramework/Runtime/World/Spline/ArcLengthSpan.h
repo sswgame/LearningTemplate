@@ -29,7 +29,8 @@ namespace sw
             float32 wrapped = MathUtil::fmod( distance, length );
             if ( wrapped < 0.0f )
                 wrapped += length;
-            return wrapped;
+            // 아주 작은 음수에 길이를 더하면 반올림으로 길이가 된다. 닫힌 곡선에서 길이는 0 과 같은 자리다.
+            return wrapped >= length ? 0.0f : wrapped;
         }
 
         /**

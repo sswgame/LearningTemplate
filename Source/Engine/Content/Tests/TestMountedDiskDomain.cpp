@@ -7,6 +7,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentSource.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -172,6 +173,55 @@ SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
 
     SW_EXPECT_LOG( "AssetPaths.DomainNotMounted" );
     SW_EXPECT_FALSE( paths.unmountDiskDomain( "unmounttest" ) );
+}
+
+/**
+ * @brief [MountedDiskDomainTest] 쿠킹 세션은 쿠킹 폴더를 콘텐츠 루트 위에 읽기 전용으로 덮는다. 같은 id 는 쿠킹 폴더의 파일이 이기고, 쓰는 자리는 원본이며, 세션을 닫으면 원본으로 돌아간다
+ * @details 덮는 층이 없으면 쿠킹본이 적은 산출물 id(`<씬>.cooked.heightfield`)를 쿠킹 프로세스가 콘텐츠 루트에서만 찾아, 검증 짓기가 그 파일을 읽지 못한다.
+ */
+SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
+{
+    AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
+    const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
+    const string       sourceID   = "game/playground/maps/editortest.scene.xml";
+    const string       cookedID   = "game/playground/maps/editortest.scene.overlaytest.bin";
+    const AbsolutePath sourceDisk = paths.getRootFolderPath().join( sourceID );
+    SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( cooked.join( "game/playground/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( cooked.join( sourceID ), "COOKED" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
+    SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다
+
+    {
+        const CookSession session{ paths, cooked };
+        SW_REQUIRE_TRUE( session.isOpen() );
+        const optional<DiskPath> cookedHit = findLoose( sourceID );
+        SW_REQUIRE_TRUE( cookedHit.has_value() );
+        SW_EXPECT_TRUE( PathText::isSameDiskPath( cooked.join( sourceID ).str(), cookedHit->str() ) );
+        SW_EXPECT_TRUE( findLoose( cookedID ).has_value() );
+        // 덮는 층은 읽기 전용이다. 쓰는 자리는 원본이다.
+        const optional<DiskPath> writePath = paths.toDiskPath( sourceID );
+        SW_REQUIRE_TRUE( writePath.has_value() );
+        SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
+        // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
+        const optional<DiskPath> folder = findLoose( "game/playground/maps" );
+        SW_REQUIRE_TRUE( folder.has_value() );
+        SW_EXPECT_TRUE( PathText::isPathAtOrUnderRoot( paths.getRootFolderPath().str(), folder->str() ) );
+        // 열린 세션이 다른 폴더를 덮을 수는 없다.
+        SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
+        const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };
+        SW_EXPECT_FALSE( other.isOpen() );
+    }
+
+    const optional<DiskPath> restored = findLoose( sourceID );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), restored->str() ) );
+    SW_EXPECT_FALSE( findLoose( cookedID ).has_value() );
+
+    // 콘텐츠 루트 안의 쿠킹 폴더는 덮지 않는다.
+    SW_EXPECT_LOG( "AssetPaths.CookedFolderInsideContentRoot" );
+    const CookSession inside{ paths, paths.getRootFolderPath().join( "game" ) };
+    SW_EXPECT_FALSE( inside.isOpen() );
 }
 
 /**

@@ -43,6 +43,32 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 호 길이 표의 꺾은선 구간 하나로 내린 투영입니다. 위치는 곡선 위가 아니라 현(꺾은선) 위의 점입니다.
+     * @details 표본(`sampleOnTable`)도 같은 꺾은선 위라, 표본 자리를 다시 투영하면 옆 비킴이 0 이다(곡선 위 점이면 현의 처짐만큼 어긋난다).
+     */
+    struct SplineProjection
+    {
+        float3  _position{};                      ///< 꺾은선 위 가장 가까운 점
+        float3  _flatTangent{ 0.0f, 0.0f, 1.0f }; ///< 그 구간의 수평 단위 접선(수평 길이가 0 이면 +Z)
+        float32 _distance{ 0.0f };                ///< 시작부터의 호 길이(감긴 값)
+        float32 _distanceSq{ 0.0f };              ///< 질의 점까지의 거리 제곱(수평 투영이면 수평 거리)
+        float32 _spanAlpha{ 0.0f };               ///< 구간 안의 비율. 자르기 전 값이라 0 미만 · 1 초과면 구간 끝 너머다
+        uint32  _span{ 0 };                       ///< 표 구간 번호(표 점 `_span` 에서 다음 점까지)
+
+        /** @brief 진행 방향 오른쪽 수평 단위 벡터 (tz, 0, -tx) 입니다. */
+        float3 getFlatRight() const { return float3{ _flatTangent._z, 0.0f, -_flatTangent._x }; }
+        /** @brief @p point 의 옆 비킴(오른쪽 +, 수평)입니다. */
+        float32 computeOffset( const float3& point ) const
+        {
+            const float3 right = getFlatRight();
+            return ( point._x - _position._x ) * right._x + ( point._z - _position._z ) * right._z;
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @class SplinePath
      * @brief 조절점 목록으로 만든 곡선과 그 호 길이 표입니다. 좌표계는 넣은 점의 것 그대로이며 로컬이든 월드든 상관없습니다.
      */
@@ -77,6 +103,19 @@ namespace sw
          * @return 그 위치이다. `_distance` 가 곡선 위 거리이다. 곡선이 비었으면 기본값이다.
          */
         SplineSample findClosest( const float3& point ) const;
+        /** @brief 표 구간 수입니다. 닫힌 곡선은 표 점 수, 열린 곡선은 하나 적습니다. */
+        uint32 getTableSpanCount() const;
+        /** @brief 표 구간 @p span 의 꺾은선 위로 @p point 를 수평(x, z)으로 투영합니다. 구간 번호가 범위 밖이면 기본값입니다. */
+        SplineProjection projectFlatOnSpan( const float3& point, uint32 span ) const { return projectOnSpan( point, span, true ); }
+        /** @brief 모든 표 구간 가운데 수평으로 가장 가까운 꺾은선 투영입니다. 곡선이 비었으면 기본값입니다. */
+        SplineProjection projectFlatOnTable( const float3& point ) const;
+        /**
+         * @brief @p hintDistance 앞뒤 @p searchRange(m) 안에서 시작하는 구간만 봅니다(겹쳐 지나는 곡선 · 질의가 많을 때).
+         * @details 범위가 0 이하이거나 반 바퀴 이상이면 모든 구간을 본다. 범위 안에 구간이 없으면 힌트 거리가 든 구간의 투영이다.
+         */
+        SplineProjection projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const;
+        /** @brief 거리 @p distance 의 꺾은선 위 자리와 그 구간의 수평 접선입니다(`projectFlatOnTable` 과 같은 선이다). */
+        SplineProjection sampleOnTable( float32 distance ) const;
         /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outListSample 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하면 비웁니다. */
         void sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const;
         /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
@@ -99,6 +138,11 @@ namespace sw
         void    splitParameter( float32 parameter, int32& outSegment, float32& outT ) const;
         float3  getControlPointWrapped( int32 index ) const;
         float32 findParameterAtDistance( float32 wrappedDistance ) const;
+        /**
+         * @brief 표 구간 @p span 위로의 투영입니다. @p bFlat 이면 y 를 빼고 잰다. `findClosest`(3 차원)와 수평 투영이 이 하나를 쓴다.
+         * @param pOutParameter 투영 자리의 곡선 매개변수를 받습니다(선택).
+         */
+        SplineProjection projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter = nullptr ) const;
 
     private:
         vector<float3>     _listControlPoint;

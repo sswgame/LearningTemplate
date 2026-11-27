@@ -8,10 +8,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/SceneCooker.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -28,8 +28,7 @@ namespace sw
     {
         struct SceneNavigationCookerInternal
         {
-            static constexpr string_view kSceneSuffix   = ".scene.xml";
-            static constexpr string_view kSurfaceMarker = "NavMeshSurfaceComponent";
+            static constexpr string_view kSceneSuffix = ".scene.xml";
         };
     } // namespace
 } // namespace sw
@@ -112,16 +111,13 @@ namespace sw
                 continue;
             const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
             const string relativePath   = normalizedFile.substr( MathUtil::min( normalizedRoot.size() + 1, normalizedFile.size() ) );
-            if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) )
+            if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) || SceneCooker::isEditorOnlyScene( relativePath ) )
                 continue;
             const string       outputID   = NavMeshAsset::makeCookedPath( relativePath );
             const AbsolutePath cookedPath = cookedDir.join( outputID );
             const CookResult   result     = store.cookFile( desc, outputID, cookedPath, [&]()
                   {
-                // 표면이 없는 씬은 세우지 않는다 — 글에 컴포넌트 이름이 없으면 넘긴다. 작업 안에서 읽어 씬이 이 작업의 입력이 된다.
-                string text;
-                if ( AssetIO::readTextFile( filePath, text ) == false || text.find( Internal::kSurfaceMarker.data() ) == string::npos )
-                    return CookStep::Skipped;
+                // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.
                 NavMeshAsset asset;
                 if ( cookScene( services, AssetID{ relativePath }, asset ) == false )
                     return CookStep::Failed;

@@ -111,19 +111,26 @@ namespace sw
 {
     /**
      * @class CookSession
-     * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 됩니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
+     * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 되고, 쿠킹 폴더가 콘텐츠 루트 위에 읽기 전용으로 덮입니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
      */
     class SW_API CookSession
     {
     public:
-        /** @param assetPaths 세션을 여는 에셋 경로 상태(엔진 범위 — `AssetPaths::openCookSession`)입니다. 세션보다 오래 산다. */
-        explicit CookSession( AssetPaths& assetPaths );
+        /**
+         * @param assetPaths 세션을 여는 에셋 경로 상태(엔진 범위, `AssetPaths::openCookSession`)입니다. 세션보다 오래 산다.
+         * @param cookedFolder 이 쿠킹이 쓰는 쿠킹 폴더(`-cooked-dir`)입니다. 쿠킹본이 가리키는 산출물을 검증 짓기가 이 폴더에서 읽는다.
+         */
+        CookSession( AssetPaths& assetPaths, const AbsolutePath& cookedFolder );
         ~CookSession();
         CookSession( const CookSession& )            = delete;
         CookSession& operator=( const CookSession& ) = delete;
 
+        /** @brief 세션이 열렸으면 true 입니다. 열지 못했으면(까닭은 오류로 남았다) 쿠킹을 시작하지 않는다. */
+        [[nodiscard]] bool isOpen() const { return _bOpen == SW_TRUE; }
+
     private:
         AssetPaths& _assetPaths;
+        uint8       _bOpen : 1;
     };
 } // namespace sw
 

@@ -73,6 +73,34 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 높이 레이어가 아래 높이에 섞이는 방식입니다. */
+    enum class TerrainHeightBlend : uint8
+    {
+        Replace, ///< 마스크만큼 레이어 높이로 덮는다(길 깎기 · 평탄화)
+        Add,     ///< 마스크만큼 레이어 높이를 더한다(둔덕 · 도랑)
+    };
+
+    /**
+     * @brief 비파괴 높이 레이어 하나입니다. 원본 높이(에셋 + 브러시 편집) 위에 순서대로 덮이고, 합친 높이는 파생 값입니다.
+     * @details 언리얼 Landscape Edit Layers(비파괴 Landscape Spline 레이어)와 같은 자리다. 레이어 값은 낸 쪽(`SplineRoadComponent` 같은 정의 컴포넌트)이
+     *          자기 저장된 정의(스플라인 · 단면)에서 다시 짓는다. 지형은 원본만 저장하므로 저장 · 다시 열기 · 정의 이동에서 원래 땅이 남는다.
+     */
+    struct SW_API TerrainHeightLayer
+    {
+        const void*        _pSource{ nullptr }; ///< 레이어를 낸 쪽입니다. 레이어는 저장하지 않는 일시 값이라 주소가 열쇠다
+        int32              _order{ 0 };         ///< 작은 것부터 덮는다(같으면 넣은 순서)
+        TerrainHeightBlend _blend{ TerrainHeightBlend::Replace };
+        vector<float32>    _listHeight; ///< 샘플마다 레이어 높이(월드 m, 높이장과 같은 N × N 배치)
+        vector<float32>    _listWeight; ///< 샘플마다 마스크(0..1, 같은 배치)
+        TerrainSampleRect  _rect{};     ///< 마스크가 0 이 아닌 샘플을 덮는 사각형. 밖은 읽지 않는다
+
+        /** @brief @p inoutListHeight(같은 배치)의 @p rect 와 이 레이어 사각형이 겹치는 샘플에 이 레이어를 덮습니다. 크기가 맞지 않으면 아무것도 하지 않습니다. */
+        void applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class TerrainComponent
      * @brief 높이장(`.heightfield`)을 청크로 나눠 거리 LOD 메시로 그리고, 스플랫 맵 둘(RGBA 한 장에 레이어 넷 - 레이어 0..7 가중치)로 레이어를 칠합니다.
@@ -173,6 +201,25 @@ namespace sw
          */
         [[nodiscard]] bool writeHeights( const vector<float32>& listHeight, const TerrainSampleRect& rect );
         /**
+         * @brief 원본 높이(N × N, 에셋 + `writeHeights` 편집)입니다. 높이 레이어가 없으면 `getHeightfield().getHeightSamples()` 와 같습니다.
+         * @details 브러시 · 상태 · 저장은 이 값을 고친다(`writeHeights` 의 입력은 원본이다). 그려진 땅 · 충돌 · 질의는 레이어를 덮은 높이장을 읽는다.
+         *          원본 사본은 레이어가 있는 동안만 둔다(개발 구성). 레이어가 없으면 높이장이 곧 원본이라 배포 지형은 높이를 두 벌 들지 않는다.
+         */
+        const vector<float32>& getBaseHeights() const { return _listHeightLayer.empty() ? _heightfield.getHeightSamples() : _listBaseHeight; }
+        /** @brief 원본 높이로 높이장 에셋 값을 만듭니다(에디터 저장. 레이어가 덮은 높이는 싣지 않는다). 개발 구성에만 정의된다(`Terrain/Dev/TerrainComponentHeightLayers.cpp`). */
+        void makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const;
+        /**
+         * @brief 높이 레이어를 넣거나(같은 `_pSource` 면 바꾼다) 높이장을 다시 합칩니다. 옛 사각형과 새 사각형을 합친 자리만 다시 합치고 그 청크만 낡힌다.
+         * @details 레이어 스택(이 함수 · `removeHeightLayer` · `removeHeightLayerExcept`)은 개발 구성에만 정의된다(`Terrain/Dev/TerrainComponentHeightLayers.cpp`). 레이어를 내는 쪽이 개발 전용 미리보기라
+         *          배포에서 부르면 링크되지 않는다.
+         * @return 지형이 없거나 레이어 크기가 높이장과 맞지 않으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 틱 밖에서만 부른다.
+         */
+        [[nodiscard]] bool setHeightLayer( TerrainHeightLayer layer );
+        /** @brief @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 없으면 false 입니다. 틱 밖에서만 부른다(개발 구성만). */
+        bool removeHeightLayer( const void* pSource );
+        /** @brief 높이 레이어들입니다(덮는 순서). */
+        const vector<TerrainHeightLayer>& getHeightLayers() const { return _listHeightLayer; }
+        /**
          * @brief 레이어 가중치 전부(`getHeightfield().readSplatWeights` 로 읽어 고친 사본)에서 @p rect(스플랫 텍셀 좌표)를 CPU 스플랫에 반영하고 `getSplatRevision` 을 올립니다.
          * @details 텍스처는 읽을 때 지형마다 하나 만든 CPU 텍스처(`getCPUSplatPath`, `TextureCache::createCPUTexture`)라 같은 에셋을 쓰는 다른 지형은 칠해지지 않고,
          *          디바이스를 다시 만들어도 칠한 값이 남는다(언리얼 랜드스케이프 가중치 맵처럼 지형마다 자기 텍스처를 둔다). @p rect 만 한 번에 맡긴다
@@ -237,6 +284,11 @@ namespace sw
          * @details 포인터는 이 호출 안에서만 씁니다(빌린 것). 병렬 틱 안에서 불러도 됩니다(읽기만 합니다).
          */
         static TerrainComponent* findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
+        /**
+         * @brief @p manager 의 지형 가운데 @p pKeep 이 아닌 모든 지형에서 @p pSource 의 높이 레이어를 뺍니다. 뺀 지형 수를 돌려줍니다. 틱 밖에서만 부른다.
+         * @details 레이어를 낸 쪽이 넣은 지형 포인터를 들고 있지 않게 한다 — 지형이 먼저 사라져도 레지스트리를 돌아 살아 있는 지형만 본다.
+         */
+        static uint32 removeHeightLayerExcept( const GameObjectManager& manager, const void* pSource, const TerrainComponent* pKeep );
 
         const string& getHeightfieldPath() const { return _heightfieldPath.path(); }
         const string& getLayerWeightsPath() const { return _layerWeightsPath.path(); }
@@ -302,6 +354,14 @@ namespace sw
          * @details 쓰기 하나가 부르는 한 길이라 높이와 구멍이 충돌 · 메시 · 내비 중 하나를 빠뜨리지 않는다.
          */
         void markChunksEdited( const TerrainSampleRect& generationChunks, const TerrainSampleRect& meshChunks, const TerrainSampleRect& sampleRect );
+        /** @brief 합친 높이 @p listComposed 의 @p rect 를 높이장에 쓰고 청크를 낡힙니다(`writeHeights` · `setHeightLayer` 의 공통 길). */
+        [[nodiscard]] bool writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect );
+        /** @brief 원본 @p listBase 의 @p rect 에 레이어를 순서대로 덮은 높이를 `_listComposedHeight` 에 담아 돌려줍니다(사각형 밖은 원본 그대로). 개발 구성에만 정의된다. */
+        const vector<float32>& composeHeights( const vector<float32>& listBase, const TerrainSampleRect& rect );
+        /** @brief 레이어가 있으면 합친 높이(`composeHeights`), 없으면(배포는 늘) @p listBase 그대로입니다. 런타임이 합치기를 부르는 한 곳이다. */
+        const vector<float32>& applyHeightLayers( const vector<float32>& listBase, const TerrainSampleRect& rect );
+        /** @brief 높이장 전체를 원본 + 레이어로 다시 씁니다(청크를 만들기 전 — 다시 읽기 · 해상도 바꾸기). 레이어가 없으면 아무것도 하지 않습니다. */
+        void composeAllBeforeChunks();
         /** @brief 샘플 사각형 @p sampleRect 를 덮는 내비 타일을 무효로 합니다(매니저가 없으면 아무것도 하지 않는다). */
         void invalidateNavigation( const TerrainSampleRect& sampleRect );
         /** @brief 지금 LOD 로 청크 배치를 모두 만들어 등록합니다. */
@@ -370,8 +430,11 @@ namespace sw
         PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (uses the geomorph terrain material - the terrain then leaves the depth prepass)" )
         uint8 _bGeomorph;
 
-        SW_CODEC_STATE TerrainHeightfield _heightfield;
-        SW_TRANSIENT TerrainChunkLayout   _layout;
+        SW_CODEC_STATE TerrainHeightfield _heightfield;           ///< 원본에 높이 레이어를 덮은 높이(그려진 땅 · 충돌 · 질의)
+        SW_TRANSIENT vector<float32> _listBaseHeight;             ///< 레이어가 있는 동안의 원본 높이 사본(`getBaseHeights`). 레이어가 없으면 비어 있다
+        SW_TRANSIENT vector<TerrainHeightLayer> _listHeightLayer; ///< 덮는 순서의 높이 레이어(`setHeightLayer`)
+        SW_TRANSIENT vector<float32>    _listComposedHeight;      ///< 합치기 스크래치
+        SW_TRANSIENT TerrainChunkLayout _layout;
         SW_TRANSIENT vector<Chunk> _listChunk;
         SW_TRANSIENT vector<uint32> _listWantedLOD;            ///< updateLODs 의 스크래치(청크마다 고른 LOD)
         SW_TRANSIENT vector<uint32> _listChunkGeneration;      ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)

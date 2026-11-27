@@ -5,6 +5,7 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Spatial/PositionWelder.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
@@ -31,8 +32,8 @@ namespace sw
                 return s_stats;
             }
 
-            /** @brief `.mesh` 의 정점 위치와 인덱스(LOD 0)를 꺼냅니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool loadPositionsAndIndices( const AssetID& assetID, vector<float3>& outListPosition, vector<uint32>& outListIndex )
+            /** @brief `.mesh` 의 정점 위치와 인덱스(LOD 0, @p section 이 있으면 그 구간만)를 꺼냅니다. 읽지 못했거나 구간이 없으면 false 입니다. */
+            [[nodiscard]] static bool loadPositionsAndIndices( const AssetID& assetID, const hashed_string& section, vector<float3>& outListPosition, vector<uint32>& outListIndex )
             {
                 MeshAssetData data{};
                 if ( MeshAssetFormat::loadFromAsset( assetID, data ) == false )
@@ -43,19 +44,39 @@ namespace sw
                 {
                     outListPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
                 }
-                outListIndex = std::move( data._listIndex );
-                return true;
+                if ( section.empty() )
+                {
+                    outListIndex = std::move( data._listIndex );
+                    return true;
+                }
+                for ( const MeshSection& meshSection : data._listSection )
+                {
+                    const bool bInRange = meshSection._firstIndex <= data._listIndex.size() && meshSection._indexCount <= data._listIndex.size() - meshSection._firstIndex;
+                    if ( meshSection._name != section || bInRange == false )
+                        continue;
+                    outListIndex.assign( data._listIndex.begin() + meshSection._firstIndex, data._listIndex.begin() + meshSection._firstIndex + meshSection._indexCount );
+                    return true;
+                }
+                return false;
             }
 
-            /** @brief 표의 키입니다 — 소문자로 접은 지금 경로라 다른 철자 · GUID 참조 글도 같은 칸에 닿습니다(`AssetRegistry::toCacheKey`). */
-            static string makeKey( string_view path ) { return AssetRegistry::toCacheKey( path ); }
+            /** @brief 표의 키입니다 — 소문자로 접은 지금 경로라 다른 철자 · GUID 참조 글도 같은 칸에 닿습니다(`AssetRegistry::toCacheKey`). 구간이 있으면 `|<구간>` 을 붙인다(에셋 id 에 없는 글자). */
+            static string makeKey( string_view path, const hashed_string& section )
+            {
+                string key = AssetRegistry::toCacheKey( path );
+                if ( section.empty() )
+                    return key;
+                StringBuilder<constant::buffer::kMax512> builder;
+                builder.appendFormat( "%#|%#", key, section.c_str() );
+                return string( builder.view() );
+            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::acquire( string_view path )
+    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::acquire( string_view path, const hashed_string& section )
     {
         if ( path.empty() )
             return nullptr;
@@ -63,13 +84,13 @@ namespace sw
         PhysicsMeshShapeTableSubsystem* const pTable = engine::findSubsystem<PhysicsMeshShapeTableSubsystem>();
         if ( pTable == nullptr )
             return nullptr;
-        return pTable->acquire( path );
+        return pTable->acquire( path, section );
     }
 
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeTableSubsystem::acquire( string_view path )
+    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeTableSubsystem::acquire( string_view path, const hashed_string& section )
     {
         shared_ptr<const PhysicsMeshShapeData> result;
-        const string                           key = PhysicsMeshShapeCacheInternal::makeKey( path );
+        const string                           key = PhysicsMeshShapeCacheInternal::makeKey( path, section );
         // 만든 횟수는 읽기 전에 잡는다 — 읽는 동안 파일이 만들어졌으면 이 결과로 남기는 "읽지 못함" 은 다음 조회에서 낡은 것으로 버려진다.
         const uint64            creationEpoch = FileUtil::getCreationEpoch();
         const CacheStatsHandle& stats         = PhysicsMeshShapeCacheInternal::getStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
@@ -93,7 +114,7 @@ namespace sw
         // 읽기와 합치기는 잠금 밖에서 한다(파일 IO). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남고 다른 쪽은 그것을 받는다.
         vector<float3> listPosition;
         vector<uint32> listIndex;
-        const bool     bLoaded = PhysicsMeshShapeCacheInternal::loadPositionsAndIndices( PhysicsMeshShapeCacheInternal::toAssetID( path ), listPosition, listIndex ) && listIndex.size() >= 3;
+        const bool     bLoaded = PhysicsMeshShapeCacheInternal::loadPositionsAndIndices( PhysicsMeshShapeCacheInternal::toAssetID( path ), section, listPosition, listIndex ) && listIndex.size() >= 3;
         if ( bLoaded == false )
         {
             bool bFirstFailure = false;
@@ -105,7 +126,7 @@ namespace sw
                 bFirstFailure                    = failedInserted.second;
             }
             if ( bFirstFailure )
-                SW_LOG_ERROR_ID( "PhysicsMeshShapeCache.PhysicsShapeMeshCould", "Physics shape mesh '%#' could not be loaded or has no triangle - the shape is not created", path );
+                SW_LOG_ERROR_ID( "PhysicsMeshShapeCache.PhysicsShapeMeshCould", "Physics shape mesh '%#' (section '%#') could not be loaded or has no triangle - the shape is not created", path, section.c_str() );
             return result;
         }
 
@@ -134,7 +155,7 @@ namespace sw
             geometry._listIndex = span<const uint32>{ shape._listIndex.data(), shape._listIndex.size() };
             return geometry;
         }
-        geometry._pMeshData = acquire( shape._meshPath );
+        geometry._pMeshData = acquire( shape._meshPath, shape._meshSection );
         if ( geometry._pMeshData == nullptr )
             return geometry;
         geometry._listPoint = span<const float3>{ geometry._pMeshData->_listPoint.data(), geometry._pMeshData->_listPoint.size() };
