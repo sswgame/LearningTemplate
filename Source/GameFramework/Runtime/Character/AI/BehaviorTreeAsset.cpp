@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -428,19 +429,23 @@ namespace sw
     {
         _tree = BehaviorTree{};
         // 손 읽기: 트리는 원소 이름이 노드 종류인 재귀 구조라 원소 표로 적을 수 없다 — 루트 아래 노드 하나를 읽기 도구(`BehaviorTreeReader`)에 넘긴다.
-        const XMLNode& rootNode = root.getRawNode();
-        bool           bValid   = rootNode.reportUnknownAttributes( nullptr, 0, sourceName, LogLevel::Error );
-        const XMLNode  first    = rootNode.findChild();
+        // 루트 모양 판정은 문맥에 적고 노드 읽기 앞에서 낸다. 노드 읽기(BehaviorTreeReader)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceName );
+        const XMLNode&    rootNode = root.getRawNode();
+        bool              bValid   = rootNode.reportUnknownAttributes( nullptr, 0, context );
+        const XMLNode     first    = rootNode.findChild();
         if ( first.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.BehaviorTreeNoRoot", "%#: the behavior tree has no root node", sourceName );
+            context.addError( "BehaviorTreeAsset.BehaviorTreeNoRoot", "the behavior tree has no root node" );
+            (void)context.report();
             return 0;
         }
         if ( first.findNextSibling().isValid() )
         {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.BehaviorTreeMoreOne", "%#: the behavior tree has more than one root node - wrap them in a <Selector> or <Sequence>", sourceName );
+            context.addError( "BehaviorTreeAsset.BehaviorTreeMoreOne", "the behavior tree has more than one root node - wrap them in a <Selector> or <Sequence>" );
             bValid = false;
         }
+        bValid = context.report() && bValid;
         // 쓰는 쪽이 글을 직접 넘기는 길이 없도록 공개 읽기가 모두 `_pSource` 를 채운다.
         BehaviorTreeReader reader( _tree, sourceName, *_pSource );
         bValid = reader.readNode( first, nullopt, 0 ) && bValid;
