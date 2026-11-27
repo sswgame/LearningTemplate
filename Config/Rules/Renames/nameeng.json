@@ -105,7 +105,7 @@
   {"old": "_timeStamp", "new": "_timeText", "why": "`_metadata._time` 의 지역 시각 글 — stamp 금지", "ban": true},
   {"old": "_arrStamp", "new": "_arrSequence", "why": "잠금 · 창 안의 차례 번호는 sequence(seqlock) — stamp 는 Environment/Surface 칠하기 · cmake 표지만", "ban": false, "paths": ["Source/Core/Network/Connection/NetFlowLog.cpp"]},
   {"old": "stampBefore", "new": "sequenceBefore", "why": "잠금 · 창 안의 차례 번호는 sequence(seqlock) — stamp 는 Environment/Surface 칠하기 · cmake 표지만", "ban": false, "paths": ["Source/Core/Network/Connection/NetFlowLog.cpp"]},
-  {"old": "stamped", "new": "weighted", "why": "값에 무게를 곱한 것 — stamp 는 Environment/Surface 칠하기만", "ban": false, "paths": ["Source/Engine/Character/Fit/CharacterSurfaceState.cpp"]},
+  {"old": "stamped", "new": "weighted", "why": "값에 무게를 곱한 것 — stamp 는 Environment/Surface 칠하기만", "ban": false, "paths": ["Source/Engine/Character/Fit/SurfaceState.cpp"]},
   {"old": "PathCacheStamp", "new": "PathCacheGeneration", "why": "찾기 전에 잡은 검색 목록 세대 · 파일 만들기 · 지우기 세대 — stamp 금지", "ban": false, "paths": ["Source/Engine/Content/AssetPaths.cpp"]},
   {"old": "captureStamp", "new": "captureGeneration", "why": "찾기 전에 검색 목록 세대를 잡는다 — stamp 금지", "ban": false, "paths": ["Source/Engine/Content/AssetPaths.cpp"]},
   {"old": "stamp", "new": "generation", "why": "검색 목록 세대 — stamp 금지", "ban": false, "paths": ["Source/Engine/Content/AssetPaths.cpp"]},
@@ -148,5 +148,6 @@
   {"old": "ScopedSceneComponentCodec", "new": "ScopedComponentStateCodecRegistration", "why": "테스트 동안 ComponentStateCodec 하나를 올렸다 내리는 등록 — 부호화 짝(write/read)을 가진 Codec 이 아니다", "ban": false, "paths": ["Source/Engine/Scene/Tests/TestScenePersistentObjects.cpp"]},
   {"old": "InputManager", "new": "InputSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
   {"old": "SceneManager", "new": "SceneSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
-  {"old": "JoltJobSystem", "new": "JoltJobManager", "why": "Jolt 작업을 엔진 작업 관리자로 넘긴다 — …System 은 ISceneFrameSystem 파생만(사용자 결정 2026-11-27). 기반 JPH::JobSystem 은 바깥 이름이라 그대로"}
+  {"old": "JoltJobSystem", "new": "JoltJobManager", "why": "Jolt 작업을 엔진 작업 관리자로 넘긴다 — …System 은 ISceneFrameSystem 파생만(사용자 결정 2026-11-27). 기반 JPH::JobSystem 은 바깥 이름이라 그대로"},
+  {"old": "JoltJobSystemInternal", "new": "JoltJobManagerInternal", "why": "JoltJobManager 의 .cpp 내부 이름", "ban": false}
 ]
