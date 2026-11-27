@@ -90,6 +90,29 @@ SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
 }
 
 /**
+ * @brief [FractureNetworkSyncTest] 유한해도 단위 사원수가 아닌 그룹 회전((0,0,0,0) · (1000,0,0,0))은 정규화하지 않고 거절한다 — 바디 생성 · 키네마틱 목표가 단위 회전을 가정한다
+ */
+SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )
+{
+    using Internal = TestFractureNetworkSyncInternal;
+    for ( const sw::quaternion& rotation : {
+              sw::quaternion{   0.0f, 0.0f, 0.0f, 0.0f},
+              sw::quaternion{1000.0f, 0.0f, 0.0f, 0.0f}
+    } )
+    {
+        sw::vector<sw::FractureGroupPose> listPose;
+        listPose.push_back( Internal::makePose( 3, 1.25f, false ) );
+        listPose[0]._rotation = rotation;
+        sw::vector<uint8> bytes;
+        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
+        sw::vector<uint8>                 readStateBytes;
+        sw::vector<sw::FractureGroupPose> listReadPose;
+        SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::FractureNetworkSync::SnapshotReadResult::PoseNotUnitQuat );
+        SW_EXPECT_TRUE( listReadPose.empty() );
+    }
+}
+
+/**
  * @brief [FractureNetworkSyncTest] 같은 그룹의 자세 목표는 새 것이 자리를 지켜 바꾸고, 꺼내면 대기열이 빈다
  */
 SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )

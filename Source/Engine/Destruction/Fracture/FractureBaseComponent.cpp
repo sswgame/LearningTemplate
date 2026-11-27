@@ -1658,6 +1658,11 @@ namespace sw
             SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotPosesTruncated", "'%#': destruction snapshot poses are truncated", pOwnerName );
             return;
         }
+        if ( result == FractureNetworkSync::SnapshotReadResult::PoseNotUnitQuat )
+        {
+            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotRotationInvalid", "'%#': destruction snapshot has a group rotation that is not a unit quaternion - the snapshot is not applied", pOwnerName );
+            return;
+        }
         _state = std::move( trial );
         // 기록은 이 상태 뒤의 사건부터 다시 센다 — 앞 사건은 상태가 통째로 담았다.
         _eventLog._listEvent.clear();
