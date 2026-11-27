@@ -226,6 +226,15 @@ struct ViewMode
     static float4 computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic );
     static float3 overrideLightingAlbedo( float3 albedo ); // LightingOnly 만 표면 색을 회색으로 바꾼다
     static void applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic );
+    static float3 computeShadowCascadeColor( float3 worldPosition, float3 albedo ); // 보기 모드 ShadowCascades
+};
+
+/** @brief 방향광 캐스케이드 고르기(PassCB 의 g_ShadowCascade*, 12 절). 그림자 읽기(lighting.hlsli Shadow)와 보기 모드 ShadowCascades 가 같은 규칙을 쓴다. */
+struct ShadowCascade
+{
+    static uint count();
+    static float4 load( uint cascadeIndex );
+    static uint select( float viewDepth ); // 뷰 깊이가 든 첫 캐스케이드, 모두 지났으면 count()
 };
 
 // ------------------------------------------------------------------------------
