@@ -73,7 +73,7 @@ namespace sw
 /**
  * @brief 서브시스템 @p Type 을 씬 서브시스템으로 등록하고 `Type::getSceneSubsystemRegistration()` 을 정의합니다(서브시스템의 .cpp, 파일 범위, `namespace sw` 안).
  *        @p frameStep 은 `update` 를 부를 `SceneFrameStep` 의 값 이름, @p updateAccess 는 `update` 가 읽고 쓰는 씬 데이터입니다(필수 — 없으면 전처리 오류).
- *        접근은 `SceneFrameAccess{}`(씬 데이터를 건드리지 않음) 또는 `makeSceneFrameAccess( 쓰기, 읽기, 지난 값 읽기 )` 로 적습니다(괄호 밖 쉼표는 인자를 가른다).
+ *        접근은 `SceneFrameAccess{}`(씬 데이터를 건드리지 않음) 또는 `SceneFrameAccess::make( 쓰기, 읽기, 지난 값 읽기 )` 로 적습니다(괄호 밖 쉼표는 인자를 가른다).
  */
 #define SW_SCENE_SUBSYSTEM( Type, frameStep, updateAccess ) SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, Count, ::sw::SceneFrameAccess{} )
 

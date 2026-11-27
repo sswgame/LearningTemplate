@@ -13,15 +13,15 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
 {
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
 }
 
 /**
@@ -32,11 +32,11 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 {
     const auto hasRole = []( uint64 mask, RenderPassInputRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
-    const uint64 taa = getRenderPassKindInfo( RenderPassKind::TAA ).getReadableRoleMask();
+    const uint64 taa = RenderPassKindInfo::find( RenderPassKind::TAA ).getReadableRoleMask();
     SW_EXPECT_TRUE( hasRole( taa, RenderPassInputRole::SourceColor ) );
     SW_EXPECT_TRUE( hasRole( taa, RenderPassInputRole::GBufferAlbedo ) );
     SW_EXPECT_FALSE( hasRole( taa, RenderPassInputRole::Distortion ) );
-    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, getRenderPassKindInfo( RenderPassKind::Shadow ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
+    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( RenderPassKind::Shadow ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
 
     RenderPassInputRole role = RenderPassInputRole::Invalid;
     SW_EXPECT_TRUE( tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );

@@ -153,7 +153,7 @@ namespace sw::editor
         , _currentIndex{ kMemoryNoSnapshot }
         , _compareIndex{ kMemoryNoSnapshot }
         , _sheet{ MemorySheetKind::Tags }
-        , _sortColumn{ getMemorySheetSchema( MemorySheetKind::Tags )._sizeColumn }
+        , _sortColumn{ MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn }
         , _nameFilter{}
         , _filterIndex{ 0 }
         , _statusLine{}
@@ -202,7 +202,7 @@ namespace sw::editor
                                            vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
-        const MemorySheetSchema& schema = getMemorySheetSchema( sheet );
+        const MemorySheetSchema& schema = MemorySheetSchema::find( sheet );
         outListColumn.clear();
         for ( uint32 column = 0; column < schema._columnCount; ++column )
         {
@@ -243,7 +243,7 @@ namespace sw::editor
                                           vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
-        const MemorySheetSchema& schema = getMemorySheetSchema( diff._kind );
+        const MemorySheetSchema& schema = MemorySheetSchema::find( diff._kind );
         const MemoryColumnKind   kind   = schema._pColumn[schema._sizeColumn]._kind;
         outListColumn.clear();
         uint32 keyCount{ 0 };
@@ -300,7 +300,7 @@ namespace sw::editor
     void MemoryViewModel::collectFilterOptions( vector<string>& outListOption ) const
     {
         outListOption.clear();
-        const MemorySheetSchema& schema = getMemorySheetSchema( _sheet );
+        const MemorySheetSchema& schema = MemorySheetSchema::find( _sheet );
         if ( schema._filterColumn == kMemoryNoColumn || _currentIndex < 0 )
             return;
         if ( isCompareMode() && schema._pColumn[schema._filterColumn]._role != MemoryColumnRole::Key )
@@ -502,7 +502,7 @@ namespace sw::editor
         {
             // 비교 표는 차이(Delta) 칸 내림차순 — 늘어난 것부터. 키 칸 수 + Before · After 다음이 Delta 다.
             uint32                   keyCount{ 0 };
-            const MemorySheetSchema& schema = getMemorySheetSchema( sheet );
+            const MemorySheetSchema& schema = MemorySheetSchema::find( sheet );
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
                 keyCount += schema._pColumn[column]._role == MemoryColumnRole::Key ? 1u : 0u;
@@ -510,7 +510,7 @@ namespace sw::editor
             _sortColumn = keyCount + 2;
             return;
         }
-        _sortColumn = getMemorySheetSchema( sheet )._sizeColumn;
+        _sortColumn = MemorySheetSchema::find( sheet )._sizeColumn;
     }
 
     void MemoryViewModel::setSort( uint32 column, bool bDescending )
@@ -551,7 +551,7 @@ namespace sw::editor
         if ( folder.empty() )
             return;
         const MemorySnapshot& snapshot = *_listSnapshot[static_cast<size_t>( _currentIndex )];
-        const string_view     name{ getMemorySheetSchema( _sheet )._pName };
+        const string_view     name{ MemorySheetSchema::find( _sheet )._pName };
         MemoryExportRequest   request{};
         request._folder = folder;
         if ( isCompareMode() )

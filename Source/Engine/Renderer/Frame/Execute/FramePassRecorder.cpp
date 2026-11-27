@@ -319,7 +319,7 @@ namespace sw
             default:
             {
                 // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다.
-                SW_ASSERT( isFramePassType( type ) );
+                SW_ASSERT( RenderPassKindInfo::find( type ).isFramePass() );
                 break;
             }
         }

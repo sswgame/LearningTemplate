@@ -54,13 +54,6 @@ namespace sw
         All         = AllGraphics | Compute
     };
 
-    constexpr ShaderStageFlag toShaderStageFlag( ShaderStage stage ) noexcept
-    {
-        return ( stage < ShaderStage::Count )
-                 ? static_cast<ShaderStageFlag>( BitUtil::bit( static_cast<uint8>( stage ) ) )
-                 : ShaderStageFlag::None;
-    }
-
     /**
      * @struct ShaderStageInfo
      * @brief 스테이지 하나의 테이블 항목입니다. 축약 태그, 기본 진입점, 컴파일 프로파일(SM5 / SM6)을 담습니다.
@@ -75,13 +68,27 @@ namespace sw
         const utf8* _pProfileSm5; ///< DXBC(D3D11) 프로파일("vs_5_0"). 없으면 nullptr
         const utf8* _pProfileSm6; ///< DXIL과 SPIR-V 프로파일("vs_6_6")
         const utf8* _pStageMacro; ///< 컴파일러가 이 단계 컴파일에 넣는 매크로("SW_SHADER_STAGE_VERTEX") — 셰이더가 단계마다 갈리는 길을 한 곳에서 고른다(머티리얼 샘플의 밉 바이어스)
+
+        /** @brief 스테이지의 테이블 항목입니다. `Count` 이상이면 버텍스 항목을 반환합니다(폴백). */
+        [[nodiscard]] static const ShaderStageInfo& find( ShaderStage stage ) noexcept;
+
+        /** @brief 스테이지의 가시성 비트입니다. `Count` 이상이면 `None` 입니다. */
+        [[nodiscard]] static constexpr ShaderStageFlag toFlag( ShaderStage stage ) noexcept
+        {
+            return ( stage < ShaderStage::Count ) ? static_cast<ShaderStageFlag>( BitUtil::bit( static_cast<uint8>( stage ) ) ) : ShaderStageFlag::None;
+        }
+
+        /** @brief @p entryPoint 가 비어 있으면 스테이지의 기본 진입점(테이블의 `_pEntryPoint`)을 반환합니다. 진입점 기본값은 이 테이블 하나가 정합니다. */
+        [[nodiscard]] static string_view resolveEntryPoint( const string_view entryPoint, const ShaderStage stage ) noexcept
+        {
+            return entryPoint.empty() ? string_view( find( stage )._pEntryPoint ) : entryPoint;
+        }
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 스테이지의 테이블 항목입니다. `Count` 이상이면 버텍스 항목을 반환합니다(폴백). */
-    inline const ShaderStageInfo& getShaderStageInfo( ShaderStage stage ) noexcept
+    inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
         static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
             {       ShaderStage::Vertex,       { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
@@ -102,12 +109,6 @@ namespace sw
             // Amplification. SM5 에는 없다
         } );
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
-    }
-
-    /** @brief @p entryPoint 가 비어 있으면 스테이지의 기본 진입점(테이블의 `_pEntryPoint`)을 반환합니다. 진입점 기본값은 이 테이블 하나가 정합니다. */
-    inline string_view resolveEntryPoint( const string_view entryPoint, const ShaderStage stage ) noexcept
-    {
-        return entryPoint.empty() ? string_view( getShaderStageInfo( stage )._pEntryPoint ) : entryPoint;
     }
 
     /**

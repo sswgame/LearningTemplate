@@ -23,7 +23,7 @@ namespace sw
                 break;
             case RHIDiagnosticSwitch::None:
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the EngineConfig _rhi diagnostic switch is not set (Off, On, DebugBuildOnly or NonShippingOnly)",
-                                          getCommandLineArgumentSpelling( argument ) } );
+                                          CommandLine::getArgumentSpelling( argument ) } );
         }
         // 인자를 적지 않았으면 getArgument 가 false 를 돌려준다(ArgumentList 의 기본값을 쓰지 않는 줄) — 그때만 설정값이다.
         bool bCommandLineValue = false;

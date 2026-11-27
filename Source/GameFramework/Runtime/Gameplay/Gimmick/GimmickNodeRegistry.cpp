@@ -691,7 +691,7 @@ namespace sw
         pState[0] = MathUtil::clamp( pState[0], 0, totalSteps );
         BlendCurveDef curveDef;
         curveDef._curve         = static_cast<BlendCurve>( pState[4] );
-        const float32 weight    = evaluateBlendWeight( curveDef, static_cast<float32>( pState[0] ) / static_cast<float32>( totalSteps ) );
+        const float32 weight    = curveDef.evaluateWeight( static_cast<float32>( pState[0] ) / static_cast<float32>( totalSteps ) );
         context._pFloatState[0] = bCanMove ? weight * length : 0.0f;
         context.setOutput( 0, pState[0] <= 0 );
         context.setOutput( 1, pState[0] >= totalSteps );

@@ -88,7 +88,7 @@ namespace sw
                 _fromPose = *pLiveFrom;
             _elapsed += MathUtil::max( 0.0f, deltaTime );
             const float32 normalizedTime = _blend._duration > 0.0f ? MathUtil::saturate( _elapsed / _blend._duration ) : 1.0f;
-            _weight                      = evaluateBlendWeight( _blend, normalizedTime );
+            _weight                      = _blend.evaluateWeight( normalizedTime );
             _outputPose                  = blendPoses( _fromPose, incoming, _weight );
             if ( normalizedTime >= 1.0f )
             {

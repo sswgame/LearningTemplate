@@ -234,7 +234,7 @@ namespace sw
             Layer& layer = _listLayer[index];
             layer._elapsed += elapsed;
             const float32 normalizedTime = layer._blend._duration > 0.0f ? MathUtil::saturate( layer._elapsed / layer._blend._duration ) : 1.0f;
-            layer._weight                = normalizedTime >= 1.0f ? 1.0f : evaluateBlendWeight( layer._blend, normalizedTime );
+            layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
             blended                      = blendPoses( blended, layer._pose, layer._weight );
             if ( normalizedTime >= 1.0f )
                 completedIndex = index;

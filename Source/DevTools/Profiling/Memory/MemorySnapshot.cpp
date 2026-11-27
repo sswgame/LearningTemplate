@@ -209,14 +209,14 @@ namespace sw
         };
     } // namespace
 
-    const MemorySheetSchema& getMemorySheetSchema( MemorySheetKind kind )
+    const MemorySheetSchema& MemorySheetSchema::find( MemorySheetKind kind )
     {
         const uint32 index = static_cast<uint32>( kind );
         SW_ASSERT( index < kMemorySheetCount );
         return MemorySnapshotInternal::kArrSchema[index < kMemorySheetCount ? index : 0];
     }
 
-    bool findMemorySheetKind( string_view name, MemorySheetKind& outKind )
+    bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
         for ( uint32 index = 0; index < kMemorySheetCount; ++index )
         {
@@ -340,7 +340,7 @@ namespace sw
 
     MemorySheetDiff MemorySheetDiff::compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetKind kind )
     {
-        const MemorySheetSchema&                                  schema = getMemorySheetSchema( kind );
+        const MemorySheetSchema&                                  schema = MemorySheetSchema::find( kind );
         unordered_map<string, MemorySnapshotInternal::KeyedValue> mapBefore;
         unordered_map<string, MemorySnapshotInternal::KeyedValue> mapAfter;
         MemorySnapshotInternal::accumulate( schema, before.getSheet( kind ), mapBefore );

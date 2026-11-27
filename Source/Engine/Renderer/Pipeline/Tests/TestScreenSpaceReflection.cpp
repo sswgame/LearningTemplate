@@ -15,8 +15,8 @@ using namespace sw;
  */
 SW_TEST_CASE( ScreenSpaceReflectionTest, PassTypeRowDeclaresBlendedDrawOverSceneColor )
 {
-    const RenderPassKindInfo& info = getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection );
-    SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::ScreenSpaceReflection ) );
+    const RenderPassKindInfo& info = RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).isPipelinePass() );
     SW_EXPECT_TRUE( info.getBlend() == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.isGenericFullscreen() );
     SW_EXPECT_FALSE( info.shouldBypassToSource() );

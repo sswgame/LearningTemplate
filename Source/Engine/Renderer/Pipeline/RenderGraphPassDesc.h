@@ -226,7 +226,7 @@ namespace sw
          */
         Fullscreen,
 
-        // --- 아래는 뷰 패스(`_listPass`)로 쓸 수 없다. 프레임 패스(`isFramePassType` — 깊이 히스토리 · HZB · 입자 · 애니메이션 · 모프 · 스킨 · 컬링 · 라이트 그리드 ·
+        // --- 아래는 뷰 패스(`_listPass`)로 쓸 수 없다. 프레임 패스(`RenderPassKindInfo::isFramePass` — 깊이 히스토리 · HZB · 입자 · 애니메이션 · 모프 · 스킨 · 컬링 · 라이트 그리드 ·
         //     프로브 · 마커)는 `_listFramePass` 에 선언하고, 나머지는 엔진 내부 PSO 슬롯이라 XML 에 나올 수 없다(검증이 거부한다). ---
         ForwardOpaqueNoDepthWrite,
         GPUCull,
@@ -491,6 +491,9 @@ namespace sw
 
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
+
+        /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(1 · 2 · 4 · 8 · 16, 상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
+        [[nodiscard]] static constexpr bool isSupportedResolutionDivisor( uint32 divisor );
     };
 } // namespace sw
 
@@ -520,8 +523,7 @@ namespace sw
     /** @brief 첨부 나눗수의 상한입니다 — 모션 블러 타일(16² 픽셀, motion_blur_tile_max.hlsl kMotionBlurTileSize)이 가장 큰 쓰임이다. */
     inline constexpr uint32 kMaxResolutionDivisor = 16u;
 
-    /** @brief 첨부 나눗수(`RenderPassAttachment::_resolutionDivisor`)가 받는 값인지 반환합니다(1 · 2 · 4 · 8 · 16 — 상한 안의 2 의 거듭제곱). */
-    constexpr bool isSupportedResolutionDivisor( uint32 divisor )
+    constexpr bool RenderPassAttachment::isSupportedResolutionDivisor( uint32 divisor )
     {
         return divisor >= 1u && divisor <= kMaxResolutionDivisor && ( divisor & ( divisor - 1u ) ) == 0u;
     }
@@ -629,7 +631,7 @@ namespace sw
         PROPERTY( SkipIfEmpty )
         AssetRef<ShaderSourceAsset> _shaderPath;
 
-        /** @brief 정점 셰이더 진입점입니다. 비면 스테이지 기본값을 씁니다(`resolveEntryPoint`, getShaderStageInfo 테이블). */
+        /** @brief 정점 셰이더 진입점입니다. 비면 스테이지 기본값을 씁니다(`ShaderStageInfo::resolveEntryPoint`, ShaderStageInfo::find 테이블). */
         PROPERTY( SkipIfEmpty )
         string _vertexEntryPoint;
 
@@ -753,7 +755,7 @@ namespace sw
 
         /**
          * @brief `_listOutput` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.
-         * @details PSO 의 RT 포맷(`FramePSOManager::makePassPSODesc`)과 패스의 셰이더 단계(`enumeratePassShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
+         * @details PSO 의 RT 포맷(`FramePSOManager::makePassPSODesc`)과 패스의 셰이더 단계(`RenderPassKindInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
          *          출력 선언이 아예 없으면 알 수 없으므로 @p fallbackCount 를 돌려준다(부르는 쪽이 종류 표로 정한 값). Swapchain 출력은 컬러 하나로 세고 포맷은 Unknown 이다
          *          (대상 포맷은 출력 패스가 정한다). 첨부에 없는 다른 이름은 파이프라인 로드가 이미 거절했으므로 세지 않는다 — 선언이 있으면 넘긴 수로 물러나지 않는다.
          * @param pOutFormat 컬러 포맷을 받을 배열입니다. nullptr 이면 개수만 셉니다.

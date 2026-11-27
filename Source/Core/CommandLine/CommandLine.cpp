@@ -115,9 +115,9 @@ namespace sw
 
     optional<string_view> CommandLine::findLineBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineArgument argument )
     {
-        if ( CommandLineBuildPolicy::current().isUsageAccepted( getCommandLineArgumentUsage( argument ) ) == false )
+        if ( CommandLineBuildPolicy::current().isUsageAccepted( CommandLine::getArgumentUsage( argument ) ) == false )
             return nullopt; // 이 빌드가 받지 않는 인자다 — parse 가 그 줄을 모르는 인자로 거절한다
-        const string_view spelling = getCommandLineArgumentSpelling( argument );
+        const string_view spelling = CommandLine::getArgumentSpelling( argument );
         for ( int32 argIndex = 1; argIndex < argc && pPpArgv != nullptr; ++argIndex )
         {
             if ( pPpArgv[argIndex] == nullptr )

@@ -12,8 +12,8 @@ namespace sw
         RHIPipelineStateDesc desc{};
         desc._vertexShaderPath   = _shaderPath;
         desc._pixelShaderPath    = _shaderPath;
-        desc._vertexEntryPoint   = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-        desc._pixelEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._vertexEntryPoint   = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint    = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
         desc._numRenderTargets   = 1;
         desc._arrRTVFormat[0]    = colorFormat;
         desc._depthStencilFormat = bDepthTest ? constant::render::kDepthStencilFormat : RHIFormat::Unknown;

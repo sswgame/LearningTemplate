@@ -98,11 +98,17 @@ namespace sw
         SceneDataKindSet _writes{};
         SceneDataKindSet _reads{};
         SceneDataKindSet _readsPrevious{};
-    };
 
-    /** @brief 세 집합으로 접근 선언을 만듭니다. 등록 매크로의 인자처럼 쉼표가 괄호 밖에 나오면 안 되는 자리에서 씁니다(`SW_SCENE_SUBSYSTEM`). */
-    constexpr SceneFrameAccess makeSceneFrameAccess( SceneDataKindSet writes, SceneDataKindSet reads, SceneDataKindSet readsPrevious )
-    {
-        return SceneFrameAccess{ writes, reads, readsPrevious };
-    }
+        /** @brief 세 집합으로 접근 선언을 만듭니다. 등록 매크로의 인자처럼 쉼표가 괄호 밖에 나오면 안 되는 자리에서 씁니다(`SW_SCENE_SUBSYSTEM`). */
+        [[nodiscard]] static constexpr SceneFrameAccess make( SceneDataKindSet writes, SceneDataKindSet reads, SceneDataKindSet readsPrevious )
+        {
+            return SceneFrameAccess{ writes, reads, readsPrevious };
+        }
+
+        /**
+         * @brief 앞 시스템(이 선언, 붙은 순서가 앞)과 뒤 시스템(@p later)이 같이 돌 수 없는지 돌려줍니다.
+         * @details 한쪽이 쓰는 종류를 다른 쪽이 읽거나(`_reads` · `_readsPrevious`) 쓰면 겹칩니다. 둘 다 읽기만 하는 종류는 겹치지 않습니다.
+         */
+        [[nodiscard]] SW_API bool hasConflictWith( const SceneFrameAccess& later ) const;
+    };
 } // namespace sw

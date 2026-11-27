@@ -34,7 +34,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderVersionMatchesTheLayout )
  */
 SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
 {
-    const RenderPassKindInfo& info = getRenderPassKindInfo( RenderPassKind::GBuffer );
+    const RenderPassKindInfo& info = RenderPassKindInfo::find( RenderPassKind::GBuffer );
     SW_REQUIRE_EQUAL( GBufferLayout::kAttachmentCount, info.getColorTargetCount() );
     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
     {

@@ -1591,8 +1591,8 @@ namespace sw
         // 겹침 모드(ShadedWireframe)는 배치를 Lit 으로 한 번 더 그리므로 Lit 변형도 모은다.
         auto viewModeBits = []( RenderViewMode viewMode ) -> uint32
         {
-            const uint32 bit = 1u << static_cast<uint32>( getViewModePipeline( viewMode ) );
-            return getViewModeInfo( viewMode )._bOverlay ? ( bit | ( 1u << static_cast<uint32>( RenderViewMode::Lit ) ) ) : bit;
+            const uint32 bit = 1u << static_cast<uint32>( RenderViewModeInfo::getPipelineMode( viewMode ) );
+            return RenderViewModeInfo::find( viewMode )._bOverlay ? ( bit | ( 1u << static_cast<uint32>( RenderViewMode::Lit ) ) ) : bit;
         };
         uint32 viewModeMask = viewModeBits( _state.getMainView()._settings._viewMode );
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
@@ -1606,17 +1606,17 @@ namespace sw
     bool FrameRenderer::supportsViewMode( RenderViewMode viewMode ) const
     {
         // 와이어프레임 채우기가 없는 디바이스(Vulkan fillModeNonSolid 없음)는 와이어프레임 모드를 받지 않는다 — 솔리드 그림이 와이어프레임으로 통과하지 않게.
-        const bool bNeedsWireframe = getViewModeInfo( viewMode )._bWireframe;
+        const bool bNeedsWireframe = RenderViewModeInfo::find( viewMode )._bWireframe;
         const bool bDrawable       = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
         if ( bDrawable )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", getViewModeInfo( viewMode )._pName );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", RenderViewModeInfo::find( viewMode )._pName );
         return false;
     }
 
     void FrameRenderer::setViewMode( RenderViewMode viewMode )
     {
-        // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(isRenderViewModeValue).
+        // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(RenderViewModeInfo::isValidMode).
         if ( viewMode >= RenderViewMode::Count )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "setViewMode: %# is not a view mode - the main output keeps its mode", static_cast<uint32>( viewMode ) );
@@ -1630,7 +1630,7 @@ namespace sw
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
-        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", getViewModeInfo( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getViewMode() const
@@ -1652,7 +1652,7 @@ namespace sw
         const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )
             return;
-        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", getViewModeInfo( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const

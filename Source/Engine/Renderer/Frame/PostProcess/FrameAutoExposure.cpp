@@ -122,7 +122,7 @@ namespace sw
         RHITextureDesc desc{};
         desc._width             = 1;
         desc._height            = 1;
-        desc._format            = getRenderPassKindInfo( RenderPassKind::AutoExposure ).getColorFormats()[0]; // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
+        desc._format            = RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0]; // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
         // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 네이티브 bindless + 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
