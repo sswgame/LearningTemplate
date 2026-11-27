@@ -176,6 +176,21 @@ SW_TEST_CASE( HTTPMessageParserTest, RequestURLIsASecureURL )
 }
 
 /**
+ * @brief [HTTPMessageParserTest] 제공자 설정 칸(`SecureURL`)의 덮어쓰기: 빈 글은 공식 주소를 두고, 평문 원격 주소는 오류이며 값을 바꾸지 않는다
+ * @details 변이: 설정 칸이 `string` 이라 `baseUrl` · `tokenUrl` · `sendUrl` 의 `http://` 가 요청을 만들 때까지 남던 결함이다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, ProviderSettingOverrideKeepsTheRule )
+{
+    sw::SecureURL url = sw::SecureURL::parse( "https://official.test" ).value();
+    SW_EXPECT_TRUE( url.overrideFromConfig( "" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://official.test" ), url.str() );
+    SW_EXPECT_FALSE( url.overrideFromConfig( "http://fake.test" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://official.test" ), url.str() );
+    SW_EXPECT_TRUE( url.overrideFromConfig( "http://127.0.0.1:9000" ).has_value() ); // 개발 빌드(테스트)의 가짜 서버
+    SW_EXPECT_EQUAL( sw::string( "127.0.0.1" ), url.getAddress()._host );
+}
+
+/**
  * @brief [HTTPMessageParserTest] URL 나누기는 사용자 정보 · 조각 · 빈 호스트 · 틀린 포트를 거절하고, 퍼센트 풀기는 틀린 `%` 를 거절한다
  */
 SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )

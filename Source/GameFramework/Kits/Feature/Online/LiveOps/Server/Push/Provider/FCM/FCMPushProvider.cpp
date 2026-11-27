@@ -55,8 +55,8 @@ namespace sw
         , _requestTimeoutMs{ settings._requestTimeoutMs }
     {
         StringBuilder<constant::buffer::kMax256> url;
-        url.appendFormat( "%#/v1/projects/%#/messages:send", settings._sendBaseURL, _tokenSource.getProjectID() );
-        _sendURL = string( url.view() );
+        url.appendFormat( "%#/v1/projects/%#/messages:send", settings._sendBaseURL.str(), _tokenSource.getProjectID() );
+        _sendURL = settings._sendBaseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 프로젝트 id 가 호스트를 바꾸면 비어 보내지 않는다
     }
 
     FCMPushProvider::~FCMPushProvider() = default;
@@ -171,7 +171,7 @@ namespace sw
     {
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
-        request._url       = SecureURL::parseFromConfig( _sendURL ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+        request._url       = _sendURL;
         request._timeoutMs = _requestTimeoutMs;
         request._bodyBytes = bodyBytes;
         StringBuilder<constant::buffer::kMax2048> authorization;

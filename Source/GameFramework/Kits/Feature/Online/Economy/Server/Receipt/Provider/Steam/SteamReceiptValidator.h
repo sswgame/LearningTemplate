@@ -32,10 +32,10 @@ namespace sw
     {
         static constexpr const utf8* kDefaultBaseURL = "https://partner.steam-api.com";
 
-        string           _appID{}; ///< 십진 숫자 글
-        SecretText       _key{};   ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
-        string           _baseURL{ kDefaultBaseURL };
-        ReceiptBuyerRule _buyerRule{}; ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
+        string           _appID{};                                                ///< 십진 숫자 글
+        SecretText       _key{};                                                  ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
+        SecureURL        _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 출판사 키를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
+        ReceiptBuyerRule _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
         int64            _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         int64            _reportPollIntervalMs{ 3600000 };
         int64            _reportLookbackMs{ 172800000 }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)

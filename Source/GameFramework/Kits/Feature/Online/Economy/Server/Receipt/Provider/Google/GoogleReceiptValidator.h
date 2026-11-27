@@ -37,8 +37,8 @@ namespace sw
 
         ServiceAccountCredentials _credentials{}; ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
         string                    _packageName{};
-        string                    _baseURL{ kDefaultBaseURL };
-        ReceiptBuyerRule          _buyerRule{}; ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 구글은 `AccountToken` 이나 명시적 `None` 이다
+        SecureURL                 _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 액세스 토큰을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
+        ReceiptBuyerRule          _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 구글은 `AccountToken` 이나 명시적 `None` 이다
         int64                     _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         int64                     _voidedPollIntervalMs{ 3600000 };
         int64                     _voidedLookbackMs{ 172800000 }; ///< 무효 구매 목록을 지난 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)

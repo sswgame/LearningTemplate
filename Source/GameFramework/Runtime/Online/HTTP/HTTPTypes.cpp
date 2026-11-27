@@ -301,6 +301,17 @@ namespace sw
         return result;
     }
 
+    expected<void> SecureURL::overrideFromConfig( string_view url )
+    {
+        if ( url.empty() )
+            return {};
+        expected<SecureURL> parsed = parseFromConfig( url );
+        if ( parsed.has_value() == false )
+            return unexpected( parsed.error() );
+        *this = std::move( *parsed );
+        return {};
+    }
+
     expected<SecureURL> SecureURL::parseDevelopmentLoopback( string_view url )
     {
         SecureURL result;

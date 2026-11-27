@@ -24,11 +24,11 @@ namespace sw
                 return text.size() <= kMaxFieldSize && URLTextUtil::isSafeText( text, "-_." );
             }
 
-            static HTTPClientRequest makeRequest( const string& url, int64 timeoutMs, const string& token, HTTPMethod method )
+            static HTTPClientRequest makeRequest( const SecureURL& url, int64 timeoutMs, const string& token, HTTPMethod method )
             {
                 HTTPClientRequest request;
                 request._method    = method;
-                request._url       = SecureURL::parseFromConfig( url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+                request._url       = url;
                 request._timeoutMs = timeoutMs;
                 StringBuilder<constant::buffer::kMax2048> authorization;
                 authorization.appendFormat( "Bearer %#", token );
@@ -88,7 +88,7 @@ namespace sw
     string GoogleReceiptValidator::makeProductURL( string_view productID, string_view purchaseToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL, HTTPUtil::encodePercent( _settings._packageName ),
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL.str(), HTTPUtil::encodePercent( _settings._packageName ),
                           HTTPUtil::encodePercent( productID ), HTTPUtil::encodePercent( purchaseToken ) );
         return string( url.view() );
     }
@@ -103,7 +103,7 @@ namespace sw
     string GoogleReceiptValidator::makeVoidedURL( int64 sinceUnixMs, string_view pageToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL,
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL.str(),
                           HTTPUtil::encodePercent( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
         if ( pageToken.empty() == false )
             url.appendFormat( "&token=%#", HTTPUtil::encodePercent( pageToken ) );
@@ -157,7 +157,8 @@ namespace sw
                 break;
             }
         }
-        return Internal::makeRequest( url, _settings._requestTimeoutMs, _tokenSource.getToken(), method );
+        // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
+        return Internal::makeRequest( _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ), _settings._requestTimeoutMs, _tokenSource.getToken(), method );
     }
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )

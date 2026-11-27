@@ -34,8 +34,8 @@ namespace sw
         static constexpr const utf8* kDefaultSendBaseURL = "https://fcm.googleapis.com";
         static constexpr const utf8* kScope              = "https://www.googleapis.com/auth/firebase.messaging";
 
-        ServiceAccountCredentials _credentials{};                      ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
-        string                    _sendBaseURL{ kDefaultSendBaseURL }; ///< 설정이 덮어쓸 수 있다(가짜 서버)
+        ServiceAccountCredentials _credentials{};                                                  ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
+        SecureURL                 _sendBaseURL{ SecureURL::parse( kDefaultSendBaseURL ).value() }; ///< 설정이 덮어쓸 수 있다(가짜 서버). https 만(개발 빌드는 루프백 평문도)
         int64                     _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
     };
 } // namespace sw
@@ -85,7 +85,7 @@ namespace sw
 
     private:
         ServiceAccountTokenSource       _tokenSource;
-        string                          _sendURL;
+        SecureURL                       _sendURL; ///< 기반 주소에 프로젝트 경로를 붙인 주소다. 기반 주소를 벗어나면 비어 보내지 않는다
         vector<Waiting>                 _listWaiting;
         EventBuffer<PushDeliveryResult> _resultBuffer;
         unordered_map<uint64, uint64>   _mapRequestToDelivery;

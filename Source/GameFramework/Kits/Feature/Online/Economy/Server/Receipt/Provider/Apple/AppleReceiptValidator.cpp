@@ -62,14 +62,14 @@ namespace sw
     string AppleReceiptValidator::makeTransactionURL( string_view transactionID ) const
     {
         StringBuilder<constant::buffer::kMax256> url;
-        url.appendFormat( "%#/inApps/v1/transactions/%#", _settings._baseURL, transactionID );
+        url.appendFormat( "%#/inApps/v1/transactions/%#", _settings._baseURL.str(), transactionID );
         return string( url.view() );
     }
 
     string AppleReceiptValidator::makeHistoryURL( string_view paginationToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL );
+        url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL.str() );
         if ( paginationToken.empty() == false )
             url.appendFormat( "?paginationToken=%#", HTTPUtil::encodePercent( paginationToken ) );
         return string( url.view() );
@@ -143,7 +143,7 @@ namespace sw
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( call._kind != ReceiptCall::Kind::RefundPage )
         {
-            request._url = SecureURL::parseFromConfig( makeTransactionURL( call._query._transactionID ) ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+            request._url = _settings._baseURL.parseSameOrigin( makeTransactionURL( call._query._transactionID ) ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
             return request;
         }
         string     body;
@@ -157,7 +157,7 @@ namespace sw
         writer.valueString( "REFUND" );
         writer.endObject();
         request._method    = HTTPMethod::Post;
-        request._url       = SecureURL::parseFromConfig( makeHistoryURL( call._pageToken ) ).value_or( SecureURL{} );
+        request._url       = _settings._baseURL.parseSameOrigin( makeHistoryURL( call._pageToken ) ).value_or( SecureURL{} );
         request._bodyBytes = StringUtil::toBytes( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;

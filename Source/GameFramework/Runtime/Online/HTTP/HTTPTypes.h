@@ -211,6 +211,8 @@ namespace sw
          * @details 붙인 글(거래 id · 토큰)이 호스트를 바꾸면(`https://a` + `.evil/…`) 오류다. 평문 기반(개발 빌드의 루프백)이면 결과도 그 호스트의 평문이다.
          */
         [[nodiscard]] expected<SecureURL> parseSameOrigin( string_view url ) const;
+        /** @brief 설정 글 @p url 이 있으면 이 값을 `parseFromConfig` 로 바꿉니다. 비면 공식 주소(지금 값)를 둡니다. 규칙 밖 글이면 오류이고 값은 그대로입니다. */
+        [[nodiscard]] expected<void> overrideFromConfig( string_view url );
 
         bool               empty() const { return _text.empty(); }
         const string&      str() const { return _text; }

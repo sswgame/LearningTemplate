@@ -120,7 +120,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL, pInterface, _settings._key.reveal(), _settings._appID, orderID );
+        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID, orderID );
         return string( url.view() );
     }
 
@@ -128,7 +128,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL, pInterface, _settings._key.reveal(), _settings._appID,
+        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( sinceUnixMs ), kReportMaxResults );
         return string( url.view() );
     }
@@ -145,8 +145,8 @@ namespace sw
     {
         HTTPClientRequest request;
         string            url = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
-        request._url          = SecureURL::parseFromConfig( url ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
-        StringUtil::wipeSecret( url );                                                     // 출판사 키를 실은 글이다
+        request._url          = _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
+        StringUtil::wipeSecret( url );                                                             // 출판사 키를 실은 글이다
         request._timeoutMs = _settings._requestTimeoutMs;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;

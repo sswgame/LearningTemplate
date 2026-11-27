@@ -92,8 +92,8 @@ namespace
             settings._credentials._privateKeyPem = "key";
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", baseURL );
-            settings._credentials._tokenURL = string( tokenURL.view() );
-            settings._sendBaseURL           = baseURL;
+            settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
+            settings._sendBaseURL           = SecureURL::parseFromConfig( baseURL ).value();
             _pProvider                      = make_unique<FCMPushProvider>( std::move( settings ), &_security, &_client );
         }
 

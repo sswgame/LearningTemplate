@@ -47,17 +47,18 @@ namespace sw
         const JSONValue root      = document.getRoot();
         const bool      bComplete = bParsed && Internal::readText( root, "project_id", outCredentials._projectID ) && Internal::readText( root, "client_email", outCredentials._clientEmail ) &&
                                root.readSecret( "private_key", outCredentials._privateKeyPem );
+        string tokenURL;
         if ( bComplete )
         {
             Internal::readOptionalText( root, "private_key_id", outCredentials._keyID ); // 없어도 서명은 된다
-            Internal::readOptionalText( root, "token_uri", outCredentials._tokenURL );   // 없으면 구글의 기본 주소를 쓴다
+            Internal::readOptionalText( root, "token_uri", tokenURL );                   // 없으면 구글의 기본 주소를 쓴다
         }
         document.wipe(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
         if ( bComplete == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key" } );
-        return {};
+        return outCredentials._tokenURL.overrideFromConfig( tokenURL );
     }
 
     void ServiceAccountCredentials::wipe()
@@ -102,7 +103,7 @@ namespace sw
         writer.key( "scope" );
         writer.valueString( _scope );
         writer.key( "aud" );
-        writer.valueString( _credentials._tokenURL );
+        writer.valueString( _credentials._tokenURL.str() );
         writer.key( "iat" );
         writer.valueInt( issuedAtSec );
         writer.key( "exp" );
@@ -123,7 +124,7 @@ namespace sw
         string            body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest httpRequest;
         httpRequest._method    = HTTPMethod::Post;
-        httpRequest._url       = SecureURL::parseFromConfig( _credentials._tokenURL ).value_or( SecureURL{} ); // 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+        httpRequest._url       = _credentials._tokenURL;
         httpRequest._timeoutMs = _requestTimeoutMs;
         httpRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );

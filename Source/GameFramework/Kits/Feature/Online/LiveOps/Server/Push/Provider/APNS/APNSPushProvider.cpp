@@ -42,7 +42,7 @@ namespace sw
     {
         SW_ASSERT( _settings._tokenRefreshMinMs > 0 ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
         StringBuilder<constant::buffer::kMax256> prefix;
-        prefix.appendFormat( "%#/3/device/", _settings._baseURL );
+        prefix.appendFormat( "%#/3/device/", _settings._baseURL.str() );
         _deviceURLPrefix = string( prefix.view() );
     }
 
@@ -154,7 +154,7 @@ namespace sw
         request._method = HTTPMethod::Post;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#%#", _deviceURLPrefix, deviceToken );
-        request._url       = SecureURL::parse( url.view() ).value_or( SecureURL{} ); // HTTP/2 는 https 만이다. 규칙 밖 주소는 비워 두어 클라이언트가 보내지 않는다
+        request._url       = _settings._baseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 장치 토큰이 호스트를 바꾸면 비워 두어 클라이언트가 보내지 않는다
         request._timeoutMs = _settings._requestTimeoutMs;
         request._bodyBytes = StringUtil::toBytes( makePayloadJSON( message ) );
         StringBuilder<constant::buffer::kMax1024> authorization;

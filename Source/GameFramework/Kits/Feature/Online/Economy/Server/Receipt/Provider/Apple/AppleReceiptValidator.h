@@ -49,9 +49,9 @@ namespace sw
         string           _keyID{};
         SecretText       _privateKeyPem{}; ///< 서명 키(.p8). 사라질 때 지워진다
         string           _bundleID{};
-        string           _baseURL{ kProductionBaseURL };
-        string           _trustedRootsPem{}; ///< 애플 루트 인증서(Apple Root CA - G3) PEM
-        ReceiptBuyerRule _buyerRule{};       ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 애플은 `AccountToken` 이나 명시적 `None` 이다
+        SecureURL        _baseURL{ SecureURL::parse( kProductionBaseURL ).value() }; ///< 서명한 JWT 를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
+        string           _trustedRootsPem{};                                         ///< 애플 루트 인증서(Apple Root CA - G3) PEM
+        ReceiptBuyerRule _buyerRule{};                                               ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 애플은 `AccountToken` 이나 명시적 `None` 이다
         int64            _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         int64            _historyPollIntervalMs{ 3600000 };
         int64            _historyLookbackMs{ 172800000 };  ///< 알림 기록을 지난 성공 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)

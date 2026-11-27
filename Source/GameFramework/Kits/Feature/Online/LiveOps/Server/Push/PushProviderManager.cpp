@@ -46,15 +46,14 @@ namespace sw
                 const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                if ( config._tokenURL.empty() == false )
-                    settings._credentials._tokenURL = config._tokenURL;
-                if ( config._sendBaseURL.empty() == false )
-                    settings._sendBaseURL = config._sendBaseURL;
-                if ( expected<void> tls = httpClient.registerConfiguredHost( settings._credentials._tokenURL, trustFile, "pushTrustFile" ).and_then( [&]
-                {
-                    return httpClient.registerConfiguredHost( settings._sendBaseURL, trustFile, "pushTrustFile" );
-                } );
-                     tls.has_value() == false )
+                const expected<void> tls = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
+                                               .and_then( [&]
+                { return settings._sendBaseURL.overrideFromConfig( config._sendBaseURL ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "pushTrustFile" ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, "pushTrustFile" ); } );
+                if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
@@ -74,11 +73,16 @@ namespace sw
                 settings._topic             = config._topic;
                 settings._tokenRefreshMinMs = config._tokenRefreshMinSeconds * constant::time::kMillisecondsPerSecond;
                 if ( config._sendBaseURL.empty() == false )
-                    settings._baseURL = config._sendBaseURL;
+                {
+                    expected<SecureURL> baseURL = SecureURL::parse( config._sendBaseURL ); // HTTP/2 라 개발 빌드의 평문 루프백도 받지 않는다
+                    if ( baseURL.has_value() == false )
+                        return unexpected( baseURL.error() );
+                    settings._baseURL = std::move( *baseURL );
+                }
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
                 const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
-                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
+                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL.str(), trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                              config._keyEnvironment } ) };
                 if ( ready.has_value() == false )

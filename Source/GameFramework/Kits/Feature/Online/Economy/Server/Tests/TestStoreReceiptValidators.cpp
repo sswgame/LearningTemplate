@@ -68,11 +68,12 @@ namespace
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
         }
 
-        static string makeBaseURL( LoopbackHTTP& http )
+        /** @brief 가짜 서버의 평문 루프백 주소입니다. 개발 빌드의 설정 읽기만 받는다. */
+        static SecureURL makeBaseURL( LoopbackHTTP& http )
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( http._server.getListenPort() ) );
-            return string( url.view() );
+            return SecureURL::parseFromConfig( url.view() ).value();
         }
 
         /** @brief 요청 하나를 맡기고 왕복을 돌린 뒤 결과 하나를 받습니다. */
@@ -113,8 +114,8 @@ namespace
             settings._credentials._clientEmail   = "a@b";
             settings._credentials._privateKeyPem = "key";
             StringBuilder<constant::buffer::kMax64> tokenURL;
-            tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ) );
-            settings._credentials._tokenURL = string( tokenURL.view() );
+            tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ).str() );
+            settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
             settings._packageName           = kBundle;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
             settings._voidedPollIntervalMs  = kPollMs;

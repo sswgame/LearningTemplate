@@ -58,7 +58,7 @@ namespace
                 baseURL.append( pBaseURL );
             else
                 baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
-            settings._baseURL              = string( baseURL.view() );
+            settings._baseURL              = SecureURL::parseFromConfig( baseURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._reportPollIntervalMs = kPollMs;
             settings._reportLookbackMs     = kLookbackMs;
             settings._bSandbox             = bSandbox ? SW_TRUE : SW_FALSE;
@@ -264,15 +264,15 @@ SW_TEST_CASE( SteamReceiptValidatorTest, URLsPickTheInterface )
     SteamReceiptSettings settings;
     settings._appID   = "480";
     settings._key     = "KEY";
-    settings._baseURL = "http://steam";
+    settings._baseURL = SecureURL::parse( "https://steam" ).value();
     {
         const SteamReceiptValidator validator( settings, pNoClient );
-        SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
-        SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNowMs ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNowMs ) );
     }
     settings._bSandbox = SW_TRUE;
     const SteamReceiptValidator sandbox( settings, pNoClient );
-    SW_EXPECT_EQUAL( string( "http://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), sandbox.makeQueryURL( kOrder ) );
+    SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), sandbox.makeQueryURL( kOrder ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 쿼리에 싣지 못하는 영수증은 스팀에 묻지 않고 Invalid 로 끝난다(다른 인자를 끼워 넣는 길) */
