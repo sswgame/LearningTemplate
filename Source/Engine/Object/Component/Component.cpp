@@ -16,6 +16,7 @@
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -149,9 +150,22 @@ namespace sw
                 return false;
             }
 
+            /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
+            static bool foldStateValue( StateHashBuilder& inoutBuilder, const PropertyInfo& prop, const void* pValue )
+            {
+                if ( prop._pStateValue == nullptr )
+                    return false;
+                Archive bytes;
+                StateIO io( bytes );
+                prop._pStateValue( io, const_cast<void*>( pValue ) ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
+                inoutBuilder.addBytes( bytes.getData(), bytes.getSize() );
+                return true;
+            }
+
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct or a sequence of those, "
+                reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
+                                  "with its own state codec (StateIO::findStateValue) or a sequence of those, "
                                   "or keep the value out of RuntimeState and fold it in a foldStateHash override",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
@@ -177,7 +191,8 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
-                        if ( foldLeaf( inoutBuilder, elementFacts, pSequence->getElementConst( field._pValue, elementIndex ) ) == false )
+                        const void* pElement = pSequence->getElementConst( field._pValue, elementIndex );
+                        if ( foldLeaf( inoutBuilder, elementFacts, pElement ) == false && foldStateValue( inoutBuilder, prop, pElement ) == false )
                             stopForUnsupportedField( field._owner, prop );
                     }
                     return ReflectVisitFlow::Continue;
@@ -185,7 +200,7 @@ namespace sw
                 const ReflectValueFacts valueFacts = prop.resolveValueFacts( propertyVisitor.getRegistry() );
                 if ( valueFacts.findStructType() != nullptr )
                     return ReflectVisitFlow::Continue;
-                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue ) == false )
+                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue ) == false && foldStateValue( inoutBuilder, prop, field._pValue ) == false )
                     stopForUnsupportedField( field._owner, prop );
                 return ReflectVisitFlow::Continue;
             }

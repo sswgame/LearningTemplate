@@ -6,8 +6,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
+#include "Core/Math/DeterministicRandom.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -191,6 +193,37 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float32 _speed = 0.0f;
+    };
+
+    /** @brief 자기 상태 코덱(`serializeState`)을 가진 위층 값 형식입니다. 반사 형식이 아니다. 읽을 때 홀수를 거절한다. */
+    struct StateIOReflectedTestTicket
+    {
+        uint32 _value = 0;
+
+        void serializeState( StateIO& io )
+        {
+            io.value( _value );
+            io.check( _value % 2 == 0 );
+        }
+    };
+
+    /** @brief 값 형식이 낸 상태 코덱으로 실리는 칸(Core 오버로드 셋, 위층 `serializeState` 하나, 그 시퀀스)을 든 상태입니다. */
+    REFLECT()
+    struct StateIOReflectedTestValues
+    {
+        REFLECT_BODY();
+        SW_DECLARE_REFLECTED_STATE_IO();
+
+        PROPERTY( RuntimeState )
+        Countdown _cooldown;
+        PROPERTY( RuntimeState )
+        RateAccumulator _arrival;
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _random;
+        PROPERTY( RuntimeState )
+        StateIOReflectedTestTicket _ticket;
+        PROPERTY( RuntimeState )
+        vector<Countdown> _listCooldown;
     };
 
     /** @brief 리플렉션 칸에 손 본문이 리플렉션 밖 값(`_handOnly`)과 칸 사이 검사를 더하는 상태입니다. */

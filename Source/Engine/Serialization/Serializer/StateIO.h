@@ -43,6 +43,37 @@ namespace sw
         struct HasSerializeState<T, std::void_t<decltype( std::declval<T&>().serializeState( std::declval<StateIO&>() ) )>> : std::true_type
         {
         };
+
+        /** @brief @p T 가 반사 형식(`REFLECT_BODY`)인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다. */
+        template <typename T, typename = void>
+        struct HasReflectBody : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasReflectBody<T, std::void_t<decltype( std::declval<const T&>().swReflectSelf() )>> : std::true_type
+        {
+        };
+
+        /** @brief 시퀀스 칸의 원소 형식을 꺼내기 위해 `value_type` 이 있는지 봅니다. */
+        template <typename T, typename = void>
+        struct HasValueType : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasValueType<T, std::void_t<typename T::value_type>> : std::true_type
+        {
+        };
+
+        /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
+        template <typename T>
+        constexpr bool isStateValue()
+        {
+            if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+                return false;
+            else
+                return HasSerializeState<T>::value || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
+                       std::is_base_of_v<DeterministicRandom32, T>;
+        }
     } // namespace StateIOInternal
 
     /**
@@ -139,7 +170,7 @@ namespace sw
          *          - 판이 같은데 배치 해시가 다르면 칸을 바꾸고 판을 올리지 않은 것이다 — 틀리게 읽지 않고 타입 이름과 함께 거절한다.
          *          - 새 판(내리기)이거나 단계가 빠졌으면 거절한다.
          *          칸 형식: 수 · bool · 비트필드 깃발(잇닿은 것을 8 개까지 한 바이트에 묶는다) · 열거(이름이 아닌 값, 열거자 밖은 거절) · `string` · `hashed_string` · float2/3/4 · quaternion · int2 · 반사 구조체(그 구조체의 Transient 가 아닌 칸 전부를
-         *          머리 없이 안에 — 구조체 배치는 바깥 타입의 해시에 든다) · 이것들의 시퀀스. 그 밖의 형식은 프로세스를 멈춘다(칸을 리플렉션 밖으로 빼고 손 본문에서 `value` 로 싣는다).
+         *          머리 없이 안에 — 구조체 배치는 바깥 타입의 해시에 든다) · 자기 코덱을 낸 값 형식(`findStateValue`) · 이것들의 시퀀스. 그 밖의 형식은 프로세스를 멈춘다(칸을 리플렉션 밖으로 빼고 손 본문에서 `value` 로 싣는다).
          *          읽은 뒤 `PROPERTY( Min · Max )` 를 지키지 않으면 거절한다. 컴포넌트에는 쓰지 않는다 — 컴포넌트는 기반으로 받아 동적 형식이 따로라 `reflectedAs` 를
          *          기반의 상태 입구 한 곳(`GameModeComponent::serializeState`)이 부른다.
          */
@@ -158,6 +189,27 @@ namespace sw
         {
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
+        /** @brief 값 형식 하나를 형식을 지운 채 싣는 함수입니다(`PropertyInfo::StateValueFunction` 과 같은 꼴). */
+        using StateValueFunction = void ( * )( StateIO& io, void* pValue );
+        /**
+         * @brief 상태 칸 형식 @p TField(시퀀스 · C 배열이면 원소)가 낸 상태 코덱입니다. 생성 코드가 `PROPERTY( RuntimeState )` 칸마다 묶습니다(`PropertyInfo::_pStateValue`). 없으면 nullptr 입니다.
+         * @details 값 형식은 `serializeState( StateIO& )` 를 두거나(위층 형식, `RTSUnitID`) 이 클래스의 `value` 오버로드를 가진다(Core 의 `Countdown` · `FixedStepTimer` ·
+         *          `RateAccumulator` · `DeterministicRandom32` 와 그 파생 `GameRandom`). 언리얼 `TStructOpsTypeTraits::WithSerializer` 자리다.
+         *          REFLECT 값 형식으로 등록하지 않는 까닭: Core 형식은 리플렉션 층 아래라 REFLECT 를 붙일 수 없고, 읽기 검사(NaN · 범위 · 씨앗 0)를 가진 코덱이 이미 있는 형식에
+         *          칸 목록을 또 적으면 정본이 둘이 된다. 반사 형식(`REFLECT_BODY`)은 늘 nullptr 이다 — 안쪽 칸으로 싣는다.
+         */
+        template <typename TField>
+        static constexpr StateValueFunction findStateValue()
+        {
+            using Leaf = std::remove_all_extents_t<TField>;
+            if constexpr ( StateIOInternal::isStateValue<Leaf>() )
+                return &valueErased<Leaf>;
+            else if constexpr ( StateIOInternal::HasValueType<Leaf>::value )
+                return findStateValue<typename Leaf::value_type>();
+            else
+                return nullptr;
+        }
+
         /** @brief `reflected` 머리(타입 판 uint32 + 칸 배치 해시 uint64)의 바이트 수입니다. 바이트를 고쳐 읽는 테스트가 칸 자리를 셀 때 씁니다. */
         static constexpr size_t kReflectedHeaderBytes = sizeof( uint32 ) + sizeof( uint64 );
         /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
@@ -469,6 +521,12 @@ namespace sw
         void reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject );
         /** @brief 칸만(머리 없이) 씁니다 · 읽습니다. @p bStateRoleOnly 면 `RuntimeState` 칸만(최상위), 아니면 Transient 가 아닌 칸 전부(안쪽 구조체)입니다. */
         void reflectedProperties( const TypeInfo& type, void* pObject, bool bStateRoleOnly, uint32 depth );
+
+        template <typename T>
+        static void valueErased( StateIO& io, void* pValue )
+        {
+            io.value( *static_cast<T*>( pValue ) );
+        }
 
         /** @brief 난수 상태입니다. 0 은 있을 수 없는 상태라 거절합니다. */
         void valueRandom( DeterministicRandom32& inoutRandom );

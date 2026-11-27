@@ -83,6 +83,7 @@ namespace sw
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
         , _pValidate{ nullptr }
+        , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
         , _elementTypeName{}
@@ -210,6 +211,7 @@ namespace sw
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
         , _pValidate{ nullptr }
+        , _pStateValue{ nullptr }
         , _name{ name }
         , _typeName{ typeName }
         , _elementTypeName{ elementTypeName }
@@ -254,6 +256,7 @@ namespace sw
         _pValueAccessor                    = binding._pValueAccessor;
         _pRepNotify                        = binding._pRepNotify;
         _pValidate                         = binding._pValidate;
+        _pStateValue                       = binding._pStateValue;
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _listAlias.reserve( binding._aliasCount );

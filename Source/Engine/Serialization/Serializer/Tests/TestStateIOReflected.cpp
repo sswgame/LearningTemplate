@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/Tests/StateIOReflectedTestTypes.h"
 
 #include <cstring>
+#include <limits>
 
 // StateIOReflectedTest — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`)을 선언에서 싣는다: 모든 상태 칸이 왕복하고 상태가 아닌 칸은 실리지 않으며,
 // 판은 타입(`REFLECT( Version )`)에 있고 옛 판은 그 타입의 패치 사슬이 올린다. 칸을 바꾸고 판을 안 올린 바이트는 틀리게 읽지 않고 거절한다(nogpu).
@@ -292,3 +293,64 @@ SW_TEST_CASE( StateIOReflectedTest, BitFieldFlagsArePackedIntoBytes )
     SW_EXPECT_FALSE( untouched.readState( tampered ) );
     SW_EXPECT_EQUAL( uint32{ SW_FALSE }, uint32{ untouched._bI } );
 }
+
+/**
+ * @brief [StateIOReflectedTest] 값 형식이 낸 상태 코덱(Core `value` 오버로드 · 위층 `serializeState`)으로 칸이 실린다 — 바이트는 손 함수와 같고, 코덱의 읽기 검사(NaN · 씨앗 0 · 형식 규칙)가 그대로 거절한다
+ */
+SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
+{
+    sw::StateIOReflectedTestValues state;
+    state._cooldown = sw::Countdown{ -0.25f };
+    state._arrival.add( 0.5f );
+    state._random.setSeed( 77u );
+    state._ticket._value = 8;
+    state._listCooldown  = { sw::Countdown{ 1.0f }, sw::Countdown{ 2.0f } };
+    sw::Archive written;
+    state.writeState( written );
+
+    // 머리 뒤 본문은 손 함수가 쓰는 바이트와 같다
+    sw::Archive expected;
+    sw::StateIO::writeCountdown( expected, state._cooldown );
+    sw::StateIO::writeRateAccumulator( expected, state._arrival );
+    sw::StateIO::writeRandom( expected, state._random );
+    expected << uint32{ 8 } << uint32{ 2 };
+    sw::StateIO::writeCountdown( expected, state._listCooldown[0] );
+    sw::StateIO::writeCountdown( expected, state._listCooldown[1] );
+    SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
+    const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
+    SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );
+
+    sw::Archive                    reading( written.getData(), written.getSize() );
+    sw::StateIOReflectedTestValues restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( -0.25f, restored._cooldown._remaining );
+    SW_EXPECT_EQUAL( 0.5f, restored._arrival._fraction );
+    SW_EXPECT_EQUAL( state._random.getState(), restored._random.getState() );
+    SW_EXPECT_EQUAL( uint32{ 8 }, restored._ticket._value );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listCooldown.size() );
+    SW_EXPECT_EQUAL( 2.0f, restored._listCooldown[1]._remaining );
+
+    const uint64 hash        = sw::computeLayoutHash<sw::StateIOReflectedTestValues>();
+    const auto   craftValues = [&]( float32 remaining, uint32 randomState, uint32 ticket )
+    {
+        return [=]( sw::Archive& out )
+        { out << remaining << 0.5f << randomState << ticket << uint32{ 0 }; };
+    };
+    // 음성 대조: 같은 꼴의 바른 바이트는 읽힌다
+    sw::StateIOReflectedTestValues target;
+    SW_EXPECT_TRUE( sw::readCrafted( 0, hash, craftValues( 1.0f, 5u, 4u ), target ) );
+    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( std::numeric_limits<float32>::quiet_NaN(), 5u, 4u ), target ) ); // Countdown 은 NaN 을 거절한다
+    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 0u, 4u ), target ) );                                      // 난수 상태 0 은 거절한다
+    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 5u, 3u ), target ) );                                      // 위층 형식의 규칙(짝수)도 그대로다
+    SW_EXPECT_EQUAL( 1.0f, target._cooldown._remaining );                                                                    // 거절한 읽기는 상태를 바꾸지 않는다
+}
+
+// 생성 코드가 칸마다 묶는 코덱 판정(`StateIO::findStateValue`) — 값 형식과 그 시퀀스는 코덱이 있고, 반사 구조체 · 열거 · 수는 표와 칸 목록이 싣는다.
+static_assert( sw::StateIO::findStateValue<sw::Countdown>() != nullptr );
+static_assert( sw::StateIO::findStateValue<sw::vector<sw::Countdown>>() != nullptr );
+static_assert( sw::StateIO::findStateValue<sw::Countdown[2]>() != nullptr );
+static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestTicket>() != nullptr );
+static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPart>() == nullptr );
+static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestState>() == nullptr ); // serializeState 가 있어도 반사 형식이다
+static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPhase>() == nullptr );
+static_assert( sw::StateIO::findStateValue<int32>() == nullptr );

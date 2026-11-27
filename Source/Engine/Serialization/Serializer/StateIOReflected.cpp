@@ -43,6 +43,7 @@ namespace sw
                 Name,
                 Enum,
                 Struct,
+                Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
             };
 
             using ValueNumberFn = void ( * )( StateIO& io, void* pValue );
@@ -123,6 +124,13 @@ namespace sw
                 return facts.findStructType() != nullptr ? LeafKind::Struct : LeafKind::Unsupported;
             }
 
+            /** @brief 칸 @p prop 의 잎 종류입니다. 표 · 열거 · 반사 구조체가 아니면 값 형식의 코덱을 본다. */
+            static LeafKind classifyField( const PropertyInfo& prop, const ReflectValueFacts& facts )
+            {
+                const LeafKind kind = classify( facts );
+                return kind == LeafKind::Unsupported && prop._pStateValue != nullptr ? LeafKind::Codec : kind;
+            }
+
             /** @brief 칸의 잎(값, 시퀀스면 원소) 형식의 사실입니다. 프로퍼티의 묶음에서 읽는다 — 롤백 · 스냅샷마다 칸과 원소 수만큼 이름을 찾지 않는다. */
             static ReflectValueFacts resolveLeafFacts( const TypeRegistry& registry, const PropertyInfo& prop, const bool bSequence )
             {
@@ -142,8 +150,8 @@ namespace sw
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct "
-                                  "or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a SceneObjectReference, "
+                reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, "
+                                  "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a SceneObjectReference, "
                                   "not a runtime handle",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
@@ -186,7 +194,7 @@ namespace sw
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueFacts& facts, const hashed_string& leafType,
                                              const uint32 depth, string& inoutCanonical )
             {
-                const LeafKind kind = classify( facts );
+                const LeafKind kind = classifyField( prop, facts );
                 if ( kind == LeafKind::Unsupported )
                     stopForUnsupportedField( owner, prop );
                 inoutCanonical += leafType.c_str();
@@ -357,6 +365,9 @@ namespace sw
                 case LeafKind::Struct:
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
                     return;
+                case LeafKind::Codec:
+                    prop._pStateValue( *this, pValue );
+                    return;
                 case LeafKind::Unsupported:
                     break;
             }
@@ -414,7 +425,7 @@ namespace sw
                         pSequence->clear( pContainer );
                 }
                 const ReflectValueFacts elementFacts = Internal::resolveLeafFacts( registry, prop, true );
-                const LeafKind          elementKind  = Internal::classify( elementFacts );
+                const LeafKind          elementKind  = Internal::classifyField( prop, elementFacts );
                 // 원소는 읽는 만큼만 만든다 — 개수를 먼저 믿고 다 만들면 망가진 개수 하나가 남은 바이트 × 원소 크기만큼 메모리를 잡는다(원소의 최소 바이트를 손으로 적던 자리).
                 const bool bGrowWhileReading = isReading() && pSequence->isFixedSize() == false;
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
@@ -427,7 +438,7 @@ namespace sw
             else
             {
                 const ReflectValueFacts valueFacts = Internal::resolveLeafFacts( registry, prop, false );
-                valueLeaf( prop, valueFacts, Internal::classify( valueFacts ), prop.getRawPtr( pObject ) );
+                valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPtr( pObject ) );
             }
             if ( isOk() == false )
                 return;
