@@ -3,7 +3,7 @@
 Scripts/setup/git_hooks.py
 
 Git 훅을 .git/hooks/ 디렉터리에 설치합니다. pre-commit(커밋 시 린트 · 포맷 검사), commit-msg(메시지 양식: 원인 → 조치 → 결과),
-pre-push(보호 ref 로 가는 sha 가 묶음 검증이 통과한 sha 인지 — `verify-record pre-push`, 이어서 Git LFS 의 pre-push).
+pre-push(보호 ref 로 가는 sha 가 묶음 검증이 통과한 sha 인지 — `verify-history pre-push`, 이어서 Git LFS 의 pre-push).
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ else
   echo "[pre-push] Error: Python was not found in PATH." >&2
   exit 1
 fi
-printf '%s\\n' "$refs" | $python -X utf8 "$scripts" verify-record pre-push || exit 1
+printf '%s\\n' "$refs" | $python -X utf8 "$scripts" verify-history pre-push || exit 1
 
 command -v git-lfs >/dev/null 2>&1 || { echo "[pre-push] git-lfs 가 PATH 에 없다 — 이 저장소는 Git LFS 를 쓴다" >&2; exit 2; }
 printf '%s\\n' "$refs" | git lfs pre-push "$@"

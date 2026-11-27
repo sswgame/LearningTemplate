@@ -288,7 +288,7 @@ class PreflightRun:
                 continue
             record = stage.record or stage.runs_with
             if record is not None and record not in map_record:
-                map_record[record] = not self.shell.run_record_command("verify-record", "skip", record, self.shell.sha)
+                map_record[record] = not self.shell.run_record_command("verify-history", "skip", record, self.shell.sha)
                 if not map_record[record]:
                     self._pass(record, "skipped", time.monotonic())
             if record is None or map_record[record]:
@@ -333,7 +333,7 @@ class PreflightRun:
         if self._dry:
             self.shell.write_line("[dry] 통과 기록(build/verify.ok)과 WINDOWS_OK 줄은 실제 실행만 남긴다")
             return
-        if not self.shell.run_record_command("verify-record", "ok", self.shell.sha):
+        if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/verify.ok 쓰기")
         self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start})")
 
@@ -449,7 +449,7 @@ class PreflightRun:
     def _pass(self, record: str, result: str, started: float) -> None:
         self._record_time(record, result, started)
         self._current = None
-        if not self._dry and not self.shell.run_record_command("verify-record", "pass", record, self.shell.sha):
+        if not self._dry and not self.shell.run_record_command("verify-history", "pass", record, self.shell.sha):
             raise self._stop(f"{record} 통과 기록")
 
     def _record_time(self, record: str, result: str, started: float) -> None:

@@ -11,21 +11,16 @@ Scripts/verify/verify_record.py
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 
-  py -3 -m Scripts verify-record skip <단계> <sha>           # 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1
-  py -3 -m Scripts verify-record pass <단계> <sha>           # 단계 통과를 적는다
-  py -3 -m Scripts verify-record ok <sha>                   # Windows 통과를 적는다(build/verify.ok)
-  py -3 -m Scripts verify-record pre-push                   # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
+명령은 `verify-history` 의 skip · pass · ok · pre-push 다(검증 기록과 테스트 이력을 한 명령에 둔다).
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
@@ -122,34 +117,11 @@ def write_ok(project_root: Path, sha: str) -> int:
     return ExitCode.PASSED
 
 
-class VerifyRecordCommand(Command):
-    name = "verify-record"
-    help = "묶음 검증 단계 통과 기록(skip · pass) · Windows 통과 기록(ok, build/verify.ok) · git pre-push 게이트"
-
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        sub = parser.add_subparsers(dest="command", required=True)
-        for name in ("skip", "pass"):
-            stage_parser = sub.add_parser(name)
-            stage_parser.add_argument("stage")
-            stage_parser.add_argument("sha")
-        sub.add_parser("ok").add_argument("sha")
-        sub.add_parser("pre-push")
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        project_root = context.root
-        if args.command == "skip":
-            return run_skip(project_root, args.stage, args.sha)
-        if args.command == "pass":
-            return write_stage(project_root, args.stage, args.sha)
-        if args.command == "ok":
-            return write_ok(project_root, args.sha)
-        return run_pre_push(project_root, sys.stdin.read().splitlines())
-
-
 if __name__ == "__main__":
     # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
     from common.git import get_main_working_tree
     from setup.git_hooks import install_pre_commit_hook
+    from verify.verify_history import VerifyHistoryCommand
     install_pre_commit_hook(get_main_working_tree(Path.cwd()))
-    sys.exit(VerifyRecordCommand.main())
+    sys.exit(VerifyHistoryCommand.main())

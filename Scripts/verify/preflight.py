@@ -5,7 +5,9 @@
 
 - 로그는 build/<프리셋>/Testing/Logs/verify.* · build/verify.*.log.
 - 시작에 작업 트리가 깨끗해야 하고(검증한 것이 커밋 그 자체), 끝에 HEAD 가 그대로이고 추적 파일이 바뀌지 않았어야 한다. Windows 가 모두 통과하면 build/verify.ok 에 sha 를 적고
-  끝 줄 WINDOWS_OK=<sha> 를 찍는다 — git pre-push 훅(Scripts/verify/verify_record.py)이 main 으로 가는 sha 가 그것인지 본다. Linux 까지 돌면 VERIFIED=<sha> 가 마지막 줄이다.
+  끝 줄 WINDOWS_OK=<sha> 를 찍는다 — git pre-push 훅(`verify-history pre-push`)이 main 으로 가는 sha 가 그것인지 본다. Linux 까지 돌면 VERIFIED=<sha> 가 마지막 줄이다.
+  실제 실행은 시작에서 git 훅을 다시 깐다(`git-hooks` 와 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
+- 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LOAD_FAILED · LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드한다.
@@ -34,6 +36,7 @@ from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, list_stages
 from common.verify_config import read_verify_number
+from setup.git_hooks import install_pre_commit_hook
 
 
 def hold_verify_lock(path) -> IO[bytes] | bool:
@@ -69,10 +72,18 @@ class PreflightCommand(Command):
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
+        sub = parser.add_subparsers(dest="mode", metavar="shipping-check")
+        shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
+        shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
         root = context.root
+        if args.mode == "shipping-check":
+            if args.dry_run or args.no_linux or args.record or args.show or args.start != self.parser.get_default("start"):
+                self.parser.error("shipping-check 는 --from · --no-linux · --record · --show · --dry-run 을 받지 않는다")
+            from verify.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
+            return run_shipping_check(root, args.skip_build)
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
         except SystemExit as error:
@@ -97,6 +108,8 @@ class PreflightCommand(Command):
             return ExitCode.USAGE_ERROR
         if list_change:
             print("[dry] 작업 트리가 깨끗하지 않다 — 실제 실행은 여기서 멈춘다", flush=True)
+        if not args.dry_run:
+            install_pre_commit_hook(root)
 
         shell = StageContext(root, sha, PreflightOptions(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record), "")
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
