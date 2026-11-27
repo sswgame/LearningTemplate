@@ -52,6 +52,7 @@ namespace sw::editor
         , _snapshotSerial{ 0 }
         , _pSnapshotTextureID{ nullptr }
         , _snapshotDepthRange{ 0.0f, 1.0f }
+        , _histogram{}
         , _probedPixel{}
         , _probedTexel{}
         , _mip{ 0 }
@@ -61,6 +62,7 @@ namespace sw::editor
         , _bSnapshotImageDirty{ SW_FALSE }
         , _bAutoRefresh{ SW_FALSE }
         , _bProbedPixel{ SW_FALSE }
+        , _bHasHistogram{ SW_FALSE }
     {
         // 선형화의 기본 면은 카메라 기본값이다. 다른 카메라를 보면 창에서 고친다.
         _viewSettings._nearPlane = CameraComponent::kDefaultNearZ;
@@ -90,6 +92,8 @@ namespace sw::editor
         outState._pLiveTextureID                = _pPreviewTextureID;
         outState._pSnapshotTextureID            = _pSnapshotTextureID;
         outState._snapshotDepthRange            = _snapshotDepthRange;
+        outState._histogram                     = _histogram;
+        outState._bHasHistogram                 = _bHasHistogram != SW_FALSE && hasSnapshot() ? SW_TRUE : SW_FALSE;
         outState._probedPixel                   = _probedPixel;
         outState._probedTexel                   = _probedTexel;
         outState._mip                           = _mip;
@@ -171,6 +175,18 @@ namespace sw::editor
     void RenderTargetViewModel::setDepthPlanes( float32 nearPlane, float32 farPlane )
     {
         _viewSettings.setDepthPlanes( nearPlane, farPlane );
+        _bSnapshotImageDirty = SW_TRUE;
+    }
+
+    void RenderTargetViewModel::setFixedRange( bool bFixed )
+    {
+        _viewSettings._bFixedRange = bFixed ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty       = SW_TRUE;
+    }
+
+    void RenderTargetViewModel::setValueRange( float32 low, float32 high )
+    {
+        _viewSettings.setValueRange( low, high );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
@@ -377,8 +393,11 @@ namespace sw::editor
     {
         const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
         releaseSnapshotTexture();
+        _bHasHistogram = SW_FALSE;
         if ( pSelected == nullptr || hasSnapshot() == false )
             return;
+        // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다.
+        _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewSettings ) ? SW_TRUE : SW_FALSE;
 
         RenderTargetPreviewImage image{};
         if ( RenderTargetViewSettings::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewSettings,

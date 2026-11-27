@@ -2880,6 +2880,9 @@
 		<entry key="EditorRenderTarget.ExposureTip"
 		       text="미리보기가 0..1 로 자르기 전에 색에 2^EV 를 곱합니다. 1 넘는 HDR 값을 보려면 내리고, 어두운 값을 보려면 올립니다. 알파 · 깊이에는 쓰지 않습니다."
 		       sourceHash="9ba5a57ac3cd8fb4" />
+		<entry key="EditorRenderTarget.FixedRange" text="범위 고정" />
+		<entry key="EditorRenderTarget.FixedRangeTip"
+		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다." />
 		<entry key="EditorRenderTarget.FormatNotReadable"
 		       text="이 포맷은 다시 읽어 올 수 없습니다."
 		       sourceHash="64a9f8e6f23715e7" />
@@ -2887,6 +2890,11 @@
 		<entry key="EditorRenderTarget.FrameUpToTip"
 		       text="이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다."
 		       sourceHash="6a2e1909ab4fed8c" />
+		<entry key="EditorRenderTarget.Histogram" text="{low} ~ {high}" />
+		<entry key="EditorRenderTarget.HistogramOutside" text="범위 밖 {count}" />
+		<entry key="EditorRenderTarget.HistogramSkipped" text="세지 않음 {count}(깊이 배경 · NaN · Inf)" />
+		<entry key="EditorRenderTarget.HistogramTip"
+		       text="보이는 값의 분포를 256 칸으로 셉니다(RGBA 는 휘도). CPU 스냅숏에서 세므로 다시 읽기를 누르면 다시 셉니다." />
 		<entry key="EditorRenderTarget.Lifetime"
 		       text="패스 {firstPass} 부터 {lastPass} 까지 쓰입니다(파이프라인 순서)"
 		       sourceHash="b93871319673c4a4" />

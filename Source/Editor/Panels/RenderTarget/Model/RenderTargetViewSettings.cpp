@@ -42,8 +42,115 @@ namespace sw::editor
 
             /** @brief 지운 깊이(배경)인지 봅니다. 엔진은 깊이를 1 로 지운다(파이프라인 XML 의 깊이 첨부 `_clearColor`). */
             static bool isClearedDepth( float32 depth ) { return depth >= 1.0f; }
+
+            /** @brief 고정 범위가 켜졌으면 값을 그 범위의 0 ~ 1 로 옮깁니다. 꺼졌으면 그대로입니다. */
+            static float32 applyFixedRange( float32 value, const RenderTargetViewSettings& settings )
+            {
+                if ( settings._bFixedRange == SW_FALSE )
+                    return value;
+                return ( value - settings._rangeLow ) / ( settings._rangeHigh - settings._rangeLow ); // 폭은 `setValueRange` 가 0 보다 크게 둔다
+            }
+
+            /** @brief Rec. 709 휘도 가중치(R · G · B)입니다. */
+            static constexpr float3 kLuminanceWeight{ 0.2126f, 0.7152f, 0.0722f };
+
+            /** @brief Rec. 709 휘도입니다(RGBA 보기의 분포를 한 값으로 센다). */
+            static float32 computeLuminance( const float4& value ) { return value._x * kLuminanceWeight._x + value._y * kLuminanceWeight._y + value._z * kLuminanceWeight._z; }
+
+            /**
+             * @brief 픽셀 값 @p value 가 분포에서 세는 한 값입니다(미리보기와 같은 채널 · 노출 · 깊이 보기, 고정 범위로 옮기기 전).
+             * @return 세지 않는 값(깊이 배경 · 유한하지 않음)이면 false 입니다.
+             */
+            static bool readHistogramValue( const float4& value, bool bDepth, const RenderTargetViewSettings& settings, float32 exposureScale, float32& outValue )
+            {
+                if ( bDepth )
+                {
+                    if ( isClearedDepth( value._x ) )
+                        return false;
+                    outValue = settings._bLinearizeDepth != SW_FALSE ? linearizeDepth( value._x, settings ) : value._x;
+                }
+                else if ( settings._channel == RenderTargetChannel::Alpha )
+                    outValue = value._w;
+                else if ( settings._channel == RenderTargetChannel::RGBA )
+                    outValue = computeLuminance( value ) * exposureScale;
+                else
+                    outValue = selectChannel( value, settings._channel ) * exposureScale;
+                return MathUtil::isFinite( outValue );
+            }
+
+            static float32 linearizeDepth( float32 depth, const RenderTargetViewSettings& settings ) { return RenderTargetViewSettings::linearizeDepth( depth, settings._nearPlane, settings._farPlane ); }
         };
     } // namespace
+
+    void RenderTargetViewSettings::setValueRange( float32 low, float32 high )
+    {
+        _rangeLow  = low;
+        _rangeHigh = MathUtil::max( high, low + kMinRangeSpan );
+    }
+
+    bool RenderTargetHistogram::build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewSettings& settings )
+    {
+        using Internal               = RenderTargetViewSettingsInternal;
+        *this                        = RenderTargetHistogram{};
+        const bool bImageUndecodable = RenderTargetReadback::isDecodableFormat( format, bDepth ) == false || layout._width == 0 || layout._height == 0 ||
+                                       static_cast<size_t>( layout._rowBytes ) * layout._height > byte.size();
+        if ( bImageUndecodable )
+            return false;
+        const float32 exposureScale = MathUtil::pow( 2.0f, settings._exposure );
+        const bool    bFixed        = settings._bFixedRange != SW_FALSE;
+        // 고정 범위가 없으면 첫 훑기로 범위를 잡는다 — 칸의 폭이 값의 퍼짐에 맞아야 좁게 몰린 HDR 값도 칸이 갈린다.
+        float32 low  = bFixed ? settings._rangeLow : std::numeric_limits<float32>::max();
+        float32 high = bFixed ? settings._rangeHigh : std::numeric_limits<float32>::lowest();
+        if ( bFixed == false )
+        {
+            for ( uint32 y = 0; y < layout._height; ++y )
+            {
+                for ( uint32 x = 0; x < layout._width; ++x )
+                {
+                    float4  value{};
+                    float32 counted = 0.0f;
+                    if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) && Internal::readHistogramValue( value, bDepth, settings, exposureScale, counted ) )
+                    {
+                        low  = MathUtil::min( low, counted );
+                        high = MathUtil::max( high, counted );
+                    }
+                }
+            }
+            if ( low > high ) // 센 값이 없다 — 0 ~ 1 칸에 아무것도 없다
+            {
+                low  = 0.0f;
+                high = 1.0f;
+            }
+        }
+        _low                = low;
+        _high               = MathUtil::max( high, low + RenderTargetViewSettings::kMinRangeSpan );
+        const float32 scale = static_cast<float32>( kBucketCount ) / ( _high - _low );
+        for ( uint32 y = 0; y < layout._height; ++y )
+        {
+            for ( uint32 x = 0; x < layout._width; ++x )
+            {
+                float4  value{};
+                float32 counted = 0.0f;
+                if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false ||
+                     Internal::readHistogramValue( value, bDepth, settings, exposureScale, counted ) == false )
+                {
+                    ++_skippedCount;
+                    continue;
+                }
+                const float32 position = ( counted - _low ) * scale;
+                if ( bFixed && ( position < 0.0f || position >= static_cast<float32>( kBucketCount ) ) )
+                    ++_outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
+                const uint32 bucket = static_cast<uint32>( MathUtil::clamp( position, 0.0f, static_cast<float32>( kBucketCount - 1 ) ) );
+                ++_arrBucket[bucket];
+                ++_countedCount;
+            }
+        }
+        for ( const uint32 count : _arrBucket )
+        {
+            _peakCount = MathUtil::max( _peakCount, count );
+        }
+        return true;
+    }
 
     void RenderTargetViewSettings::setDepthPlanes( float32 nearPlane, float32 farPlane )
     {
@@ -84,9 +191,11 @@ namespace sw::editor
         { return bLinearize ? linearizeDepth( depth, settings._nearPlane, settings._farPlane ) : depth; };
 
         // 깊이의 회색 범위: 자동이면 배경을 뺀 최소 ~ 최대, 아니면 선형화했을 때 가까운 면 ~ 먼 면, 원래 깊이면 0 ~ 1.
-        float32 low  = bLinearize ? settings._nearPlane : 0.0f;
-        float32 high = bLinearize ? settings._farPlane : 1.0f;
-        if ( bDepth && settings._bAutoDepthRange != SW_FALSE )
+        // 고정 범위가 켜졌으면 그 범위다(자동 범위보다 앞선다).
+        const bool bFixed = settings._bFixedRange != SW_FALSE;
+        float32    low    = bFixed ? settings._rangeLow : ( bLinearize ? settings._nearPlane : 0.0f );
+        float32    high   = bFixed ? settings._rangeHigh : ( bLinearize ? settings._farPlane : 1.0f );
+        if ( bDepth && bFixed == false && settings._bAutoDepthRange != SW_FALSE )
         {
             float32 foundLow  = std::numeric_limits<float32>::max();
             float32 foundHigh = std::numeric_limits<float32>::lowest();
@@ -135,16 +244,19 @@ namespace sw::editor
                 }
                 else if ( settings._channel == RenderTargetChannel::Alpha )
                 {
-                    shown = float4{ value._w, value._w, value._w, 1.0f };
+                    const float32 gray = RenderTargetViewSettingsInternal::applyFixedRange( value._w, settings );
+                    shown              = float4{ gray, gray, gray, 1.0f };
                 }
                 else if ( settings._channel != RenderTargetChannel::RGBA )
                 {
-                    const float32 gray = RenderTargetViewSettingsInternal::selectChannel( value, settings._channel ) * exposureScale;
+                    const float32 gray = RenderTargetViewSettingsInternal::applyFixedRange( RenderTargetViewSettingsInternal::selectChannel( value, settings._channel ) * exposureScale, settings );
                     shown              = float4{ gray, gray, gray, 1.0f };
                 }
                 else
                 {
-                    shown = float4{ value._x * exposureScale, value._y * exposureScale, value._z * exposureScale, value._w };
+                    shown = float4{ RenderTargetViewSettingsInternal::applyFixedRange( value._x * exposureScale, settings ),
+                                    RenderTargetViewSettingsInternal::applyFixedRange( value._y * exposureScale, settings ),
+                                    RenderTargetViewSettingsInternal::applyFixedRange( value._z * exposureScale, settings ), value._w };
                 }
                 pOut[0] = RenderTargetViewSettingsInternal::toUnorm8( shown._x );
                 pOut[1] = RenderTargetViewSettingsInternal::toUnorm8( shown._y );

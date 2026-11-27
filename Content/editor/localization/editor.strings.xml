@@ -8094,6 +8094,17 @@
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderTarget.FixedRange" source="Fixed range">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.FixedRangeTip"
+		       source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends.">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderTarget.FormatNotReadable" source="This format cannot be read back.">
 			<origins>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
@@ -8106,6 +8117,27 @@
 		</entry>
 		<entry key="EditorRenderTarget.FrameUpToTip"
 		       source="See this target as it was at the end of one of its writing passes: later scene draws are skipped (frame debugger). Fullscreen and compute passes still run. A draw picked in the Render Debugger panel shows here too.">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.Histogram" source="{low} to {high}">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramOutside" source="{count} outside the range">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramSkipped" source="{count} not counted (depth background, NaN, Inf)">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramTip"
+		       source="Distribution of the shown values in 256 buckets (RGBA counts luminance), from the CPU snapshot. Refresh to count again.">
 			<origins>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>

@@ -26,10 +26,14 @@ namespace sw::editor
     namespace
     {
         /// @brief 목록 열의 너비입니다. 이름이 길어도(GBufferAlbedo) 잘리지 않을 만큼 잡습니다.
-        constexpr float32 kListColumns      = 29.0f; ///< 목록 폭(글자 칸 수)
-        constexpr float32 kMipColumns       = 16.0f; ///< 밉 슬라이더 폭(글자 칸 수)
-        constexpr float32 kExposureColumns  = 18.0f; ///< 노출 슬라이더 폭(글자 칸 수)
-        constexpr float32 kStopComboColumns = 30.0f; ///< 멈춤 지점 콤보 폭(글자 칸 수) — 패스 이름이 들어간다
+        constexpr float32 kListColumns      = 29.0f;    ///< 목록 폭(글자 칸 수)
+        constexpr float32 kMipColumns       = 16.0f;    ///< 밉 슬라이더 폭(글자 칸 수)
+        constexpr float32 kExposureColumns  = 18.0f;    ///< 노출 슬라이더 폭(글자 칸 수)
+        constexpr float32 kStopComboColumns = 30.0f;    ///< 멈춤 지점 콤보 폭(글자 칸 수) — 패스 이름이 들어간다
+        constexpr float32 kRangeColumns     = 24.0f;    ///< 고정 범위 입력 폭(글자 칸 수)
+        constexpr float32 kRangeDragSpeed   = 0.01f;    ///< 고정 범위 끌기 한 픽셀의 값
+        constexpr float32 kRangeLimit       = 65504.0f; ///< 고정 범위 입력의 끝 — 반정밀도 실수의 최댓값(HDR 타깃이 담을 수 있는 값)
+        constexpr float32 kHistogramLines   = 4.0f;     ///< 분포 막대의 높이(글자 줄 수)
 
         /** @brief 고른 타깃을 이름으로 찾습니다. 없으면 nullptr 입니다. */
         const RenderTargetInfo* findByName( const vector<RenderTargetInfo>& listTarget, const string& name )
@@ -199,6 +203,60 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ExposureTip" ) );
     }
 
+    void RenderTargetPanel::drawValueRangeControls()
+    {
+        // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
+        const RenderTargetViewSettings& settings = _viewState._viewSettings;
+        bool                            bFixed   = settings._bFixedRange != SW_FALSE;
+        if ( ImGui::Checkbox( SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed ) )
+        {
+            if ( bFixed && _viewState._bHasHistogram != SW_FALSE )
+                _viewModel.setValueRange( _viewState._histogram._low, _viewState._histogram._high );
+            _viewModel.setFixedRange( bFixed );
+        }
+        EditorSelfTestMarks::record( "renderTargets.fixedRange" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "FixedRangeTip" ) );
+        if ( bFixed == false )
+            return;
+        ImGui::SameLine();
+        EditorChrome::setNextItemWidthColumns( kRangeColumns );
+        float32 arrRange[2]{ settings._rangeLow, settings._rangeHigh };
+        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##ValueRange" ), arrRange, kRangeDragSpeed, -kRangeLimit, kRangeLimit, "%.4f" ) )
+            _viewModel.setValueRange( arrRange[0], arrRange[1] );
+        EditorSelfTestMarks::record( "renderTargets.valueRange" );
+    }
+
+    void RenderTargetPanel::drawHistogram()
+    {
+        if ( _viewState._bHasHistogram == SW_FALSE )
+            return;
+        // 한 계열이라 범례가 없다. 높이는 가장 많은 칸 기준이고, 아래 줄이 칸의 양 끝 값과 세지 않은 수를 적는다.
+        const RenderTargetHistogram& histogram = _viewState._histogram;
+        float32                      arrHeight[RenderTargetHistogram::kBucketCount];
+        for ( uint32 bucket = 0; bucket < RenderTargetHistogram::kBucketCount; ++bucket )
+        {
+            arrHeight[bucket] = static_cast<float32>( histogram._arrBucket[bucket] );
+        }
+        const ImVec2 size{ ImGui::GetContentRegionAvail().x, ImGui::GetTextLineHeight() * kHistogramLines };
+        ImGui::PlotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
+                              static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), size );
+        EditorSelfTestMarks::record( "renderTargets.histogram" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Histogram",
+                                                    TextArgumentList().addDecimal( "low", static_cast<float64>( histogram._low ), 4 ).addDecimal( "high", static_cast<float64>( histogram._high ), 4 ) )
+                                       .c_str() );
+        if ( histogram._outsideCount > 0 )
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "HistogramOutside", TextArgumentList().addInteger( "count", static_cast<int64>( histogram._outsideCount ) ) ).c_str() );
+        }
+        if ( histogram._skippedCount > 0 )
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "HistogramSkipped", TextArgumentList().addInteger( "count", static_cast<int64>( histogram._skippedCount ) ) ).c_str() );
+        }
+    }
+
     void RenderTargetPanel::drawFrameTimeControls( const RenderTargetInfo& selected )
     {
         // 패스 경계 고르기(프레임 디버거와 같은 우편함): 이 타깃을 쓰는 패스 가운데 하나의 끝까지 그린 그림으로 본다. 렌더 디버거 창에서 드로우 하나까지 고른 지점도 여기 보인다.
@@ -308,7 +366,11 @@ namespace sw::editor
         const bool bDepth     = pSelected->_bDepth != SW_FALSE;
         const bool bDecodable = RenderTargetReadback::isDecodableFormat( pSelected->_format, bDepth );
         if ( bDecodable )
+        {
             drawViewControls( *pSelected );
+            drawValueRangeControls();
+            drawHistogram();
+        }
 
         // 마지막으로 읽은 픽셀 값 줄. 미리보기 밖으로 나가도 남아 값을 옮겨 적을 수 있다.
         const int2&   probedTexel = _viewState._probedTexel;

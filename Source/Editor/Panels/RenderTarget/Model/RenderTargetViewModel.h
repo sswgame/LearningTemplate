@@ -32,13 +32,15 @@ namespace sw::editor
         void*                    _pLiveTextureID{};     ///< 고른 타깃의 GPU 텍스처를 등록한 ImGui id(깊이 · 등록 실패는 nullptr)
         void*                    _pSnapshotTextureID{}; ///< CPU 스냅샷으로 만든 미리보기 이미지의 ImGui id(아직 없으면 nullptr)
         float2                   _snapshotDepthRange{ 0.0f, 1.0f };
-        float4                   _probedPixel{};            ///< 마지막으로 읽은 픽셀 값
-        int2                     _probedTexel{};            ///< 마지막으로 읽은 픽셀 좌표
-        uint32                   _mip{ 0 };                 ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
-        FrameDebuggerSettings    _frameDebugger{};          ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
-        uint8                    _bHasSnapshot{ SW_FALSE }; ///< 고른 타깃의 CPU 스냅샷이 있다
-        uint8                    _bAutoRefresh{ SW_FALSE }; ///< 일정 간격으로 스냅샷을 다시 읽는다
-        uint8                    _bProbedPixel{ SW_FALSE }; ///< `_probedPixel` 이 유효하다
+        RenderTargetHistogram    _histogram{};               ///< 스냅샷 값의 분포(`_bHasHistogram` 이 참일 때만 뜻이 있다)
+        float4                   _probedPixel{};             ///< 마지막으로 읽은 픽셀 값
+        int2                     _probedTexel{};             ///< 마지막으로 읽은 픽셀 좌표
+        uint32                   _mip{ 0 };                  ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
+        FrameDebuggerSettings    _frameDebugger{};           ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
+        uint8                    _bHasSnapshot{ SW_FALSE };  ///< 고른 타깃의 CPU 스냅샷이 있다
+        uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 고른 타깃의 스냅샷에서 센 것이다
+        uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다
+        uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
@@ -88,6 +90,10 @@ namespace sw::editor
         void setAutoDepthRange( bool bAutoRange );
         /** @brief 깊이 선형화에 쓰는 가까운 · 먼 면을 정합니다. */
         void setDepthPlanes( float32 nearPlane, float32 farPlane );
+        /** @brief 값 범위를 고정할지 정합니다(미리보기 · 분포를 다시 만든다). */
+        void setFixedRange( bool bFixed );
+        /** @brief 고정 범위의 아래 · 위 끝을 정합니다(`RenderTargetViewSettings::setValueRange`). */
+        void setValueRange( float32 low, float32 high );
         /**
          * @brief 고른 타깃의 스냅샷에서 미리보기 좌표 @p localPos (그린 크기 @p drawSize 안)의 픽셀을 읽어 @p outProbe 에 채웁니다. 마지막 읽은 값으로도 남긴다.
          * @return 스냅샷이 없거나 좌표가 밖이면 false 입니다.
@@ -139,8 +145,10 @@ namespace sw::editor
         void*         _pSnapshotTextureID;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
-        float4 _probedPixel;
-        int2   _probedTexel;
+        /** @brief 마지막 스냅샷의 값 분포입니다. 미리보기 이미지와 같은 때(새 스냅샷 · 보기 설정 바뀜) 다시 센다. */
+        RenderTargetHistogram _histogram;
+        float4                _probedPixel;
+        int2                  _probedTexel;
         /** @brief 읽어 보는 밉입니다. 고른 타깃이 바뀌어 밉 수 밖이 되면 0 으로 돌린다. */
         uint32 _mip;
         /** @brief 처리를 기다리는 읽기 요청 번호입니다. 0 이면 없습니다. */
@@ -152,5 +160,6 @@ namespace sw::editor
         uint8 _bSnapshotImageDirty;
         uint8 _bAutoRefresh;
         uint8 _bProbedPixel;
+        uint8 _bHasHistogram; ///< `_histogram` 이 지금 스냅샷에서 센 것이다
     };
 } // namespace sw::editor
