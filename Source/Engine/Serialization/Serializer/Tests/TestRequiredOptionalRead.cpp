@@ -4,11 +4,12 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
- * @brief [RequiredOptionalReadTest] XML 필수 읽기는 없거나 깨지면 nullopt, 선택 읽기는 없으면 비고 true · 깨지면 false 다 — 기본값을 받지 않는다
+ * @brief [RequiredOptionalReadTest] XML 필수 읽기는 없거나 깨지면 nullopt, 선택 읽기는 없으면 비고 true · 깨지면 false 다 — 기본값을 받지 않는다. 오류는 로그가 아니라 문맥에 적힌다
  */
 SW_TEST_CASE( RequiredOptionalReadTest, XMLAttributeAndChild )
 {
@@ -17,29 +18,39 @@ SW_TEST_CASE( RequiredOptionalReadTest, XMLAttributeAndChild )
     const sw::XMLNode unit = doc.getRoot( "Unit" );
     SW_REQUIRE_TRUE( unit.isValid() );
 
-    SW_EXPECT_EQUAL( 12, unit.readRequiredAttribute<int32>( "hp" ).value_or( 0 ) );
-    SW_EXPECT_NEAR( 1.5f, unit.readRequiredAttribute<float32>( "speed" ).value_or( 0.0f ), 1e-6 );
-    SW_EXPECT_TRUE( unit.readRequiredAttribute<bool>( "flying" ).value_or( false ) );
-    SW_EXPECT_EQUAL( sw::string( "Orc" ), unit.readRequiredAttribute<sw::string>( "name" ).value_or( sw::string{} ) );
-    SW_EXPECT_EQUAL( 4, unit.readRequiredChild<int32>( "Armor" ).value_or( 0 ) );
+    sw::ValidationContext context( "unit.xml" );
+    SW_EXPECT_EQUAL( 12, unit.readRequiredAttribute<int32>( "hp", context ).value_or( 0 ) );
+    SW_EXPECT_NEAR( 1.5f, unit.readRequiredAttribute<float32>( "speed", context ).value_or( 0.0f ), 1e-6 );
+    SW_EXPECT_TRUE( unit.readRequiredAttribute<bool>( "flying", context ).value_or( false ) );
+    SW_EXPECT_EQUAL( sw::string( "Orc" ), unit.readRequiredAttribute<sw::string>( "name", context ).value_or( sw::string{} ) );
+    SW_EXPECT_EQUAL( 4, unit.readRequiredChild<int32>( "Armor", context ).value_or( 0 ) );
 
     sw::optional<int32> maybe;
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "missing", maybe ) );
+    SW_EXPECT_TRUE( unit.readOptionalAttribute( "missing", maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "hp", maybe ) );
+    SW_EXPECT_TRUE( unit.readOptionalAttribute( "hp", maybe, context ) );
     SW_EXPECT_EQUAL( 12, maybe.value_or( 0 ) );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
 
-    SW_EXPECT_LOG( "Xml.MissingRequired" );
-    SW_EXPECT_LOG( "Xml.AttributeTypeMismatch" );
-    SW_EXPECT_LOG( "Xml.ChildTypeMismatch" );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "missing" ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "bad" ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<uint32>( "huge" ).has_value() ); // 음수는 부호 없는 칸에 감기지 않는다
-    SW_EXPECT_FALSE( unit.readOptionalAttribute( "bad", maybe ) );
+    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "missing", context ).has_value() );
+    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "bad", context ).has_value() );
+    SW_EXPECT_FALSE( unit.readRequiredAttribute<uint32>( "huge", context ).has_value() ); // 음수는 부호 없는 칸에 감기지 않는다
+    SW_EXPECT_FALSE( unit.readOptionalAttribute( "bad", maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
     sw::optional<int32> child;
-    SW_EXPECT_FALSE( unit.readOptionalChild( "Broken", child ) );
-    SW_EXPECT_FALSE( unit.readRequiredChild<int32>( "Shield" ).has_value() );
+    SW_EXPECT_FALSE( unit.readOptionalChild( "Broken", child, context ) );
+    SW_EXPECT_FALSE( unit.readRequiredChild<int32>( "Shield", context ).has_value() );
+
+    // 없음 둘(missing · Shield), 속성 형식 셋(bad · huge · bad), 자식 형식 하나(Broken) — 로그 id 가 결과의 id 다.
+    const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listIssue.size() ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( listIssue[0]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[1]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[2]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[3]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.ChildTypeMismatch" ), sw::string( listIssue[4]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( listIssue[5]._pLogID ) );
+    SW_EXPECT_TRUE( context.hasError() );
 }
 
 /**
