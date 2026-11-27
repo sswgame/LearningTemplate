@@ -310,7 +310,7 @@ namespace sw
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )
-            check( PropertyConstraints::areValuesWithinDeclaredRanges( type, ObjectAddress{ pObject } ) ); // 손 io.check 처럼 로그 없이 거절한다
+            check( PropertyConstraints::areValuesReadAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
     }
 
     void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )

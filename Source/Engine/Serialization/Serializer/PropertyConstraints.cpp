@@ -10,6 +10,7 @@
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionContainers.h"
 #include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -224,6 +225,37 @@ namespace sw
     bool PropertyConstraints::areValuesWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
         return PropertyConstraintsInternal::isEveryValueWithinRange( typeInfo, instance );
+    }
+
+    namespace
+    {
+        struct PropertyConstraintsReadInternal
+        {
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. 검사가 없는 타입은 판정 비트로 바로 지나간다. */
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            {
+                if ( ReflectionValidation::hasReadValidator( typeInfo ) == false )
+                    return true;
+                ValidationContext context;
+                (void)ReflectionValidation::validateRead( typeInfo, instance.get(), context ); // 결과는 context 의 오류로 본다
+                return context.hasError() == false;
+            }
+        };
+    } // namespace
+
+    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
+    {
+        return isWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+    }
+
+    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
+    {
+        return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+    }
+
+    bool PropertyConstraints::areValuesReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
+    {
+        return areValuesWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )

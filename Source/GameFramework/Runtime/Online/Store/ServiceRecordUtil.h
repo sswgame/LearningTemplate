@@ -26,12 +26,12 @@
 #include "Core/Serialization/BitStream.h"
 
 #include "Engine/Reflection/ReflectionMetadata.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgrade.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 #include "GameFramework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -75,7 +75,7 @@ namespace sw
             outBytes.clear();
             BitWriter  scratch;
             const bool bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
-            const bool bValid   = isReadValid( record ); // 읽기(`readDurable`)가 손상으로 볼 레코드는 쓰지 않는다
+            const bool bValid   = PropertyConstraints::areValuesReadAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
             bool       bWritten = false;
             // 모르는 칸을 드는 레코드는 읽을 때 담은 칸을 받은 그대로 뒤에 싣는다(옛 빌드가 고쳐 써도 새 빌드의 값이 남는다).
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
@@ -95,7 +95,7 @@ namespace sw
          * @brief 영속 레코드(@p key)를 읽습니다. 못 읽으면 손상이므로 오류 로그를 남기고 false 이며 @p outRecord 는 그대로입니다.
          * @details 옛 판이면 그 타입의 패치 사슬(`SW_TYPE_VERSION_PATCH`)로 올린 뒤 읽는다. 지금 판이면 이 빌드가 모르는 칸을 거절하지 않고 `outRecord._unknownProperties` 에 담는다
          *          (`encode` 가 다시 싣는다). 아는 칸을 읽지 못했거나(모르는 열거자) 선언된 범위를 벗어나거나, 읽기 검사(`REFLECT( ReadValidate )`, 값으로 든 구조체까지)가
-         *          오류를 적었거나, 새 판 · 단계가 빠진 옛 판이면 손상이다. 읽기 검사는 이 한 곳이 부른다 — 와이어 읽기(`LayoutSerializer::read`)와 같은 규칙을 저장소 바이트에도 건다.
+         *          오류를 적었거나, 새 판 · 단계가 빠진 옛 판이면 손상이다. 읽기 검사는 이진 읽기의 공통 끝이 부른다 — 와이어 읽기(`LayoutSerializer::read`)와 같은 규칙이 저장소 바이트에도 걸린다.
          *          false 를 받은 호출부는 레코드를 건너뛰지 않고 요청을 실패로 돌려줍니다.
          */
         template <typename T>
@@ -110,7 +110,7 @@ namespace sw
             if ( readVersionHeader( bytes, readVersion ) && readVersion != version && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
                 pBytes = &upgraded;
             T decoded;
-            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._listField ) && isReadValid( decoded ) )
+            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._listField ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
             {
                 outRecord = std::move( decoded );
                 return true;
@@ -153,15 +153,6 @@ namespace sw
         }
 
     private:
-        /** @brief 읽은 레코드가 읽기 검사(`REFLECT( ReadValidate )`)를 지나면 true 입니다. 읽기 검사만 돌려 배포와 개발 구성이 같은 답을 낸다. */
-        template <typename T>
-        [[nodiscard]] static bool isReadValid( const T& record )
-        {
-            ValidationContext context;
-            (void)ReflectionValidation::validateRead( *T::StaticType(), &record, context ); // 결과는 context 의 오류로 본다
-            return context.hasError() == false;
-        }
-
         /** @brief 레코드 머리의 판을 읽습니다(`BinarySerializer::serializeVersioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
         static bool readVersionHeader( const vector<uint8>& bytes, uint32& outVersion )
         {
