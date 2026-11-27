@@ -180,8 +180,10 @@ SW_TEST_CASE( RectLightTest, TinyRectMatchesAnInverseSquarePointLight )
             SW_EXPECT_NEAR( expected, diffuse, expected * 1e-3f );
         }
     }
-    // 빛이 받는 점을 등지면 감은 차례가 뒤집혀 폼 팩터가 음수라 0 이다(셰이더는 한 면 빛이면 적분 전에 거른다).
+    // 빛이 받는 점을 등지면 꼭짓점 차례가 받는 점에서 보아 반대라, 뒤집지 않은 폼 팩터가 그대로 양면 빛의 값이다(앞에서 본 것과 같은 역제곱).
+    // 한 면 빛의 뒤가 0 인 것은 셰이더가 적분 전에 거르는 몫이고(LightData::evaluateRectLight 의 bReachable) 이 식에는 그 거르기가 없다.
     const float3  center{ 0.0f, 0.0f, 2.0f };
-    const float32 away = Util::computeDiffuse( center, float3{ 0.0f, 0.0f, 1.0f }, float3::UnitX, halfSize, halfSize, intensity );
-    SW_EXPECT_NEAR( 0.0f, away, 1e-6f );
+    const float32 behind         = Util::computeDiffuse( center, float3{ 0.0f, 0.0f, 1.0f }, float3::UnitX, halfSize, halfSize, intensity );
+    const float32 expectedBehind = intensity / ( 2.0f * 2.0f );
+    SW_EXPECT_NEAR( expectedBehind, behind, expectedBehind * 1e-3f );
 }

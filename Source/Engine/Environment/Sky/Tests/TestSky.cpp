@@ -109,11 +109,12 @@ SW_TEST_CASE( SkyTest, FindSkySkipsInactiveAndReportsAbsence )
 }
 
 /**
- * @brief [SkyTest] 해가 머리 위인 맑은 낮 하늘은 파랗다(파랑 > 빨강). 천정이 지평선 근처보다 푸르고 지평선은 더 하얗다
+ * @brief [SkyTest] 해가 높은(고도 60 도) 맑은 낮 하늘은 파랗다(파랑 > 빨강). 천정이 지평선 근처보다 푸르고 지평선은 더 하얗다
+ * @details 해를 천정에 두면 천정 표본이 해 둘레의 미 산란 광륜(이방성 0.76)이라 회색 빛이 파랑 비율을 누른다. 그래서 해를 천정에서 30 도 비키고, 지평선 표본은 해와 방위 90 도에 둔다.
  */
 SW_TEST_CASE( SkyTest, NoonAtmosphereIsBlue )
 {
-    const SkyGradient sky     = AtmosphereTestUtil::makeAtmosphere( float3{ 0.0f, 1.0f, 0.0f }, 0.3f );
+    const SkyGradient sky     = AtmosphereTestUtil::makeAtmosphere( float3{ 0.0f, 0.8660254f, -0.5f }, 0.3f );
     const float3      zenith  = sky.evaluateRadiance( float3{ 0.0f, 1.0f, 0.0f } );
     const float3      horizon = sky.evaluateRadiance( float3{ 1.0f, 0.05f, 0.0f } );
     SW_EXPECT_TRUE( zenith._z > zenith._x );

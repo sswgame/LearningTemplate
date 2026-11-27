@@ -101,7 +101,8 @@ namespace
 
 /**
  * @brief [EditorTexturePipelineTest] 커버리지 보존 밉이 밉마다 알파 문턱 이상 칸의 비율을 맨 위 밉과 같게 둔다
- * @details 30% 가 덮인 흰 잡음은 상자 필터만 거치면 16x16 밉에서 문턱 0.5 를 넘는 칸이 거의 없다(알파 테스트 잎이 멀리서 사라지는 모양). 켜면 비율이 남아야 한다.
+ * @details 30% 가 덮인 잡음(덮인 칸 알파 192..255, 나머지 0..63)은 상자 필터만 거치면 16x16 밉에서 문턱 0.5 를 넘는 칸이 거의 없다(알파 테스트 잎이 멀리서 사라지는 모양). 켜면 비율이 남아야 한다.
+ *          알파를 255 · 0 둘로만 두면 32x32 밉의 알파가 0 · 0.25 · 0.5 · 0.75 · 1 다섯 값뿐이라 어떤 배율로도 비율이 0.385(0.5 이상)나 0.08(0.75 이상)이다. 알파에 폭을 둬 같은 값끼리 겹치지 않게 한다.
  */
 SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction )
 {
@@ -111,7 +112,10 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
     for ( size_t index = 0; index < kSize * kSize; ++index )
     {
         seed                  = seed * 1664525u + 1013904223u;
-        pixels[index * 4 + 3] = ( seed >> 8 ) % 100 < 30 ? 255 : 0;
+        const bool bCovered   = ( seed >> 8 ) % 100 < 30;
+        seed                  = seed * 1664525u + 1013904223u;
+        const uint32 spread   = ( seed >> 8 ) % 64;
+        pixels[index * 4 + 3] = static_cast<uint8>( bCovered ? 192u + spread : spread );
     }
     const AbsolutePath root       = test::makeScratchPath( "TextureMipCoverage" );
     const AbsolutePath sourcePath = root.join( "textures_raw/leaves.tga" );
