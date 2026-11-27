@@ -1166,7 +1166,7 @@ namespace sw
             return;
         }
         string nonce;
-        if ( pProvider->findServerNonce( ticketBytes.reveal(), nonce ) == false )
+        if ( pProvider->findServerNonce( ticketBytes, nonce ) == false )
         {
             startVerification( operation, provider, ticketBytes, token, buildGrant, nowMs, requestTag );
             return;
@@ -1207,7 +1207,7 @@ namespace sw
         pending._nowMs              = nowMs;
         pending._operation          = operation;
         pending._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes.reveal(), nowMs ) };
+        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes, nowMs ) };
         if ( _verifications.track( key, 0, [this, pending = std::move( pending )]( const PlatformLoginVerification& verification )
         { finishVerification( pending, verification ); } ) == false )
             pushImmediate( operation, requestTag, LoginResult::ProviderUnavailable, LoginGrant{} ); // 제공자가 같은 확인 번호를 두 번 냈다

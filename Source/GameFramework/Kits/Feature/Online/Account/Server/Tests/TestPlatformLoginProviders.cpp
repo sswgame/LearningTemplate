@@ -105,7 +105,7 @@ namespace
         /** @brief 티켓 하나를 확인하고 결과 하나를 받습니다. */
         PlatformLoginVerification verify( IPlatformLoginProvider& provider, string_view ticket, int64 nowMs = kNowMs )
         {
-            const uint64 verificationID = provider.submitVerification( StringUtil::toBytes( ticket ), UnixMilliseconds{ nowMs } );
+            const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), UnixMilliseconds{ nowMs } );
             poll( provider, nowMs );
             vector<PlatformLoginVerification> listVerification;
             (void)provider.pollVerifications( listVerification );
