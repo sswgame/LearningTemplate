@@ -310,6 +310,12 @@ namespace sw
             }
             if ( pTaskNode->_parentStage == _pNode )
                 return *this; // 같은 스테이지에 두 번 — 남은 수를 두 번 올리면 영영 끝나지 않는다
+            // 큐에 들어갔거나 이미 끝난 태스크는 받지 않는다. 끝난 태스크는 남은 수를 내려 주지 않아 스테이지 대기가 끝나지 않고, 도는 태스크는 `_parentStage` 를 읽는 완료와 겨룬다.
+            if ( pTaskNode->_bScheduled.load( std::memory_order_acquire ) )
+            {
+                SW_LOG_ERROR_ID( "Task.StageAfterSchedule", "Task '%#' was already queued or finished - add a task to a stage before submitting it, so it was not added.", describeNode( pTaskNode ) );
+                return *this;
+            }
             // 스테이지는 태스크를 붙들지 않는다. 완료할 때 찾아올 곳만 적어 둔다(제출 전이라 아직 아무도 이 값을 읽지 않는다).
             pTaskNode->_parentStage = _pNode;
             // 남은 태스크가 생기는 순간 스테이지가 스스로를 잡는다. 핸들이 먼저 사라져도 완료 통지가 갈 곳이 남는다.

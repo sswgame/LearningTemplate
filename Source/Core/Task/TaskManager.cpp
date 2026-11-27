@@ -231,6 +231,7 @@ namespace sw
         , _idleWorkerMask{ 0 }
         , _jobEpoch{ 0 }
         , _completionBroadcast{}
+        , _broadcastParkedWorkerCount{ 0 }
         , _mainThreadParkedSlot{ -1 }
         , _globalHighQueue{}
         , _globalWorkerQueue{}
@@ -570,8 +571,10 @@ namespace sw
         if ( bHasValidTask == false )
             return emplaceTask( "WhenAnyContinuation", continuation, affinity );
 
+        TaskHandle nextTask = emplaceTask( "WhenAnyContinuation", continuation, affinity );
+        if ( nextTask.isValid() == false )
+            return nextTask; // 초기화 전이거나 멈추는 중이다(`createTaskNode` 가 알렸다) — 노드가 없으니 아래 의존 수를 적을 곳도 없다
         shared_ptr<atomic<bool>> firedFlag = sw::make_shared<atomic<bool>>( false );
-        TaskHandle               nextTask  = emplaceTask( "WhenAnyContinuation", continuation, affinity );
 
         // 사용자의 submit() 분 1, 선행 태스크 완료 트리거 분 1
         nextTask.getNode()->_unresolvedDependencies.store( 2, std::memory_order_relaxed );
@@ -1061,11 +1064,8 @@ namespace sw
                 continue;
             }
             // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다 — 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
-            const uint32 epoch = _completionBroadcast.prepareWait();
-            if ( join.getPending() > 0 )
-                _completionBroadcast.commitWait( epoch, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ) );
-            else
-                _completionBroadcast.cancelWait();
+            parkOnBroadcast( [&join]()
+            { return join.getPending() > 0; }, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ), true );
         }
     }
 
@@ -1154,12 +1154,36 @@ namespace sw
                 continue;
             }
             // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다). 진단 주기에 맞춰 깬다.
-            const uint32 epoch = _completionBroadcast.prepareWait();
-            if ( _activeTaskCount.load( std::memory_order_seq_cst ) > 0 )
-                _completionBroadcast.commitWait( epoch, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ) );
-            else
-                _completionBroadcast.cancelWait();
+            parkOnBroadcast( [this]()
+            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ), true );
         }
+    }
+
+    template <typename FnPending>
+    void TaskManager::parkOnBroadcast( FnPending&& isPending, const uint32 timeoutMilli, const bool bHelpLowQueue )
+    {
+        const uint32 epoch       = _completionBroadcast.prepareWait();
+        const int32  workerIndex = t_currentWorkerIndex;
+        if ( workerIndex >= 0 )
+        {
+            // 순서는 `parkOnJoin` 의 유휴 비트와 같다(수 올리기 → 큐 다시 보기). 넣는 쪽의 "넣기 → 세대 올리기 → 수 보기" 와 짝이라 둘 중 하나는 상대를 본다.
+            _broadcastParkedWorkerCount.fetch_add( 1, std::memory_order_seq_cst );
+            std::atomic_thread_fence( std::memory_order_seq_cst );
+            uintptr_t item{ 0 };
+            if ( tryTakeItem( workerIndex, bHelpLowQueue, item ) )
+            {
+                _broadcastParkedWorkerCount.fetch_sub( 1, std::memory_order_seq_cst );
+                _completionBroadcast.cancelWait();
+                executeItem( item );
+                return;
+            }
+        }
+        if ( isPending() )
+            _completionBroadcast.commitWait( epoch, timeoutMilli );
+        else
+            _completionBroadcast.cancelWait();
+        if ( workerIndex >= 0 )
+            _broadcastParkedWorkerCount.fetch_sub( 1, std::memory_order_seq_cst );
     }
 
     string TaskManager::describeUnfinishedTask()
@@ -1183,11 +1207,8 @@ namespace sw
             case JoinCounter::RegistrationResult::Busy:
             {
                 // 같은 것을 두 번째로 기다린다. 드문 경우다. 브로드캐스트를 기다리며 잠들되 짧게 끊어 폴링한다(완료되면 브로드캐스트도 보낸다).
-                const uint32 epoch = _completionBroadcast.prepareWait();
-                if ( join.getPending() > 0 )
-                    _completionBroadcast.commitWait( epoch, kSecondWaiterPollMilli );
-                else
-                    _completionBroadcast.cancelWait();
+                parkOnBroadcast( [&join]()
+                { return join.getPending() > 0; }, kSecondWaiterPollMilli, bHelpLowQueue );
                 return;
             }
             case JoinCounter::RegistrationResult::Registered:
@@ -1485,6 +1506,9 @@ namespace sw
         if ( requestedCount == 0 )
             return;
 
+        // 태스크 안에서 브로드캐스트로 잠든 워커는 유휴 비트 대신 이 수로 보인다(`parkOnBroadcast`). 드물어 다른 브로드캐스트 대기자를 함께 깨워도 된다.
+        if ( _broadcastParkedWorkerCount.load( std::memory_order_seq_cst ) > 0 )
+            _completionBroadcast.notifyAll();
         uint64 mask = _idleWorkerMask.load( std::memory_order_seq_cst );
         if ( mask == 0 )
             return;

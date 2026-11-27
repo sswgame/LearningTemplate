@@ -607,6 +607,13 @@ namespace sw
         void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
         void parkOnJoin( JoinCounter& join, bool bHelpLowQueue );
+        /**
+         * @brief 완료 브로드캐스트에서 잠듭니다(`waitStage( owner )` · `waitAll` · 두 번째 대기자). 잠들기 직전 @p isPending 이 false 면 잠들지 않습니다.
+         * @details 브로드캐스트로 잠드는 길은 모두 여기를 지난다. 워커면 잠들기 전에 `_broadcastParkedWorkerCount` 를 올리고 큐를 다시 본다. 일을 넣는 쪽
+         *          (`wakeSleepingWorkers`)은 이 수를 보고 브로드캐스트를 보낸다. 올리지 않으면 워커가 기다리는 스테이지의 일이 잠든 워커 뒤에 남는다(`parkOnJoin` 의 유휴 비트와 같은 자리).
+         */
+        template <typename FnPending>
+        void parkOnBroadcast( FnPending&& isPending, uint32 timeoutMilli, bool bHelpLowQueue );
         /** @brief 메인 스레드가(어느 대기에서든) 잠들어 있으면 깨웁니다. 메인 전용 작업이 들어왔을 때 부릅니다. */
         void wakeParkedMainThread();
         /** @brief 대기자 슬롯 @p slotIndex 의 스레드를 깨웁니다. 할 일 없는 워커(슬롯 = 워커 번호)와 기다리는 스레드 모두 이 함수 하나로 깨웁니다. */
@@ -683,6 +690,8 @@ namespace sw
          *          스테이지를 둘이 기다리거나 `waitAll` 처럼 대상이 전체인 대기만 여기서 잠듭니다.
          */
         alignas( 64 ) FutexBroadcast _completionBroadcast;
+        /// @brief 완료 브로드캐스트에서 잠든(또는 잠들려는) 워커 수입니다. 0 이 아니면 일을 넣는 쪽이 브로드캐스트로 깨운다(`parkOnBroadcast`).
+        atomic<uint32> _broadcastParkedWorkerCount;
         /**
          * @brief 메인 스레드가 잠들어 있으면 그 대기자 슬롯이고, 아니면 -1 입니다.
          * @details 메인 전용 작업(`MainThread` 지정)은 메인 스레드만 실행할 수 있습니다. 메인이 스테이지를 기다리다 잠든 사이에 그
