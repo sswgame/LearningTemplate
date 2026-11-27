@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/NetChannelKind.h"
+#include "Core/Network/NetProtocol.h"
 
 #if !defined( SW_SHIPPING )
 

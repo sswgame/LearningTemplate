@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/NetChannelKind.h"
+#include "Core/Network/NetProtocol.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
