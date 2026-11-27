@@ -95,7 +95,7 @@ namespace sw
         struct DDSHeaderDxt10
         {
             uint32 _dxgiFormat;
-            uint32 _resourceDimension;
+            uint32 _dimension;
             uint32 _miscFlag;
             uint32 _arraySize;
             uint32 _miscFlags2;

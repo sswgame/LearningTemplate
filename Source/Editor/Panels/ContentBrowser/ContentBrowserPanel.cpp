@@ -172,10 +172,10 @@ namespace sw::editor
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */
             static AbsolutePath findAssetDiskPath( uint64 assetID )
             {
-                string resourceID;
-                if ( EditorWidgets::findAssetPayload( assetID, resourceID ) == false )
+                string assetID;
+                if ( EditorWidgets::findAssetPayload( assetID, assetID ) == false )
                     return {};
-                return ContentBrowserViewModel::findAssetFile( resourceID );
+                return ContentBrowserViewModel::findAssetFile( assetID );
             }
 
             [[nodiscard]] static bool readSavedSearchCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -1099,7 +1099,7 @@ namespace sw::editor
         }
 
         if ( _model.getRoots().empty() )
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoResourceRoots" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
 
         EditorChrome::endSection();
     }

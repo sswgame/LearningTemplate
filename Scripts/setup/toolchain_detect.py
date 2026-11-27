@@ -3,7 +3,7 @@ Scripts/setup/toolchain_detect.py
 
 도구 · SDK 경로 탐색. 두 층이다.
 
-1. 선언적 도구 탐색(`ToolSpec` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
+1. 선언적 도구 탐색(`ToolDesc` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
    search_paths.json 탐색 루트 → 프로젝트 로컬 `Tools/<subdir>` 키트. 없으면 부르는 쪽이 부트스트랩 · 다운로드한다.
 2. 호스트 SDK/컴파일러 경로 탐색(MSVC, Windows SDK, DXC, vcpkg installed, Ninja 설치).
 """
@@ -31,7 +31,7 @@ from common.toolchain_config import load_search_paths, record_engine_path
 
 
 @dataclass(frozen=True)
-class ToolSpec:
+class ToolDesc:
     """
     외부 빌드/호스트 도구의 탐색 및 설정 규격을 정의하는 데이터클래스입니다.
 
@@ -59,17 +59,17 @@ class ToolSpec:
 
 
 def find_tool_root(
-    spec: ToolSpec,
+    spec: ToolDesc,
     search: dict[str, Any] | None = None,
     *,
     logger: logging.Logger | None = None,
 ) -> Path | None:
     """
-    선언된 ToolSpec에 따라 환경변수 -> 시스템 PATH -> search_paths -> 로컬 Tools 디렉터리 순서로
+    선언된 ToolDesc에 따라 환경변수 -> 시스템 PATH -> search_paths -> 로컬 Tools 디렉터리 순서로
     도구의 설치 루트 디렉터리를 탐색합니다.
 
     Args:
-        spec: 도구 명세 (ToolSpec).
+        spec: 도구 명세 (ToolDesc).
         search: search_paths 딕셔너리 (None일 경우 load_search_paths() 호출).
         logger: 로깅에 사용할 Logger 객체 (선택 사항).
 
@@ -217,7 +217,7 @@ def _setup_build_tool(tool_name: str,
         exe_path = root if root.is_file() else root / exe_name
         return exe_path.is_file()
 
-    spec = ToolSpec(
+    spec = ToolDesc(
         name=tool_name,
         tools_subdir_key=subdir_key,
         search_roots_key=search_roots_key,

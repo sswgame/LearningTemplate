@@ -28,7 +28,7 @@
 ### 이름 바로잡기에서 남긴 몫
 
 - EditorStability → EditorSettle 은 하지 않는다(11-13 settle → stable 결정). 에디터 Job 파일 · Commands 값 형식 옮기기는 층 껍데기에 걸려 남았다. 메인 폴더의 빈 폴더 Core/Console · Core/Diagnostics/Dev 를 지운다.
-- N4 밖의 resourceRoot · resourceID · _listResourceFolder · EditorResourceCatalog* · CookInputKind::Resource, 시나리오 이름 resourcecondition · resourcesave · netresourcedigest. Vulkan SamplerSpec · RigIKNodes LimitSpec. 키트 Dev/ 의 `*GameModeComponentDevTools` · `*DevCommands` 접미. VocabularyCheck(Engine/Behavior 와 함께). — N11 기준선 또는 다음 묶음.
+- N4 밖의 contentRoot · assetID · _listAssetFolder · EditorAssetKindCount* · CookInputKind::Resource, 시나리오 이름 resourcecondition · resourcesave · netresourcedigest. Vulkan StaticSamplerDesc · RigIKNodes NamedJointLimit. 키트 Dev/ 의 `*GameModeComponentDevTools` · `*DevCommands` 접미. SharedConditionsRun(Engine/Behavior 와 함께). — N11 기준선 또는 다음 묶음.
 - N11 기준선(NamingWordsBaseline · FolderLayoutBaseline)에 올라간 옛 이름 · 파일 이름은 그 파일을 고칠 때 줄인다(`--ratchet`). 린트 규칙 id 와 파일 이름이 다른 곳(feature_references.py ↔ feature-refs).
 
 ### 리팩토링 1 물결에서 남긴 몫

@@ -128,13 +128,13 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE(); // 행동 트리 실행기는 복사할 수 없다 — 사본 대신 실패하면 읽기 전 값으로 되돌린다
 
         // 트리 데이터(`*.bt.xml`)가 이름으로 가리키는 작업입니다(`RTSCommanderAI.cpp` 끝의 `SW_GAME_ACTION` 줄이 `rts.*` 이름을 붙인다).
-        static ActionResult taskDefend( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskGatherIdle( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskTrainWorkers( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskBuildSupply( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskBuildProduction( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskTrainArmy( ActionContext& context, const VocabularyNoParams& params );
-        static ActionResult taskAttack( ActionContext& context, const VocabularyNoParams& params );
+        static ActionResult taskDefend( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskGatherIdle( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskTrainWorkers( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskBuildSupply( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskBuildProduction( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskTrainArmy( ActionContext& context, const EmptyParams& params );
+        static ActionResult taskAttack( ActionContext& context, const EmptyParams& params );
 
     private:
         /** @brief 놀거나 채취 중인 일꾼 하나로 @p buildingID 를 본진 둘레에 짓습니다. */

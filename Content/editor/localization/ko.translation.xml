@@ -1017,7 +1017,7 @@
 		<entry key="EdSection.PinnedFavorites" text="고정 · 즐겨찾기" sourceHash="af15e3b9fa2ab8f7" />
 		<entry key="EdSection.PromptGlyphs" text="입력 안내 글리프" sourceHash="81084883101c2a1e" />
 		<entry key="EdSection.ReplayInject" text="재생 · 주입" sourceHash="03c812948bade9d9" />
-		<entry key="EdSection.ResourceCatalogSummary" text="리소스 카탈로그 요약" sourceHash="4ff989f238561472" />
+		<entry key="EdSection.AssetKindSummary" text="리소스 카탈로그 요약" sourceHash="4ff989f238561472" />
 		<entry key="EdSection.Scenarios" text="시나리오" sourceHash="ee0ed65dc7b709d4" />
 		<entry key="EdSection.Sections" text="구역" sourceHash="0337d90cf703df0d" />
 		<entry key="EdSection.SkeletonView" text="스켈레톤 보기" sourceHash="60cd3f9c211db7e3" />
@@ -1242,7 +1242,7 @@
 		<entry key="EdText.SaveToRig" text="리그에 저장" sourceHash="e49812ae1db8dbfb" />
 		<entry key="EdText.SaveTrace" text="추적 저장" sourceHash="8c000006c87b91f1" />
 		<entry key="EdText.SavedPresets" text="저장한 프리셋:" sourceHash="2e723ef595657cce" />
-		<entry key="EdText.ScanResources" text="리소스 훑기" sourceHash="d7b92af2a2447d3d" />
+		<entry key="EdText.ScanAssets" text="리소스 훑기" sourceHash="d7b92af2a2447d3d" />
 		<entry key="EdText.SceneHasUnsavedChangesPlayAnyway"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?"
 		       sourceHash="acb7f6b840766aee" />
@@ -1956,7 +1956,7 @@
 		<entry key="EditorContentBrowser.NoReferencers"
 		       text="이 에셋을 참조하는 텍스트 에셋이 없습니다."
 		       sourceHash="a1e43a944d879523" />
-		<entry key="EditorContentBrowser.NoResourceRoots"
+		<entry key="EditorContentBrowser.NoContentRoots"
 		       text="리소스 루트를 찾지 못했습니다."
 		       sourceHash="ff1ba14a033ed99c" />
 		<entry key="EditorContentBrowser.OpenOnDoubleClick"

@@ -105,12 +105,12 @@ namespace sw
         struct DirectorElementReader
         {
             AIDirectorProfile&      _profile;
-            ScheduleConditionSchema _vocabulary;
+            ScheduleConditionSchema _conditionSchema;
 
-            bool loadCalendar( const XMLNode& node, string_view sourceName ) { return XMLFields::readProperties( node, _vocabulary, sourceName ); }
+            bool loadCalendar( const XMLNode& node, string_view sourceName ) { return XMLFields::readProperties( node, _conditionSchema, sourceName ); }
             bool loadIntensity( const XMLNode& node, string_view sourceName ) { return _profile.readIntensity( node, sourceName ); }
             bool loadPhase( const XMLNode& node, string_view sourceName ) { return _profile.readPhase( node, sourceName ); }
-            bool loadPool( const XMLNode& node, string_view sourceName ) { return _profile.readPool( node, _vocabulary, sourceName ); }
+            bool loadPool( const XMLNode& node, string_view sourceName ) { return _profile.readPool( node, _conditionSchema, sourceName ); }
         };
         // 조건 이름의 어휘는 풀보다 먼저 읽는다(파일 안 순서와 상관없이).
         using Element                          = XMLCatalogElement<DirectorElementReader>;

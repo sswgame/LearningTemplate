@@ -422,8 +422,8 @@ namespace sw
             return 0;
         }
 
-        const AbsolutePath resourceRoot( sourceRoot );
-        if ( resourceRoot.empty() )
+        const AbsolutePath contentRoot( sourceRoot );
+        if ( contentRoot.empty() )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
             ++outFailedCount;
@@ -446,15 +446,15 @@ namespace sw
         }
 
         vector<AbsolutePath> listSceneFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listSceneFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listSceneFile ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
         VectorUtil::sort( listSceneFile );
 
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( contentRoot.str() ) );
         const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
         const CookJobDesc preloadDesc    = makePreloadCookJobDesc( reflectionDigest );

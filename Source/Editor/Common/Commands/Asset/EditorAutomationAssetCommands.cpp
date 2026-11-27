@@ -93,8 +93,8 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                const string& resourceRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                if ( resourceRoot.empty() == false && FileUtil::isPathAtOrUnderRoot( resourceRoot, absolutePath.str() ) )
+                const string& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
+                if ( contentRoot.empty() == false && FileUtil::isPathAtOrUnderRoot( contentRoot, absolutePath.str() ) )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "temp assets must not be in the resource tree: '%#'", absolutePath.str() );

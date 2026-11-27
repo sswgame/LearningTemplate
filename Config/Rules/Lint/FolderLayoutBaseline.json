@@ -249,7 +249,7 @@
     "Source/Engine/Visual/Dev/LightComponentValidation.cpp": {"main-type": 1},
     "Source/Engine/Window/WindowFileDrop.h": {"main-type": 1},
     "Source/Engine/Window/WindowTextInput.h": {"main-type": 1},
-    "Source/GameFramework/Developer/Gameplay/Automation/VocabularyCheck.cpp": {"main-type": 1},
+    "Source/GameFramework/Developer/Gameplay/Automation/SharedConditionsRun.cpp": {"main-type": 1},
     "Source/GameFramework/GameFrameworkExports.h": {"main-type": 1},
     "Source/GameFramework/Kits/Feature/Network/NetClientServer/LagCompensation.h": {"main-type": 1},
     "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h": {"main-type": 1},

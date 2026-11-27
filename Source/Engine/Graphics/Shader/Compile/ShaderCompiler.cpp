@@ -151,7 +151,7 @@ namespace sw
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
                 const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : makeResolver();
                 if ( pResolver == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listResourcePriority error above)" } );
+                    return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
                 ShaderCompileDesc                  desc  = makeFullDesc( requestDesc );
                 const expected<ShaderCompileInput> input = pSession != nullptr ? pSession->resolve( desc._source ) : pResolver->resolve( desc._source );
                 if ( input.has_value() == false )

@@ -33,9 +33,9 @@ namespace sw
     {
     public:
         ShaderSourceID() = default;
-        /** @brief 에셋 경로 글 @p resourceID 를 셰이더 소스로 씁니다. 형식 검사는 쓰는 자리(`getShadersFolder` · 해석기)가 한다. */
-        explicit ShaderSourceID( string_view resourceID )
-            : _id{ resourceID }
+        /** @brief 에셋 경로 글 @p assetID 를 셰이더 소스로 씁니다. 형식 검사는 쓰는 자리(`getShadersFolder` · 해석기)가 한다. */
+        explicit ShaderSourceID( string_view assetID )
+            : _id{ assetID }
         {
         }
 

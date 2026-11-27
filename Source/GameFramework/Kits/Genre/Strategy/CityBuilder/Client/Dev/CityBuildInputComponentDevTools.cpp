@@ -30,7 +30,7 @@ namespace sw
 {
     namespace
     {
-        struct CityBuildInputComponentDevInternal
+        struct CityBuildInputComponentWatchesInternal
         {
             /** @brief 감시 값 `City.CursorCellX` · `City.CursorCellZ` 입니다. 커서가 땅 밖이면 값이 없습니다. */
             [[nodiscard]] static bool readCursorCellX( const CityBuildInputComponent& buildInput, float64& outValue )
@@ -57,7 +57,7 @@ namespace sw
 
     SW_AUTOMATION_GETTER_WATCH( cityTool, "City.Tool", "Selected build tool (0 road, then the catalog buildings in order)", CityBuildInputComponent, &CityBuildInputComponent::getSelectedTool );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellX, "City.CursorCellX", "Ground tile X under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
-                                   &CityBuildInputComponentDevInternal::readCursorCellX );
+                                   &CityBuildInputComponentWatchesInternal::readCursorCellX );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellZ, "City.CursorCellZ", "Ground tile Z (city row) under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
-                                   &CityBuildInputComponentDevInternal::readCursorCellZ );
+                                   &CityBuildInputComponentWatchesInternal::readCursorCellZ );
 } // namespace sw

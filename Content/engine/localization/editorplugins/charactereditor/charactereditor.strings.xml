@@ -812,7 +812,7 @@
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPluginTip.StartAnEmptyProfileAtThisResource"
+		<entry key="EdPluginTip.StartAnEmptyProfileAtThisAsset"
 		       source="Start an empty profile at this resource id (an existing file is opened instead)">
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>

@@ -3122,7 +3122,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.ResourceCatalogSummary" source="Resource Catalog Summary">
+		<entry key="EdSection.AssetKindSummary" source="Resource Catalog Summary">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -4029,7 +4029,7 @@
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdText.ScanResources" source="Scan Resources">
+		<entry key="EdText.ScanAssets" source="Scan Resources">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -6101,7 +6101,7 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorContentBrowser.NoResourceRoots" source="No content roots found.">
+		<entry key="EditorContentBrowser.NoContentRoots" source="No content roots found.">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>

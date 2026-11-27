@@ -377,9 +377,9 @@ namespace sw
         hostScope.destroyAll();
         // 남은 렌더 리소스는 누수다(레지스트리 저장소는 마지막 리소스가 사라질 때 스스로 돌아간다 — 남았으면 돌아가지 않은 채로 보고에 보인다).
         // 코어 범위(정적 저장소)를 닫기 전, 렌더 리소스를 가질 수 있는 범위가 모두 사라진 자리에서 센다 — 코어 층은 그래픽을 모른다.
-        const uint32 registeredResourceCount = RHIRenderResource::getRegisteredCount();
-        if ( registeredResourceCount != 0 )
-            SW_LOG_WARNING_ID( "Engine.RHIRenderResourcesStill", "%# RHI render resources are still registered at shutdown - a mesh, texture or material leaked", registeredResourceCount );
+        const uint32 registeredCount = RHIRenderResource::getRegisteredCount();
+        if ( registeredCount != 0 )
+            SW_LOG_WARNING_ID( "Engine.RHIRenderResourcesStill", "%# RHI render resources are still registered at shutdown - a mesh, texture or material leaked", registeredCount );
         _coreScope.destroyAll();
         _pCommandLineSubsystem = nullptr;
         _pMemoryBudget         = nullptr;

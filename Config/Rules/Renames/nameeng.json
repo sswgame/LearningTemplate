@@ -149,5 +149,7 @@
   {"old": "InputManager", "new": "InputSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
   {"old": "SceneManager", "new": "SceneSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
   {"old": "JoltJobSystem", "new": "JoltJobManager", "why": "Jolt 작업을 엔진 작업 관리자로 넘긴다 — …System 은 ISceneFrameSystem 파생만(사용자 결정 2026-11-27). 기반 JPH::JobSystem 은 바깥 이름이라 그대로"},
-  {"old": "JoltJobSystemInternal", "new": "JoltJobManagerInternal", "why": "JoltJobManager 의 .cpp 내부 이름", "ban": false}
+  {"old": "JoltJobSystemInternal", "new": "JoltJobManagerInternal", "why": "JoltJobManager 의 .cpp 내부 이름", "ban": false},
+  {"old": "registeredResourceCount", "new": "registeredCount", "why": "종료 때 아직 등록된 RHIRenderResource 수 — Engine 루트에서 resource 는 GPU 자원 폴더만", "ban": false, "paths": ["Source/Engine/Engine.cpp"]},
+  {"old": "_resourceDimension", "new": "_dimension", "why": "DDS_HEADER_DXT10 의 차원 칸 — Asset 폴더에서 resource 는 쓰지 않는다", "ban": false, "paths": ["Source/Engine/Asset/Image/DDSLoader.cpp"]}
 ]

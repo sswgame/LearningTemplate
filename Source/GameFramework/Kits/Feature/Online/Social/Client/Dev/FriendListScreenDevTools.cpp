@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct FriendListCommandDevInternal
+        struct FriendListScreenDevCommandsInternal
         {
             static bool runOpen( const vector<string>& listArgument, string& outReply )
             {
@@ -39,5 +39,5 @@ namespace sw
     } // namespace
 
     // 게임은 친구 목록 모델(`FriendList`)을 게임 범위에 건다 — 게임 모듈은 클라이언트 키트를 링크하지 않으므로 화면은 키트가 연다.
-    SW_DEV_COMMAND( SocialFriendList, "social.friendlist", "social.friendlist <ui document>", "Open the friend list screen on the game's friend list model", &FriendListCommandDevInternal::runOpen );
+    SW_DEV_COMMAND( SocialFriendList, "social.friendlist", "social.friendlist <ui document>", "Open the friend list screen on the game's friend list model", &FriendListScreenDevCommandsInternal::runOpen );
 } // namespace sw

@@ -874,7 +874,7 @@ namespace sw
 
     ScheduleConditionContext ScheduleSystem::makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const
     {
-        const ScheduleConditionSchema& vocabulary = _pCatalog->getVocabulary();
+        const ScheduleConditionSchema& vocabulary = _pCatalog->getConditionSchema();
         const WorldClockSettings&      clock      = _settings._clock;
         ScheduleConditionContext       context;
         context._pFlags       = _services._pFlags;

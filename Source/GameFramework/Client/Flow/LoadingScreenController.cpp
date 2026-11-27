@@ -115,7 +115,7 @@ namespace sw
             settings._documentPath         = pSettings->_loadingScreen; // 칸이 없으면 로딩 화면 없음(`_documentPath.isSet()`)
             settings._listTip.clear();
             // 팁 파일을 적었는데 읽지 못하면 기동을 멈춘다 — 적지 않은 것(팁 없음)과 깨진 것을 섞지 않는다.
-            if ( pSettings->_loadingTips.isSet() && loadTipsFromResource( AssetID{ pSettings->_loadingTips.get() }, settings._listTip ) == false )
+            if ( pSettings->_loadingTips.isSet() && loadTipsFromAsset( AssetID{ pSettings->_loadingTips.get() }, settings._listTip ) == false )
                 return SubsystemInitResult::Failed;
             setSettings( settings );
         }
@@ -280,7 +280,7 @@ namespace sw
         syncFadeOverlay( transition.fade().getOverlayAlpha() );
     }
 
-    bool LoadingScreenController::loadTipsFromResource( const AssetID& assetID, vector<string>& outListTip )
+    bool LoadingScreenController::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
     {
         outListTip.clear();
         XMLDocument doc;

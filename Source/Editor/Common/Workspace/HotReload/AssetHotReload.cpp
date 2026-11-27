@@ -214,9 +214,9 @@ namespace sw::editor
         , _bFenceSeen{ SW_FALSE }
         , _finishedImportCount{ 0 }
         , _fenceImportDeadlineNanoseconds{ 0 }
-        , _resourceWatch{}
+        , _assetWatch{}
         , _contentWatch{}
-        , _scratchResourceWatch{}
+        , _scratchAssetWatch{}
         , _scratchContentWatch{}
         , _contentChangeSerial{ 0 }
         , _listChangedPath{}
@@ -248,11 +248,11 @@ namespace sw::editor
             _pIdentityRules.reset(); // 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
         FileWatchService&        fileWatch = getSubsystem<FileWatchService>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`HostDevLayer`)을 세운다. 없으면 호스트 결함이라 멈춘다
-        const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReload::onResourceFileChanged, this ) };
-        const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReload::onResourceTreeChanged, this ) };
+        const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReload::onAssetFileChanged, this ) };
+        const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReload::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-        _resourceWatch                      = fileWatch.watch( rootFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
-        if ( _resourceWatch.isActive() == false )
+        _assetWatch                         = fileWatch.watch( rootFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
+        if ( _assetWatch.isActive() == false )
             return false; // 감시 창구가 이유를 남겼다
         // 디스크 목록을 가진 화면(콘텐츠 브라우저)이 다시 읽을 때를 알도록, 종류와 무관하게 모든 변경을 센다.
         _contentWatch = fileWatch.watch( rootFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
@@ -260,8 +260,8 @@ namespace sw::editor
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
         if ( FileUtil::ensureDirectoryExists( scratchFolder ) )
         {
-            _scratchResourceWatch = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
-            _scratchContentWatch  = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
+            _scratchAssetWatch   = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
+            _scratchContentWatch = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
         IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
@@ -272,7 +272,7 @@ namespace sw::editor
             for ( string& pendingPath : listPendingPath )
                 routeChangedFile( std::move( pendingPath ) );
         }
-        return _resourceWatch.isActive();
+        return _assetWatch.isActive();
     }
 
     void AssetHotReload::storePendingPaths( IModuleStateStore& store, const vector<string>& listPath )
@@ -328,9 +328,9 @@ namespace sw::editor
         _uniqueSetDeferredFile.clear();
         _bImportInFlight = SW_FALSE;
 
-        _resourceWatch.reset();
+        _assetWatch.reset();
         _contentWatch.reset();
-        _scratchResourceWatch.reset();
+        _scratchAssetWatch.reset();
         _scratchContentWatch.reset();
     }
 
@@ -367,7 +367,7 @@ namespace sw::editor
         return _pReferenceTracker->isScanPending();
     }
 
-    void AssetHotReload::onResourceTreeChanged( const FileChangeEvent& changeEvent )
+    void AssetHotReload::onAssetTreeChanged( const FileChangeEvent& changeEvent )
     {
         const string treePath = AssetHotReloadInternal::makeEventPath( changeEvent );
         if ( treePath.empty() )
@@ -479,7 +479,7 @@ namespace sw::editor
         return false;
     }
 
-    void AssetHotReload::onResourceFileChanged( const FileChangeEvent& changeEvent )
+    void AssetHotReload::onAssetFileChanged( const FileChangeEvent& changeEvent )
     {
         // 저장은 원자적이다(임시 파일 → 이름 바꿔 끼우기, `FileUtil::writeTextFile`) — 그 저장은 Modified 가 아니라 새 이름(RenamedNewName)으로 온다.
         // 바깥 편집기의 "안전한 저장" 도 같다. 새로 생긴 파일(Added)은 아직 가진 캐시가 없어 할 일이 없지만 검증은 돈다.
@@ -538,7 +538,7 @@ namespace sw::editor
 
     void AssetHotReload::applySavedAsset( string_view assetID )
     {
-        // 문서 경로는 에셋 id 이거나 디스크 절대 경로(시나리오의 `Saved/Automation/` 임시 문서)다 — 디스크 경로를 에셋 id 변환에 넘기면 오류(`AssetPaths.WriteNotResourceID`)다.
+        // 문서 경로는 에셋 id 이거나 디스크 절대 경로(시나리오의 `Saved/Automation/` 임시 문서)다 — 디스크 경로를 에셋 id 변환에 넘기면 오류(`AssetPaths.WriteNotAssetID`)다.
         if ( AbsolutePath::isStrictAbsolute( assetID ) )
         {
             (void)reloadChangedAsset( AssetID{ assetID } );
@@ -627,7 +627,7 @@ namespace sw::editor
         const string key = StringUtil::toLower( path.c_str() );
 
         // 같은 원본을 지금 임포트하는 중이면 그 잡이 읽은 내용은 낡았다 — 다음 원본 전에 멈추게 하고 이 원본은 아래에서 다시 올린다.
-        // (진행 중인 원본 하나는 끝까지 간다. 그 결과 파일은 임포트가 모두 끝날 때까지 읽히지 않는다 — `onResourceFileChanged` 의 미룸.)
+        // (진행 중인 원본 하나는 끝까지 간다. 그 결과 파일은 임포트가 모두 끝날 때까지 읽히지 않는다 — `onAssetFileChanged` 의 미룸.)
         if ( _bImportInFlight && _uniqueSetRunningImportKey.contains( key ) )
             _pImportJob->cancel();
         if ( _uniqueSetQueuedImportKey.insert( key ).second )
@@ -725,7 +725,7 @@ namespace sw::editor
     {
         const string_view      relativePath = assetID.view();
         const AssetReloadRoute route        = EditorAssetTypeRegistry::findReloadRoute( relativePath );
-        // 워커 임포터의 원본은 임포트 잡이 임포트한다(`onResourceFileChanged`). 에디터 스레드에서 동기로 돌리지 않는다.
+        // 워커 임포터의 원본은 임포트 잡이 임포트한다(`onAssetFileChanged`). 에디터 스레드에서 동기로 돌리지 않는다.
         if ( route._pfnImportBatch != nullptr )
             return ReloadResult::NotTracked;
         if ( route._pfnImportSource != nullptr )

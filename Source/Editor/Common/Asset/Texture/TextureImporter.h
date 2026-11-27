@@ -107,10 +107,10 @@ namespace sw::editor
          *          판정은 파일 시간이 아니라 내용으로 한다. 원본과 DDS 를 둘 다 커밋하므로 `git` 이 시간 순서를 임의로 뒤집기 때문이다.
          *          원본이 사라진 스탬프 줄도 어긋남이다. ImportStale 은 줄만 지우고 DDS 는 두므로, 남은 DDS 는 사람이 정리한다.
          *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 그 원본의 실패로 보고한다.
-         * @param resourceRoot `Content/` 의 절대 경로입니다.
+         * @param contentRoot `Content/` 의 절대 경로입니다.
          * @param config 원본마다 규칙을 고르는 임포트 설정입니다. 콘텐츠 루트 기준 상대 경로로 매칭합니다.
          */
-        [[nodiscard]] static AssetImportSummary importAllTextures( const AbsolutePath& resourceRoot, const TextureImportConfig& config, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, AssetImportMode mode );
 
         /**
          * @brief 원본 하나를 형식 묶음 @p family 의 쿠킹 변형으로 @p outputPath 에 씁니다. 원본 + 규칙이 중간본이고, 압축은 묶음마다 여기서 한다.
@@ -122,7 +122,7 @@ namespace sw::editor
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
          * @details 임포트한 DDS 곁에 쓰고 원본 폴더의 `import<접미사>.stamp` 로 대조한다(`AssetImportDigestUtil`). 곁 파일 규칙으로 팩에 담긴다(`SW_ASSET_COMPANION`).
          */
-        [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& resourceRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode );
 
         /**
          * @brief 원본 경로에 해당하는 DDS 경로를 만듭니다(`<x>/textures_raw/<y>.png` → `<x>/textures/<y>.dds`). `textures_raw/` 구간이 없으면 빈 문자열입니다.

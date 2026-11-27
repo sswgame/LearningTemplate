@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        struct WesternRiderViewComponentDevInternal
+        struct WesternRiderViewComponentWatchesInternal
         {
             /** @brief 감시 값 `Western.OutlawStatus` 입니다. 대상 디렉터 오브젝트의 뷰가 HUD 에 쓰는 무법자 글입니다. 아무 일도 없으면 빈 글입니다. */
             [[nodiscard]] static bool readOutlawStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -45,5 +45,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( westernOutlawStatus, "Western.OutlawStatus", "Outlaw line the rider view on target writes to the HUD (empty when nothing happened)",
-                               &WesternRiderViewComponentDevInternal::readOutlawStatus, true, false );
+                               &WesternRiderViewComponentWatchesInternal::readOutlawStatus, true, false );
 } // namespace sw

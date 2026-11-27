@@ -184,7 +184,7 @@ namespace sw
                 return pSchedule != nullptr && VectorUtil::contains( args._listValue, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
             }
 
-            static float64 readAffinity( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readAffinity( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr ? static_cast<float64>( pSchedule->_affinity ) : 0.0;
@@ -439,5 +439,5 @@ namespace sw
     SW_CONDITION( dayOfSeason, ScheduleNumberListArgs, &ScheduleConditionInternal::readDayOfSeason );
     SW_CONDITION( week, ScheduleNumberListArgs, &ScheduleConditionInternal::readWeek );
     SW_CONDITION( date, ScheduleDateArgs, &ScheduleConditionInternal::readDate );
-    SW_CONDITION( affinity, VocabularyNoParams, &ScheduleConditionInternal::readAffinity );
+    SW_CONDITION( affinity, EmptyParams, &ScheduleConditionInternal::readAffinity );
 } // namespace sw

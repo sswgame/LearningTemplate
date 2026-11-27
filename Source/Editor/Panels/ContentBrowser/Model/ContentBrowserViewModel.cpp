@@ -456,9 +456,9 @@ namespace sw::editor
             pSync->publish( EditorSelectionContext::ContentBrowser, entry._relativePath, 0 );
     }
 
-    AbsolutePath ContentBrowserViewModel::findAssetFile( string_view resourceID )
+    AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
     {
-        return EditorAssetFileCommands::findOperationPath( resourceID ).value_or( AbsolutePath{} );
+        return EditorAssetFileCommands::findOperationPath( assetID ).value_or( AbsolutePath{} );
     }
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )

@@ -15,9 +15,9 @@ namespace sw::editor
 {
     bool ProjectSettingsEntry::isEditableLocation( string_view relativePath )
     {
-        const bool bUnderConfig   = StringUtil::startsWith( relativePath, "Config/" );
-        const bool bUnderResource = StringUtil::startsWith( relativePath, "Content/" );
-        return ( bUnderConfig || bUnderResource ) && StringUtil::endsWith( relativePath, ".json" );
+        const bool bUnderConfig  = StringUtil::startsWith( relativePath, "Config/" );
+        const bool bUnderContent = StringUtil::startsWith( relativePath, "Content/" );
+        return ( bUnderConfig || bUnderContent ) && StringUtil::endsWith( relativePath, ".json" );
     }
 
     void ProjectSettingsEntry::collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry )

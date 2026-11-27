@@ -27,7 +27,7 @@ namespace sw
         return isVoiceAudio( assetID ) ? VisemeTrack::makePathForAudio( assetID ) : string{};
     }
 
-    uint32 LipSyncImport::importAll( const AbsolutePath& resourceRoot, const AbsolutePath& outputRoot, const LipSyncSettings& settings, uint32& outFailedCount )
+    uint32 LipSyncImport::importAll( const AbsolutePath& contentRoot, const AbsolutePath& outputRoot, const LipSyncSettings& settings, uint32& outFailedCount )
     {
         IVoiceDecoder* const pDecoder = IVoiceDecoder::find();
         if ( pDecoder == nullptr )
@@ -37,13 +37,13 @@ namespace sw
             return 0;
         }
         vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, "", listFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, "", listFile ) == false )
         {
-            SW_LOG_ERROR_ID( "LipSync.ListFailed", "Lip sync import could not list '%#' - nothing is imported", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "LipSync.ListFailed", "Lip sync import could not list '%#' - nothing is imported", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        const string normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( contentRoot.str() ) );
         uint32       writtenCount   = 0;
         for ( const AbsolutePath& filePath : listFile )
         {

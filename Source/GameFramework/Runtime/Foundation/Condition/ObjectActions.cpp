@@ -74,7 +74,7 @@ namespace sw
                 return pSpawn;
             }
 
-            static ActionResult runDestroy( ActionContext& context, const VocabularyNoParams& /*params*/ )
+            static ActionResult runDestroy( ActionContext& context, const EmptyParams& /*params*/ )
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
@@ -123,7 +123,7 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_ACTION( ObjectDestroy, "object.destroy", VocabularyNoParams, &ObjectActionsInternal::runDestroy );
+    SW_GAME_ACTION( ObjectDestroy, "object.destroy", EmptyParams, &ObjectActionsInternal::runDestroy );
     SW_GAME_ACTION( ObjectReplace, "object.replace", ObjectPrefabParams, &ObjectActionsInternal::runReplace );
     SW_GAME_ACTION( ObjectSpawn, "object.spawn", ObjectPrefabParams, &ObjectActionsInternal::runSpawn );
     SW_GAME_ACTION( ObjectTeleport, "object.teleport", ObjectTeleportParams, &ObjectActionsInternal::runTeleport );

@@ -36,10 +36,10 @@ namespace sw
          */
         struct AssetPathTable
         {
-            AbsolutePath         _resourceRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
-            vector<string>       _listSearchPriority{};     ///< 검색 우선순위 토큰 목록
-            vector<AbsolutePath> _listResourceFolder{};     ///< findLooseFile 의 검색 루트 목록
-            vector<string>       _listHostExcludedGroup{};  ///< 이 호스트가 읽지 않는 에셋 묶음(`Texture` · `ShaderBinary` · `Audio`, 종류 표의 `_excludeGroup`)
+            AbsolutePath         _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
+            vector<string>       _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
+            vector<AbsolutePath> _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
+            vector<string>       _listHostExcludedGroup{}; ///< 이 호스트가 읽지 않는 에셋 묶음(`Texture` · `ShaderBinary` · `Audio`, 종류 표의 `_excludeGroup`)
         };
 
         /**
@@ -167,8 +167,8 @@ namespace sw
             /** @brief 두 표의 내용이 같으면 true 입니다(`publishTable` 이 같은 표를 다시 쓴다). */
             static bool isSameTable( const AssetPathTable& left, const AssetPathTable& right )
             {
-                return left._resourceRootFolderPath == right._resourceRootFolderPath &&
-                       left._listSearchPriority == right._listSearchPriority && left._listResourceFolder == right._listResourceFolder &&
+                return left._contentRootFolderPath == right._contentRootFolderPath &&
+                       left._listSearchPriority == right._listSearchPriority && left._listAssetFolder == right._listAssetFolder &&
                        left._listHostExcludedGroup == right._listHostExcludedGroup;
             }
 
@@ -182,7 +182,7 @@ namespace sw
             }
 
             /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
-            static vector<AbsolutePath> buildResourceFolders( const AbsolutePath& root, const vector<string>& listPriority )
+            static vector<AbsolutePath> buildAssetFolders( const AbsolutePath& root, const vector<string>& listPriority )
             {
                 vector<AbsolutePath> listFolder;
                 if ( root.empty() )
@@ -340,7 +340,7 @@ namespace sw
             }
 
             /**
-             * @brief 구성 때 베이크한 `EngineConfig.json` 사본(이 플랫폼의 덮어쓰기를 덮은 것 — `PlatformConfigOverride`)의 `_listResourcePriority` 입니다. 읽지 못하면 오류 문장을 담고 빈 목록입니다.
+             * @brief 구성 때 베이크한 `EngineConfig.json` 사본(이 플랫폼의 덮어쓰기를 덮은 것 — `PlatformConfigOverride`)의 `_listAssetSearchPriority` 입니다. 읽지 못하면 오류 문장을 담고 빈 목록입니다.
              * @details 빈 목록은 "읽지 못함" 의 표식이다 — `initialize()` 가 보고 실패로 멈춘다(빈 검색 목록으로 계속하지 않는다). 설정 표와 같은 합친 글을 읽어야
              *          플랫폼이 검색 순서를 바꿨을 때 두 곳이 다른 순서를 보지 않는다.
              */
@@ -361,13 +361,13 @@ namespace sw
                     result._error = string( builder.view() );
                     return result;
                 }
-                const JSONValue priority = document.getRoot().get( "_listResourcePriority" );
+                const JSONValue priority = document.getRoot().get( "_listAssetSearchPriority" );
                 for ( size_t index = 0; index < priority.size(); ++index )
                 {
                     result._listPriority.push_back( priority.at( index ).asString() );
                 }
                 if ( result._listPriority.empty() )
-                    result._error = "EngineConfig.json has no _listResourcePriority - resource paths cannot be initialized";
+                    result._error = "EngineConfig.json has no _listAssetSearchPriority - resource paths cannot be initialized";
                 return result;
             }
 
@@ -391,8 +391,8 @@ namespace sw
                 if ( bAssetID && FileUtil::startsWithPathComponent( key, AssetPaths::kScratchDomain ) )
                     return DomainLocation{ AssetPaths::getScratchFolderPath(), FileUtil::suffixAfterPathComponent( key, AssetPaths::kScratchDomain ) };
 
-                const AbsolutePath& resourceRoot      = getTable( state )._resourceRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
-                const bool          bUnresolvablePath = resourceRoot.empty() || lowerRel.empty() || FileUtil::isAbsolutePath( lowerRel );
+                const AbsolutePath& contentRoot       = getTable( state )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
+                const bool          bUnresolvablePath = contentRoot.empty() || lowerRel.empty() || FileUtil::isAbsolutePath( lowerRel );
                 if ( bUnresolvablePath )
                     return nullopt;
 
@@ -401,7 +401,7 @@ namespace sw
                 {
                     const string   rest  = FileUtil::suffixAfterPathComponent( key, constant::path::kGamePack );
                     const size_t   slash = rest.find( '/' );
-                    DomainLocation location{ resourceRoot.join( constant::path::kGamePack ).join( rest.substr( 0, slash ) ), slash == string::npos ? string{} : rest.substr( slash + 1 ) };
+                    DomainLocation location{ contentRoot.join( constant::path::kGamePack ).join( rest.substr( 0, slash ) ), slash == string::npos ? string{} : rest.substr( slash + 1 ) };
                     if ( FileUtil::isDirectory( location._root ) == false )
                         return nullopt;
                     return location;
@@ -412,7 +412,7 @@ namespace sw
                 const bool bBareDomain = lowerRel.find( '/' ) == string_view::npos && lowerRel.find( ':' ) == string_view::npos && lowerRel != constant::path::kGamePack;
                 if ( bBareDomain )
                 {
-                    DomainLocation location{ resourceRoot.join( lowerRel ), {} };
+                    DomainLocation location{ contentRoot.join( lowerRel ), {} };
                     if ( FileUtil::isDirectory( location._root ) )
                         return location;
                 }
@@ -422,7 +422,7 @@ namespace sw
                     const string_view domain = lowerRel.substr( 0, firstSlash );
                     if ( domain.find( ':' ) == string_view::npos )
                     {
-                        DomainLocation location{ resourceRoot.join( domain ), string( lowerRel.substr( firstSlash + 1 ) ) };
+                        DomainLocation location{ contentRoot.join( domain ), string( lowerRel.substr( firstSlash + 1 ) ) };
                         if ( FileUtil::isDirectory( location._root ) )
                             return location;
                     }
@@ -510,7 +510,7 @@ namespace sw
         return false;
     }
 
-    expected<void> AssetPaths::validateLowercaseResourceName( string_view diskPath )
+    expected<void> AssetPaths::validateLowercaseAssetName( string_view diskPath )
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.
         string relative;
@@ -538,7 +538,7 @@ namespace sw
     {
         // 콘텐츠 트리에 새로 생기는 이름은 소문자 — 쓰기 경로 하나가 막는다(입구마다 접는 것을 잊어도 대문자 파일이 생기지 않는다). 다시 불려도 한 번만 건다.
         if ( _pState->_createRuleSubscription.isActive() == false )
-            _pState->_createRuleSubscription = FileWritePolicy::bindCreateRule( &AssetPaths::validateLowercaseResourceName );
+            _pState->_createRuleSubscription = FileWritePolicy::bindCreateRule( &AssetPaths::validateLowercaseAssetName );
         // 콘텐츠 트리의 읽기 전용 파일은 체크아웃하지 않은 파일이다 — 지우기 · 옮기기 · 덮는 복사가 모두 Core 입구에서 거절된다(임포트 정리 · 옮기기 · 삭제가 따로 묻지 않는다).
         if ( _pState->_checkoutRuleSubscription.isActive() == false )
             _pState->_checkoutRuleSubscription = FileWritePolicy::bindCheckoutRule( &AssetPaths::isUnderSourceControl );
@@ -553,7 +553,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetPaths.RootFolder", "RootFolder : %#", rootPath.str() );
         // Content/ 최상위 루트. 모든 도메인은 이 아래에서 이름으로 푼다.
         // 패키지에는 `Content` 가 없다(팩만) - 그때 느슨한 콘텐츠 루트는 비어 있다.
-        const AbsolutePath resourceRootFolderPath = FileUtil::isDirectory( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
+        const AbsolutePath contentRootFolderPath = FileUtil::isDirectory( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
 
         vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
         if ( listSearchPriority.empty() )
@@ -566,12 +566,12 @@ namespace sw
         }
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다).
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildResourceFolders( resourceRootFolderPath, listSearchPriority );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( contentRootFolderPath, listSearchPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
-            table._resourceRootFolderPath = resourceRootFolderPath;
-            table._listSearchPriority     = std::move( listSearchPriority );
-            table._listResourceFolder     = std::move( listAssetFolder );
+            table._contentRootFolderPath = contentRootFolderPath;
+            table._listSearchPriority    = std::move( listSearchPriority );
+            table._listAssetFolder       = std::move( listAssetFolder );
         } );
         clearPathCache();
 
@@ -585,16 +585,16 @@ namespace sw
         return _pState->_bInitialized;
     }
 
-    optional<DiskPath> AssetPaths::findLooseFile( string_view resourceID ) const
+    optional<DiskPath> AssetPaths::findLooseFile( string_view assetID ) const
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
-        // 루트 밖으로 나가는 id 는 풀지 않는다(`readResourceCommon` 과 같은 규칙).
-        if ( resourceID.empty() || FileUtil::isAbsolutePath( resourceID ) || hasParentDirectoryComponent( resourceID ) )
+        // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
+        if ( assetID.empty() || FileUtil::isAbsolutePath( assetID ) || hasParentDirectoryComponent( assetID ) )
             return nullopt;
 
         State& state = *_pState;
         // 원문 키다 — 해시만 비교하면 충돌한 다른 파일의 경로를 조용히 돌려준다.
-        string cacheKey( resourceID );
+        string cacheKey( assetID );
 
         // 세대는 찾기 전에 잡는다 — 찾는 동안 검색 목록이 바뀌었거나 파일이 만들어졌으면 이 결과는 낡은 채로 저장되지 못하거나(목록) 다음 조회에서 버려진다(음성).
         const PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
@@ -610,7 +610,7 @@ namespace sw
         }
         AssetPathsInternal::getPathStats().recordMiss();
 
-        const string lowerFile = FileUtil::normalizePath( resourceID ).str();
+        const string lowerFile = FileUtil::normalizePath( assetID ).str();
 
         AbsolutePath found;
         if ( const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( state, lowerFile ); location.has_value() )
@@ -618,9 +618,9 @@ namespace sw
             found = AssetPathsInternal::tryUnderRoot( location->_root, location->_key );
 #if defined( SW_PLATFORM_POSIX )
             // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다.
-            if ( found.empty() && lowerFile != resourceID )
+            if ( found.empty() && lowerFile != assetID )
             {
-                const string raw    = FileUtil::normalizeSeparators( resourceID );
+                const string raw    = FileUtil::normalizeSeparators( assetID );
                 const size_t slash  = raw.find( '/' );
                 const string rawKey = slash != string::npos ? raw.substr( slash + 1 ) : location->_key;
                 found               = AssetPathsInternal::tryUnderRoot( location->_root, rawKey );
@@ -640,11 +640,11 @@ namespace sw
         }
         else
         {
-            const vector<AbsolutePath>& listAssetFolder = AssetPathsInternal::getTable( state )._listResourceFolder; // 표 하나를 잡아 그 안에서 읽는다
+            const vector<AbsolutePath>& listAssetFolder = AssetPathsInternal::getTable( state )._listAssetFolder; // 표 하나를 잡아 그 안에서 읽는다
             found                                       = AssetPathsInternal::tryResolveAmong( listAssetFolder, lowerFile );
 #if defined( SW_PLATFORM_POSIX )
-            if ( found.empty() && lowerFile != resourceID )
-                found = AssetPathsInternal::tryResolveAmong( listAssetFolder, resourceID );
+            if ( found.empty() && lowerFile != assetID )
+                found = AssetPathsInternal::tryResolveAmong( listAssetFolder, assetID );
 #endif
         }
 
@@ -671,7 +671,7 @@ namespace sw
             return;
         }
         const string rawFolder = FileUtil::normalizeSeparators( folderID );
-        for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listResourceFolder )
+        for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listAssetFolder )
         {
             // 콘텐츠 트리는 소문자 규칙이다. 원래 표기는 대소문자를 가리는 파일시스템에서 소문자로 못 찾았을 때만 본다.
             AbsolutePath found = AssetPathsInternal::tryUnderRoot( root, lowerFolder );
@@ -728,12 +728,12 @@ namespace sw
         return id;
     }
 
-    optional<DiskPath> AssetPaths::toDiskPath( string_view resourceID ) const
+    optional<DiskPath> AssetPaths::toDiskPath( string_view assetID ) const
     {
-        const string id = normalizeAssetID( resourceID );
+        const string id = normalizeAssetID( assetID );
         if ( id.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteNotResourceID", "'%#' is not a resource id (a disk path, empty or leaving the tree with '..') - nothing is written there", resourceID );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not a resource id (a disk path, empty or leaving the tree with '..') - nothing is written there", assetID );
             return nullopt;
         }
         // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.
@@ -743,7 +743,7 @@ namespace sw
         const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );
         if ( location.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/<pack>/%#) to create it", resourceID, id );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/<pack>/%#) to create it", assetID, id );
             return nullopt;
         }
         AbsolutePath result = location->makePath();
@@ -756,7 +756,7 @@ namespace sw
         }
         if ( result.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteNotResourceID", "'%#' resolved to '%#', which is not an absolute disk path", resourceID, location->_key );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' resolved to '%#', which is not an absolute disk path", assetID, location->_key );
             return nullopt;
         }
         return result;
@@ -777,7 +777,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetPaths.MountFolderMissing", "Cannot mount disk domain '%#' - '%#' is not an existing absolute folder", domainName, diskFolder.str() );
             return false;
         }
-        const AbsolutePath& root = AssetPathsInternal::getTable( *_pState )._resourceRootFolderPath;
+        const AbsolutePath& root = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
         if ( root.empty() == false && FileUtil::isPathAtOrUnderRoot( root.str(), folder.str() ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.MountInsideContentRoot", "Cannot mount disk domain '%#' - '%#' is inside the content root (packs-only builds would read loose assets)", domainName, diskFolder.str() );
@@ -863,12 +863,12 @@ namespace sw
 
     const AbsolutePath& AssetPaths::getRootFolderPath() const
     {
-        return AssetPathsInternal::getTable( *_pState )._resourceRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
+        return AssetPathsInternal::getTable( *_pState )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
     }
 
-    const AbsolutePath& AssetPaths::getRootFolderPathFor( string_view resourceID ) const
+    const AbsolutePath& AssetPaths::getRootFolderPathFor( string_view assetID ) const
     {
-        return FileUtil::startsWithPathComponent( FileUtil::normalizePath( resourceID ), kScratchDomain ) ? ProcessRoots::get()._run : getRootFolderPath();
+        return FileUtil::startsWithPathComponent( FileUtil::normalizePath( assetID ), kScratchDomain ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
     bool AssetPaths::setSearchPriority( const vector<string>& listPriority )
@@ -881,12 +881,12 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildResourceFolders( AssetPathsInternal::getTable( *_pState )._resourceRootFolderPath, listPriority );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._listSearchPriority = listPriority;
-            if ( table._resourceRootFolderPath.empty() == false )
-                table._listResourceFolder = std::move( listAssetFolder );
+            if ( table._contentRootFolderPath.empty() == false )
+                table._listAssetFolder = std::move( listAssetFolder );
         } );
         clearPathCache();
         return true;

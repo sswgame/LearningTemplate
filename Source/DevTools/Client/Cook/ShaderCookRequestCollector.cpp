@@ -196,12 +196,12 @@ namespace sw
             /** @brief 훑은 파일 @p absPath 의 에셋 id(콘텐츠 루트 `Content/` 기준 정규화 경로 — 팩 고르기의 id 와 같은 규칙)입니다. 훑는 루트가 도메인 하나여도 같다. 출처 칸에 든다. */
             static string makeOriginID( const string& absPath )
             {
-                const string resourceRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
+                const string contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
                 string       relativePath;
-                if ( FileUtil::tryMakePathUnderRoot( resourceRoot, absPath, relativePath ) == false )
+                if ( FileUtil::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
                 {
                     // 훑기(`collectContentFiles`)가 콘텐츠 루트 아래에서 낸 파일이라 오지 않는 자리다 — 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
-                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the resource root '%#' - its requests have no asset origin", absPath, resourceRoot );
+                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the resource root '%#' - its requests have no asset origin", absPath, contentRoot );
                     return FileUtil::normalizePath( absPath ).str();
                 }
                 return FileUtil::normalizePath( relativePath ).str();

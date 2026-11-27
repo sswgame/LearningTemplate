@@ -92,7 +92,7 @@ namespace sw
          * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(enginedefaultassets.xml)를 바탕으로
          *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 네 RHI 바이너리로 한꺼번에 쿠킹합니다.
          * @param cookedDir 쿠킹 출력의 루트(`--cooked-dir`). 바이너리는 `<여기>/<domain>/shaders/bin/<rhi>` 에 쓴다 — 씬 · 프리팹 쿠킹본과 같은 스테이징이고, 팩 쿠커가 거기서 담는다
-         * @param resourceRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
+         * @param contentRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
          * @param targetFormat 대상 포맷(Count 면 DX11, DX12, Vulkan, OpenGL 모두 쿠킹)
          * @param scope Sample 이면 표본(`selectSample`)만 굽는다. 쿠커는 요청 밖의 바이너리를 지우므로 표본은 빈(없는) 스테이징에만 굽는다 —
          *              채워진 스테이징이면 실패다(쿠킹본을 표본으로 덮지 않는다)
@@ -101,7 +101,7 @@ namespace sw
          * @return 쿠킹된 수, 실패 수, 계약 위반 수, 지운 옛 바이너리 수. 요청이 하나도 없어도 실패다
          */
         static ShaderCookSummary cookAllShaders( const AbsolutePath&          cookedDir,
-                                                 const AbsolutePath&          resourceRoot  = {},
+                                                 const AbsolutePath&          contentRoot   = {},
                                                  ShaderTargetFormat           targetFormat  = ShaderTargetFormat::Count,
                                                  ShaderCookScope              scope         = ShaderCookScope::All,
                                                  const unordered_set<string>* pReachedAsset = nullptr );

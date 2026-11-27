@@ -154,7 +154,7 @@ namespace sw
             const string_view text    = element.isValid() && element.getText() != nullptr ? string_view( element.getText() ) : string_view{};
             if ( PropertyConstraints::isRequiredValueMissing( prop, element.isValid(), element.isValid() ? &text : nullptr, RequiredScope::Root ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "GameSettings.GameSettingsRequiredResourceId", "GameSettings %#: <%#> is required (PROPERTY( Required ) - the initial value is not a default)", sourceName, elementName.c_str() );
+            SW_LOG_ERROR_ID( "GameSettings.GameSettingsRequiredProperty", "GameSettings %#: <%#> is required (PROPERTY( Required ) - the initial value is not a default)", sourceName, elementName.c_str() );
             bOk = false;
         }
         if ( bOk == false )

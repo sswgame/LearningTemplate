@@ -276,7 +276,7 @@ namespace sw
         const ScheduleActivityRegistry& getActivityRegistry() const;
         /** @brief 활동 이름을 검사할 레지스트리를 정합니다. 주지 않으면 기본 종류만 가진 레지스트리를 쓰며, 읽기 전에 정해야 합니다. */
         void                                  setActivityRegistry( const ScheduleActivityRegistry* pRegistry ) { _pActivityRegistry = pRegistry; }
-        const ScheduleConditionSchema&        getVocabulary() const { return _vocabulary; }
+        const ScheduleConditionSchema&        getConditionSchema() const { return _conditionSchema; }
         const SchedulePlaceDef*               findPlace( const hashed_string& id ) const { return _placeCatalog.find( id ); }
         const NPCScheduleDef*                 findNPC( const hashed_string& id ) const { return _npcCatalog.find( id ); }
         const ScheduleArchetypeDef*           findArchetype( const hashed_string& id ) const { return _archetypeCatalog.find( id ); }
@@ -336,7 +336,7 @@ namespace sw
         GameCatalog<ScheduleArchetypeDef>   _archetypeCatalog;
         GameCatalog<NPCScheduleDef>         _npcCatalog;
         GameCatalog<ScheduleEventDef>       _eventCatalog;
-        ScheduleConditionSchema             _vocabulary;
+        ScheduleConditionSchema             _conditionSchema;
         const ScheduleActivityRegistry*     _pActivityRegistry;
         uint8                               _bUnknownIdleActivity : 1; ///< 이번 읽기에서 집 활동이 아닌 `idle` 을 만났다 — 로드 실패다(`loadRoot` 가 지우고 본다)
     };

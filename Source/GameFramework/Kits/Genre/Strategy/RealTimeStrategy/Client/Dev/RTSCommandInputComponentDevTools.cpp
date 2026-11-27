@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        struct RTSCommandInputComponentDevInternal
+        struct RTSCommandInputComponentWatchesInternal
         {
             /** @brief 감시 값 `Skirmish.SelectedCount` 입니다. */
             [[nodiscard]] static bool readSelectedCount( const RTSCommandInputComponent& commandInput, float64& outValue )
@@ -61,7 +61,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentDevInternal::readSelectedCount );
+    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentWatchesInternal::readSelectedCount );
     SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedMovingCount, "Skirmish.SelectedMovingCount", "Selected units whose current order is a move", RTSCommandInputComponent,
-                                   &RTSCommandInputComponentDevInternal::readSelectedMovingCount );
+                                   &RTSCommandInputComponentWatchesInternal::readSelectedMovingCount );
 } // namespace sw

@@ -237,7 +237,7 @@
 		<entry key="EdPluginTip.SolveTheEndOntoTheSourceEnd"
 		       text="末端をソースの末端位置へ解きます(滑らずに接地する足)"
 		       sourceHash="7e4e3458c1a7fcd3" />
-		<entry key="EdPluginTip.StartAnEmptyProfileAtThisResource"
+		<entry key="EdPluginTip.StartAnEmptyProfileAtThisAsset"
 		       text="このリソース id で空のプロファイルを開始します(既存のファイルがあればそれを開きます)"
 		       sourceHash="610a400c46431280" />
 		<entry key="EdPluginTip.StoresThePreviewTabSPictureIn"

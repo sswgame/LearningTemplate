@@ -50,15 +50,15 @@ namespace sw::editor
         /** @brief 다음 `pollCatalog` 에서 리소스를 다시 셉니다. */
         void requestCatalogScan() { _bCatalogDirty = SW_TRUE; }
         /** @brief 마지막으로 센 종류별 개수입니다. */
-        const EditorResourceCatalogCounts& getCatalogCounts() const { return _catalogCounts; }
+        const EditorAssetKindCounts& getKindCounts() const { return _kindCounts; }
 
     private:
-        float32                     _arrFrameTimeHistory[kHistoryCount];
-        uint32                      _historyOffset;
-        const IClock*               _pClock;                ///< 프레임 비용을 재는 시계. 빌려 쓴다
-        int64                       _lastSampleNanoseconds; ///< 성능 탭을 마지막으로 그린 시각(`_pClock` 의 나노초)
-        EditorResourceCatalogJob    _catalogJob;
-        EditorResourceCatalogCounts _catalogCounts;
-        uint8                       _bCatalogDirty : 1;
+        float32                 _arrFrameTimeHistory[kHistoryCount];
+        uint32                  _historyOffset;
+        const IClock*           _pClock;                ///< 프레임 비용을 재는 시계. 빌려 쓴다
+        int64                   _lastSampleNanoseconds; ///< 성능 탭을 마지막으로 그린 시각(`_pClock` 의 나노초)
+        EditorAssetKindCountJob _kindCountJob;
+        EditorAssetKindCounts   _kindCounts;
+        uint8                   _bCatalogDirty : 1;
     };
 } // namespace sw::editor

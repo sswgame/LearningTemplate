@@ -30,7 +30,7 @@ namespace sw
                 outID = AssetPaths::normalizeAssetID( id.view() );
                 if ( outID.empty() == false )
                     return true;
-                SW_LOG_ERROR_ID( "CookJob.CookInputLeavesResource", "Cook input '%#' leaves the resource tree - it cannot be recorded, so the read fails", id.view() );
+                SW_LOG_ERROR_ID( "CookJob.CookInputLeavesContent", "Cook input '%#' leaves the resource tree - it cannot be recorded, so the read fails", id.view() );
                 return false;
             }
 

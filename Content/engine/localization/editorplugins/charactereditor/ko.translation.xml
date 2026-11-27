@@ -233,7 +233,7 @@
 		<entry key="EdPluginTip.SolveTheEndOntoTheSourceEnd"
 		       text="끝을 원본 끝 위치로 풉니다(미끄러지지 않고 딛는 발)"
 		       sourceHash="7e4e3458c1a7fcd3" />
-		<entry key="EdPluginTip.StartAnEmptyProfileAtThisResource"
+		<entry key="EdPluginTip.StartAnEmptyProfileAtThisAsset"
 		       text="이 리소스 id 에 빈 프로필을 시작합니다(파일이 있으면 그것을 엽니다)"
 		       sourceHash="610a400c46431280" />
 		<entry key="EdPluginTip.StoresThePreviewTabSPictureIn"

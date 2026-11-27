@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief 인자 없는 조건 · 동작의 칸입니다. */
     REFLECT()
-    struct SW_API VocabularyNoParams
+    struct SW_API EmptyParams
     {
         REFLECT_BODY();
     };

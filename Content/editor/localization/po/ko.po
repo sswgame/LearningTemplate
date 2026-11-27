@@ -3107,7 +3107,7 @@ msgid "Replay & Inject"
 msgstr "재생 · 주입"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-msgctxt "EdSection.ResourceCatalogSummary"
+msgctxt "EdSection.AssetKindSummary"
 msgid "Resource Catalog Summary"
 msgstr "리소스 카탈로그 요약"
 
@@ -4004,7 +4004,7 @@ msgid "Saved Presets:"
 msgstr "저장한 프리셋:"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-msgctxt "EdText.ScanResources"
+msgctxt "EdText.ScanAssets"
 msgid "Scan Resources"
 msgstr "리소스 훑기"
 
@@ -5972,7 +5972,7 @@ msgid "No text asset names this asset."
 msgstr "이 에셋을 참조하는 텍스트 에셋이 없습니다."
 
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EditorContentBrowser.NoResourceRoots"
+msgctxt "EditorContentBrowser.NoContentRoots"
 msgid "No content roots found."
 msgstr "리소스 루트를 찾지 못했습니다."
 

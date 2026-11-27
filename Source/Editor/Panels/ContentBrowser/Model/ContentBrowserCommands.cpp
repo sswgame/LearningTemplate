@@ -31,10 +31,10 @@ namespace sw::editor
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 문자열입니다. */
             static AbsolutePath findAssetDiskPath( uint64 assetID )
             {
-                string resourceID;
-                if ( EditorWidgets::findAssetPayload( assetID, resourceID ) == false )
+                string assetID;
+                if ( EditorWidgets::findAssetPayload( assetID, assetID ) == false )
                     return {};
-                return ContentBrowserViewModel::findAssetFile( resourceID );
+                return ContentBrowserViewModel::findAssetFile( assetID );
             }
 
             /** @brief 대상 에셋의 절대 경로입니다. 누른 항목 → 선택 스냅숏 → 창의 지금 선택 순서로 고릅니다. 없으면 빈 문자열입니다. */
