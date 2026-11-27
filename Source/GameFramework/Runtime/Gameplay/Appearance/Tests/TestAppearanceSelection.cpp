@@ -125,6 +125,7 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
     </ItemVisualCatalog>)",
                                                       "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( &catalog ) );
+    (void)database.getLoadIssues().report();
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

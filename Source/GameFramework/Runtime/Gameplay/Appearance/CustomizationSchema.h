@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    class AppearanceLoadReport;
+    class ValidationContext;
     struct AppearanceSectionDef;
     class XMLNode;
 
@@ -317,7 +317,7 @@ namespace sw
     class SW_GF_API CustomizationSchemaCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear()
         {
             _listSchema.clear();

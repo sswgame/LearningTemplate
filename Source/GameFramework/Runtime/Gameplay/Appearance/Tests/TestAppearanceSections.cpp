@@ -2,10 +2,10 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
@@ -69,12 +69,12 @@ namespace
             return hashed_string{};
         }
 
-        static bool loadCatalog( const utf8* pText, ItemVisualCatalog& outCatalog, AppearanceLoadReport& outReport )
+        static bool loadCatalog( const utf8* pText, ItemVisualCatalog& outCatalog, ValidationContext& outContext )
         {
             XMLDocument document;
             if ( document.parse( pText ) == false )
                 return false;
-            return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outReport, "test" );
+            return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
         }
     };
 } // namespace
@@ -174,23 +174,19 @@ SW_TEST_CASE( AppearanceSectionsTest, RigidAndSpritePartsAreSocketBound )
 SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
 {
     using Util = AppearanceSectionsTestUtil;
-    ItemVisualCatalog    catalog;
-    AppearanceLoadReport report;
-    SW_EXPECT_LOG( "Appearance.PartDeformsInvalid" );
-    SW_EXPECT_LOG( "Appearance.PartSocketMissing" );
-    SW_EXPECT_LOG( "Appearance.PartAttributeNotAllowed" );
-    SW_EXPECT_LOG( "Appearance.SectionUnknown" );
+    ItemVisualCatalog catalog;
+    ValidationContext context;
     (void)Util::loadCatalog( R"(<ItemVisualCatalog>
         <ItemVisual id="a"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head" deforms="true"/></ItemVisual>
         <ItemVisual id="b"><Part name="Plate" kind="Skinned" mesh="plate.mesh" deforms="false"/></ItemVisual>
         <ItemVisual id="c"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip" layer="1"/></ItemVisual>
         <ItemVisual id="d"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="cloth" material="cloth.material"/><Variant name="V"><Section name="trim" material="trim.material"/></Variant></Part></ItemVisual>
     </ItemVisualCatalog>)",
-                             catalog, report );
-    SW_EXPECT_EQUAL( report.countWithID( "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( report.countWithID( "Appearance.PartSocketMissing" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( report.countWithID( "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( report.countWithID( "Appearance.SectionUnknown" ), uint32{ 1 } );
+                             catalog, context );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartSocketMissing" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.SectionUnknown" ), uint32{ 1 } );
 }
 
 /** @brief [AppearanceSectionsTest] 염색(아이템 인스턴스의 색 값)은 메시 해시에 들지 않고 해석 해시에만 든다 — 색마다 같은 메시를 다시 굽지 않는다 */

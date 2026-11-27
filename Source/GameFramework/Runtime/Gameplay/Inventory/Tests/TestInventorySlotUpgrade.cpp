@@ -3,11 +3,11 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -73,8 +73,8 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
     SW_REQUIRE_TRUE( document.parse( R"(<CustomizationSchemaCatalog><Schema id="Armor" version="2"><Migration toVersion="1"/><Migration toVersion="2"/>
         <Color name="Tint" default="1 1 1 1"/></Schema></CustomizationSchemaCatalog>)" ) );
     CustomizationSchemaCatalog schemas;
-    AppearanceLoadReport       report;
-    SW_REQUIRE_TRUE( schemas.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), report, "test" ) );
+    ValidationContext          context;
+    SW_REQUIRE_TRUE( schemas.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" ) );
     CustomizationValue tint;
     tint._parameter = hashed_string( "Tint" );
     tint._number    = kRed;

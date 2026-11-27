@@ -7,10 +7,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 namespace sw
@@ -42,97 +42,97 @@ namespace sw
                 return bValid && outListPoint.size() >= 2;
             }
 
-            static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, AppearanceLoadReport& report, string_view sourceName )
+            static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
                 BodyFluidDef fluid;
-                if ( AppearanceXMLUtil::readProperties( node, fluid, report, sourceName, { "path" } ) == false )
+                if ( AppearanceXMLUtil::readProperties( node, fluid, context, sourceName, { "path" } ) == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
                 {
-                    report.addErrorWithID( "Appearance.FluidEffectSocket", "%#: body profile '%#' fluid '%#' has an 'effect' but no 'socket' to spawn it at", sourceName, inoutProfile._id.c_str(),
-                                           fluid._name.c_str() );
+                    context.addError( "Appearance.FluidEffectSocket", "%#: body profile '%#' fluid '%#' has an 'effect' but no 'socket' to spawn it at", sourceName, inoutProfile._id.c_str(),
+                                      fluid._name.c_str() );
                     return;
                 }
                 if ( readPath( node.getAttributeText( "path" ), fluid._listPathPoint ) == false )
                 {
-                    report.addErrorWithID( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", sourceName, inoutProfile._id.c_str(), fluid._name.c_str() );
+                    context.addError( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", sourceName, inoutProfile._id.c_str(), fluid._name.c_str() );
                     return;
                 }
                 if ( VectorUtil::containsBy<&BodyFluidDef::_name>( inoutProfile._listFluid, fluid._name ) )
                 {
-                    report.addErrorWithID( "Appearance.IDDuplicate", "%#: body profile '%#' repeats fluid '%#'", sourceName, inoutProfile._id.c_str(), fluid._name.c_str() );
+                    context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats fluid '%#'", sourceName, inoutProfile._id.c_str(), fluid._name.c_str() );
                     return;
                 }
                 inoutProfile._listFluid.push_back( std::move( fluid ) );
             }
 
-            static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, AppearanceLoadReport& report, string_view sourceName )
+            static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
                 WrinkleRegionDef region;
-                if ( AppearanceXMLUtil::readProperties( node, region, report, sourceName ) == false )
+                if ( AppearanceXMLUtil::readProperties( node, region, context, sourceName ) == false )
                     return;
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( StringUtil::equals( child.getName(), "Source" ) == false )
                     {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
                     }
                     WrinkleSourceDef source;
-                    if ( AppearanceXMLUtil::readProperties( child, source, report, sourceName ) )
+                    if ( AppearanceXMLUtil::readProperties( child, source, context, sourceName ) )
                         region._listSource.push_back( source );
                 }
                 if ( VectorUtil::containsBy<&WrinkleRegionDef::_region>( inoutProfile._listWrinkle, region._region ) )
-                    report.addErrorWithID( "Appearance.IDDuplicate", "%#: body profile '%#' repeats wrinkle region '%#'", sourceName, inoutProfile._id.c_str(), region._region.c_str() );
+                    context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats wrinkle region '%#'", sourceName, inoutProfile._id.c_str(), region._region.c_str() );
                 else
                     inoutProfile._listWrinkle.push_back( region );
             }
 
-            static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, AppearanceLoadReport& report, string_view sourceName )
+            static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outProfile, report, sourceName, { "id" } ); // 오류는 보고서에 남는다
+                (void)AppearanceXMLUtil::readProperties( node, outProfile, context, sourceName, { "id" } ); // 오류는 보고서에 남는다
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
                     if ( StringUtil::equals( pName, "BodyChannel" ) )
                     {
                         BodyChannelLayerDef layer;
-                        if ( AppearanceXMLUtil::readProperties( child, layer, report, sourceName ) )
+                        if ( AppearanceXMLUtil::readProperties( child, layer, context, sourceName ) )
                             outProfile._listChannel.push_back( layer );
                     }
                     else if ( StringUtil::equals( pName, "Jiggle" ) )
                     {
                         RigJiggleGroupParams group;
-                        const bool           bRead = AppearanceXMLUtil::readProperties( child, group, report, sourceName );
+                        const bool           bRead = AppearanceXMLUtil::readProperties( child, group, context, sourceName );
                         if ( bRead && VectorUtil::containsBy<&RigJiggleGroupParams::_group>( outProfile._listJiggle, group._group ) )
-                            report.addErrorWithID( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", sourceName, outProfile._id.c_str(), group._group.c_str() );
+                            context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", sourceName, outProfile._id.c_str(), group._group.c_str() );
                         else if ( bRead )
                             outProfile._listJiggle.push_back( group );
                     }
                     else if ( StringUtil::equals( pName, "ActionScale" ) )
                     {
                         BodyActionScaleDef scale;
-                        if ( AppearanceXMLUtil::readProperties( child, scale, report, sourceName ) )
+                        if ( AppearanceXMLUtil::readProperties( child, scale, context, sourceName ) )
                             outProfile._listActionScale.push_back( scale );
                     }
                     else if ( StringUtil::equals( pName, "Wrinkle" ) )
                     {
-                        readWrinkle( child, outProfile, report, sourceName );
+                        readWrinkle( child, outProfile, context, sourceName );
                     }
                     else if ( StringUtil::equals( pName, "Pupil" ) )
                     {
-                        outProfile._bHasPupil    = AppearanceXMLUtil::readProperties( child, outProfile._pupil, report, sourceName ) ? SW_TRUE : SW_FALSE;
+                        outProfile._bHasPupil    = AppearanceXMLUtil::readProperties( child, outProfile._pupil, context, sourceName ) ? SW_TRUE : SW_FALSE;
                         const bool bInvalidPupil = outProfile._pupil._minSize > outProfile._pupil._maxSize || outProfile._pupil._darkLuminance >= outProfile._pupil._brightLuminance;
                         if ( bInvalidPupil )
-                            report.addErrorWithID( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", sourceName, outProfile._id.c_str() );
+                            context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", sourceName, outProfile._id.c_str() );
                     }
                     else if ( StringUtil::equals( pName, "Fluid" ) )
                     {
-                        readFluid( child, outProfile, report, sourceName );
+                        readFluid( child, outProfile, context, sourceName );
                     }
                     else
                     {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                     }
                 }
             }
@@ -198,31 +198,31 @@ namespace sw
         return scale;
     }
 
-    bool CharacterBodyProfileCatalog::loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName )
+    bool CharacterBodyProfileCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
-        const size_t errorCountBefore = report.getErrors().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, report, sourceName );
+        const size_t errorCountBefore = context.getIssues().size();
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
             if ( StringUtil::equals( node.getName(), "BodyProfile" ) == false )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, report, sourceName );
+                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;
             }
             CharacterBodyProfileDef profile;
-            profile._id = AppearanceXMLUtil::readRequiredName( node, "id", report, sourceName );
+            profile._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
             if ( profile._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findProfile( profile._id ) != nullptr )
             {
-                report.addErrorWithID( "Appearance.IDDuplicate", "%#: <BodyProfile> has a duplicate id '%#'", sourceName, profile._id.c_str() );
+                context.addError( "Appearance.IDDuplicate", "%#: <BodyProfile> has a duplicate id '%#'", sourceName, profile._id.c_str() );
                 continue;
             }
-            BodyProfileInternal::readProfile( node, profile, report, sourceName );
+            BodyProfileInternal::readProfile( node, profile, context, sourceName );
             _listProfile.push_back( std::move( profile ) );
         }
-        return report.getErrors().size() == errorCountBefore;
+        return context.getIssues().size() == errorCountBefore;
     }
 
     const CharacterBodyProfileDef* CharacterBodyProfileCatalog::findProfile( const hashed_string& id ) const

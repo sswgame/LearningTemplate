@@ -44,23 +44,23 @@ namespace sw
             };
 
             /** @brief 동작 원소 @p node 의 칸을 읽습니다. 그 동작이 받지 않는 칸은 오류입니다. 모르는 동작이면 false 입니다. */
-            [[nodiscard]] static bool readActionProperties( const XMLNode& node, AppearanceRuleActionParams& outParams, AppearanceLoadReport& report, string_view sourceName )
+            [[nodiscard]] static bool readActionProperties( const XMLNode& node, AppearanceRuleActionParams& outParams, ValidationContext& context, string_view sourceName )
             {
                 for ( const ActionFieldSet& set : kArrActionField )
                 {
                     if ( StringUtil::equals( node.getName(), set._pElement ) == false )
                         continue;
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, set._ppField, set._fieldCount, report, sourceName );
-                    (void)AppearanceXMLUtil::readProperties( node, outParams, report, sourceName, { "parent", "offset", "rotation", "value" } );
+                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, set._ppField, set._fieldCount, context, sourceName );
+                    (void)AppearanceXMLUtil::readProperties( node, outParams, context, sourceName, { "parent", "offset", "rotation", "value" } );
                     return true;
                 }
                 return false;
             }
 
-            [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, AppearanceLoadReport& report, string_view sourceName, const hashed_string& ruleID )
+            [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
                 AppearanceRuleWhenParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, report, sourceName, { "bodyShape", "bodyType" } ); // 오류는 보고서에 쌓인다
+                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "bodyShape", "bodyType" } ); // 오류는 보고서에 쌓인다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target       = params._target; // 태그 조건에서만 쓰는 선택 이름
                 const utf8* pTag           = node.findAttribute( "tag" );
@@ -72,7 +72,7 @@ namespace sw
                 const bool  bTargetUsed    = pTag != nullptr;
                 if ( predicateCount != 1 || ( outCondition._target.empty() == false && bTargetUsed == false ) )
                 {
-                    report.addErrorWithID( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
+                    context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
                     return false;
                 }
                 if ( pTag != nullptr )
@@ -90,7 +90,7 @@ namespace sw
                     outCondition._kind   = AppearanceRuleConditionKind::Occupied;
                     outCondition._target = params._occupied;
                     if ( outCondition._target.empty() )
-                        report.addErrorWithID( "Appearance.NameEmpty", "%#: rule '%#' <When occupied> needs a slot name", sourceName, ruleID.c_str() );
+                        context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When occupied> needs a slot name", sourceName, ruleID.c_str() );
                 }
                 else
                 {
@@ -133,19 +133,19 @@ namespace sw
                     return false; // 빈 슬롯 이름은 위에서 알렸다
                 if ( ConditionExpr::compile( text.view(), sourceName, outCondition._expr ) == false )
                 {
-                    report.addErrorWithID( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", sourceName, ruleID.c_str() );
+                    context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", sourceName, ruleID.c_str() );
                     return false;
                 }
                 return true;
             }
 
-            [[nodiscard]] static bool readAction( const XMLNode& node, AppearanceRuleAction& outAction, AppearanceLoadReport& report, string_view sourceName, const hashed_string& ruleID )
+            [[nodiscard]] static bool readAction( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
                 const utf8*                pName = node.getName();
                 AppearanceRuleActionParams params;
-                if ( readActionProperties( node, params, report, sourceName ) == false )
+                if ( readActionProperties( node, params, context, sourceName ) == false )
                 {
-                    report.addErrorWithID( "Appearance.UnknownElement", "%#: rule '%#' has unknown element <%#>", sourceName, ruleID.c_str(), pName );
+                    context.addError( "Appearance.UnknownElement", "%#: rule '%#' has unknown element <%#>", sourceName, ruleID.c_str(), pName );
                     return false;
                 }
                 outAction._target  = params._target; // 동작 종류마다 필수 여부가 달라 아래에서 확인한다
@@ -158,13 +158,13 @@ namespace sw
                     const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
                     if ( kindCount != 1 )
                     {
-                        report.addErrorWithID( "Appearance.RuleHideShape", "%#: rule '%#' <Hide> needs exactly one of target / itemTag / region", sourceName, ruleID.c_str() );
+                        context.addError( "Appearance.RuleHideShape", "%#: rule '%#' <Hide> needs exactly one of target / itemTag / region", sourceName, ruleID.c_str() );
                         return false;
                     }
                     outAction._kind = AppearanceRuleActionKind::HideTarget;
                     if ( outAction._part.empty() == false && outAction._target.empty() )
                     {
-                        report.addErrorWithID( "Appearance.RuleHidePartNoTarget", "%#: rule '%#' <Hide part> needs a target (the owner whose part is hidden)", sourceName, ruleID.c_str() );
+                        context.addError( "Appearance.RuleHidePartNoTarget", "%#: rule '%#' <Hide part> needs a target (the owner whose part is hidden)", sourceName, ruleID.c_str() );
                         return false;
                     }
                     if ( bItemTag )
@@ -210,13 +210,13 @@ namespace sw
                     // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이다 — 빠지면 읽기가 보고서에 남긴다.
                     outAction._kind = AppearanceRuleActionKind::MaterialValue;
                     outAction._name = params._name;
-                    AppearanceXMLUtil::readRequiredShaderValue( node, "value", outAction._materialValue, report, sourceName );
+                    AppearanceXMLUtil::readRequiredShaderValue( node, "value", outAction._materialValue, context, sourceName );
                     return outAction._name.empty() == false;
                 }
                 // OverrideSocket(남은 하나 — readActionProperties 가 모르는 원소를 걸렀다)
                 outAction._kind = AppearanceRuleActionKind::OverrideSocket;
                 outAction._name = params._name;
-                AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, report, sourceName );
+                AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );
                 return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
             }
         };
@@ -260,25 +260,25 @@ namespace sw
         return _name == other._name && _value == other._value && _weight == other._weight && _placement == other._placement && _materialValue == other._materialValue;
     }
 
-    bool AppearanceRuleCatalog::loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName )
+    bool AppearanceRuleCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
-        const size_t errorCountBefore = report.getErrors().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, report, sourceName );
+        const size_t errorCountBefore = context.getIssues().size();
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode ruleNode = root.findChild(); ruleNode; ruleNode = ruleNode.findNextSibling() )
         {
             if ( StringUtil::equals( ruleNode.getName(), "Rule" ) == false )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, ruleNode, report, sourceName );
+                AppearanceXMLUtil::reportUnknownChild( root, ruleNode, context, sourceName );
                 continue;
             }
             AppearanceRuleDef rule;
-            (void)AppearanceXMLUtil::readProperties( ruleNode, rule, report, sourceName );
+            (void)AppearanceXMLUtil::readProperties( ruleNode, rule, context, sourceName );
             if ( rule._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findRule( rule._id ) != nullptr )
             {
-                report.addErrorWithID( "Appearance.IDDuplicate", "%#: <Rule> has a duplicate id '%#'", sourceName, rule._id.c_str() );
+                context.addError( "Appearance.IDDuplicate", "%#: <Rule> has a duplicate id '%#'", sourceName, rule._id.c_str() );
                 continue;
             }
             for ( XMLNode child = ruleNode.findChild(); child; child = child.findNextSibling() )
@@ -286,23 +286,23 @@ namespace sw
                 if ( StringUtil::equals( child.getName(), "When" ) )
                 {
                     AppearanceRuleCondition condition;
-                    if ( AppearanceRuleInternal::readCondition( child, condition, report, sourceName, rule._id ) )
+                    if ( AppearanceRuleInternal::readCondition( child, condition, context, sourceName, rule._id ) )
                         rule._listCondition.push_back( condition );
                     continue;
                 }
                 AppearanceRuleAction action;
-                const size_t         errorCountBeforeAction = report.getErrors().size();
-                if ( AppearanceRuleInternal::readAction( child, action, report, sourceName, rule._id ) )
+                const size_t         errorCountBeforeAction = context.getIssues().size();
+                if ( AppearanceRuleInternal::readAction( child, action, context, sourceName, rule._id ) )
                     rule._listAction.push_back( action );
-                else if ( report.getErrors().size() == errorCountBeforeAction )
-                    report.addErrorWithID( "Appearance.RuleActionAttributeMissing", "%#: rule '%#' <%#> is missing a required attribute", sourceName, rule._id.c_str(), child.getName() );
+                else if ( context.getIssues().size() == errorCountBeforeAction )
+                    context.addError( "Appearance.RuleActionAttributeMissing", "%#: rule '%#' <%#> is missing a required attribute", sourceName, rule._id.c_str(), child.getName() );
             }
             if ( rule._listAction.empty() )
-                report.addErrorWithID( "Appearance.RuleNoAction", "%#: rule '%#' has no action", sourceName, rule._id.c_str() );
+                context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", sourceName, rule._id.c_str() );
             _listRule.push_back( rule );
         }
-        reportConflicts( report, sourceName );
-        return report.getErrors().size() == errorCountBefore;
+        reportConflicts( context, sourceName );
+        return context.getIssues().size() == errorCountBefore;
     }
 
     const AppearanceRuleDef* AppearanceRuleCatalog::findRule( const hashed_string& id ) const
@@ -323,7 +323,7 @@ namespace sw
         return false;
     }
 
-    void AppearanceRuleCatalog::reportConflicts( AppearanceLoadReport& report, string_view sourceName ) const
+    void AppearanceRuleCatalog::reportConflicts( ValidationContext& context, string_view sourceName ) const
     {
         for ( size_t lhsIndex = 0; lhsIndex < _listRule.size(); ++lhsIndex )
         {
@@ -339,8 +339,8 @@ namespace sw
                     {
                         const bool bConflict = left.isHide() == false && left.hasSameTarget( right ) && left.hasSameValue( right ) == false;
                         if ( bConflict )
-                            report.addErrorWithID( "Appearance.RuleConflict", "%#: rules '%#' and '%#' both %# '%#' differently at priority %# - give one a higher priority", sourceName, lhs._id.c_str(), rhs._id.c_str(),
-                                                   getEnumName( left._kind ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
+                            context.addError( "Appearance.RuleConflict", "%#: rules '%#' and '%#' both %# '%#' differently at priority %# - give one a higher priority", sourceName, lhs._id.c_str(), rhs._id.c_str(),
+                                              getEnumName( left._kind ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
                     }
                 }
             }

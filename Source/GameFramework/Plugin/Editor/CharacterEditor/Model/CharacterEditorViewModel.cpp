@@ -409,7 +409,7 @@ namespace sw::editor
         if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), _pItems.get() ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Appearance data has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Appearance data has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return;
         }
@@ -617,7 +617,7 @@ namespace sw::editor
         if ( _database.loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Exported preset has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Exported preset has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }
@@ -627,7 +627,7 @@ namespace sw::editor
         else if ( pGameData->loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getReport().joined() );
+            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }
