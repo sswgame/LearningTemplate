@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewOptions.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/NormalizedInt.h"
 #include "Core/Memory/Memory.h"
@@ -172,20 +173,13 @@ namespace sw::editor
 
     const utf8* RenderTargetViewOptions::getChannelLabel( RenderTargetChannel channel )
     {
-        switch ( channel )
-        {
-            case RenderTargetChannel::RGBA:
-                return "RGBA";
-            case RenderTargetChannel::Red:
-                return "R";
-            case RenderTargetChannel::Green:
-                return "G";
-            case RenderTargetChannel::Blue:
-                return "B";
-            case RenderTargetChannel::Alpha:
-                return "A";
-            case RenderTargetChannel::Count:
-                return "";
-        }
+        static constexpr auto kArrChannelLabel = makeKeyedEnumTable<RenderTargetChannel, const utf8*>( {
+            { RenderTargetChannel::RGBA, "RGBA"},
+            {  RenderTargetChannel::Red,    "R"},
+            {RenderTargetChannel::Green,    "G"},
+            { RenderTargetChannel::Blue,    "B"},
+            {RenderTargetChannel::Alpha,    "A"},
+        } );
+        return channel < RenderTargetChannel::Count ? kArrChannelLabel[channel] : "";
     }
 } // namespace sw::editor

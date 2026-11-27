@@ -8,6 +8,7 @@
  *          레이아웃의 기준은 장치 협상과 사용자 설정(`audio.speakerMode` → `AudioSpeakerMode`)이다. 믹서 그래프 데이터는 채널 중립이다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -29,6 +30,7 @@ namespace sw
         Surround51,
         Surround71,
         Binaural, ///< 헤드폰 두 채널(FL FR)이다. 채널 집합은 스테레오와 같고, 3D 모노 소리를 HRTF(`AudioBinauralFilter`)로 낸다.
+        Count,    ///< 배치 수(채널 표 크기)
     };
 
     /**
@@ -61,40 +63,33 @@ namespace sw
         constexpr uint32 kSpeakerSideLeft           = 0x200;
         constexpr uint32 kSpeakerSideRight          = 0x400;
 
+        /** @brief 레이아웃 하나의 채널 수(LFE 포함)와 WAV 채널 마스크(장치 형식과 덤프 파일)입니다. */
+        struct ChannelRow
+        {
+            uint32 _channelCount;
+            uint32 _channelMask;
+        };
+
+        inline constexpr uint32 kStereoMask     = kSpeakerFrontLeft | kSpeakerFrontRight;
+        inline constexpr uint32 kSurround51Mask = kStereoMask | kSpeakerFrontCenter | kSpeakerLowFrequency | kSpeakerBackLeft | kSpeakerBackRight;
+
+        inline constexpr auto kArrChannelRow = makeKeyedEnumTable<AudioChannelLayout, ChannelRow>( {
+            {    AudioChannelLayout::Stereo,                                         { audio::kStereoChannelCount, kStereoMask }},
+            {AudioChannelLayout::Surround51,                                                              { 6, kSurround51Mask }},
+            {AudioChannelLayout::Surround71, { audio::kMaxChannelCount, kSurround51Mask | kSpeakerSideLeft | kSpeakerSideRight }},
+            {  AudioChannelLayout::Binaural,                                         { audio::kStereoChannelCount, kStereoMask }},
+        } );
+
         /** @brief 레이아웃의 채널 수입니다(LFE 포함). */
         constexpr uint32 getChannelCount( AudioChannelLayout layout )
         {
-            switch ( layout )
-            {
-                case AudioChannelLayout::Stereo:
-                    return audio::kStereoChannelCount;
-                case AudioChannelLayout::Surround51:
-                    return 6;
-                case AudioChannelLayout::Surround71:
-                    return audio::kMaxChannelCount;
-                case AudioChannelLayout::Binaural:
-                    return audio::kStereoChannelCount;
-            }
-            return 0;
+            return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelCount : 0;
         }
 
         /** @brief 레이아웃의 WAV 채널 마스크입니다(장치 형식과 덤프 파일). */
         constexpr uint32 getChannelMask( AudioChannelLayout layout )
         {
-            constexpr uint32 kStereoMask = kSpeakerFrontLeft | kSpeakerFrontRight;
-            constexpr uint32 k51Mask     = kStereoMask | kSpeakerFrontCenter | kSpeakerLowFrequency | kSpeakerBackLeft | kSpeakerBackRight;
-            switch ( layout )
-            {
-                case AudioChannelLayout::Stereo:
-                    return kStereoMask;
-                case AudioChannelLayout::Surround51:
-                    return k51Mask;
-                case AudioChannelLayout::Surround71:
-                    return k51Mask | kSpeakerSideLeft | kSpeakerSideRight;
-                case AudioChannelLayout::Binaural:
-                    return kStereoMask;
-            }
-            return 0;
+            return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelMask : 0;
         }
 
         /** @brief 레이아웃에 LFE 채널이 있는지입니다. 있으면 번호는 `audio::kLfeChannelIndex` 입니다. */

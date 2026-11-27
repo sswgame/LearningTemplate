@@ -451,7 +451,16 @@ namespace sw::editor
             {
                 if ( listArgument.empty() || listArgument.size() > 4 )
                     return false;
-                static constexpr auto kArrModeName = makeEnumTable<TerrainBrushMode, const utf8*>( "raise", "lower", "flatten", "paint", "smooth", "hole", "fill", "erase" );
+                static constexpr auto kArrModeName = makeKeyedEnumTable<TerrainBrushMode, const utf8*>( {
+                    {     TerrainBrushMode::Raise,   "raise"},
+                    {     TerrainBrushMode::Lower,   "lower"},
+                    {   TerrainBrushMode::Flatten, "flatten"},
+                    {TerrainBrushMode::PaintLayer,   "paint"},
+                    {    TerrainBrushMode::Smooth,  "smooth"},
+                    {   TerrainBrushMode::CutHole,    "hole"},
+                    {  TerrainBrushMode::FillHole,    "fill"},
+                    {TerrainBrushMode::EraseLayer,   "erase"},
+                } );
                 TerrainBrushOptions   options      = get()._options;
                 bool                  bKnownMode   = false;
                 for ( const TerrainBrushMode mode : EnumRange<TerrainBrushMode>{} )

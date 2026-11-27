@@ -130,7 +130,19 @@
 					                            _startRegion="hearth"
 					                            _flagPrefix="velmora"
 					                            _moveSpeed="6"
-					                            _useRadius="1.5">
+					                            _useRadius="1.5" _coinSound="AdventureCoin" _questSound="AdventureQuest">
+						<_arrEventSound>
+							<entry key="Damaged">AdventureHurt</entry>
+							<entry key="ShieldBroken"></entry>
+							<entry key="Healed">AdventureHeal</entry>
+							<entry key="Downed"></entry>
+							<entry key="ReviveStarted"></entry>
+							<entry key="ReviveInterrupted"></entry>
+							<entry key="Revived">AdventureHeal</entry>
+							<entry key="Died">AdventureDied</entry>
+							<entry key="PoiseBroken"></entry>
+							<entry key="PoiseRecovered"></entry>
+						</_arrEventSound>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"

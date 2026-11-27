@@ -56,6 +56,7 @@ namespace sw
 namespace sw
 {
     /** @brief 유령 이벤트의 종류입니다. */
+    ENUM()
     enum class GhostEventKind : uint8
     {
         Appeared = 0,
@@ -64,7 +65,8 @@ namespace sw
         SuctionStarted,
         Escaped, ///< 흡입이 끊겨 달아났다(체력은 남는다)
         Caught,  ///< `_coins` 는 떨어뜨린 동전이다
-        Surge    ///< `_amount` 는 서지 피해이다
+        Surge,   ///< `_amount` 는 서지 피해이다
+        Count
     };
 
     /** @brief 유령 이벤트 하나입니다. */

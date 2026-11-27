@@ -10,20 +10,20 @@ namespace sw
     namespace
     {
         /// 번호 → 이름입니다. 순서는 ShadingModelID 와 같습니다(디버그 표시의 값 줄 이름).
-        constexpr auto s_arrShadingModelName = makeEnumTable<ShadingModelID, const utf8*>( {
-            "Shading model: None",
-            "Shading model: Unlit",
-            "Shading model: DefaultLit",
-            "Shading model: Subsurface",
-            "Shading model: Cloth",
-            "Shading model: ClearCoat",
-            "Shading model: Hair",
-            "Shading model: Eye",
-            "Shading model: ThinTranslucent",
-            "Shading model: Anisotropic",
-            "Shading model: SubsurfaceCoat",
-            "Shading model: ClothCoat",
-            "Shading model: ThinTranslucentCoat",
+        constexpr auto s_arrShadingModelName = makeKeyedEnumTable<ShadingModelID, const utf8*>( {
+            {               ShadingModelID::None,                "Shading model: None"},
+            {              ShadingModelID::Unlit,               "Shading model: Unlit"},
+            {         ShadingModelID::DefaultLit,          "Shading model: DefaultLit"},
+            {         ShadingModelID::Subsurface,          "Shading model: Subsurface"},
+            {              ShadingModelID::Cloth,               "Shading model: Cloth"},
+            {          ShadingModelID::ClearCoat,           "Shading model: ClearCoat"},
+            {               ShadingModelID::Hair,                "Shading model: Hair"},
+            {                ShadingModelID::Eye,                 "Shading model: Eye"},
+            {    ShadingModelID::ThinTranslucent,     "Shading model: ThinTranslucent"},
+            {        ShadingModelID::Anisotropic,         "Shading model: Anisotropic"},
+            {     ShadingModelID::SubsurfaceCoat,      "Shading model: SubsurfaceCoat"},
+            {          ShadingModelID::ClothCoat,           "Shading model: ClothCoat"},
+            {ShadingModelID::ThinTranslucentCoat, "Shading model: ThinTranslucentCoat"},
         } );
     } // namespace
 

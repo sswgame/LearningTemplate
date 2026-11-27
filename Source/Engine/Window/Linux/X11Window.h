@@ -181,7 +181,7 @@ namespace sw
 #endif
 
     private:
-        static constexpr size_t kCursorShapeCount = static_cast<size_t>( CursorShape::NotAllowed ) + 1;
+        static constexpr size_t kCursorShapeCount = static_cast<size_t>( CursorShape::Count );
 
         string                           _clipboardText;     ///< CLIPBOARD 주인일 때 내주는 글(UTF-8). 주인인지는 서버에 묻는다(`XGetSelectionOwner`) — 따로 표시하지 않는다
         vector<X11ClipboardIncrTransfer> _listClipboardIncr; ///< 큰 글을 조각으로 보내는 중인 건

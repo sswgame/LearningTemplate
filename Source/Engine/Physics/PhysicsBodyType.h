@@ -23,6 +23,7 @@ namespace sw
         Static = 0,
         Kinematic,
         Dynamic,
+        Count, ///< 종류 수(물리 백엔드의 몸 종류 표 크기)
     };
 
     /**

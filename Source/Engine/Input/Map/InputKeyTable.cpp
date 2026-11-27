@@ -2,173 +2,101 @@
 
 #include "Engine/Input/Map/InputKeyTable.h"
 
+#include "Core/Container/SortedTable.h"
+
 #include "Engine/Input/Map/AndroidKeyCode.h"
 
 namespace sw
 {
-    // 스캔 코드에서 Key 로 가는 switch 표(확장 여부별)이고 케이스마다 한 줄이라 나누지 않는다.
+    // 스캔 코드에서 Key 로 가는 정렬 표(확장 여부별)다. 줄마다 한 키라 나누지 않는다.
     Key InputKeyTable::mapScanCodeToKey( uint32 scanCode, bool bExtended )
     {
         if ( bExtended )
         {
-            switch ( scanCode )
-            {
-                case 0x1C:
-                    return Key::NumpadEnter;
-                case 0x1D:
-                    return Key::RightControl;
-                case 0x38:
-                    return Key::RightAlt;
-                case 0x47:
-                    return Key::Home;
-                case 0x48:
-                    return Key::Up;
-                case 0x49:
-                    return Key::PageUp;
-                case 0x4B:
-                    return Key::Left;
-                case 0x4D:
-                    return Key::Right;
-                case 0x4F:
-                    return Key::End;
-                case 0x50:
-                    return Key::Down;
-                case 0x51:
-                    return Key::PageDown;
-                case 0x52:
-                    return Key::Insert;
-                case 0x53:
-                    return Key::Delete;
-                case 0x5B:
-                    return Key::LeftSuper;
-                case 0x5C:
-                    return Key::RightSuper;
-                default:
-                    break;
-            }
+            static constexpr auto kArrExtendedScanCodeKey = makeSortedTable<uint32, Key>( {
+                {0x1C,  Key::NumpadEnter},
+                {0x1D, Key::RightControl},
+                {0x38,     Key::RightAlt},
+                {0x47,         Key::Home},
+                {0x48,           Key::Up},
+                {0x49,       Key::PageUp},
+                {0x4B,         Key::Left},
+                {0x4D,        Key::Right},
+                {0x4F,          Key::End},
+                {0x50,         Key::Down},
+                {0x51,     Key::PageDown},
+                {0x52,       Key::Insert},
+                {0x53,       Key::Delete},
+                {0x5B,    Key::LeftSuper},
+                {0x5C,   Key::RightSuper},
+            } );
+            if ( const Key* pValue = kArrExtendedScanCodeKey.find( scanCode ) )
+                return *pValue;
         }
 
-        switch ( scanCode )
-        {
-            case 0x01:
-                return Key::Escape;
-            case 0x02:
-                return Key::Digit1;
-            case 0x03:
-                return Key::Digit2;
-            case 0x04:
-                return Key::Digit3;
-            case 0x05:
-                return Key::Digit4;
-            case 0x06:
-                return Key::Digit5;
-            case 0x07:
-                return Key::Digit6;
-            case 0x08:
-                return Key::Digit7;
-            case 0x09:
-                return Key::Digit8;
-            case 0x0A:
-                return Key::Digit9;
-            case 0x0B:
-                return Key::Digit0;
-            case 0x0E:
-                return Key::Backspace;
-            case 0x0F:
-                return Key::Tab;
-            case 0x10:
-                return Key::Q;
-            case 0x11:
-                return Key::W;
-            case 0x12:
-                return Key::E;
-            case 0x13:
-                return Key::R;
-            case 0x14:
-                return Key::T;
-            case 0x15:
-                return Key::Y;
-            case 0x16:
-                return Key::U;
-            case 0x17:
-                return Key::I;
-            case 0x18:
-                return Key::O;
-            case 0x19:
-                return Key::P;
-            case 0x1C:
-                return Key::Enter;
-            case 0x1D:
-                return Key::LeftControl;
-            case 0x1E:
-                return Key::A;
-            case 0x1F:
-                return Key::S;
-            case 0x20:
-                return Key::D;
-            case 0x21:
-                return Key::F;
-            case 0x22:
-                return Key::G;
-            case 0x23:
-                return Key::H;
-            case 0x24:
-                return Key::J;
-            case 0x25:
-                return Key::K;
-            case 0x26:
-                return Key::L;
-            case 0x2A:
-                return Key::LeftShift;
-            case 0x2C:
-                return Key::Z;
-            case 0x2D:
-                return Key::X;
-            case 0x2E:
-                return Key::C;
-            case 0x2F:
-                return Key::V;
-            case 0x30:
-                return Key::B;
-            case 0x31:
-                return Key::N;
-            case 0x32:
-                return Key::M;
-            case 0x36:
-                return Key::RightShift;
-            case 0x38:
-                return Key::LeftAlt;
-            case 0x39:
-                return Key::Space;
-            case 0x3A:
-                return Key::CapsLock;
-            case 0x3B:
-                return Key::F1;
-            case 0x3C:
-                return Key::F2;
-            case 0x3D:
-                return Key::F3;
-            case 0x3E:
-                return Key::F4;
-            case 0x3F:
-                return Key::F5;
-            case 0x40:
-                return Key::F6;
-            case 0x41:
-                return Key::F7;
-            case 0x42:
-                return Key::F8;
-            case 0x43:
-                return Key::F9;
-            case 0x44:
-                return Key::F10;
-            case 0x57:
-                return Key::F11;
-            case 0x58:
-                return Key::F12;
-            default:
-                return Key::Unknown;
-        }
+        static constexpr auto kArrScanCodeKey = makeSortedTable<uint32, Key>( {
+            {0x01,      Key::Escape},
+            {0x02,      Key::Digit1},
+            {0x03,      Key::Digit2},
+            {0x04,      Key::Digit3},
+            {0x05,      Key::Digit4},
+            {0x06,      Key::Digit5},
+            {0x07,      Key::Digit6},
+            {0x08,      Key::Digit7},
+            {0x09,      Key::Digit8},
+            {0x0A,      Key::Digit9},
+            {0x0B,      Key::Digit0},
+            {0x0E,   Key::Backspace},
+            {0x0F,         Key::Tab},
+            {0x10,           Key::Q},
+            {0x11,           Key::W},
+            {0x12,           Key::E},
+            {0x13,           Key::R},
+            {0x14,           Key::T},
+            {0x15,           Key::Y},
+            {0x16,           Key::U},
+            {0x17,           Key::I},
+            {0x18,           Key::O},
+            {0x19,           Key::P},
+            {0x1C,       Key::Enter},
+            {0x1D, Key::LeftControl},
+            {0x1E,           Key::A},
+            {0x1F,           Key::S},
+            {0x20,           Key::D},
+            {0x21,           Key::F},
+            {0x22,           Key::G},
+            {0x23,           Key::H},
+            {0x24,           Key::J},
+            {0x25,           Key::K},
+            {0x26,           Key::L},
+            {0x2A,   Key::LeftShift},
+            {0x2C,           Key::Z},
+            {0x2D,           Key::X},
+            {0x2E,           Key::C},
+            {0x2F,           Key::V},
+            {0x30,           Key::B},
+            {0x31,           Key::N},
+            {0x32,           Key::M},
+            {0x36,  Key::RightShift},
+            {0x38,     Key::LeftAlt},
+            {0x39,       Key::Space},
+            {0x3A,    Key::CapsLock},
+            {0x3B,          Key::F1},
+            {0x3C,          Key::F2},
+            {0x3D,          Key::F3},
+            {0x3E,          Key::F4},
+            {0x3F,          Key::F5},
+            {0x40,          Key::F6},
+            {0x41,          Key::F7},
+            {0x42,          Key::F8},
+            {0x43,          Key::F9},
+            {0x44,         Key::F10},
+            {0x57,         Key::F11},
+            {0x58,         Key::F12},
+        } );
+        if ( const Key* pValue = kArrScanCodeKey.find( scanCode ) )
+            return *pValue;
+        return Key::Unknown;
     }
     Key InputKeyTable::mapAndroidKeyCode( int32 code )
     {

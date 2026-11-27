@@ -118,6 +118,7 @@ namespace sw
         {
             case AudioChannelLayout::Stereo:
             case AudioChannelLayout::Binaural:
+            case AudioChannelLayout::Count:
             {
                 break;
             }

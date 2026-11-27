@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -23,63 +24,11 @@ namespace sw
             static constexpr const utf8* kServerName     = "server";
             static constexpr float32     kMinutesPerHour = 60.0f;
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventBuy     = "RestaurantBuy";
-            static constexpr const utf8* kEventStation = "RestaurantStation";
-            static constexpr const utf8* kEventOpen    = "RestaurantOpen";
-            static constexpr const utf8* kEventClose   = "RestaurantClose";
-            static constexpr const utf8* kEventArrived = "RestaurantArrived";
-            static constexpr const utf8* kEventCooked  = "RestaurantCooked";
-            static constexpr const utf8* kEventPaid    = "RestaurantPaid";
-            static constexpr const utf8* kEventLeft    = "RestaurantLeft";
-            static constexpr const utf8* kEventLevelUp = "RestaurantLevelUp";
-            static constexpr const utf8* kEventWon     = "RestaurantWon";
-            static constexpr const utf8* kEventLost    = "RestaurantLost";
-            static constexpr const utf8* kEventOrder   = "RestaurantOrder";
-            static constexpr const utf8* kEventSpoiled = "RestaurantSpoiled";
-
             /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
             static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
             {
                 static const ReputationCatalog s_withoutTier{};
                 return pScene != nullptr ? *pScene : s_withoutTier;
-            }
-
-            /** @brief 식당 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( RestaurantEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case RestaurantEvent::Kind::CustomerArrived:
-                    {
-                        return kEventArrived;
-                    }
-                    case RestaurantEvent::Kind::DishCooked:
-                    {
-                        return kEventCooked;
-                    }
-                    case RestaurantEvent::Kind::CustomerPaid:
-                    {
-                        return kEventPaid;
-                    }
-                    case RestaurantEvent::Kind::CustomerLeft:
-                    {
-                        return kEventLeft;
-                    }
-                    case RestaurantEvent::Kind::StaffLevelUp:
-                    {
-                        return kEventLevelUp;
-                    }
-                    case RestaurantEvent::Kind::OrderPlaced:
-                    {
-                        return kEventOrder;
-                    }
-                    case RestaurantEvent::Kind::IngredientSpoiled:
-                    {
-                        return kEventSpoiled;
-                    }
-                }
-                return nullptr;
             }
         };
     } // namespace
@@ -194,7 +143,7 @@ namespace sw
             return false;
         _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
         _totalProfit -= _stationPrice; // 들인 돈도 장사의 비용이다
-        getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventStation );
+        getSoundQueue().queueEvent( _stationSound.c_str() );
         SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", _simulation.countStations( station ), station.c_str(), getGold() );
         return true;
     }
@@ -218,7 +167,7 @@ namespace sw
             SW_LOG_INFO_ID( "Restaurant.BuyRefused", "[Restaurant] could not buy %# '%#' (result %#)", _buyCount, itemID.c_str(), static_cast<int32>( result ) );
             return false;
         }
-        getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventBuy );
+        getSoundQueue().queueEvent( _buySound.c_str() );
         SW_LOG_INFO_ID( "Restaurant.Bought", "[Restaurant] bought %# '%#', %# gold left", _buyCount, itemID.c_str(), getGold() );
         return true;
     }
@@ -238,7 +187,7 @@ namespace sw
             return false;
         _simulation.openDay( _weather );
         _phase = RestaurantPhase::Open;
-        getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventOpen );
+        getSoundQueue().queueEvent( _openSound.c_str() );
         SW_LOG_INFO_ID( "Restaurant.Opened", "[Restaurant] day %# is open", _day );
         return true;
     }
@@ -274,20 +223,20 @@ namespace sw
         if ( _day < _dayCount )
         {
             _phase = RestaurantPhase::Closed;
-            getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventClose );
+            getSoundQueue().queueEvent( _closeSound.c_str() );
             return;
         }
         endMatch( hashed_string( _targetProfit <= _totalProfit ? kWinResult : kLoseResult ) );
         if ( _targetProfit <= _totalProfit )
         {
             _phase = RestaurantPhase::Victory;
-            getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventWon );
+            getSoundQueue().queueEvent( _wonSound.c_str() );
             SW_LOG_INFO_ID( "Restaurant.Victory", "[Restaurant] the target %# is reached", _targetProfit );
         }
         else
         {
             _phase = RestaurantPhase::Defeat;
-            getSoundQueue().queueEvent( RestaurantGameModeComponentInternal::kEventLost );
+            getSoundQueue().queueEvent( _lostSound.c_str() );
             SW_LOG_INFO_ID( "Restaurant.Defeat", "[Restaurant] the target %# is not reached", _targetProfit );
         }
     }
@@ -298,7 +247,7 @@ namespace sw
         _simulation.pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = RestaurantGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
             if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );

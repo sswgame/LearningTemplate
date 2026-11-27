@@ -3,6 +3,7 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -62,27 +63,15 @@ namespace sw
             return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
         }
 
-        /** @brief 정점 속성 형식을 VkFormat 으로 옮깁니다. `default:` 를 두지 않는다 — 형식을 더하면 `-Werror=switch` 가 여기를 가리킨다. */
-        VkFormat toVkVertexFormat( RHIVertexAttributeFormat format )
-        {
-            switch ( format )
-            {
-                case RHIVertexAttributeFormat::Float2:
-                    return VK_FORMAT_R32G32_SFLOAT;
-                case RHIVertexAttributeFormat::Float3:
-                    return VK_FORMAT_R32G32B32_SFLOAT;
-                case RHIVertexAttributeFormat::Float4:
-                    return VK_FORMAT_R32G32B32A32_SFLOAT;
-                case RHIVertexAttributeFormat::Uint1:
-                    return VK_FORMAT_R32_UINT;
-                case RHIVertexAttributeFormat::Snorm8x4:
-                    return VK_FORMAT_R8G8B8A8_SNORM;
-                case RHIVertexAttributeFormat::Half4:
-                    return VK_FORMAT_R16G16B16A16_SFLOAT; // 정점 입력 필수 지원 형식(VK 명세 필수 형식 표)
-            }
-            SW_LOG_ASSERT( false, "Unsupported RHIVertexAttributeFormat: %#", static_cast<uint32>( format ) );
-            return VK_FORMAT_UNDEFINED;
-        }
+        /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
+        constexpr auto kArrVkVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, VkFormat>( {
+            {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
+            {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
+            {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
+            {   RHIVertexAttributeFormat::Uint1,            VK_FORMAT_R32_UINT},
+            {RHIVertexAttributeFormat::Snorm8x4,      VK_FORMAT_R8G8B8A8_SNORM},
+            {   RHIVertexAttributeFormat::Half4, VK_FORMAT_R16G16B16A16_SFLOAT},
+        } );
     } // namespace
 
     RHIBufferHandle VulkanRHIResourceFactory::createConstantBufferNative( uint32 size )
@@ -1450,7 +1439,7 @@ namespace sw
             VkVertexInputAttributeDescription& description = arrAttributeDescription[attributeCount++];
             description.binding                            = attribute._inputSlot;
             description.location                           = attribute._location;
-            description.format                             = toVkVertexFormat( attribute._format );
+            description.format                             = kArrVkVertexFormat[attribute._format];
             description.offset                             = attribute._byteOffset;
         }
 

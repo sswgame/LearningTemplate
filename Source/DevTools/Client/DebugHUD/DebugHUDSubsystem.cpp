@@ -80,7 +80,12 @@ namespace sw
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
 
-            static constexpr auto kArrCornerName = makeEnumTable<DebugHUDCorner, const utf8*>( "topLeft", "topRight", "bottomLeft", "bottomRight" ); // 항목 수가 열거자 수와 다르면 컴파일이 멈춘다
+            static constexpr auto kArrCornerName = makeKeyedEnumTable<DebugHUDCorner, const utf8*>( {
+                {    DebugHUDCorner::TopLeft,     "topLeft"},
+                {   DebugHUDCorner::TopRight,    "topRight"},
+                { DebugHUDCorner::BottomLeft,  "bottomLeft"},
+                {DebugHUDCorner::BottomRight, "bottomRight"},
+            } ); // 항목 수가 열거자 수와 다르면 컴파일이 멈춘다
 
             static const hashed_string& getShownSettingID()
             {

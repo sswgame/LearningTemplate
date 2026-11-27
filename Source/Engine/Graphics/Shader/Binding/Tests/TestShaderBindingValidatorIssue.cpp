@@ -101,6 +101,7 @@ namespace
                 case ShaderBindingKind::RwTexture:
                     return "RWTexture";
                 case ShaderBindingKind::Unknown:
+                case ShaderBindingKind::Count:
                     return "OtherResource";
             }
             return "OtherResource";

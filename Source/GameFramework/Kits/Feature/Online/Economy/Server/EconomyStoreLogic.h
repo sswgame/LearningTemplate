@@ -99,7 +99,6 @@ namespace sw
          */
         static const ServiceRecordTable<EconomyReceiptRecord>&  getReceiptTable();
         static const ServiceRecordTable<EconomyDeliveryRecord>& getDeliveryTable(); ///< "econ_delivery" — 스토어에 아직 알리지 못한 지급. 키는 지급 분개 키
-        static EconomyServiceResult                             toEconomyResult( LedgerResult result );
 
         /** @brief 검증 결과의 지급 알림 하나를 만듭니다. 결과에 알림 키가 없거나 거래 id 로 레코드 키를 만들 수 없으면 false 입니다. */
         [[nodiscard]] static bool makeDeliveryTask( const ReceiptValidationResult& receipt, ReceiptDeliveryTask& outTask );

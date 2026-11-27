@@ -57,7 +57,19 @@
 					                        _intermissionSeconds="2"
 					                        _resultHoldSeconds="3"
 					                        _seed="7"
-					                        _winReward="50" />
+					                        _winReward="50" _roundSound="PartyArenaRound" _itemSpawnedSound="PartyArenaItemSpawned" _itemExpiredSound="PartyArenaItemExpired" _wonSound="PartyArenaWon" _lostSound="PartyArenaLost">
+						<_arrEventSound>
+							<entry key="Bounced">PartyArenaBounce</entry>
+							<entry key="ComboBroken">PartyArenaComboBroken</entry>
+							<entry key="Attacked">PartyArenaAttack</entry>
+							<entry key="Hit">PartyArenaHit</entry>
+							<entry key="ShieldBlocked">PartyArenaBlocked</entry>
+							<entry key="GroundPound">PartyArenaPound</entry>
+							<entry key="RingOut">PartyArenaRingOut</entry>
+							<entry key="Respawned">PartyArenaRespawn</entry>
+							<entry key="ItemPicked">PartyArenaItem</entry>
+						</_arrEventSound>
+					</PartyGameModeComponent>
 					<PartyArenaViewComponent _localID="10385072913201604217" _componentName="PartyArenaViewComponent" _bActive="true"
 					                         _moveAction="Move"
 					                         _jumpAction="Party.Jump"

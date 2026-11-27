@@ -82,7 +82,37 @@
 					                                   _seed="7"
 					                                   _killerReleaseSeconds="15"
 					                                   _resultHoldSeconds="3"
-					                                   _escapeReward="10">
+					                                   _escapeReward="10" _checkPassedSound="AsymmetricHorrorSkillCheckPassed" _checkFailedSound="AsymmetricHorrorSkillCheckFailed" _wonSound="AsymmetricHorrorWon" _lostSound="AsymmetricHorrorLost">
+						<_arrEventSound>
+							<entry key="Hit">AsymmetricHorrorHit</entry>
+							<entry key="Missed">AsymmetricHorrorMissed</entry>
+							<entry key="Downed">AsymmetricHorrorDowned</entry>
+							<entry key="PickedUp">AsymmetricHorrorPickedUp</entry>
+							<entry key="Hooked">AsymmetricHorrorHooked</entry>
+							<entry key="HookStageAdvanced">AsymmetricHorrorHookStage</entry>
+							<entry key="Sacrificed">AsymmetricHorrorSacrificed</entry>
+							<entry key="Rescued">AsymmetricHorrorRescued</entry>
+							<entry key="WiggledFree">AsymmetricHorrorRescued</entry>
+							<entry key="Healed">AsymmetricHorrorHealed</entry>
+							<entry key="SkillCheckStarted">AsymmetricHorrorSkillCheck</entry>
+							<entry key="SkillCheckResult"></entry>
+							<entry key="Noise"></entry>
+							<entry key="GeneratorCompleted">AsymmetricHorrorGenerator</entry>
+							<entry key="GeneratorKicked">AsymmetricHorrorKicked</entry>
+							<entry key="GatesPowered">AsymmetricHorrorPowered</entry>
+							<entry key="GateOpened">AsymmetricHorrorGateOpened</entry>
+							<entry key="HatchOpened">AsymmetricHorrorGateOpened</entry>
+							<entry key="HatchClosed">AsymmetricHorrorHatchClosed</entry>
+							<entry key="CollapseStarted">AsymmetricHorrorCollapse</entry>
+							<entry key="Escaped">AsymmetricHorrorEscaped</entry>
+							<entry key="PalletDropped">AsymmetricHorrorPallet</entry>
+							<entry key="KillerStunned">AsymmetricHorrorPallet</entry>
+							<entry key="PalletBroken">AsymmetricHorrorPallet</entry>
+							<entry key="Vaulted">AsymmetricHorrorVaulted</entry>
+							<entry key="WindowBlocked">AsymmetricHorrorWindowBlocked</entry>
+							<entry key="LockerGrab"></entry>
+							<entry key="KillerAbilityUsed">AsymmetricHorrorAbility</entry>
+						</_arrEventSound>
 						<_stage _killerStart="20,0,0"
 						        _hatch="0,0,12"
 						        _halfExtent="24,14">

@@ -28,7 +28,24 @@ namespace
 </Metroidvania>)";
 
     // 시작 자리에 쉬는 곳 · 날개가 있고 보스가 사거리 안 오른쪽에 선다. 보스는 준비 동작이 길어 한 방 전에 쓰러진다.
-    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/playground/metroidvania/data/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100">
+    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/playground/metroidvania/data/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+  <_arrDefenseSound>
+    <entry key="Hit">MetroidvaniaPlayerHit</entry>
+    <entry key="Blocked">MetroidvaniaBlocked</entry>
+    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
+    <entry key="Parried">MetroidvaniaParried</entry>
+    <entry key="Ignored"></entry>
+  </_arrDefenseSound>
+  <_arrEventSound>
+    <entry key="Rested">MetroidvaniaRested</entry>
+    <entry key="Died">MetroidvaniaDied</entry>
+    <entry key="CorpseDropped"></entry>
+    <entry key="CorpseRecovered">MetroidvaniaCorpseRecovered</entry>
+    <entry key="CurrencyLost">MetroidvaniaCurrencyLost</entry>
+    <entry key="FlaskUsed">MetroidvaniaFlask</entry>
+    <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
+    <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
+  </_arrEventSound>
   <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
   <_listEnemyKind><item>warden</item></_listEnemyKind>
   <_listEnemyPosition><item>4,1.5</item></_listEnemyPosition>
@@ -95,7 +112,24 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, MismatchedPlacementDoesNotOpen )
 {
     SW_EXPECT_LOG( "Metroidvania.LayoutMismatch" );
     MetroidvaniaDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/playground/metroidvania/data/caverns.areas.xml" _goalFlag="boss_warden">
+    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/playground/metroidvania/data/caverns.areas.xml" _goalFlag="boss_warden" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+  <_arrDefenseSound>
+    <entry key="Hit">MetroidvaniaPlayerHit</entry>
+    <entry key="Blocked">MetroidvaniaBlocked</entry>
+    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
+    <entry key="Parried">MetroidvaniaParried</entry>
+    <entry key="Ignored"></entry>
+  </_arrDefenseSound>
+  <_arrEventSound>
+    <entry key="Rested">MetroidvaniaRested</entry>
+    <entry key="Died">MetroidvaniaDied</entry>
+    <entry key="CorpseDropped"></entry>
+    <entry key="CorpseRecovered">MetroidvaniaCorpseRecovered</entry>
+    <entry key="CurrencyLost">MetroidvaniaCurrencyLost</entry>
+    <entry key="FlaskUsed">MetroidvaniaFlask</entry>
+    <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
+    <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
+  </_arrEventSound>
   <_listEnemyKind><item>warden</item></_listEnemyKind>
 </MetroidvaniaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
@@ -154,7 +188,25 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( test._pGameMode, *MetroidvaniaGameModeComponent::StaticType(),
-                                                 R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelaySeconds="0.2" />)" ) );
+                                                 R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelaySeconds="0.2" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+  <_arrDefenseSound>
+    <entry key="Hit">MetroidvaniaPlayerHit</entry>
+    <entry key="Blocked">MetroidvaniaBlocked</entry>
+    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
+    <entry key="Parried">MetroidvaniaParried</entry>
+    <entry key="Ignored"></entry>
+  </_arrDefenseSound>
+  <_arrEventSound>
+    <entry key="Rested">MetroidvaniaRested</entry>
+    <entry key="Died">MetroidvaniaDied</entry>
+    <entry key="CorpseDropped"></entry>
+    <entry key="CorpseRecovered">MetroidvaniaCorpseRecovered</entry>
+    <entry key="CurrencyLost">MetroidvaniaCurrencyLost</entry>
+    <entry key="FlaskUsed">MetroidvaniaFlask</entry>
+    <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
+    <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
+  </_arrEventSound>
+</MetroidvaniaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );

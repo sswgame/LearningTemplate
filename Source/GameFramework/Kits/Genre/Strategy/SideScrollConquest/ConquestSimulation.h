@@ -117,24 +117,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `ConquestEvent` 의 종류입니다(`ConquestEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class ConquestEventKind : uint8
+    {
+        UnitTrained = 0, ///< `_id` 는 병종, `_value` 는 병사 번호이다
+        UnitDied,
+        ResourceProduced, ///< `_id` 는 자원, `_value` 는 양이다
+        IncomePaid,       ///< `_value` 는 수입을 낸 거점 수이다
+        GateBroken,       ///< `_id` 는 거점이다
+        WallBroken,
+        SiteCaptured, ///< `_id` 는 거점, `_team` 은 새 주인이다
+        WaveSpawned,  ///< `_value` 는 병사 수이다
+        CommanderDied,
+        CommanderRespawned,
+        Victory,
+        Defeat,
+        Count
+    };
+
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
     struct ConquestEvent
     {
-        enum class Kind : uint8
-        {
-            UnitTrained = 0, ///< `_id` 는 병종, `_value` 는 병사 번호이다
-            UnitDied,
-            ResourceProduced, ///< `_id` 는 자원, `_value` 는 양이다
-            IncomePaid,       ///< `_value` 는 수입을 낸 거점 수이다
-            GateBroken,       ///< `_id` 는 거점이다
-            WallBroken,
-            SiteCaptured, ///< `_id` 는 거점, `_team` 은 새 주인이다
-            WaveSpawned,  ///< `_value` 는 병사 수이다
-            CommanderDied,
-            CommanderRespawned,
-            Victory,
-            Defeat
-        };
+        using Kind = ConquestEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ConquestEventKind` 이다
 
         Kind          _kind{ Kind::UnitTrained };
         hashed_string _id{};

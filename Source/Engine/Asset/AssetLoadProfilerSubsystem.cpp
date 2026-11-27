@@ -22,7 +22,11 @@ namespace sw
     {
         struct AssetLoadProfilerInternal
         {
-            static constexpr auto kArrPhaseName = makeEnumTable<AssetLoadPhase, const utf8*>( "IO", "Decode", "Upload" );
+            static constexpr auto kArrPhaseName = makeKeyedEnumTable<AssetLoadPhase, const utf8*>( {
+                {    AssetLoadPhase::IO,     "IO"},
+                {AssetLoadPhase::Decode, "Decode"},
+                {AssetLoadPhase::Upload, "Upload"},
+            } );
 
             [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
 

@@ -3,6 +3,7 @@
  * @brief 시나리오 결과(`AutomationResult`)를 App 프로세스 종료 코드로 번역합니다. 종료 코드 표의 유일한 정의 자리입니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
@@ -19,31 +20,19 @@ namespace sw
      */
     inline EngineFrameExit getAutomationExitCode( AutomationResult result )
     {
-        ProcessExitCode exitCode = ProcessExitCode::Failed;
-        switch ( result )
-        {
-            case AutomationResult::Running:
-                return kEngineFrameRunning;
-            case AutomationResult::Passed:
-                exitCode = ProcessExitCode::Passed;
-                break;
-            case AutomationResult::Failed:
-                exitCode = ProcessExitCode::Failed;
-                break;
-            case AutomationResult::LoadError:
-                exitCode = ProcessExitCode::LoadError;
-                break;
-            case AutomationResult::TimedOut:
-                exitCode = ProcessExitCode::TimedOut;
-                break;
-            case AutomationResult::Skipped:
-                exitCode = ProcessExitCode::Skipped;
-                break;
-            case AutomationResult::UnhandledLog:
-                exitCode = ProcessExitCode::UnhandledLog;
-                break;
-        }
-        return exitCode;
+        if ( result == AutomationResult::Running )
+            return kEngineFrameRunning;
+        // Running 줄은 위에서 돌려줘 읽지 않는다.
+        static constexpr auto kArrExitCode = makeKeyedEnumTable<AutomationResult, ProcessExitCode>( {
+            {     AutomationResult::Running,       ProcessExitCode::Failed},
+            {      AutomationResult::Passed,       ProcessExitCode::Passed},
+            {      AutomationResult::Failed,       ProcessExitCode::Failed},
+            {   AutomationResult::LoadError,    ProcessExitCode::LoadError},
+            {    AutomationResult::TimedOut,     ProcessExitCode::TimedOut},
+            {     AutomationResult::Skipped,      ProcessExitCode::Skipped},
+            {AutomationResult::UnhandledLog, ProcessExitCode::UnhandledLog},
+        } );
+        return kArrExitCode[result];
     }
 
     /** @brief 끝난 결과 @p result 의 종료 상태(프로세스가 내는 정수)입니다. 자식 프로세스의 종료 코드와 견주는 자리(`AutomationPerBackend`)와 보고가 쓴다. 도는 중(`Running`)은 끝난 결과가 아니라 멈춘다. */

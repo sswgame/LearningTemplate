@@ -5,6 +5,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Content/AssetID.h"
 
 namespace sw
@@ -79,21 +80,6 @@ namespace sw
         uint32 _bMask;
         uint32 _aMask;
         uint32 _dxgiFormat;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @struct DDSFormatSize
-     * @brief DXGI 형식 하나의 블록 크기(가로 · 세로 화소)와 블록 바이트입니다. 압축 없는 형식은 1×1 블록 = 화소 하나입니다.
-     */
-    struct DDSFormatSize
-    {
-        uint32 _dxgiFormat;
-        uint32 _blockWidth;
-        uint32 _blockHeight;
-        uint32 _blockBytes;
     };
 } // namespace sw
 

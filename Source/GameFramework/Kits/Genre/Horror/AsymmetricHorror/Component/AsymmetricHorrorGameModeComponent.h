@@ -8,6 +8,7 @@
  *          시나리오: `game/playground/automation/asymmetrichorror_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -120,6 +121,16 @@ namespace sw
         AsymmetricHorrorBotSettings _botSettings;
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )
         int32 _escapeReward;
+        PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventKind Sounds", Tooltip = "Sound event per AsymmetricHorrorEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<AsymmetricHorrorEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Check Passed Sound" )
+        hashed_string _checkPassedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
+        hashed_string _checkFailedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
         SW_CODEC_STATE AsymmetricHorrorMatch        _match;

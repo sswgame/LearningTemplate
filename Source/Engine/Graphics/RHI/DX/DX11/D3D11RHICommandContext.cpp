@@ -255,6 +255,7 @@ namespace sw
             case RHIBufferState::VertexOrConstant:
             case RHIBufferState::Index:
             case RHIBufferState::CopySource:
+            case RHIBufferState::Count:
             {
                 break; // 읽기 · 복사 상태는 UAV 에서 뗀다
             }

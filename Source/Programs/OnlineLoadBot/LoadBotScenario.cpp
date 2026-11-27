@@ -18,7 +18,6 @@ namespace sw
             /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 그 동작이 받는 칸(`_action` 밖, 셋까지), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
             {
-                LoadBotAction      _action;
                 string_view        _name;
                 string_view        _arrKey[3];
                 const string_view* _pAllowedText;
@@ -30,50 +29,39 @@ namespace sw
             static constexpr string_view kArrPresenceStatus[] = { "online", "away", "busy", "in_game", "offline" };
 
             /** @brief 동작 표 — 이름 찾기 · 칸 검사 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
-            static constexpr auto kArrAction = makeEnumTable<LoadBotAction, ActionRow>( {
-                {             LoadBotAction::Login,                "login",                           { "_mode" },      kArrLoginMode,      SW_COUNT_OF( kArrLoginMode )},
-                {            LoadBotAction::Logout,               "logout",                                    {},            nullptr,                                 0},
-                {        LoadBotAction::Disconnect,           "disconnect",                                    {},            nullptr,                                 0},
-                {         LoadBotAction::Reconnect,            "reconnect",                                    {},            nullptr,                                 0},
-                {              LoadBotAction::Wait,                 "wait",                { "_minMs", "_maxMs" },            nullptr,                                 0},
-                {            LoadBotAction::Repeat,               "repeat",             { "_count", "_listStep" },            nullptr,                                 0},
-                {   LoadBotAction::DirectoryStatus,     "directory_status",                                    {},            nullptr,                                 0},
-                {   LoadBotAction::DirectoryAssign,     "directory_assign",                           { "_kind" },            nullptr,                                 0},
-                {          LoadBotAction::ChatJoin,            "chat_join",                        { "_channel" },            nullptr,                                 0},
-                {          LoadBotAction::ChatSend,            "chat_send",               { "_channel", "_text" },            nullptr,                                 0},
-                {       LoadBotAction::ChatHistory,         "chat_history",              { "_channel", "_count" },            nullptr,                                 0},
-                {    LoadBotAction::SocialPresence,      "social_presence",            { "_status", "_activity" }, kArrPresenceStatus, SW_COUNT_OF( kArrPresenceStatus )},
-                {LoadBotAction::SocialFriendRandom, "social_friend_random",                                    {},            nullptr,                                 0},
-                {    LoadBotAction::LeaderboardTop,      "leaderboard_top",                { "_board", "_count" },            nullptr,                                 0},
-                { LoadBotAction::LeaderboardAround,   "leaderboard_around",                { "_board", "_count" },            nullptr,                                 0},
-                {  LoadBotAction::MatchmakingQueue,    "matchmaking_queue",                           { "_mode" },            nullptr,                                 0},
-                {         LoadBotAction::WaitMatch,           "wait_match",                      { "_timeoutMs" },            nullptr,                                 0},
-                {       LoadBotAction::PartyCreate,         "party_create",                                    {},            nullptr,                                 0},
-                {      LoadBotAction::LiveOpsState,        "liveops_state",                                    {},            nullptr,                                 0},
-                {       LoadBotAction::GameConnect,         "game_connect",                                    {},            nullptr,                                 0},
-                {    LoadBotAction::GameDisconnect,      "game_disconnect",                                    {},            nullptr,                                 0},
-                {              LoadBotAction::Pick,                 "pick",                       { "_listStep" },            nullptr,                                 0},
-                {     LoadBotAction::EconomyWallet,       "economy_wallet",                                    {},            nullptr,                                 0},
-                {   LoadBotAction::EconomyPurchase,     "economy_purchase",                          { "_offer" },            nullptr,                                 0},
-                {     LoadBotAction::EconomyRedeem,       "economy_redeem",                        { "_product" },            nullptr,                                 0},
-                {   LoadBotAction::MailboxClaimAll,    "mailbox_claim_all",                                    {},            nullptr,                                 0},
-                {             LoadBotAction::Trade,                "trade", { "_asset", "_amount", "_timeoutMs" },            nullptr,                                 0},
-                {       LoadBotAction::GuildCreate,         "guild_create",                                    {},            nullptr,                                 0},
-                {      LoadBotAction::GuildDeposit,        "guild_deposit",               { "_asset", "_amount" },            nullptr,                                 0},
-                {     LoadBotAction::GuildWithdraw,       "guild_withdraw",               { "_asset", "_amount" },            nullptr,                                 0},
-                { LoadBotAction::LeaderboardSubmit,   "leaderboard_submit",               { "_board", "_amount" },            nullptr,                                 0},
-            } ); // LoadBotAction 을 늘리고 줄을 잊으면 makeEnumTable 이 컴파일을 멈춘다
-
-            /** @brief 표가 열거형 순서인지 봅니다 — `getRow` 가 열거자를 인덱스로 쓴다. */
-            static constexpr bool isInEnumOrder()
-            {
-                for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )
-                {
-                    if ( kArrAction[action]._action != action )
-                        return false;
-                }
-                return true;
-            }
+            static constexpr auto kArrAction = makeKeyedEnumTable<LoadBotAction, ActionRow>( {
+                {             LoadBotAction::Login,                                    { "login", { "_mode" }, kArrLoginMode, SW_COUNT_OF( kArrLoginMode ) }},
+                {            LoadBotAction::Logout,                                                                             { "logout", {}, nullptr, 0 }},
+                {        LoadBotAction::Disconnect,                                                                         { "disconnect", {}, nullptr, 0 }},
+                {         LoadBotAction::Reconnect,                                                                          { "reconnect", {}, nullptr, 0 }},
+                {              LoadBotAction::Wait,                                                           { "wait", { "_minMs", "_maxMs" }, nullptr, 0 }},
+                {            LoadBotAction::Repeat,                                                      { "repeat", { "_count", "_listStep" }, nullptr, 0 }},
+                {   LoadBotAction::DirectoryStatus,                                                                   { "directory_status", {}, nullptr, 0 }},
+                {   LoadBotAction::DirectoryAssign,                                                          { "directory_assign", { "_kind" }, nullptr, 0 }},
+                {          LoadBotAction::ChatJoin,                                                              { "chat_join", { "_channel" }, nullptr, 0 }},
+                {          LoadBotAction::ChatSend,                                                     { "chat_send", { "_channel", "_text" }, nullptr, 0 }},
+                {       LoadBotAction::ChatHistory,                                                 { "chat_history", { "_channel", "_count" }, nullptr, 0 }},
+                {    LoadBotAction::SocialPresence, { "social_presence", { "_status", "_activity" }, kArrPresenceStatus, SW_COUNT_OF( kArrPresenceStatus ) }},
+                {LoadBotAction::SocialFriendRandom,                                                               { "social_friend_random", {}, nullptr, 0 }},
+                {    LoadBotAction::LeaderboardTop,                                                { "leaderboard_top", { "_board", "_count" }, nullptr, 0 }},
+                { LoadBotAction::LeaderboardAround,                                             { "leaderboard_around", { "_board", "_count" }, nullptr, 0 }},
+                {  LoadBotAction::MatchmakingQueue,                                                         { "matchmaking_queue", { "_mode" }, nullptr, 0 }},
+                {         LoadBotAction::WaitMatch,                                                           { "wait_match", { "_timeoutMs" }, nullptr, 0 }},
+                {       LoadBotAction::PartyCreate,                                                                       { "party_create", {}, nullptr, 0 }},
+                {      LoadBotAction::LiveOpsState,                                                                      { "liveops_state", {}, nullptr, 0 }},
+                {       LoadBotAction::GameConnect,                                                                       { "game_connect", {}, nullptr, 0 }},
+                {    LoadBotAction::GameDisconnect,                                                                    { "game_disconnect", {}, nullptr, 0 }},
+                {              LoadBotAction::Pick,                                                                  { "pick", { "_listStep" }, nullptr, 0 }},
+                {     LoadBotAction::EconomyWallet,                                                                     { "economy_wallet", {}, nullptr, 0 }},
+                {   LoadBotAction::EconomyPurchase,                                                         { "economy_purchase", { "_offer" }, nullptr, 0 }},
+                {     LoadBotAction::EconomyRedeem,                                                         { "economy_redeem", { "_product" }, nullptr, 0 }},
+                {   LoadBotAction::MailboxClaimAll,                                                                  { "mailbox_claim_all", {}, nullptr, 0 }},
+                {             LoadBotAction::Trade,                                           { "trade", { "_asset", "_amount", "_timeoutMs" }, nullptr, 0 }},
+                {       LoadBotAction::GuildCreate,                                                                       { "guild_create", {}, nullptr, 0 }},
+                {      LoadBotAction::GuildDeposit,                                                 { "guild_deposit", { "_asset", "_amount" }, nullptr, 0 }},
+                {     LoadBotAction::GuildWithdraw,                                                { "guild_withdraw", { "_asset", "_amount" }, nullptr, 0 }},
+                { LoadBotAction::LeaderboardSubmit,                                            { "leaderboard_submit", { "_board", "_amount" }, nullptr, 0 }},
+            } ); // LoadBotAction 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
             static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
 
@@ -124,7 +112,6 @@ namespace sw
             [[nodiscard]] static expected<void> readExecutor( const JSONValue& root, LoadBotScenario& inoutScenario );
         };
 
-        static_assert( LoadBotScenarioInternal::isInEnumOrder(), "kArrAction rows follow LoadBotAction order" );
     } // namespace
 } // namespace sw
 
@@ -156,11 +143,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "step must be an object (repeat nesting up to 8)" } );
         const string actionName = value.get( "_action" ).asString();
         bool         bFound     = false;
-        for ( const ActionRow& entry : kArrAction )
+        for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )
         {
-            if ( entry._name == actionName )
+            if ( kArrAction[action]._name == actionName )
             {
-                outStep._action = entry._action;
+                outStep._action = action;
                 bFound          = true;
             }
         }

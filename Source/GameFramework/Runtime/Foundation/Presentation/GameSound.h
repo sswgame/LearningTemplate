@@ -85,6 +85,8 @@ namespace sw
         void queueEvent( const utf8* pEventName );
         /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. */
         void queueEventAt( const utf8* pEventName, const float3& position );
+        /** @brief 사건별 소리 표(`PROPERTY( Required ) EnumArray<사건, hashed_string>`)의 칸 하나를 이벤트 이름으로 바꿉니다. 빈 칸은 소리 없음이라 nullptr 입니다. */
+        [[nodiscard]] static const utf8* findEventName( const hashed_string& eventName ) { return eventName.empty() ? nullptr : eventName.c_str(); }
 
         /** @brief 쌓인 소리를 쌓은 순서대로 내고 비웁니다. 게임 스레드(틱 밖이나 틱 뒤 큐)에서만 부릅니다. */
         void playAll();

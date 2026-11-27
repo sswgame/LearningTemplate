@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Windows/XInputGamepadDevice.h"
 
+#include "Core/Container/SortedTable.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/NormalizedInt.h"
@@ -214,63 +215,22 @@ namespace sw
         XINPUT_BATTERY_INFORMATION batteryInfo{};
         if ( pfnGetBatteryInformation( _deviceIndex, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
-            switch ( batteryInfo.BatteryType )
-            {
-                case BATTERY_TYPE_WIRED:
-                {
-                    info._type = GamepadBatteryType::Wired;
-                    break;
-                }
-                case BATTERY_TYPE_ALKALINE:
-                {
-                    info._type = GamepadBatteryType::Alkaline;
-                    break;
-                }
-                case BATTERY_TYPE_NIMH:
-                {
-                    info._type = GamepadBatteryType::Nimh;
-                    break;
-                }
-                case BATTERY_TYPE_DISCONNECTED:
-                {
-                    info._type = GamepadBatteryType::Disconnected;
-                    break;
-                }
-                default:
-                {
-                    info._type = GamepadBatteryType::Unknown;
-                    break;
-                }
-            }
-
-            switch ( batteryInfo.BatteryLevel )
-            {
-                case BATTERY_LEVEL_EMPTY:
-                {
-                    info._level = GamepadBatteryLevel::Empty;
-                    break;
-                }
-                case BATTERY_LEVEL_LOW:
-                {
-                    info._level = GamepadBatteryLevel::Low;
-                    break;
-                }
-                case BATTERY_LEVEL_MEDIUM:
-                {
-                    info._level = GamepadBatteryLevel::Medium;
-                    break;
-                }
-                case BATTERY_LEVEL_FULL:
-                {
-                    info._level = GamepadBatteryLevel::Full;
-                    break;
-                }
-                default:
-                {
-                    info._level = GamepadBatteryLevel::Empty;
-                    break;
-                }
-            }
+            static constexpr auto            kArrBatteryType  = makeSortedTable<BYTE, GamepadBatteryType>( {
+                {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},
+                {    BATTERY_TYPE_ALKALINE,     GamepadBatteryType::Alkaline},
+                {        BATTERY_TYPE_NIMH,         GamepadBatteryType::Nimh},
+                {BATTERY_TYPE_DISCONNECTED, GamepadBatteryType::Disconnected},
+            } );
+            static constexpr auto            kArrBatteryLevel = makeSortedTable<BYTE, GamepadBatteryLevel>( {
+                { BATTERY_LEVEL_EMPTY,  GamepadBatteryLevel::Empty},
+                {   BATTERY_LEVEL_LOW,    GamepadBatteryLevel::Low},
+                {BATTERY_LEVEL_MEDIUM, GamepadBatteryLevel::Medium},
+                {  BATTERY_LEVEL_FULL,   GamepadBatteryLevel::Full},
+            } );
+            const GamepadBatteryType* const  pType            = kArrBatteryType.find( batteryInfo.BatteryType );
+            const GamepadBatteryLevel* const pLevel           = kArrBatteryLevel.find( batteryInfo.BatteryLevel );
+            info._type                                        = pType != nullptr ? *pType : GamepadBatteryType::Unknown;
+            info._level                                       = pLevel != nullptr ? *pLevel : GamepadBatteryLevel::Empty;
         }
         return info;
     }

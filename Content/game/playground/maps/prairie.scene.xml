@@ -545,7 +545,18 @@
 					                          _regionBaseTemperature="22"
 					                          _secondsPerDay="1440"
 					                          _witnessSightRange="12"
-					                          _startingMoney="20" />
+					                          _startingMoney="20" _honorTierSound="WesternHonorTier">
+						<_arrEventSound>
+							<entry key="Witnessed">WesternWitnessed</entry>
+							<entry key="Unwitnessed"></entry>
+							<entry key="Reported">WesternReported</entry>
+							<entry key="ReportPrevented">WesternWantedLowered</entry>
+							<entry key="WantedRaised">WesternWantedRaised</entry>
+							<entry key="WantedLowered">WesternWantedLowered</entry>
+							<entry key="BountyPaid">WesternBountyPaid</entry>
+							<entry key="PursuitChanged"></entry>
+						</_arrEventSound>
+					</WesternGameModeComponent>
 					<WesternRiderViewComponent _localID="14839205716633094417" _componentName="WesternRiderViewComponent" _bActive="true" _cameraRig="114" _lowCoreWarning="30" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"

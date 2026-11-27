@@ -7,6 +7,7 @@
  *          시나리오: `game/playground/automation/sidescrollconquest.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -89,6 +90,16 @@ namespace sw
         CatalogKey<ConquestUnitDef> _trainUnit;
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for taking every site", Min = 0 )
         int32 _winReward;
+        PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )
+        hashed_string _orderSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
+        hashed_string _refusedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Site Taken Sound" )
+        hashed_string _siteTakenSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Site Lost Sound" )
+        hashed_string _siteLostSound;
 
         BoundAssetRef<ConquestCatalog>    _pCatalog;
         SW_CODEC_STATE ConquestSimulation _world;

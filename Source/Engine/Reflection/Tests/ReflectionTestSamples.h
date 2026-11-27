@@ -1107,4 +1107,14 @@ namespace sw
         PROPERTY()
         int32 _after{ 0 }; ///< 맵 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
     };
+
+    /** @brief 필수 열거자 표 샘플입니다(`ReflectionContainersTest.RequiredEnumArrayNeedsEveryKey`). 키를 적고 값을 비우면 "없음", 키가 빠지면 RequiredMissing 이다. */
+    REFLECT()
+    struct RequiredEnumArrayActor
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        EnumArray<TestTrailingCountEnum, hashed_string> _arrName{};
+    };
 } // namespace sw

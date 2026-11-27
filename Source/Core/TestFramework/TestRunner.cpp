@@ -78,8 +78,17 @@ namespace sw::test
 
             static const utf8* getFailureKindName( TestFailureKind kind )
             {
-                static constexpr auto kArrName = makeEnumTable<TestFailureKind, const utf8*>( "Assertion", "NoAssertion", "UndeclaredLog", "ExpectedLogMissing", "SnapshotMissing",
-                                                                                              "SnapshotDiffers", "StateLeak", "Timeout", "Crash" );
+                static constexpr auto kArrName = makeKeyedEnumTable<TestFailureKind, const utf8*>( {
+                    {         TestFailureKind::Assertion,          "Assertion"},
+                    {       TestFailureKind::NoAssertion,        "NoAssertion"},
+                    {     TestFailureKind::UndeclaredLog,      "UndeclaredLog"},
+                    {TestFailureKind::ExpectedLogMissing, "ExpectedLogMissing"},
+                    {   TestFailureKind::SnapshotMissing,    "SnapshotMissing"},
+                    {   TestFailureKind::SnapshotDiffers,    "SnapshotDiffers"},
+                    {         TestFailureKind::StateLeak,          "StateLeak"},
+                    {           TestFailureKind::Timeout,            "Timeout"},
+                    {             TestFailureKind::Crash,              "Crash"},
+                } );
                 return kArrName[kind];
             }
 

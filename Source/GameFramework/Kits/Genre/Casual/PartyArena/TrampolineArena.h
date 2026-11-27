@@ -166,21 +166,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class TrampolineEventKind : uint8
+    {
+        Bounced = 0, ///< `_value` 는 콤보, `_grade` 는 판정이다(비어 있으면 창 밖)
+        ComboBroken, ///< `_value` 는 끊긴 콤보이다
+        Attacked,
+        Hit,           ///< `_player` 는 맞은 쪽, `_other` 는 때린 쪽이다
+        ShieldBlocked, ///< `_player` 는 막은 쪽이다
+        GroundPound,   ///< `_value` 는 밀린 사람 수이다
+        RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
+        Respawned,
+        ItemPicked, ///< `_itemID` 를 쓴다
+        Count
+    };
+
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */
     struct TrampolineEvent
     {
-        enum class Kind : uint8
-        {
-            Bounced = 0, ///< `_value` 는 콤보, `_grade` 는 판정이다(비어 있으면 창 밖)
-            ComboBroken, ///< `_value` 는 끊긴 콤보이다
-            Attacked,
-            Hit,           ///< `_player` 는 맞은 쪽, `_other` 는 때린 쪽이다
-            ShieldBlocked, ///< `_player` 는 막은 쪽이다
-            GroundPound,   ///< `_value` 는 밀린 사람 수이다
-            RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
-            Respawned,
-            ItemPicked ///< `_itemID` 를 쓴다
-        };
+        using Kind = TrampolineEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `TrampolineEventKind` 이다
         hashed_string   _grade{};
         hashed_string   _itemID{};
         int32           _player{ constant::invalid_index::kInt32 };

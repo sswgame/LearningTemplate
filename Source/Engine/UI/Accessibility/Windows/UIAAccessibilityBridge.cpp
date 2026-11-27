@@ -7,6 +7,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -675,36 +676,28 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */
+        constexpr auto kArrControlType = makeKeyedEnumTable<AccessibleRole, int32>( {
+            {       AccessibleRole::None,                            0},
+            {      AccessibleRole::Group,       UIA_GroupControlTypeId},
+            {       AccessibleRole::Text,        UIA_TextControlTypeId},
+            {      AccessibleRole::Image,       UIA_ImageControlTypeId},
+            {     AccessibleRole::Button,      UIA_ButtonControlTypeId},
+            {   AccessibleRole::CheckBox,    UIA_CheckBoxControlTypeId},
+            {     AccessibleRole::Slider,      UIA_SliderControlTypeId},
+            {AccessibleRole::ProgressBar, UIA_ProgressBarControlTypeId},
+            {   AccessibleRole::ComboBox,    UIA_ComboBoxControlTypeId},
+            { AccessibleRole::SpinButton,     UIA_SpinnerControlTypeId},
+            {  AccessibleRole::TextInput,        UIA_EditControlTypeId},
+            {       AccessibleRole::List,        UIA_ListControlTypeId},
+        } );
+    } // namespace
+
     int32 UIAAccessibility::getControlType( AccessibleRole role )
     {
-        switch ( role )
-        {
-            case AccessibleRole::None:
-                return 0;
-            case AccessibleRole::Group:
-                return UIA_GroupControlTypeId;
-            case AccessibleRole::Text:
-                return UIA_TextControlTypeId;
-            case AccessibleRole::Image:
-                return UIA_ImageControlTypeId;
-            case AccessibleRole::Button:
-                return UIA_ButtonControlTypeId;
-            case AccessibleRole::CheckBox:
-                return UIA_CheckBoxControlTypeId;
-            case AccessibleRole::Slider:
-                return UIA_SliderControlTypeId;
-            case AccessibleRole::ProgressBar:
-                return UIA_ProgressBarControlTypeId;
-            case AccessibleRole::ComboBox:
-                return UIA_ComboBoxControlTypeId;
-            case AccessibleRole::SpinButton:
-                return UIA_SpinnerControlTypeId;
-            case AccessibleRole::TextInput:
-                return UIA_EditControlTypeId;
-            case AccessibleRole::List:
-                return UIA_ListControlTypeId;
-        }
-        return 0;
+        return kArrControlType[role];
     }
 
     unique_ptr<IUIAccessibilityBridge> UIAAccessibility::createBridge( UISubsystem& ui, GenericWindow& window )

@@ -14,5 +14,6 @@ namespace sw
 #include "Core/Predefined/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
+        Count ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
     };
 } // namespace sw

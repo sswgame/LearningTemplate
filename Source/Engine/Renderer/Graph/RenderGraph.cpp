@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Graph/RenderGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -344,48 +345,40 @@ namespace sw
         _pBufferPool->_pDevice = nullptr;
     }
 
+    namespace
+    {
+        /** @brief 접근 하나가 버퍼 · 텍스처를 옮길 상태입니다. 그 자원 종류에 뜻이 없는 접근은 깃발이 꺼져 있다(렌더 타깃은 버퍼에 없고 복사 · 간접 인자는 텍스처에 없다). optional 은 constexpr 표에 못 담는다. */
+        struct RenderGraphAccessStateRow
+        {
+            RHIBufferState  _bufferState;
+            RHITextureState _textureState;
+            uint8           _bBuffer  : 1; ///< 버퍼에 뜻이 있는 접근이다
+            uint8           _bTexture : 1; ///< 텍스처에 뜻이 있는 접근이다
+        };
+
+        constexpr auto kArrAccessStateRow = makeKeyedEnumTable<RenderGraphAccess, RenderGraphAccessStateRow>( {
+            {         RenderGraphAccess::ShaderRead,   { RHIBufferState::ShaderResource, RHITextureState::ShaderResource, 1, 1 }},
+            {    RenderGraphAccess::UnorderedAccess, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
+            {RenderGraphAccess::UnorderedAccessRead, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
+            {       RenderGraphAccess::RenderTarget,             { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 }},
+            {          RenderGraphAccess::DepthRead,           { RHIBufferState::Common, RHITextureState::ShaderResource, 0, 1 }},
+            {         RenderGraphAccess::DepthWrite,             { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 }},
+            {       RenderGraphAccess::IndirectArgs, { RHIBufferState::IndirectArgument, RHITextureState::ShaderResource, 1, 0 }},
+            {         RenderGraphAccess::CopySource,       { RHIBufferState::CopySource, RHITextureState::ShaderResource, 1, 0 }},
+            {           RenderGraphAccess::CopyDest,         { RHIBufferState::CopyDest, RHITextureState::ShaderResource, 1, 0 }},
+        } );
+    } // namespace
+
     optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
     {
-        switch ( access )
-        {
-            case RenderGraphAccess::ShaderRead:
-                return RHIBufferState::ShaderResource;
-            case RenderGraphAccess::UnorderedAccess:
-            case RenderGraphAccess::UnorderedAccessRead:
-                return RHIBufferState::UnorderedAccess;
-            case RenderGraphAccess::IndirectArgs:
-                return RHIBufferState::IndirectArgument;
-            case RenderGraphAccess::CopySource:
-                return RHIBufferState::CopySource;
-            case RenderGraphAccess::CopyDest:
-                return RHIBufferState::CopyDest;
-            case RenderGraphAccess::RenderTarget:
-            case RenderGraphAccess::DepthRead:
-            case RenderGraphAccess::DepthWrite:
-                break;
-        }
-        return nullopt;
+        const RenderGraphAccessStateRow& row = kArrAccessStateRow[access];
+        return row._bBuffer != 0 ? optional<RHIBufferState>{ row._bufferState } : nullopt;
     }
 
     optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access )
     {
-        switch ( access )
-        {
-            case RenderGraphAccess::ShaderRead:
-            case RenderGraphAccess::DepthRead:
-                return RHITextureState::ShaderResource;
-            case RenderGraphAccess::UnorderedAccess:
-            case RenderGraphAccess::UnorderedAccessRead:
-                return RHITextureState::UnorderedAccess;
-            case RenderGraphAccess::RenderTarget:
-            case RenderGraphAccess::DepthWrite:
-                return RHITextureState::RenderTarget;
-            case RenderGraphAccess::IndirectArgs:
-            case RenderGraphAccess::CopySource:
-            case RenderGraphAccess::CopyDest:
-                break;
-        }
-        return nullopt;
+        const RenderGraphAccessStateRow& row = kArrAccessStateRow[access];
+        return row._bTexture != 0 ? optional<RHITextureState>{ row._textureState } : nullopt;
     }
 
     bool RenderGraphPassContext::isDeclared( const RenderGraphResourceAccess& access ) const

@@ -75,21 +75,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `BattleRoyaleEvent` 의 종류입니다(`BattleRoyaleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class BattleRoyaleEventKind : uint8
+    {
+        PlayerDowned = 0,  ///< _player 가 _other 에게 기절당했다(킬 피드 "knocked")
+        PlayerKilled,      ///< _player 가 _other 에게 죽었다(_other 가 없으면 자기장이나 환경). _value 는 남은 인원
+        ReviveStarted,     ///< _other 가 기절한 _player 를 살리기 시작했다
+        ReviveInterrupted, ///< 맞아서 끊겼다
+        PlayerRevived,     ///< _other 가 _player 를 살렸다
+        ArmorBroken,       ///< _player 의 방어구가 부서졌다(_value 는 BattleRoyaleHitZone)
+        TeamEliminated,    ///< _team 이 전멸했다. _value 는 순위
+        SupplyDropLanded,  ///< _value 는 보급 상자 번호, _position 은 착지 위치
+        MatchEnded,        ///< _team 이 이긴 팀(없으면 무승부)
+        Count
+    };
+
     /** @brief 판에서 생긴 일(킬 피드, 화면 알림)입니다. */
     struct BattleRoyaleEvent
     {
-        enum class Kind : uint8
-        {
-            PlayerDowned = 0,  ///< _player 가 _other 에게 기절당했다(킬 피드 "knocked")
-            PlayerKilled,      ///< _player 가 _other 에게 죽었다(_other 가 없으면 자기장이나 환경). _value 는 남은 인원
-            ReviveStarted,     ///< _other 가 기절한 _player 를 살리기 시작했다
-            ReviveInterrupted, ///< 맞아서 끊겼다
-            PlayerRevived,     ///< _other 가 _player 를 살렸다
-            ArmorBroken,       ///< _player 의 방어구가 부서졌다(_value 는 BattleRoyaleHitZone)
-            TeamEliminated,    ///< _team 이 전멸했다. _value 는 순위
-            SupplyDropLanded,  ///< _value 는 보급 상자 번호, _position 은 착지 위치
-            MatchEnded         ///< _team 이 이긴 팀(없으면 무승부)
-        };
+        using Kind = BattleRoyaleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `BattleRoyaleEventKind` 이다
         float2          _position{};
         optional<int32> _player{};
         optional<int32> _other{};

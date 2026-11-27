@@ -695,3 +695,58 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_EXPECT_EQUAL( 0, fromPartial._arrScore[sw::TestTrailingCountEnum::Alpha] );
     SW_EXPECT_EQUAL( 900, fromPartial._arrScore[sw::TestTrailingCountEnum::Gamma] );
 }
+
+/**
+ * @brief `PROPERTY( Required )` 열거자 표는 열거자마다 키가 적혀야 합니다. 키를 적고 값을 비우면 명시적 "없음"으로 통과하고 빈 값으로 읽힌다.
+ * @details 쓰기는 빈 칸도 키를 쓰므로 XML · JSON 왕복 뒤에도 모든 키가 남는다. 키 하나를 지운 원문은 `Serialization.RequiredMissing` 으로 멈춘다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
+{
+    const sw::TypeInfo* pType = sw::RequiredEnumArrayActor::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    sw::RequiredEnumArrayActor source;
+    source._arrName[sw::TestTrailingCountEnum::Alpha] = sw::hashed_string( "AlphaSound" );
+    source._arrName[sw::TestTrailingCountEnum::Gamma] = sw::hashed_string( "GammaSound" ); // Beta 는 빈 값 = 소리 없음
+    const auto isSame                                 = []( const sw::RequiredEnumArrayActor& actor )
+    {
+        return actor._arrName[sw::TestTrailingCountEnum::Alpha] == sw::hashed_string( "AlphaSound" ) && actor._arrName[sw::TestTrailingCountEnum::Beta].empty() &&
+               actor._arrName[sw::TestTrailingCountEnum::Gamma] == sw::hashed_string( "GammaSound" );
+    };
+
+    const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
+    SW_EXPECT_TRUE_MSG( xml.find( "key=\"Beta\"" ) != sw::string::npos, xml.c_str() ); // 빈 칸도 키를 쓴다
+    sw::RequiredEnumArrayActor fromXML;
+    fromXML._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "Stale" );
+    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ), xml.c_str() );
+    SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
+
+    const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
+    SW_EXPECT_TRUE_MSG( json.find( "\"Beta\"" ) != sw::string::npos, json.c_str() );
+    sw::RequiredEnumArrayActor fromJSON;
+    SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ), json.c_str() );
+    SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
+
+    // 키를 지우면 값이 비어 읽히는 것과 같아도 오류다 — 판정은 원문이 키를 적었는지다.
+    sw::string   xmlMissing = xml;
+    const size_t betaBegin  = xmlMissing.find( "<entry key=\"Beta\"" );
+    SW_REQUIRE_TRUE( betaBegin != sw::string::npos );
+    const size_t nextEntry = xmlMissing.find( "<entry", betaBegin + 1 );
+    SW_REQUIRE_TRUE( nextEntry != sw::string::npos );
+    xmlMissing.erase( betaBegin, nextEntry - betaBegin );
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    sw::RequiredEnumArrayActor fromMissingXML;
+    SW_EXPECT_FALSE_MSG( sw::XMLSerializer::deserialize( &fromMissingXML, *pType, xmlMissing ), xmlMissing.c_str() );
+
+    sw::RequiredEnumArrayActor jsonSource                = source;
+    jsonSource._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "BetaSound" );
+    sw::string   jsonMissing                             = sw::JSONSerializer::serialize( &jsonSource, *pType ).value();
+    const size_t betaMember                              = jsonMissing.find( "\"Beta\"" );
+    SW_REQUIRE_TRUE( betaMember != sw::string::npos );
+    const size_t gammaMember = jsonMissing.find( "\"Gamma\"", betaMember );
+    SW_REQUIRE_TRUE( gammaMember != sw::string::npos );
+    jsonMissing.erase( betaMember, gammaMember - betaMember ); // 멤버는 열거자 순서라 Beta 의 이름 · 값 · 쉼표가 Gamma 앞에서 끝난다
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    sw::RequiredEnumArrayActor fromMissingJSON;
+    SW_EXPECT_FALSE_MSG( sw::JSONSerializer::deserialize( &fromMissingJSON, *pType, jsonMissing ), jsonMissing.c_str() );
+}

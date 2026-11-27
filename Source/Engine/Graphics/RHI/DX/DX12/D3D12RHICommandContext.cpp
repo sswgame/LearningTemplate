@@ -3,6 +3,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
@@ -38,19 +39,13 @@ namespace sw
             }
 
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
-            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp )
-            {
-                switch ( loadOp )
-                {
-                    case RHIRenderPassLoadOp::Clear:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR;
-                    case RHIRenderPassLoadOp::Load:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE;
-                    case RHIRenderPassLoadOp::DontCare:
-                        return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD;
-                }
-                return D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE;
-            }
+            static constexpr auto kArrBeginningAccess = makeKeyedEnumTable<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>( {
+                {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
+                {    RHIRenderPassLoadOp::Load, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE},
+                {RHIRenderPassLoadOp::DontCare,  D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD},
+            } );
+
+            static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE toBeginningAccess( RHIRenderPassLoadOp loadOp ) { return kArrBeginningAccess[loadOp]; }
 
             /** @brief 엔진 store op 을 네이티브 패스의 끝 접근으로 옮깁니다. */
             static D3D12_RENDER_PASS_ENDING_ACCESS_TYPE toEndingAccess( RHIRenderPassStoreOp storeOp )
@@ -62,29 +57,18 @@ namespace sw
 
     namespace
     {
-        D3D12_RESOURCE_STATES toD3D12BufferState( RHIBufferState state )
-        {
-            switch ( state )
-            {
-                case RHIBufferState::UnorderedAccess:
-                    return D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
-                case RHIBufferState::ShaderResource:
-                    return D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-                case RHIBufferState::IndirectArgument:
-                    return D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
-                case RHIBufferState::CopyDest:
-                    return D3D12_RESOURCE_STATE_COPY_DEST;
-                case RHIBufferState::VertexOrConstant:
-                    // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼(R-15)가 이 상태로 돌아온다.
-                    return D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-                case RHIBufferState::Index:
-                    return D3D12_RESOURCE_STATE_INDEX_BUFFER;
-                case RHIBufferState::CopySource:
-                    return D3D12_RESOURCE_STATE_COPY_SOURCE;
-                case RHIBufferState::Common:
-                    return D3D12_RESOURCE_STATE_COMMON;
-            }
-        }
+        constexpr auto kArrD3D12BufferState = makeKeyedEnumTable<RHIBufferState, D3D12_RESOURCE_STATES>( {
+            {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
+            {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
+            { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
+            {RHIBufferState::IndirectArgument,                                                                      D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT},
+            {        RHIBufferState::CopyDest,                                                                              D3D12_RESOURCE_STATE_COPY_DEST},
+            // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼(R-15)가 이 상태로 돌아온다.
+            {RHIBufferState::VertexOrConstant,
+             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
+            {           RHIBufferState::Index,                                                                           D3D12_RESOURCE_STATE_INDEX_BUFFER},
+            {      RHIBufferState::CopySource,                                                                            D3D12_RESOURCE_STATE_COPY_SOURCE},
+        } );
     } // namespace
 } // namespace sw
 
@@ -926,7 +910,7 @@ namespace sw
             if ( pRecord == nullptr || pRecord->_resource == nullptr || pRecord->_bTrackedState == SW_FALSE )
                 continue;
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();
-            const D3D12_RESOURCE_STATES stateAfter = toQueueState( toD3D12BufferState( pTransition[index]._state ) );
+            const D3D12_RESOURCE_STATES stateAfter = toQueueState( kArrD3D12BufferState[pTransition[index]._state] );
             D3D12_RESOURCE_STATES       stateBefore{};
             if ( pRecord->_state.transitionTo( stateAfter, stateBefore ) == false )
                 continue;

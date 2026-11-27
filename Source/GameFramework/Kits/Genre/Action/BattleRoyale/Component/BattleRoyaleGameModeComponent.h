@@ -8,6 +8,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/battleroyale_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -234,6 +235,28 @@ namespace sw
         vector<float2> _listLootPosition;
         PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
         int32 _victoryMoney;
+        PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventKind Sounds", Tooltip = "Sound event per BattleRoyaleEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<BattleRoyaleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Jump Sound" )
+        hashed_string _jumpSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Parachute Sound" )
+        hashed_string _parachuteSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Weapon Taken Sound" )
+        hashed_string _weaponTakenSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Item Taken Sound" )
+        hashed_string _itemTakenSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Supply Drop Sound" )
+        hashed_string _supplyDropSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Zone Revealed Sound" )
+        hashed_string _zoneRevealedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Zone Shrink Sound" )
+        hashed_string _zoneShrinkSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Final Zone Sound" )
+        hashed_string _finalZoneSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<BattleRoyaleCatalog>    _pCatalog;
         BoundAssetRef<WeaponCatalog>          _pWeaponCatalog;

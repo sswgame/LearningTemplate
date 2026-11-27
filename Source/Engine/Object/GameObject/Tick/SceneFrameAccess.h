@@ -26,8 +26,8 @@ namespace sw
     /** @brief 종류 이름(표의 식별자)입니다. 범위 밖이면 "Unknown" 입니다. */
     constexpr const utf8* getSceneDataKindName( SceneDataKind kind )
     {
-        constexpr auto kArrName = makeEnumTable<SceneDataKind, const utf8*>( {
-#define SW_SCENE_DATA_KIND( Name ) #Name,
+        constexpr auto kArrName = makeKeyedEnumTable<SceneDataKind, const utf8*>( {
+#define SW_SCENE_DATA_KIND( Name ) { SceneDataKind::Name, #Name },
 #include "Engine/Object/GameObject/Tick/SceneDataKindList.xxx"
 #undef SW_SCENE_DATA_KIND
         } );

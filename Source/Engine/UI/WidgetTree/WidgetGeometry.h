@@ -57,6 +57,7 @@ namespace sw
         ResizeHorizontal, ///< 좌우로 크기 바꾸기
         ResizeVertical,   ///< 위아래로 크기 바꾸기
         NotAllowed,       ///< 할 수 없음
+        Count,            ///< 모양 수(창 커서 표의 크기)
     };
 } // namespace sw
 

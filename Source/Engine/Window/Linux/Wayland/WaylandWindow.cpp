@@ -3,6 +3,7 @@
 #include "Engine/Window/Linux/Wayland/WaylandWindow.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringUtil.h"
@@ -336,25 +337,16 @@ namespace sw
             static constexpr uint32 kCursorShapeVersion        = 1; ///< 판 1 의 모양 목록만 쓴다(`mapCursorShape`)
 
             /** @brief 엔진 커서 모양을 `wp_cursor_shape_device_v1` 의 모양 번호로 바꿉니다. */
-            static uint32 mapCursorShape( CursorShape shape )
-            {
-                switch ( shape )
-                {
-                    case CursorShape::Hand:
-                        return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER;
-                    case CursorShape::TextBeam:
-                        return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT;
-                    case CursorShape::ResizeHorizontal:
-                        return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE;
-                    case CursorShape::ResizeVertical:
-                        return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE;
-                    case CursorShape::NotAllowed:
-                        return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED;
-                    case CursorShape::Arrow:
-                        break;
-                }
-                return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
-            }
+            static constexpr auto kArrCursorShape = makeKeyedEnumTable<CursorShape, uint32>( {
+                {           CursorShape::Arrow,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT},
+                {            CursorShape::Hand,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER},
+                {        CursorShape::TextBeam,        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT},
+                {CursorShape::ResizeHorizontal,   WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE},
+                {  CursorShape::ResizeVertical,   WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE},
+                {      CursorShape::NotAllowed, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED},
+            } );
+
+            static uint32 mapCursorShape( CursorShape shape ) { return kArrCursorShape[shape]; }
             /** @brief `wp_fractional_scale_v1.preferred_scale` 의 분모입니다(배율 = 값 / 120). */
             static constexpr float32 kFractionalScaleDenominator = 120.0f;
             /** @brief 클립보드 글 형식입니다(우선순위 순서). */

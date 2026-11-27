@@ -38,6 +38,24 @@ namespace sw
                 return std::pow( ( value + 0.055f ) / 1.055f, 2.4f );
             }
 
+            /** @brief 색상환 구간 하나에서 폭을 받는 채널과 구간 안 위치를 받는 채널(0 빨강 · 1 초록 · 2 파랑)입니다. */
+            struct HueSectorChannel
+            {
+                uint8 _spanChannel;
+                uint8 _secondChannel;
+            };
+
+            /** @brief 구간마다의 채널입니다. 줄 수가 구간 수와 다르면 아래 static_assert 가 멈춘다. */
+            static constexpr HueSectorChannel kArrHueSectorChannel[] = {
+                {0, 1}, // 빨강 → 노랑
+                {1, 0}, // 노랑 → 초록
+                {1, 2}, // 초록 → 청록
+                {2, 1}, // 청록 → 파랑
+                {2, 0}, // 파랑 → 자홍
+                {0, 2}, // 자홍 → 빨강
+            };
+            static_assert( SW_COUNT_OF( kArrHueSectorChannel ) == static_cast<size_t>( kHueSectorCount ), "a channel row per hue sector" );
+
             /**
              * @brief 색상(0~1) · 채도 폭(span: 가장 큰 채널 − 가장 작은 채널) · 밝기 바닥(@p minimum)에서 RGB 를 만듭니다. HSV 는 폭 = 명도 × 채도, 바닥 = 명도 − 폭이다.
              * @details 색상환은 여섯 구간(빨강 → 노랑 → 초록 → 청록 → 파랑 → 자홍)이고, 구간마다 가장 큰 채널이 폭, 둘째 채널이 구간 안 위치만큼이다.
@@ -46,37 +64,12 @@ namespace sw
             {
                 const float32 sector = MathUtil::repeat( hue, 1.0f ) * kHueSectorCount;
                 const float32 second = span * ( 1.0f - MathUtil::abs( MathUtil::fmod( sector, 2.0f ) - 1.0f ) );
-                float32       red    = 0.0f;
-                float32       green  = 0.0f;
-                float32       blue   = 0.0f;
-                switch ( static_cast<uint32>( sector ) )
-                {
-                    case 0:
-                        red   = span;
-                        green = second;
-                        break;
-                    case 1:
-                        red   = second;
-                        green = span;
-                        break;
-                    case 2:
-                        green = span;
-                        blue  = second;
-                        break;
-                    case 3:
-                        green = second;
-                        blue  = span;
-                        break;
-                    case 4:
-                        red  = second;
-                        blue = span;
-                        break;
-                    default:
-                        red  = span;
-                        blue = second;
-                        break;
-                }
-                return Color{ red + minimum, green + minimum, blue + minimum, alpha };
+                // repeat 가 1 에 아주 가까운 값을 내면 sector 가 6 이 될 수 있어 마지막 구간으로 접는다
+                const HueSectorChannel& row       = kArrHueSectorChannel[MathUtil::min( static_cast<size_t>( sector ), SW_COUNT_OF( kArrHueSectorChannel ) - 1 )];
+                float32                 arrRGB[3] = {};
+                arrRGB[row._spanChannel]          = span;
+                arrRGB[row._secondChannel]        = second;
+                return Color{ arrRGB[0] + minimum, arrRGB[1] + minimum, arrRGB[2] + minimum, alpha };
             }
 
             /** @brief RGB 의 색상(0~1)입니다. @p maximum · @p span 는 세 채널의 최댓값과 (최댓값 − 최솟값)이고, 폭이 0 이면 0 입니다. */

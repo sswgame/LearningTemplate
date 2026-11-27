@@ -3,6 +3,7 @@
 #include "Engine/UI/Input/UIInputConsumption.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Input/InputSubsystem.h"
@@ -15,42 +16,26 @@ namespace sw
     {
         struct UIInputConsumptionInternal
         {
-            /** @brief 바인딩 하나가 "누름" 으로 쓰는 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). */
-            static uint32 collectSlotIndices( const ActionBinding& binding, uint32 ( &outArrIndex )[4] )
+            /** @brief 바인딩 하나가 "누름" 으로 쓰는 슬롯 범위 [_first, _first + _count) 입니다. */
+            struct PressSlotRange
             {
-                switch ( binding._kind )
-                {
-                    case BindingKind::SingleSlot:
-                    case BindingKind::Shortcut:
-                    {
-                        outArrIndex[0] = 0;
-                        return 1;
-                    }
-                    case BindingKind::Axis1DComposite:
-                    {
-                        outArrIndex[0] = 0;
-                        outArrIndex[1] = 1;
-                        return 2;
-                    }
-                    case BindingKind::Vector2DComposite:
-                    {
-                        outArrIndex[0] = 0;
-                        outArrIndex[1] = 1;
-                        outArrIndex[2] = 2;
-                        outArrIndex[3] = 3;
-                        return 4;
-                    }
-                    case BindingKind::Chord:
-                    {
-                        outArrIndex[0] = 1;
-                        return 1;
-                    }
-                    default:
-                    {
-                        return 0;
-                    }
-                }
-            }
+                uint32 _first;
+                uint32 _count;
+            };
+
+            /** @brief 종류마다 누름 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). 스틱은 기울기로 따로 본다. */
+            static constexpr auto kArrPressSlotRange = makeKeyedEnumTable<BindingKind, PressSlotRange>( {
+                {       BindingKind::SingleSlot, { 0, 1 }},
+                {  BindingKind::Axis1DComposite, { 0, 2 }},
+                {BindingKind::Vector2DComposite, { 0, 4 }},
+                {   BindingKind::GamepadStick2D, { 0, 0 }},
+                {            BindingKind::Chord, { 1, 1 }},
+                {     BindingKind::MouseDelta2D, { 0, 0 }},
+                {         BindingKind::Shortcut, { 0, 1 }},
+                {           BindingKind::AnyKey, { 0, 0 }},
+                {BindingKind::VirtualJoystick2D, { 0, 0 }},
+                {     BindingKind::MouseWheel1D, { 0, 0 }},
+            } );
 
             static bool isSlotDown( const InputSubsystem& input, const InputSlot& slot )
             {
@@ -139,11 +124,10 @@ namespace sw
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
-            uint32       arrIndex[4]{};
-            const uint32 slotCount = UIInputConsumptionInternal::collectSlotIndices( *pBinding, arrIndex );
-            for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
+            for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputSlot& slot = pBinding->_arrSlot[arrIndex[slotIndex]];
+                const InputSlot& slot = pBinding->_arrSlot[slotIndex];
                 if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
                     consumeSlot( slot );
             }
@@ -183,11 +167,10 @@ namespace sw
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;
             }
-            uint32       arrIndex[4]{};
-            const uint32 slotCount = UIInputConsumptionInternal::collectSlotIndices( *pBinding, arrIndex );
-            for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
+            for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputSlot& slot = pBinding->_arrSlot[arrIndex[slotIndex]];
+                const InputSlot& slot = pBinding->_arrSlot[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.
                 if ( isSlotConsumed( slot, input ) )
                     bSawConsumed = true;

@@ -52,7 +52,8 @@ namespace sw
     {
         None,  ///< 컬링 없음(양면)
         Front, ///< 전면 컬링
-        Back   ///< 후면 컬링
+        Back,  ///< 후면 컬링
+        Count  ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -81,6 +82,7 @@ namespace sw
         NotEqual,
         GreaterEqual,
         Always,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -98,6 +100,7 @@ namespace sw
         Invert,
         IncrementWrap,
         DecrementWrap,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -118,6 +121,7 @@ namespace sw
         DstAlpha,
         InvDstAlpha,
         SrcAlphaSaturate,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -132,6 +136,7 @@ namespace sw
         ReverseSubtract,
         Min,
         Max,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**

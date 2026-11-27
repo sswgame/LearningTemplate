@@ -20,7 +20,8 @@ namespace sw
         Left,
         Right,
         Next,
-        Previous
+        Previous,
+        Count ///< 방향 수(방향 표 크기)
     };
 } // namespace sw
 

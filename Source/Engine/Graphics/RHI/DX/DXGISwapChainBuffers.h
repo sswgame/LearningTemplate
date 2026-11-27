@@ -28,19 +28,16 @@ namespace sw
         float32 _maxLuminanceNits{ 0.0f };
     };
 
+    inline constexpr auto kArrDXGIColorSpace = makeKeyedEnumTable<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>( {
+        {     RHIColorSpace::SRGBNonLinear,    DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709},
+        {       RHIColorSpace::HDR10ST2084, DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020},
+        {RHIColorSpace::ExtendedSRGBLinear,    DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709},
+    } );
+
     /** @brief 색 공간의 DXGI 값입니다. */
     constexpr DXGI_COLOR_SPACE_TYPE toDXGIColorSpace( RHIColorSpace colorSpace )
     {
-        switch ( colorSpace )
-        {
-            case RHIColorSpace::SRGBNonLinear:
-                return DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-            case RHIColorSpace::HDR10ST2084:
-                return DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
-            case RHIColorSpace::ExtendedSRGBLinear:
-                return DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709;
-        }
-        return DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
+        return kArrDXGIColorSpace[colorSpace];
     }
 
     /**

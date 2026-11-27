@@ -23,6 +23,7 @@ namespace sw
         Normal,
         Low,
         Lowest,
+        Count, ///< 단계 수(IO 우선순위 표 크기)
     };
 
     /**

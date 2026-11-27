@@ -87,7 +87,22 @@
 					                                 _damagePerPoint="10"
 					                                 _turnSeconds="0.5"
 					                                 _resultHoldSeconds="3"
-					                                 _winReward="20">
+					                                 _winReward="20" _flashlightSound="SurvivalHorrorFlashlight" _pickupSound="SurvivalHorrorPickup" _healSound="SurvivalHorrorHeal" _fightSound="SurvivalHorrorFight" _shotSound="SurvivalHorrorShot" _hurtSound="SurvivalHorrorHurt" _wonSound="SurvivalHorrorWon" _lostSound="SurvivalHorrorLost">
+						<_arrEventSound>
+							<entry key="SanityLost">SurvivalHorrorSanity</entry>
+							<entry key="HallucinationStarted">SurvivalHorrorHallucination</entry>
+							<entry key="HallucinationEnded">SurvivalHorrorCalm</entry>
+							<entry key="FlashlightDied">SurvivalHorrorFlashlight</entry>
+							<entry key="DoorUnlocked">SurvivalHorrorDoor</entry>
+							<entry key="PuzzleSolved">SurvivalHorrorSolved</entry>
+							<entry key="DocumentRead">SurvivalHorrorDocument</entry>
+							<entry key="ClueGained">SurvivalHorrorClue</entry>
+							<entry key="DeductionSolved">SurvivalHorrorSolved</entry>
+							<entry key="DeductionFailed">SurvivalHorrorFailed</entry>
+							<entry key="Combined">SurvivalHorrorHeal</entry>
+							<entry key="Saved">SurvivalHorrorSaved</entry>
+							<entry key="AreaEntered">SurvivalHorrorArea</entry>
+						</_arrEventSound>
 						<_stage _startArea="hall"
 						        _goalArea="exit"
 						        _darkRegion="Dark">

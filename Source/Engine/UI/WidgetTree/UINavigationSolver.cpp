@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
@@ -48,25 +49,16 @@ namespace sw
                 return false;
             }
 
-            static UINavigationDirection getOpposite( UINavigationDirection direction )
-            {
-                switch ( direction )
-                {
-                    case UINavigationDirection::Up:
-                        return UINavigationDirection::Down;
-                    case UINavigationDirection::Down:
-                        return UINavigationDirection::Up;
-                    case UINavigationDirection::Left:
-                        return UINavigationDirection::Right;
-                    case UINavigationDirection::Right:
-                        return UINavigationDirection::Left;
-                    case UINavigationDirection::Next:
-                        return UINavigationDirection::Previous;
-                    case UINavigationDirection::Previous:
-                        return UINavigationDirection::Next;
-                }
-                return direction;
-            }
+            static constexpr auto kArrOpposite = makeKeyedEnumTable<UINavigationDirection, UINavigationDirection>( {
+                {      UINavigationDirection::Up,     UINavigationDirection::Down},
+                {    UINavigationDirection::Down,       UINavigationDirection::Up},
+                {    UINavigationDirection::Left,    UINavigationDirection::Right},
+                {   UINavigationDirection::Right,     UINavigationDirection::Left},
+                {    UINavigationDirection::Next, UINavigationDirection::Previous},
+                {UINavigationDirection::Previous,     UINavigationDirection::Next},
+            } );
+
+            static UINavigationDirection getOpposite( UINavigationDirection direction ) { return kArrOpposite[direction]; }
 
             /** @brief 방향의 수직축 틈입니다(좌우면 세로 구간, 상하면 가로 구간). */
             static float32 computePerpendicularGap( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
@@ -161,22 +153,15 @@ namespace sw
 {
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
-        switch ( direction )
-        {
-            case UINavigationDirection::Up:
-                return _up;
-            case UINavigationDirection::Down:
-                return _down;
-            case UINavigationDirection::Left:
-                return _left;
-            case UINavigationDirection::Right:
-                return _right;
-            case UINavigationDirection::Next:
-                return _next;
-            case UINavigationDirection::Previous:
-                return _previous;
-        }
-        return _up;
+        static constexpr auto kArrEntry = makeKeyedEnumTable<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>( {
+            {      UINavigationDirection::Up,       &WidgetNavigation::_up},
+            {    UINavigationDirection::Down,     &WidgetNavigation::_down},
+            {    UINavigationDirection::Left,     &WidgetNavigation::_left},
+            {   UINavigationDirection::Right,    &WidgetNavigation::_right},
+            {    UINavigationDirection::Next,     &WidgetNavigation::_next},
+            {UINavigationDirection::Previous, &WidgetNavigation::_previous},
+        } );
+        return this->*kArrEntry[direction];
     }
 } // namespace sw
 
@@ -236,6 +221,7 @@ namespace sw
             }
             case UINavigationDirection::Next:
             case UINavigationDirection::Previous:
+            case UINavigationDirection::Count:
             {
                 return -1.0f; // 탭 순서는 공간 점수를 쓰지 않는다
             }

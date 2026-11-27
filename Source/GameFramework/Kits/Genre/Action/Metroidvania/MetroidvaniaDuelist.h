@@ -26,13 +26,15 @@ namespace sw
     class MetroidvaniaCatalog;
 
     /** @brief 공격을 받은 결과입니다. */
+    ENUM()
     enum class MetroidvaniaDefenseResult : uint8
     {
         Hit = 0,     ///< 그냥 맞았다
         Blocked,     ///< 막았다(스태미나를 쓰고 체력은 조금 깎인다)
         GuardBroken, ///< 막았지만 스태미나가 모자라 가드가 깨졌다(그대로 맞는다)
         Parried,     ///< 패리에 성공했다(피해가 없고 반격 배율이 열린다)
-        Ignored      ///< 이미 죽었다
+        Ignored,     ///< 이미 죽었다
+        Count
     };
 
     /** @brief `receiveAttack` 한 번의 결과입니다. */

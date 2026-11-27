@@ -39,7 +39,12 @@ namespace sw
                 Till,
                 Count
             };
-            static constexpr auto kArrTileKey = makeEnumTable<TileJob, const utf8*>( "HarvestTile", "WaterTile", "SowTile", "TillTile" );
+            static constexpr auto kArrTileKey = makeKeyedEnumTable<TileJob, const utf8*>( {
+                {TileJob::Harvest, "HarvestTile"},
+                {  TileJob::Water,   "WaterTile"},
+                {    TileJob::Sow,     "SowTile"},
+                {   TileJob::Till,    "TillTile"},
+            } );
 
             /** @brief 손에 든 도구의 참거짓 키입니다(`FarmTool` 순서). */
             static constexpr const utf8* kArrHoldingKey[] = { "HoldingHoe", "HoldingWateringCan", "HoldingSeeds", "HoldingHand" };

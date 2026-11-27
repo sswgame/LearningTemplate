@@ -26,7 +26,8 @@ namespace sw
         SerializationFailure, ///< 직렬화 실패나 교착이다. 다시 하면 되며 서비스 저장소는 Conflict 로 처리한다
         Busy,                 ///< 락을 시한 안에 얻지 못했다(SQLite busy_timeout)
         ConnectionLost,       ///< 연결이 끊겼다. 트랜잭션 안이었으면 결과를 알 수 없다
-        Error                 ///< 문법, 타입, 그 밖의 오류이다(`getLastErrorText`)
+        Error,                ///< 문법, 타입, 그 밖의 오류이다(`getLastErrorText`)
+        Count
     };
 
     /** @brief 값 하나의 종류입니다. */

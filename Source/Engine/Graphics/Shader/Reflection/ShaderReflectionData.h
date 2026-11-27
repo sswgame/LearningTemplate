@@ -26,7 +26,8 @@ namespace sw
         StructuredBuffer,
         RwStructuredBuffer,
         RwTexture,
-        Unknown
+        Unknown,
+        Count
     };
 
     /**

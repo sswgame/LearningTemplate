@@ -31,6 +31,8 @@ Console = 1
 "Module/ModuleEntryRegistrar.h" = 1  # 등록 줄 하나의 정적 등록자(Core 만) — 낮은 층의 레지스트리가 쓴다
 "Module/ModuleObjectRegistrar.cpp" = 1 # 링크 때 목록 머리 하나뿐(Core 만)
 "Module/EngineABIDigest.h" = 1          # 엔진 ABI 다이제스트 읽기 선언(Core 만) — RHI 백엔드 로더(4 층)가 모듈의 다이제스트와 대조한다. 구현(.cpp)은 생성 헤더를 읽어 맨 위 층이다
+"Graphics/RHI/RHIFormat.h" = 1          # RHI 열거(형식 · 상태)뿐(Core · 리플렉션 표식만) — 에셋 층의 DDS 형식 표(`DDSFormat.h`)가 DXGI 번호의 RHIFormat 을 적는다
+"Graphics/RenderState/BlendFactor.h" = 1 # 렌더 상태 열거뿐 — RHIFormat.h 가 끈다
 "Graphics/Shader/ShaderSourceAsset.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
 # 2 — 콘텐츠: 에셋 · 글 · 현지화
 Asset = 2

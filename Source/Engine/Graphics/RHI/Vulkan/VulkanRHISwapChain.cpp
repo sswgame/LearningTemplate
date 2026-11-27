@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHISwapChain.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
@@ -176,19 +177,13 @@ namespace sw
         struct VulkanRHISwapChainColorSpace
         {
             /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
-            static VkColorSpaceKHR toVulkan( RHIColorSpace colorSpace )
-            {
-                switch ( colorSpace )
-                {
-                    case RHIColorSpace::SRGBNonLinear:
-                        return VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
-                    case RHIColorSpace::HDR10ST2084:
-                        return VK_COLOR_SPACE_HDR10_ST2084_EXT;
-                    case RHIColorSpace::ExtendedSRGBLinear:
-                        return VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT;
-                }
-                return VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
-            }
+            static constexpr auto kArrColorSpace = makeKeyedEnumTable<RHIColorSpace, VkColorSpaceKHR>( {
+                {     RHIColorSpace::SRGBNonLinear,       VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+                {       RHIColorSpace::HDR10ST2084,         VK_COLOR_SPACE_HDR10_ST2084_EXT},
+                {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
+            } );
+
+            static VkColorSpaceKHR toVulkan( RHIColorSpace colorSpace ) { return kArrColorSpace[colorSpace]; }
         };
     } // namespace
 

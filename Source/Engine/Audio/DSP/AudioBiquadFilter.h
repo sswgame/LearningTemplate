@@ -20,6 +20,7 @@ namespace sw
         Peaking,
         LowShelf,
         HighShelf,
+        Count, ///< 형태 수. 계수 식 표(`AudioBiquad.cpp`)의 크기를 맞춘다
     };
 
     /** @brief a0 로 나눈 계수입니다. y = b0·x + b1·x₁ + b2·x₂ − a1·y₁ − a2·y₂. */

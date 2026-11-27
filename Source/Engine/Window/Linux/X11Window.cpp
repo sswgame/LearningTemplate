@@ -3,6 +3,7 @@
 #include "Engine/Window/Linux/X11Window.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -1059,41 +1060,15 @@ namespace sw
         uint64&  cached   = _arrShapeCursor[static_cast<size_t>( shape )];
         if ( cached == 0 )
         {
-            uint32 fontCursorID = XC_left_ptr;
-            switch ( shape )
-            {
-                case CursorShape::Arrow:
-                {
-                    fontCursorID = XC_left_ptr;
-                    break;
-                }
-                case CursorShape::Hand:
-                {
-                    fontCursorID = XC_hand2;
-                    break;
-                }
-                case CursorShape::TextBeam:
-                {
-                    fontCursorID = XC_xterm;
-                    break;
-                }
-                case CursorShape::ResizeHorizontal:
-                {
-                    fontCursorID = XC_sb_h_double_arrow;
-                    break;
-                }
-                case CursorShape::ResizeVertical:
-                {
-                    fontCursorID = XC_sb_v_double_arrow;
-                    break;
-                }
-                case CursorShape::NotAllowed:
-                {
-                    fontCursorID = XC_X_cursor;
-                    break;
-                }
-            }
-            cached = XCreateFontCursor( pDisplay, fontCursorID );
+            static constexpr auto kArrFontCursorID = makeKeyedEnumTable<CursorShape, uint32>( {
+                {           CursorShape::Arrow,          XC_left_ptr},
+                {            CursorShape::Hand,             XC_hand2},
+                {        CursorShape::TextBeam,             XC_xterm},
+                {CursorShape::ResizeHorizontal, XC_sb_h_double_arrow},
+                {  CursorShape::ResizeVertical, XC_sb_v_double_arrow},
+                {      CursorShape::NotAllowed,          XC_X_cursor},
+            } );
+            cached                                 = XCreateFontCursor( pDisplay, kArrFontCursorID[shape] );
         }
         XDefineCursor( pDisplay, _x11Window, cached );
         XFlush( pDisplay );

@@ -77,24 +77,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class ScavengerEventKind : uint8
+    {
+        Routed = 0,    ///< `_id` 는 위성, `_value` 는 낸 비용이다
+        Landed,        ///< `_id` 는 위성, `_value` 는 고철 가치 합이다
+        Dusk,          ///< 해 질 녘이며 바깥이 위험해진다
+        ThreatSpawned, ///< `_id` 는 위협 항목, `_value` 는 생성 번호이고 `_bIndoor` 를 쓴다
+        PlayerDied,    ///< `_player` 가 죽었고, `_value` 가 1 이면 남겨져서 죽은 것이다
+        BodyRecovered, ///< `_player` 의 시신이 우주선에 실렸다
+        ShipDeparted,  ///< `_value` 가 1 이면 자정이나 전멸로 인한 자동 이륙이다
+        CrewWiped,     ///< 모두 죽었다. `_value` 는 잃은 고철 수이다
+        FinePaid,      ///< `_value` 는 벌금이다
+        ScrapSold,     ///< `_value` 는 받은 크레딧이다
+        QuotaMet,      ///< `_value` 는 새 할당량이다
+        GameOver,
+        Count
+    };
+
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
     struct ScavengerEvent
     {
-        enum class Kind : uint8
-        {
-            Routed = 0,    ///< `_id` 는 위성, `_value` 는 낸 비용이다
-            Landed,        ///< `_id` 는 위성, `_value` 는 고철 가치 합이다
-            Dusk,          ///< 해 질 녘이며 바깥이 위험해진다
-            ThreatSpawned, ///< `_id` 는 위협 항목, `_value` 는 생성 번호이고 `_bIndoor` 를 쓴다
-            PlayerDied,    ///< `_player` 가 죽었고, `_value` 가 1 이면 남겨져서 죽은 것이다
-            BodyRecovered, ///< `_player` 의 시신이 우주선에 실렸다
-            ShipDeparted,  ///< `_value` 가 1 이면 자정이나 전멸로 인한 자동 이륙이다
-            CrewWiped,     ///< 모두 죽었다. `_value` 는 잃은 고철 수이다
-            FinePaid,      ///< `_value` 는 벌금이다
-            ScrapSold,     ///< `_value` 는 받은 크레딧이다
-            QuotaMet,      ///< `_value` 는 새 할당량이다
-            GameOver
-        };
+        using Kind = ScavengerEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ScavengerEventKind` 이다
         hashed_string   _id{};
         optional<int32> _player{};
         int32           _value{ 0 };

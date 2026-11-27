@@ -42,6 +42,16 @@ namespace sw
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
         SW_API static bool isNameValueType( const hashed_string& typeName );
+        /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
+        SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
+        /**
+         * @brief 필수 열거자 표(`PROPERTY( Required ) EnumArray<E, T>`)에서 원문에 키가 없는 열거자마다 `경로[열거자]` 를 @p outListPath 에 더합니다.
+         * @details 판정은 읽은 값이 아니라 원문이 그 키를 적었는지다. 키를 적고 값을 비우면 명시적 "없음"이고, 키가 빠진 것만 오류다
+         *          (hashed_string 이 "None" 을 빈 이름으로 읽어도 둘이 갈린다). XML · JSON 의 `collectMissingRequired` 가 원문의 키 글을 모아 부른다.
+         *          키 글은 쓰기가 내는 열거자 이름과 견준다. 바이너리 · 레이아웃 형식은 칸 수가 고정이라 키가 빠질 수 없다.
+         * @param listWrittenKey 원문에 적힌 키 글(순서 무관)
+         */
+        SW_API static void collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath );
 
         /**
          * @brief `Min`/`Max` 밖 숫자 칸마다 "경로 = 값 is outside [아래, 위]" 한 줄을 모읍니다(로드 시점 계약 검사 — 설정 JSON 과 데이터 XML 이 함께 씁니다).

@@ -95,7 +95,30 @@
 					                       _bagSlotCount="8"
 					                       _restClass="ember_sage"
 					                       _classChangeLevel="1"
-					                       _resultHoldSeconds="3">
+					                       _resultHoldSeconds="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+						<_arrEventSound>
+							<entry key="Attack"></entry>
+							<entry key="TimedHit">JRPGTimed</entry>
+							<entry key="Damage">JRPGHit</entry>
+							<entry key="TimedBlock">JRPGTimed</entry>
+							<entry key="Defending">JRPGDefend</entry>
+							<entry key="SpellCast"></entry>
+							<entry key="Healed">JRPGHeal</entry>
+							<entry key="Revived">JRPGHeal</entry>
+							<entry key="NotEnoughMP">JRPGRefused</entry>
+							<entry key="NotEnoughInner">JRPGRefused</entry>
+							<entry key="CannotUse">JRPGRefused</entry>
+							<entry key="CastStarted">JRPGCast</entry>
+							<entry key="LockBroken">JRPGLockBroken</entry>
+							<entry key="CastCancelled">JRPGCastCancelled</entry>
+							<entry key="CastReleased"></entry>
+							<entry key="ComboPoints"></entry>
+							<entry key="ComboUsed">JRPGCombo</entry>
+							<entry key="ProficiencyGained"></entry>
+							<entry key="Defeated">JRPGDefeated</entry>
+							<entry key="FleeFailed">JRPGRefused</entry>
+							<entry key="Fled">JRPGFled</entry>
+						</_arrEventSound>
 						<_listTimingWindow>
 							<TimingWindow _grade="Hit" early="0.2" late="0.2" />
 						</_listTimingWindow>

@@ -53,19 +53,19 @@ namespace sw::editor
                 float32     _maxX;
                 float32     _maxY;
             };
-            static constexpr auto kArrAnchorPreset = makeEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
-                {          "topleft", 0.0f, 0.0f, 0.0f, 0.0f},
-                {        "topcenter", 0.5f, 0.0f, 0.5f, 0.0f},
-                {         "topright", 1.0f, 0.0f, 1.0f, 0.0f},
-                {       "centerleft", 0.0f, 0.5f, 0.0f, 0.5f},
-                {           "center", 0.5f, 0.5f, 0.5f, 0.5f},
-                {      "centerright", 1.0f, 0.5f, 1.0f, 0.5f},
-                {       "bottomleft", 0.0f, 1.0f, 0.0f, 1.0f},
-                {     "bottomcenter", 0.5f, 1.0f, 0.5f, 1.0f},
-                {      "bottomright", 1.0f, 1.0f, 1.0f, 1.0f},
-                {"stretchhorizontal", 0.0f, 0.5f, 1.0f, 0.5f},
-                {  "stretchvertical", 0.5f, 0.0f, 0.5f, 1.0f},
-                {       "stretchall", 0.0f, 0.0f, 1.0f, 1.0f},
+            static constexpr auto kArrAnchorPreset = makeKeyedEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
+                {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
+                {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
+                {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},
+                {       UIPreviewAnchorPreset::CenterLeft,        { "centerleft", 0.0f, 0.5f, 0.0f, 0.5f }},
+                {           UIPreviewAnchorPreset::Center,            { "center", 0.5f, 0.5f, 0.5f, 0.5f }},
+                {      UIPreviewAnchorPreset::CenterRight,       { "centerright", 1.0f, 0.5f, 1.0f, 0.5f }},
+                {       UIPreviewAnchorPreset::BottomLeft,        { "bottomleft", 0.0f, 1.0f, 0.0f, 1.0f }},
+                {     UIPreviewAnchorPreset::BottomCenter,      { "bottomcenter", 0.5f, 1.0f, 0.5f, 1.0f }},
+                {      UIPreviewAnchorPreset::BottomRight,       { "bottomright", 1.0f, 1.0f, 1.0f, 1.0f }},
+                {UIPreviewAnchorPreset::StretchHorizontal, { "stretchhorizontal", 0.0f, 0.5f, 1.0f, 0.5f }},
+                {  UIPreviewAnchorPreset::StretchVertical,   { "stretchvertical", 0.5f, 0.0f, 0.5f, 1.0f }},
+                {       UIPreviewAnchorPreset::StretchAll,        { "stretchall", 0.0f, 0.0f, 1.0f, 1.0f }},
             } );
 
             /** @brief 프리셋 @p preset 의 테이블 줄입니다. 범위 밖이면 첫 줄(좌상)입니다. */

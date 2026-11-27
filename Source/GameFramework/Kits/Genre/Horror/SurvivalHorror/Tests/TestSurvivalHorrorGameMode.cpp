@@ -87,6 +87,10 @@ namespace
             if ( bSet == false )
                 return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
             *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_stage" )->getValuePtr<SurvivalHorrorStage>( pDirector ) = stage;
+            // 사건별 소리는 씬이 채우는 데이터다 — 코드로 지은 감독에는 테스트가 세는 칸만 씬과 같은 값으로 넣는다.
+            using SoundTable = EnumArray<SurvivalHorrorEventKind, hashed_string>;
+            ( *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_arrEventSound" )->getValuePtr<SoundTable>( pDirector ) )[SurvivalHorrorEventKind::AreaEntered] =
+                hashed_string( "SurvivalHorrorArea" );
             return pDirector;
         }
 

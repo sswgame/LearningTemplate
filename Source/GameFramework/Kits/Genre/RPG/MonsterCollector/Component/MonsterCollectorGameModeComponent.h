@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/monstercollector_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -177,6 +178,18 @@ namespace sw
         float32 _stepLength;
         PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )
         uint32 _seed;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventKind Sounds", Tooltip = "Sound event per MonsterBattleEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<MonsterBattleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
+        hashed_string _encounterSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
+        hashed_string _evolvedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
+        hashed_string _restSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;

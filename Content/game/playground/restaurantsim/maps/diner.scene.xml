@@ -65,7 +65,16 @@
 					                             _minutesPerSecond="10"
 					                             _dayCount="2"
 					                             _targetProfit="150"
-					                             _resultHoldSeconds="3">
+					                             _resultHoldSeconds="3" _buySound="RestaurantBuy" _stationSound="RestaurantStation" _openSound="RestaurantOpen" _closeSound="RestaurantClose" _wonSound="RestaurantWon" _lostSound="RestaurantLost">
+						<_arrEventSound>
+							<entry key="CustomerArrived">RestaurantArrived</entry>
+							<entry key="OrderPlaced">RestaurantOrder</entry>
+							<entry key="DishCooked">RestaurantCooked</entry>
+							<entry key="CustomerPaid">RestaurantPaid</entry>
+							<entry key="CustomerLeft">RestaurantLeft</entry>
+							<entry key="StaffLevelUp">RestaurantLevelUp</entry>
+							<entry key="IngredientSpoiled">RestaurantSpoiled</entry>
+						</_arrEventSound>
 						<_listIngredient>
 							<item>broth_noodle</item>
 							<item>harbor_fish</item>

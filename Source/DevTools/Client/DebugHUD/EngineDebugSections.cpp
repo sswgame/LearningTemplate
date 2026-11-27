@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
@@ -82,20 +83,13 @@ namespace sw
 
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
-                switch ( focus )
-                {
-                    case InputKeyboardFocus::Game:
-                        return "game";
-                    case InputKeyboardFocus::DevConsole:
-                        return "dev console";
-                    case InputKeyboardFocus::UI:
-                        return "UI text";
-                    case InputKeyboardFocus::Tool:
-                        return "tool window";
-                    case InputKeyboardFocus::Count:
-                        return "?";
-                }
-                return "?";
+                static constexpr auto kArrFocusName = makeKeyedEnumTable<InputKeyboardFocus, const utf8*>( {
+                    {      InputKeyboardFocus::Game,        "game"},
+                    {        InputKeyboardFocus::UI,     "UI text"},
+                    {InputKeyboardFocus::DevConsole, "dev console"},
+                    {      InputKeyboardFocus::Tool, "tool window"},
+                } );
+                return focus < InputKeyboardFocus::Count ? kArrFocusName[focus] : "?";
             }
 
             static void writeFPS( DebugHUDSectionWriter& writer )

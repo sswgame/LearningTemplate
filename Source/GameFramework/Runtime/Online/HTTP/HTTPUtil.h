@@ -176,8 +176,6 @@ namespace sw
         uint8              _bChunked{ SW_FALSE }; ///< 본문을 chunked 로 보낸다(받는 쪽 chunked 해석을 테스트할 때 쓴다)
 
         static void write( const HTTPServerResponse& response, vector<uint8>& outBytes );
-
-        static const utf8* getReasonPhrase( int32 statusCode );
     };
 } // namespace sw
 
