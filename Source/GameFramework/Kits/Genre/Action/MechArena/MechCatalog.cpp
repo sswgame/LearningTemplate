@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -45,12 +46,14 @@ namespace sw
             [[nodiscard]] static bool readDefaultMode( const XMLNode& node, string_view sourceName, MechModeDef& outMode )
             {
                 outMode._id = hashed_string( "default" );
+                ValidationContext context( sourceName );
                 optional<float32> speed;
-                bool              bValid = node.readOptionalAttribute( "speed", speed ) && ( speed.has_value() == false || *speed >= 0.0f );
+                bool              bValid = node.readOptionalAttribute( "speed", speed, context ) && ( speed.has_value() == false || *speed >= 0.0f );
                 if ( bValid == false )
-                    SW_LOG_ERROR_ID( "MechCatalog.MechSpeedNeedsNumber", "%#: <Mech speed=\"%#\"> needs a number of 0 or more", sourceName, node.getAttributeText( "speed" ) );
+                    context.addError( "MechCatalog.MechSpeedNeedsNumber", "<Mech speed=\"%#\"> needs a number of 0 or more", node.getAttributeText( "speed" ) );
                 else if ( speed.has_value() )
                     outMode._speed = *speed;
+                (void)context.report(); // 무기 읽기는 아직 출처 이름을 받아 바로 로그한다 — 속도 판정을 그 앞에서 낸다
                 return readWeapons( node, sourceName, outMode ) && bValid;
             }
         };
@@ -130,14 +133,18 @@ namespace sw
 
     bool MechCatalog::loadClass( const XMLNode& node, string_view sourceName )
     {
-        const utf8*    pID        = XMLReadUtil::findRequiredID( node, sourceName );
-        MechRangeClass rangeClass = MechRangeClass::Near;
+        ValidationContext context( sourceName );
+        const utf8*       pID        = XMLReadUtil::findRequiredID( node, context );
+        MechRangeClass    rangeClass = MechRangeClass::Near;
         if ( pID == nullptr )
+        {
+            (void)context.report();
             return false;
+        }
         if ( parseRangeClass( string_view( pID ), rangeClass ) == false )
         {
-            SW_LOG_ERROR_ID( "MechCatalog.UnknownMechClassNear", "%#: unknown mech class '%#' (Near, Mid, Far)", sourceName, pID );
-            return false;
+            context.addError( "MechCatalog.UnknownMechClassNear", "unknown mech class '%#' (Near, Mid, Far)", pID );
+            return context.report();
         }
         StatBlock& modifier = _arrClassModifier[static_cast<size_t>( rangeClass )];
         modifier.clear();
