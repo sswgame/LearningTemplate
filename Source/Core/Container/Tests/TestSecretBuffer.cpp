@@ -56,6 +56,8 @@ SW_TEST_CASE( SecretBufferTest, AssignReplacesAndBytesAppend )
     SW_EXPECT_EQUAL( string( "short" ), string( buffer.view() ) );
     buffer.appendByte( '!' );
     SW_EXPECT_EQUAL( string( "short!" ), string( buffer.view() ) );
+    buffer.consumeFront( 0 ); // 프레임이 덜 왔을 때 — 그대로 둔다
+    SW_EXPECT_EQUAL( string( "short!" ), string( buffer.view() ) );
     buffer.assign( nullptr, 0 );
     SW_EXPECT_TRUE( buffer.empty() );
 }

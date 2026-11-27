@@ -73,11 +73,12 @@ namespace sw
         void consumeFront( size_t size )
         {
             const size_t count = size < _bytes.size() ? size : _bytes.size();
-            const size_t rest  = _bytes.size() - count;
+            if ( count == 0 )
+                return; // 덜 것이 없으면 남은 바이트를 제자리로 옮기지 않는다(HTTP/2 는 프레임이 덜 왔을 때마다 0 을 부른다)
+            const size_t rest = _bytes.size() - count;
             if ( rest > 0 )
                 Memory::move( _bytes.data(), _bytes.data() + count, rest );
-            if ( count > 0 )
-                Memory::wipe( _bytes.data() + rest, count );
+            Memory::wipe( _bytes.data() + rest, count );
             _bytes.resize( rest );
         }
 
