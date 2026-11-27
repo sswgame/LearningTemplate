@@ -89,3 +89,34 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
     context.copyBufferRegion( structured, 0, released, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
 }
+
+/**
+ * @brief [RHIBufferCopyTest] 구조 버퍼 갱신은 구조 버퍼 · GPU 정점 풀만, SRV 는 구조 · 상수 버퍼만, UAV 는 구조 버퍼만 받는다
+ * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUMeshMorphPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
+ *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
+{
+    test::FakeRHIBufferFactory factory;
+    const RHIBufferHandle      structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle      gpuVertex  = factory.makeBuffer( RHIBufferKind::GPUVertex );
+    const RHIBufferHandle      constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferHandle      index      = factory.makeBuffer( RHIBufferKind::Index );
+    const RHIBufferHandle      vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
+    const uint32               value      = 1;
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+
+    factory.updateStructuredBuffer( index, &value, sizeof( value ) );
+    factory.updateStructuredBuffer( constant, &value, sizeof( value ) );
+    SW_EXPECT_EQUAL( 0u, factory._structuredUpdateCount );
+    factory.updateStructuredBuffer( structured, &value, sizeof( value ) );
+    factory.updateStructuredBuffer( gpuVertex, &value, sizeof( value ) );
+    SW_EXPECT_EQUAL( 2u, factory._structuredUpdateCount );
+
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( vertex ) == kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( structured ) != kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( constant ) != kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferUAV( constant ) == kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferUAV( gpuVertex ) == kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferUAV( structured ) != kInvalidDescriptorIndex );
+}

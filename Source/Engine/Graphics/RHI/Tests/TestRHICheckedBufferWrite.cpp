@@ -63,7 +63,8 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 {
     test::FakeRHIBufferFactory factory;
     factory._bufferAccessBytes = 128;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Vertex );
     const uint8 arrData[256]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
@@ -73,7 +74,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
 
     const RHIBufferCopyRegion region{ 0, 120, 16 };
-    factory.updateGeometryBufferRegions( RHIBufferHandle{ 1 }, arrData, &region, 1 );
+    factory.updateGeometryBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 );
     SW_EXPECT_EQUAL( 0u, factory._geometryUpdateCount );
 }
 

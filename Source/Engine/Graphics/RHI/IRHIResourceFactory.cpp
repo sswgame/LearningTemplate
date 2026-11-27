@@ -110,6 +110,7 @@ namespace sw
     RHIBufferHandle IRHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
     {
         const RHIBufferHandle buffer = createStructuredBufferNative( desc._elementSize, desc._elementCount );
+        recordBufferKind( buffer, RHIBufferKind::Structured ); // 첫 내용 갱신이 종류를 본다 — 입구의 trackCreated 보다 먼저다
         if ( buffer != 0 && desc._pInitialData != nullptr )
             updateStructuredBuffer( buffer, desc._pInitialData, desc._sizeBytes );
         return buffer;
@@ -360,6 +361,9 @@ namespace sw
     RHIBufferSRVIndex IRHIResourceFactory::registerBindlessBufferSRV( RHIBufferHandle buffer )
     {
         requireRegistryMutable( "registerBindlessBufferSRV" );
+        // 읽기 자리는 구조 버퍼(t)와 상수 버퍼(b)가 같은 표를 쓴다. 정점 버퍼를 SRV 로 거는 곳은 없다(RHIStructuredBuffer · RHIConstantBuffer 만 부른다).
+        if ( requireBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
+            return kInvalidDescriptorIndex;
         return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( buffer ), "registerBindlessBufferSRV", buffer.getPacked() );
     }
 
@@ -376,6 +380,8 @@ namespace sw
                              constant::render::kConstantBufferAlignment, pageBytes );
             return kInvalidDescriptorIndex;
         }
+        if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "registerBindlessBufferSRV(slice)" ) == false )
+            return kInvalidDescriptorIndex;
         return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( slice ), "registerBindlessBufferSRV(slice)", slice._buffer.getPacked() );
     }
 
@@ -388,6 +394,9 @@ namespace sw
     RHIUnorderedAccessIndex IRHIResourceFactory::registerBindlessBufferUAV( RHIBufferHandle buffer )
     {
         requireRegistryMutable( "registerBindlessBufferUAV" );
+        // 쓰기 자리에 거는 곳은 RHIStructuredBuffer 하나다. Vulkan 정점 버퍼에는 STORAGE 용도가 없다.
+        if ( requireBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
+            return kInvalidDescriptorIndex;
         return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferUAVNative( buffer ), "registerBindlessBufferUAV", buffer.getPacked() );
     }
 
@@ -452,6 +461,9 @@ namespace sw
     void IRHIResourceFactory::updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         beginBufferUpload( buffer, "updateStructuredBufferRegions" );
+        // 구조 버퍼와, 동적 메시를 스테이징으로 올리는 GPU 정점 풀(GPUMeshVertexPool::queueMeshFill)만 받는다.
+        if ( requireBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::GPUVertex }, "updateStructuredBufferRegions" ) == false )
+            return;
         const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateStructuredBufferRegions" );
         if ( regions.isEmpty() == false )
             updateStructuredBufferRegionsNative( regions );
