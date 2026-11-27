@@ -41,6 +41,12 @@ class NextDoneTest(unittest.TestCase):
         self.assertEqual(remaining, [])
         self.assertEqual(len(warning), 2)
 
+    def test_line_added_after_the_base_is_also_found(self) -> None:
+        head = BASE + "- **[코드] 보안:** 압축 풀기 검사.\n"
+        remaining, warning = find_remaining([MESSAGE.format("보안")], BASE, head)
+        self.assertEqual(remaining, ["- **[코드] 보안:** 압축 풀기 검사."])
+        self.assertEqual(warning, [])
+
     def test_the_trailer_is_accepted_by_the_commit_message_hook(self) -> None:
         self.assertEqual(find_problems(MESSAGE.format("렌더러 규격")), [])
 

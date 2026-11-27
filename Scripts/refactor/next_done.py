@@ -50,6 +50,9 @@ def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> t
     list_warning: list[str] = []
     for words in dict.fromkeys(match for message in messages for match in DONE_LINE.findall(message)):
         list_match = [line for line in list_base if normalize(line).startswith(normalize(words))]
+        if not list_match:
+            # 기준 뒤에 더한 줄을 같은 묶음에서 끝낸 경우 — 기준 문서에는 없고 HEAD 에만 있다(2026-11-28 0.2 여섯 줄이 이렇게 남았다).
+            list_match = [line for line in set_head if normalize(line).startswith(normalize(words))]
         if len(list_match) != 1:
             list_warning.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(list_match)} 개에 맞는다 — 손으로 본다")
         elif list_match[0] in set_head:
