@@ -61,7 +61,7 @@ namespace sw
 
         string            _name;              ///< 쿠킹 작업 이름이자 코드 지문 입력 목록(`Config/Dev/CookCodeInputs.json`)의 키
         string            _outputSuffix;      ///< 쿠킹본(`<x>.scene.bin` · `<x>.prefab.bin`) 옆 곁 출력의 꼬리. `.bin` 을 이것으로 바꾼다(예: `.road.mesh`)
-        string            _componentTypeName; ///< 변환이 보는 컴포넌트 타입 이름. 프리팹 부품은 상태 글에 이 이름이 없으면 짓지 않고 넘긴다
+        string            _componentTypeName; ///< 변환이 보는 컴포넌트 타입 이름. 펼친 프리팹의 어느 부품 상태 글에도 이 이름이 없으면 그 프리팹을 짓지 않는다
         TransformFunction _pTransform{ nullptr };
         WriteFunction     _pWrite{ nullptr };
 
@@ -72,14 +72,21 @@ namespace sw
 
         /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 엔티티(상태 글이 있는 엔티티)의 오브젝트를 파일 id 키로 모읍니다. */
         static void collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );
-        /** @brief 올라온 변환을 이름 순으로 @p listObject 에 겁니다. 곁 출력 id 는 쿠킹본 @p cookedPath 옆이다. 변환이 실패하면 false 입니다. */
+        /**
+         * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.
+         * @details `collectSceneObjects` 의 짝이다. 변환(`applyToObjects`)과 곁 출력(`_pWrite`)은 씬과 프리팹이 같은 함수를 쓰고 모으기만 다르다.
+         *          부품끼리의 자리가 실행 때와 같아 한 부품의 변환이 다른 부품을 본다(길이 덮는 지형).
+         * @return 루트를 짓지 못했거나 스폰한 부품 수가 노드 수와 다르면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outListObject );
+        /** @brief 올라온 변환을 이름 순으로 @p listObject 에 겁니다. 곁 출력 id 는 쿠킹본 @p cookedPath 옆이다. 변환이 실패하면 false 입니다. 씬 · 프리팹 쿠킹이 같이 쓴다. */
         [[nodiscard]] static bool applyToObjects( const vector<SceneCookObject>& listObject, string_view cookedPath );
         /**
-         * @brief 펼친 프리팹 @p inoutAsset(`PrefabCache::flattenNestedInstances` 뒤)의 루트와 펼친 노드에 변환을 겁니다. 바뀐 부품만 상태 글을 다시 씁니다.
-         * @details 부품마다 씬 밖 매니저에 지어 고치고 다시 쓴다(스폰 원형과 같은 읽기 문맥). 실행 때 쿠킹본 프리팹에서 스폰되는 중첩 부품이 이 길로 구워진다.
+         * @brief 펼친 프리팹 @p inoutAsset(`PrefabCache::flattenNestedInstances` 뒤)을 `collectPrefabObjects` 로 지어 `applyToObjects` 를 걸고, 상태가 바뀐 부품만 다시 씁니다.
+         * @details 변환이 고친 오브젝트가 그 변환을 받은 부품이 아닐 수 있어(길이 덮는 지형) 반환값이 아니라 고치기 전후 상태 글로 바뀐 부품을 가른다.
          */
         [[nodiscard]] static bool applyToPrefab( PrefabAsset& inoutAsset, string_view cookedPrefabPath );
-        /** @brief 펼친 프리팹 @p asset 의 부품을 지어 이 변환의 곁 출력을 @p outputPath 에 씁니다. 대상 부품이 없으면 `Skipped` 다. */
+        /** @brief 펼친 프리팹 @p asset 을 `collectPrefabObjects` 로 지어 이 변환의 곁 출력을 @p outputPath 에 씁니다. 대상 타입이 어느 부품에도 없으면 `Skipped` 다. */
         [[nodiscard]] SceneCookOutputResult writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const;
 
         /** @brief 변환을 올립니다. 이름 · 꼬리 · 타입 이름 · 함수가 비었거나 같은 이름의 다른 항목이 있으면 오류를 남기고 false 입니다. 목록은 @p transform 의 주소를 쥔다. */

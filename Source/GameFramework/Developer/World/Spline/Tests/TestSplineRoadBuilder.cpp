@@ -560,3 +560,72 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     Util::expectBakedMatchesPreview( baked, section, *pPart );
 }
+
+/**
+ * @brief [SplineRoadCookTest] 프리팹 안에서 길과 지형이 다른 부품이어도 지형 깎기가 굽힌다. 길 부품의 변환이 지형 부품의 높이장 참조를 바꾸고 곁 출력이 깎은 높이를 쓴다
+ * @details 프리팹 변환은 펼친 프리팹을 스폰과 같은 길로 통째로 지어 부품끼리의 자리가 실행 때와 같다. 변이: 부품을 하나씩 따로 지으면 길이 지형을 찾지 못해 곁 출력이 `Skipped` 다.
+ */
+SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
+{
+    constexpr uint32                kResolution = 65;
+    constexpr float32               kHeightMin  = -10.0f;
+    const test::ScopedScratchDomain domain;
+    HeightfieldAsset                flat;
+    flat._resolution = kResolution;
+    flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
+    vector<uint8> bytes;
+    flat.saveToMemory( bytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ) );
+
+    StringBuilder<constant::buffer::kMax1024> terrain;
+    terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _localPosition=\"-64,0,-64\" "
+                          "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
+                          "_chunkCells=\"32\" /></_listComponent></GameObject></Prefab>",
+                          test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ground.prefab.xml" ), terrain.view() ) );
+    string            road     = Util::makeRoadObject( "Road", 40.0f, 6.0f );
+    const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
+    const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
+    SW_REQUIRE_TRUE( headAt != string::npos );
+    road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
+    StringBuilder<constant::buffer::kMax2048> roadPrefab;
+    roadPrefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Road\">%#</Prefab>", road );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "road.prefab.xml" ), roadPrefab.view() ) );
+    StringBuilder<constant::buffer::kMax1024> track;
+    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
+                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
+                        "<PrefabInstance name=\"Ground\" prefab=\"%#\" localID=\"#0000000000000001\" /><PrefabInstance name=\"Road\" prefab=\"%#\" localID=\"#0000000000000002\" /></Prefab>",
+                        test::ScopedScratchDomain::makeID( "ground.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "road.prefab.xml" ).str() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ) );
+
+    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    SW_REQUIRE_NOT_NULL( pTransform );
+    const string cookedPrefab = Util::makeScratchID( "track.prefab.bin" );
+    const string outputID     = pTransform->makeOutputID( cookedPrefab );
+    SW_REQUIRE_EQUAL( Util::makeScratchID( "track.prefab.cooked.heightfield" ), outputID );
+
+    // 곁 출력: 길 부품이 다른 부품의 지형을 깎는다. 길 가운데(40, 0)는 길 높이 0, 먼 모서리는 원래 땅이다.
+    PrefabAsset source;
+    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    PrefabCache sourcePrefabs;
+    SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, source.getNestedInstances().size() );
+    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+    HeightfieldAsset cooked;
+    SW_REQUIRE_TRUE( cooked.loadFromAsset( AssetID{ outputID } ) );
+    TerrainHeightfield readBack;
+    SW_REQUIRE_TRUE( readBack.initialize( cooked, float3{ -64.0f, 0.0f, -64.0f }, float2{ 128.0f, 128.0f }, kHeightMin, 10.0f ) );
+    SW_EXPECT_NEAR( 0.0f, readBack.getHeightSamples()[static_cast<size_t>( 32 ) * kResolution + 52], 1.0e-2f );
+    SW_EXPECT_NEAR( kHeightMin, readBack.getHeightSamples()[0], 1.0e-2f );
+
+    // 오브젝트 고치기: 지형 부품(펼친 노드 0)의 상태가 곁 출력을 가리키고, 길 부품은 구운 메시를 받는다. 루트는 그대로다.
+    PrefabAsset asset;
+    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    PrefabCache nestedPrefabs;
+    SW_REQUIRE_TRUE( nestedPrefabs.flattenNestedInstances( asset ) );
+    const string rootBefore = asset.getStateData();
+    SW_REQUIRE_TRUE( SceneCookTransform::applyToPrefab( asset, cookedPrefab ) );
+    SW_EXPECT_EQUAL( rootBefore, asset.getStateData() );
+    SW_EXPECT_TRUE( asset.getNestedInstances()[0]._resolvedStateXML.find( outputID ) != string::npos );
+    SW_EXPECT_TRUE( asset.getNestedInstances()[1]._resolvedStateXML.find( Util::makeScratchID( "track.prefab.road.mesh" ) ) != string::npos );
+}
