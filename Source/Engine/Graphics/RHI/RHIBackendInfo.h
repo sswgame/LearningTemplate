@@ -1,8 +1,8 @@
 /**
  * @file RHIBackendInfo.h
  * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 셰이더 타깃, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
- * @details 백엔드를 더하면 이 테이블에 항목 하나를 더한다. 이름과 셰이더 타깃은 쿠킹 테이블(`Config/Engine/CookContract.json`)과 같아야 하고,
- *          `RHI.cpp` 가 생성 X-macro(`SW_RHI_BACKEND_TABLE`)로 항목마다 `static_assert` 한다.
+ * @details 줄은 쿠킹 테이블(`Config/Engine/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 셰이더 타깃 · 모듈).
+ *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `findProfilerAPI` 의 갈래를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
@@ -130,7 +130,7 @@ namespace sw
             return caps;
         }
 
-        static constexpr RHICapabilities makeOpenGlCapabilities()
+        static constexpr RHICapabilities makeOpenGLCapabilities()
         {
             RHICapabilities caps{};
             caps._bBindless       = SW_TRUE;
@@ -153,6 +153,25 @@ namespace sw
             caps._bTessellationStages         = SW_TRUE;
             return caps;
         }
+
+        /** @brief 외부 프로파일러에 알리는 GPU API 종류입니다. `default` 를 두지 않아 새 백엔드가 갈래를 빠뜨리면 컴파일러가 경고한다. */
+        static constexpr ProfilerGraphicsAPI findProfilerAPI( RHIBackend backend )
+        {
+            switch ( backend )
+            {
+                case RHIBackend::DirectX11:
+                    return ProfilerGraphicsAPI::Direct3D11;
+                case RHIBackend::DirectX12:
+                    return ProfilerGraphicsAPI::Direct3D12;
+                case RHIBackend::Vulkan:
+                    return ProfilerGraphicsAPI::Vulkan;
+                case RHIBackend::OpenGL:
+                    return ProfilerGraphicsAPI::OpenGl;
+                case RHIBackend::WebGPU:
+                    return ProfilerGraphicsAPI::WebGPU;
+            }
+            return ProfilerGraphicsAPI::Vulkan;
+        }
     };
 } // namespace sw
 
@@ -162,11 +181,11 @@ namespace sw
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kArrInfo[] = {
-            {RHIBackend::DirectX11, "DirectX11",   ShaderTargetFormat::DXBC_D3D11,   "RHI_DX11", ProfilerGraphicsAPI::Direct3D11, RHIStaticCapabilities::makeDirectX11Capabilities()},
-            {RHIBackend::DirectX12, "DirectX12",   ShaderTargetFormat::DXIL_D3D12,   "RHI_DX12", ProfilerGraphicsAPI::Direct3D12, RHIStaticCapabilities::makeDirectX12Capabilities()},
-            {   RHIBackend::Vulkan,    "Vulkan", ShaderTargetFormat::SPIRV_Vulkan, "RHI_Vulkan",     ProfilerGraphicsAPI::Vulkan,    RHIStaticCapabilities::makeVulkanCapabilities()},
-            {   RHIBackend::OpenGL,    "OpenGL", ShaderTargetFormat::SPIRV_OpenGL,     "RHI_GL",     ProfilerGraphicsAPI::OpenGl,    RHIStaticCapabilities::makeOpenGlCapabilities()},
-            {   RHIBackend::WebGPU,    "WebGPU",  ShaderTargetFormat::WGSL_WebGPU, "RHI_WebGPU",     ProfilerGraphicsAPI::WebGPU,    RHIStaticCapabilities::makeWebGPUCapabilities()},
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, Module )                                     \
+    { RHIBackend::Backend, #Backend, ShaderTargetFormat::ShaderTarget, Module, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
+      RHIStaticCapabilities::make##Backend##Capabilities() },
+            SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
+#undef SW_RHI_BACKEND_INFO_ROW
         };
 
         /** @brief 그 백엔드의 항목입니다. 열거 범위 밖 값이면 nullptr 입니다. */
@@ -182,7 +201,7 @@ namespace sw
          */
         static constexpr const utf8* findCommandLineName( RHIBackend backend )
         {
-#define SW_RHI_COMMAND_LINE_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) CommandLineName,
+#define SW_RHI_COMMAND_LINE_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) CommandLineName,
             constexpr const utf8* kArrName[] = { SW_RHI_BACKEND_TABLE( SW_RHI_COMMAND_LINE_NAME_ROW ) };
 #undef SW_RHI_COMMAND_LINE_NAME_ROW
             const size_t index = static_cast<size_t>( backend );
@@ -200,7 +219,7 @@ namespace sw
             return true;
         }
     };
-    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "RHIBackendInfoTable rows must follow RHIBackend enumerator order" );
+    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends must follow RHIBackend values" );
 } // namespace sw
 
 namespace sw

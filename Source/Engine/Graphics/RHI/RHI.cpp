@@ -38,41 +38,7 @@ namespace sw
                 SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_ARGUMENT_ROW )
 #undef SW_RHI_BACKEND_ARGUMENT_ROW
             };
-
-            /** @brief 표의 줄 순서가 RHIBackend 열거값과 같은지입니다(줄 순서로 값을 읽는 쪽이 있다). */
-            static constexpr bool isTableInEnumOrder()
-            {
-                for ( uint32 rowIndex = 0; rowIndex < SW_COUNT_OF( kArrBackendArgument ); ++rowIndex )
-                {
-                    if ( static_cast<uint32>( kArrBackendArgument[rowIndex]._backend ) != rowIndex )
-                        return false;
-                }
-                return true;
-            }
-
-            /** @brief 쿠킹 표의 줄 하나가 기술자 표(`RHIBackendInfo`)의 이름 · 셰이더 타깃과 같은지입니다. */
-            static constexpr bool matchesBackendInfo( RHIBackend backend, const utf8* pName, ShaderTargetFormat shaderTarget )
-            {
-                const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
-                if ( pInfo == nullptr || pInfo->_shaderTarget != shaderTarget )
-                    return false;
-                for ( size_t index = 0;; ++index )
-                {
-                    if ( pInfo->_pName[index] != pName[index] )
-                        return false;
-                    if ( pName[index] == '\0' )
-                        return true;
-                }
-            }
         };
-
-        static_assert( RHIInternal::isTableInEnumOrder(), "Config/Engine/CookContract.json rhi_backends must follow RHIBackend values" );
-        static_assert( SW_COUNT_OF( RHIInternal::kArrBackendArgument ) == SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ),
-                       "RHIBackendInfoTable needs one row per Config/Engine/CookContract.json rhi_backends row" );
-#define SW_RHI_BACKEND_INFO_CHECK( Backend, ShaderFolder, ShaderTarget, ... ) \
-    static_assert( RHIInternal::matchesBackendInfo( RHIBackend::Backend, #Backend, ShaderTargetFormat::ShaderTarget ), "RHIBackendInfoTable row " #Backend " differs from Config/Engine/CookContract.json" );
-        SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_CHECK )
-#undef SW_RHI_BACKEND_INFO_CHECK
     } // namespace
 
     // EngineConfig 로드 실패 시에도 WindowConfig::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.

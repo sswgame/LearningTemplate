@@ -7,23 +7,19 @@ Scripts/generate/shipping_host_defaults.py
 렌더 품질 단계 표(Config/Engine/RenderQuality.json)는 통째로 굽는다 — 단계는 실행할 때 고른다(`gv_renderQuality`, `RenderQualityOverride`).
 합치기는 런타임 한 곳(`PlatformConfigOverride::apply`)이 한다 — 게임 헤더는 Shipping 만 include 하므로 Dev 에서 활성 게임을 바꿔도
 엔진 TU 가 다시 컴파일되지 않습니다(Dev 는 실행할 때 게임을 고른다, `GameSelection`).
-
-사용법:
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from common.config_file import require_config
+from common.config_file import require_config, require_value
 from common.host_platform import list_platform_names
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.paths import get_project_root
 
 TAG = "ShippingHostDefaults"
-
-# 플랫폼 이름(SW_PLATFORM_NAME — cmake/Modules/Build/OutputLayout.cmake). 이 밖의 폴더는 어느 빌드도 읽지 않는 덮어쓰기라 오류다(철자 틀림이 조용히 무시되지 않게).
 
 
 def _escape_raw_string(text: str) -> str:
@@ -44,7 +40,7 @@ def collect_platform_overrides(project_root: Path) -> dict[str, str]:
     for folder in sorted(override_root.iterdir()):
         if not folder.is_dir():
             raise GeneratorError(folder, f"플랫폼 폴더가 아니다 — {DIR_RUNTIME_PLATFORM_CONFIG}/ 에는 <플랫폼>/{file_name} 만 둔다")
-        if folder.name not in list_platform_names(get_project_root()):
+        if folder.name not in list_platform_names(get_project_root()):   # 철자 틀린 폴더가 조용히 무시되지 않게
             raise GeneratorError(folder, f"플랫폼 이름({sorted(list_platform_names(get_project_root()))} 중 하나)이 아니다 — 어느 빌드도 읽지 않는다")
         override_path = folder / file_name
         if not override_path.is_file():
@@ -101,10 +97,8 @@ def generate_shipping_host_defaults(output_path: Path, game_output_path: Path, g
 
     require_config(engine_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
     engine_json = engine_path.read_text(encoding="utf-8").strip()
-    game_data = require_config(game_path)
-    # 프리셋은 팩 루트와 쿠킹만 읽는 규칙(`GameConfig::_cookRules`)뿐이다 — 나머지 설정은 팩의 gamesettings.xml 이 가진다.
-    if not isinstance(game_data, dict) or "_packRoot" not in game_data or set(game_data) - {"_packRoot", "_cookRules"}:
-        raise GeneratorError(game_path, "게임 프리셋은 `_packRoot` 와 (선택) `_cookRules` 만 가진다 — 나머지 설정은 팩의 data/gamesettings.xml 에 둔다")
+    # 프리셋의 꼴은 C++ `GameConfig` 의 엄격 읽기 하나가 정한다(`TestConfigFileSchema` 가 `Config/Game/` 을 `loadStrict`). 여기서는 굽는 칸 `_packRoot` 만 읽는다.
+    pack_root = require_value(require_config(game_path), "_packRoot", str, game_path)
 
     platform_lines = _platform_override_lines(collect_platform_overrides(project_root))
     render_quality_json = load_render_quality(project_root)
@@ -127,7 +121,7 @@ namespace sw::shipping_host
 
 namespace sw::shipping_host
 {{
-	inline constexpr const char* kGameConfigJSON = {_escape_raw_string(json.dumps({"_packRoot": game_data["_packRoot"]}))};
+	inline constexpr const char* kGameConfigJSON = {_escape_raw_string(json.dumps({"_packRoot": pack_root}))};
 }}
 """
 

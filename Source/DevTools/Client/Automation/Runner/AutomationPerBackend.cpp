@@ -38,13 +38,13 @@ namespace sw
             static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `Process::requestDump`)
             /** @brief 쿠킹 표의 명령줄 이름(표 순서) — 부모가 받는 백엔드 이름은 이것뿐이다(`-vk` 와 같은 철자). */
             static constexpr const utf8* kArrBackendName[] = {
-#define SW_MATRIX_BACKEND_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) CommandLineName,
+#define SW_MATRIX_BACKEND_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) CommandLineName,
                 SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_NAME_ROW )
 #undef SW_MATRIX_BACKEND_NAME_ROW
             };
             /** @brief 같은 표의 백엔드 열거자(`kArrBackendName` 과 같은 순서) — `all` 이 이 플랫폼에서 만들 수 있는 것만 고를 때 읽는다. */
             static constexpr RHIBackend kArrBackend[] = {
-#define SW_MATRIX_BACKEND_ENUM_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) RHIBackend::Backend,
+#define SW_MATRIX_BACKEND_ENUM_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) RHIBackend::Backend,
                 SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_ENUM_ROW )
 #undef SW_MATRIX_BACKEND_ENUM_ROW
             };

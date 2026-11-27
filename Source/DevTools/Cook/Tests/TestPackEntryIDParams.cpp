@@ -17,6 +17,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "sw/config/ConfigConstants.h"
+
 using namespace sw;
 
 namespace sw
@@ -155,7 +157,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     PackConfig config = *loadedConfig;
     // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다 — 게임만 쓰는 칸(`_listVillagerPreset`)은 그 게임 설정에 있다.
-    const AbsolutePath   gameConfigFolder = ProcessRoots::get()._project.join( GameConfig::kConfigFolder );
+    const AbsolutePath   gameConfigFolder = ProcessRoots::get()._project.join( sw::config::kDirRuntimeGamePreset );
     vector<AbsolutePath> listGameConfig;
     SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", listGameConfig, false ) );
     for ( const AbsolutePath& gameConfigPath : listGameConfig )
