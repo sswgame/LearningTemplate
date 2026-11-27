@@ -1385,8 +1385,8 @@ namespace sw
         ScopedThreadRoleBorrow mainBorrow{ _swapChain.getRenderThreadRole() };
         ScopedThreadRoleBorrow borrow{ swapChain.getRenderThreadRole() };
         releaseSwapChainBuffersForRebuild( swapChain );
-        if ( swapChain.resize( width, height ) == false )
-            return;
+        // 실패해도 버퍼는 다시 만든다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). 놓은 채 돌아가면 다음 크기 변경까지 모든 백버퍼 패스가 NoBackBuffer 로 버려진다.
+        (void)swapChain.resize( width, height );
         recreateSwapChainBuffers( swapChain );
     }
 
