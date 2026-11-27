@@ -405,7 +405,7 @@ namespace sw
     bool TerrainComponent::writeHeights( const vector<float32>& listHeight, const TerrainSampleRect& rect )
     {
         // 레이어가 없으면 원본이 곧 그려진 높이다(합치기 비용 0).
-        const vector<float32>& listComposed = _listHeightLayer.empty() ? listHeight : composeHeights( listHeight, rect );
+        const vector<float32>& listComposed = applyHeightLayers( listHeight, rect );
         if ( writeComposedHeights( listComposed, rect ) == false )
             return false;
         _bHeightsWritten = true;
@@ -418,35 +418,13 @@ namespace sw
         return true;
     }
 
-    void TerrainHeightLayer::applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const
+    const vector<float32>& TerrainComponent::applyHeightLayers( const vector<float32>& listBase, const TerrainSampleRect& rect )
     {
-        const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
-        if ( inoutListHeight.size() != sampleCount || _listHeight.size() != sampleCount || _listWeight.size() != sampleCount || _rect.isEmpty() || rect.isEmpty() )
-            return;
-        const uint32 minX = MathUtil::max( rect._minX, _rect._minX );
-        const uint32 maxX = MathUtil::min( MathUtil::min( rect._maxX, _rect._maxX ), resolution - 1 );
-        const uint32 minZ = MathUtil::max( rect._minZ, _rect._minZ );
-        const uint32 maxZ = MathUtil::min( MathUtil::min( rect._maxZ, _rect._maxZ ), resolution - 1 );
-        for ( uint32 sampleZ = minZ; sampleZ <= maxZ && minX <= maxX; ++sampleZ )
-        {
-            for ( uint32 sampleX = minX; sampleX <= maxX; ++sampleX )
-            {
-                const size_t  index  = static_cast<size_t>( sampleZ ) * resolution + sampleX;
-                const float32 weight = _listWeight[index];
-                float32&      height = inoutListHeight[index];
-                height               = _blend == TerrainHeightBlend::Replace ? MathUtil::lerp( height, _listHeight[index], weight ) : height + _listHeight[index] * weight;
-            }
-        }
-    }
-
-    const vector<float32>& TerrainComponent::composeHeights( const vector<float32>& listBase, const TerrainSampleRect& rect )
-    {
-        _listComposedHeight = listBase;
-        for ( const TerrainHeightLayer& layer : _listHeightLayer )
-        {
-            layer.applyTo( _listComposedHeight, _heightfield.getResolution(), rect );
-        }
-        return _listComposedHeight;
+        // 레이어는 개발 구성만 넣는다(길 미리보기). 합치기 본문은 Dev 폴더라 배포는 짓지도 부르지도 않는다 — 배포 지형은 레이어가 없어 원본이 곧 그려진 높이다.
+        using ComposeFunction                = const vector<float32>& (TerrainComponent::*)( const vector<float32>&, const TerrainSampleRect& );
+        constexpr ComposeFunction pCompose   = SW_DEV_ONLY_FUNCTION( &TerrainComponent::composeHeights );
+        const bool                bComposing = pCompose != nullptr && _listHeightLayer.empty() == false;
+        return bComposing ? ( this->*pCompose )( listBase, rect ) : listBase;
     }
 
     void TerrainComponent::composeAllBeforeChunks()
@@ -456,61 +434,12 @@ namespace sw
         TerrainSampleRect all{};
         all.include( 0, 0 );
         all.include( _heightfield.getResolution() - 1, _heightfield.getResolution() - 1 );
-        (void)_heightfield.writeHeightSamples( composeHeights( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
+        (void)_heightfield.writeHeightSamples( applyHeightLayers( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
     }
 
     void TerrainComponent::makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const
     {
         _heightfield.makeHeightfieldAsset( _listBaseHeight, _heightMin, _heightMax, outData );
-    }
-
-    bool TerrainComponent::setHeightLayer( TerrainHeightLayer layer )
-    {
-        const size_t sampleCount = static_cast<size_t>( _heightfield.getResolution() ) * _heightfield.getResolution();
-        const uint32 resolution  = _heightfield.getResolution();
-        const bool   bRectFits   = layer._rect.isEmpty() || ( layer._rect._maxX < resolution && layer._rect._maxZ < resolution );
-        const bool   bFits       = _listChunk.empty() == false && layer._pSource != nullptr && layer._listHeight.size() == sampleCount && layer._listWeight.size() == sampleCount && bRectFits;
-        if ( bFits == false )
-        {
-            SW_LOG_ERROR_ID( "TerrainComponent.HeightLayerDoesNotFit", "Terrain '%#': a height layer needs a loaded terrain, a source and %# heights and weights", _heightfieldPath.c_str(),
-                             static_cast<uint32>( sampleCount ) );
-            return false;
-        }
-        TerrainSampleRect dirty    = layer._rect;
-        bool              bSwapped = false;
-        for ( TerrainHeightLayer& existing : _listHeightLayer )
-        {
-            if ( existing._pSource != layer._pSource )
-                continue;
-            if ( existing._rect.isEmpty() == false )
-            {
-                dirty.include( existing._rect._minX, existing._rect._minZ );
-                dirty.include( existing._rect._maxX, existing._rect._maxZ );
-            }
-            existing = std::move( layer );
-            bSwapped = true;
-            break;
-        }
-        if ( bSwapped == false )
-            _listHeightLayer.push_back( std::move( layer ) );
-        std::stable_sort( _listHeightLayer.begin(), _listHeightLayer.end(), []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
-        { return lhs._order < rhs._order; } );
-        return dirty.isEmpty() || writeComposedHeights( composeHeights( _listBaseHeight, dirty ), dirty );
-    }
-
-    bool TerrainComponent::removeHeightLayer( const void* pSource )
-    {
-        for ( size_t index = 0; index < _listHeightLayer.size(); ++index )
-        {
-            if ( _listHeightLayer[index]._pSource != pSource )
-                continue;
-            const TerrainSampleRect dirty = _listHeightLayer[index]._rect;
-            _listHeightLayer.erase( _listHeightLayer.begin() + static_cast<ptrdiff_t>( index ) );
-            if ( dirty.isEmpty() == false && _listChunk.empty() == false )
-                (void)writeComposedHeights( composeHeights( _listBaseHeight, dirty ), dirty ); // 범위는 레이어를 넣을 때 맞췄다
-            return true;
-        }
-        return false;
     }
 
     bool TerrainComponent::writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect )
@@ -1173,16 +1102,5 @@ namespace sw
                 return pTerrain;
         }
         return nullptr;
-    }
-
-    uint32 TerrainComponent::removeHeightLayerExcept( const GameObjectManager& manager, const void* pSource, const TerrainComponent* pKeep )
-    {
-        uint32 removedCount = 0;
-        for ( TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
-        {
-            if ( pTerrain != pKeep && pTerrain->isPendingDestroy() == false && pTerrain->removeHeightLayer( pSource ) )
-                ++removedCount;
-        }
-        return removedCount;
     }
 } // namespace sw

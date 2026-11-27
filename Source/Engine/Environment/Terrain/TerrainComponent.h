@@ -209,10 +209,12 @@ namespace sw
         void makeBaseHeightfieldAsset( HeightfieldAsset& outData ) const;
         /**
          * @brief 높이 레이어를 넣거나(같은 `_pSource` 면 바꾼다) 높이장을 다시 합칩니다. 옛 사각형과 새 사각형을 합친 자리만 다시 합치고 그 청크만 낡힌다.
+         * @details 레이어 스택(이 함수 · `removeHeightLayer` · `removeHeightLayerExcept`)은 개발 구성에만 정의된다(`Terrain/Dev/TerrainComponentHeightLayers.cpp`). 레이어를 내는 쪽이 개발 전용 미리보기라
+         *          배포에서 부르면 링크되지 않는다.
          * @return 지형이 없거나 레이어 크기가 높이장과 맞지 않으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 틱 밖에서만 부른다.
          */
         [[nodiscard]] bool setHeightLayer( TerrainHeightLayer layer );
-        /** @brief @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 없으면 false 입니다. 틱 밖에서만 부른다. */
+        /** @brief @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 없으면 false 입니다. 틱 밖에서만 부른다(개발 구성만). */
         bool removeHeightLayer( const void* pSource );
         /** @brief 높이 레이어들입니다(덮는 순서). */
         const vector<TerrainHeightLayer>& getHeightLayers() const { return _listHeightLayer; }
@@ -353,8 +355,10 @@ namespace sw
         void markChunksEdited( const TerrainSampleRect& generationChunks, const TerrainSampleRect& meshChunks, const TerrainSampleRect& sampleRect );
         /** @brief 합친 높이 @p listComposed 의 @p rect 를 높이장에 쓰고 청크를 낡힙니다(`writeHeights` · `setHeightLayer` 의 공통 길). */
         [[nodiscard]] bool writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect );
-        /** @brief 원본 @p listBase 의 @p rect 에 레이어를 순서대로 덮은 높이를 `_listComposedHeight` 에 담아 돌려줍니다(사각형 밖은 원본 그대로). */
+        /** @brief 원본 @p listBase 의 @p rect 에 레이어를 순서대로 덮은 높이를 `_listComposedHeight` 에 담아 돌려줍니다(사각형 밖은 원본 그대로). 개발 구성에만 정의된다. */
         const vector<float32>& composeHeights( const vector<float32>& listBase, const TerrainSampleRect& rect );
+        /** @brief 레이어가 있으면 합친 높이(`composeHeights`), 없으면(배포는 늘) @p listBase 그대로입니다. 런타임이 합치기를 부르는 한 곳이다. */
+        const vector<float32>& applyHeightLayers( const vector<float32>& listBase, const TerrainSampleRect& rect );
         /** @brief 높이장 전체를 원본 + 레이어로 다시 씁니다(청크를 만들기 전 — 다시 읽기 · 해상도 바꾸기). 레이어가 없으면 아무것도 하지 않습니다. */
         void composeAllBeforeChunks();
         /** @brief 샘플 사각형 @p sampleRect 를 덮는 내비 타일을 무효로 합니다(매니저가 없으면 아무것도 하지 않는다). */
