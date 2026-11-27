@@ -700,18 +700,10 @@ namespace sw
             const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._listDataLayer );
             arch >> cell._contentOffset >> cell._contentSize >> cell._hlodFileID;
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
+            // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
             if ( bLayersRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
-                *this = {};
-                return false;
-            }
-            // 빈 경계도 유한한 값(±최대 float)이다 — NaN · 무한은 손댄 파일뿐이다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
-            const StreamingCellBounds& bounds        = cell._contentBounds;
-            const bool                 bFiniteBounds = MathUtil::isFinite( bounds._minX ) && MathUtil::isFinite( bounds._minZ ) && MathUtil::isFinite( bounds._maxX ) && MathUtil::isFinite( bounds._maxZ );
-            if ( bFiniteBounds == false )
-            {
-                SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellBoundsInvalid", "Binary scene cell (%#, %#) has content bounds that are not finite in %#", cell._cell._x, cell._cell._z, absPath );
                 *this = {};
                 return false;
             }

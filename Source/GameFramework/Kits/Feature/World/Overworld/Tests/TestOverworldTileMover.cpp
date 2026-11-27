@@ -69,8 +69,12 @@ namespace
             return vector<uint8>( archive.getData(), archive.getData() + archive.getSize() );
         }
 
-        /** @brief 워프 맵이 빈 이동기 바이트에서 첫 깃발(이동)의 자리입니다. 리플렉션 머리 + 빈 맵 이름 뒤에 깃발 다섯(이동 · 워프 · 조우 · 상호작용 · 입력)이 놓인다. */
-        static size_t findFirstFlagOffset()
+        /** @brief 깃발 바이트 안의 자리입니다(선언 순서대로 낮은 비트부터). 다섯 칸 위의 비트는 칸이 없어 읽기가 거절한다. */
+        static constexpr uint8 kWarpPendingBit = 1u << 1;
+        static constexpr uint8 kUnusedFlagBit  = 1u << 5;
+
+        /** @brief 워프 맵이 빈 이동기 바이트에서 깃발 바이트의 자리입니다. 리플렉션 머리 + 빈 맵 이름 뒤에 깃발 다섯(이동 · 워프 · 조우 · 상호작용 · 입력)이 한 바이트로 묶여 놓인다. */
+        static size_t findFlagByteOffset()
         {
             Archive prefix;
             StateIO::writeReflectedHeader<OverworldTileMover>( prefix );
@@ -243,8 +247,7 @@ SW_TEST_CASE( OverworldTileMoverTest, CraftedPendingWarpWithoutAMapIsRefused )
 {
     OverworldFixture rig;
     vector<uint8>    listBytes = OverworldFixture::save( rig._mover );
-    const size_t     warpFlag  = OverworldFixture::findFirstFlagOffset() + 1; // 워프 대기는 둘째 깃발이다
-    listBytes[warpFlag]        = SW_TRUE;
+    listBytes[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kWarpPendingBit;
 
     OverworldFixture target;
     target._mover.setPosition( 1, 1 );
@@ -264,8 +267,8 @@ SW_TEST_CASE( OverworldTileMoverTest, TruncatedOrBadFlagBytesLeaveTheStateAlone 
     SW_EXPECT_FALSE( target._mover.readState( truncated ) );
     SW_EXPECT_EQUAL( 2, target._mover.getTileX() );
 
-    vector<uint8> listBadFlag                            = listSaved;
-    listBadFlag[OverworldFixture::findFirstFlagOffset()] = 2; // 이동 깃발에 0 · 1 밖 값
+    vector<uint8> listBadFlag = listSaved;
+    listBadFlag[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kUnusedFlagBit; // 칸이 없는 비트
     Archive badFlag( listBadFlag.data(), listBadFlag.size() );
     SW_EXPECT_FALSE( target._mover.readState( badFlag ) );
     SW_EXPECT_EQUAL( 2, target._mover.getTileX() );

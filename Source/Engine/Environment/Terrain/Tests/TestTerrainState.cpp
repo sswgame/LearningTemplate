@@ -126,7 +126,8 @@ SW_TEST_CASE( TerrainStateTest, HeightLayersKeepTheOriginalGround )
     SW_REQUIRE_TRUE( pTerrain->setHeightLayer( Util::makeColumnLayer( &source, 4, ground + 3.0f ) ) );
     SW_EXPECT_NEAR( ground + 3.0f, pTerrain->getHeightfield().getSampleHeight( 4, 10 ), 1.0e-4f );
     SW_EXPECT_NEAR( ground, pTerrain->getBaseHeights()[static_cast<size_t>( 10 ) * Util::kResolution + 4], 1.0e-4f ); // 원본은 그대로
-    SW_EXPECT_FALSE( pTerrain->setHeightLayer( TerrainHeightLayer{} ) );                                              // 크기가 맞지 않는다
+    SW_EXPECT_LOG( "TerrainComponent.HeightLayerDoesNotFit" );
+    SW_EXPECT_FALSE( pTerrain->setHeightLayer( TerrainHeightLayer{} ) ); // 크기가 맞지 않는다
 
     // 브러시 쓰기(원본)는 레이어 아래로 들어간다 — 덮인 자리는 레이어 높이 그대로다.
     vector<float32> listBase                                    = pTerrain->getBaseHeights();

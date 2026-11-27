@@ -171,7 +171,7 @@ namespace sw
             }
             _listLevel.push_back( std::move( entry ) );
         }
-        return false; // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
+        return context.hasError() == false; // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
     }
 
     uint32 SkeletonBoneLOD::selectLevel( float32 screenSize ) const

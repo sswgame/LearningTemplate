@@ -38,14 +38,15 @@ namespace sw
 
         /**
          * @brief @p path 의 뿌리 길이입니다 — `/`(1) · `C:/`(3) · Windows UNC `//서버/`(서버 이름 뒤 구분자까지, 없으면 글 전체). 상대 경로 · `C:foo` 는 0 입니다.
-         * @details POSIX 의 `//x` 는 뿌리 `/` 하나다(UNC 는 Windows 만).
+         * @details POSIX 의 `//x` 는 뿌리 `/` 하나다(UNC 는 Windows 만). UNC 는 서버 이름이 있어야 해서 `//` · `///` 도 뿌리 `/` 하나다.
          */
         [[nodiscard]] static size_t getRootLength( string_view path ) noexcept
         {
             if ( path.empty() )
                 return 0;
 #if defined( SW_PLATFORM_WINDOWS )
-            if ( path.size() >= 2 && isSeparator( path[0] ) && isSeparator( path[1] ) )
+            const bool bServerRoot = path.size() >= 3 && isSeparator( path[0] ) && isSeparator( path[1] ) && isSeparator( path[2] ) == false;
+            if ( bServerRoot )
             {
                 const size_t serverEnd = path.find_first_of( "/\\", 2 );
                 return serverEnd == string_view::npos ? path.size() : serverEnd + 1;
