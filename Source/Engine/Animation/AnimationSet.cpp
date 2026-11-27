@@ -14,6 +14,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -154,8 +155,10 @@ namespace sw
         }
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
             return false;
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "formatVersion" }, { AnimationSetInternal::kClipName }, sourceLabel ) == false )
-            return false;
+        // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 칸 읽기(XMLFields)와 사슬의 다른 세트는 따로 알린다.
+        ValidationContext issues( sourceLabel );
+        if ( XMLReadUtil::hasOnlyKnownNames( root, { "formatVersion" }, { AnimationSetInternal::kClipName }, issues ) == false )
+            return issues.report();
 
         vector<string> listSeen;
         for ( XMLNode item = root.findChild( AnimationSetInternal::kClipName ); item; item = item.findNextSibling( AnimationSetInternal::kClipName ) )
@@ -166,24 +169,24 @@ namespace sw
             const string name = StringUtil::toLower( params._name.c_str() );
             if ( StringUtil::contains( name, "/" ) )
             {
-                SW_LOG_ERROR_ID( "AnimationSet.NameHasPath", "Animation set '%#': clip name '%#' holds a path - a name with '/' means a clip file to the animator", sourceLabel, name.c_str() );
-                return false;
+                issues.addError( "AnimationSet.NameHasPath", "clip name '%#' holds a path - a name with '/' means a clip file to the animator", name.c_str() );
+                return issues.report();
             }
             if ( std::find( listSeen.begin(), listSeen.end(), name ) != listSeen.end() )
             {
-                SW_LOG_ERROR_ID( "AnimationSet.DuplicateClip", "Animation set '%#' lists clip '%#' twice", sourceLabel, name.c_str() );
-                return false;
+                issues.addError( "AnimationSet.DuplicateClip", "the set lists clip '%#' twice", name.c_str() );
+                return issues.report();
             }
             listSeen.push_back( name );
             if ( params._path.empty() == params._set.empty() )
             {
-                SW_LOG_ERROR_ID( "AnimationSet.ClipNeedsOneSource", "Animation set '%#': clip '%#' must have exactly one of path and set (a line of the other kind over a base line needs _op=\"Replace\")", sourceLabel, name.c_str() );
-                return false;
+                issues.addError( "AnimationSet.ClipNeedsOneSource", "clip '%#' must have exactly one of path and set (a line of the other kind over a base line needs _op=\"Replace\")", name.c_str() );
+                return issues.report();
             }
             if ( params._path.empty() == false && params._retarget.empty() == false )
             {
-                SW_LOG_ERROR_ID( "AnimationSet.RetargetNeedsSet", "Animation set '%#': clip '%#' has retarget with a path - name the source clip by set (and source) so the import can bake it", sourceLabel, name.c_str() );
-                return false;
+                issues.addError( "AnimationSet.RetargetNeedsSet", "clip '%#' has retarget with a path - name the source clip by set (and source) so the import can bake it", name.c_str() );
+                return issues.report();
             }
             if ( params._path.empty() == false )
             {
@@ -197,8 +200,8 @@ namespace sw
             const string* const pClipPath  = other.findClipPath( hashed_string( string_view{ sourceName } ) );
             if ( pClipPath == nullptr )
             {
-                SW_LOG_ERROR_ID( "AnimationSet.ClipNotInSet", "Animation set '%#': clip '%#' is not in set '%#'", sourceLabel, sourceName.c_str(), params._set.c_str() );
-                return false;
+                issues.addError( "AnimationSet.ClipNotInSet", "clip '%#' is not in set '%#'", sourceName.c_str(), params._set.c_str() );
+                return issues.report();
             }
             if ( params._retarget.empty() )
             {
