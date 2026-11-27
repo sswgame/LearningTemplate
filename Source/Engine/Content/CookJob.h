@@ -37,15 +37,15 @@ namespace sw
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식 판입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 이 값 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에 함께 든다. 판이 다른 기록 · DDC 항목은 경고 없이 미스가 되어 다시 굽는다.
-     *          판이 같은데 읽지 못하는 기록만 깨진 것으로 경고한다. 4: 내용 해시가 원시 바이트(CR 을 건너뛰지 않는다). 5: 입력 종류 줄 머리가 열거자 이름(Resource · DiskFile · Listing).
+     *          판이 같은데 읽지 못하는 기록만 깨진 것으로 경고한다. 4: 내용 해시가 원시 바이트(CR 을 건너뛰지 않는다). 5: 입력 종류 줄 머리가 열거자 이름. 6: 콘텐츠 하나의 입력 종류 이름이 Resource 에서 Asset 으로.
      */
-    inline constexpr uint32 kCookFormatVersion = 5;
+    inline constexpr uint32 kCookFormatVersion = 6;
 
     /** @brief 입력의 종류입니다. 작업 키 · 쿠킹 기록에는 열거자 이름(`getEnumName`)을 적는다. */
     ENUM()
     enum class CookInputKind : uint8
     {
-        Resource, ///< 리소스 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 0
+        Asset,    ///< 리소스 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 0
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 0
         Listing,  ///< 폴더(`_source`, 절대 경로) 아래(하위 폴더 포함) 확장자(`_extension`)가 같은 파일의 상대 경로 목록
     };
@@ -53,8 +53,8 @@ namespace sw
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */
     struct CookInput
     {
-        CookInputKind _kind{ CookInputKind::Resource };
-        string        _source;    ///< 에셋 id(`Resource`) 또는 절대 경로(`DiskFile` · `Listing`) - 종류가 정한다
+        CookInputKind _kind{ CookInputKind::Asset };
+        string        _source;    ///< 에셋 id(`Asset`) 또는 절대 경로(`DiskFile` · `Listing`) - 종류가 정한다
         string        _extension; ///< 목록일 때만 쓴다(예: ".material")
         uint64        _contentHash{ 0 };
 

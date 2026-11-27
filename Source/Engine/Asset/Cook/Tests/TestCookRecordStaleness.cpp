@@ -72,9 +72,9 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             SW_REQUIRE_TRUE( AssetIO::readTextAsset( ScopedScratchDomain::makeID( "resource.txt" ), text ) );
             record = Internal::roundTrip( job, recordPath );
         }
-        Internal::expectFreshSingleInput( record, CookInputKind::Resource );
+        Internal::expectFreshSingleInput( record, CookInputKind::Asset );
         SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "two" ) );
-        Internal::expectStale( record, CookInputKind::Resource );
+        Internal::expectStale( record, CookInputKind::Asset );
     }
 
     // 디스크 파일: 콘텐츠 루트 밖 파일의 내용이 바뀌면 낡는다.
@@ -120,9 +120,9 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             CookJob::allowMissingRead( ScopedScratchDomain::makeID( "late.txt" ) );
             record = Internal::roundTrip( job, recordPath );
         }
-        Internal::expectFreshSingleInput( record, CookInputKind::Resource );
+        Internal::expectFreshSingleInput( record, CookInputKind::Asset );
         SW_EXPECT_EQUAL( uint64( 0 ), record._listInput[0]._contentHash );
         SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "late.txt" ), "late" ) );
-        Internal::expectStale( record, CookInputKind::Resource );
+        Internal::expectStale( record, CookInputKind::Asset );
     }
 }

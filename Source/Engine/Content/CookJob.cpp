@@ -51,7 +51,7 @@ namespace sw
                 if ( absPath.has_value() == false )
                     return false;
                 outSource = engine::getSubsystem<AssetPaths>().toAssetID( *absPath );
-                outKind   = CookInputKind::Resource;
+                outKind   = CookInputKind::Asset;
                 if ( outSource.empty() )
                 {
                     outSource = absPath->str();
@@ -119,7 +119,7 @@ namespace sw
     {
         switch ( _kind )
         {
-            case CookInputKind::Resource:
+            case CookInputKind::Asset:
             {
                 const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 0
                 return absPath.has_value() ? ContentHash::computeFile( *absPath ) : 0;
@@ -143,7 +143,7 @@ namespace sw
         string inputID;
         if ( CookJobInternal::makeInputID( id, inputID ) == false )
             return false;
-        CookJobInternal::recordContentInput( *pJob, CookInputKind::Resource, std::move( inputID ), ContentHash::computeBytes( pData, size ) );
+        CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), ContentHash::computeBytes( pData, size ) );
         return true;
     }
 
@@ -174,7 +174,7 @@ namespace sw
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         string   inputID;
         if ( pJob != nullptr && CookJobInternal::makeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
-            CookJobInternal::recordContentInput( *pJob, CookInputKind::Resource, std::move( inputID ), 0 );
+            CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), 0 );
     }
 
     void CookJob::allowMissingDiskRead( const DiskPath& diskPath )

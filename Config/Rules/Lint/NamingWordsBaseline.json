@@ -181,7 +181,6 @@
     "Source/Editor/Viewport/Model/ViewportInputOverlaySettings.cpp": {"word:settings": 1},
     "Source/Editor/Viewport/TerrainBrushTool.cpp": {"word:settings": 2},
     "Source/Editor/Viewport/ViewportInputOverlay.h": {"suffix:Subsystem": 1, "word:settings": 1},
-    "Source/Engine/Content/CookJob.h": {"word:resource": 1},
     "Source/GameFramework/Client/Flow/LoadingScreenController.h": {"suffix:Subsystem": 1},
     "Source/GameFramework/Developer/Gameplay/Ability/AbilityEffectDevCommands.cpp": {"word:spec": 1},
     "Source/GameFramework/Kits/Feature/Network/NetSimulation/Editor/EditorNetSimSession.h": {"suffix:Subsystem": 1},
