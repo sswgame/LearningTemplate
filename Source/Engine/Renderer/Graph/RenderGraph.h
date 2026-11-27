@@ -574,7 +574,7 @@ namespace sw
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
-         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` 이 쓴다.
+         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` · `executeOnQueues` 가 쓴다.
          *          모두 0 이면 컴파일한 전체 계획이다. 컴파일하지 않은 그래프는 true 다(실행이 컴파일하며 전체 계획을 고른다).
          */
         [[nodiscard]] bool selectPlan( const vector<uint8>& listPassState );
@@ -692,6 +692,8 @@ namespace sw
 
         // 핫패스에서 할당하지 않기 위한 캐시
         unordered_map<hashed_string, size_t> _mapNameToIndex;
+        /// @brief 큐 실행(`executeOnQueues`)이 노드 번호로 고른 계획의 패스를 찾는 표입니다(계획에 없으면 nullptr). 실행마다 다시 채운다.
+        vector<const PlanPass*> _listScratchPlanPassByNode;
 
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
         RenderGraphLevelPrologueFn _levelPrologue;
