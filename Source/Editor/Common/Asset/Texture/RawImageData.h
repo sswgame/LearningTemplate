@@ -37,6 +37,15 @@ namespace sw::editor
         bool         hasSourceAlpha() const { return _sourceChannelCount == 2 || _sourceChannelCount == 4; }
         const uint8* getPixels() const { return _bytes.data(); }
 
+        /**
+         * @brief 알파 0 칸의 RGB 를 가장 가까운 알파 있는 칸들의 평균으로 채웁니다. 알파와 알파 있는 칸은 바꾸지 않습니다.
+         * @details 알파 있는 칸에서 한 겹씩 넓혀 간다(8 이웃). 한 겹의 칸은 앞 겹까지 채운 이웃만 섞으므로 처리 순서와 무관하게 같은 바이트다. 알파 있는 칸이 없으면 그대로다.
+         */
+        void dilateTransparentColor();
+
+        /** @brief @p source 의 R 채널을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
+        [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 targetChannel );
+
         // 에디터에서 소스 이미지(PNG/JPG/TGA/BMP)를 RGBA 버퍼로 디코딩하는 유틸리티입니다(stb_image 를 감쌉니다).
         /**
          * @brief 파일 경로의 이미지를 읽어 4채널(RGBA) 버퍼로 디코딩합니다. 원본 채널 수는 `RawImageData::_sourceChannelCount` 에 채웁니다.
