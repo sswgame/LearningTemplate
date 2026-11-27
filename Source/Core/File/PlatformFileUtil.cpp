@@ -330,6 +330,35 @@ namespace sw
         return pFile;
     }
 
+    FILE* PlatformFileUtil::createOwnerOnlyFile( const utf8* pFilePath )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        return openFile( pFilePath, "wb" );
+#elif defined( SW_PLATFORM_POSIX )
+        if ( pFilePath == nullptr || canAcceptPathInput( pFilePath ) == false )
+            return nullptr;
+        constexpr int32 kFlags = O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC;
+        int32           fileDescriptor{ -1 };
+        for ( int32 attempt = 0; attempt < 2 && fileDescriptor < 0; ++attempt )
+        {
+            do
+            {
+                fileDescriptor = ::open( pFilePath, kFlags, S_IRUSR | S_IWUSR );
+            } while ( fileDescriptor < 0 && errno == EINTR );
+            if ( fileDescriptor < 0 && errno == EEXIST && attempt == 0 )
+                (void)::unlink( pFilePath ); // 남은 임시 파일은 넓은 권한일 수 있어 그대로 열지 않는다
+        }
+        if ( fileDescriptor < 0 )
+            return nullptr;
+        FILE* const pFile = ::fdopen( fileDescriptor, "wb" );
+        if ( pFile == nullptr )
+            (void)::close( fileDescriptor );
+        return pFile;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
     bool PlatformFileUtil::replaceFile( const utf8* pSourcePath, const utf8* pTargetPath )
     {
         if ( pSourcePath == nullptr || pTargetPath == nullptr )

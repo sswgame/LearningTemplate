@@ -64,6 +64,13 @@ namespace sw
         Durable, ///< 닫기 전 fsync · 바꾼 뒤 폴더 fsync — 전원이 나가도 옛 것이거나 새 것이다
     };
 
+    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileUtil::writeOwnerOnlyFileDurable` 만 `OwnerOnly`). */
+    enum class FileCreateAccess : uint8
+    {
+        Default,  ///< 플랫폼 기본(POSIX 0666 & ~umask)
+        OwnerOnly ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
+    };
+
     /** @brief `FileUtil::readOptionalTextFile` 의 결과입니다. */
     enum class OptionalFileRead : uint8
     {
@@ -343,6 +350,12 @@ namespace sw
          * @details 다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정)만 이것으로 쓴다 — 파일마다 fsync 비용(수 ms)이 든다.
          */
         [[nodiscard]] static bool writeFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
+        /**
+         * @brief `writeFileDurable` 과 같고, 임시 파일을 만들 때부터 소유자만 읽고 쓰게 엽니다(POSIX `open( O_CREAT | O_EXCL, 0600 )`). 비밀 파일(장치 키)만 이것으로 쓴다.
+         * @details 쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있고, `chmod` 가 지면 계속 읽힌다. 바꿔 끼우기는 권한을 그대로 옮긴다.
+         *          Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
+         */
+        [[nodiscard]] static bool writeOwnerOnlyFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
         /**
          * @brief 파일의 [offset, offset + maxReadCount) 를 outBytes 에 담습니다.
          * @details 측정한 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) false 입니다. 인자는 64비트라 4 GB 이상의 파일도 다룹니다.
