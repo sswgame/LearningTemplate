@@ -36,10 +36,9 @@ namespace sw
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void                            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -146,8 +145,8 @@ namespace sw
             BeforeFrame, ///< 업로드 리스트 — 다음 제출의 맨 앞에 실행된다(프레임 밖 · 다른 스레드 · 새 버퍼의 첫 내용)
         };
 
-        /** @brief 조각들을 스테이징에 모아 복사와 상태 전이를 @p order 자리에 기록합니다. */
-        void recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order );
+        /** @brief 조각들을 스테이징에 모아 복사와 상태 전이를 @p order 자리에 기록합니다. 스테이징 · 업로드 리스트를 못 얻으면 `Busy` 이고 아무것도 기록하지 않는다. */
+        [[nodiscard]] RHISubmitResult recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order );
         /**
          * @brief 현재 프레임 링 슬롯의 스테이징 힙에서 sizeBytes 를 bump 할당합니다.
          * @details 같은 펜스 구간의 앞선 복사가 GPU 에서 도는 중일 수 있어 구간이 바뀔 때만 되감습니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다.

@@ -429,7 +429,7 @@ namespace sw
             /// @brief 링 상수 버퍼의 매핑 주소 · 프레임 칸 크기입니다(다른 버퍼는 null · 0). 만들 때 정하고 바뀌지 않는다 — 쓰기(`updateConstantBuffer`)가 등록표 잠금 없이 읽는다.
             void*  _pConstantMapped{ nullptr };
             uint32 _constantAlignedSize{ 0 };
-            /// @brief 스테이징 업로드(`updateStructuredBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
+            /// @brief 스테이징 업로드(`updateBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
 
@@ -502,13 +502,13 @@ namespace sw
         using BindlessReadRegistry = RHIBindlessReadRegistry;
         using BindlessReadSlot     = RHIBindlessReadSlot;
 
-        // 구조 버퍼 갱신(updateStructuredBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
+        // 버퍼 갱신(updateBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
         // 새로 만들지 않도록 재사용한다. 이 슬롯은 waitForRingSlot() 이 이미 보장한 프레임 링 안전성에
         // 편승한다(같은 인덱스를 다시 쓸 때는 constant::render::kMaxFrameCountInFlight 프레임 전 제출이 이미 GPU 에서 끝났다).
         // 텍스처 전송(submitTexture*)은 이 슬롯을 쓰지 않는다 — 전송 작업과 스테이징 링이 따로 있다(`D3D12TransferJob`, `D3D12StagingRing`).
         /**
          * @struct StructuredUploadSlot
-         * @brief 구조 버퍼 갱신(updateStructuredBufferRegions)이 쓰는 프레임 링 슬롯 하나입니다. 스테이징 힙과 복사 얼로케이터, 리스트로 이루어집니다.
+         * @brief 버퍼 갱신(updateBufferRegions)이 쓰는 프레임 링 슬롯 하나입니다. 스테이징 힙과 복사 얼로케이터, 리스트로 이루어집니다.
          * @details 한 프레임 안에서 여러 번 불린다(GPUScene 만 해도 인스턴스, 배치 테이블, 간접 인자, 머티리얼 그룹). 그래서
          *          얼로케이터는 펜스 구간마다 한 번만 Reset 하고(_resetFence), 스테이징은 bump
          *          오프셋으로 이어서 쓴다(_uploadOffset). 주의: 호출마다 둘 다 처음부터 다시 쓰면 두 번째 호출이

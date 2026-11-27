@@ -43,8 +43,11 @@ namespace sw
         }
         if ( bFits == false || element._uploaded != data )
         {
-            element._buffer.upload( _pDevice, data->_bytes.data(), MathUtil::min( stride, static_cast<uint32>( data->_bytes.size() ) ) );
-            element._uploaded = data;
+            // 못 올렸으면 올린 사본을 잊는다. 다음 프레임이 다시 낸다.
+            if ( element._buffer.upload( _pDevice, data->_bytes.data(), MathUtil::min( stride, static_cast<uint32>( data->_bytes.size() ) ) ) == RHISubmitResult::Accepted )
+                element._uploaded = data;
+            else
+                element._uploaded.reset();
         }
         return &element._buffer;
     }

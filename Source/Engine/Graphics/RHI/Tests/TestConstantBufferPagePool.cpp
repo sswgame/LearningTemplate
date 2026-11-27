@@ -71,8 +71,7 @@ namespace
         RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
-        void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
-        void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
+        RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }

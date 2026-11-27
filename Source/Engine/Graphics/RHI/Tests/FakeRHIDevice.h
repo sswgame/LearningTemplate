@@ -389,16 +389,16 @@ namespace sw::test
         unordered_set<RHIBufferHandle> _setLiveBuffer;       /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
-        uint32                         _structuredUpdateCount{ 0 };           /**< 백엔드에 닿은 `updateStructuredBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
-        uint32                         _geometryUpdateCount{ 0 };             /**< 백엔드에 닿은 `updateGeometryBufferRegions` 수 */
-        uint32                         _constantSliceWriteCount{ 0 };         /**< 백엔드에 닿은 `writeConstantBufferSlice` 수 */
-        uint64                         _bufferAccessBytes{ ~uint32{ 0 } };    /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
-        uint32                         _structuredCreateCount{ 0 };           /**< `createStructuredBuffer` 호출 수 */
-        uint32                         _lastStructuredElementCount{ 0 };      /**< 마지막으로 만든 구조 버퍼의 원소 수 */
-        uint32                         _readbackReadCount{ 0 };               /**< `readReadbackBuffer` 호출 수 */
-        bool                           _bReadbackReadable{ true };            /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
-        RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex }; /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
-        vector<RHIPipelineStateHandle> _listDestroyedPipelineState;           /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
+        uint32                         _bufferUpdateCount{ 0 };                          /**< 백엔드에 닿은 `updateBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        RHISubmitResult                _bufferUpdateResult{ RHISubmitResult::Accepted }; /**< 백엔드 갱신이 돌려줄 결과(`Busy` 다시 내기 테스트가 바꾼다) */
+        uint32                         _constantSliceWriteCount{ 0 };                    /**< 백엔드에 닿은 `writeConstantBufferSlice` 수 */
+        uint64                         _bufferAccessBytes{ ~uint32{ 0 } };               /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
+        uint32                         _structuredCreateCount{ 0 };                      /**< `createStructuredBuffer` 호출 수 */
+        uint32                         _lastStructuredElementCount{ 0 };                 /**< 마지막으로 만든 구조 버퍼의 원소 수 */
+        uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
+        bool                           _bReadbackReadable{ true };                       /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
+        RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
+        vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
 
         uint64              _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
         uint32              _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
@@ -447,8 +447,11 @@ namespace sw::test
         }
         RHIBufferHandle createIndexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
         uint64          findBufferAccessBytesNative( RHIBufferHandle ) const override { return _bufferAccessBytes; }
-        void            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_geometryUpdateCount; }
-        void            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_structuredUpdateCount; }
+        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& ) override
+        {
+            ++_bufferUpdateCount;
+            return _bufferUpdateResult;
+        }
 
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }

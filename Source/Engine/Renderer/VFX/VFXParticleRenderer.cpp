@@ -113,7 +113,7 @@ namespace sw
         }
         const uint32 emptyOrder = 0;
         const void*  pOrderData = listParticleOrder.empty() ? static_cast<const void*>( &emptyOrder ) : static_cast<const void*>( listParticleOrder.data() );
-        _orderBuffer.upload( &device, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) );
+        (void)_orderBuffer.upload( &device, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
 
         // 3) 입자 — CPU 방출기들을 이어 한 버퍼에 담는다(같은 프레임에 버퍼를 두 번 갱신하지 않는다). GPU 방출기는 자기 렌더 입력 버퍼를 읽는다.
         _listUploadScratch.clear();
@@ -142,8 +142,9 @@ namespace sw
                 return;
             }
         }
-        _particleBuffer.upload( &device, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) );
-        _uploadedParticleCount = particleCount;
+        // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
+        const bool bUploaded   = _particleBuffer.upload( &device, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) ) == RHISubmitResult::Accepted;
+        _uploadedParticleCount = bUploaded ? particleCount : 0u;
     }
 
     uint32 VFXParticleRenderer::drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot ) const

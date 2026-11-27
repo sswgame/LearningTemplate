@@ -356,24 +356,21 @@ namespace sw
         return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" );
     }
 
-    void WebGPURHIResourceFactory::writeBufferRegions( const RHICheckedBufferRegions& regions )
+    RHISubmitResult WebGPURHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
+        // 버퍼 종류는 입구가 봤다. 어느 종류든 큐 쓰기다.
         const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( regions.getBuffer() );
         if ( pRecord == nullptr )
-            return;
+            return RHISubmitResult::Rejected;
+        // 범위 · 4 바이트 정렬(큐 쓰기 명세)은 입구가 봤다(`RHICheckedBufferRegions`).
         _pDevice->submitRecordedBeforeQueueWrite();
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            // 범위 · 4 바이트 정렬(큐 쓰기 명세)은 입구가 봤다(`RHICheckedBufferRegions`).
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes > 0 )
                 wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
-    }
-
-    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        writeBufferRegions( regions );
+        return RHISubmitResult::Accepted;
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
@@ -385,11 +382,6 @@ namespace sw
     {
         // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
         return createBufferOfKind( sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
-    }
-
-    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        writeBufferRegions( regions ); // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )

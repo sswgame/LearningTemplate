@@ -32,7 +32,7 @@
  *
  * [모프 구간의 부분 갱신 — C-43]
  * 모프 메시는 정점 풀(`GPUMeshVertexPool`)과 같은 구조다. 메시마다 `SpanAllocator` 구간과 칸 번호를 받고, 집합이 바뀌면 들어온 메시의 레스트만
- * 그 구간에 올린다(`updateStructuredBufferRegions`). 나간 메시의 구간은 그 `update` 의 펜스 값(`RHIFence`)을 GPU 가 끝낸 뒤에 돌려받는다. 칸 번호(레스트 노멀의 w)는
+ * 그 구간에 올린다(`updateBufferRegions`, `Busy` 면 다음 `update` 가 처음부터 다시 꾸린다). 나간 메시의 구간은 그 `update` 의 펜스 값(`RHIFence`)을 GPU 가 끝낸 뒤에 돌려받는다. 칸 번호(레스트 노멀의 w)는
  * 메시가 풀에 있는 동안 바뀌지 않는다. 모프 구간의 길이는 용량이라 빈 자리가 섞인다 — 컴퓨트는 빈 자리도 돌지만 아무도 그 결과를 읽지 않는다.
  * 스킨 구간은 모프 용량 뒤에서 시작하므로 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 바뀌지 않는다.
  *
@@ -294,16 +294,21 @@ namespace sw
         [[nodiscard]] bool allocateSkinSource( struct SkinSource& inoutSource );
         /** @brief 원본의 레스트 · 차이 · 가중치를 올릴 조각으로 모읍니다(`flushSkinSourceUpload` 가 올립니다). */
         void appendSkinSourceData( const struct SkinSource& source );
-        /** @brief 모은 조각을 레스트 · 가중치 버퍼에 올립니다. */
+        /** @brief 모은 조각을 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`). */
         void flushSkinSourceUpload( IRHIDevice* pDevice );
+        /** @brief 갱신 결과가 `Busy` 면 다음 update 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올리게 표시합니다. 어느 구간을 못 올렸는지는 따로 들지 않는다. */
+        void recordUploadResult( RHISubmitResult result );
         /** @brief 스킨 원본 구간을 더 큰 새 버퍼로 다시 채웁니다. 살아 있는 원본을 앞에서부터 다시 잇습니다. */
         void repackSkinSources( IRHIDevice* pDevice );
         /** @brief 스킨 원본을 맞추고 스킨 메시마다 인스턴스 행(결과 구간 · 원본 구간 · 팔레트 시작)과 `_listSkinResultOffset` 를 다시 만듭니다. `_vertexCount` 를 정합니다. */
         void rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot, const vector<uint32>& listSkinLOD );
         /** @brief 결과 버퍼 · 스킨 인스턴스 표 · 팔레트 버퍼의 용량을 맞추고 못 만든 것을 오류로 남깁니다. */
         void ensureDeformBuffers( IRHIDevice* pDevice );
-        /** @brief 모프 메시 집합을 맞춥니다. 들어온 메시의 레스트만 올립니다. @return 어느 모프 메시의 구간이라도 바뀌었으면 true 입니다. */
-        bool updateMorphMeshes( IRHIDevice* pDevice, const vector<Mesh*>& listMorphMesh );
+        /**
+         * @brief 모프 메시 집합을 맞춥니다. 들어온 메시의 레스트만 올립니다. @return 어느 모프 메시의 구간이라도 바뀌었으면 true 입니다.
+         * @param bRepack 지난 갱신이 `Busy` 였다. 집합이 같아도 처음부터 다시 꾸린다.
+         */
+        bool updateMorphMeshes( IRHIDevice* pDevice, const vector<Mesh*>& listMorphMesh, bool bRepack );
         /** @brief 목록의 메시를 이번 갱신 번호로 표시하고, 처음 보는 내용 토큰을 `_listScratchAdded` 에 모읍니다. @return 무엇이든 바뀌었으면 true 입니다. */
         bool markListedMorphMeshes( const vector<Mesh*>& listMorphMesh );
         /** @brief 이번 목록에 없는 메시의 구간과 칸을 돌려줍니다. @return 하나라도 지웠으면 true 입니다. */
@@ -380,5 +385,6 @@ namespace sw
         uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
         uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
         uint8          _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
+        uint8          _bUploadRetry{ SW_FALSE };                ///< 갱신이 `Busy` 였다. 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
     };
 } // namespace sw

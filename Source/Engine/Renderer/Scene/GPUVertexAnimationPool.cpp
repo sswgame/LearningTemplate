@@ -35,7 +35,9 @@ namespace sw
         if ( animation._listFrameVertex.empty() == false )
             Memory::copy( listWord.data() + shaderslot::kVertexAnimationHeaderWords, animation._listFrameVertex.data(),
                           animation._listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
-        _table.upload( pDevice, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) );
+        // shortcut: `Busy` 면 이 테이블은 다음 rebuild 까지 비어 있다. 정점 풀처럼 자리를 놓고 다시 내게 하려면 rebuild 의 재시도 표시가 필요하다.
+        if ( _table.upload( pDevice, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) ) != RHISubmitResult::Accepted )
+            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.TableUploadFailed", "Could not upload a vertex animation table (%# words) - its meshes animate wrongly until the pool is rebuilt", static_cast<uint32>( listWord.size() ) );
     }
 
     bool GPUVertexAnimationPool::resetStorage( IRHIDevice* pDevice, uint32 capacity )

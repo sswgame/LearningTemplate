@@ -254,7 +254,7 @@ namespace sw
      * @details 배치 키가 인스턴스 포인터를 포함하므로 배치가 1개에서 N개로 갈라집니다. 배치와 드로우
      *          경로에 실제 부하를 거는 유일한 방법입니다.
      * @note 기본은 꺼 둡니다. 배치가 하나인 기본 측정과 부하 형태가 다르기 때문입니다. 프레임마다 구조 버퍼 업로드가
-     *       여러 번 실행되는 경로여서 DX12 업로드 얼로케이터의 펜스 구간 처리(`updateStructuredBuffer`)를 테스트하기에 좋습니다.
+     *       여러 번 실행되는 경로여서 DX12 업로드 얼로케이터의 펜스 구간 처리(`updateBuffer`)를 테스트하기에 좋습니다.
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialInstances, 0, "벤치 큐브마다 MaterialInstance 부여 (배치를 큐브 수만큼 가른다)" );
 

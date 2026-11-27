@@ -555,7 +555,9 @@ namespace sw
             _state._listFrameDecalDraw.clear();
             return;
         }
-        _state._decalBuffer.upload( _pDevice, _state._listDecalUploadScratch.data(), decalCount * static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ) );
+        // 못 올렸으면 이번 프레임은 데칼 없이 그린다(낡은 원소를 그리지 않는다). 다음 프레임이 다시 낸다.
+        if ( _state._decalBuffer.upload( _pDevice, _state._listDecalUploadScratch.data(), decalCount * static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ) ) != RHISubmitResult::Accepted )
+            _state._listFrameDecalDraw.clear();
     }
 
     void FrameRenderer::uploadLocalFogVolumes( const float4x4& mainViewProj, bool bVolumetricFog )
@@ -612,8 +614,9 @@ namespace sw
             return; // ensureCapacity 가 오류를 남겼다 — 지역 볼륨 없이 그린다
         if ( count == 0 )
             return;
-        _state._localFogVolumeBuffer.upload( _pDevice, _state._listLocalFogVolumeUploadScratch.data(), count * kStride );
-        _fog.setLocalVolumeCount( count );
+        // 못 올렸으면 이번 프레임은 지역 볼륨 없이 그린다. 다음 프레임이 다시 낸다.
+        if ( _state._localFogVolumeBuffer.upload( _pDevice, _state._listLocalFogVolumeUploadScratch.data(), count * kStride ) == RHISubmitResult::Accepted )
+            _fog.setLocalVolumeCount( count );
     }
 
     void FrameRenderer::updateLightBuffer( IRHIDevice* pDevice )
@@ -1543,8 +1546,9 @@ namespace sw
             // GPU 정렬이 순번으로 되돌린다(instance_sort.hlsl). 표는 뷰마다 자기 것 — 나눠 쓰면 뒤 업로드가 앞 디스패치를 덮는다(정렬 CB 와 같은 함정).
             if ( view._transparentRank.ensureCapacity( _pDevice, sizeof( uint32 ), tailCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
                 return;
-            view._transparentRank.upload( _pDevice, pOrder->_pListRank->data(), tailCount * static_cast<uint32>( sizeof( uint32 ) ) );
-            view._bHasTransparentRank = SW_TRUE;
+            // 못 올렸으면 이번 프레임은 순번 표 없이 그린다(다음 프레임이 다시 낸다).
+            if ( view._transparentRank.upload( _pDevice, pOrder->_pListRank->data(), tailCount * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
+                view._bHasTransparentRank = SW_TRUE;
             return;
         }
         // 컬링이 없는 백엔드는 인스턴스 슬롯 스트림이 곧 그리는 순서다. 앞(불투명)은 항등, 꼬리는 배치 안을 뷰 순서로 다시 놓는다 — 컬링이 돌면 GPU 정렬이 하는 일이라

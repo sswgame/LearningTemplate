@@ -78,25 +78,33 @@ namespace sw
         _capacityElements = capacityCount;
         _elementSize      = elementSize;
         _generation       = RHIStructuredBufferInternal::takeNextGeneration();
-        if ( bExactSize == false )
-            upload( pDevice, pInitialData, elementSize * elementCount );
+        // 키운 버퍼의 첫 내용을 못 올리면 만들기 실패다(내용이 정해지지 않은 버퍼를 돌려주지 않는다). 부르는 쪽은 다음 프레임에 다시 묻는다.
+        if ( bExactSize == false && pInitialData != nullptr && upload( pDevice, pInitialData, elementSize * elementCount ) != RHISubmitResult::Accepted )
+        {
+            release( pDevice );
+            return false;
+        }
         return true;
     }
 
-    void RHIStructuredBuffer::upload( IRHIDevice* pDevice, const void* pData, uint32 byteSize, uint32 byteOffset ) const
+    RHISubmitResult RHIStructuredBuffer::upload( IRHIDevice* pDevice, const void* pData, uint32 byteSize, uint32 byteOffset ) const
     {
         const bool bNothingToUpload = pDevice == nullptr || _buffer == 0 || pData == nullptr || byteSize == 0;
         if ( bNothingToUpload )
-            return;
-        pDevice->getResourceFactory()->updateStructuredBufferRange( _buffer, pData, byteSize, byteOffset );
+            return RHISubmitResult::Accepted;
+        return pDevice->getResourceFactory()->updateBufferRange( _buffer, pData, byteSize, byteOffset );
     }
 
-    uint32 RHIStructuredBuffer::uploadRegions( IRHIDevice* pDevice, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
+    RHISubmitResult RHIStructuredBuffer::uploadRegions( IRHIDevice* pDevice, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
     {
         const bool bNothingToUpload = pDevice == nullptr || _buffer == 0 || pBaseSource == nullptr || listRegion.empty();
         if ( bNothingToUpload )
-            return 0;
-        pDevice->getResourceFactory()->updateStructuredBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+            return RHISubmitResult::Accepted;
+        return pDevice->getResourceFactory()->updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+    }
+
+    uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )
+    {
         uint32 byteCount = 0;
         for ( const RHIBufferCopyRegion& region : listRegion )
         {

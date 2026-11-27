@@ -17,7 +17,7 @@
  * 정점 · 인덱스는 CPU 사본(`Mesh::getVertices` · `getIndices` 와 낮은 단계)에서 옵니다.
  *
  * [부분 갱신 — C-43]
- * 메시 집합이 바뀌면 바뀐 메시의 구간만 씁니다(`IRHIResourceFactory::updateGeometryBufferRegions` — 정점 · 인덱스 버퍼 같은 길). 들어온 메시는 빈 구간을 받아 그
+ * 메시 집합이 바뀌면 바뀐 메시의 구간만 씁니다(`IRHIResourceFactory::updateBufferRegions`, 정점 · 인덱스 버퍼 같은 길. 스테이징이 모자라 `Busy` 면 그 메시는 자리를 놓고 다음 update 에 다시 채운다). 들어온 메시는 빈 구간을 받아 그
  * 구간만 올리고, 나간 메시의 구간은 돌려받습니다. 예전에는 집합이 바뀔 때마다 모든 메시를 다시 이어 붙여 버퍼 전체를 올렸습니다 — 월드
  * 스트리밍(D1-7)의 셀 하나, 지형 LOD 교체 하나가 수십 MB 업로드였습니다. 언리얼 GPUScene 이 프리미티브 구간을 `FSpanAllocator` 로 나눠
  * 바뀐 것만 올리는 것과 같은 구조입니다.
@@ -39,6 +39,7 @@
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIFence.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 
 namespace sw
@@ -148,9 +149,11 @@ namespace sw
         void writeDrawVertices( const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity );
         /**
          * @brief 메시 하나를 풀의 @p firstVertex 칸에 채울 일을 쌓습니다 — 렌더 프록시 정점 버퍼가 있으면 GPU 복사(위치 · 속성 두 구간), 없으면(동적 메시) CPU 정점을 스테이징으로 올린다.
-         * @return 채울 원본이 없으면(프록시도 CPU 정점도 없다) false 입니다.
+         * @return 채울 원본이 없으면(프록시도 CPU 정점도 없다) 오류를 남기고 `Rejected`, 스테이징 갱신의 결과면 그 결과입니다.
          */
-        [[nodiscard]] bool queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity );
+        [[nodiscard]] RHISubmitResult queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity );
+        /** @brief 이번 update 에서 받은 자리를 곧바로 돌려주고 다음 update 에 다시 채우게 합니다(갱신이 `Busy` 였다). */
+        void abandonPlacement( Entry& inoutEntry );
 
         /** @brief 쌓인 GPU 복사 하나입니다(도착은 그때의 풀 버퍼 — 다시 꾸리면 바뀐다). */
         struct PendingCopy
@@ -176,6 +179,7 @@ namespace sw
         /// @brief 예산 때문에 못 들어간 채 남은 메시(집합이 바뀐 프레임에만 다시 시도)와 이번에 나간 메시입니다.
         vector<IdentityToken> _listScratchRetry;
         vector<IdentityToken> _listScratchRemoved;
+        vector<IdentityToken> _listScratchBusy; ///< 다시 꾸리는 중 갱신이 `Busy` 였던 메시(루프가 끝난 뒤 자리를 놓는다)
         /// @brief 올릴 정점 · 인덱스와 조각입니다. 프레임마다 할당하지 않습니다.
         vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
         vector<uint32>              _listScratchIndex;
@@ -186,5 +190,7 @@ namespace sw
         uint32                      _liveVertexCount;
         vector<PendingCopy>         _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer>   _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        uint8                       _bUploadRetry : 1;  ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있다. 다음 update 가 집합이 같아도 다시 채운다
+        [[maybe_unused]] uint8      _reserved     : 7;
     };
 } // namespace sw

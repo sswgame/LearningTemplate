@@ -91,8 +91,8 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     const RHIBufferHandle     copied     = factory.makeBuffer();
     const uint32              value      = 1;
     const RHIBufferCopyRegion region{ 0, 0, sizeof( value ) };
-    factory.updateStructuredBuffer( updated, &value, sizeof( value ) );
-    factory.updateGeometryBufferRegions( geometry, &value, &region, 1 );
+    SW_EXPECT_TRUE( factory.updateBuffer( updated, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( geometry, &value, &region, 1 ) == RHISubmitResult::Accepted );
 
     beginFrameOnOtherThread( log );
     SW_EXPECT_TRUE( log.isUsedByFrameOnOtherThread( updated ) );

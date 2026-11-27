@@ -480,7 +480,14 @@ namespace sw
             _listBatchSorted.assign( listBatch.size(), SW_FALSE );
             return;
         }
-        _paramBuffer.upload( &device, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) );
+        // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 디스패치하지 않는다(낡은 인자로 돌리지 않는다).
+        if ( _paramBuffer.upload( &device, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
+            return;
+        _listDispatch.clear();
+        _listMeshDispatch.clear();
+        _listSortDispatch.clear();
+        _listBatchDrawSource.assign( listBatch.size(), nullptr );
+        _listBatchSorted.assign( listBatch.size(), SW_FALSE );
     }
 
     VFXGPUSimulation::EmitterState* VFXGPUSimulation::prepareEmitterState( IRHIDevice& device, const VFXGPUEmitterRequest& request )

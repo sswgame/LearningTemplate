@@ -37,7 +37,7 @@ SW_TEST_CASE( RHIStructuredBufferGrowthTest, GrowsGeometricallyWhenTheCountRises
 
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 100, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
     SW_EXPECT_EQUAL( 100u, buffer._capacityElements ); // 크게 뛰면 요청 그대로
-    SW_EXPECT_EQUAL( 0u, factory._structuredUpdateCount );
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
 }
 
 /**
@@ -53,8 +53,8 @@ SW_TEST_CASE( RHIStructuredBufferGrowthTest, InitialDataIsUploadedOnceForTheRequ
     const vector<uint32> listValue( 12, 7u );
 
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 10, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
-    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 12, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
     SW_EXPECT_EQUAL( 15u, buffer._capacityElements );
-    SW_EXPECT_EQUAL( 2u, factory._structuredUpdateCount );
+    SW_EXPECT_EQUAL( 2u, factory._bufferUpdateCount );
 }

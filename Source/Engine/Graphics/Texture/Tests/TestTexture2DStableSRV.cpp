@@ -133,10 +133,9 @@ namespace
         uint64                 findBufferAccessBytesNative( RHIBufferHandle ) const override { return 0; }
         void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
         RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return 0; }
-        void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
+        RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
         RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
-        void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }

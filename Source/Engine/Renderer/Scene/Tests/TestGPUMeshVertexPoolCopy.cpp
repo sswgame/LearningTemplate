@@ -70,8 +70,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 1u, factory._gpuVertexBufferCount );  // 풀 정점 버퍼는 GPU 전용이다
-    SW_EXPECT_EQUAL( 0u, factory._structuredUpdateCount ); // CPU 정점을 올리지 않았다
+    SW_EXPECT_EQUAL( 1u, factory._gpuVertexBufferCount ); // 풀 정점 버퍼는 GPU 전용이다
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );    // CPU 정점을 올리지 않았다
     SW_EXPECT_EQUAL( 2u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
 
     test::FakeRHICommandList list{ 0 };
@@ -142,7 +142,31 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 스테이징이 모자라 정점 갱신이 `Busy` 면 그 메시는 자리를 놓고, 집합이 같은 다음 update 가 다시 채운다
+ * @details 변이: `Busy` 를 보지 않으면 첫 update 뒤에도 자리가 남아(빈 구간을 그린다) 첫 단언이 지고, 다시 내기 깃발을 빠뜨리면 둘째 update 가 false 라 진다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory    = &factory;
+    const shared_ptr<Mesh> mesh = makeTriangle(); // 프록시가 없다 — CPU 정점을 스테이징으로 올린다
+
+    GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
+    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
+    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex == GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_EQUAL( 0u, pool.getVertexCount() );
+
+    factory._bufferUpdateResult = RHISubmitResult::Accepted;
+    SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
+    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_EQUAL( 3u, pool.getVertexCount() );
     pool.release( &device );
 }
 
@@ -205,7 +229,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) ); // 같은 내용 — 올릴 것이 없다
 
     const Mesh* const  pAddress = mesh.get();
@@ -215,7 +239,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 2u, factory._structuredUpdateCount ); // 새 내용을 다시 올렸다
+    SW_EXPECT_EQUAL( 3u, factory._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
     SW_EXPECT_EQUAL( 3u, pool.getVertexCount() ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
