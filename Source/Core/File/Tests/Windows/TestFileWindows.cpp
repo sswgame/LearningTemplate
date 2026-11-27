@@ -42,7 +42,7 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     // 접두는 들어가는 쪽 표기다 — 나오는 경로에는 없어 짧은 폴더 아래의 긴 파일도 그 폴더 안으로 판정된다.
     const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
-    SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot.str(), filePath.str(), relativePath ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot, filePath, relativePath ) );
     SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathText::normalizeSeparators( relativePath ) );
 }
 

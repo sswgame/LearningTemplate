@@ -451,7 +451,7 @@ namespace sw
                         if ( StringUtil::contains( PathText::normalizeSeparators( filePath.str() ), "/Tests/" ) )
                             continue;
                         string relative;
-                        if ( FileUtil::makeRelativePath( repositoryRoot.str(), filePath.str(), relative ) == false )
+                        if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
                         relative = PathText::normalizeSeparators( relative );
                         bool bNested{ false };

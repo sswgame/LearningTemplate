@@ -97,7 +97,7 @@ namespace sw
     {
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
-        [[nodiscard]] static bool makeRelativePath( string_view rootDir, string_view path, string& outResult );
+        [[nodiscard]] static bool makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult );
         /**
          * @brief 절대 경로를 만듭니다(상대면 지금 작업 폴더 기준).
          * @details 상대 글을 절대로 올리는 입구라 받는 쪽은 글이다(형식으로 받을 수 없다). 기준 폴더를 부르는 쪽이 정할 수 있으면 `AbsolutePath::tryResolve` 를 쓴다.
@@ -159,7 +159,7 @@ namespace sw
         /** @brief 현재 작업 디렉터리를 반환합니다. 읽지 못하면 경고를 남기고 빈 경로입니다. */
         static AbsolutePath getCurrentPath();
         /** @brief 현재 작업 디렉터리를 바꿉니다. 바꾸지 못하면 false 입니다(경고를 남긴다). 프로세스 전체에 걸리므로 시나리오 체인처럼 "처음 폴더로 되돌린다" 가 필요한 곳에서만 씁니다. */
-        [[nodiscard]] static bool setCurrentPath( string_view path );
+        [[nodiscard]] static bool setCurrentPath( const DiskPath& path );
         /** @brief 실행 파일의 경로를 반환합니다. */
         static AbsolutePath getExecutablePath();
 
@@ -213,7 +213,7 @@ namespace sw
          * @details 이름 규칙(`<원본>.tmp<pid>_<번호>`)의 주인이 여기라 판정도 여기서 한다. 쓴 프로세스가 살아 있으면(다른 인스턴스가 같은 폴더에 쓰는 중) false —
          *          잔재 정리가 남의 쓰는 중인 파일을 지우지 않게 한다. 이름이 규칙과 다르면 false.
          */
-        [[nodiscard]] static bool isAbandonedWriteTemp( string_view path );
+        [[nodiscard]] static bool isAbandonedWriteTemp( const DiskPath& path );
         /** @brief @p targetPath 옆의 원자적 쓰기 임시 경로입니다(`<원본>.tmp<pid>_<번호>` — `isAbandonedWriteTemp` 가 알아보는 이름). 다 쓴 뒤 `replaceFile` 로 바꿔 끼운다. */
         static AbsolutePath makeWriteTempPath( const AbsolutePath& targetPath );
         /**

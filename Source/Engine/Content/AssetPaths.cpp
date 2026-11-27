@@ -704,7 +704,7 @@ namespace sw
             return normalizeAssetID( domainID );
         const AbsolutePath& root = getRootFolderPath();
         string              underRoot;
-        if ( root.empty() || FileUtil::makeRelativePath( root.str(), absolutePath.str(), underRoot ) == false )
+        if ( root.empty() || FileUtil::makeRelativePath( root, absolutePath, underRoot ) == false )
             return {};
         // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다 — 그 id 는 실행 뿌리의 사본을 가리키므로 돌려주지 않는다(디스크 경로라 OS 규칙으로 견준다).
         if ( PathText::isPathAtOrUnderRoot( root.join( kScratchDomain ).str(), absolutePath.str() ) )

@@ -286,7 +286,7 @@ namespace sw
             {
                 SW_LOG_WARNING_ID( "AutomationSession.WorkingFolderChangedDuring", "[Scenario] the working folder changed to '%#' during stage %# - restoring '%#'", currentFolder.c_str(),
                                    static_cast<uint32>( _pChain->getStageIndex() ), _workingFolder.c_str() );
-                (void)FileUtil::setCurrentPath( _workingFolder );
+                (void)FileUtil::setCurrentPath( FileUtil::toDiskPath( _workingFolder ) );
             }
         }
 

@@ -71,7 +71,7 @@ namespace sw
                 const string executablePath = FileUtil::getExecutablePath().str();
                 if ( executablePath.empty() )
                     return;
-                (void)FileUtil::setCurrentPath( PathText::getDirectoryPart( executablePath ) ); // 실패는 setCurrentPath 가 로그로 남긴다
+                (void)FileUtil::setCurrentPath( FileUtil::toDiskPath( PathText::getDirectoryPart( executablePath ) ) ); // 실패는 setCurrentPath 가 로그로 남긴다
             }
         };
     } // namespace

@@ -26,7 +26,7 @@ namespace sw::editor
         configManager.forEachFileSource( [projectRoot, &outListEntry]( const hashed_string& typeName, string_view resolvedPath )
         {
             string relativePath;
-            if ( FileUtil::makeRelativePath( projectRoot.str(), resolvedPath, relativePath ) == false )
+            if ( FileUtil::makeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
                 return;
             relativePath = PathText::normalizeSeparators( relativePath );
             if ( isEditableLocation( relativePath ) == false )
@@ -97,7 +97,7 @@ namespace sw::editor
             if ( bTyped )
                 continue;
             string relativePath;
-            if ( FileUtil::makeRelativePath( projectRoot.str(), absolutePath.str(), relativePath ) == false )
+            if ( FileUtil::makeRelativePath( projectRoot, absolutePath, relativePath ) == false )
                 continue;
             ProjectSettingsEntry entry{};
             entry._relativePath = PathText::normalizeSeparators( relativePath );

@@ -229,7 +229,7 @@ namespace sw
                     continue;
 
                 string relative{};
-                if ( FileUtil::makeRelativePath( root._path, filePath.str(), relative ) == false || relative.empty() )
+                if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( root._path ), filePath, relative ) == false || relative.empty() )
                     continue;
 
                 FileChangeEvent changeEvent{};

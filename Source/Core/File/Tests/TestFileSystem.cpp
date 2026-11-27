@@ -7,6 +7,10 @@
 
 using namespace sw;
 
+// 상대 경로 글은 디스크 입구에 들어가지 않는다 — 형식(DiskPath)이 컴파일에서 막는다.
+static_assert( std::is_invocable_v<decltype( &FileUtil::makeRelativePath ), string_view, string_view, string&> == false, "makeRelativePath takes disk paths, not text" );
+static_assert( std::is_invocable_v<decltype( &FileUtil::setCurrentPath ), string_view> == false, "setCurrentPath takes a disk path, not text" );
+
 namespace
 {
     struct TestFileSystemInternal
@@ -97,13 +101,12 @@ SW_TEST_CASE( FileSystemTest, RelativePathIsTextual )
 {
     const AbsolutePath root = test::makeScratchPath( "rel" );
     string             relative;
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.str(), root.join( "x/y.txt" ).str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root.join( "x/y.txt" ), relative ) );
     SW_EXPECT_EQUAL( string( "x/y.txt" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.join( "x/z" ).str(), root.join( "w" ).str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.join( "x/z" ), root.join( "w" ), relative ) );
     SW_EXPECT_EQUAL( string( "../../w" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.str(), root.str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root, relative ) );
     SW_EXPECT_EQUAL( string( "." ), relative );
-    SW_EXPECT_FALSE( FileUtil::makeRelativePath( root.str(), "x/y.txt", relative ) ); // 상대 경로는 받지 않는다
 }
 
 SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )

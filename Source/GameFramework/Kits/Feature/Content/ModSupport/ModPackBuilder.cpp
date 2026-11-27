@@ -75,7 +75,7 @@ namespace sw
         for ( const AbsolutePath& filePath : listFilePath )
         {
             string relativePath;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), filePath.str(), relativePath ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
@@ -103,7 +103,7 @@ namespace sw
         {
             string        relativePath;
             vector<uint8> bytes;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), ordered.second.str(), relativePath ) == false || FileUtil::readFile( ordered.second, bytes ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, ordered.second, relativePath ) == false || FileUtil::readFile( ordered.second, bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", ordered.second.str() );
                 return false;
@@ -163,7 +163,7 @@ namespace sw
             }
             string        relativePath;
             vector<uint8> bytes;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), filePath.str(), relativePath ) == false || FileUtil::readFile( filePath, bytes ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false || FileUtil::readFile( filePath, bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", filePath.str() );
                 return false;

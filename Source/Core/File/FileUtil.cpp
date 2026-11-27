@@ -725,15 +725,15 @@ namespace sw
 
 namespace sw
 {
-    bool FileUtil::makeRelativePath( string_view rootDir, string_view path, string& outResult )
+    bool FileUtil::makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
-        if ( rootDir.empty() || path.empty() || AbsolutePath::isStrictAbsolute( path ) == false )
-            return false;
+        if ( rootDir.empty() || path.empty() )
+            return false; // 둘 다 엄격한 절대 경로다(형식이 막는다) — 빈 경로만 거절한다
 
         // 글 연산이다(링크를 풀지 않는다). `.` · `..` 는 절대화가 정리한다.
         string absoluteRoot;
         string absolutePath;
-        if ( PlatformFileSystem::makeAbsolute( rootDir, absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path, absolutePath ) == false )
+        if ( PlatformFileSystem::makeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path.str(), absolutePath ) == false )
             return false;
         const vector<string_view> listRoot = FileUtilInternal::splitComponents( absoluteRoot );
         const vector<string_view> listPath = FileUtilInternal::splitComponents( absolutePath );
@@ -913,11 +913,11 @@ namespace sw
         return toDiskPath( current );
     }
 
-    bool FileUtil::setCurrentPath( string_view path )
+    bool FileUtil::setCurrentPath( const DiskPath& path )
     {
-        if ( PlatformFileSystem::setCurrentDirectory( path ) == false )
+        if ( PlatformFileSystem::setCurrentDirectory( path.str() ) == false )
         {
-            SW_LOG_WARNING_ID( "FileUtil.CouldNotChangeCurrent", "Could not change the current directory to '%#': %#", path, PlatformFileSystem::describeLastError().c_str() );
+            SW_LOG_WARNING_ID( "FileUtil.CouldNotChangeCurrent", "Could not change the current directory to '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
             return false;
         }
         return true;
@@ -1013,10 +1013,11 @@ namespace sw
         return result == FileWriteResult::Written;
     }
 
-    bool FileUtil::isAbandonedWriteTemp( string_view path )
+    bool FileUtil::isAbandonedWriteTemp( const DiskPath& diskPath )
     {
         // 이름 규칙은 writeAtomically 가 짓는다: <원본>.tmp<pid>_<번호>
-        const size_t marker = path.rfind( ".tmp" );
+        const string_view path   = diskPath.str();
+        const size_t      marker = path.rfind( ".tmp" );
         if ( marker == string_view::npos )
             return false;
         const string_view tail       = path.substr( marker + 4 );

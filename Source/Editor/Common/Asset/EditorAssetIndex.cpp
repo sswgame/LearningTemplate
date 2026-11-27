@@ -132,7 +132,7 @@ namespace sw::editor
                 }
                 string       relativePath;
                 const string rootPath = PathText::trimTrailingSlashes( PathText::normalizeSeparators( resourceRoot ) );
-                if ( FileUtil::makeRelativePath( rootPath, PathText::normalizeSeparators( filePath ), relativePath ) == false )
+                if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( rootPath ), FileUtil::toDiskPath( PathText::normalizeSeparators( filePath ) ), relativePath ) == false )
                     return {};
                 return PathText::normalizeSeparators( relativePath );
             }

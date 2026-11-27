@@ -287,7 +287,7 @@ namespace sw
         for ( const AbsolutePath& filePath : listFile )
         {
             string relativePath;
-            if ( FileUtil::makeRelativePath( contentRoot.str(), filePath.str(), relativePath ) == false )
+            if ( FileUtil::makeRelativePath( contentRoot, filePath, relativePath ) == false )
             {
                 SW_LOG_ERROR_ID( "MaterialGraph.PathOutsideContent", "Material graph '%#' is not under the content root '%#'", filePath.str(), contentRoot.str() );
                 bAllRefreshed = false;

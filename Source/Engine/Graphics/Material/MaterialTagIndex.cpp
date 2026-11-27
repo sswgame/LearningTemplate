@@ -91,7 +91,7 @@ namespace sw
                 for ( const DiskPath& materialFile : listMaterialFile )
                 {
                     string relative;
-                    if ( FileUtil::makeRelativePath( domainFolder.str(), materialFile.str(), relative ) == false )
+                    if ( FileUtil::makeRelativePath( domainFolder, materialFile, relative ) == false )
                         return unexpected( Error{ ErrorKind::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
                     const AssetID    materialID{ PathText::joinPath( domain, PathText::normalizeSeparators( relative ) ) };
                     expected<string> reference = rules.makeIdentityReference( materialID.view(), rules.readIdentity( materialFile, materialID.view() ) );

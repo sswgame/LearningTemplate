@@ -90,7 +90,7 @@ namespace sw::editor
                 for ( const AbsolutePath& filePath : listFile )
                 {
                     string assetID;
-                    if ( FileUtil::makeRelativePath( contentRoot.str(), filePath.str(), assetID ) == false )
+                    if ( FileUtil::makeRelativePath( contentRoot, filePath, assetID ) == false )
                         continue;
                     assetID = PathText::normalizeSeparators( assetID );
                     assets.addFile( assetID );
