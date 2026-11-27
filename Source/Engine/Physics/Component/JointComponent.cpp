@@ -11,6 +11,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct JointComponentInternal
+        {
+            /** @brief Cone 기준 축의 수직 성분이 이보다 짧으면 비틀림 축과 평행하다고 본다(단위 축 기준). */
+            static constexpr float32 kMinNormalAxisLength = 1.0e-3f;
+        };
+    } // namespace
+
     JointComponent::JointComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
         , _jointType{ PhysicsJointType::Hinge }
@@ -29,6 +38,7 @@ namespace sw
         , _joint{}
         , _jointBodyA{}
         , _jointBodyB{}
+        , _bJointRejected{ SW_FALSE }
     {
     }
 
@@ -118,8 +128,10 @@ namespace sw
         SW_ASSERT( _joint.isValid() == false || bBodiesChanged || pScene->isJointValid( _joint ) );
         if ( _joint.isValid() && bBodiesChanged )
             releasePhysics( physics );
+        if ( bBodiesChanged )
+            _bJointRejected = SW_FALSE;
         // 바디가 있는지는 핸들로 안다 — 강체 컴포넌트가 바디를 놓으면 핸들을 비우므로(바디 단계가 관절 단계보다 먼저 돈다) 백엔드에 묻지 않는다.
-        if ( _joint.isValid() || bodyA.isValid() == false )
+        if ( _joint.isValid() || _bJointRejected == SW_TRUE || bodyA.isValid() == false )
             return;
         if ( pBodyB != nullptr && bodyB.isValid() == false )
             return; // 부모 바디가 아직 없다 — 다음 프레임
@@ -137,8 +149,12 @@ namespace sw
         desc._anchorB = position;
         if ( _jointType == PhysicsJointType::Distance && pBodyB != nullptr )
             desc._anchorB = pBodyB->getWorldPosition();
-        desc._axis                    = float3::transform( _axis, rotation ).normalize();
-        desc._normalAxis              = float3::transform( _normalAxis, rotation ).normalize();
+        desc._axis = float3::transform( _axis, rotation ).normalize();
+        // Cone 기준 축은 비틀림 축에 수직이어야 한다(Jolt 가 두 축과 그 외적으로 기준 회전을 짓는다). 수직 성분만 남기고(그람-슈미트, 언리얼 구속 틀과 같다),
+        // 평행해 남는 것이 없으면 0 축을 넘겨 백엔드가 거절한다.
+        const float3 twist            = _axis.normalize();
+        const float3 normal           = _jointType == PhysicsJointType::Cone ? ( _normalAxis - twist * _normalAxis.dot( twist ) ).normalizeOr( float3{}, JointComponentInternal::kMinNormalAxisLength ) : _normalAxis;
+        desc._normalAxis              = float3::transform( normal, rotation ).normalize();
         desc._motor                   = PhysicsJointMotor{ _motorTarget, _motorMaxForce, _motorMode };
         desc._minLimit                = _minLimit;
         desc._maxLimit                = _maxLimit;
@@ -150,6 +166,7 @@ namespace sw
         _joint                        = pScene->createJoint( desc );
         _jointBodyA                   = bodyA;
         _jointBodyB                   = bodyB;
+        _bJointRejected               = _joint.isValid() ? SW_FALSE : SW_TRUE; // 거절은 백엔드가 알렸다 — 값을 고칠 때까지 프레임마다 다시 알리지 않는다
     }
 
     void JointComponent::releasePhysics( ScenePhysics& physics )

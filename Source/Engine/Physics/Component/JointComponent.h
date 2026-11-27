@@ -61,11 +61,11 @@ namespace sw
         PhysicsJointType _jointType;
         PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )
         float3 _axis;
-        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis perpendicular to the twist axis, in this component's space" )
+        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel" )
         float3 _normalAxis;
-        PROPERTY( Category = "Joint", Tooltip = "Hinge angle / slider distance / distance length / cone twist lower limit" )
+        PROPERTY( Category = "Joint", Tooltip = "Hinge angle (-pi..0) / slider distance / distance length / cone twist lower limit (-pi..pi)" )
         float32 _minLimit;
-        PROPERTY( Category = "Joint", Tooltip = "Upper limit" )
+        PROPERTY( Category = "Joint", Tooltip = "Upper limit (hinge 0..pi, above the lower limit)" )
         float32 _maxLimit;
         PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis" )
         Radians _swingLimitNormal;
@@ -87,5 +87,6 @@ namespace sw
         SW_TRANSIENT PhysicsJointHandle _joint;
         SW_TRANSIENT PhysicsBodyHandle  _jointBodyA; ///< 관절을 만들 때의 바디(바뀌면 다시 짓는다)
         SW_TRANSIENT PhysicsBodyHandle  _jointBodyB;
+        SW_TRANSIENT uint8              _bJointRejected : 1; ///< 백엔드가 이 값을 거절했다(오류를 냈다) — 값 · 바디가 바뀔 때까지 다시 짓지 않는다
     };
 } // namespace sw

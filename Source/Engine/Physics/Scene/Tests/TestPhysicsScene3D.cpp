@@ -605,3 +605,67 @@ SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
     SW_EXPECT_TRUE( float3::getHorizontalDistance( *spot, float3{} ) >= 2.0f * pNew->getRadius() );
     SW_EXPECT_FALSE( pNew->findFreeSpot( float3{}, 0.1f ).has_value() ); // 반경 안에 자리가 없다
 }
+
+/**
+ * @brief [PhysicsScene3DTest] 관절 값 검사 — Jolt 가 Debug 단언으로만 보는 조건(Hinge 한계 범위, Cone 의 수직 단위 축 · 비틀림 · 스윙 범위)을 어기면 짓지 않고 오류를 낸다
+ * @details 예전에는 Release 에서 퇴화한 기준 회전(평행한 Cone 축) · 뒤집힌 Hinge 한계로 구속을 지었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.HingeLimitsInvalid" );
+    SW_EXPECT_LOG( "JoltPhysicsScene.ConeAxesInvalid" );
+    SW_EXPECT_LOG( "JoltPhysicsScene.ConeLimitsInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D hinge;
+    hinge._bodyA                        = body;
+    hinge._anchor                       = float3{ 0.0f, 2.5f, 0.0f };
+    hinge._axis                         = float3{ 1.0f, 0.0f, 0.0f };
+    hinge._type                         = PhysicsJointType::Hinge;
+    hinge._bLimitsEnabled               = true;
+    hinge._minLimit                     = -0.5f;
+    hinge._maxLimit                     = 0.5f;
+    const PhysicsJointHandle validHinge = pScene->createJoint( hinge );
+    SW_EXPECT_TRUE( validHinge.isValid() );
+    pScene->destroyJoint( validHinge );
+    hinge._minLimit = 0.2f; // 아래 한계가 0 보다 크다
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._minLimit = -4.0f; // -π 아래
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._minLimit = 0.0f;
+    hinge._maxLimit = 0.0f; // 같은 한계는 Fixed 다
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+
+    PhysicsJointDesc3D cone;
+    cone._bodyA                        = body;
+    cone._anchor                       = float3{ 0.0f, 2.5f, 0.0f };
+    cone._axis                         = float3{ 0.0f, 1.0f, 0.0f };
+    cone._normalAxis                   = float3{ 1.0f, 0.0f, 0.0f };
+    cone._type                         = PhysicsJointType::Cone;
+    cone._minLimit                     = -0.3f;
+    cone._maxLimit                     = 0.3f;
+    cone._swingLimitNormal             = 0.5f;
+    cone._swingLimitPlane              = 0.5f;
+    const PhysicsJointHandle validCone = pScene->createJoint( cone );
+    SW_EXPECT_TRUE( validCone.isValid() );
+    pScene->destroyJoint( validCone );
+    cone._normalAxis = float3{ 0.0f, 1.0f, 0.0f }; // 비틀림 축과 평행
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._normalAxis = float3{}; // 축이 없다(부르는 쪽이 평행 성분을 지운 결과)
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._normalAxis = float3{ 1.0f, 0.0f, 0.0f };
+    cone._minLimit   = 0.5f; // 아래 > 위
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._minLimit        = -0.3f;
+    cone._swingLimitPlane = 4.0f; // π 넘는 스윙
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+}

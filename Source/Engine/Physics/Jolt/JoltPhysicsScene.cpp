@@ -238,6 +238,48 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief Jolt 구속이 받는 관절 값인지 봅니다. 아니면 오류를 남기고 false 입니다.
+             * @details Jolt 는 이 조건을 Debug 단언으로만 본다 — Release 에서는 퇴화한 기준 회전 · 뒤집힌 한계로 구속을 지어 NaN 이나 엉뚱한 구속이 된다.
+             *          Hinge 한계는 `HingeConstraint::SetLimits`(아래 [-π, 0] · 위 [0, π], 같으면 Fixed 를 쓰라는 단언), Cone 은 `SwingTwistConstraint`(비틀림 · 기준 축이 수직인 단위 축,
+             *          비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다.
+             */
+            [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc3D& desc )
+            {
+                constexpr float32 kPi            = MathUtil::kPi;
+                constexpr float32 kUnitTolerance = 1.0e-3f;
+                const bool        bFiniteLimits  = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
+                if ( desc._type == PhysicsJointType::Hinge && desc._bLimitsEnabled )
+                {
+                    const bool bLimitsValid = bFiniteLimits && desc._minLimit >= -kPi && desc._minLimit <= 0.0f && desc._maxLimit >= 0.0f && desc._maxLimit <= kPi && desc._minLimit < desc._maxLimit;
+                    if ( bLimitsValid == false )
+                    {
+                        SW_LOG_ERROR_ID( "JoltPhysicsScene.HingeLimitsInvalid", "createJoint: hinge limits [%#, %#] are not usable - the lower limit must be in [-pi, 0], the upper in [0, pi] and above the lower",
+                                         desc._minLimit, desc._maxLimit );
+                        return false;
+                    }
+                }
+                if ( desc._type == PhysicsJointType::Cone )
+                {
+                    const bool bUnitAxes = MathUtil::abs( desc._axis.getLength() - 1.0f ) <= kUnitTolerance && MathUtil::abs( desc._normalAxis.getLength() - 1.0f ) <= kUnitTolerance;
+                    if ( bUnitAxes == false || MathUtil::abs( desc._axis.dot( desc._normalAxis ) ) > kUnitTolerance )
+                    {
+                        SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeAxesInvalid", "createJoint: cone twist axis (%#, %#, %#) and reference axis (%#, %#, %#) must be perpendicular unit axes", desc._axis._x,
+                                         desc._axis._y, desc._axis._z, desc._normalAxis._x, desc._normalAxis._y, desc._normalAxis._z );
+                        return false;
+                    }
+                    const bool bTwistValid = bFiniteLimits && desc._minLimit >= -kPi && desc._minLimit <= desc._maxLimit && desc._maxLimit <= kPi;
+                    const bool bSwingValid = desc._swingLimitNormal >= 0.0f && desc._swingLimitNormal <= kPi && desc._swingLimitPlane >= 0.0f && desc._swingLimitPlane <= kPi;
+                    if ( bTwistValid == false || bSwingValid == false )
+                    {
+                        SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",
+                                         desc._minLimit, desc._maxLimit, desc._swingLimitNormal, desc._swingLimitPlane );
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             /** @brief 관절 종류에 맞는 Jolt 구속을 만듭니다. 만들지 못하면 null 입니다. */
             static JPH::TwoBodyConstraint* createConstraint( JPH::BodyInterface& bodyInterface, const PhysicsJointDesc3D& desc, const JPH::BodyID& bodyIDA, const JPH::BodyID& bodyIDB )
             {
@@ -1702,6 +1744,8 @@ namespace sw
             SW_LOG_ERROR_ID( "JoltPhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
+        if ( JoltPhysicsSceneInternal::validateJointDesc( desc ) == false )
+            return PhysicsJointHandle{};
         const JPH::BodyID       bodyIDA       = pRecordA->_bodyID;
         const JPH::BodyID       bodyIDB       = pRecordB != nullptr ? pRecordB->_bodyID : JPH::BodyID{};
         JPH::BodyInterface&     bodyInterface = _system.GetBodyInterface();
