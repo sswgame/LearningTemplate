@@ -82,6 +82,18 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
     SW_EXPECT_EQUAL( static_cast<int32>( client.getLocalAddress()._port ), static_cast<int32>( arrReceived[1]._from._port ) );
     SW_EXPECT_EQUAL( 0, server.receiveBatch( arrReceived, 8 ) );
 
+    // 묶음 가운데 하나가 보낼 수 없는 상대(포트 0)여도 그것만 손실이고 뒤의 데이터그램은 간다 — 예전에는 묶음의 나머지를 버렸다.
+    arrView[1] = NetDatagramView{ NetAddress::make( 127, 0, 0, 1, 0 ), arrData, 4 };
+    SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
+    batchReceived = 0;
+    (void)receiveUDPTestDatagramWithin( server, [&]()
+    {
+        batchReceived += server.receiveBatch( arrReceived + batchReceived, 8 - batchReceived );
+        return batchReceived >= 2;
+    } ); // 결과는 아래 단언이 본다
+    SW_REQUIRE_EQUAL( 2, batchReceived );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( arrReceived[1]._buffer.size() ) );
+
     NetAddress parsed{};
     SW_EXPECT_TRUE( NetAddress::parse( "10.0.0.7:7777", 1, parsed ) );
     SW_EXPECT_TRUE( parsed == NetAddress::make( 10, 0, 0, 7, 7777 ) );
