@@ -2,61 +2,24 @@
 
 #include "Core/File/PathText.h"
 
-#include "Core/File/PlatformFileSystem.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct PathTextInternal
-        {
-            /** @brief 끝의 구분자를 떼어 낸 뷰입니다(드라이브 루트 `C:/` 는 그대로 — `C:` 는 그 드라이브의 현재 폴더라 다른 경로다). */
-            static string_view trimTrailingSeparatorView( string_view path )
-            {
-                while ( path.size() > 1 && ( path.back() == '/' || path.back() == '\\' ) )
-                {
-                    if ( path.size() == 3 && path[1] == ':' )
-                        break;
-                    path.remove_suffix( 1 );
-                }
-                return path;
-            }
-        };
-    } // namespace
-
     void PathText::splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName )
     {
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outDirectoryPath = {};
-            outFileName      = fullPath;
-            return;
-        }
-        outDirectoryPath = fullPath.substr( 0, found + 1 );
-        outFileName      = fullPath.substr( found + 1 );
+        const size_t nameStart = PathRules::findFileNameStart( fullPath );
+        outDirectoryPath       = fullPath.substr( 0, nameStart );
+        outFileName            = fullPath.substr( nameStart );
     }
 
     void PathText::getFileNamePart( string_view fullPath, string_view& outFileName )
     {
-        if ( fullPath.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outFileName = fullPath;
-            return;
-        }
-
-        outFileName = fullPath.substr( found + 1 );
+        outFileName = fullPath.substr( PathRules::findFileNameStart( fullPath ) );
     }
 
     string PathText::getFileNamePart( string_view fullPath )
@@ -68,31 +31,9 @@ namespace sw
 
     void PathText::getDirectoryPart( string_view fullPath, string_view& outDirectoryPath )
     {
-        if ( fullPath.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const string_view v = PathTextInternal::trimTrailingSeparatorView( fullPath );
-
-        if ( v.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const size_t found = v.find_last_of( "/\\" );
-        const bool   bRoot = v.size() == 1 || ( v.size() == 3 && v[1] == ':' && found == 2 );
-        if ( found == string_view::npos || bRoot )
-        {
-            outDirectoryPath = {}; // 루트의 부모는 없다 — 위로 오르는 걸음(`createDirectoryTree` …)이 빈 글에서 멈춘다
-            return;
-        }
-
-        // 부모가 루트면 루트 구분자를 남긴다(`/a` → `/`, `C:/a` → `C:/`) — `trimTrailingSlashes` 와 같은 규칙이다
-        const bool bParentIsRoot = found == 0 || ( found == 2 && v[1] == ':' );
-        outDirectoryPath         = v.substr( 0, bParentIsRoot ? found + 1 : found );
+        // 루트의 부모는 없다 — 위로 오르는 걸음(`createDirectoryTree` …)이 빈 글에서 멈춘다. 부모가 루트면 루트 구분자를 남긴다(`DiskPath::getParent` 와 한 규칙).
+        const size_t parentLength = PathRules::findParentLength( fullPath );
+        outDirectoryPath          = parentLength == string_view::npos ? string_view{} : fullPath.substr( 0, parentLength );
     }
 
     string PathText::getDirectoryPart( string_view fullPath )
@@ -104,15 +45,8 @@ namespace sw
 
     void PathText::getExtension( string_view fileName, string_view& outExtension )
     {
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
-        {
-            outExtension = {};
-            return;
-        }
-        outExtension = fileName.substr( dot );
+        const size_t dot = PathRules::findExtensionDot( fileName );
+        outExtension     = dot == string_view::npos ? string_view{} : fileName.substr( dot );
     }
 
     string PathText::getExtension( string_view fileName )
@@ -131,10 +65,9 @@ namespace sw
         if ( expected.front() == '.' )
             expected.remove_prefix( 1 );
 
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
+        const size_t start = PathRules::findFileNameStart( fileName );
+        const size_t dot   = PathRules::findExtensionDot( fileName );
+        if ( dot == string_view::npos )
             return false;
 
         // 두 단계 이상 접미사(".modifiers.json")는 마지막 점 뒤만 보면 영영 안 맞는다 — 파일 이름이 "." + 접미사로 끝나는지 본다.
@@ -166,13 +99,8 @@ namespace sw
         if ( fileName.empty() )
             return string( extension );
 
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        string_view base = fileName;
-        if ( dot != string_view::npos && dot >= start )
-            base = fileName.substr( 0, dot );
+        const size_t dot  = PathRules::findExtensionDot( fileName );
+        string_view  base = dot == string_view::npos ? fileName : fileName.substr( 0, dot );
 
         string_view ext = extension;
         if ( ext.empty() )
@@ -188,23 +116,8 @@ namespace sw
 
     void PathText::removeExtension( string_view fileName, string_view& outFileName )
     {
-        if ( fileName.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        if ( dot != string_view::npos && dot >= start )
-        {
-            outFileName = fileName.substr( 0, dot );
-            return;
-        }
-
-        outFileName = fileName;
+        const size_t dot = PathRules::findExtensionDot( fileName );
+        outFileName      = dot == string_view::npos ? fileName : fileName.substr( 0, dot );
     }
 
     string PathText::removeExtension( string_view fileName )
@@ -249,7 +162,7 @@ namespace sw
     string PathText::toNativeSeparators( string_view path )
     {
         string outResult{ path };
-        StringUtil::replaceChar( outResult, PlatformFileSystem::kNativeSeparator == '/' ? '\\' : '/', PlatformFileSystem::kNativeSeparator );
+        StringUtil::replaceChar( outResult, PathRules::kNativeSeparator == '/' ? '\\' : '/', PathRules::kNativeSeparator );
         return outResult;
     }
 
@@ -260,7 +173,7 @@ namespace sw
 
     string PathText::trimTrailingSlashes( string_view path )
     {
-        return string{ PathTextInternal::trimTrailingSeparatorView( path ) };
+        return string{ PathRules::trimTrailingSlashes( path ) };
     }
 
     string PathText::joinPath( string_view root, string_view relative )
@@ -273,7 +186,7 @@ namespace sw
             return {};
         }
 
-        const string_view r = PathTextInternal::trimTrailingSeparatorView( root );
+        const string_view r = PathRules::trimTrailingSlashes( root );
 
         if ( relative.empty() )
             return normalizeSeparators( r );
@@ -326,7 +239,7 @@ namespace sw
         const string rootText   = trimTrailingSlashes( normalizeSeparators( root ) );
         const string pathText   = normalizeSeparators( path );
         const bool   bUnderRoot = rootText.empty() == false && pathText.size() > rootText.size() + 1 && pathText[rootText.size()] == '/' &&
-                                StringUtil::startsWith( pathText, rootText, PlatformFileSystem::kPathsAreCaseInsensitive );
+                                StringUtil::startsWith( pathText, rootText, PathRules::kPathsAreCaseInsensitive );
         if ( bUnderRoot == false )
             return false;
         outRelative = pathText.substr( rootText.size() + 1 );
@@ -350,7 +263,7 @@ namespace sw
     ComparableDiskPath PathText::makeComparableDiskPath( string_view path )
     {
         string text = trimTrailingSlashes( normalizeSeparators( path ) );
-        if ( PlatformFileSystem::kPathsAreCaseInsensitive )
+        if ( PathRules::kPathsAreCaseInsensitive )
             text = StringUtil::toLower( text.c_str() );
         return ComparableDiskPath{ std::move( text ) };
     }
