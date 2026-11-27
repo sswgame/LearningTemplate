@@ -11,6 +11,7 @@
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -68,8 +69,11 @@ namespace sw
             [[nodiscard]] static bool readLeaf( const XMLNode& element, TParams& outParams, const ActionContext& context )
             {
                 const bool bProperties = XMLFields::readProperties( element, outParams, context._sourceName );
-                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context._sourceName );
-                context._bValid        = bProperties && bChildren && context._bValid;
+                // 바인딩 읽기는 아직 출처 이름을 받아 바로 로그한다 — 문맥은 이 검사 하나의 것이다.
+                ValidationContext issues( context._sourceName );
+                const bool        bKnown    = element.reportUnknownChildren( nullptr, 0, issues );
+                const bool        bChildren = issues.report() && bKnown;
+                context._bValid             = bProperties && bChildren && context._bValid;
                 return bProperties && bChildren;
             }
 
@@ -372,7 +376,9 @@ namespace sw
         InputMapActionParams           params;
         optional<InputActionValueType> valueType;
         const bool                     bProperties = XMLFields::readProperties( actionNode, params, sourceName, { "valueType" } ) && XMLFields::readOptionalEnum( actionNode, "valueType", valueType, sourceName );
-        const bool                     bChildren   = actionNode.reportUnknownChildren( Internal::kArrBindingElement, sourceName );
+        ValidationContext              issues( sourceName );
+        const bool                     bKnown    = actionNode.reportUnknownChildren( Internal::kArrBindingElement, issues );
+        const bool                     bChildren = issues.report() && bKnown;
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
