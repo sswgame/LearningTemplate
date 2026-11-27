@@ -421,16 +421,18 @@ namespace sw
         return _requestServer.respond( token, NetRequestStatus::ApplicationError, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ), retention );
     }
 
-    bool OnlineServiceHost::bindAccount( StreamConnectionHandle connection, AccountID accountID )
+    AccountBindResult OnlineServiceHost::bindAccount( StreamConnectionHandle connection, AccountID accountID )
     {
+        if ( accountID == kInvalidAccountID )
+            return AccountBindResult::InvalidAccount;
         const auto connectionIt = _mapConnection.find( connection.packed() );
-        if ( connectionIt == _mapConnection.end() || accountID == kInvalidAccountID )
-            return false;
+        if ( connectionIt == _mapConnection.end() )
+            return AccountBindResult::ConnectionGone;
+        if ( connectionIt->second._accountID != kInvalidAccountID && connectionIt->second._accountID != accountID )
+            return AccountBindResult::ConnectionHasOtherAccount; // 한 연결에 계정 하나
         const auto boundIt = _mapAccountToConnection.find( accountID );
         if ( boundIt != _mapAccountToConnection.end() && boundIt->second != connection )
-            return false;
-        if ( connectionIt->second._accountID != kInvalidAccountID && connectionIt->second._accountID != accountID )
-            return false; // 한 연결에 계정 하나
+            return AccountBindResult::AccountBoundElsewhere;
         const bool bNewlyBound             = boundIt == _mapAccountToConnection.end();
         connectionIt->second._accountID    = accountID;
         _mapAccountToConnection[accountID] = connection;
@@ -442,7 +444,7 @@ namespace sw
                 pService->onAccountJoined( *this, accountID );
             }
         }
-        return true;
+        return AccountBindResult::Bound;
     }
 
     void OnlineServiceHost::unbindAccount( AccountID accountID )

@@ -107,7 +107,7 @@ namespace
                 case Internal::kLogin:
                 {
                     const AccountID accountID = body.readVarUint();
-                    if ( host.bindAccount( context._connection, accountID ) )
+                    if ( host.bindAccount( context._connection, accountID ) == AccountBindResult::Bound )
                         (void)host.respondOk( context._token, answer, NetResponseRetention::Keep );
                     else
                         (void)host.respondError( context._token, OnlineError::kConflict );

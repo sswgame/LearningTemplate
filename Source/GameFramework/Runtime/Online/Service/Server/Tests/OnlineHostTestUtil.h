@@ -69,7 +69,7 @@ namespace sw::test
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;
             }
-            if ( host.bindAccount( context._connection, accountID ) == false )
+            if ( host.bindAccount( context._connection, accountID ) != AccountBindResult::Bound )
             {
                 (void)host.respondError( context._token, OnlineError::kConflict );
                 return;

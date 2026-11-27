@@ -489,6 +489,32 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
 }
 
+/** @brief [AccountServiceTest] 로그인이 끝나기 전에 끊긴 연결은 같은 계정의 멀쩡한 앞 연결을 밀어내지 않는다(묶기 실패 까닭이 ConnectionGone) */
+SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession )
+{
+    AccountServiceFixture rig;
+    const int32           first      = rig.addClient();
+    const AccountID       accountID  = rig.signIn( first, "alice_01" );
+    const uint64          oldSession = rig._accountService.findSessionID( accountID );
+
+    const int32 second = rig.addClient();
+    (void)rig.getAccount( second ).login( "alice_01", kPassword );
+    // 서버가 로그인을 받아 로그인 로직에 넘길 때까지만 돌리고(해시 · 저장소 완료 전), 그 연결을 끊는다.
+    for ( int32 round = 0; round < 16 && rig._loginLogic.getPendingCount() == 0; ++round )
+    {
+        test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 1 );
+    }
+    SW_REQUIRE_TRUE( rig._loginLogic.getPendingCount() > 0 );
+    rig._pRig->_clients.drop( second );
+    rig.poll();
+
+    SW_EXPECT_EQUAL( oldSession, rig._accountService.findSessionID( accountID ) );
+    SW_EXPECT_TRUE( rig.takeEvents( first ).empty() ); // DuplicateLogin 알림이 없다
+    SW_EXPECT_TRUE( rig.getAccount( first ).isLoggedIn() );
+    StreamConnectionHandle connection;
+    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+}
+
 /** @brief [AccountServiceTest] 끊김: 묶음과 세션 표에서 빠지지만 저장소의 세션은 유예로 남아, 새 연결이 토큰으로 같은 세션에 돌아오고 비밀은 새로 받는다 */
 SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
 {
