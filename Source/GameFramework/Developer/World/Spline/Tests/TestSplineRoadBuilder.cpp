@@ -13,7 +13,9 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/Scene.h"
@@ -24,7 +26,7 @@
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
-// 스플라인 길: 메시 정점 수 · 호 길이 UV · 구간 슬롯 · 뱅크, 지형 깎기(길 위 높이 = 곡선 높이, 바깥은 원래 땅), 쿠킹 변환(구운 메시 + 삼각 메시 충돌).
+// 스플라인 길: 메시 정점 수 · 호 길이 UV · 구간 슬롯 · 뱅크, 지형 깎기(길 위 높이 = 곡선 높이, 바깥은 원래 땅), 쿠킹 변환(구운 메시 + 삼각 메시 충돌 — 씬 · 중첩 씬 · 프리팹 부품).
 
 using namespace sw;
 
@@ -50,17 +52,83 @@ namespace
 
         static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
 
-        /** @brief 길 엔티티 하나입니다 — 닫힌 스플라인(반지름 @p radius) · 메시 컴포넌트 · 길 컴포넌트(폭 @p width). */
-        static string makeRoadEntity( const utf8* pID, const utf8* pName, float32 radius, float32 width )
+        /** @brief 길 오브젝트 상태 하나입니다 — 닫힌 스플라인(반지름 @p radius) · 메시 컴포넌트 · 길 컴포넌트(폭 @p width). */
+        static string makeRoadObject( const utf8* pName, float32 radius, float32 width )
         {
             StringBuilder<constant::buffer::kMax2048> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>"
+            builder.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>"
                                   "<SplineComponent _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _samplesPerSegment=\"8\" "
                                   "_type=\"CatmullRom\" _bClosed=\"true\"><_listControlPoint><item>%#,0,0</item><item>0,0,%#</item><item>-%#,0,0</item><item>0,0,-%#</item></_listControlPoint></SplineComponent>"
                                   "<MeshComponent _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
                                   "<SplineRoadComponent _bActive=\"true\"><_shape _sampleSpacing=\"4\" _uvTileLength=\"4\"><_profile _width=\"%#\" /></_shape></SplineRoadComponent>"
-                                  "</_listComponent></GameObject></entity>",
-                                  pID, pName, pName, radius, radius, radius, radius, width );
+                                  "</_listComponent></GameObject>",
+                                  pName, radius, radius, radius, radius, width );
+            return string( builder.view() );
+        }
+
+        /** @brief 길 엔티티 하나입니다(`makeRoadObject` 를 씬 엔티티로 감싼다). @p pExtra 는 엔티티 원소에 더할 속성입니다. */
+        static string makeRoadEntity( const utf8* pID, const utf8* pName, float32 radius, float32 width, const utf8* pExtra = "" )
+        {
+            StringBuilder<constant::buffer::kMax2048> builder;
+            builder.appendFormat( "<entity id=\"%#\" name=\"%#\" %#>%#</entity>", pID, pName, pExtra, makeRoadObject( pName, radius, width ) );
+            return string( builder.view() );
+        }
+
+        /** @brief 엔티티 글 @p listEntity 를 담은 씬 글입니다. */
+        static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity )
+        {
+            StringBuilder<constant::buffer::kMax4096> builder;
+            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\"><entities>", pName );
+            for ( const string_view entity : listEntity )
+            {
+                builder.append( entity );
+            }
+            builder.append( "</entities></Scene>" );
+            return string( builder.view() );
+        }
+
+        /** @brief 구운 길 구간 @p section 이 같은 스플라인 · 단면으로 지은 미리보기 메시와 같은지 봅니다(정점 자리 · 인덱스 차례). */
+        static void expectBakedMatchesPreview( const MeshAssetData& baked, const hashed_string& section, const GameObject& roadObject )
+        {
+            const SplineRoadComponent* const pRoad   = roadObject.getComponent<SplineRoadComponent>();
+            const SplineComponent* const     pSpline = roadObject.getComponent<SplineComponent>();
+            SW_REQUIRE_TRUE( pRoad != nullptr && pSpline != nullptr );
+            MeshAssetData preview{};
+            SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( pSpline->getLocalPath(), pRoad->getShape(), preview ) );
+            const MeshSection* const pWhole = findSection( baked, section );
+            SW_REQUIRE_NOT_NULL( pWhole );
+            SW_REQUIRE_EQUAL( preview._listIndex.size(), static_cast<size_t>( pWhole->_indexCount ) );
+            const uint32 vertexBase = baked._listIndex[pWhole->_firstIndex] - preview._listIndex[0];
+            for ( size_t index = 0; index < preview._listIndex.size(); index += 97 )
+            {
+                const MeshVertex& bakedVertex = baked._listVertex[baked._listIndex[pWhole->_firstIndex + index]];
+                SW_EXPECT_NEAR( 0.0f, float3::getDistance( getPosition( bakedVertex ), getPosition( preview._listVertex[preview._listIndex[index]] ) ), 1.0e-3f );
+                SW_EXPECT_EQUAL( vertexBase + preview._listIndex[index], baked._listIndex[pWhole->_firstIndex + index] );
+            }
+        }
+
+        /** @brief 쿠킹된 길(구운 메시 @p outputID 의 구간 @p section, 정적 삼각 메시 충돌)인지 봅니다. */
+        static void expectRoadBaked( const GameObject& roadObject, const string& outputID, const hashed_string& section )
+        {
+            const SplineRoadComponent* const pRoad = roadObject.getComponent<SplineRoadComponent>();
+            SW_REQUIRE_NOT_NULL( pRoad );
+            SW_EXPECT_EQUAL( outputID, pRoad->getBakedMesh().path() );
+            SW_EXPECT_TRUE( pRoad->getBakedSection() == section );
+            const RigidBodyComponent* const pBody = roadObject.getComponent<RigidBodyComponent>();
+            SW_REQUIRE_NOT_NULL( pBody );
+            SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Static );
+            SW_REQUIRE_EQUAL( size_t{ 1 }, pBody->getShapes().size() );
+            const PhysicsShapeDesc3D& shape = pBody->getShapes()[0];
+            SW_EXPECT_TRUE( shape._type == PhysicsShapeType3D::TriangleMesh );
+            SW_EXPECT_EQUAL( outputID, shape._meshPath.path() );
+            SW_EXPECT_TRUE( shape._meshSection == section );
+        }
+
+        /** @brief 쿠킹 폴더 기준 id(`<스크래치 도메인>/<파일>`)입니다. */
+        static string makeScratchID( const utf8* pFile )
+        {
+            StringBuilder<constant::buffer::kMax256> builder;
+            builder.appendFormat( "%#/%#", test::ScopedScratchDomain::kDomain, pFile );
             return string( builder.view() );
         }
 
@@ -211,32 +279,34 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
 
 /**
  * @brief [SplineRoadCookTest] 쿠킹 변환은 씬의 길마다 구운 메시의 구간과 정적 삼각 메시 충돌을 적고, 곁 출력은 길 전부를 파일 하나로 굽는다. 구운 길 구간은 미리보기 메시와 같다
- * @details 두 작업(문서 고치기 · 곁 출력)은 구간 이름으로만 만난다 — 어긋나면 쿠킹본의 길이 그려지지 않고 충돌도 없다. 변이: 한쪽의 구간 이름 규칙을 바꾸면 구간 찾기 · 충돌 기하 단언이 진다.
+ * @details 두 작업(오브젝트 고치기 · 곁 출력)은 구간 이름으로만 만난다 — 어긋나면 쿠킹본의 길이 그려지지 않고 충돌도 없다. 변이: 한쪽의 구간 이름 규칙을 바꾸면 구간 찾기 · 충돌 기하 단언이 진다.
+ *          고친 오브젝트를 상태 글로 쓰고 다시 읽어 쿠킹이 바이너리 상태에 싣는 값이 남는지도 본다.
  */
 SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 {
-    const test::ScopedScratchDomain           domain;
-    StringBuilder<constant::buffer::kMax4096> scene;
-    scene.append( "<Scene formatVersion=\"0\" name=\"RoadCook\"><entities>" );
-    scene.append( Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ) );
-    scene.append( Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ) );
-    scene.append( "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" "
-                  "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>" );
-    scene.append( "</entities></Scene>" );
-    const AbsolutePath scenePath = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, scene.view() ) );
+    const test::ScopedScratchDomain domain;
+    const string                    otherEntity = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                  "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
+    const AbsolutePath              scenePath   = domain.makeDiskPath( "road.scene.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ), otherEntity } ) ) );
 
     const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
-    StringBuilder<constant::buffer::kMax256> cookedScene;
-    cookedScene.appendFormat( "%#/road.scene.bin", test::ScopedScratchDomain::kDomain );
-    StringBuilder<constant::buffer::kMax256> expectedID;
-    expectedID.appendFormat( "%#/road.road.mesh", test::ScopedScratchDomain::kDomain );
-    const string outputID = pTransform->makeOutputID( cookedScene.view() );
-    SW_REQUIRE_EQUAL( string( expectedID.view() ), outputID );
+    const string cookedScene = Util::makeScratchID( "road.scene.bin" );
+    const string outputID    = pTransform->makeOutputID( cookedScene );
+    SW_REQUIRE_EQUAL( Util::makeScratchID( "road.scene.road.mesh" ), outputID );
+
+    // 쿠커와 같은 길: 문서를 짓고 상태를 굽는 엔티티 오브젝트를 모은다.
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    Scene built{ "RoadCook" };
+    SW_REQUIRE_TRUE( built.instantiate( doc ) );
+    vector<SceneCookObject> listObject;
+    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
 
     // 곁 출력: 길 둘의 메시가 파일 하나에 든다(길마다 전체 구간 + 슬롯 구간).
-    SW_REQUIRE_TRUE( pTransform->_pWrite( SceneEngineSubsystems::makeFromBoundEngine(), scenePath, domain.makeDiskPath( "road.road.mesh" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "road.scene.road.mesh" ) ) == SceneCookOutputResult::Written );
     MeshAssetData baked{};
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     const hashed_string sectionA = SplineRoadBuilder::makeBakedSectionName( 3 );
@@ -245,12 +315,8 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road3_slot0" ) ) != nullptr );
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road4_slot0" ) ) != nullptr );
 
-    // 문서 고치기: 길에는 구운 메시 · 구간, 같은 오브젝트에 정적 삼각 메시 충돌. 길이 아닌 엔티티는 그대로다.
-    SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
-    SW_REQUIRE_TRUE( pTransform->_pTransform( doc, outputID ) );
-    Scene built{ "RoadCook" };
-    SW_REQUIRE_TRUE( built.instantiate( doc ) );
+    // 오브젝트 고치기: 길에는 구운 메시 · 구간, 스플라인에 붙은 정적 삼각 메시 충돌. 길이 아닌 엔티티는 그대로다.
+    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
     GameObjectManager&      objects = *built.getObjectManager();
     const GameObject* const pOther  = objects.findGameObjectByName( hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pOther );
@@ -258,39 +324,124 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
     for ( const hashed_string& section : { sectionA, sectionB } )
     {
-        const GameObject* const pRoadObject = objects.findGameObjectByName( hashed_string( section == sectionA ? "RoadA" : "RoadB" ) );
+        GameObject* const pRoadObject = objects.findGameObjectByName( hashed_string( section == sectionA ? "RoadA" : "RoadB" ) );
         SW_REQUIRE_NOT_NULL( pRoadObject );
-        const SplineRoadComponent* const pRoad = pRoadObject->getComponent<SplineRoadComponent>();
-        SW_REQUIRE_NOT_NULL( pRoad );
-        SW_EXPECT_EQUAL( outputID, pRoad->getBakedMesh().path() );
-        SW_EXPECT_TRUE( pRoad->getBakedSection() == section );
+        Util::expectRoadBaked( *pRoadObject, outputID, section );
+        Util::expectBakedMatchesPreview( baked, section, *pRoadObject );
 
-        const RigidBodyComponent* const pBody = pRoadObject->getComponent<RigidBodyComponent>();
-        SW_REQUIRE_NOT_NULL( pBody );
-        SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Static );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, pBody->getShapes().size() );
-        const PhysicsShapeDesc3D& shape = pBody->getShapes()[0];
-        SW_EXPECT_TRUE( shape._type == PhysicsShapeType3D::TriangleMesh );
-        SW_EXPECT_EQUAL( outputID, shape._meshPath.path() );
-        SW_EXPECT_TRUE( shape._meshSection == section );
-
-        // 구운 길 구간 = 같은 스플라인 · 단면으로 지은 미리보기 메시.
-        MeshAssetData preview{};
-        SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( pRoadObject->getComponent<SplineComponent>()->getLocalPath(), pRoad->getShape(), preview ) );
-        const MeshSection* const pWhole = Util::findSection( baked, section );
-        SW_REQUIRE_NOT_NULL( pWhole );
-        SW_REQUIRE_EQUAL( preview._listIndex.size(), static_cast<size_t>( pWhole->_indexCount ) );
-        const uint32 vertexBase = baked._listIndex[pWhole->_firstIndex] - preview._listIndex[0];
-        for ( size_t index = 0; index < preview._listIndex.size(); index += 97 )
-        {
-            const MeshVertex& bakedVertex = baked._listVertex[baked._listIndex[pWhole->_firstIndex + index]];
-            SW_EXPECT_NEAR( 0.0f, float3::getDistance( Util::getPosition( bakedVertex ), Util::getPosition( preview._listVertex[preview._listIndex[index]] ) ), 1.0e-3f );
-            SW_EXPECT_EQUAL( vertexBase + preview._listIndex[index], baked._listIndex[pWhole->_firstIndex + index] );
-        }
+        // 쿠킹이 싣는 상태(글로 쓰고 다시 읽은 오브젝트)에도 구운 칸 · 충돌이 남는다.
+        ObjectSaveOptions options{ SerializePurpose::Authoring };
+        options._bOmitExternalParent = SW_TRUE;
+        const expected<string> state = ObjectStateSerializer::saveToXMLString( pRoadObject, options );
+        SW_REQUIRE_TRUE( state.has_value() );
+        GameObjectManager reread;
+        GameObject* const pReread = reread.createGameObject();
+        SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pReread, *state, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+        Util::expectRoadBaked( *pReread, outputID, section );
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
-        const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
+        const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
         SW_REQUIRE_TRUE( geometry._listIndex.empty() == false );
-        SW_EXPECT_TRUE( geometry._listIndex.size() <= static_cast<size_t>( pWhole->_indexCount ) );
+        SW_EXPECT_TRUE( geometry._listIndex.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }
+}
+
+/**
+ * @brief [SplineRoadCookTest] 중첩 씬 멤버의 길도 쿠킹 변환에 잡힌다. 멤버는 문서에 엔티티(넓힌 파일 id)로 펼쳐져 있어 그 파일 id 가 구간 이름이 된다
+ * @details 앵커 둘이 같은 내부 씬을 넣으면 멤버 길 둘이 서로 다른 구간을 받는다 — 같은 구간이면 한 길이 다른 길의 메시를 그린다.
+ */
+SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadEntity( "1", "Road", 30.0f, 6.0f ) } ) ) );
+    StringBuilder<constant::buffer::kMax512> anchorAttribute;
+    anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
+    StringBuilder<constant::buffer::kMax1024> leftAnchor;
+    leftAnchor.appendFormat( "<entity id=\"1\" name=\"Left\" %#><GameObject _schemaVersion=\"0\" _name=\"Left\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
+                             anchorAttribute.view() );
+    StringBuilder<constant::buffer::kMax1024> rightAnchor;
+    rightAnchor.appendFormat( "<entity id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
+                              anchorAttribute.view() );
+    const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    Scene built{ "Outer" };
+    SW_REQUIRE_TRUE( built.instantiate( doc ) );
+    vector<SceneCookObject> listObject;
+    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    const string cookedScene = Util::makeScratchID( "outer.scene.bin" );
+    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
+
+    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    SW_REQUIRE_NOT_NULL( pTransform );
+    GameObjectManager& objects = *built.getObjectManager();
+    vector<uint64>     listKey;
+    for ( const utf8* pName : { "Left/Road", "Right/Road" } )
+    {
+        const GameObject* const pRoadObject = objects.findGameObjectByName( hashed_string( pName ) );
+        SW_REQUIRE_NOT_NULL( pRoadObject );
+        uint64 key = 0;
+        for ( const SceneCookObject& object : listObject )
+        {
+            key = object._pObject == pRoadObject ? object._key : key;
+        }
+        SW_REQUIRE_TRUE( key != 0 );
+        listKey.push_back( key );
+        Util::expectRoadBaked( *pRoadObject, pTransform->makeOutputID( cookedScene ), SplineRoadBuilder::makeBakedSectionName( key ) );
+    }
+    SW_EXPECT_NOT_EQUAL( listKey[0], listKey[1] );
+}
+
+/**
+ * @brief [SplineRoadCookTest] 실행 때 쿠킹된 프리팹에서 스폰되는 중첩 부품의 길은 프리팹 쿠킹이 굽는다. 펼친 노드의 상태에 구운 칸 · 충돌이 실리고, 곁 출력의 구간은 미리보기 메시와 같다
+ * @details 쿠커와 같은 길(`flattenNestedInstances` → `applyToPrefab` · `writePrefabOutput`)이다. 길이 없는 루트 상태는 다시 쓰지 않는다.
+ */
+SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
+{
+    const test::ScopedScratchDomain           domain;
+    StringBuilder<constant::buffer::kMax4096> piece;
+    piece.appendFormat( "<Prefab formatVersion=\"0\" name=\"Piece\">%#</Prefab>", Util::makeRoadObject( "Piece", 25.0f, 5.0f ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "piece.prefab.xml" ), piece.view() ) );
+    StringBuilder<constant::buffer::kMax1024> track;
+    track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
+                        "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
+                        "<PrefabInstance name=\"Piece\" prefab=\"%#\" localID=\"#0000000000000001\" /></Prefab>",
+                        test::ScopedScratchDomain::makeID( "piece.prefab.xml" ).str() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ) );
+
+    PrefabAsset asset;
+    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    PrefabCache nestedPrefabs;
+    SW_REQUIRE_TRUE( nestedPrefabs.flattenNestedInstances( asset ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, asset.getNestedInstances().size() );
+    const string rootBefore   = asset.getStateData();
+    const string cookedPrefab = Util::makeScratchID( "track.prefab.bin" );
+    SW_REQUIRE_TRUE( SceneCookTransform::applyToPrefab( asset, cookedPrefab ) );
+    SW_EXPECT_EQUAL( rootBefore, asset.getStateData() );
+
+    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    SW_REQUIRE_NOT_NULL( pTransform );
+    const string outputID = pTransform->makeOutputID( cookedPrefab );
+    SW_REQUIRE_EQUAL( Util::makeScratchID( "track.prefab.road.mesh" ), outputID );
+    const hashed_string section = SplineRoadBuilder::makeBakedSectionName( 1 ); // 펼친 노드 0 은 부품 1 이다
+
+    // 스폰이 읽는 노드 상태에 구운 칸 · 충돌이 실렸다.
+    GameObjectManager spawned;
+    GameObject* const pPart = spawned.createGameObject();
+    ObjectLoadContext context{ SerializePurpose::Authoring };
+    context._bExternalParentAllowed = false;
+    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pPart, asset.getNestedInstances()[0]._resolvedStateXML, context ) );
+    Util::expectRoadBaked( *pPart, outputID, section );
+
+    // 곁 출력: 같은 읽기 · 펼치기로 부품을 지어 굽는다. 구간은 미리보기 메시와 같다.
+    PrefabAsset source;
+    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    PrefabCache sourcePrefabs;
+    SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
+    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.road.mesh" ) ) == SceneCookOutputResult::Written );
+    MeshAssetData baked{};
+    SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
+    Util::expectBakedMatchesPreview( baked, section, *pPart );
 }

@@ -2,7 +2,6 @@
 
 #include "GameFramework/Developer/World/Spline/SplineRoadBuilder.h"
 
-#include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -14,11 +13,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
@@ -37,13 +36,15 @@ namespace sw
             static constexpr uint32 kProfilePointCount = 10;
             /** @brief 머티리얼 슬롯의 메시 구간 이름입니다. */
             static constexpr const utf8* kArrSlotName[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };
-            /** @brief 길 엔티티를 가르는 원소 이름(타입 이름)입니다. 쿠킹 변환과 곁 출력이 같은 엔티티를 고른다. */
-            static constexpr const utf8* kRoadTypeName   = "SplineRoadComponent";
-            static constexpr const utf8* kSplineTypeName = "SplineComponent";
             /** @brief 쿠킹이 더하는 충돌 컴포넌트의 이름입니다(오브젝트 안의 컴포넌트 키). */
             static constexpr const utf8* kCollisionComponentName = "SplineRoadCollision";
-            /** @brief 충돌 컴포넌트가 스플라인에서 옮겨 적는 자세 칸입니다 — 길 메시는 스플라인 로컬이다. */
-            static constexpr const utf8* kArrPoseAttribute[] = { "_localPosition", "_localRotation", "_localScale", "_attachOwner", "_attachOwnerID", "_attachComponent" };
+
+            /** @brief 길 컴포넌트의 리플렉션 칸 @p pProperty 에 글 @p text 를 씁니다. 쿠킹 전용 setter 를 배포 컴포넌트에 두지 않으려고 리플렉션으로 쓴다. */
+            static bool writeProperty( SplineRoadComponent& road, const utf8* pProperty, string_view text )
+            {
+                const PropertyInfo* const pInfo = SplineRoadComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
+                return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &road }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+            }
 
             /** @brief 단면 꺾은선의 점(옆 비킴, 높이)입니다. 왼쪽 경계석 바깥 아래에서 오른쪽 경계석 바깥 아래까지 간다. */
             static void makeProfile( const SplineRoadProfile& profile, float2 ( &outArrPoint )[kProfilePointCount] )
@@ -96,9 +97,6 @@ namespace sw
                 }
                 return vertex;
             }
-
-            /** @brief 엔티티 상태에 길 컴포넌트가 있으면 true 입니다(짓지 않고 글만 본다). */
-            static bool isRoadNode( const SceneDocument::SceneObjectNode& node ) { return node._sceneInstance.empty() && node._embeddedXML.find( kRoadTypeName ) != string::npos; }
 
             /** @brief 길 하나의 메시 @p road 를 @p inoutBaked 뒤에 붙입니다. 구간은 길 전체(@p sectionName)와 슬롯마다(`<이름>_slot<k>`)입니다. */
             static void appendRoad( const MeshAssetData& road, const hashed_string& sectionName, MeshAssetData& inoutBaked )
@@ -247,7 +245,7 @@ namespace sw
 
         SplineRoadPreview                   s_splineRoadPreview;
         const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ s_splineRoadPreview };
-        const SceneCookTransformRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransformName, SplineRoadBuilder::kBakedMeshSuffix, &SplineRoadBuilder::bakeSceneDocument,
+        const SceneCookTransformRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransformName, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
                                                                      &SplineRoadBuilder::writeBakedMesh };
     } // namespace
 } // namespace sw
@@ -469,93 +467,60 @@ namespace sw
         return hashed_string( builder.view() );
     }
 
-    bool SplineRoadBuilder::bakeSceneDocument( SceneDocument& inoutDoc, string_view outputID )
+    SceneCookTransformResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
     {
-        using Internal = SplineRoadBuilderInternal;
-        for ( SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
+        using Internal                   = SplineRoadBuilderInternal;
+        SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
+        if ( pRoad == nullptr )
+            return SceneCookTransformResult::Unchanged;
+        SplineComponent* const pSpline = object.getComponent<SplineComponent>();
+        const hashed_string    section = makeBakedSectionName( key );
+        if ( pSpline == nullptr || Internal::writeProperty( *pRoad, "_bakedMesh", outputID ) == false || Internal::writeProperty( *pRoad, "_bakedSection", section.view() ) == false )
         {
-            if ( Internal::isRoadNode( node ) == false )
-                continue;
-            XMLDocument state;
-            if ( state.parse( node._embeddedXML ) == false )
-            {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadStateUnreadable", "Spline road cook: the state of '%#' could not be read back", node._name );
-                return false;
-            }
-            const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
-            const XMLNode road          = listComponent.findChild( Internal::kRoadTypeName );
-            if ( road.isValid() == false )
-                continue; // 다른 글자리에 이름만 있다(길 컴포넌트가 아니다)
-            const hashed_string section = makeBakedSectionName( node._fileID );
-            road.setAttribute( "_bakedMesh", outputID );
-            road.setAttribute( "_bakedSection", section.view() );
-
-            // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 자세는 스플라인의 것을 옮겨 적는다.
-            const XMLNode collision = listComponent.appendChild( "RigidBodyComponent" );
-            collision.setAttribute( "_componentName", Internal::kCollisionComponentName );
-            collision.setAttribute( "_bActive", "true" );
-            const XMLNode spline = listComponent.findChild( Internal::kSplineTypeName );
-            for ( const utf8* pAttribute : Internal::kArrPoseAttribute )
-            {
-                optional<string> value;
-                if ( spline.isValid() && spline.readOptionalAttribute( pAttribute, value ) && value.has_value() )
-                    collision.setAttribute( pAttribute, string_view( *value ) );
-            }
-            collision.setAttribute( "_bodyType", "Static" );
-            const XMLNode shape = collision.appendChild( "_listShape" ).appendChild( "PhysicsShapeDesc3D" );
-            shape.setAttribute( "_type", "TriangleMesh" );
-            shape.setAttribute( "_meshPath", outputID );
-            shape.setAttribute( "_meshSection", section.view() );
-            node._embeddedXML = state.getRoot().toString();
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
+            return SceneCookTransformResult::Failed;
         }
-        return true;
+
+        // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
+        RigidBodyComponent* const pBody = object.addComponent<RigidBodyComponent>();
+        if ( pBody == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
+            return SceneCookTransformResult::Failed;
+        }
+        pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
+        pBody->setBodyType( PhysicsBodyType::Static );
+        PhysicsShapeDesc3D shape;
+        shape._type        = PhysicsShapeType3D::TriangleMesh;
+        shape._meshPath    = AssetRef<MeshAssetFormat>( outputID );
+        shape._meshSection = section;
+        pBody->setShapes( { shape } );
+        if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
+        {
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
+            return SceneCookTransformResult::Failed;
+        }
+        return SceneCookTransformResult::Changed;
     }
 
-    SceneCookOutputResult SplineRoadBuilder::writeBakedMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+    SceneCookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = SplineRoadBuilderInternal;
-        SceneDocument doc{};
-        if ( doc.loadXMLFromDiskFile( scenePath ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.SceneUnreadable", "Spline road cook failed to read '%#'", scenePath.str() );
-            return SceneCookOutputResult::Failed;
-        }
-        // 길 엔티티만 짓는다 — 메시는 스플라인 로컬이라 다른 엔티티가 필요 없다.
-        SceneDocument roadDoc{};
-        roadDoc._name = doc._name;
-        for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
-        {
-            if ( Internal::isRoadNode( node ) )
-                roadDoc._listSceneObjectNode.push_back( node );
-        }
-        if ( roadDoc._listSceneObjectNode.empty() )
-            return SceneCookOutputResult::Skipped;
-        Scene scene{ "SplineRoadBuilder.Bake", services };
-        scene.setBuildAllDataLayers();
-        if ( scene.instantiate( roadDoc ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadsNotBuilt", "Spline road cook: the roads of '%#' could not be built", scenePath.str() );
-            return SceneCookOutputResult::Failed;
-        }
-        unordered_map<uint64, GameObject*> mapObjectByFileID;
-        scene.collectObjectsByFileID( mapObjectByFileID );
-
         MeshAssetData baked{};
-        for ( const SceneDocument::SceneObjectNode& node : roadDoc._listSceneObjectNode )
+        for ( const SceneCookObject& object : listObject )
         {
-            const auto                       objectIt = mapObjectByFileID.find( node._fileID );
-            const GameObject* const          pObject  = objectIt != mapObjectByFileID.end() ? objectIt->second : nullptr;
-            const SplineRoadComponent* const pRoad    = pObject != nullptr ? pObject->getComponent<SplineRoadComponent>() : nullptr;
-            const SplineComponent* const     pSpline  = pObject != nullptr ? pObject->getComponent<SplineComponent>() : nullptr;
+            const SplineRoadComponent* const pRoad   = object._pObject->getComponent<SplineRoadComponent>();
+            const SplineComponent* const     pSpline = object._pObject->getComponent<SplineComponent>();
             MeshAssetData                    road{};
             if ( pRoad == nullptr )
-                continue; // 다른 글자리에 이름만 있다(문서 고치기와 같은 판정)
+                continue;
             if ( pSpline == nullptr || buildMesh( pSpline->getLocalPath(), pRoad->getShape(), road ) == false )
             {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotBaked", "Spline road cook: '%#' in '%#' has no SplineComponent or an unusable shape - not baked", node._name, scenePath.str() );
+                SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotBaked", "Spline road cook: '%#' for '%#' has no SplineComponent or an unusable shape - not baked", object._pObject->getName().c_str(),
+                                 outputPath.str() );
                 return SceneCookOutputResult::Failed;
             }
-            Internal::appendRoad( road, makeBakedSectionName( node._fileID ), baked );
+            Internal::appendRoad( road, makeBakedSectionName( object._key ), baked );
         }
         if ( baked._listSection.empty() )
             return SceneCookOutputResult::Skipped;

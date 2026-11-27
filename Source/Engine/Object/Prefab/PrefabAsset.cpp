@@ -311,7 +311,7 @@ namespace sw
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                if ( trimmedAsset.setStateForCompare( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState ) && fullState == trimmedState )
+                if ( trimmedAsset.setNameAndState( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState ) && fullState == trimmedState )
                     return trimmedBody;
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
                 return fullBody;
@@ -817,7 +817,7 @@ namespace sw
         return PrefabOverrides::appendPartOverrides( outOverrideXML, listPart );
     }
 
-    bool PrefabAsset::setStateForCompare( const string_view name, const string_view stateText, const PrefabStateFormat format )
+    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const PrefabStateFormat format )
     {
         _name        = string{ name };
         _stateData   = string{ stateText };

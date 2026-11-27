@@ -180,24 +180,10 @@ namespace sw
                 return bValid;
             }
 
-            /**
-             * @brief 등록된 쿠킹 변환(`SceneCookTransform::getTransforms`)을 이름 순으로 문서에 겁니다. 변환마다 쿠킹한 씬 @p cookedScenePath 옆 곁 출력 id 를 받는다.
-             * @details 정적 메시 묶기 뒤 · 엔티티 상태 굽기 앞에 부른다. 셀 나누기 뒤에는 엔티티가 이미 바이너리라 글로 고칠 수 없고, 앞에 두면 바뀐 엔티티도 왕복 검증을 받는다.
-             */
-            [[nodiscard]] static bool applyCookTransforms( SceneDocument& inoutDoc, string_view cookedScenePath )
+            /** @brief 곁 출력 쓰기 결과를 쿠킹 단계로 옮깁니다. */
+            static CookStep toCookStep( SceneCookOutputResult result )
             {
-                for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
-                {
-                    if ( pTransform->_pTransform( inoutDoc, pTransform->makeOutputID( cookedScenePath ) ) == false )
-                        return false; // 까닭은 변환이 남겼다
-                }
-                return true;
-            }
-
-            /** @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 작업 안에서 원본 씬을 읽으므로 씬 글이 바뀌면 다시 굽는다. */
-            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
-            {
-                switch ( transform._pWrite( services, scenePath, outputPath ) )
+                switch ( result )
                 {
                     case SceneCookOutputResult::Written:
                         return CookStep::Written;
@@ -209,15 +195,30 @@ namespace sw
                 return CookStep::Failed;
             }
 
-            /** @brief 쿠킹 변환 곁 출력 작업의 키 값입니다. 쿠커 이름과 코드 지문은 변환 이름이고, 설정 해시는 리플렉션 지문이다(씬 쿠킹과 같다). */
-            static CookJobDesc makeTransformCookJobDesc( const SceneCookTransform& transform, uint64 reflectionDigest )
+            /**
+             * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
+             * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
+             */
+            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
-                CookJobDesc desc;
-                desc._cookerName   = transform._name;
-                desc._codeDigest   = CookCodeDigest::find( transform._name );
-                desc._target       = "Any";
-                desc._settingsHash = reflectionDigest;
-                return desc;
+                SceneDocument doc{};
+                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
+                    return CookStep::Failed;
+                }
+                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
+                    return CookStep::Failed;
+                Scene source{ "SceneCooker.TransformOutput", services };
+                source.setBuildAllDataLayers();
+                if ( source.instantiate( doc ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputNotBuilt", "Scene cook transform '%#' could not build '%#'.", transform._name, scenePath.str() );
+                    return CookStep::Failed;
+                }
+                vector<SceneCookObject> listObject;
+                SceneCookTransform::collectSceneObjects( source, doc, listObject );
+                return toCookStep( transform._pWrite( listObject, outputPath ) );
             }
 
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
@@ -240,7 +241,7 @@ namespace sw
                 }
 
                 // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 엔티티도 아래에서 바이너리 상태로 쿠킹된다.
-                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || applyCookTransforms( doc, AssetCookPath::toCookedPath( relativeScene ) ) == false )
+                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
                     return CookStep::Failed;
                 // 쿠킹 전에 "상태가 있는 엔티티" 수를 세 둔다. 쿠킹하고 나면 XML 이 비워져 셀 수 없다.
                 uint32 statefulCount{ 0 };
@@ -250,8 +251,12 @@ namespace sw
                         ++statefulCount;
                 }
 
-                uint32       missingComponentCount{ 0 };
-                const uint32 cookedCount = SceneCooker::cookEntityState( services, doc, &missingComponentCount );
+                uint32                 missingComponentCount{ 0 };
+                const optional<uint32> cookedResult = SceneCooker::cookEntityState( services, doc, AssetCookPath::toCookedPath( relativeScene ), &missingComponentCount );
+                // 쿠킹 변환이 실패하면(까닭은 변환이 남겼다) 씬을 쓰지 않는다. 쓰면 배포가 굽지 않은 길을 싣는다.
+                if ( cookedResult.has_value() == false )
+                    return CookStep::Failed;
+                const uint32 cookedCount = *cookedResult;
                 // 모르는 타입의 컴포넌트는 원문 그대로 쿠킹돼 배포본에서도 동작하지 않는다. 그 씬은 쓰지 않고 실패로 센다 — 빌드가 선다.
                 if ( missingComponentCount > 0 )
                 {
@@ -290,7 +295,7 @@ namespace sw
              * @brief 씬 하나의 합친 HLOD 대리를 메시 하나로 구워 @p outputPath 에 씁니다(`SceneHLODMeshCooker`). 합칠 대리가 없는 씬은 건너뜁니다.
              * @details 대리를 만드는 길은 씬 쿠킹과 같다(묶기 → 셀 나누기) — 입력은 씬이 지어지며 읽은 것과 부품 메시다. 부품 메시를 고치면 이 파일만 다시 굽는다.
              */
-            static CookStep cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, string_view cookedScenePath, const AbsolutePath& outputPath )
+            static CookStep cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 // 합치기를 켜지 않은 씬은 세우지 않는다 — 글에 설정 칸이 없으면 넘긴다. 작업 안에서 읽어 씬이 이 작업의 입력이 된다.
                 string text;
@@ -303,8 +308,7 @@ namespace sw
                     return CookStep::Failed;
                 }
                 MeshAssetData data{};
-                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || applyCookTransforms( doc, cookedScenePath ) == false ||
-                     SceneCellSplitter::split( services, doc, scenePath.str() ) == false ||
+                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || SceneCellSplitter::split( services, doc, scenePath.str() ) == false ||
                      SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data ) == false )
                     return CookStep::Failed;
                 if ( data._listSection.empty() )
@@ -353,7 +357,7 @@ namespace sw
 
 namespace sw
 {
-    uint32 SceneCooker::cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, uint32* pOutMissingComponentCount )
+    optional<uint32> SceneCooker::cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath, uint32* pOutMissingComponentCount )
     {
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = 0;
@@ -383,6 +387,12 @@ namespace sw
         const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( SceneIterationKey{}, source );
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = missingComponentCount;
+        // 쿠킹 변환(구운 길 메시 …)은 산 오브젝트를 고친다. 프리팹 인스턴스 · 중첩 씬 멤버도 덮어쓰기까지 얹힌 오브젝트라 문서 글과 같은 길로 잡히고,
+        // 고친 값은 아래 바이너리 상태에 실려 왕복 검증을 받는다.
+        vector<SceneCookObject> listCookObject;
+        SceneCookTransform::collectSceneObjects( source, inoutDoc, listCookObject );
+        if ( SceneCookTransform::applyToObjects( listCookObject, cookedScenePath ) == false )
+            return nullopt;
         unordered_map<uint64, GameObject*> mapSourceByFileID;
         source.collectObjectsByFileID( mapSourceByFileID );
 
@@ -545,7 +555,7 @@ namespace sw
 
             const string     meshID     = SceneHLODMeshCooker::makeMeshPath( outputID );
             const CookResult meshResult = store.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
-            { return SceneCookerInternal::cookHLODMesh( services, scenePath, outputID, cookedDir.join( meshID ) ); } );
+            { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } );
             outFailedCount += meshResult == CookResult::Failed ? 1u : 0u;
 
             // 쿠킹 변환의 곁 출력(구운 길 메시 …)도 씬마다 작업 하나다. 바꿀 것이 없는 씬은 건너뛴다.
@@ -553,7 +563,7 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( SceneCookerInternal::makeTransformCookJobDesc( *pTransform, reflectionDigest ), sideID, sidePath, [&]()
+                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
                   { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
                 outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
             }

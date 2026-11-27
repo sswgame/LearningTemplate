@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -46,14 +47,17 @@ namespace sw
         /**
          * @brief 문서의 각 엔티티 XML 을 바이너리 상태로 쿠킹합니다.
          * @param inoutDoc 대상 문서. 성공한 엔티티는 `_embeddedStateBytes` 가 차고 `_embeddedXML` 이 비워집니다.
+         * @param cookedScenePath 쿠킹한 씬 id(`*.scene.bin`)입니다. 쿠킹 변환(`SceneCookTransform`)의 곁 출력 id 가 그 옆이다.
          * @param pOutMissingComponentCount 주면, 모르는 타입으로 지어진 컴포넌트(`MissingComponent`) 수를 받습니다. 하나마다 오류 로그를 남깁니다.
-         * @return 바이너리로 바꾼 엔티티 수입니다.
+         * @return 바이너리로 바꾼 엔티티 수입니다. 쿠킹 변환이 실패하면 비어 있고 문서는 바뀌지 않습니다.
          *
-         * @details 왕복으로 검증하고 나서만 바꿉니다. 쿠킹된 바이트를 즉시 되읽어 엔티티 상태 전체가 같은지 본 뒤에 XML 을 버립니다.
+         * @details 문서를 지은 뒤 쿠킹 변환을 산 오브젝트에 걸고(프리팹 인스턴스 · 중첩 씬 멤버도 같은 길) 그 상태를 굽는다.
+         *          왕복으로 검증하고 나서만 바꿉니다. 쿠킹된 바이트를 즉시 되읽어 엔티티 상태 전체가 같은지 본 뒤에 XML 을 버립니다.
          *          모르는 컴포넌트 타입(이 프로세스에 올라오지 않은 모듈의 것 · 이름이 바뀐 타입)은 `MissingComponent` 가 원문을 맡아 왕복을
          *          통과하므로 검증으로는 걸러지지 않습니다 — 그 수를 @p pOutMissingComponentCount 로 받아 쿠킹을 실패시킵니다(`cookAllScenes`).
          */
-        static uint32 cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, uint32* pOutMissingComponentCount = nullptr );
+        [[nodiscard]] static optional<uint32> cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath,
+                                                               uint32* pOutMissingComponentCount = nullptr );
 
         /**
          * @brief 정적 메시 엔티티를 인스턴스 메시로 묶습니다(언리얼 Packed Level Actor — 레벨 인스턴스를 한 묶음으로 굽는다). 에디터 · 소스 실행은 묶지 않은 원본을 짓는다.
