@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -24,15 +25,7 @@ namespace sw
 
     bool MinigameNetMessage::isValidName( string_view name )
     {
-        if ( name.empty() || name.size() > static_cast<size_t>( kMaxNameLength ) )
-            return false;
-        for ( const char letter : name )
-        {
-            const bool bAllowed = ( letter >= 'a' && letter <= 'z' ) || ( letter >= '0' && letter <= '9' ) || letter == '_';
-            if ( bAllowed == false )
-                return false;
-        }
-        return true;
+        return StringUtil::isTokenText( name, kMaxNameLength, "_" );
     }
 } // namespace sw
 

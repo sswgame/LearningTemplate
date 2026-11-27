@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -41,6 +42,6 @@ namespace sw
 
     bool ServerRecord::isValidName( string_view name )
     {
-        return ServiceKeyUtil::isTokenText( name, kMaxNameSize, "_-" );
+        return StringUtil::isTokenText( name, kMaxNameSize, "_-" );
     }
 } // namespace sw

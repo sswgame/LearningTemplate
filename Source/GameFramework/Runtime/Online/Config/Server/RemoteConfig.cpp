@@ -69,7 +69,7 @@ namespace sw
 
             static bool isCodeText( string_view text )
             {
-                return ServiceKeyUtil::isTokenText( text, kMaxKeySize, "_" );
+                return StringUtil::isTokenText( text, kMaxKeySize, "_" );
             }
 
             /** @brief 표의 레코드를 읽습니다. 깨졌거나(표가 오류 로그를 남긴다) 값 규칙 밖이면 false 입니다. */
@@ -295,7 +295,7 @@ namespace sw
 
     bool RemoteConfig::isValidKey( string_view key )
     {
-        return ServiceKeyUtil::isTokenText( key, RemoteConfigInternal::kMaxKeySize, "_." );
+        return StringUtil::isTokenText( key, RemoteConfigInternal::kMaxKeySize, "_." );
     }
 
     bool RemoteConfig::parseVariants( string_view text, vector<RemoteConfigVariant>& outListVariant )

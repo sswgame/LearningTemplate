@@ -82,7 +82,7 @@ namespace sw
 
     bool ServiceReportStore::isValidCode( string_view text, int32 maxSize )
     {
-        return ServiceKeyUtil::isTokenText( text, maxSize, "_." );
+        return StringUtil::isTokenText( text, maxSize, "_." );
     }
 
     bool ServiceReportStore::isValidReport( const ServiceReport& report )

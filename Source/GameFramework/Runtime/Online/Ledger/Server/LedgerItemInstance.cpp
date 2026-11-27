@@ -20,7 +20,7 @@ namespace sw
 
             static bool isDefText( string_view text )
             {
-                return ServiceKeyUtil::isTokenText( text, LedgerItemInstance::kMaxDefIDSize, "_" );
+                return StringUtil::isTokenText( text, LedgerItemInstance::kMaxDefIDSize, "_" );
             }
 
             /** @brief 아이템 하나를 옮기는 원장 요청입니다. */

@@ -3,14 +3,13 @@
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-
-#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
     bool isValidMatchModeID( string_view modeID )
     {
-        return ServiceKeyUtil::isTokenText( modeID, MatchmakingLimit::kMaxIDSize, "_" );
+        return StringUtil::isTokenText( modeID, MatchmakingLimit::kMaxIDSize, "_" );
     }
 
     bool PartySnapshot::hasMember( AccountID accountID ) const

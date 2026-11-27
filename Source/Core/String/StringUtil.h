@@ -268,6 +268,12 @@ namespace sw
         static string_view skipUTF8Bom( string_view text );
         /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
         static void skipUTF8Bom( const uint8*& pData, size_t& size );
+        /**
+         * @brief 키 · 토픽 · 코드 · 이름에 쓰는 토큰 글인지 봅니다 — 길이 1..@p maxSize, 글자는 모두 `[0-9a-z]` 이거나 @p extraCharacters 에 든 것(`"_."` 처럼).
+         * @details 허용 목록 검사다(그 밖의 바이트인 대문자 · 공백 · 널 · 비 ASCII 는 모두 거절). 대문자를 받지 않는 것은 같은 값이 두 키가 되지 않게 하려는 것이다.
+         *          신뢰하지 않는 글이 키 · id 로 드는 경계(온라인 저장소 · 버스 · 원격 설정 · 원장 · 미니게임 이름)가 모두 이 하나를 쓴다.
+         */
+        [[nodiscard]] static bool isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept;
         /** @brief 문자열이 suffix 로 끝나는지 확인합니다(할당 없음). */
         static bool endsWith( string_view str, string_view suffix, bool bIgnoreCase = false ) noexcept;
         /**

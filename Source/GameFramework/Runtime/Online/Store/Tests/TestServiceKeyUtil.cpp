@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -61,17 +62,17 @@ SW_TEST_CASE( ServiceKeyUtilTest, ReadStringHonoursTheCapAndTheBody )
 SW_TEST_CASE( ServiceKeyUtilTest, TokenTextIsAnAllowlistWithACap )
 {
     // 틀리면: 허용 목록이 넓어지면(대문자 · 경로 부호 · 널) 거절 단언이, 상한을 보지 않으면 상한 + 1 단언이, 부호 목록을 보지 않으면 "a.b" 단언이 진다.
-    SW_EXPECT_TRUE( ServiceKeyUtil::isTokenText( "abc_09", 6, "_" ) );
-    SW_EXPECT_TRUE( ServiceKeyUtil::isTokenText( "a.b", 8, "_." ) );
-    SW_EXPECT_TRUE( ServiceKeyUtil::isTokenText( "a/b:c-d", 8, "_.:/-" ) );
-    SW_EXPECT_TRUE( ServiceKeyUtil::isTokenText( "abc", 3, "" ) ); // 상한 그대로
+    SW_EXPECT_TRUE( StringUtil::isTokenText( "abc_09", 6, "_" ) );
+    SW_EXPECT_TRUE( StringUtil::isTokenText( "a.b", 8, "_." ) );
+    SW_EXPECT_TRUE( StringUtil::isTokenText( "a/b:c-d", 8, "_.:/-" ) );
+    SW_EXPECT_TRUE( StringUtil::isTokenText( "abc", 3, "" ) ); // 상한 그대로
 
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "", 8, "_." ) );
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "abcd", 3, "_." ) ); // 상한 + 1
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "a.b", 8, "_" ) );   // 넘기지 않은 부호
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "Abc", 8, "_." ) );  // 대문자 — 같은 값이 두 키가 된다
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "a b", 8, "_." ) );
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "a/b", 8, "_." ) ); // 경로 부호는 넘긴 곳에서만
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( string_view( "a\0b", 3 ), 8, "_." ) );
-    SW_EXPECT_FALSE( ServiceKeyUtil::isTokenText( "a\xc3\xa9", 8, "_." ) ); // 비 ASCII 바이트
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "", 8, "_." ) );
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "abcd", 3, "_." ) ); // 상한 + 1
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "a.b", 8, "_" ) );   // 넘기지 않은 부호
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "Abc", 8, "_." ) );  // 대문자 — 같은 값이 두 키가 된다
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "a b", 8, "_." ) );
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "a/b", 8, "_." ) ); // 경로 부호는 넘긴 곳에서만
+    SW_EXPECT_FALSE( StringUtil::isTokenText( string_view( "a\0b", 3 ), 8, "_." ) );
+    SW_EXPECT_FALSE( StringUtil::isTokenText( "a\xc3\xa9", 8, "_." ) ); // 비 ASCII 바이트
 }

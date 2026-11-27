@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 
 #include "Core/Math/SecureRandom.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -27,7 +28,7 @@ namespace sw
                     return false;
                 for ( const LobbySetting& setting : request._listSetting )
                 {
-                    if ( ServiceKeyUtil::isTokenText( setting._key, PartyLobbyLimit::kMaxSettingKeySize, "_." ) == false )
+                    if ( StringUtil::isTokenText( setting._key, PartyLobbyLimit::kMaxSettingKeySize, "_." ) == false )
                         return false;
                 }
                 return true;

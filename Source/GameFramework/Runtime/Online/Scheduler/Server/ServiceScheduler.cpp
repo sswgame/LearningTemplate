@@ -4,6 +4,7 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -276,7 +277,7 @@ namespace sw
 
     bool ServiceScheduler::isValidDefinition( const ScheduleDef& definition )
     {
-        const bool bInvalidJobDefinition = ServiceKeyUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._leaseMs <= 0;
+        const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._leaseMs <= 0;
         if ( bInvalidJobDefinition )
             return false;
         switch ( definition._kind )
