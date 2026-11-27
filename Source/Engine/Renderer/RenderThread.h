@@ -140,6 +140,8 @@ namespace sw
 
         /** @brief 자동화 시나리오 동안 Present 캡처를 켜 둡니다(`<Screenshot>` 이 화면에 나간 이미지를 캡처합니다). 게임 스레드에서 부릅니다. */
         void setScenarioCaptureEnabled( bool bEnabled ) { _bScenarioCaptureEnabled.store( bEnabled, std::memory_order_release ); }
+        /** @brief 시나리오가 Present 캡처를 켜 두었으면 true 입니다(감시 값 `Render.ScenarioPresentCapture` — 끈 시나리오가 전제를 확인한다). 어느 스레드에서 읽어도 된다. */
+        bool isScenarioCaptureEnabled() const { return _bScenarioCaptureEnabled.load( std::memory_order_acquire ); }
         /**
          * @brief 그린 프레임 @p interval 개마다 하나만 화면에 내보냅니다(0 = 내보내지 않음 — 무인 시나리오, 언리얼 자동화의 `-RenderOffScreen` 자리 · 1 = 매 프레임 · N = 지켜보는 시나리오의 배속). 게임 스레드에서 부릅니다.
          * @details 그리기 · Present 캡처(사진은 캡처 사본에서 읽는다)는 매 프레임 그대로라 그림이 바뀌지 않고, 내보내기(DWM 합성 · VSync 대기)만 준다 — 편집기 체인 92 → 64 초(Release, 0).

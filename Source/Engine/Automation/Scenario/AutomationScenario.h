@@ -165,6 +165,11 @@ namespace sw
          */
         bool _bPresents{ false };
         /**
+         * @brief 시나리오 동안 Present 캡처를 켜 두는지입니다(루트 `presentCapture`, 기본 true — `RenderThread::setScenarioCaptureEnabled`).
+         * @details false 면 사진을 찍는 프레임만 캡처를 켠다(사진 모드 · 실행 중 요청과 같은 길). 그 길이 스스로 캡처를 켜는지 보는 시나리오가 쓴다.
+         */
+        bool _bKeepsPresentCapture{ true };
+        /**
          * @brief 창이 전경이어야 도는 시나리오입니다(루트 `requireForeground="true"` — 실제 커서 클립 · 화면 복사를 본다. 데스크톱 전역 상태라 `input="mixed"` 시나리오에서만 쓸 수 있다).
          * @details 실행기가 시작 조건을 기다리는 프레임부터 창을 전경으로 가져온다. 시작하는 프레임까지 전경을 얻지 못하면 건너뜀(13)으로 끝낸다.
          *          단계가 아니라 루트 속성인 이유: 시작 뒤의 단계는 게임의 첫 틱보다 늦다.

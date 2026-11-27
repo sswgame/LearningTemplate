@@ -393,12 +393,16 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown startAfter (ScenePlaying | Immediately)", value } );
             return {};
         }
-        if ( name == "requireForeground" || name == "editor" || name == "present" )
+        if ( name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture" )
         {
-            bool&                target = name == "requireForeground" ? _testOptions._bRequiresForeground : name == "editor" ? _testOptions._bRequiresEditor
-                                                                                                                             : _testOptions._bPresents;
-            const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground" : name == "editor" ? "editor"
-                                                                                                                                   : "present",
+            bool&                target = name == "requireForeground" ? _testOptions._bRequiresForeground
+                                        : name == "editor"            ? _testOptions._bRequiresEditor
+                                        : name == "present"           ? _testOptions._bPresents
+                                                                      : _testOptions._bKeepsPresentCapture;
+            const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground"
+                                                              : name == "editor"          ? "editor"
+                                                              : name == "present"         ? "present"
+                                                                                          : "presentCapture",
                                                             pText );
             if ( read.has_value() == false )
                 return unexpected( read.error() );

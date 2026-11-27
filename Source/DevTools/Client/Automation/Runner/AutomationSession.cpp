@@ -222,6 +222,8 @@ namespace sw
         const bool   bPresentSkipped = _bUnattended && bPresents == false;
         const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
         _pRenderDriver->setPresentInterval( presentInterval );
+        // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
+        _pRenderDriver->setScenarioCaptureEnabled( _pRunner->getScenario().getTestOptions()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 내보내는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _bUnattended && pWindow != nullptr )
@@ -650,9 +652,7 @@ namespace sw
         _owner._bUnattended                      = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
         const bool bScenario                     = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
         const bool bStarted                      = bScenario && _owner.begin( scenarioPath, reportPath, bKeepGoing );
-        if ( bStarted && pRenderDriver != nullptr )
-            pRenderDriver->setScenarioCaptureEnabled( true );
-        _owner._pRenderDriver = pRenderDriver;
+        _owner._pRenderDriver                    = pRenderDriver;
         if ( bStarted )
             _owner.applyPresentPolicy(); // 첫 단계는 렌더 스레드를 받기 전에 시작했다 — 다음 단계는 시작할 때 다시 정한다
 

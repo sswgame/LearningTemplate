@@ -1,0 +1,77 @@
+<?asset guid="5d3eb2ef3b6193d88112322f3fdfd94a"?>
+<Scene formatVersion="0" name="DefaultMaterialCube">
+	<!-- 머티리얼을 적지 않은 큐브(씬 기본 머티리얼 — 퍼뮤테이션이 없는 배치) 하나의 무대 — automation/defaultmaterialmirror 와 presentcapture_onshot 이 쓴다.
+	     큐브는 회전 없이 원점 X 축에 대칭이라 X 로 뒤집은 판(defaultmaterialcube_mirrored)과 같은 그림이어야 한다. 애니메이션 · 비동기 메시가 없다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.5,-5"
+					                 _localRotation="0.4,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="45.836624"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.717128,0.767598,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9"
+					                           _intensity="1.2"
+					                           _ambient="0.3"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _shadowViewDistance="14"
+					                           _shadowCascadeCount="2"
+					                           _bCastShadow="true">
+						<_shadowSettings _sourceSize="3" />
+					</DirectionalLightComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,1"
+					               _localRotation="0,0,0"
+					               _localScale="12,1,12"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:51749176fa5a59f663092304d160221f"
+					               _boundsRadius="9" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="Cube">
+			<GameObject _schemaVersion="0" _name="Cube" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.75,1"
+					               _localRotation="0,0,0"
+					               _localScale="1.5,1.5,1.5"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath=""
+					               _boundsRadius="1.4" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
