@@ -15,6 +15,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 
 #include <limits>
 
@@ -24,8 +25,6 @@ namespace
 {
     struct SceneSubLevelTestUtil
     {
-        static constexpr const utf8* kSettings = "<SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings>";
-
         static string makeEntity( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
@@ -38,13 +37,13 @@ namespace
         static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
-            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\">%#<entities>", pName, kSettings );
+            builder.append( "<entities>" );
             for ( const string_view entity : listEntity )
             {
                 builder.append( entity );
             }
-            builder.append( "</entities></Scene>" );
-            return string( builder.view() );
+            builder.append( "</entities>" );
+            return test::makeMinimalSceneXML( pName, builder.view() );
         }
 
         /** @brief 하위 레벨로 넣을 씬 — Box(파일 id 1)와 Box 에 붙은 Lid(2). 바깥 씬의 엔티티 1 과 id 가 같다. */

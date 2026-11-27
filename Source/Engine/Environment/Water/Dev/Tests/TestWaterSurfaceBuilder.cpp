@@ -13,6 +13,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 
 // 물 수면 쿠킹: 구운 수면 구간 = 미리보기 수면(같은 원점 · 지형), 쿠킹 변환이 물마다 구운 수면과 구간을 적는다.
 
@@ -22,16 +23,17 @@ namespace
 {
     struct WaterSurfaceBuilderTestUtil
     {
-        static constexpr const utf8* kScene =
-            "<Scene formatVersion=\"0\" name=\"WaterCook\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
-            "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>"
+        static constexpr const utf8* kEntities =
+            "<entities>"
             "<entity id=\"7\" name=\"Lake\"><GameObject _schemaVersion=\"0\" _name=\"Lake\" _bActive=\"true\"><_listComponent>"
             "<WaterBodyComponent _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></entity>"
             "<entity id=\"8\" name=\"River\"><GameObject _schemaVersion=\"0\" _name=\"River\" _bActive=\"true\"><_listComponent>"
             "<WaterBodyComponent _shape=\"River\" _cellSize=\"1\" _riverWidth=\"4\"><_listRiverPoint><item>0,0,0</item><item>10,1,0</item><item>10,1,10</item></_listRiverPoint></WaterBodyComponent>"
             "</_listComponent></GameObject></entity>"
             "<entity id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></entity>"
-            "</entities></Scene>";
+            "</entities>";
+
+        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kEntities ); }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )
@@ -55,7 +57,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              scenePath = domain.makeDiskPath( "water.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::kScene ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene() ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( WaterSurfaceBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );

@@ -20,6 +20,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 
 #include "GameFramework/Developer/World/Spline/SplineRoadBuilder.h"
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
@@ -78,15 +79,13 @@ namespace
         static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
-            builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
-                                  "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>",
-                                  pName );
+            builder.append( "<entities>" );
             for ( const string_view entity : listEntity )
             {
                 builder.append( entity );
             }
-            builder.append( "</entities></Scene>" );
-            return string( builder.view() );
+            builder.append( "</entities>" );
+            return test::makeMinimalSceneXML( pName, builder.view() );
         }
 
         /** @brief 구운 길 구간 @p section 이 같은 스플라인 · 단면으로 지은 미리보기 메시와 같은지 봅니다(정점 자리 · 인덱스 차례). */

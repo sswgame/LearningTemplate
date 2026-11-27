@@ -10,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 using namespace sw;
@@ -21,14 +22,14 @@ using namespace sw;
 SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
 {
     const test::ScopedScratchDomain domain;
-    const utf8* const               pScene = "<Scene formatVersion=\"0\" name=\"Section\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
-                                             "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>"
-                                             "<entity id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
-                                             "<entity id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
-                                             "</entities></Scene>";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "section.scene.xml" ), pScene ).has_value() );
+    const string                    sceneXML = test::makeMinimalSceneXML( "Section",
+                                                                          "<entities>"
+                                                                                             "<entity id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
+                                                                                             "<entity id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
+                                                                                             "</entities>" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "section.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "section.scene.xml" ) ) );
     Scene scene{ "Section" };

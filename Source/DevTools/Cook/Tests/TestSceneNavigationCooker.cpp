@@ -12,6 +12,7 @@
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/Scene/Tests/SceneSettingsFixture.h"
 
 using namespace sw;
 
@@ -30,17 +31,17 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
-    scene.appendFormat( "<Scene formatVersion=\"0\" name=\"NavPrefab\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
-                        "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>"
+    scene.appendFormat( "<entities>"
                         "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
                         "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
                         "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>"
                         "</_listComponent></GameObject></entity>"
-                        "<entity id=\"2\" name=\"Surface\" prefab=\"%#\" /></entities></Scene>",
+                        "<entity id=\"2\" name=\"Surface\" prefab=\"%#\" /></entities>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
-    SW_REQUIRE_TRUE( scene.view().find( "NavMeshSurfaceComponent" ) == string_view::npos ); // 씬 글에는 표면 이름이 없다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "navprefab.scene.xml" ), scene.view() ).has_value() );
+    const string sceneXML = test::makeMinimalSceneXML( "NavPrefab", scene.view() );
+    SW_REQUIRE_TRUE( sceneXML.find( "NavMeshSurfaceComponent" ) == string::npos ); // 씬 글에는 표면 이름이 없다
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "navprefab.scene.xml" ), sceneXML ).has_value() );
 
     // 콘텐츠 루트를 도메인 폴더의 부모로 두면 씬의 상대 경로(`testproject/navprefab.scene.xml`)가 붙인 도메인의 id 다.
     const AbsolutePath cookedDir = test::makeScratchPath( "Cooked" );
