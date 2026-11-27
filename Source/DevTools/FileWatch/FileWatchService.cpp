@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskManager.h"
 
+#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Config/ConfigManager.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -257,13 +258,40 @@ namespace sw
         struct FileWatchServiceInternal
         {
             /**
-             * @brief 한 루트에 settle 을 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
+             * @brief 한 루트에 조용해지기를 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
              * @details 워커가 큰 트리를 훑는 몇 초 동안 쓰기가 이어지면 목록이 끝없이 자란다.
              */
             static constexpr size_t kMaxPendingEventCount      = 16384;
             static constexpr int64  kNanosecondsPerMillisecond = constant::time::kNanosecondsPerMillisecond;
+
+            /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
+            static AutomationReadiness readPendingChanges()
+            {
+                const FileWatchService* pFileWatch = engine::areEngineSubsystemsBound() ? engine::findSubsystem<FileWatchService>() : nullptr;
+                if ( pFileWatch == nullptr )
+                    return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
+                const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
+                if ( pendingRootCount == 0 )
+                    return AutomationReadiness::ready();
+                return AutomationReadiness::waiting( pendingRootCount, "file watch changes have not reached their watchers yet (quiet period or scan)" );
+            }
         };
     } // namespace
+
+    SW_AUTOMATION_FINISH_BLOCKER( fileWatchPending, "FileWatchPending", &FileWatchServiceInternal::readPendingChanges );
+
+    uint32 FileWatchService::getPendingRootCount() const
+    {
+        uint32 pendingRootCount{ 0 };
+        for ( const Root& root : _listRoot )
+        {
+            // 도는 잡의 `_bBuildOnly` 는 메인이 내기 전에 쓰고 워커는 읽기만 한다.
+            const bool bDispatchScan = root._bScanRunning && root._pScan->_bBuildOnly == false;
+            if ( root._listPending.empty() == false || root._bRescanPending || bDispatchScan )
+                ++pendingRootCount;
+        }
+        return pendingRootCount;
+    }
 
     expected<void> FileWatchPolicy::validate() const
     {
@@ -324,7 +352,6 @@ namespace sw
         entry._onMatch          = onMatch;
         const uint64 id         = entry._id;
         _listWatch.push_back( std::move( entry ) );
-        ++_watchListVersion;
         SW_LOG_TRACE_ID( "FileWatchService.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( listExtension.size() ) );
         return _subscriptions.issue( id );
     }
@@ -486,26 +513,21 @@ namespace sw
     {
         // 감시는 폴더 접두로 찾는다 — 사건 경로의 조상 폴더마다 표를 한 번 찾으므로 비용이 감시 수가 아니라 경로 깊이에 따른다.
         unordered_map<string, vector<size_t>> mapFolderToWatchIndex;
-        const auto                            rebuildIndex = [this, rootID, &mapFolderToWatchIndex]()
+        for ( size_t watchIndex = 0; watchIndex < _listWatch.size(); ++watchIndex )
         {
-            mapFolderToWatchIndex.clear();
-            for ( size_t watchIndex = 0; watchIndex < _listWatch.size(); ++watchIndex )
-            {
-                if ( _listWatch[watchIndex]._rootID == rootID )
-                    mapFolderToWatchIndex[_listWatch[watchIndex]._comparableFolder.str()].push_back( watchIndex );
-            }
-        };
-        rebuildIndex();
-        uint64 indexVersion = _watchListVersion;
-        string probe;
+            if ( _listWatch[watchIndex]._rootID == rootID )
+                mapFolderToWatchIndex[_listWatch[watchIndex]._comparableFolder.str()].push_back( watchIndex );
+        }
+        // 감시마다 맞는 사건을 먼저 모으고, 감시 하나에 묶음 하나로 부른다.
+        vector<vector<FileChangeEvent>> listMatched( _listWatch.size() );
+        string                          probe;
         for ( const FileChangeEvent& changeEvent : listEvent )
         {
             const ComparableDiskPath comparablePath = FileUtil::makeComparableDiskPath( changeEvent.makePath().str() );
             const string_view        text           = comparablePath.view();
             const size_t             parentLength   = text.rfind( '/' );
-            bool                     bListChanged   = false;
             // 트리 감시는 자기 폴더를 포함한 조상 어디서나 맞고, 폴더 감시는 바로 위 폴더에서만 맞는다.
-            for ( size_t length = 1; length <= text.size() && bListChanged == false; ++length )
+            for ( size_t length = 1; length <= text.size(); ++length )
             {
                 if ( length != text.size() && text[length] != '/' )
                     continue;
@@ -517,24 +539,27 @@ namespace sw
                 for ( const size_t watchIndex : it->second )
                 {
                     const WatchEntry& entry = _listWatch[watchIndex];
-                    if ( ( entry._depth == FileWatchDepth::Tree || bParent ) == false || isExtensionAllowed( entry, changeEvent._filename ) == false )
-                        continue;
-                    // 콜백이 감시를 등록 · 해제할 수 있다. 델리게이트를 부르기 전에 복사하고, 목록이 바뀌었으면 이 사건의 남은 감시는 건너뛴다(부르는 도중 목록을 바꾼 쪽이 감수한다).
-                    const FileChangeDelegate onMatch = entry._onMatch;
-                    if ( onMatch.isBound() )
-                        onMatch( changeEvent );
-                    if ( _watchListVersion != indexVersion )
-                    {
-                        bListChanged = true;
-                        break;
-                    }
+                    if ( ( entry._depth == FileWatchDepth::Tree || bParent ) && isExtensionAllowed( entry, changeEvent._filename ) )
+                        listMatched[watchIndex].push_back( changeEvent );
                 }
             }
-            if ( bListChanged )
-            {
-                rebuildIndex();
-                indexVersion = _watchListVersion;
-            }
+        }
+        vector<pair<uint64, size_t>> listTarget;
+        for ( size_t watchIndex = 0; watchIndex < listMatched.size(); ++watchIndex )
+        {
+            if ( listMatched[watchIndex].empty() == false )
+                listTarget.emplace_back( _listWatch[watchIndex]._id, watchIndex );
+        }
+        // 콜백이 감시를 등록 · 해제할 수 있다 — 부르기 전에 번호로 다시 찾아(앞 콜백이 뺀 감시는 건너뛴다) 델리게이트를 복사한다.
+        for ( const auto& [watchID, matchedIndex] : listTarget )
+        {
+            const auto itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
+            { return entry._id == watchID; } );
+            if ( itWatch == _listWatch.end() )
+                continue;
+            const FileChangeDelegate onMatch = itWatch->_onMatch;
+            if ( onMatch.isBound() )
+                onMatch( listMatched[matchedIndex] );
         }
     }
 
@@ -542,7 +567,6 @@ namespace sw
     {
         VectorUtil::removeIf( _listWatch, [id]( const WatchEntry& entry )
         { return entry._id == id; } );
-        ++_watchListVersion;
         // 감시가 하나도 남지 않은 루트는 감시자(핸들 · 스레드)를 내린다. 도는 훑기에는 멈추라고 알린다(일감은 잡이 함께 들고 있다).
         VectorUtil::removeIf( _listRoot, [this]( const Root& root )
         {

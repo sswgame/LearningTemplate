@@ -53,7 +53,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _maxHoldMilliseconds{ 0 }; ///< 첫 사건 뒤 이만큼 지나면 쓰기가 이어져도 넘긴다(`_quietMilliseconds` 이상)
 
-        /** @brief 최대 보류가 settle 보다 짧지 않은지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 최대 보류가 조용함 시간보다 짧지 않은지 봅니다(`ConfigManager::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
     };
 
@@ -77,7 +77,7 @@ namespace sw
         FileWatchService& operator=( const FileWatchService& ) = delete;
 
         /**
-         * @brief @p folder 아래에서 확장자가 맞는 변경이 있을 때 @p onMatch 를 부르게 하고 그 구독을 돌려줍니다. 구독이 사라지면 감시가 빠지고, 루트의 마지막 감시가 빠지면 감시자를 내립니다.
+         * @brief @p folder 아래에서 확장자가 맞는 변경이 있을 때 묶음마다 @p onMatch 를 한 번 부르게 하고 그 구독을 돌려줍니다. 구독이 사라지면 감시가 빠지고, 루트의 마지막 감시가 빠지면 감시자를 내립니다.
          * @param folder 절대 경로입니다(사건의 경로와 그대로 맞춰 본다). 비었으면 경고하고 빈 구독이다(팩만 실린 실행 — 콘텐츠 폴더가 없다).
          * @param listExtension 점을 포함한 접미사(`.prefab.xml` 같은 복합 접미사도). 비면 모든 파일이다. 대소문자를 가리지 않는다.
          * @return OS 감시를 걸지 못했거나 정책을 읽지 못하면 빈 구독입니다(이유를 로그에 남긴다).
@@ -88,7 +88,7 @@ namespace sw
          * @brief 프레임에 한 번. 감시자의 변경을 루트마다 모으고, 잠잠해진 루트의 묶음을 워커에 넘기고, 워커가 끝낸 묶음을 나눠 줍니다.
          * @details 디스크 훑기 · 파일 조회는 모두 워커에서 돈다. 이 함수는 큐를 비우고 끝난 결과를 나눠 줄 뿐이다. 같은 파일에 같은 동작이 이어지면(사이에 다른 파일이 끼어도) 한 번만 알린다.
          *          콜백 안에서 `watch` 와 구독 해제를 해도 된다.
-         * @param nowNanoseconds 지금 시각(`MonotonicClock::nowNanoseconds`). settle 을 이 시각으로 잰다.
+         * @param nowNanoseconds 지금 시각(`MonotonicClock::nowNanoseconds`). 조용함 시간을 이 시각으로 잰다.
          */
         void update( int64 nowNanoseconds );
 
@@ -97,6 +97,11 @@ namespace sw
 
         /** @brief 지금 열린 OS 감시자(루트) 수입니다. */
         [[nodiscard]] size_t getRootCount() const { return _listRoot.size(); }
+        /**
+         * @brief 아직 나눠 주지 않은 변경을 든 루트 수입니다(조용해지기를 기다리는 사건 · 리스캔 신호 · 사건을 펼치는 훑기). 첫 스냅숏 짓기는 세지 않는다.
+         * @details 시나리오의 정지 대기(`<EditorWaitStable/>`)와 끝(`<Pass/>`)이 이 수가 0 이 되기를 기다린다 — 바깥 쓰기 뒤 고정 프레임 수를 세지 않는다.
+         */
+        [[nodiscard]] uint32 getPendingRootCount() const;
 
     private:
         /** @brief 루트 하나의 디스크 스냅숏과 워커 일감입니다(.cpp). 워커가 도는 동안 메인 스레드는 만지지 않는다. */
@@ -111,7 +116,7 @@ namespace sw
             FileWatchDepth          _depth{ FileWatchDepth::Tree };
             unique_ptr<FileWatcher> _pWatcher;                     ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
             shared_ptr<RootScan>    _pScan;                        ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
-            vector<FileChangeEvent> _listPending;                  ///< settle 을 기다리는 사건
+            vector<FileChangeEvent> _listPending;                  ///< 조용해지기를 기다리는 사건
             int64                   _firstPendingNanoseconds{ 0 }; ///< 모으기 시작한 시각
             int64                   _lastEventNanoseconds{ 0 };    ///< 마지막으로 사건을 받은 시각
             bool                    _bRescanPending{ false };      ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
@@ -135,7 +140,7 @@ namespace sw
         [[nodiscard]] bool ensurePolicy();
         /** @brief 루트 감시자의 큐를 비워 `_listPending` 에 더합니다. */
         void collectEvents( Root& root, int64 nowNanoseconds );
-        /** @brief 모은 사건이 잠잠해졌거나(settle) 오래 묵었으면 true 입니다. */
+        /** @brief 모은 사건이 잠잠해졌거나 오래 묵었으면 true 입니다. */
         [[nodiscard]] bool isReadyToScan( const Root& root, int64 nowNanoseconds ) const;
         /** @brief 모은 사건을 워커에 넘깁니다(@p bBuildOnly 면 첫 스냅숏만 짓는다). */
         void        startScan( Root& root, bool bBuildOnly );
@@ -148,7 +153,6 @@ namespace sw
         optional<FileWatchPolicy> _policy;
         vector<Root>              _listRoot;
         vector<WatchEntry>        _listWatch;
-        uint64                    _watchListVersion{ 0 }; ///< `_listWatch` 가 바뀔 때마다 오른다 — 나눠 주는 도중 콜백이 감시를 바꿨는지 본다
         IDAllocator<uint64>       _idAllocator;
         TaskStageHandle           _scanStage; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

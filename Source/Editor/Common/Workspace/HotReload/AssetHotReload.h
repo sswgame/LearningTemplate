@@ -36,6 +36,7 @@ namespace sw::editor
 {
     struct EditorAssetImportResult;
 
+    class AssetIdentityReadJob;
     class AssetReferenceTracker;
     class EditorAssetImportJob;
     class EditorAssetIndex;
@@ -55,8 +56,11 @@ namespace sw::editor
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "AssetHotReload";
 
-        /** @brief 동시에 기억하는 바뀐 파일 수의 한도입니다. 넘으면 개별 파일을 알 수 없는 것으로 치고 전체를 다시 읽게 합니다. */
-        static constexpr size_t kMaxTrackedChangedPaths = 256;
+        /**
+         * @brief 동시에 기억하는 바뀐 파일 수의 한도입니다. 넘으면 개별 파일을 알 수 없는 것으로 치고 전체를 다시 읽게 합니다.
+         * @details 바뀐 파일은 워커가 읽는다(`EditorAssetIndexChangeJob`). 이만큼 넘으면 훑기 캐시로 도장이 같은 파일을 건너뛰는 전체 스캔이 파일마다 읽기보다 싸다.
+         */
+        static constexpr size_t kMaxTrackedChangedPaths = 8192;
         /** @brief 감시를 시작하지 않은 채 만듭니다. */
         AssetHotReload();
         /** @brief 감시를 정리합니다. */
@@ -105,8 +109,8 @@ namespace sw::editor
 
         /**
          * @brief 마지막으로 꺼낸(또는 버린) 뒤 바뀐 파일의 에셋 id(소문자)를 꺼내 비웁니다. 디스크 목록을 가진 화면이 바뀐 파일만 다시 읽게 합니다(언리얼 에셋 레지스트리의 증분 갱신).
-         * @return 개별 파일을 모두 알면 true 입니다. 폴더가 생기거나 사라지거나 이름이 바뀌었거나, 수가 `kMaxTrackedChangedPaths` 를 넘었거나, 경로를 에셋 id 로 못 바꾼 변경이 있으면
-         *         false 이며 호출한 쪽이 전체를 다시 읽어야 합니다(@p outListPath 는 비어 있다). 어느 쪽이든 기억은 비워진다.
+         * @return 개별 파일을 모두 알면 true 입니다. 수가 `kMaxTrackedChangedPaths` 를 넘었으면 false 이며 호출한 쪽이 전체를 다시 읽어야 합니다(@p outListPath 는 비어 있다).
+         *         어느 쪽이든 기억은 비워진다. 폴더가 생기거나 사라지거나 옮겨지면 감시 창구가 안의 파일을 하나씩 알린다(`FileWatchService` 스냅숏) — 폴더 사건은 세지 않는다.
          * @details 파일 추가 · 삭제도 id 로 올라온다 — 그것이 색인의 구조를 바꾸는지는 받는 쪽이 판단한다(저장은 새 이름으로 오므로 이름만으로는 알 수 없다).
          */
         [[nodiscard]] bool takeChangedPaths( vector<string>& outListPath );
@@ -190,26 +194,22 @@ namespace sw::editor
         static uint32 notifyAssetUsers( GameObjectManager& objects, string_view relativePath );
 
         /**
-         * @brief `Content/` 아래의 어떤 변경이든 변경 번호를 올리고 바뀐 파일을 기억합니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부르며, 테스트가 이벤트를 직접 넣는다.
-         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다.
+         * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
+         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
+         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetRegistry`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
+         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
          */
-        void onResourceTreeChanged( const FileChangeEvent& changeEvent );
+        void onResourceTreeChanged( const vector<FileChangeEvent>& listEvent );
 
         /**
-         * @brief 바뀐 파일 하나를 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부르며, 테스트가 이벤트를 직접 넣는다. 에디터 스레드에서만 부릅니다.
-         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다.
+         * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
+         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
          *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_listDeferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
          *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
          */
-        void onResourceFileChanged( const FileChangeEvent& changeEvent );
+        void onResourceFileChanged( const vector<FileChangeEvent>& listEvent );
         /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onResourceFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
         void routeChangedFile( string relativePath );
-        /**
-         * @brief 파일 @p assetID(에셋 id — 우리 형식 글, 원본, 원본 곁 `.meta`)의 정체성을 읽어 런타임 GUID 색인(`AssetRegistry`)에 적습니다.
-         * @details 소스 실행의 색인은 기동 때 한 번 훑은 것이다 — 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다(옮긴 에셋은 같은 GUID 의 새 자리로 바뀐다).
-         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
-         */
-        void recordIdentity( const string& assetID ) const;
 
     private:
         /** @brief 잡에 올렸거나 기다리는 원본 하나와 그 임포터입니다. */
@@ -248,33 +248,44 @@ namespace sw::editor
         void finishImport( EditorAssetImportResult& result );
         /** @brief 미룬 파일을 처리합니다(임포트가 모두 끝났을 때). */
         void flushDeferredFiles();
+        /** @brief 정체성 파일 @p assetID(원본 곁 `.meta` 면 원본)를 워커 읽기에 줄 세웁니다. */
+        void queueIdentityRead( const string& assetID );
+        /**
+         * @brief 끝난 정체성 읽기의 결과를 런타임 GUID 색인에 넣고, 줄 선 읽기가 있으면 잡 하나로 시작합니다.
+         * @param bFlush 종료 길이면 true — 도는 잡을 기다리고 줄 선 읽기는 이 스레드에서 읽는다(다음 인스턴스가 이어받지 않는다).
+         */
+        void pollIdentityJob( bool bFlush );
 
     private:
-        unique_ptr<AssetReferenceTracker> _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)
-        unordered_map<string, uint64>     _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
-        uint64                            _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
-        unique_ptr<EditorAssetImportJob>  _pImportJob;
-        vector<ImportRequest>             _listQueuedImport;               ///< 아직 잡에 싣지 않은 원본(중복 없음)
-        vector<ImportRequest>             _listRunningImport;              ///< 지금 도는 잡의 원본
-        vector<string>                    _listDeferredFile;               ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
-        unordered_set<string>             _uniqueSetQueuedImportKey;       ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
-        unordered_set<string>             _uniqueSetRunningImportKey;      ///< `_listRunningImport` 의 중복 검사 키
-        unordered_set<string>             _uniqueSetDeferredFile;          ///< `_listDeferredFile` 의 중복 검사 집합
-        uint8                             _bImportInFlight      : 1;       ///< 잡을 시작했고 결과를 아직 안 가져왔다
-        uint8                             _bChangedPathsUnknown : 1;       ///< 개별 파일을 모르는 변경이 있었다(폴더 변경 · 한도 초과 · id 변환 실패)
-        uint8                             _bFenceWaiting        : 1;       ///< 표지 사건을 기다리는 중이다
-        uint8                             _bFenceSeen           : 1;       ///< 표지 파일의 사건이 왔다
-        uint64                            _finishedImportCount;            ///< 끝난 원본 임포트의 누적 수
-        int64                             _fenceImportDeadlineNanoseconds; ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 0)
-        Subscription                      _resourceWatch;                  ///< 리소스 종류 감시 구독
-        Subscription                      _contentWatch;                   ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                      _scratchResourceWatch;           ///< 작업 도메인의 리소스 종류 감시 구독(`_resourceWatch` 와 같은 처리)
-        Subscription                      _scratchContentWatch;            ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        uint64                            _contentChangeSerial;
-        vector<string>                    _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
-        unique_ptr<AssetIdentityRules>    _pIdentityRules;           ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 파일 사건마다 런타임 GUID 색인의 줄을 고친다(`recordIdentity`). 못 읽으면 비었다
-        uint64                            _fencePrepareCount;        ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
-        uint64                            _fenceArmedCount;          ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
-        int64                             _fenceDeadlineNanoseconds; ///< 울타리를 포기하는 단조 시계 시각
+        unique_ptr<AssetReferenceTracker>    _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)
+        unordered_map<string, uint64>        _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
+        uint64                               _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
+        unique_ptr<EditorAssetImportJob>     _pImportJob;
+        vector<ImportRequest>                _listQueuedImport;               ///< 아직 잡에 싣지 않은 원본(중복 없음)
+        vector<ImportRequest>                _listRunningImport;              ///< 지금 도는 잡의 원본
+        vector<string>                       _listDeferredFile;               ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
+        unordered_set<string>                _uniqueSetQueuedImportKey;       ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
+        unordered_set<string>                _uniqueSetRunningImportKey;      ///< `_listRunningImport` 의 중복 검사 키
+        unordered_set<string>                _uniqueSetDeferredFile;          ///< `_listDeferredFile` 의 중복 검사 집합
+        uint8                                _bImportInFlight      : 1;       ///< 잡을 시작했고 결과를 아직 안 가져왔다
+        uint8                                _bChangedPathsUnknown : 1;       ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
+        uint8                                _bFenceWaiting        : 1;       ///< 표지 사건을 기다리는 중이다
+        uint8                                _bFenceSeen           : 1;       ///< 표지 파일의 사건이 왔다
+        uint64                               _finishedImportCount;            ///< 끝난 원본 임포트의 누적 수
+        int64                                _fenceImportDeadlineNanoseconds; ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 0)
+        Subscription                         _resourceWatch;                  ///< 리소스 종류 감시 구독
+        Subscription                         _contentWatch;                   ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
+        Subscription                         _scratchResourceWatch;           ///< 작업 도메인의 리소스 종류 감시 구독(`_resourceWatch` 와 같은 처리)
+        Subscription                         _scratchContentWatch;            ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
+        uint64                               _contentChangeSerial;
+        vector<string>                       _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
+        unordered_set<string>                _uniqueSetChangedPath;     ///< `_listChangedPath` 의 중복 검사 집합(묶음 하나가 수천 개다)
+        shared_ptr<const AssetIdentityRules> _pIdentityRules;           ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다
+        unique_ptr<AssetIdentityReadJob>     _pIdentityJob;             ///< 바뀐 파일의 정체성 읽기(워커)
+        vector<string>                       _listPendingIdentity;      ///< 잡에 아직 싣지 않은 정체성 파일(에셋 id, 중복 없음)
+        unordered_set<string>                _uniqueSetPendingIdentity; ///< `_listPendingIdentity` 의 중복 검사 집합
+        uint64                               _fencePrepareCount;        ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
+        uint64                               _fenceArmedCount;          ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
+        int64                                _fenceDeadlineNanoseconds; ///< 울타리를 포기하는 단조 시계 시각
     };
 } // namespace sw::editor

@@ -19,7 +19,7 @@ namespace sw
         ChangedDelegate      _onChanged{};
         bool                 _bChanged{ SW_FALSE };
 
-        void onFileChanged( const FileChangeEvent& /*changeEvent*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
+        void onFileChanged( const vector<FileChangeEvent>& /*listEvent*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
     };
 
     ContentFolderWatchService::ContentFolderWatchService( FileWatchService& fileWatch )

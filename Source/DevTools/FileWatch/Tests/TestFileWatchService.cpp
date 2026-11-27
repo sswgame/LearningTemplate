@@ -61,8 +61,15 @@ namespace
     /** @brief 받은 사건을 모으는 구독자입니다. */
     struct Receiver
     {
-        vector<string>     _listName;
-        void               onChanged( const FileChangeEvent& changeEvent ) { _listName.push_back( changeEvent._filename ); }
+        vector<string> _listName;
+        uint32         _batchCount{ 0 };
+
+        void onChanged( const vector<FileChangeEvent>& listEvent )
+        {
+            ++_batchCount;
+            for ( const FileChangeEvent& changeEvent : listEvent )
+                _listName.push_back( changeEvent._filename );
+        }
         FileChangeDelegate makeDelegate() { return SW_DELEGATE_METHOD( FileChangeDelegate, &Receiver::onChanged, this ); }
     };
 
@@ -72,23 +79,26 @@ namespace
         unordered_set<string> _uniqueSetFile;
         uint32                _modifiedCount{ 0 };
 
-        void onChanged( const FileChangeEvent& changeEvent )
+        void onChanged( const vector<FileChangeEvent>& listEvent )
         {
-            const string key = FileUtil::makeComparableDiskPath( changeEvent._filename ).str();
-            switch ( changeEvent._action )
+            for ( const FileChangeEvent& changeEvent : listEvent )
             {
-                case FileWatcherAction::Removed:
-                case FileWatcherAction::RenamedOldName:
-                    _uniqueSetFile.erase( key );
-                    return;
-                case FileWatcherAction::Modified:
-                    ++_modifiedCount;
-                    _uniqueSetFile.insert( key );
-                    return;
-                case FileWatcherAction::Added:
-                case FileWatcherAction::RenamedNewName:
-                    _uniqueSetFile.insert( key );
-                    return;
+                const string key = FileUtil::makeComparableDiskPath( changeEvent._filename ).str();
+                switch ( changeEvent._action )
+                {
+                    case FileWatcherAction::Removed:
+                    case FileWatcherAction::RenamedOldName:
+                        _uniqueSetFile.erase( key );
+                        break;
+                    case FileWatcherAction::Modified:
+                        ++_modifiedCount;
+                        _uniqueSetFile.insert( key );
+                        break;
+                    case FileWatcherAction::Added:
+                    case FileWatcherAction::RenamedNewName:
+                        _uniqueSetFile.insert( key );
+                        break;
+                }
             }
         }
         FileChangeDelegate makeDelegate() { return SW_DELEGATE_METHOD( FileChangeDelegate, &SetReceiver::onChanged, this ); }
@@ -293,8 +303,8 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
 }
 
 /**
- * @brief [FileWatchServiceTest] 루트의 마지막 사건 뒤 settle 동안 조용해야 한 묶음으로 넘기고, 쓰기가 이어져도 최대 보류가 지나면 넘긴다
- * @details 변이: settle 없이 프레임마다 넘기면 첫 `update` 에서 받는다. 최대 보류가 없으면 끊이지 않는 쓰기 동안 끝내 받지 못한다.
+ * @brief [FileWatchServiceTest] 루트의 마지막 사건 뒤 조용함 시간 동안 조용해야 한 묶음으로 넘기고, 쓰기가 이어져도 최대 보류가 지나면 넘긴다
+ * @details 변이: 조용함 시간 없이 프레임마다 넘기면 첫 `update` 에서 받는다. 최대 보류가 없으면 끊이지 않는 쓰기 동안 끝내 받지 못한다.
  */
 SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
 {
@@ -313,11 +323,12 @@ SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
     fixture._service.update( 159 * kMs ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
     fixture._service.waitForScan();
     fixture._service.update( 159 * kMs );
-    SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the root was quiet for the settle time" );
+    SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the root was quiet for the quiet time" );
     fixture._service.update( 160 * kMs );
     fixture._service.waitForScan();
     fixture._service.update( 161 * kMs );
     SW_EXPECT_TRUE( receiver._listName == ( vector<string>{ "a.txt", "b.txt" } ) );
+    SW_EXPECT_EQUAL( 1u, receiver._batchCount ); // 둘이 한 묶음으로 한 번 불렸다
 
     // 50 ms 마다 쓰기가 이어져도 첫 사건 뒤 1000 ms 에 넘긴다.
     receiver._listName.clear();

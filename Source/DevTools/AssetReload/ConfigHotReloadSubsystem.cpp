@@ -75,21 +75,25 @@ namespace sw
         return result;
     }
 
-    void ConfigHotReloadSubsystem::onConfigFileChanged( const FileChangeEvent& changeEvent )
+    void ConfigHotReloadSubsystem::onConfigFileChanged( const vector<FileChangeEvent>& listEvent )
     {
-        if ( changeEvent._action == FileWatcherAction::Removed )
-            return;
-        const string fullPath = changeEvent.makePath().str();
-        // 모르는 파일은 NotTracked 로 지나간다. 깨진 파일은 읽는 쪽이 키 이름과 오류를 남겼다 — 이전 값으로 돈다는 것만 덧붙인다.
-        const float64      startSeconds = MonotonicClock::nowSeconds();
-        const ReloadResult result       = reloadChangedFile( fullPath );
-        if ( HotReloadTracker* const pTracker = engine::findSubsystem<HotReloadTracker>() )
+        // 설정 파일은 몇십 개이고 다시 읽기가 메인 스레드의 설정 값을 바꾸므로, 묶음을 받은 자리에서 차례로 읽는다.
+        for ( const FileChangeEvent& changeEvent : listEvent )
         {
-            pTracker->record( HotReloadKind::Config, fullPath, result, "the file did not parse - see the log for the key" );
-            if ( result != ReloadResult::NotTracked )
-                pTracker->recordElapsed( HotReloadKind::Config, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+            if ( changeEvent._action == FileWatcherAction::Removed )
+                continue;
+            const string fullPath = changeEvent.makePath().str();
+            // 모르는 파일은 NotTracked 로 지나간다. 깨진 파일은 읽는 쪽이 키 이름과 오류를 남겼다 — 이전 값으로 돈다는 것만 덧붙인다.
+            const float64      startSeconds = MonotonicClock::nowSeconds();
+            const ReloadResult result       = reloadChangedFile( fullPath );
+            if ( HotReloadTracker* const pTracker = engine::findSubsystem<HotReloadTracker>() )
+            {
+                pTracker->record( HotReloadKind::Config, fullPath, result, "the file did not parse - see the log for the key" );
+                if ( result != ReloadResult::NotTracked )
+                    pTracker->recordElapsed( HotReloadKind::Config, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+            }
+            if ( result == ReloadResult::Failed )
+                SW_LOG_WARNING_ID( "ConfigReload.ConfigReloadKeptPrevious", "Config reload kept the previous values - fix and save %# again", fullPath.c_str() );
         }
-        if ( result == ReloadResult::Failed )
-            SW_LOG_WARNING_ID( "ConfigReload.ConfigReloadKeptPrevious", "Config reload kept the previous values - fix and save %# again", fullPath.c_str() );
     }
 } // namespace sw

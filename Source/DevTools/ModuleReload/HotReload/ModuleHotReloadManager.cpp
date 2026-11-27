@@ -420,7 +420,7 @@ namespace sw
         return event._bInProgress;
     }
 
-    void ModuleHotReloadManager::onModuleFolderChanged( const FileChangeEvent& /*changeEvent*/ )
+    void ModuleHotReloadManager::onModuleFolderChanged( const vector<FileChangeEvent>& /*listEvent*/ )
     {
         _bModuleFolderChanged = SW_TRUE; // 깨우기만 한다 — 새 빌드인지는 `update` 가 스탬프의 내용으로 본다
     }

@@ -331,7 +331,7 @@ namespace sw
         [[nodiscard]] bool verifyBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
 
         /** @brief 모듈 폴더 감시의 사건을 받습니다(프레임 끝, 게임 스레드). 깨우기만 한다. */
-        void onModuleFolderChanged( const FileChangeEvent& changeEvent );
+        void onModuleFolderChanged( const vector<FileChangeEvent>& listEvent );
         /** @brief 끝난 빌드를 게임 스레드에서 처리합니다. 빌드가 도는 중이면 true 입니다(그동안 변경을 올리지 않는다). */
         bool consumeBuildEvent();
 
