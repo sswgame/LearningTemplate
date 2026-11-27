@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "requireAbsolutePath": "AbsolutePath::tryMake — 글을 형식 경로로 올리는 입구는 tryMake · tryResolve · FileUtil::toDiskPath 셋이다(2026-11-28)",
+    "makeAbsolutePath": "AbsolutePath::tryResolve(기준 폴더를 부르는 쪽이 준다) — 작업 폴더 기준 풀기 입구를 없앴다(2026-11-28)",
     "ILockObserver": "LockObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(검사 구성 전용, 2026-11-28)",
     "IFileReadObserver": "FileReadObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(배포에는 없다, 2026-11-28)",
     "IFileWriteObserver": "FileWriteObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(2026-11-28)",

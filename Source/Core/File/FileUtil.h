@@ -98,23 +98,15 @@ namespace sw
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
         [[nodiscard]] static bool makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult );
-        /**
-         * @brief 절대 경로를 만듭니다(상대면 지금 작업 폴더 기준).
-         * @details 상대 글을 절대로 올리는 입구라 받는 쪽은 글이다(형식으로 받을 수 없다). 기준 폴더를 부르는 쪽이 정할 수 있으면 `AbsolutePath::tryResolve` 를 쓴다.
-         */
-        [[nodiscard]] static bool makeAbsolutePath( string_view path, string& outResult );
+
         /** @brief 비교 · 맵 키가 아니라 실제 경로를 만듭니다(링크 · `.` · `..` · 8.3 짧은 이름을 풀어서). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
-        /**
-         * @brief 이미 절대여야 하는 경로 글을 형식(`AbsolutePath`)으로 올립니다. 아니면 OS 경계와 같은 오류(`File.RelativePath`)를 남기고 빈 값입니다.
-         * @details 사람이 적은 상대 경로를 푸는 일(`AbsolutePath::tryResolve`)이 아니다 — 앞에서 절대로 정한 글(설정 · 명령줄 · 루트 아래로 이은 경로)을 `save*(AbsolutePath)` 로 넘길 때 쓴다.
-         */
-        [[nodiscard]] static optional<AbsolutePath> requireAbsolutePath( string_view path );
+
         /**
          * @brief 문자열에서 디스크 경로(`AbsolutePath`)를 만드는 명시적 입구입니다 — 디스크 I/O(`exists` · `readTextFile` · `writeFile` …)는 이 형식만 받는다(R2).
          * @details 에셋 id · `DataPath` · `PathKey` 같은 논리 경로를 글로 꺼내 I/O 에 넘기는 자리가 눈에 보이게 한다(`string_view` 라면 무엇이든 들어간다).
          *          엄격한 절대 경로면 구분자를 `/` 로 맞춘 값이다. 상대 · `C:foo` · `\foo` 는 OS 경계와 같은 오류(`File.RelativePath`)를 남기고 빈 경로 — 그 값을 받은 I/O 는 실패한다(폴백 없음).
-         *          빈 글은 오류 없이 빈 경로다(없는 파일처럼 실패한다 — 예전 빈 글 인자와 같다). 실패를 갈라야 하면 `requireAbsolutePath`(빈 값을 돌려준다)를 쓴다.
+         *          빈 글은 오류 없이 빈 경로다(없는 파일처럼 실패한다). 글을 형식으로 올리는 입구는 이것과 `AbsolutePath::tryMake`(말없이 빈 값 — 실패를 가르는 쪽) · `tryResolve`(상대는 기준 폴더 아래) 셋이다.
          */
         [[nodiscard]] static AbsolutePath toDiskPath( string_view text );
         /**
