@@ -28,8 +28,6 @@ namespace sw
     {
         struct WesternGameModeComponentInternal
         {
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventHonorTier = "WesternHonorTier";
         };
     } // namespace
 
@@ -218,7 +216,7 @@ namespace sw
         pReputation->getReputation().pollEvents( _listHonorEvent );
         for ( const ReputationEvent& event : _listHonorEvent )
         {
-            getSoundQueue().queueEvent( WesternGameModeComponentInternal::kEventHonorTier );
+            getSoundQueue().queueEvent( _honorTierSound.c_str() );
             SW_LOG_INFO_ID( "WesternGameMode.HonorTier", "[Western] honor is '%#' now (was '%#', %#)", event._newTier.c_str(), event._oldTier.c_str(), event._value );
         }
     }

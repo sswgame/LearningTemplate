@@ -20,13 +20,6 @@ namespace sw
         struct MonsterCollectorGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "MCGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventEncounter = "MonsterCollectorEncounter";
-            static constexpr const utf8* kEventEvolved   = "MonsterCollectorEvolved";
-            static constexpr const utf8* kEventRest      = "MonsterCollectorRest";
-            static constexpr const utf8* kEventWon       = "MonsterCollectorWon";
-            static constexpr const utf8* kEventLost      = "MonsterCollectorLost";
         };
     } // namespace
 
@@ -191,7 +184,7 @@ namespace sw
         _storage.restoreParty();
         _remainingBallCount = MathUtil::max( _remainingBallCount, _ballCount );
         _encounterCounter.restartGrace();
-        getSoundQueue().queueEvent( MonsterCollectorGameModeComponentInternal::kEventRest );
+        getSoundQueue().queueEvent( _restSound.c_str() );
         SW_LOG_INFO_ID( "MonsterCollector.Rested", "[MonsterCollector] the party rested, %# balls", _remainingBallCount );
         return true;
     }
@@ -233,7 +226,7 @@ namespace sw
         _battle.initialize( *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) );
         _battle.start( _storage.getParty(), listFoe, true );
         _phase = MonsterCollectorPhase::Battle;
-        getSoundQueue().queueEvent( MonsterCollectorGameModeComponentInternal::kEventEncounter );
+        getSoundQueue().queueEvent( _encounterSound.c_str() );
         SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
         settleBattle(); // 모두 쓰러진 파티로 열린 전투는 바로 끝난다
     }
@@ -322,7 +315,7 @@ namespace sw
             const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, hashed_string{} );
             if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
                 continue;
-            getSoundQueue().queueEvent( MonsterCollectorGameModeComponentInternal::kEventEvolved );
+            getSoundQueue().queueEvent( _evolvedSound.c_str() );
             SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", targetID.c_str() );
         }
     }
@@ -331,7 +324,7 @@ namespace sw
     {
         _phase = phase;
         endMatch( hashed_string( phase == MonsterCollectorPhase::Victory ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( phase == MonsterCollectorPhase::Victory ? MonsterCollectorGameModeComponentInternal::kEventWon : MonsterCollectorGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( phase == MonsterCollectorPhase::Victory ? _wonSound.c_str() : _lostSound.c_str() );
         if ( phase == MonsterCollectorPhase::Victory )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
         else

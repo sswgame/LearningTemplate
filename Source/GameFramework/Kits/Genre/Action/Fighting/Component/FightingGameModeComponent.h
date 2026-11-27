@@ -119,6 +119,10 @@ namespace sw
         int32 _victoryMoney;
         PROPERTY( Required, Category = "Sound", DisplayName = "FightingEventKind Sounds", Tooltip = "Sound event per FightingEventKind; an empty value is silent (every key must be written)" )
         EnumArray<FightingEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         SW_CODEC_STATE FightingMatch  _match;

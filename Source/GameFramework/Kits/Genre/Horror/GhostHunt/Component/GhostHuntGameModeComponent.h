@@ -182,6 +182,14 @@ namespace sw
         EnumArray<GhostEventKind, hashed_string> _arrGhostSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "GhostMansionEventKind Sounds", Tooltip = "Sound event per GhostMansionEventKind; an empty value is silent (every key must be written)" )
         EnumArray<GhostMansionEventKind, hashed_string> _arrMansionSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Coins Sound" )
+        hashed_string _coinsSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<GhostCatalog>   _pCatalog;
         BoundAssetRef<AreaGraph>      _pGraphAsset;

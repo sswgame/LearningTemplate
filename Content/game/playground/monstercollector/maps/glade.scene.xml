@@ -88,7 +88,7 @@
 					                                   _moveSpeed="4"
 					                                   _stepLength="1"
 					                                   _seed="7"
-					                                   _resultHoldSeconds="3">
+					                                   _resultHoldSeconds="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
 						<_arrEventSound>
 							<entry key="MoveUsed"></entry>
 							<entry key="NoPp">MonsterCollectorRefused</entry>

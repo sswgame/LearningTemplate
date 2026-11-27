@@ -213,6 +213,16 @@ namespace sw
         EnumArray<MetroidvaniaDefenseResult, hashed_string> _arrDefenseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )
+        hashed_string _swingSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Hit Sound" )
+        hashed_string _enemyHitSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
+        hashed_string _pickupSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Fast Travel Sound" )
+        hashed_string _fastTravelSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
 
         BoundAssetRef<MetroidvaniaCatalog>        _pCatalog;
         BoundAssetRef<AreaGraph>                  _pAreas; ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)

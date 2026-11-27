@@ -224,6 +224,20 @@ namespace sw
         float32 _threatDamage;
         PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
+        hashed_string _pickupSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Loaded Sound" )
+        hashed_string _loadedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Unlocked Sound" )
+        hashed_string _unlockedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Bought Sound" )
+        hashed_string _boughtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
+        hashed_string _refusedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<ScavengerCatalog>    _pCatalog;
         BoundAssetRef<SpawnTable>          _pThreatTable;

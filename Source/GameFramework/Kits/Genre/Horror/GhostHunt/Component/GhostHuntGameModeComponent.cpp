@@ -26,12 +26,6 @@ namespace sw
             static constexpr float32    kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
             static constexpr float32    kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventHurt  = "GhostHuntHurt";
-            static constexpr const utf8* kEventCoins = "GhostHuntCoins";
-            static constexpr const utf8* kEventWon   = "GhostHuntWon";
-            static constexpr const utf8* kEventLost  = "GhostHuntLost";
-
             /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
             static bool isHaunted( const GhostCatalog& catalog, const AreaDef& area ) { return catalog.findRoom( area._id ) != nullptr; }
         };
@@ -227,7 +221,7 @@ namespace sw
             ItemStackList           loot;
             const GhostSearchResult result = _mansion.searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot );
             if ( loot.getItems().empty() == false )
-                getSoundQueue().queueEvent( GhostHuntGameModeComponentInternal::kEventCoins );
+                getSoundQueue().queueEvent( _coinsSound.c_str() );
             for ( const ItemStack& stack : loot.getItems() )
             {
                 if ( stack._itemID == _pCatalog->getCurrency() )
@@ -310,7 +304,7 @@ namespace sw
                               float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
-            const utf8* const pSound = bHit ? GhostHuntGameModeComponentInternal::kEventHurt : GameSoundQueue::findEventName( _arrGhostSound[event._type] );
+            const utf8* const pSound = bHit ? _hurtSound.c_str() : GameSoundQueue::findEventName( _arrGhostSound[event._type] );
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( pSound );
         }
@@ -332,7 +326,7 @@ namespace sw
         if ( _result == GhostHuntResult::Ongoing )
             return;
         endMatch( hashed_string( _result == GhostHuntResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == GhostHuntResult::Win ? GhostHuntGameModeComponentInternal::kEventWon : GhostHuntGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _result == GhostHuntResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", _result == GhostHuntResult::Win ? "every room is lit" : "the hunter fell", getCoins() );
     }
 

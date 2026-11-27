@@ -29,13 +29,6 @@ namespace sw
 
             /** @brief 칸 한 변(m)입니다. 씬의 자리와 방 사각형이 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventSwing      = "MetroidvaniaSwing";
-            static constexpr const utf8* kEventEnemyHit   = "MetroidvaniaEnemyHit";
-            static constexpr const utf8* kEventPickup     = "MetroidvaniaPickup";
-            static constexpr const utf8* kEventFastTravel = "MetroidvaniaFastTravel";
-            static constexpr const utf8* kEventWon        = "MetroidvaniaWon";
         };
     } // namespace
 
@@ -275,7 +268,7 @@ namespace sw
         _loadout.mergeStats( stats );
         const float32 damage = _player.computeAttackDamage( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
         (void)enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 막지 않는 적이라 결과는 체력으로 본다
-        getSoundQueue().queueEvent( MetroidvaniaGameModeComponentInternal::kEventEnemyHit );
+        getSoundQueue().queueEvent( _enemyHitSound.c_str() );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
         ItemStackList drops; // 전리품 표를 쓰지 않는 적이라 비어 있다
@@ -307,7 +300,7 @@ namespace sw
         if ( bCanSwing )
         {
             _attackCooldown.start( _playerAttackInterval );
-            getSoundQueue().queueEvent( MetroidvaniaGameModeComponentInternal::kEventSwing );
+            getSoundQueue().queueEvent( _swingSound.c_str() );
             swing();
         }
         if ( _command._bFlaskPressed == SW_TRUE )
@@ -356,7 +349,7 @@ namespace sw
             _abilities.applyToMotor( _motor );
         if ( pPickup->_charm.empty() == false && _loadout.grantCharm( pPickup->_charm ) )
             (void)_loadout.equip( pPickup->_charm ); // 슬롯이 모자라면 가방에 남는다
-        getSoundQueue().queueEvent( MetroidvaniaGameModeComponentInternal::kEventPickup );
+        getSoundQueue().queueEvent( _pickupSound.c_str() );
         SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), _mapState.computeCompletionPercent() );
     }
 
@@ -415,7 +408,7 @@ namespace sw
                 continue;
             _motor.setPosition( _listSitePosition[next] );
             _motor.setVelocity( float2{ 0.0f, 0.0f } );
-            getSoundQueue().queueEvent( MetroidvaniaGameModeComponentInternal::kEventFastTravel );
+            getSoundQueue().queueEvent( _fastTravelSound.c_str() );
             SW_LOG_INFO_ID( "Metroidvania.FastTravel", "[Metroidvania] travelled from '%#' to '%#'", siteID.c_str(), _listSite[next].c_str() );
             return;
         }
@@ -458,7 +451,7 @@ namespace sw
             return;
         _phase = MetroidvaniaPhase::Won;
         endMatch( hashed_string( kWinResult ) );
-        getSoundQueue().queueEvent( MetroidvaniaGameModeComponentInternal::kEventWon );
+        getSoundQueue().queueEvent( _wonSound.c_str() );
         SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.c_str(), getCurrency(), _mapState.computeCompletionPercent() );
     }
 

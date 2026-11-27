@@ -26,10 +26,6 @@ namespace sw
         {
             /** @brief 축 입력이 이보다 작으면 바라보는 쪽을 바꾸지 않는다(패드 스틱의 떨림). */
             static constexpr float32 kFacingDeadZone = 0.2f;
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventCoin  = "AdventureCoin";
-            static constexpr const utf8* kEventQuest = "AdventureQuest";
         };
     } // namespace
 
@@ -277,7 +273,7 @@ namespace sw
         for ( const WalletEvent& event : _listWalletEvent )
         {
             if ( event._delta > 0 )
-                getSoundQueue().queueEvent( AdventureGameModeComponentInternal::kEventCoin );
+                getSoundQueue().queueEvent( _coinSound.c_str() );
         }
         _listHealthEvent.clear();
         _campaign.pollHealthEvents( _listHealthEvent );
@@ -295,7 +291,7 @@ namespace sw
         const int32 completedCount = _campaign.applyQuestEvents( _listQuestEvent, wallet );
         if ( completedCount <= 0 )
             return;
-        getSoundQueue().queueEvent( AdventureGameModeComponentInternal::kEventQuest );
+        getSoundQueue().queueEvent( _questSound.c_str() );
         SW_LOG_INFO_ID( "Adventure.QuestCompleted", "[Adventure] %# quest(s) completed - gold %#, hearts %#", completedCount, wallet.getBalance( Wallet::getDefaultCurrency() ),
                         _campaign.getVitals().getHeartCount() );
     }

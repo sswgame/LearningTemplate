@@ -23,12 +23,6 @@ namespace sw
 
             static constexpr int32   kStartBuilding = 0;    ///< 시작 건물의 번호 — 판을 열며 처음 짓는다
             static constexpr float32 kAutoPlayAxis  = 1.0f; ///< 자동 플레이의 지휘관 이동 축(오른쪽 — 적 쪽)
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventOrder     = "ConquestOrder";
-            static constexpr const utf8* kEventRefused   = "ConquestRefused";
-            static constexpr const utf8* kEventSiteTaken = "ConquestSiteTaken";
-            static constexpr const utf8* kEventSiteLost  = "ConquestSiteLost";
         };
     } // namespace
 
@@ -107,7 +101,7 @@ namespace sw
         if ( isAwaitingCommand() == false )
             return false;
         _world.issueOrder( order );
-        getSoundQueue().queueEvent( ConquestGameModeComponentInternal::kEventOrder );
+        getSoundQueue().queueEvent( _orderSound.c_str() );
         SW_LOG_INFO_ID( "Conquest.Order", "[Conquest] order %# to a squad of %#", static_cast<int32>( order ), _world.getSquadSize() );
         return true;
     }
@@ -119,7 +113,7 @@ namespace sw
         const ConquestResult result = _world.trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() );
         if ( result != ConquestResult::Ok )
         {
-            getSoundQueue().queueEvent( ConquestGameModeComponentInternal::kEventRefused );
+            getSoundQueue().queueEvent( _refusedSound.c_str() );
             SW_LOG_INFO_ID( "Conquest.TrainingRefused", "[Conquest] '%#' is not trained now (result %#)", _trainUnit.c_str(), static_cast<int32>( result ) );
         }
         return result;
@@ -150,7 +144,7 @@ namespace sw
         {
             const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
-                pSound = event._team == ConquestTeam::Player ? ConquestGameModeComponentInternal::kEventSiteTaken : ConquestGameModeComponentInternal::kEventSiteLost;
+                pSound = event._team == ConquestTeam::Player ? _siteTakenSound.c_str() : _siteLostSound.c_str();
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( pSound );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )

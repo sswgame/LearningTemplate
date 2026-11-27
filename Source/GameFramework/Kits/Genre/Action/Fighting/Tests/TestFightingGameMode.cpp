@@ -27,7 +27,7 @@ namespace
 </FighterCatalog>)";
 
     // 상대는 닿는 거리가 짧아 걸어오기만 한다(가드하지 않는다) — 난수와 상관없이 하단 한 방에 진다.
-    constexpr const utf8* kFightingDirectorXML = R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="basic" _cpuThinkFrames="1" _cpuAttackRange="0.1" _victoryMoney="30">
+    constexpr const utf8* kFightingDirectorXML = R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="basic" _cpuThinkFrames="1" _cpuAttackRange="0.1" _victoryMoney="30" _wonSound="FightingWon" _lostSound="FightingLost">
   <_arrEventSound>
     <entry key="MoveStarted"></entry>
     <entry key="Hit"></entry>
@@ -105,7 +105,7 @@ SW_TEST_CASE( FightingGameModeTest, UnknownFighterDoesNotOpen )
 {
     SW_EXPECT_LOG( "Fighting.UnknownFighter" );
     FightingDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="ghost">
+    SW_REQUIRE_TRUE( test.open( R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="ghost" _wonSound="FightingWon" _lostSound="FightingLost">
   <_arrEventSound>
     <entry key="MoveStarted"></entry>
     <entry key="Hit"></entry>

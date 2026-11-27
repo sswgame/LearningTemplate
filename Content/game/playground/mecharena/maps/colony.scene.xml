@@ -86,7 +86,7 @@
 		<entity id="10" name="MechArenaGameMode">
 			<GameObject _schemaVersion="0" _name="MechArenaGameMode" _bActive="true">
 				<_listComponent>
-					<MechArenaGameModeComponent _localID="1630066178603867017" _moveDataPath="guid:251c7cca4aba4d00904c28f400a6af88" _playerSpawn="0,0,-18" _botThinkSeconds="0.6" _botKeepDistance="12" _botFireRange="30" _botMeleeRange="4" _botDashChance="0.25" _botSpecialChance="0.3" _resultHoldSeconds="3" _victoryMoney="50">
+					<MechArenaGameModeComponent _localID="1630066178603867017" _moveDataPath="guid:251c7cca4aba4d00904c28f400a6af88" _playerSpawn="0,0,-18" _botThinkSeconds="0.6" _botKeepDistance="12" _botFireRange="30" _botMeleeRange="4" _botDashChance="0.25" _botSpecialChance="0.3" _resultHoldSeconds="3" _victoryMoney="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
 						<_arrEventSound>
 							<entry key="Fired"></entry>
 							<entry key="Hit">MechArenaHit</entry>

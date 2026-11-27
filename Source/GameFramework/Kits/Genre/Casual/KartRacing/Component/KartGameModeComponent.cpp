@@ -20,12 +20,6 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "KRGM" };
 
             static constexpr int32 kFirstPlace = 1;
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventGo       = "KartRacingGo";
-            static constexpr const utf8* kEventWrongWay = "KartRacingWrongWay";
-            static constexpr const utf8* kEventWon      = "KartRacingWon";
-            static constexpr const utf8* kEventLost     = "KartRacingLost";
         };
     } // namespace
 
@@ -153,9 +147,9 @@ namespace sw
         using Internal     = KartGameModeComponentInternal;
         const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
         if ( event._kind == KartRaceEvent::Kind::Finished )
-            pSound = event._value == Internal::kFirstPlace ? Internal::kEventWon : Internal::kEventLost;
+            pSound = event._value == Internal::kFirstPlace ? _wonSound.c_str() : _lostSound.c_str();
         else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
-            pSound = Internal::kEventWrongWay;
+            pSound = _wrongWaySound.c_str();
         if ( pSound != nullptr )
             getSoundQueue().queueEvent( pSound );
     }
@@ -170,7 +164,7 @@ namespace sw
                 queuePlayerSound( event );
             if ( event._kind == KartRaceEvent::Kind::RaceStarted )
             {
-                getSoundQueue().queueEvent( KartGameModeComponentInternal::kEventGo );
+                getSoundQueue().queueEvent( _goSound.c_str() );
                 SW_LOG_INFO_ID( "KartRacing.Go", "[KartRacing] go" );
             }
             else if ( event._kind == KartRaceEvent::Kind::LapCompleted && event._racer.has_value() )

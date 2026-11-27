@@ -123,6 +123,14 @@ namespace sw
         int32 _escapeReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventKind Sounds", Tooltip = "Sound event per AsymmetricHorrorEventKind; an empty value is silent (every key must be written)" )
         EnumArray<AsymmetricHorrorEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Check Passed Sound" )
+        hashed_string _checkPassedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
+        hashed_string _checkFailedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
         SW_CODEC_STATE AsymmetricHorrorMatch        _match;

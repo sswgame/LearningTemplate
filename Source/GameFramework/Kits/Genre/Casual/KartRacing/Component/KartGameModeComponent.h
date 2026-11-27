@@ -100,6 +100,14 @@ namespace sw
         int32 _rewardStep;
         PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventKind Sounds", Tooltip = "Sound event per KartRaceEventKind; an empty value is silent (every key must be written)" )
         EnumArray<KartRaceEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Go Sound" )
+        hashed_string _goSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Wrong Way Sound" )
+        hashed_string _wrongWaySound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
         BoundAssetRef<KartItemCatalog>          _pItemCatalog;       ///< 아이템을 끈 경기면 비었다

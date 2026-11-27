@@ -60,7 +60,7 @@ namespace
                 return false;
             StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<RestaurantGameModeComponent _shops=\"%#\" _shop=\"market\" _buyCount=\"5\" _pantrySlotCount=\"20\" _startGold=\"100\" _dailyWage=\"10\" _priceStep=\"4\" "
-                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\">"
+                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\" _buySound=\"RestaurantBuy\" _stationSound=\"RestaurantStation\" _openSound=\"RestaurantOpen\" _closeSound=\"RestaurantClose\" _wonSound=\"RestaurantWon\" _lostSound=\"RestaurantLost\">"
                                     "<_arrEventSound><entry key=\"CustomerArrived\">RestaurantArrived</entry><entry key=\"OrderPlaced\">RestaurantOrder</entry><entry key=\"DishCooked\">RestaurantCooked</entry><entry key=\"CustomerPaid\">RestaurantPaid</entry><entry key=\"CustomerLeft\">RestaurantLeft</entry><entry key=\"StaffLevelUp\">RestaurantLevelUp</entry><entry key=\"IngredientSpoiled\">RestaurantSpoiled</entry></_arrEventSound><_listIngredient><item>noodle</item></_listIngredient><_listStation><item>Stove</item></_listStation>"
                                     "<_settings _marketVolatility=\"0\"/></RestaurantGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "diner/market.shops.xml" ).str(), dayCount, targetProfit );

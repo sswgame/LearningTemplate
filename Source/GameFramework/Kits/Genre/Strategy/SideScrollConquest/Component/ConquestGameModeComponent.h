@@ -92,6 +92,14 @@ namespace sw
         int32 _winReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )
+        hashed_string _orderSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
+        hashed_string _refusedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Site Taken Sound" )
+        hashed_string _siteTakenSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Site Lost Sound" )
+        hashed_string _siteLostSound;
 
         BoundAssetRef<ConquestCatalog>    _pCatalog;
         SW_CODEC_STATE ConquestSimulation _world;

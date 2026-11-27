@@ -50,7 +50,7 @@
 		<entity id="10" name="FightingGameMode">
 			<GameObject _schemaVersion="0" _name="FightingGameMode" _bActive="true">
 				<_listComponent>
-					<FightingGameModeComponent _localID="12499357490752823501" _playerFighter="boxer" _opponentFighter="wrestler" _cpuThinkFrames="18" _cpuAttackRange="1.1" _cpuAttackChance="0.6" _seed="7" _resultHoldSeconds="3" _victoryMoney="30">
+					<FightingGameModeComponent _localID="12499357490752823501" _playerFighter="boxer" _opponentFighter="wrestler" _cpuThinkFrames="18" _cpuAttackRange="1.1" _cpuAttackChance="0.6" _seed="7" _resultHoldSeconds="3" _victoryMoney="30" _wonSound="FightingWon" _lostSound="FightingLost">
 						<_arrEventSound>
 							<entry key="MoveStarted"></entry>
 							<entry key="Hit"></entry>

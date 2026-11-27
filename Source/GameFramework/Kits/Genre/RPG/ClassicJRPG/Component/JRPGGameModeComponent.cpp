@@ -21,17 +21,6 @@ namespace sw
         struct JRPGGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "JRGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventEncounter   = "JRPGEncounter";
-            static constexpr const utf8* kEventHeal        = "JRPGHeal";
-            static constexpr const utf8* kEventLevelUp     = "JRPGLevelUp";
-            static constexpr const utf8* kEventEquip       = "JRPGEquip";
-            static constexpr const utf8* kEventLearned     = "JRPGLearned";
-            static constexpr const utf8* kEventClassChange = "JRPGClassChange";
-            static constexpr const utf8* kEventRest        = "JRPGRest";
-            static constexpr const utf8* kEventWon         = "JRPGWon";
-            static constexpr const utf8* kEventLost        = "JRPGLost";
         };
     } // namespace
 
@@ -366,7 +355,7 @@ namespace sw
         JRPGMember&         member = _party.getMember( memberIndex );
         if ( member._equipment.equipFromInventory( _bag, bagSlot ) != EquipResult::Ok )
             return false;
-        getSoundQueue().queueEvent( JRPGGameModeComponentInternal::kEventEquip );
+        getSoundQueue().queueEvent( _equipSound.c_str() );
         SW_LOG_INFO_ID( "JRPG.Equipped", "[JRPG] '%#' wears '%#'", member._id.c_str(), itemID.c_str() );
         return true;
     }
@@ -450,7 +439,7 @@ namespace sw
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
         _commandMember = findLivingMember( 0 ).value(); // 전투를 열었으니 산 멤버가 있다
         _phase         = JRPGGamePhase::Battle;
-        getSoundQueue().queueEvent( JRPGGameModeComponentInternal::kEventEncounter );
+        getSoundQueue().queueEvent( _encounterSound.c_str() );
         SW_LOG_INFO_ID( "JRPG.BattleStarted", "[JRPG] battle %# against %# enemies (boss %#)", _battleCount, _battle.getEnemies().size(), static_cast<int32>( _bBossBattle ) );
     }
 
@@ -485,20 +474,20 @@ namespace sw
             {
                 case JRPGPartyEvent::Kind::LevelUp:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventLevelUp );
+                    getSoundQueue().queueEvent( _levelUpSound.c_str() );
                     SW_LOG_INFO_ID( "JRPG.LevelUp", "[JRPG] '%#' reached level %#", pMemberID, event._value );
                     break;
                 }
                 case JRPGPartyEvent::Kind::LearnedSpell:
                 case JRPGPartyEvent::Kind::TechniqueUnlocked:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventLearned );
+                    getSoundQueue().queueEvent( _learnedSound.c_str() );
                     SW_LOG_INFO_ID( "JRPG.Learned", "[JRPG] '%#' learned '%#'", pMemberID, event._id.c_str() );
                     break;
                 }
                 case JRPGPartyEvent::Kind::ClassChanged:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventClassChange );
+                    getSoundQueue().queueEvent( _classChangeSound.c_str() );
                     SW_LOG_INFO_ID( "JRPG.ClassChanged", "[JRPG] '%#' becomes '%#'", pMemberID, event._id.c_str() );
                     break;
                 }
@@ -509,13 +498,13 @@ namespace sw
                 }
                 case JRPGPartyEvent::Kind::Rested:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventRest );
+                    getSoundQueue().queueEvent( _restSound.c_str() );
                     SW_LOG_INFO_ID( "JRPG.Rested", "[JRPG] rested at the inn for %#, %# gold left", event._value, getGold() );
                     break;
                 }
                 case JRPGPartyEvent::Kind::Revived:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventHeal );
+                    getSoundQueue().queueEvent( _healSound.c_str() );
                     SW_LOG_INFO_ID( "JRPG.Revived", "[JRPG] '%#' stands again for %#", pMemberID, event._value );
                     break;
                 }
@@ -570,7 +559,7 @@ namespace sw
     {
         _phase = phase;
         endMatch( hashed_string( phase == JRPGGamePhase::Victory ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( phase == JRPGGamePhase::Victory ? JRPGGameModeComponentInternal::kEventWon : JRPGGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( phase == JRPGGamePhase::Victory ? _wonSound.c_str() : _lostSound.c_str() );
         if ( phase == JRPGGamePhase::Victory )
             SW_LOG_INFO_ID( "JRPG.Victory", "[JRPG] the boss fell in %# rounds", _battle.getRound() );
         else

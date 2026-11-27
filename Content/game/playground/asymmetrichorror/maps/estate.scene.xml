@@ -82,7 +82,7 @@
 					                                   _seed="7"
 					                                   _killerReleaseSeconds="15"
 					                                   _resultHoldSeconds="3"
-					                                   _escapeReward="10">
+					                                   _escapeReward="10" _checkPassedSound="AsymmetricHorrorSkillCheckPassed" _checkFailedSound="AsymmetricHorrorSkillCheckFailed" _wonSound="AsymmetricHorrorWon" _lostSound="AsymmetricHorrorLost">
 						<_arrEventSound>
 							<entry key="Hit">AsymmetricHorrorHit</entry>
 							<entry key="Missed">AsymmetricHorrorMissed</entry>

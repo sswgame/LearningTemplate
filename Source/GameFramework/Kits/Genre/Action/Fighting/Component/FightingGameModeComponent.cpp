@@ -30,10 +30,6 @@ namespace sw
             static uint8 findForward( int32 side ) { return side > 0 ? kRight : kLeft; }
             static uint8 findBackward( int32 side ) { return side > 0 ? kLeft : kRight; }
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventWon  = "FightingWon";
-            static constexpr const utf8* kEventLost = "FightingLost";
-
             /** @brief 알림 @p kind 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
             static hashed_string findMoveSound( FightingEvent::Kind kind, const MoveFrameData& move )
             {
@@ -223,7 +219,7 @@ namespace sw
             else if ( event._value == kOpponent )
                 pResult = kLoseResult;
             endMatch( hashed_string( pResult ) );
-            getSoundQueue().queueEvent( event._value == kPlayer ? FightingGameModeComponentInternal::kEventWon : FightingGameModeComponentInternal::kEventLost );
+            getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound.c_str() : _lostSound.c_str() );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
     }

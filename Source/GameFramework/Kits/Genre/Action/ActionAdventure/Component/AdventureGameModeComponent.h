@@ -136,6 +136,10 @@ namespace sw
         AdventureVitalsSettings _vitalsSettings;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
+        hashed_string _coinSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )
+        hashed_string _questSound;
 
         BoundAssetRef<AdventureRegionCatalog> _pRegions;
         shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다

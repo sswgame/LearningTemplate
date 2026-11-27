@@ -88,7 +88,7 @@
 					                            _ghostSpeed="0.6"
 					                            _ghostReach="1.5"
 					                            _ghostSpacing="1.5"
-					                            _resultHoldSeconds="3">
+					                            _resultHoldSeconds="3" _hurtSound="GhostHuntHurt" _coinsSound="GhostHuntCoins" _wonSound="GhostHuntWon" _lostSound="GhostHuntLost">
 						<_arrGhostSound>
 							<entry key="Appeared">GhostHuntAppeared</entry>
 							<entry key="AttackLanded"></entry>

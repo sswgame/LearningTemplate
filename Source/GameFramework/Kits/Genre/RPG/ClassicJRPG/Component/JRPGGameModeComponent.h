@@ -224,6 +224,24 @@ namespace sw
         EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
         hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
+        hashed_string _encounterSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Heal Sound" )
+        hashed_string _healSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Level Up Sound" )
+        hashed_string _levelUpSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Equip Sound" )
+        hashed_string _equipSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Learned Sound" )
+        hashed_string _learnedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Class Change Sound" )
+        hashed_string _classChangeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
+        hashed_string _restSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<JRPGCatalog>         _pCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog;

@@ -20,12 +20,6 @@ namespace sw
             static constexpr int32      kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
             static constexpr int32      kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventCheckPassed = "AsymmetricHorrorSkillCheckPassed";
-            static constexpr const utf8* kEventCheckFailed = "AsymmetricHorrorSkillCheckFailed";
-            static constexpr const utf8* kEventWon         = "AsymmetricHorrorWon";
-            static constexpr const utf8* kEventLost        = "AsymmetricHorrorLost";
-
             static const utf8* findResultName( AsymmetricHorrorResult result )
             {
                 if ( result == AsymmetricHorrorResult::Win )
@@ -213,7 +207,7 @@ namespace sw
             const bool  bOthers = bCheck && event._actor != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
             const utf8* pSound  = bOthers ? nullptr : GameSoundQueue::findEventName( _arrEventSound[event._kind] );
             if ( bResult && bOthers == false )
-                pSound = event._value > 0.0f ? Internal::kEventCheckPassed : Internal::kEventCheckFailed;
+                pSound = event._value > 0.0f ? _checkPassedSound.c_str() : _checkFailedSound.c_str();
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( pSound );
             if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
@@ -233,7 +227,7 @@ namespace sw
         else
             _result = winner < 0 ? AsymmetricHorrorResult::Draw : AsymmetricHorrorResult::Lose;
         endMatch( hashed_string( AsymmetricHorrorGameModeComponentInternal::findResultName( _result ) ) );
-        getSoundQueue().queueEvent( _result == AsymmetricHorrorResult::Win ? AsymmetricHorrorGameModeComponentInternal::kEventWon : AsymmetricHorrorGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _result == AsymmetricHorrorResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", AsymmetricHorrorGameModeComponentInternal::findResultName( _result ), countEscaped(),
                         countSacrificed() );
     }

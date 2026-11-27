@@ -27,10 +27,6 @@ namespace sw
             static constexpr float32 kMinDirection    = 1.0e-3f;
             static constexpr uint32  kMinBotHandBytes = 8; ///< 손놀림 하나: 생각(4) + 옆걸음(4)
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventWon  = "MechArenaWon";
-            static constexpr const utf8* kEventLost = "MechArenaLost";
-
             /** @brief 두 입력의 누름을 합칩니다(@p latest 의 이동 · 사격 · 부유는 그대로 이긴다). */
             static MechInput mergePresses( const MechInput& queued, const MechInput& latest )
             {
@@ -319,7 +315,7 @@ namespace sw
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
                     pResult = kLoseResult;
                 endMatch( hashed_string( pResult ) );
-                getSoundQueue().queueEvent( hasWon() ? MechArenaGameModeComponentInternal::kEventWon : MechArenaGameModeComponentInternal::kEventLost );
+                getSoundQueue().queueEvent( hasWon() ? _wonSound.c_str() : _lostSound.c_str() );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam() );
             }
         }

@@ -94,7 +94,7 @@
 					                            _threatStepSeconds="2"
 					                            _threatLifeSeconds="60"
 					                            _threatDamage="25"
-					                            _resultHoldSeconds="3">
+					                            _resultHoldSeconds="3" _pickupSound="ScavengerPickup" _loadedSound="ScavengerLoaded" _unlockedSound="ScavengerUnlocked" _boughtSound="ScavengerBought" _refusedSound="ScavengerRefused" _wonSound="ScavengerWon" _lostSound="ScavengerLost">
 						<_arrEventSound>
 							<entry key="Routed">ScavengerRouted</entry>
 							<entry key="Landed">ScavengerLanded</entry>

@@ -20,16 +20,6 @@ namespace sw
         struct SurvivalHorrorGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "SHGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventFlashlight = "SurvivalHorrorFlashlight";
-            static constexpr const utf8* kEventPickup     = "SurvivalHorrorPickup";
-            static constexpr const utf8* kEventHeal       = "SurvivalHorrorHeal";
-            static constexpr const utf8* kEventFight      = "SurvivalHorrorFight";
-            static constexpr const utf8* kEventShot       = "SurvivalHorrorShot";
-            static constexpr const utf8* kEventHurt       = "SurvivalHorrorHurt";
-            static constexpr const utf8* kEventWon        = "SurvivalHorrorWon";
-            static constexpr const utf8* kEventLost       = "SurvivalHorrorLost";
         };
     } // namespace
 
@@ -183,7 +173,7 @@ namespace sw
                 if ( _session.getInventory().addItem( spot._id, spot._count ) > 0 )
                 {
                     _listUsedSpot[spotIndex] = SW_TRUE;
-                    getSoundQueue().queueEvent( SurvivalHorrorGameModeComponentInternal::kEventPickup );
+                    getSoundQueue().queueEvent( _pickupSound.c_str() );
                 }
                 break;
             }
@@ -274,7 +264,7 @@ namespace sw
         {
             if ( _session.tryUseItem( instanceID ) )
             {
-                getSoundQueue().queueEvent( SurvivalHorrorGameModeComponentInternal::kEventHeal );
+                getSoundQueue().queueEvent( _healSound.c_str() );
                 return;
             }
         }
@@ -306,7 +296,7 @@ namespace sw
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         _encounterSpot = static_cast<int32>( spotIndex );
         _turn.start( _turnSeconds );
-        getSoundQueue().queueEvent( _bArmed == SW_TRUE ? SurvivalHorrorGameModeComponentInternal::kEventShot : SurvivalHorrorGameModeComponentInternal::kEventFight );
+        getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound.c_str() : _fightSound.c_str() );
         SW_LOG_INFO_ID( "SurvivalHorror.FightStarted", "[SurvivalHorror] fight with '%#' (%#)", pMonster->_id.c_str(), _bArmed == SW_TRUE ? "armed" : "unarmed" );
     }
 
@@ -318,7 +308,7 @@ namespace sw
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         _session.applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )
-            getSoundQueue().queueEvent( SurvivalHorrorGameModeComponentInternal::kEventHurt );
+            getSoundQueue().queueEvent( _hurtSound.c_str() );
         if ( turn._sanityLoss > 0 )
             _session.loseSanity( static_cast<float32>( turn._sanityLoss ) * _damagePerPoint, _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id );
         if ( _encounter.getState() == SurvivalHorrorEncounterState::Ongoing )
@@ -353,7 +343,7 @@ namespace sw
                 heal();
         }
         if ( command._bLightTriggered == SW_TRUE && _session.trySetFlashlight( _session.isFlashlightOn() == false ) ) // 배터리가 없으면 켜지지 않는다
-            getSoundQueue().queueEvent( SurvivalHorrorGameModeComponentInternal::kEventFlashlight );
+            getSoundQueue().queueEvent( _flashlightSound.c_str() );
         _session.update( frameTime, isInDarkness() );
         settle();
     }
@@ -383,7 +373,7 @@ namespace sw
         if ( _result == SurvivalHorrorResult::Ongoing )
             return;
         endMatch( hashed_string( _result == SurvivalHorrorResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == SurvivalHorrorResult::Win ? SurvivalHorrorGameModeComponentInternal::kEventWon : SurvivalHorrorGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _result == SurvivalHorrorResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", _result == SurvivalHorrorResult::Win ? "got out" : "died", getHealth(), getSanity() );
     }
 

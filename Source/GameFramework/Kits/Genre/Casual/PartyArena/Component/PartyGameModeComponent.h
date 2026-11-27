@@ -115,6 +115,16 @@ namespace sw
         TrampolineSettings _arenaSettings;
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
         EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Round Sound" )
+        hashed_string _roundSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Item Spawned Sound" )
+        hashed_string _itemSpawnedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Item Expired Sound" )
+        hashed_string _itemExpiredSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems; ///< 아이템 없는 판이면 비었다

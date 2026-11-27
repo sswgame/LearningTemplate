@@ -95,7 +95,7 @@
 					                       _bagSlotCount="8"
 					                       _restClass="ember_sage"
 					                       _classChangeLevel="1"
-					                       _resultHoldSeconds="3" _hurtSound="JRPGHurt">
+					                       _resultHoldSeconds="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
 						<_arrEventSound>
 							<entry key="Attack"></entry>
 							<entry key="TimedHit">JRPGTimed</entry>

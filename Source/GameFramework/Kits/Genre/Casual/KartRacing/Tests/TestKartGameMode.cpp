@@ -33,7 +33,7 @@ namespace
     constexpr const utf8* kKartVehicleXML = R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)";
 
     /** @brief 디렉터 원소입니다 — 차 파일, 아이템을 켤지(경기 규칙은 `circuit.scene.xml` 과 같고 카운트다운만 없다). */
-    constexpr const utf8* kKartDirectorXML = R"(<KartGameModeComponent _trackID="ring" _vehicleSettings="%#" _resultHoldSeconds="0.5">
+    constexpr const utf8* kKartDirectorXML = R"(<KartGameModeComponent _trackID="ring" _vehicleSettings="%#" _resultHoldSeconds="0.5" _goSound="KartRacingGo" _wrongWaySound="KartRacingWrongWay" _wonSound="KartRacingWon" _lostSound="KartRacingLost">
   <_arrEventSound>
     <entry key="RaceStarted"></entry>
     <entry key="CheckpointMissed">KartRacingLapLost</entry>

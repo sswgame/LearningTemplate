@@ -60,7 +60,7 @@
 					                           _startSite="home"
 					                           _trainUnit="spear"
 					                           _resultHoldSeconds="3"
-					                           _winReward="60">
+					                           _winReward="60" _orderSound="ConquestOrder" _refusedSound="ConquestRefused" _siteTakenSound="ConquestSiteTaken" _siteLostSound="ConquestSiteLost">
 						<_arrEventSound>
 							<entry key="UnitTrained">ConquestTrained</entry>
 							<entry key="UnitDied">ConquestUnitDown</entry>

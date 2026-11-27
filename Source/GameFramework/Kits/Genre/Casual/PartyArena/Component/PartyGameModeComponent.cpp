@@ -20,13 +20,6 @@ namespace sw
         struct PartyGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "PTGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventRound       = "PartyArenaRound";
-            static constexpr const utf8* kEventItemSpawned = "PartyArenaItemSpawned";
-            static constexpr const utf8* kEventItemExpired = "PartyArenaItemExpired";
-            static constexpr const utf8* kEventWon         = "PartyArenaWon";
-            static constexpr const utf8* kEventLost        = "PartyArenaLost";
         };
     } // namespace
 
@@ -154,7 +147,7 @@ namespace sw
         _arena.getItemSpawner().pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
         {
-            const utf8* const pSound = event._kind == PartyItemEvent::Kind::Spawned ? PartyGameModeComponentInternal::kEventItemSpawned : PartyGameModeComponentInternal::kEventItemExpired;
+            const utf8* const pSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound.c_str() : _itemExpiredSound.c_str();
             if ( pManager != nullptr )
                 getSoundQueue().queueEventAt( pSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
@@ -164,7 +157,7 @@ namespace sw
         {
             if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
             {
-                getSoundQueue().queueEvent( PartyGameModeComponentInternal::kEventRound );
+                getSoundQueue().queueEvent( _roundSound.c_str() );
                 SW_LOG_INFO_ID( "PartyArena.Round", "[PartyArena] round %#", event._value );
             }
             else if ( event._kind == PartySeriesEvent::Kind::RoundRanked && event._player.has_value() )
@@ -195,7 +188,7 @@ namespace sw
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
         endMatch( hashed_string( _winner == kLocalPlayer ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _winner == kLocalPlayer ? PartyGameModeComponentInternal::kEventWon : PartyGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
 

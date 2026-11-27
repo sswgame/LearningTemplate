@@ -99,6 +99,8 @@ namespace sw
         int32 _startingMoney;
         PROPERTY( Required, Category = "Sound", DisplayName = "WesternLawEventKind Sounds", Tooltip = "Sound event per WesternLawEventKind; an empty value is silent (every key must be written)" )
         EnumArray<WesternLawEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
+        hashed_string _honorTierSound;
 
         SW_CODEC_STATE WesternOutlaw  _outlaw;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;

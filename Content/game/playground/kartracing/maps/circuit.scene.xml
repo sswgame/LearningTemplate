@@ -62,7 +62,7 @@
 					                       _botCount="3"
 					                       _resultHoldSeconds="3"
 					                       _firstReward="40"
-					                       _rewardStep="10">
+					                       _rewardStep="10" _goSound="KartRacingGo" _wrongWaySound="KartRacingWrongWay" _wonSound="KartRacingWon" _lostSound="KartRacingLost">
 						<_arrEventSound>
 							<entry key="RaceStarted"></entry>
 							<entry key="CheckpointMissed">KartRacingLapLost</entry>
