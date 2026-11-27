@@ -88,7 +88,9 @@ namespace sw
         void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
         void                  onHostShutdown( OnlineServiceHost& host ) override;
         void                  onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
-        void                  onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        /** @brief 로그인을 맡겨 둔 연결이 닫히면 그 로그인을 커밋하지 않게 한다(`LoginLogic::abandonRequest`). */
+        void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
 
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
         void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds nowMs );
@@ -154,7 +156,7 @@ namespace sw
         PendingRequestTable<uint64, LoginCompletion> _logins; ///< 로그인 서비스에 맡기고 완료를 기다리는 호출(호출 번호 → 연결)이다
         unordered_map<AccountID, BoundSession>       _mapAccountToSession;
         unordered_map<AccountID, string>             _mapAccountToReasonCode;
-        unordered_set<uint64>                        _uniqueSetLoginConnection; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed)이다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
+        unordered_map<uint64, uint64>                _mapLoginConnectionToCall; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed) → 호출 번호다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
         vector<LoginCompletion>                      _listCompletionScratch;
         vector<LoginEvent>                           _listEventScratch;
         vector<Subscription>                         _listBusSubscription; ///< 취소 주제와 이 서버의 알림 주제 구독(`attachHost`). 호스트가 내려가면 `onHostShutdown` 이 푼다

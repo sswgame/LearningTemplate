@@ -137,6 +137,15 @@ namespace sw
             (void)host;
             (void)accountID;
         }
+        /**
+         * @brief 연결 하나가 닫힐 때 불립니다(계정을 묶었든 아니든, `onAccountLeft` 보다 먼저). 그 연결이 맡겨 둔 일 가운데 아직 커밋하지 않은 것을 버린다.
+         * @details 로그인처럼 묶기 전에 맡긴 일은 `onAccountLeft` 로 알 수 없다. 받을 사람이 없는 커밋이 남의 세션을 바꾸지 않게 한다.
+         */
+        virtual void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection )
+        {
+            (void)host;
+            (void)connection;
+        }
         /** @brief 이 서비스가 `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다. 본문은 주제 정의(`ServerBusTopic::read`)로 읽습니다. */
         virtual void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
         {

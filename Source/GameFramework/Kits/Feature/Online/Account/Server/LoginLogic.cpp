@@ -328,6 +328,7 @@ namespace sw
         , _mapPasswordCall{}
         , _mapHashJobToCall{}
         , _listHashCompletionScratch{}
+        , _uniqueSetAbandonedTag{}
         , _nextPasswordCallID{ 1 }
     {
     }
@@ -365,6 +366,7 @@ namespace sw
         }
         _mapPasswordCall.clear();
         _mapHashJobToCall.clear();
+        _uniqueSetAbandonedTag.clear();
         _ticketAuthority.shutdown();
         _mapAccountToSession.clear();
         _mapAccountToIdentity.clear();
@@ -818,8 +820,19 @@ namespace sw
         return onlineIt == _mapAccountToSession.end() ? 0 : onlineIt->second;
     }
 
+    void LoginLogic::abandonRequest( uint64 requestTag )
+    {
+        if ( requestTag != 0 )
+            _uniqueSetAbandonedTag.insert( requestTag ); // 완료를 쌓을 때 뺀다(`pushImmediate` · `applyCompletion`)
+    }
+
     void LoginLogic::submitCall( LoginCallInput&& input )
     {
+        if ( isAbandoned( input._requestTag ) )
+        {
+            pushImmediate( input._operation, input._requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), LoginGrant{} );
+            return;
+        }
         ILoginCrypto*               pCrypto    = _pCrypto;
         const LoginTicketAuthority* pAuthority = &_ticketAuthority; // 저장소 스레드는 읽기만 한다
         _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input )]( IServiceStoreConnection& connection ) mutable
@@ -831,6 +844,12 @@ namespace sw
     bool LoginLogic::submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input )
     {
         (void)admission; // 형식으로만 쓴다 — 시도 제한을 지난 경로만 부를 수 있다
+        if ( isAbandoned( input._requestTag ) )
+        {
+            input._credential._password.wipe();
+            pushImmediate( input._operation, input._requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), LoginGrant{} );
+            return true; // 해시 자리 부족이 아니다 — 연결이 닫혀 해시 · 커밋을 하지 않는다
+        }
         // 자리부터 잡는다 — 없으면 읽기 전에 kBusy(다시 시도, 멱등 응답으로 기억하지 않는다). 계정이 있든 없든 같은 답이다.
         optional<PasswordHashTicket> ticket = _hashQueue.tryReserve();
         if ( ticket.has_value() == false )
@@ -880,10 +899,10 @@ namespace sw
             if ( readIt == _mapPasswordCall.end() )
                 return; // 서비스를 내렸다
             LoginPasswordCall& call = *readIt->second;
-            if ( read._result != LoginResult::Ok )
+            if ( read._result != LoginResult::Ok || isAbandoned( call._input._requestTag ) )
             {
                 LoginCompletion completion = LoginStoreRun::makePasswordCompletion( call );
-                completion._result         = read._result;
+                completion._result         = read._result != LoginResult::Ok ? read._result : LoginServiceResult::fail( OnlineError::kUnavailable );
                 completion._grant          = read._grant;
                 finishPasswordCall( callID, std::move( completion ), LoginStoreResult{} );
                 return;
@@ -947,7 +966,8 @@ namespace sw
         if ( callIt == _mapPasswordCall.end() )
             return;
         LoginPasswordCall& call = *callIt->second;
-        if ( completion._bComputed == SW_FALSE )
+        // 연결이 닫힌 요청은 커밋하지 않는다 — 커밋은 앞 세션 철회와 새 세션을 한 트랜잭션에 쓰므로, 받을 사람이 없는 로그인이 멀쩡한 세션을 밀어낸다.
+        if ( completion._bComputed == SW_FALSE || isAbandoned( call._input._requestTag ) )
         {
             LoginCompletion failed = LoginStoreRun::makePasswordCompletion( call );
             failed._result         = LoginServiceResult::fail( OnlineError::kUnavailable );
@@ -1104,7 +1124,10 @@ namespace sw
         }
         removeOfflineIdentities();
         if ( completion._requestTag != 0 )
+        {
+            _uniqueSetAbandonedTag.erase( completion._requestTag );
             _completionBuffer.push( std::move( completion ) );
+        }
     }
 
     bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
@@ -1126,6 +1149,7 @@ namespace sw
         completion._requestTag = requestTag;
         completion._result     = result;
         completion._grant      = grant;
+        _uniqueSetAbandonedTag.erase( requestTag );
         _completionBuffer.push( std::move( completion ) );
     }
 
