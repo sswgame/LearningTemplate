@@ -42,7 +42,7 @@ namespace sw
             };
 
             static constexpr BackendFolder kArrBackendFolder[] = {
-#define SW_SHADER_COOKER_BACKEND_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) { ShaderFolder, ShaderTargetFormat::ShaderTarget },
+#define SW_SHADER_COOKER_BACKEND_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) { ShaderFolder, ShaderTargetFormat::ShaderTarget },
                 SW_RHI_BACKEND_TABLE( SW_SHADER_COOKER_BACKEND_ROW )
 #undef SW_SHADER_COOKER_BACKEND_ROW
             };

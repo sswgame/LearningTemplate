@@ -64,7 +64,7 @@ namespace sw
             static constexpr string_view kRedactedValue = "REDACTED";
             /** @brief 백엔드를 고르는 인자의 이름입니다(원본에 하나라도 있으면 실행기가 백엔드를 덧붙이지 않는다). 백엔드 플래그는 쿠킹 표의 명령줄 이름 — 손으로 적은 표가 `-wgpu` 를 빠뜨렸다. */
             static constexpr string_view kArrBackendName[] = {
-#define SW_REPRODUCE_BACKEND_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) CommandLineName,
+#define SW_REPRODUCE_BACKEND_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) CommandLineName,
                 SW_RHI_BACKEND_TABLE( SW_REPRODUCE_BACKEND_NAME_ROW )
 #undef SW_REPRODUCE_BACKEND_NAME_ROW
                     "gv_rhiBackend",

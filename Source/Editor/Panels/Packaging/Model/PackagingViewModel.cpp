@@ -30,7 +30,7 @@ namespace sw::editor
         /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */
         constexpr const utf8* kArrTarget[] = { "Client", "Server" };
         /** @brief 쿠킹 테이블의 백엔드 이름입니다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). 맨 앞은 "프리셋 기본값" 이다. */
-#define SW_PACKAGING_BACKEND_NAME( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName ) #Backend,
+#define SW_PACKAGING_BACKEND_NAME( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) #Backend,
         constexpr const utf8* kArrBackend[] = { "(preset default)", SW_RHI_BACKEND_TABLE( SW_PACKAGING_BACKEND_NAME ) };
 #undef SW_PACKAGING_BACKEND_NAME
     } // namespace
