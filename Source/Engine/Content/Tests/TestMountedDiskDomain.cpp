@@ -109,7 +109,7 @@ SW_TEST_CASE( MountedDiskDomainTest, PathCacheDropsAnswersWhenThisProcessCreates
  * @details 예전에는 OS 절대 경로를 디스크에서 바로 읽고 팩 전용 모드만 루트 안 경로를 거절해, 잘못 넣은 호출이 Dev 를 지나 배포 테스트에서야
  *          드러났다. 이제 두 정책 모두 거절하고, 루트 밖 파일은 `readTextFile` 이나 `mountDiskDomain` 의 id 로 읽는다.
  */
-SW_TEST_CASE( MountedDiskDomainTest, ResourceEntryRefusesOSPathsInEveryContentSource )
+SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSource )
 {
     const ScopedScratchDomain domain;
     PackManager*              pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다

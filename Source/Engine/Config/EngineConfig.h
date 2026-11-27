@@ -753,7 +753,7 @@ namespace sw
         uint32 _maxFixedStepPerFrame{};
 
         PROPERTY()
-        vector<string> _listResourcePriority{}; ///< 리소스 팩 탐색 우선순위(앞이 먼저)
+        vector<string> _listAssetSearchPriority{}; ///< 리소스 팩 탐색 우선순위(앞이 먼저)
 
         /**
          * @brief 기동 스플래시 이미지(압축 없는 32bpp `.dds`, 도메인을 포함한 에셋 경로)입니다.

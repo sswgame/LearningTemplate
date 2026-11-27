@@ -26,7 +26,7 @@ namespace sw::editor
 namespace sw::editor
 {
     /** @brief 리소스 카탈로그의 종류 하나 */
-    struct EditorResourceCatalogCount
+    struct EditorAssetKindCount
     {
         EditorAssetType _kind{};
         const utf8*     _pLabel{ nullptr }; ///< 종류의 브라우저 라벨(`EditorAssetTypeRegistration::_pBrowserLabel`)
@@ -37,8 +37,8 @@ namespace sw::editor
 namespace sw::editor
 {
     /** @brief 프로파일러 리소스 카탈로그 — 종류 등록의 순서대로 종류마다 한 줄 */
-    struct EditorResourceCatalogCounts
+    struct EditorAssetKindCounts
     {
-        vector<EditorResourceCatalogCount> _listKindCount;
+        vector<EditorAssetKindCount> _listKindCount;
     };
 } // namespace sw::editor

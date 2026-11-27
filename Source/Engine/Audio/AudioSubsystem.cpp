@@ -456,7 +456,7 @@ namespace sw
             return false;
         if ( AssetIO::hasAsset( assetID ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioResourceNotFound", "Audio resource not found: %#", path );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio resource not found: %#", path );
             return false;
         }
         return _pEngine->playClip( hashed_string( path ), bus, AudioClipPlayParams{} ).isValid();
@@ -480,7 +480,7 @@ namespace sw
         // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
         if ( AssetIO::hasAsset( assetID ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioResourceNotFound", "Audio resource not found: %#", path );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio resource not found: %#", path );
             return false;
         }
         const bool bCrossfade = _musicPlayingID.isValid();

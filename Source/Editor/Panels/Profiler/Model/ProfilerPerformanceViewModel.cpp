@@ -16,8 +16,8 @@ namespace sw::editor
         , _historyOffset{ 0 }
         , _pClock{ &clock }
         , _lastSampleNanoseconds{ clock.nowNanoseconds() }
-        , _catalogJob{}
-        , _catalogCounts{}
+        , _kindCountJob{}
+        , _kindCounts{}
         , _bCatalogDirty{ SW_TRUE }
     {
     }
@@ -60,13 +60,13 @@ namespace sw::editor
 
     void ProfilerPerformanceViewModel::pollCatalog()
     {
-        EditorResourceCatalogCounts counts{};
-        const EditorJobPoll         catalogPoll = _catalogJob.take( counts );
-        if ( catalogPoll == EditorJobPoll::Ready )
-            _catalogCounts = counts;
-        if ( _bCatalogDirty == SW_TRUE && catalogPoll != EditorJobPoll::Running )
+        EditorAssetKindCounts counts{};
+        const EditorJobPoll   kindCountPoll = _kindCountJob.take( counts );
+        if ( kindCountPoll == EditorJobPoll::Ready )
+            _kindCounts = counts;
+        if ( _bCatalogDirty == SW_TRUE && kindCountPoll != EditorJobPoll::Running )
         {
-            _catalogJob.request();
+            _kindCountJob.request();
             _bCatalogDirty = SW_FALSE;
         }
     }

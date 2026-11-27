@@ -918,11 +918,11 @@ namespace sw::editor
              *          폴더마다 끝을 기다리지 않는다 — 폴더 하나의 무거운 원본이 도는 동안 다른 폴더의 원본이 워커를 채운다.
              *          파일마다 결과가 자기 칸에 담기고 요약 · 스탬프 표는 폴더 · 파일 순서대로만 만들어지므로, 문제 목록의 순서와 스탬프의 내용은 직렬로 돌 때와 같습니다.
              */
-            static AssetImportSummary importFolders( const AbsolutePath& resourceRoot, const IRawAssetImporter& importer, AssetImportMode mode, const vector<string>* pListScopePath,
+            static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, const vector<string>* pListScopePath,
                                                      TaskManager* pTaskManager, const DerivedDataCache* pDerivedDataCache, const AssetImportControl* pControl )
             {
                 AssetImportSummary                     summary;
-                const AbsolutePath                     rootDir = resourceRoot.join( {} );
+                const AbsolutePath                     rootDir = contentRoot.join( {} );
                 map<string, vector<EditorContentFile>> mapRawFolder;
                 unordered_set<string>                  uniqueScope;
                 if ( pListScopePath != nullptr )
@@ -991,16 +991,16 @@ namespace sw::editor
             outListPath.push_back( importedPath );
     }
 
-    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& resourceRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskManager* pTaskManager,
+    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskManager* pTaskManager,
                                                          const DerivedDataCache& derivedDataCache )
     {
-        return AssetImportDigestInternal::importFolders( resourceRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
+        return AssetImportDigestInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
 
-    AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& resourceRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
+    AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
                                                              TaskManager* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
-        return AssetImportDigestInternal::importFolders( resourceRoot, importer, AssetImportMode::ImportStale, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
+        return AssetImportDigestInternal::importFolders( contentRoot, importer, AssetImportMode::ImportStale, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }
 
     void AssetImportDigestUtil::importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IRawAssetImporter& importer )

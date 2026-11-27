@@ -811,7 +811,7 @@ namespace sw::editor
             if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanResources" ) ) )
                 _performance.requestCatalogScan();
 
-            for ( const EditorResourceCatalogCount& row : _performance.getCatalogCounts()._listKindCount )
+            for ( const EditorAssetKindCount& row : _performance.getKindCounts()._listKindCount )
             {
                 ImGui::BulletText( "%s: %zu", row._pLabel, row._count );
             }

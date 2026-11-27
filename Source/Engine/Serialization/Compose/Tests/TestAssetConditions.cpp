@@ -295,7 +295,7 @@ SW_TEST_CASE( AssetConditionTest, ConditionsStackAcrossTheBaseChain )
 /**
  * @brief [AssetLayerTest] 에셋 id 로 읽으면 층 파일 `<뿌리>/<id>` 가 원본을 부모로 삼아 얹히고, 층의 조건은 층의 차이에 얹힌다. 층을 바꾸면 그 에셋이 다시 읽을 목록에 오른다
  */
-SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheResource )
+SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
 {
     const ScopedScratchDomain domain;
     const XTestTagScope       scope{ XTestUtil::makeTags( { "quality.low" } ) };

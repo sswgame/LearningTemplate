@@ -1,0 +1,6 @@
+[
+  {"old": "resourcecondition", "new": "assetcondition", "why": "에셋 조건(_when) 시나리오 · 씬 폴더 이름 — 콘텐츠는 Asset", "allowExisting": true},
+  {"old": "ResourceCondition", "new": "AssetCondition", "why": "에셋 조건 시나리오의 씬 이름 — 콘텐츠는 Asset", "allowExisting": true},
+  {"old": "resourcesave", "new": "assetsave", "why": "에셋 조건 저장 시나리오 · 문서 폴더 이름 — 콘텐츠는 Asset", "allowExisting": true},
+  {"old": "netresourcedigest", "new": "netassetdigest", "why": "AssetDigest 접속 대조 시나리오 이름 — 콘텐츠는 Asset", "allowExisting": true}
+]

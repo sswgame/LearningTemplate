@@ -395,7 +395,7 @@ namespace sw::editor
         return data.saveToFile( outputPath );
     }
 
-    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& resourceRoot, AssetImportMode mode )
+    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, AssetImportMode mode )
     {
         const HeightfieldRawImporter     importer;
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
@@ -405,6 +405,6 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        return AssetImportDigestUtil::importAll( resourceRoot, importer, mode, editor::findSubsystem<TaskManager>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskManager>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 } // namespace sw::editor

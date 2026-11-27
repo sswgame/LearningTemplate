@@ -172,7 +172,7 @@ SW_TEST_CASE( ModManifestTest, RejectsMalformedManifests )
 }
 
 // 덮어쓰기는 정규형 기본 에셋 id 만 — 경로 탈출 · 절대 경로 · 대문자 · 다른 모드의 리소스는 거절한다.
-SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseResources )
+SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseContent )
 {
     using Internal = TestModManifestInternal;
     SW_EXPECT_LOG( "ModManifest.BadOverride" );

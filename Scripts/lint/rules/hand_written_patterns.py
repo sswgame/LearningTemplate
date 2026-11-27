@@ -235,8 +235,8 @@ class HandWrittenPatternsRule(LintRule):
         child = "const ProcessCommand command = ProcessCommand::at( *executable, std::move( listArgument ) );"
         assert [v[0] for v in violations("Source/Editor/a.cpp", child)] == ["engineChildCommand"]
         assert violations("Source/Editor/a.cpp", "ProcessCommand::forEngineChild( parent, path, {} );") == []
-        scan = "(void)FileUtil::collectFiles( resourceRoot, \"\", listFile, true );"
-        assert [v[1] for v in violations("Source/Editor/a.cpp", scan)] == ["Source/Editor/a.cpp|resourceRoot"]
+        scan = "(void)FileUtil::collectFiles( contentRoot, \"\", listFile, true );"
+        assert [v[1] for v in violations("Source/Editor/a.cpp", scan)] == ["Source/Editor/a.cpp|contentRoot"]
         assert violations("Source/Engine/a.cpp", scan) == [], "에디터 밖(쿠커 · 엔진)은 보지 않는다"
         assert violations("Source/Editor/a.cpp", "(void)EditorContentScan::collectFiles( root, root, \"\", listFile, true );") == []
         assert [v[0] for v in violations("Source/A/a.cpp", "_mapByHash[name.getHash()] = value;")] == ["nameHashKey"]

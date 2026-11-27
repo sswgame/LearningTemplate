@@ -85,7 +85,7 @@ namespace sw
         return bAll;
     }
 
-    uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& resourceRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest,
+    uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest,
                                            uint32& outFailedCount )
     {
         using Internal = SceneNavigationCookerInternal;
@@ -95,14 +95,14 @@ namespace sw
             return 0;
         }
         vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
         VectorUtil::sort( listFile );
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( contentRoot.str() ) );
         const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
         CookStats         stats;

@@ -613,7 +613,7 @@ namespace sw
         return true;
     }
 
-    bool LocalizationManager::loadBinaryTableResource( const AssetID& assetID )
+    bool LocalizationManager::loadBinaryTableAsset( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();
         vector<uint8>     bytes;

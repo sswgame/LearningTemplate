@@ -140,9 +140,9 @@ namespace sw::editor
             return false;
 
         // 도구나 테스트처럼 에셋 관리자와 에디터 컨텍스트가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
-        AssetManager*  pResources   = editor::findSubsystem<AssetManager>();
-        EditorContext* pContext     = editor::findSubsystem<EditorContext>();
-        PrefabCache*   pPrefabCache = pResources != nullptr ? &pResources->getAssetCache<PrefabCache>() : nullptr;
+        AssetManager*  pAssetManager = editor::findSubsystem<AssetManager>();
+        EditorContext* pContext      = editor::findSubsystem<EditorContext>();
+        PrefabCache*   pPrefabCache  = pAssetManager != nullptr ? &pAssetManager->getAssetCache<PrefabCache>() : nullptr;
 
         // 고치기 전의 원형과 파일 내용이다. 다른 인스턴스의 덮어쓴 값을 옛 원형과 비교해 뽑고, 되돌리기가 이것으로 파일을 되돌린다.
         const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
@@ -232,15 +232,15 @@ namespace sw::editor
         if ( pObj == nullptr || prefabPath.empty() )
             return false;
 
-        AssetManager* pResources = editor::findSubsystem<AssetManager>();
-        if ( pResources == nullptr )
+        AssetManager* pAssetManager = editor::findSubsystem<AssetManager>();
+        if ( pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "EditorInspectorCommands.RevertPrefabRefusedNo", "Revert to prefab refused: no AssetManager (prefab cache) for '%#'", string{ prefabPath }.c_str() );
             return false;
         }
 
         const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        if ( EditorInspectorCommandsInternal::revertInstance( pResources->getAssetCache<PrefabCache>(), pObj, prefabPath ) == false )
+        if ( EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObj, prefabPath ) == false )
             return false;
         const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObj );
         transaction.recordModify( pObj, beforeSnapshot, afterSnapshot, "Revert to Prefab" );

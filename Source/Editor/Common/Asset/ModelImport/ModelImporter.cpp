@@ -1065,7 +1065,7 @@ namespace sw::editor
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
-    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& resourceRoot, const ModelImportConfig& config, AssetImportMode mode )
+    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, AssetImportMode mode )
     {
         TextureImportConfig textureConfig{};
         if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
@@ -1079,12 +1079,12 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        AssetImportSummary    summary = AssetImportDigestUtil::importAll( resourceRoot, importer, mode, pTaskManager, *derivedDataCache );
+        AssetImportSummary    summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
         unordered_set<string> uniqueDomain;
         vector<AbsolutePath>  listDomain;
         for ( const string& sourcePath : summary._listSourcePath )
         {
-            AbsolutePath domain = ImportedAssetStore::findDomainFolder( resourceRoot.join( sourcePath ) );
+            AbsolutePath domain = ImportedAssetStore::findDomainFolder( contentRoot.join( sourcePath ) );
             if ( uniqueDomain.insert( domain.str() ).second )
                 listDomain.push_back( std::move( domain ) );
         }
@@ -1096,16 +1096,16 @@ namespace sw::editor
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
             summary._listProblem.push_back( string( problemBuilder.view() ) );
         }
-        bakeRetargetedClips( assetPaths, resourceRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 공유 파일이다
+        bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 공유 파일이다
         return summary;
     }
 
-    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& resourceRoot, AssetImportMode mode, AssetImportSummary& inoutSummary )
+    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, AssetImportMode mode, AssetImportSummary& inoutSummary )
     {
         // 손으로 쓴 셋(가져오기 산출물 `models/` 밖)의 `<clip … retarget="…"/>` 줄이 대상이다. 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
         // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 굽지 않는다(EditorContentScan 이 뺀다)
-        if ( EditorContentScan::collectFiles( resourceRoot, AnimationSet::kExtension, listSetFile, true ) == false )
+        if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, true ) == false )
         {
             inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
             return;

@@ -63,7 +63,7 @@ SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
 }
 
 /** @brief [CookJobTest] 작업 안에서 "없음" 을 물은 것도 입력(해시 0)이다 — 있을 때만 읽는 리소스(층 파일)가 나중에 생기면 다시 굽는다. 있는 것은 뒤따르는 읽기가 기록한다 */
-SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingResource )
+SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
 {
     const test::ScopedScratchDomain domain;
     const AssetID                   missingID = test::ScopedScratchDomain::makeID( "layer.xml" );
@@ -75,7 +75,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingResource )
     SW_EXPECT_TRUE( AssetIO::hasAsset( presentID ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, job.getInputs().size() );
     const CookInput& input = job.getInputs().front();
-    SW_EXPECT_TRUE( input._kind == CookInputKind::Resource );
+    SW_EXPECT_TRUE( input._kind == CookInputKind::Asset );
     SW_EXPECT_EQUAL( uint64{ 0 }, input._contentHash );
     SW_EXPECT_EQUAL( uint64{ 0 }, input.computeCurrentHash() );
 

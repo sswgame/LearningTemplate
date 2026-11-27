@@ -134,10 +134,10 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @class EditorResourceCatalogJob
+     * @class EditorAssetKindCountJob
      * @brief 프로파일러 리소스 카탈로그 개수를 워커에서 셉니다.
      */
-    class EditorResourceCatalogJob final : public EditorBackgroundJob<EditorBackgroundNoInput, EditorResourceCatalogCounts>
+    class EditorAssetKindCountJob final : public EditorBackgroundJob<EditorBackgroundNoInput, EditorAssetKindCounts>
     {
     public:
         /** @brief 워커에 카탈로그 스캔을 요청합니다. */

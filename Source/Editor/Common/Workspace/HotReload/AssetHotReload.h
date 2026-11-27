@@ -171,10 +171,10 @@ namespace sw::editor
         void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport );
 
         /**
-         * @brief @p resources 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
+         * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
          * @return 하나라도 실패하면 Failed, 하나라도 다시 읽었으면 Reloaded, 그 경로를 든 캐시가 없으면 NotTracked 입니다.
          */
-        [[nodiscard]] static ReloadResult reloadInCachesHolding( AssetManager& resources, const AssetID& assetID );
+        [[nodiscard]] static ReloadResult reloadInCachesHolding( AssetManager& assetManager, const AssetID& assetID );
         /**
          * @brief `reloadCaches` 의 본문 — 캐시를 다시 읽기만 하고 적지 않습니다. 결과를 집계(`HotReloadTracker`)에 적는 곳은 `reloadCaches` 한 곳이다.
          * @param outReason 실패면 까닭 한 줄(정적 글)을 받습니다.
@@ -193,7 +193,7 @@ namespace sw::editor
          * @brief `Content/` 아래의 어떤 변경이든 변경 번호를 올리고 바뀐 파일을 기억합니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부르며, 테스트가 이벤트를 직접 넣는다.
          * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다.
          */
-        void onResourceTreeChanged( const FileChangeEvent& changeEvent );
+        void onAssetTreeChanged( const FileChangeEvent& changeEvent );
 
         /**
          * @brief 바뀐 파일 하나를 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부르며, 테스트가 이벤트를 직접 넣는다. 에디터 스레드에서만 부릅니다.
@@ -201,8 +201,8 @@ namespace sw::editor
          *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_listDeferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
          *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
          */
-        void onResourceFileChanged( const FileChangeEvent& changeEvent );
-        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onResourceFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
+        void onAssetFileChanged( const FileChangeEvent& changeEvent );
+        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
         void routeChangedFile( string relativePath );
         /**
          * @brief 파일 @p assetID(에셋 id — 우리 형식 글, 원본, 원본 곁 `.meta`)의 정체성을 읽어 런타임 GUID 색인(`AssetRegistry`)에 적습니다.
@@ -266,9 +266,9 @@ namespace sw::editor
         uint8                             _bFenceSeen           : 1;       ///< 표지 파일의 사건이 왔다
         uint64                            _finishedImportCount;            ///< 끝난 원본 임포트의 누적 수
         int64                             _fenceImportDeadlineNanoseconds; ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 0)
-        Subscription                      _resourceWatch;                  ///< 리소스 종류 감시 구독
+        Subscription                      _assetWatch;                     ///< 리소스 종류 감시 구독
         Subscription                      _contentWatch;                   ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                      _scratchResourceWatch;           ///< 작업 도메인의 리소스 종류 감시 구독(`_resourceWatch` 와 같은 처리)
+        Subscription                      _scratchAssetWatch;              ///< 작업 도메인의 리소스 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                      _scratchContentWatch;            ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
         uint64                            _contentChangeSerial;
         vector<string>                    _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)

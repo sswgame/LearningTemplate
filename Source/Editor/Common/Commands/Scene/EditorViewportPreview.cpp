@@ -191,19 +191,19 @@ namespace sw::editor
         string previousAcquiredPath;
         if ( assetPath.empty() == false )
         {
-            AssetManager* pResources = &editor::getSubsystem<AssetManager>(); // 필수 - 머티리얼 캐시가 없으면 미리보기가 참조를 못 쥔다
+            AssetManager* pAssetManager = &editor::getSubsystem<AssetManager>(); // 필수 - 머티리얼 캐시가 없으면 미리보기가 참조를 못 쥔다
             {
                 // 같은 경로를 다시 걸 때는 이미 보관하고 있는 참조를 그대로 쓴다. 부를 때마다 올리면 편집 한 번에 참조가 하나씩 쌓이고,
                 // 그 머티리얼은 캐시에서 영영 지워지지 않는다.
                 EditorViewportPreviewInternal::PreviewMaterialState& heldMaterial = getEditorState<EditorViewportPreviewInternal::PreviewMaterialState>();
                 const bool                                           bAlreadyHeld = ( heldMaterial._acquiredPath == assetPath );
-                Material*                                            pCached      = pResources->getAssetCache<MaterialCache>().acquire( assetPath );
+                Material*                                            pCached      = pAssetManager->getAssetCache<MaterialCache>().acquire( assetPath );
                 if ( pCached != nullptr )
                 {
                     if ( bAlreadyHeld )
                     {
                         // 방금 늘린 참조는 곧바로 되돌린다. 프리뷰가 가진 참조는 언제나 하나다.
-                        pResources->getAssetCache<MaterialCache>().release( assetPath );
+                        pAssetManager->getAssetCache<MaterialCache>().release( assetPath );
                     }
                     else
                     {

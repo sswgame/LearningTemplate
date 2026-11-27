@@ -137,8 +137,8 @@ namespace sw::editor
             uint64       fileHash = 0;
             if ( rootEnd != string::npos )
             {
-                const AbsolutePath resourceRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                fileHash                        = AssetImportDigestUtil::computeFileHash( resourceRoot.join( reference ) );
+                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
+                fileHash                       = AssetImportDigestUtil::computeFileHash( contentRoot.join( reference ) );
             }
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
         }
@@ -160,8 +160,8 @@ namespace sw::editor
             const size_t rootEnd = normalized.find( rootBuilder.view() );
             if ( rootEnd != string::npos )
             {
-                const AbsolutePath resourceRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                outListPath.push_back( resourceRoot.join( reference ) );
+                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
+                outListPath.push_back( contentRoot.join( reference ) );
             }
         }
     }

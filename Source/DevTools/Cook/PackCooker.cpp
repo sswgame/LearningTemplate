@@ -243,7 +243,7 @@ namespace sw
                 DataCatalogReferenceRules references;
                 if ( references.loadFromAsset() == false )
                     return false;
-                DataInheritanceDiskSource source{ params._resourceRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bValid = true;
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot )
                 {
@@ -341,7 +341,7 @@ namespace sw
                 if ( references.getFieldRows().empty() )
                     return true;
                 DataCatalogKeyCheck       check( references );
-                DataInheritanceDiskSource source{ params._resourceRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidates )
                 {
@@ -438,7 +438,7 @@ namespace sw
                 formatstring( gamePrefix.data(), gamePrefix.capacity(), "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
-                    const AbsolutePath   domainDir = params._resourceRoot.join( domain );
+                    const AbsolutePath   domainDir = params._contentRoot.join( domain );
                     vector<AbsolutePath> listFile;
                     if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
                         return false;
@@ -683,10 +683,10 @@ namespace sw
                 outListDomain.clear();
                 for ( const utf8* pShared : { "engine", "common" } )
                 {
-                    if ( FileUtil::isDirectory( params._resourceRoot.join( pShared ) ) )
+                    if ( FileUtil::isDirectory( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
-                const AbsolutePath gameRoot = params._resourceRoot.join( constant::path::kGamePack );
+                const AbsolutePath gameRoot = params._contentRoot.join( constant::path::kGamePack );
                 if ( params._gamePackFolder.empty() == false )
                 {
                     if ( FileUtil::isDirectory( gameRoot.join( params._gamePackFolder ) ) == false )
@@ -700,7 +700,7 @@ namespace sw
                     return true;
                 }
                 // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
-                return AssetPaths::collectGamePackDomains( params._resourceRoot, outListDomain );
+                return AssetPaths::collectGamePackDomains( params._contentRoot, outListDomain );
             }
 
             /**
@@ -872,7 +872,7 @@ namespace sw
                     vector<uint8> bytes;
                     bool          bRead = true;
                     if ( item._source == PackItemSource::Source )
-                        bRead = readSourceFile( item._relativePath, item._absPath, params._resourceRoot, references, isLayerFile( selection, makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
+                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
                         bRead = readStagedFile( item._absPath, ioTiming, bytes );
                     else
@@ -1022,7 +1022,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectDomainItems( const PackConfig& config, const PackCookParams& params, const string& domain, const PackSelection& selection, DomainListing& outListing )
             {
-                const AbsolutePath domainDir = params._resourceRoot.join( domain );
+                const AbsolutePath domainDir = params._contentRoot.join( domain );
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
                 const auto         addItem   = [&outListing]( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
                 { outListing._listItem.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} } ); };
@@ -1605,7 +1605,7 @@ namespace sw
     bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outSetReached )
     {
         outSetReached.clear();
-        if ( params._projectRoot.empty() || params._resourceRoot.empty() || params._shaderFolder.empty() )
+        if ( params._projectRoot.empty() || params._contentRoot.empty() || params._shaderFolder.empty() )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;
@@ -1615,7 +1615,7 @@ namespace sw
             return false;
         if ( listDomain.empty() )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._resourceRoot.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
             return false;
         }
         // `cookAllPacks` 와 같은 설정 사본(엔진 규칙 + 굽는 게임들의 규칙)이다 — 고르는 것이 갈리면 굽지 않은 변형을 팩이 찾는다.
@@ -1647,7 +1647,7 @@ namespace sw
     {
         outPackCount = 0;
         const bool bMissingParam =
-            params._projectRoot.empty() || params._resourceRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty();
+            params._projectRoot.empty() || params._contentRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty();
         if ( bMissingParam )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackCookNeedsContent", "Pack cook needs the project root, the content root, --cooked-dir, --pack-dir and a shader folder" );
@@ -1659,7 +1659,7 @@ namespace sw
             return false;
         if ( listDomain.empty() )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._resourceRoot.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
             return false;
         }
 
@@ -1797,7 +1797,7 @@ namespace sw
             if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, setLedger ) == false )
                 ++failedCount;
         }
-        if ( removeOrphanDomainPacks( params._resourceRoot, params._packOutputDir, setLedger ) == false )
+        if ( removeOrphanDomainPacks( params._contentRoot, params._packOutputDir, setLedger ) == false )
             ++failedCount;
         if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params._packOutputDir, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;

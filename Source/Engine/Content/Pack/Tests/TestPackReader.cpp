@@ -232,7 +232,7 @@ SW_TEST_CASE( PackReaderTest, OpeningAgainReplacesTheOldContents )
 
 SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
 {
-    SW_EXPECT_LOG( "PackReader.FailedOpenResourcePack" );
+    SW_EXPECT_LOG( "PackReader.FailedOpenPack" );
     PackReader reader;
     SW_EXPECT_FALSE( reader.open( test::makeScratchPath( "SwNoSuchPack.pack" ).str() ) );
     SW_EXPECT_FALSE( reader.open( "" ) );
