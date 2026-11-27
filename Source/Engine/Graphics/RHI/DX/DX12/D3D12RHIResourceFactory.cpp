@@ -299,21 +299,22 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
+    RHISubmitResult D3D12RHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        recordBufferCopies( regions, _pDevice->isRecordingFrameOnThisThread() ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
+        // 정점 · 인덱스 버퍼도 default 힙이라(정적 자원을 시스템 메모리에서 그리지 않는다) 구조 버퍼와 같은 스테이징 복사다.
+        return recordBufferCopies( regions, _pDevice->isRecordingFrameOnThisThread() ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
     }
 
-    void D3D12RHIResourceFactory::recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order )
+    RHISubmitResult D3D12RHIResourceFactory::recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order )
     {
         if ( _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr )
-            return;
+            return RHISubmitResult::Rejected;
 
         const RHIBufferHandle buffer      = regions.getBuffer();
         const uint32          regionCount = regions.getRegionCount();
         ID3D12Resource*       pDest       = _pDevice->resolveBuffer( buffer );
         if ( pDest == nullptr )
-            return;
+            return RHISubmitResult::Rejected;
         // 프레임 스트림의 복사는 패스 밖이다(위 판정이 렌더 스레드의 위반을 알리고 닫았다 — 렌더 스레드가 없는 실행은 여기서 닫는다).
         if ( order == UploadOrder::FrameStream )
             _pDevice->_frameStreamContext->endRenderPass();
@@ -330,13 +331,13 @@ namespace sw
             totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
         }
         if ( totalSize == 0 )
-            return;
+            return RHISubmitResult::Accepted;
 
         uint32 slotIndex{ 0 };
         uint64 stagingOffset{ 0 };
         void*  pMapped{ nullptr };
         if ( acquireUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
-            return;
+            return RHISubmitResult::Busy; // 스테이징 힙을 못 만들었다(메모리). 장치 · 큐가 없는 경우는 위에서 걸렀다
 
         uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
@@ -360,7 +361,7 @@ namespace sw
         else
         {
             if ( openUploadList( slotIndex ) == false )
-                return;
+                return RHISubmitResult::Busy;
             pList = slot._copyCommandList.Get();
         }
 
@@ -405,6 +406,7 @@ namespace sw
 
         if ( bTracked )
             pBufferRecord->_state.store( readState );
+        return RHISubmitResult::Accepted;
     }
 
     // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
@@ -720,8 +722,9 @@ namespace sw
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
         const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, &region, 1, "createVertexBuffer · createIndexBuffer" );
-        if ( regions.isEmpty() == false )
-            recordBufferCopies( regions, UploadOrder::BeforeFrame );
+        // shortcut: 첫 내용을 못 올려도 핸들을 돌려준다(로그만). 만들기 실패로 돌리려면 기록 전 핸들을 놓는 길이 필요하다.
+        if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) != RHISubmitResult::Accepted )
+            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.InitialContentFailed", "createVertexBuffer · createIndexBuffer: could not upload the initial %# bytes of buffer %#", sizeBytes, handle.getPacked() );
         return handle;
     }
 
@@ -738,13 +741,6 @@ namespace sw
             pRecord->_uploadReadState = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
         }
         return handle;
-    }
-
-    void D3D12RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        // 정점 · 인덱스 버퍼는 default 힙이다(정적 자원을 시스템 메모리에서 그리지 않는다) — 스테이징 복사로 쓴다. 복사는 기록한 자리에서 실행되고
-        // 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다(IRHIResourceFactory::updateGeometryBufferRegions).
-        updateStructuredBufferRegionsNative( regions );
     }
 
     RHIBufferHandle D3D12RHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )

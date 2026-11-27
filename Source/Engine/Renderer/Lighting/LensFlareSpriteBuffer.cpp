@@ -134,7 +134,12 @@ namespace sw
             _listRange.clear();
             return;
         }
-        _buffer.upload( pDevice, _listSpriteScratch.data(), count * stride );
+        // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임의 플레어만 빠진다.
+        if ( _buffer.upload( pDevice, _listSpriteScratch.data(), count * stride ) != RHISubmitResult::Accepted )
+        {
+            _listRange.clear();
+            return;
+        }
         _spriteCount = count;
     }
 

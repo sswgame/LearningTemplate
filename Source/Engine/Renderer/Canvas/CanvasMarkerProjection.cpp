@@ -82,7 +82,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasMarker", "Failed to create the canvas marker input buffer (%# rows) - GPU-projected markers are not placed", rowCount );
             return;
         }
-        _markerRowBuffer.upload( &device, _listMarkerRowScratch.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) );
+        (void)_markerRowBuffer.upload( &device, _listMarkerRowScratch.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _markerCount           = markerCount;
         _bMarkerReadsInstances = bAnyInstanceSlot;
     }

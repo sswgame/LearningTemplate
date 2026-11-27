@@ -356,31 +356,31 @@ namespace sw
         return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" );
     }
 
-    void WebGPURHIResourceFactory::writeBufferRegions( const RHICheckedBufferRegions& regions )
+    RHISubmitResult WebGPURHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
+        // 버퍼 종류는 입구가 봤다. 어느 종류든 큐 쓰기다.
         const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( regions.getBuffer() );
         if ( pRecord == nullptr )
-            return;
-        _pDevice->submitRecordedBeforeQueueWrite();
+            return RHISubmitResult::Rejected;
+        // 큐 쓰기는 4 바이트 정렬이어야 한다(명세). 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이고,
+        // 범위 검사(`RHICheckedBufferRegions`)처럼 한 조각이라도 걸리면 아무것도 쓰지 않는다.
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region   = regions.getRegion( regionIndex );
             const bool                 bAligned = region._dstOffset % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0 && region._sizeBytes % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0;
-            if ( bAligned == false )
-            {
-                // 큐 쓰기는 4 바이트 정렬이어야 한다(명세) — 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-                // 범위는 입구가 봤다(`RHICheckedBufferRegions`).
-                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned - dropped", region._dstOffset, region._sizeBytes );
+            if ( bAligned )
                 continue;
-            }
+            SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned - the update is rejected", region._dstOffset, region._sizeBytes );
+            return RHISubmitResult::Rejected;
+        }
+        _pDevice->submitRecordedBeforeQueueWrite();
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
+        {
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes > 0 )
                 wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
-    }
-
-    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        writeBufferRegions( regions );
+        return RHISubmitResult::Accepted;
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
@@ -392,11 +392,6 @@ namespace sw
     {
         // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
         return createBufferOfKind( sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
-    }
-
-    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        writeBufferRegions( regions ); // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )

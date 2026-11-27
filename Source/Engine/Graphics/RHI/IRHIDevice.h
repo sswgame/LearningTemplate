@@ -668,7 +668,7 @@ namespace sw
         };
 
         /**
-         * @brief 버퍼 갱신 하나가 기록하는 프레임과 순서가 맞는 자리인지 봅니다(다섯 백엔드가 같다). 갱신의 공통 입구(`IRHIResourceFactory::updateStructuredBufferRegions` · `updateGeometryBufferRegions`)가 부릅니다.
+         * @brief 버퍼 갱신 하나가 기록하는 프레임과 순서가 맞는 자리인지 봅니다(다섯 백엔드가 같다). 갱신의 공통 입구(`IRHIResourceFactory::updateBufferRegions`)가 부릅니다.
          * @details 렌더 스레드의 갱신은 패스 밖이어야 한다(전송 계약 3: 업로드는 그리기 기록 전). 렌더 그래프를 기록하는 동안(`PassRecordingScope`)의 갱신이면 개발 구성에서 멈춘다. 패스는 자기 리스트에 기록하고 갱신은 프레임 스트림에 기록해 그 리스트 앞에
          *          실행된다. 그래프가 이미 기록한 전이(추적 상태)와 어긋나고(D3D12 상태 오류), 앞 패스가 새 내용을 읽는다. 그래프 앞(준비 단계)에서 올린다.
          *          프레임 스트림에 렌더 패스를 연 채면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다 — Vulkan 은 패스 안에 복사를 기록할 수 없다. 어느 백엔드에서든 같은

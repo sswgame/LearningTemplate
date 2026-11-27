@@ -96,7 +96,7 @@ namespace sw
          * @class VulkanOneShotCommands
          * @brief 일회용 커맨드 버퍼 하나입니다. 할당과 시작은 생성자가, 해제는 소멸자가 합니다.
          *
-         * @details 프레임 밖 구조 버퍼 갱신(`updateStructuredBufferRegions`)과 디바이스의 GPU 시계 읽기(`readGPUClockNanos`, 타임스탬프 하나를 내고 기다립니다)가 씁니다
+         * @details 프레임 밖 버퍼 갱신(`updateBufferRegions`)과 디바이스의 GPU 시계 읽기(`readGPUClockNanos`, 타임스탬프 하나를 내고 기다립니다)가 씁니다
          *          (할당 → begin → … → end → submit → 펜스 대기 → free). 텍스처 전송은 기다리지 않는 전송 작업(`VulkanRHIDevice::VulkanTransferJob`)을 쓴다.
          *          해제를 손으로 적으면 중간에 검사(`return`)를 하나 더하는 날 커맨드 버퍼가 누수됩니다. 풀에서 조용히
          *          자라다가 나중에 할당이 실패합니다. 해제를 소멸자에 두면 그 실수가 생길 수 없습니다.

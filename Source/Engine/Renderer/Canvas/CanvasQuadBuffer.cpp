@@ -99,9 +99,9 @@ namespace sw
             }
         }
         const uint32 anchorBytes = anchorCount * static_cast<uint32>( sizeof( CanvasQuad ) );
-        _quadBuffer.upload( &device, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes );
+        const bool   bUploaded   = _quadBuffer.upload( &device, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes ) == RHISubmitResult::Accepted;
         uploadAnchors( device, frame._listAnchor, true );
-        _uploadedRevision  = bKnown ? signature : 0;
+        _uploadedRevision  = bKnown && bUploaded ? signature : 0; // 못 올렸으면 다음 프레임이 다시 낸다
         _uploadedQuadCount = quadCount;
     }
 
@@ -121,8 +121,10 @@ namespace sw
             const CanvasAnchor& anchor      = listAnchor[index];
             _listAnchorScratch[index]._rect = float4{ anchor._position._x, anchor._position._y, anchor._scale, 0.0f };
         }
-        _quadBuffer.upload( &device, _listAnchorScratch.data(), static_cast<uint32>( listAnchor.size() * sizeof( CanvasQuad ) ) );
-        _listUploadedAnchor = listAnchor;
+        if ( _quadBuffer.upload( &device, _listAnchorScratch.data(), static_cast<uint32>( listAnchor.size() * sizeof( CanvasQuad ) ) ) == RHISubmitResult::Accepted )
+            _listUploadedAnchor = listAnchor;
+        else
+            _listUploadedAnchor.clear(); // 다음 프레임이 다시 낸다
     }
 
     void CanvasQuadBuffer::release( IRHIDevice* pDevice )

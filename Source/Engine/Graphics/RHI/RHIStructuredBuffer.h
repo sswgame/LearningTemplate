@@ -7,6 +7,7 @@
 
 #include "Engine/Foundation/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
@@ -69,13 +70,15 @@ namespace sw
         [[nodiscard]] bool ensureCapacity( IRHIDevice* pDevice, uint32 elementSize, uint32 elementCount, RHIBufferUsage usage,
                                            bool bNeedsSRV, bool bNeedsUAV, const void* pInitialData );
 
-        /** @brief `byteOffset` 부터 byteSize 만큼 업로드합니다(버퍼가 없으면 아무것도 하지 않습니다). */
-        void upload( IRHIDevice* pDevice, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
         /**
-         * @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIResourceFactory::updateStructuredBufferRegions`). 조각의 `_srcOffset` 은 @p pBaseSource 기준입니다.
-         * @return 올린 바이트 수입니다(버퍼 · 조각이 없으면 0).
+         * @brief `byteOffset` 부터 byteSize 만큼 업로드합니다(`IRHIResourceFactory::updateBufferRange`).
+         * @return 갱신 결과입니다. 버퍼 · 내용이 없으면 할 일이 없어 `Accepted` 다. 지난 내용과 견주어 바뀐 것만 올리는 쪽은 `Accepted` 가 아니면 다음 프레임에 통째로 다시 낸다.
          */
-        uint32 uploadRegions( IRHIDevice* pDevice, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const;
+        [[nodiscard]] RHISubmitResult upload( IRHIDevice* pDevice, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
+        /** @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIResourceFactory::updateBufferRegions`). 조각의 `_srcOffset` 은 @p pBaseSource 기준이고 결과는 `upload` 와 같다. */
+        [[nodiscard]] RHISubmitResult uploadRegions( IRHIDevice* pDevice, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const;
+        /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
+        [[nodiscard]] static uint32 sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion );
 
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).

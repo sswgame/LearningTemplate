@@ -313,6 +313,7 @@ namespace sw
             {
                 if ( _instances._generation != generationBefore )
                     _slotBuffer.markFullUpload();
+                RHISubmitResult result = RHISubmitResult::Accepted;
                 if ( _slotBuffer.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
                 {
                     // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
@@ -322,14 +323,16 @@ namespace sw
                     {
                         _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
                     }
-                    if ( _listScratchCopyRegion.empty() == false )
-                        (void)_instances.uploadRegions( pDevice, listSlot.data(), _listScratchCopyRegion );
+                    result = _instances.uploadRegions( pDevice, listSlot.data(), _listScratchCopyRegion );
                 }
                 else
                 {
-                    _instances.upload( pDevice, listSlot.data(), slotCount * kStride );
+                    result = _instances.upload( pDevice, listSlot.data(), slotCount * kStride );
                 }
                 _slotBuffer.clearPending();
+                // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
+                if ( result != RHISubmitResult::Accepted )
+                    _slotBuffer.markFullUpload();
             }
         }
         uploadInstanceOrder( pDevice );
@@ -385,17 +388,23 @@ namespace sw
             return;
         // 같은 버퍼에 지난 목록이 올라가 있으면 바뀐 구간만 올린다 — 배치에 인스턴스 몇이 드나든 빌드는 그 배치 뒤의 차례만 밀린다.
         const vector<uint32>* pUploaded = _pUploadedInstanceOrder.get();
+        RHISubmitResult       result    = RHISubmitResult::Accepted;
         if ( _instanceOrder._generation == generationBefore && pUploaded != nullptr && pUploaded != pListOrder )
         {
             constexpr uint32 kOrderMergeGap = 64u; // 원소 64 개(256 바이트) 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
             RHIStructuredBuffer::collectChangedRegions( pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount,
                                                         static_cast<uint32>( sizeof( uint32 ) ), kOrderMergeGap, _listScratchCopyRegion );
-            if ( _listScratchCopyRegion.empty() == false )
-                (void)_instanceOrder.uploadRegions( pDevice, pListOrder->data(), _listScratchCopyRegion );
+            result = _instanceOrder.uploadRegions( pDevice, pListOrder->data(), _listScratchCopyRegion );
         }
         else
         {
-            _instanceOrder.upload( pDevice, pListOrder->data(), orderCount * static_cast<uint32>( sizeof( uint32 ) ) );
+            result = _instanceOrder.upload( pDevice, pListOrder->data(), orderCount * static_cast<uint32>( sizeof( uint32 ) ) );
+        }
+        // 못 올렸으면 올린 목록을 잊는다. 다음 프레임이 통째로 다시 낸다.
+        if ( result != RHISubmitResult::Accepted )
+        {
+            _pUploadedInstanceOrder.reset();
+            return;
         }
         // 항등 목록(스크래치)은 공유 목록이 아니라 기억하지 않는다 — 다음 비교는 통째로 올린다.
         _pUploadedInstanceOrder      = _snapshot._pListInstanceSlot;
@@ -510,6 +519,7 @@ namespace sw
         }
         if ( _prevInstanceWorlds._generation != generationBefore )
             dirty.markFullUpload();
+        RHISubmitResult result = RHISubmitResult::Accepted;
         if ( dirty.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
         {
             _listScratchCopyRegion.clear();
@@ -517,14 +527,15 @@ namespace sw
             {
                 _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
             }
-            if ( _listScratchCopyRegion.empty() == false )
-                (void)_prevInstanceWorlds.uploadRegions( pDevice, listPrevWorld.data(), _listScratchCopyRegion );
+            result = _prevInstanceWorlds.uploadRegions( pDevice, listPrevWorld.data(), _listScratchCopyRegion );
         }
         else
         {
-            _prevInstanceWorlds.upload( pDevice, listPrevWorld.data(), count * kStride );
+            result = _prevInstanceWorlds.upload( pDevice, listPrevWorld.data(), count * kStride );
         }
         dirty.clear();
+        if ( result != RHISubmitResult::Accepted )
+            dirty.markFullUpload(); // 다음 프레임에 통째로 다시 낸다
         _prevInstanceWorldCount = count;
     }
 
@@ -584,8 +595,9 @@ namespace sw
             _listScratchBatchInfo[argIndex]._compactCount = _listCompactSegmentCount[argIndex];
         }
         constexpr RHIBufferUsage kBatchInfoUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        // 배치 표는 부를 때마다 통째로 올린다. 못 올리면 다음 호출이 다시 낸다.
         if ( _batchInfo.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUBatchInfo ) ), argsCount, kBatchInfoUsage, true, false, nullptr ) )
-            _batchInfo.upload( pDevice, _listScratchBatchInfo.data(), argsCount * static_cast<uint32>( sizeof( GPUBatchInfo ) ) );
+            (void)_batchInfo.upload( pDevice, _listScratchBatchInfo.data(), argsCount * static_cast<uint32>( sizeof( GPUBatchInfo ) ) );
     }
 
     void GPUScene::collectCompactSegments( vector_reference<const GPUMeshBatch> listBatch, vector_reference<const GPUMeshBatchBinding> listBinding, uint32 opaqueCount,
@@ -714,8 +726,7 @@ namespace sw
             if ( view._indirectArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount,
                                                     kArgsUsage, false, true, _listScratchIndirectCmd.data() ) )
             {
-                view._indirectArgs.upload( pDevice, _listScratchIndirectCmd.data(),
-                                           elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+                (void)view._indirectArgs.upload( pDevice, _listScratchIndirectCmd.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
             }
         }
     }
@@ -752,8 +763,7 @@ namespace sw
         {
             if ( view._indirectArgs._buffer == 0 )
                 continue;
-            pDevice->getResourceFactory()->updateStructuredBuffer( view._indirectArgs._buffer, _listScratchIndirectCmd.data(),
-                                                                   argsCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+            (void)pDevice->getResourceFactory()->updateBuffer( view._indirectArgs._buffer, _listScratchIndirectCmd.data(), argsCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
         }
     }
 
@@ -959,8 +969,9 @@ namespace sw
                 else
                     _listMaterialRegionScratch.push_back( RHIBufferCopyRegion{ offset, offset, stride } );
             }
-            if ( _listMaterialRegionScratch.empty() == false )
-                gpu._slot.uploadRegions( pDevice, gpu._lastBytes.data(), _listMaterialRegionScratch );
+            // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.
+            if ( gpu._slot.uploadRegions( pDevice, gpu._lastBytes.data(), _listMaterialRegionScratch ) != RHISubmitResult::Accepted )
+                gpu._lastBytes.clear();
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             return;
         }
@@ -974,11 +985,12 @@ namespace sw
             packElement( gpu._listUploadedData[element].get(), _listMaterialScratch.data() + static_cast<size_t>( element ) * stride );
         }
         const bool bChanged = bRecreate || gpu._lastBytes.size() != needBytes || Memory::compare( gpu._lastBytes.data(), _listMaterialScratch.data(), needBytes ) != 0;
-        if ( bChanged )
-        {
-            gpu._slot.upload( pDevice, _listMaterialScratch.data(), needBytes );
+        if ( bChanged == false )
+            return;
+        if ( gpu._slot.upload( pDevice, _listMaterialScratch.data(), needBytes ) == RHISubmitResult::Accepted )
             gpu._lastBytes.assign( _listMaterialScratch.begin(), _listMaterialScratch.begin() + needBytes );
-        }
+        else
+            gpu._lastBytes.clear(); // 다음 호출이 다시 낸다
     }
 
     void GPUScene::bindBatchMaterials()

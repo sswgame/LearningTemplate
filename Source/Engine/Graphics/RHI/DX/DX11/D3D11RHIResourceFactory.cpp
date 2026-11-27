@@ -176,13 +176,14 @@ namespace sw
         return _pDevice->storeBufferWithSRV( std::move( buffer ), srvDesc );
     }
 
-    void D3D11RHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
+    RHISubmitResult D3D11RHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
+        // 정점 · 인덱스 버퍼도 DEFAULT 사용 버퍼다(createFilledBuffer). 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고 순서는 드라이버가 맞춘다.
         if ( _pDevice->_immediateContext.isValid() == false )
-            return;
+            return RHISubmitResult::Rejected;
         ID3D11Buffer* pResource = _pDevice->resolveBuffer( regions.getBuffer() );
         if ( pResource == nullptr )
-            return;
+            return RHISubmitResult::Rejected;
         D3D11_BUFFER_DESC desc{};
         pResource->GetDesc( &desc );
 
@@ -213,6 +214,7 @@ namespace sw
             box.back   = 1;
             context->UpdateSubresource( pResource, 0, &box, pSource, region._sizeBytes, 0 );
         }
+        return RHISubmitResult::Accepted;
     }
 
     RHIBufferHandle D3D11RHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
@@ -225,12 +227,6 @@ namespace sw
         // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다 — 0 으로 채워 만든다(채움 함수가 내용을 요구한다).
         const vector<uint8> listZero( sizeBytes, uint8{ 0 } );
         return createFilledBuffer( listZero.data(), sizeBytes, D3D11_BIND_VERTEX_BUFFER );
-    }
-
-    void D3D11RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        // 정점 버퍼도 DEFAULT 사용 버퍼다(createFilledBuffer) — 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고, 순서는 드라이버가 맞춘다.
-        updateStructuredBufferRegionsNative( regions );
     }
 
     RHIBufferHandle D3D11RHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )

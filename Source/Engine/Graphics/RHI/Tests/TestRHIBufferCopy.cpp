@@ -97,8 +97,8 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
 }
 
 /**
- * @brief [RHIBufferCopyTest] 구조 버퍼 갱신은 구조 버퍼 · GPU 정점 풀만, SRV 는 구조 · 상수 버퍼만, UAV 는 구조 버퍼만 받는다
- * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUMeshMorphPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
+ * @brief [RHIBufferCopyTest] 버퍼 갱신은 상수 · 되읽기 버퍼를 빼고 받고, SRV 는 구조 · 상수 버퍼만, UAV 는 구조 버퍼만 받는다
+ * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUMeshMorphPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
@@ -112,12 +112,18 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
     const uint32               value      = 1;
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
 
-    factory.updateStructuredBuffer( index, &value, sizeof( value ) );
-    factory.updateStructuredBuffer( constant, &value, sizeof( value ) );
-    SW_EXPECT_EQUAL( 0u, factory._structuredUpdateCount );
-    factory.updateStructuredBuffer( structured, &value, sizeof( value ) );
-    factory.updateStructuredBuffer( gpuVertex, &value, sizeof( value ) );
-    SW_EXPECT_EQUAL( 2u, factory._structuredUpdateCount );
+    const RHIBufferHandle readback = factory.makeBuffer( RHIBufferKind::Readback );
+    SW_EXPECT_TRUE( factory.updateBuffer( readback, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBuffer( constant, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBuffer( structured, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( factory.updateBuffer( gpuVertex, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( factory.updateBuffer( vertex, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( factory.updateBuffer( index, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 4u, factory._bufferUpdateCount );
+    // 백엔드의 `Busy` 는 그대로 부르는 쪽에 간다(다음 프레임에 다시 낸다).
+    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( factory.updateBuffer( structured, &value, sizeof( value ) ) == RHISubmitResult::Busy );
 
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( vertex ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( structured ) != kInvalidDescriptorIndex );

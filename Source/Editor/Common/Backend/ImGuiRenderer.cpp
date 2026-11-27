@@ -419,7 +419,7 @@ namespace sw::editor
                 return;
             }
         }
-        _wordBuffer.upload( &device, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) );
+        (void)_wordBuffer.upload( &device, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
     }
 
     void ImGuiRenderer::Impl::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )

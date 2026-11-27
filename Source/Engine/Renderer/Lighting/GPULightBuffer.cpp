@@ -636,9 +636,10 @@ namespace sw
         const bool       bLayoutUnchanged = _buffer.isValid() && _uploadedLightBufferGeneration == _buffer._generation && _uploadedCPUCount == cpuCount && _uploadedGPULightCount == _gpuLightCount &&
                                       _listUploadedLight.size() == totalCount;
         [[maybe_unused]] uint32 uploadedBytes = 0;
+        RHISubmitResult         result        = RHISubmitResult::Accepted;
         if ( bLayoutUnchanged == false )
         {
-            _buffer.upload( pDevice, _listUploadScratch.data(), totalCount * kStride );
+            result        = _buffer.upload( pDevice, _listUploadScratch.data(), totalCount * kStride );
             uploadedBytes = totalCount * kStride;
         }
         else
@@ -648,11 +649,13 @@ namespace sw
             // 죽은 라이트 칸은 두 배열에서 같은 값이라 위 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
             if ( _gpuLightCount > 0 )
                 _listScratchRegion.push_back( RHIBufferCopyRegion{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride } );
-            uploadedBytes = _buffer.uploadRegions( pDevice, _listUploadScratch.data(), _listScratchRegion );
+            result        = _buffer.uploadRegions( pDevice, _listUploadScratch.data(), _listScratchRegion );
+            uploadedBytes = RHIStructuredBuffer::sumRegionBytes( _listScratchRegion );
         }
         SW_PROFILE_COUNT( "RT.Light.uploadBytes", uploadedBytes );
         _listUploadedLight.swap( _listUploadScratch );
-        _uploadedLightBufferGeneration = _buffer._generation;
+        // 못 올렸으면 올린 버퍼 세대를 잊는다. 다음 프레임이 통째로 다시 낸다.
+        _uploadedLightBufferGeneration = result == RHISubmitResult::Accepted ? _buffer._generation : 0;
         _uploadedCPUCount              = cpuCount;
         _uploadedGPULightCount         = _gpuLightCount;
     }
@@ -683,10 +686,14 @@ namespace sw
             constexpr uint32 kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
             RHIStructuredBuffer::collectChangedRegions( _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount, probeStride,
                                                         kMergeGapProbeElements, _listScratchRegion );
-            [[maybe_unused]] const uint32 uploadedBytes = _probeBuffer.uploadRegions( pDevice, listProbeElement.data(), _listScratchRegion );
-            SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", uploadedBytes );
-            _probeElementCount      = probeElementCount;
-            _pUploadedProbeElements = _pProbeElements;
+            const RHISubmitResult result = _probeBuffer.uploadRegions( pDevice, listProbeElement.data(), _listScratchRegion );
+            SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", RHIStructuredBuffer::sumRegionBytes( _listScratchRegion ) );
+            _probeElementCount = probeElementCount;
+            // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.
+            if ( result == RHISubmitResult::Accepted )
+                _pUploadedProbeElements = _pProbeElements;
+            else
+                _pUploadedProbeElements.reset();
             return;
         }
         _pUploadedProbeElements.reset();
@@ -696,9 +703,9 @@ namespace sw
             _probeBuffer.release( pDevice );
         if ( _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, bWritable ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bWritable, nullptr ) )
         {
-            _probeBuffer.upload( pDevice, listProbeElement.data(), probeElementCount * probeStride );
-            _probeElementCount = probeElementCount;
-            if ( bWritable == false )
+            const bool bUploaded = _probeBuffer.upload( pDevice, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
+            _probeElementCount   = probeElementCount;
+            if ( bWritable == false && bUploaded )
                 _pUploadedProbeElements = _pProbeElements;
             _uploadedProbeBufferGeneration = _probeBuffer._generation;
             const bool bNewlyDenied        = bWritable && _probeBuffer._uav == kInvalidDescriptorIndex;
@@ -744,7 +751,7 @@ namespace sw
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
-        _cpuGridBuffer.upload( pDevice, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) );
+        (void)_cpuGridBuffer.upload( pDevice, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
         _gridProducer = LightGridProducer::CPU;
     }
 
@@ -793,7 +800,7 @@ namespace sw
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
-        _gpuGridViewBuffer.upload( pDevice, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) );
+        (void)_gpuGridViewBuffer.upload( pDevice, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _gpuGridViewCount = gridViewCount;
         _gridProducer     = LightGridProducer::GPU;
     }

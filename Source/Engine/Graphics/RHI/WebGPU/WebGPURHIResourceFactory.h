@@ -31,10 +31,9 @@ namespace sw
         [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle               createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void                          updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle               createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle               createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                          updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle               createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] RHIBufferHandle createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -68,8 +67,6 @@ namespace sw
     private:
         /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
         RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel );
-        /** @brief 검사한 버퍼 구간들을 큐 쓰기로 올립니다. 4 바이트 정렬이 아닌 구간은 알리고 뺀다(큐 쓰기 명세). */
-        void writeBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 셰이더 꾸러미로 셰이더 모듈을 만들고 그 WGSL 의 바인딩 번호를 @p ioListBinding 에 더합니다. 꾸러미가 아니면 오류를 남기고 nullptr 입니다. */
         WGPUShaderModule createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, vector<uint32>& ioListBinding );
         /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */

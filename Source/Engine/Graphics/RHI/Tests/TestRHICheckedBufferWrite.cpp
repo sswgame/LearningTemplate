@@ -68,14 +68,14 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     const uint8 arrData[256]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
-    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ); // 끝에 딱 맞는다
-    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
-    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 );
-    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted ); // 끝에 딱 맞는다
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 
     const RHIBufferCopyRegion region{ 0, 120, 16 };
-    factory.updateGeometryBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 );
-    SW_EXPECT_EQUAL( 0u, factory._geometryUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 }
 
 /** @brief [RHICheckedBufferWriteTest] 되읽기 버퍼보다 큰 읽기는 입구가 거절하고 백엔드에 닿지 않는다(Vulkan 만 알리지 않던 것). 변이: 입구 검사를 빼면 읽기 수가 올라 진다. */

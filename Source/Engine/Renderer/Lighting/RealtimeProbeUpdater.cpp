@@ -334,6 +334,7 @@ namespace sw
             return;
 
         // 기록 - 볼륨 정체마다 구간이다. 용량이 늘었거나 버퍼가 없으면 통째로 0 에서, 아니면 새로 든 볼륨의 구간만 0 으로 채운다(서 있는 볼륨은 누적을 잇는다).
+        bool bHistoryCleared = true;
         if ( bHistoryGrew || _historyBuffer.isValid() == false )
         {
             vector<float4> zeros( layout._totalHistoryElements, float4{} );
@@ -343,20 +344,25 @@ namespace sw
                 _historyAllocator.clear(); // 다음 프레임에 모든 볼륨이 새로 시작한다
                 return;
             }
-            _historyBuffer.upload( pDevice, zeros.data(), layout._totalHistoryElements * float4Stride );
-            bReset = true;
+            bHistoryCleared = _historyBuffer.upload( pDevice, zeros.data(), layout._totalHistoryElements * float4Stride ) == RHISubmitResult::Accepted;
+            bReset          = true;
         }
         else
         {
-            for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ); ++requestIndex )
+            for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ) && bHistoryCleared; ++requestIndex )
             {
                 if ( _historyAllocator.isFresh( requestIndex ) == false )
                     continue;
                 const uint32         elementCount = listRequest[requestIndex]._probeCount * RealtimeProbeHistoryAllocator::kFloat4PerProbe;
                 const vector<float4> zeros( elementCount, float4{} );
-                _historyBuffer.upload( pDevice, zeros.data(), elementCount * float4Stride, layout._listHistoryOffset[requestIndex] * float4Stride );
-                bReset = true;
+                bHistoryCleared = _historyBuffer.upload( pDevice, zeros.data(), elementCount * float4Stride, layout._listHistoryOffset[requestIndex] * float4Stride ) == RHISubmitResult::Accepted;
+                bReset          = true;
             }
+        }
+        if ( bHistoryCleared == false )
+        {
+            _historyAllocator.clear(); // 0 으로 못 채웠다. 다음 프레임에 모든 볼륨이 새로 시작한다
+            return;
         }
 
         // 입력 행 - 프레임마다. 섞는 비율의 초기 가속은 볼륨마다 기록이 시작한 뒤의 프레임 수다.
@@ -373,7 +379,8 @@ namespace sw
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeUpdate", "Failed to create the probe update parameter buffer - realtime light probes do not update" );
             return;
         }
-        _paramBuffer.upload( pDevice, _listRowScratch.data(), rowCount * float4Stride );
+        if ( _paramBuffer.upload( pDevice, _listRowScratch.data(), rowCount * float4Stride ) != RHISubmitResult::Accepted )
+            return; // 프레임마다 다시 낸다. 이번 프레임은 갱신하지 않는다
 
         _totalProbes = layout._totalProbes;
         ++_frameCounter;
@@ -461,9 +468,12 @@ namespace sw
                                 _voxelIndexBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), indexCount, Internal::kReadUsage, true, false, nullptr );
         if ( bMeshReady == false )
             return false;
+        // 하나라도 못 올리면(`Busy`) false 다. 부르는 쪽이 칠한 기록을 지워 다음 프레임에 모두 새로 칠한다.
+        bool bUploaded = true;
         for ( uint32 dispatchIndex = 0; dispatchIndex < kVoxelDispatchCount; ++dispatchIndex )
         {
-            _arrVoxelJobBuffer[dispatchIndex].upload( pDevice, arrRow[dispatchIndex]->data(), static_cast<uint32>( arrRow[dispatchIndex]->size() ) * float4Stride );
+            bUploaded = _arrVoxelJobBuffer[dispatchIndex].upload( pDevice, arrRow[dispatchIndex]->data(), static_cast<uint32>( arrRow[dispatchIndex]->size() ) * float4Stride ) == RHISubmitResult::Accepted &&
+                        bUploaded;
         }
 
         _listIndexScratch.clear();
@@ -498,10 +508,10 @@ namespace sw
             }
             else
                 SW_LOG_ERROR_ONCE_ID( "RealtimeProbeUpdater.OccluderWithoutGPUBuffer", "A mesh that occludes realtime probes has no GPU vertex buffer - it does not block their light" );
-            _voxelPositionBuffer.upload( pDevice, _listPositionScratch.data(), byteCount, byteOffset );
+            bUploaded = _voxelPositionBuffer.upload( pDevice, _listPositionScratch.data(), byteCount, byteOffset ) == RHISubmitResult::Accepted && bUploaded;
         }
-        _voxelIndexBuffer.upload( pDevice, _listIndexScratch.data(), static_cast<uint32>( _listIndexScratch.size() * sizeof( uint32 ) ) );
-        return true;
+        bUploaded = _voxelIndexBuffer.upload( pDevice, _listIndexScratch.data(), static_cast<uint32>( _listIndexScratch.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted && bUploaded;
+        return bUploaded;
     }
 
     void RealtimeProbeUpdater::recordUploads( IRHICommandList& cmd )

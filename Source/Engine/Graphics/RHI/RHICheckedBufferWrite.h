@@ -43,7 +43,7 @@ namespace sw
 
     /**
      * @class RHICheckedBufferRegions
-     * @brief 모든 조각이 목적 버퍼 안에 드는 구간 갱신입니다(`updateStructuredBufferRegions` · `updateGeometryBufferRegions`). `check` 만 만듭니다.
+     * @brief 모든 조각이 목적 버퍼 안에 드는 구간 갱신입니다(`updateBufferRegions`). `check` 만 만듭니다.
      * @details 범위를 백엔드마다 보면 같은 입력이 Vulkan 은 잘라 쓰고, WebGPU · GL · DX11 은 그 조각을 버리고, DX12 는 범위 밖 `CopyBufferRegion` 을 그대로 기록했다.
      *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copybufferregion ·
      *          https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html (VUID-vkCmdCopyBuffer-size-00116)

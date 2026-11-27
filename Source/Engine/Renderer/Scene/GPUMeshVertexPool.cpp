@@ -27,6 +27,7 @@ namespace sw
         , _listScratchAdded{}
         , _listScratchRetry{}
         , _listScratchRemoved{}
+        , _listScratchBusy{}
         , _listScratchByte{}
         , _listScratchIndex{}
         , _listScratchRegion{}
@@ -36,10 +37,12 @@ namespace sw
         , _liveVertexCount{ 0 }
         , _listPendingCopy{}
         , _listRetiredBuffer{}
+        , _bUploadRetry{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
-    bool GPUMeshVertexPool::queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity )
+    RHISubmitResult GPUMeshVertexPool::queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity )
     {
         const uint32          count           = mesh.getDrawVertexCount();
         const uint32          attributeStride = constant::render::getMeshAttributeStride( _format );
@@ -52,20 +55,37 @@ namespace sw
             const RHIBufferHandle source = proxy.getVertexBuffer();
             _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, dstPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
             _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, dstAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
-            return true;
+            return RHISubmitResult::Accepted;
         }
         // 프록시가 없는 동적 메시(프레임마다 새 메시, 예: 천). CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
         const MeshCPUView cpu = mesh.getCPUView();
         if ( cpu.isAvailable() == false || cpu.getVertices().empty() )
-            return false;
+        {
+            SW_LOG_ERROR_ONCE_ID( "GPUMeshVertexPool.NoVertexSource", "A pooled mesh has neither a render proxy vertex buffer nor CPU vertices - its pool span stays empty" );
+            return RHISubmitResult::Rejected;
+        }
         _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
         writeDrawVertices( mesh, 0, count );
         const RHIBufferCopyRegion arrRegion[2] = {
             RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( dstPosition ), count * constant::render::kMeshPositionStride},
             RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( dstAttribute ),                       count * attributeStride},
         };
-        device.getResourceFactory()->updateStructuredBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
-        return true;
+        return device.getResourceFactory()->updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
+    }
+
+    void GPUMeshVertexPool::abandonPlacement( Entry& inoutEntry )
+    {
+        if ( inoutEntry._base == kInvalidBase )
+            return;
+        // 이번 update 에서 받은 구간이라 아무 프레임도 읽지 않았다. 펜스를 기다리지 않고 곧바로 돌려준다.
+        (void)VectorUtil::removeIf( _listPendingCopy, [this, &inoutEntry]( const PendingCopy& copy )
+        { return copy._destination == _vertexBuffer._buffer && copy._base == inoutEntry._base; } );
+        _allocator.free( inoutEntry._base, inoutEntry._count );
+        _indexAllocator.free( inoutEntry._indexBase, inoutEntry._indexCount );
+        _liveVertexCount -= inoutEntry._count;
+        inoutEntry._base      = kInvalidBase;
+        inoutEntry._indexBase = kInvalidBase;
+        _bUploadRetry         = SW_TRUE;
     }
 
     void GPUMeshVertexPool::recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device )
@@ -127,8 +147,11 @@ namespace sw
         _allocator.retireDeferred( _gpuFence.getCompletedValue() );
         _indexAllocator.retireDeferred( _gpuFence.getCompletedValue() );
 
+        // 지난 update 의 갱신이 `Busy` 였으면 그 메시는 자리를 놓고 기다린다. 집합이 같아도 이번에 다시 낸다.
+        const bool bUploadRetry  = _bUploadRetry != SW_FALSE;
+        _bUploadRetry            = SW_FALSE;
         const bool bMarkedChange = markListedMeshes( listMesh );
-        const bool bChanged      = sweepUnlistedMeshes( retireFenceValue ) || bMarkedChange;
+        const bool bChanged      = sweepUnlistedMeshes( retireFenceValue ) || bMarkedChange || bUploadRetry;
         if ( _mapEntry.empty() )
         {
             // 풀을 끄거나(gv_vertexPool=false) 씬이 비었다 — 버퍼를 놓는다. 배치는 자기 정점 · 인덱스 버퍼로 돌아간다.
@@ -240,16 +263,18 @@ namespace sw
                                                                     entry._indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._pMesh );
         }
-        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다 — 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다(업로드 힙 인덱스 버퍼).
+        // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다.
+        // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_bUploadRetry`).
+        const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
+                                              ? RHISubmitResult::Accepted
+                                              : pDevice->getResourceFactory()->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndexRegion.data(),
+                                                                                                    static_cast<uint32>( _listScratchIndexRegion.size() ) );
         for ( const IdentityToken& contentID : _listScratchAdded )
         {
-            const Entry& entry = _mapEntry.find( contentID )->second;
-            if ( queueMeshFill( *pDevice, *entry._pMesh, entry._base, _allocator.getCapacity() ) == false )
-                SW_LOG_ERROR_ONCE_ID( "GPUMeshVertexPool.NoVertexSource", "A pooled mesh has neither a render proxy vertex buffer nor CPU vertices - its pool span stays empty" );
+            Entry& entry = _mapEntry.find( contentID )->second;
+            if ( indexResult == RHISubmitResult::Busy || queueMeshFill( *pDevice, *entry._pMesh, entry._base, _allocator.getCapacity() ) == RHISubmitResult::Busy )
+                abandonPlacement( entry );
         }
-        if ( _listScratchIndexRegion.empty() == false )
-            pDevice->getResourceFactory()->updateGeometryBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndexRegion.data(),
-                                                                        static_cast<uint32>( _listScratchIndexRegion.size() ) );
         return true;
     }
 
@@ -303,6 +328,7 @@ namespace sw
         const uint32 attributeStride = constant::render::getMeshAttributeStride( _format );
         const uint32 newAttribute    = RHIMeshVertexStreams::computeAttributeOffset( capacity );
         bool         bWarnedFull     = false;
+        _listScratchBusy.clear();
         for ( auto& [contentID, entry] : _mapEntry )
         {
             const Mesh* const pMesh = entry._pMesh;
@@ -332,9 +358,10 @@ namespace sw
                 _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, newAttribute + static_cast<uint64>( entry._base ) * attributeStride, oldVertexBuffer,
                                                          oldAttributeStart + static_cast<uint64>( oldIt->second ) * attributeStride, count * attributeStride, entry._base } );
             }
-            else if ( queueMeshFill( *pDevice, *pMesh, entry._base, capacity ) == false )
+            else if ( queueMeshFill( *pDevice, *pMesh, entry._base, capacity ) == RHISubmitResult::Busy )
             {
-                SW_LOG_ERROR_ONCE_ID( "GPUMeshVertexPool.NoVertexSource", "A pooled mesh has neither a render proxy vertex buffer nor CPU vertices - its pool span stays empty" );
+                // 구간은 루프가 끝난 뒤에 놓는다. 지금 놓으면 다음 메시가 그 구간을 받아 인덱스 목록이 구간 순서와 어긋난다.
+                _listScratchBusy.push_back( contentID );
             }
             appendDrawIndices( *pMesh );
             _liveVertexCount += entry._count;
@@ -354,6 +381,11 @@ namespace sw
             _allocator.reset( 0 );
             _indexAllocator.reset( 0 );
             _liveVertexCount = 0;
+            return;
+        }
+        for ( const IdentityToken& contentID : _listScratchBusy )
+        {
+            abandonPlacement( _mapEntry.find( contentID )->second );
         }
     }
 

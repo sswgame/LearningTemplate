@@ -25,10 +25,9 @@ namespace sw
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
         RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
-        void                            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;

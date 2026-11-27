@@ -508,8 +508,9 @@ namespace sw
             {
                 deform._listScratchRestResult.push_back( GPUDeformResult::fromVertex( vertex ) );
             }
-            deform._meshMorphPool.getMorphBuffer().upload( _pDevice, deform._listScratchRestResult.data(), static_cast<uint32>( deform._listScratchRestResult.size() * sizeof( GPUDeformResult ) ),
-                                                           base * static_cast<uint32>( sizeof( GPUDeformResult ) ) );
+            // 디스패치를 거르는 프레임마다 다시 쓴다. 못 쓴 프레임은 지난 결과로 그린다.
+            (void)deform._meshMorphPool.getMorphBuffer().upload( _pDevice, deform._listScratchRestResult.data(), static_cast<uint32>( deform._listScratchRestResult.size() * sizeof( GPUDeformResult ) ),
+                                                                 base * static_cast<uint32>( sizeof( GPUDeformResult ) ) );
         }
         deform._bDeformDispatchSkipped = SW_TRUE;
     }

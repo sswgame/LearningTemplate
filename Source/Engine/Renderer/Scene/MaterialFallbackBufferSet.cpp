@@ -58,7 +58,12 @@ namespace sw
                     SW_LOG_ERROR_ID( "FramePSOManager.FailedCreateMaterialFallback", "Failed to create the material fallback buffer (stride %#).", stride );
                     continue;
                 }
-                buffer.upload( pDevice, bytes.data(), stride );
+                if ( buffer.upload( pDevice, bytes.data(), stride ) != RHISubmitResult::Accepted )
+                {
+                    SW_LOG_ERROR_ID( "FramePSOManager.FailedUploadMaterialFallback", "Failed to upload the material fallback buffer (stride %#).", stride );
+                    buffer.release( pDevice );
+                    continue;
+                }
                 MaterialFallback& fallback = _listFallback.emplace_back();
                 fallback._bytes            = std::move( bytes );
                 fallback._buffer           = std::move( buffer );

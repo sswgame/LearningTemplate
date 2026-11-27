@@ -247,30 +247,28 @@ namespace sw
         return createBufferNative( desc );
     }
 
-    void OpenGLRHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        updateBufferRegions( GL_SHADER_STORAGE_BUFFER, regions );
-    }
-
-    void OpenGLRHIResourceFactory::updateBufferRegions( uint32 target, const RHICheckedBufferRegions& regions )
+    RHISubmitResult OpenGLRHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
+            return RHISubmitResult::Rejected;
         const GLuint name = _pDevice->resolveGlBuffer( regions.getBuffer() );
         if ( name == 0 )
-            return;
+            return RHISubmitResult::Rejected;
 
-        // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. 바인딩만 한 번 하고 돈다.
+        // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. 바인딩만 한 번 하고 돈다. glBufferSubData 는 드라이버가 앞 드로우와 순서를 맞춘다.
+        // 대상은 어느 버퍼 종류든 GL_COPY_WRITE_BUFFER 다. 버퍼 객체는 아무 대상에나 걸 수 있고 그리기 바인딩(GL_ARRAY_BUFFER · SSBO)을 건드리지 않는다
+        // (https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBindBuffer.xhtml).
         ScopedOpenGLContext contextScope( _pDevice );
-        glBindBuffer( target, name );
+        glBindBuffer( GL_COPY_WRITE_BUFFER, name );
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            glBufferSubData( target, static_cast<GLintptr>( region._dstOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
+            glBufferSubData( GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( region._dstOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
         }
-        glBindBuffer( target, 0 );
+        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
+        return RHISubmitResult::Accepted;
     }
 
     RHIBufferHandle OpenGLRHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
@@ -334,12 +332,6 @@ namespace sw
         glBindBuffer( GL_ARRAY_BUFFER, 0 );
 
         return _pDevice->storeGlBuffer( vbo, sizeBytes );
-    }
-
-    void OpenGLRHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        // glBufferSubData 는 드라이버가 앞 드로우와 순서를 맞춘다. 대상은 GL_COPY_WRITE_BUFFER 다 — GL_ARRAY_BUFFER 바인딩을 건드리지 않는다.
-        updateBufferRegions( GL_COPY_WRITE_BUFFER, regions );
     }
 
     bool OpenGLRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )

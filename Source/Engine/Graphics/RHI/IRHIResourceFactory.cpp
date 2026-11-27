@@ -111,8 +111,12 @@ namespace sw
     {
         const RHIBufferHandle buffer = createStructuredBufferNative( desc._elementSize, desc._elementCount );
         recordBufferKind( buffer, RHIBufferKind::Structured ); // 첫 내용 갱신이 종류를 본다 — 입구의 trackCreated 보다 먼저다
-        if ( buffer != 0 && desc._pInitialData != nullptr )
-            updateStructuredBuffer( buffer, desc._pInitialData, desc._sizeBytes );
+        if ( buffer == 0 || desc._pInitialData == nullptr )
+            return buffer;
+        // shortcut: 첫 내용을 못 올린 버퍼도 핸들을 돌려준다(내용은 다음 갱신까지 정해지지 않는다). 만들기 실패로 돌리려면 trackCreated 전에 놓는 길이 백엔드마다 필요하다.
+        if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) != RHISubmitResult::Accepted )
+            SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; its content is undefined until the next update", desc._sizeBytes,
+                             buffer.getPacked() );
         return buffer;
     }
 
@@ -471,26 +475,19 @@ namespace sw
             writeConstantBufferSliceNative( write );
     }
 
-    void IRHIResourceFactory::updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    RHISubmitResult IRHIResourceFactory::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
-        beginBufferUpload( buffer, "updateStructuredBufferRegions" );
-        // 구조 버퍼와, 동적 메시를 스테이징으로 올리는 GPU 정점 풀(GPUMeshVertexPool::queueMeshFill)만 받는다.
-        if ( requireBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::GPUVertex }, "updateStructuredBufferRegions" ) == false )
-            return;
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateStructuredBufferRegions" );
-        if ( regions.isEmpty() == false )
-            updateStructuredBufferRegionsNative( regions );
-    }
-
-    void IRHIResourceFactory::updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
-    {
-        beginBufferUpload( buffer, "updateGeometryBufferRegions" );
-        // `createGPUVertexBuffer` 의 버퍼는 CPU 가 쓰지 않는다(DX12 default 힙) — 내용을 담아 만든 정점 · 인덱스 버퍼만 받는다.
-        if ( requireBufferKind( buffer, { RHIBufferKind::Vertex, RHIBufferKind::Index }, "updateGeometryBufferRegions" ) == false )
-            return;
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pBaseSource, pRegions, regionCount, "updateGeometryBufferRegions" );
-        if ( regions.isEmpty() == false )
-            updateGeometryBufferRegionsNative( regions );
+        beginBufferUpload( buffer, "updateBufferRegions" );
+        // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
+        const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
+        if ( requireBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
+            return RHISubmitResult::Rejected;
+        const uint64                  bufferBytes = findBufferAccessBytesNative( buffer );
+        const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( buffer, bufferBytes, pBaseSource, pRegions, regionCount, "updateBufferRegions" );
+        // 조각이 없으면 할 일이 없다. 조각이 있는데 비었으면 검사가 거절했다(로그는 검사가 남겼다).
+        if ( regions.isEmpty() )
+            return regionCount == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
+        return updateBufferRegionsNative( regions );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )

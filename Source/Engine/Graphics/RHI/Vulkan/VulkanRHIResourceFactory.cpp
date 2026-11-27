@@ -129,7 +129,7 @@ namespace sw
         // TRANSFER_SRC: 어느 구조 버퍼든 비동기 되읽기(`copyBufferToReadback`)의 원본이 될 수 있다 — IRHICommandList 계약이 원본을 가리지 않는다(다른 백엔드는 복사 원본 제한이 없다).
         constexpr uint32 usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                                  VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-        // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드) — 기기 로컬이다. 갱신은 늘 스테이징 복사다(`updateStructuredBufferRegions`).
+        // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드) — 기기 로컬이다. 갱신은 늘 스테이징 복사다(`updateBufferRegions`).
         return _pDevice->createVulkanBuffer( elementSize * elementCount, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ); // 곱은 32비트에 담긴다(앞단이 봤다)
     }
 
@@ -191,9 +191,9 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 스테이징 확보 · 복사 · 장벽 · 제출의 순서가 곧 의미라 나누지 않는다.
-    void VulkanRHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
+    RHISubmitResult VulkanRHIResourceFactory::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        // 스테이징 슬롯에 쓰고 복사를 프레임 커맨드버퍼에 기록한다. 목적 버퍼를 직접 vkMapMemory 해서 쓰면
+        // 정점 · 인덱스 버퍼도 기기 로컬이라 구조 버퍼와 같은 스테이징 복사다. 스테이징 슬롯에 쓰고 복사를 프레임 커맨드버퍼에 기록한다. 목적 버퍼를 직접 vkMapMemory 해서 쓰면
         // "GPU 가 직전 프레임을 아직 읽는 중인 메모리를 CPU 가 덮어쓰는" 해저드가 생긴다. 큐 순서가 곧 해저드 해결이고,
         // "바뀐 게 없으면 업로드 생략" 같은 상위 로직도 단일 목적 버퍼 그대로 유효하다. 조각은 모두 버퍼 안이다(입구가 봤다).
         const RHIBufferHandle                buffer                     = regions.getBuffer();
@@ -202,7 +202,7 @@ namespace sw
         const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
                                                 _pDevice->_graphicsQueue == VK_NULL_HANDLE;
         if ( bInvalidBufferRegionUpload )
-            return;
+            return RHISubmitResult::Rejected;
 
         // 조각을 모두 한 스테이징에 모아 배리어 한 쌍 · 복사 한 번으로 끝낸다. 조각마다 부르면
         // 스테이징 확보와 제출이 그만큼 되풀이된다(DX12 에서 호출당 ~3.3 us).
@@ -216,27 +216,31 @@ namespace sw
             totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
         }
         if ( totalSize == 0 )
-            return;
+            return RHISubmitResult::Accepted;
 
         // 프레임을 기록하는 렌더 스레드가 아니면(워커 · 프레임 밖) 업로드 커맨드버퍼로 보낸다 — 프레임 커맨드버퍼는 렌더 스레드만 만진다.
         // 다음 그래픽스 제출(세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 그 버퍼를 맨 앞에 둔다(DX12 의 앞세운 복사 리스트와 같은 자리).
         if ( _pDevice->isRecordingFrameOnThisThread() == false )
         {
+            // 한 조각이라도 못 실으면 `Busy` 다. 다시 낼 때 앞 조각을 같은 내용으로 한 번 더 써도 결과가 같다.
+            RHISubmitResult result = RHISubmitResult::Accepted;
             for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
             {
                 const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
                 if ( region._sizeBytes == 0 )
                     continue;
-                if ( _pDevice->recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._dstOffset ) == false )
-                    SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateStructuredBuffer: failed to record a %#-byte upload", region._sizeBytes );
+                if ( _pDevice->recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._dstOffset ) )
+                    continue;
+                SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateBufferRegions: failed to record a %#-byte upload", region._sizeBytes );
+                result = RHISubmitResult::Busy;
             }
-            return;
+            return result;
         }
 
         uint64   stagingOffset{ 0 };
         VkBuffer stagingBuffer{ VK_NULL_HANDLE };
         if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
-            return;
+            return RHISubmitResult::Busy;
 
         const VulkanAllocation& staging = _pDevice->_arrStructuredUploadSlot[_pDevice->getFrameSlot()]._memory;
         uint64                  cursor{ stagingOffset };
@@ -257,7 +261,7 @@ namespace sw
             cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
         }
         if ( listRegion.empty() )
-            return;
+            return RHISubmitResult::Accepted;
         _pDevice->_memoryAllocator.flush( staging, stagingOffset, cursor - stagingOffset );
 
         // 렌더 스레드가 기록 중인 프레임 스트림에 넣는다(같은 스레드의 앞뒤 그리기와 기록 순서 그대로).
@@ -275,6 +279,7 @@ namespace sw
         vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
         const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
         vkCmdPipelineBarrier( cmd, kAfterCopy._srcStages, kAfterCopy._dstStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+        return RHISubmitResult::Accepted;
     }
 
     RHIBufferHandle VulkanRHIResourceFactory::uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes )
@@ -317,14 +322,6 @@ namespace sw
         // 복사의 도착 · 원본(풀을 다시 꾸릴 때 옛 풀이 원본이다). 기기 로컬이다.
         constexpr uint32 usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
         return _pDevice->createVulkanBuffer( sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "GPUVertexBuffer" );
-    }
-
-    void VulkanRHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
-    {
-        if ( _pDevice->_device == VK_NULL_HANDLE )
-            return;
-        // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다(IRHIResourceFactory::updateGeometryBufferRegions). 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
-        updateStructuredBufferRegionsNative( regions );
     }
 
     bool VulkanRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )

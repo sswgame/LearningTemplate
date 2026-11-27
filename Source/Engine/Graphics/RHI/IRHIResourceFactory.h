@@ -155,7 +155,7 @@ namespace sw
 
         /**
          * @brief CPU 접근(구간 갱신 · 상수 버퍼 쓰기 · 되읽기 버퍼 읽기)이 닿을 수 있는 바이트입니다. 상수 버퍼(페이지 포함)는 프레임 칸 하나이고 그 밖은 버퍼 크기다. 모르는(놓은) 핸들이면 0 입니다.
-         * @details 범위 검사가 백엔드마다 갈리지 않게 공용 입구(`updateStructuredBufferRegions` · `readReadbackBuffer` · `IRHICommandContext::updateConstantBuffer` …)가 이 값으로 본다.
+         * @details 범위 검사가 백엔드마다 갈리지 않게 공용 입구(`updateBufferRegions` · `readReadbackBuffer` · `IRHICommandContext::updateConstantBuffer` …)가 이 값으로 본다.
          */
         [[nodiscard]] uint64 findBufferAccessBytes( RHIBufferHandle buffer ) const { return findBufferAccessBytesNative( buffer ); }
 
@@ -169,11 +169,14 @@ namespace sw
         [[nodiscard]] RHIBufferHandle createStructuredBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount );
 
         /**
-         * @brief 구조화 버퍼나 스토리지 버퍼의 여러 조각을 한 번에 갱신합니다.
+         * @brief 구조 · 스토리지 버퍼, 내용을 담아 만든 정점 · 인덱스 버퍼, GPU 정점 풀 버퍼의 여러 조각을 한 번에 갱신합니다.
          * @param pBaseSource 조각들의 `_srcOffset` 이 가리키는 원본 블롭입니다.
          *
          * @details 오프셋이 필요한 이유는 하나다. 바뀐 것만 올리기 위해서다. 인스턴스 8000개 중 10개만
          *          움직였는데 버퍼 전체를 올리면 800개가 움직일 때와 같은 비용이 든다.
+         *
+         *          메모리는 백엔드마다 다르다. DX12 · Vulkan 은 기기 로컬이라 스테이징 복사, DX11 · GL 은 즉시 컨텍스트의 갱신(UpdateSubresource, glBufferSubData), WebGPU 는 큐 쓰기다.
+         *          버퍼 종류마다 몸통이 같아 입구도 하나다(언리얼 `RHIUpdateBuffer` 도 종류로 나누지 않는다).
          *
          *          순서. 프레임을 기록하는 스레드의 갱신은 기록 순서대로 실행된다 — 앞서 낸 리스트의 읽기 뒤, 뒤에 내는 리스트 앞이다(DX12 · Vulkan 은 프레임 스트림의 복사, DX11 · GL 은
          *          즉시 컨텍스트, WebGPU 는 앞 기록을 먼저 낸 큐 쓰기). 언리얼 RHI 도 명령 리스트 안의 `UpdateBuffer` 로 순서를 지킨다. 다른 스레드 · 프레임 밖의 갱신과 새 버퍼의 첫 내용은
@@ -181,42 +184,30 @@ namespace sw
          *          그 프레임이 쓰는 버퍼를 갱신하지 않는다(둘 다 `IRHIDevice::beginBufferUpload`).
          *
          *          범위는 이 입구가 본다. 한 조각이라도 버퍼를 넘으면 다섯 백엔드 모두 아무것도 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`RHICheckedBufferRegions`).
+         * @return 텍스처 제출과 같은 결과다. `Accepted` 는 원본을 이미 복사했다. `Busy` 는 스테이징을 못 얻어 아무것도 쓰지 않았고, 부르는 쪽이 다음 프레임에 다시 낸다.
+         *         `Rejected` 는 종류 · 범위 · 핸들 · 장치가 틀려 다시 내도 안 된다. 조각이 0 개면 할 일이 없어 `Accepted` 다.
          */
-        void updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
+        [[nodiscard]] RHISubmitResult updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
-        /** @brief 한 조각만 갱신합니다(`updateStructuredBufferRegions` 의 영역 1개). */
-        void updateStructuredBufferRange( RHIBufferHandle buffer, const void* pData, uint32 size, uint32 byteOffset )
+        /** @brief 한 조각만 갱신합니다(`updateBufferRegions` 의 영역 1개). */
+        [[nodiscard]] RHISubmitResult updateBufferRange( RHIBufferHandle buffer, const void* pData, uint32 size, uint32 byteOffset )
         {
             const RHIBufferCopyRegion region{ 0, byteOffset, size };
-            updateStructuredBufferRegions( buffer, pData, &region, 1 );
+            return updateBufferRegions( buffer, pData, &region, 1 );
         }
 
-        /** @brief 구조화 버퍼나 스토리지 버퍼를 앞에서부터 갱신합니다(`updateStructuredBufferRange` 의 오프셋 0). */
-        void updateStructuredBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
-        {
-            updateStructuredBufferRange( buffer, pData, size, 0 );
-        }
+        /** @brief 버퍼를 앞에서부터 갱신합니다(`updateBufferRange` 의 오프셋 0). */
+        [[nodiscard]] RHISubmitResult updateBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) { return updateBufferRange( buffer, pData, size, 0 ); }
 
         /** @brief 내용을 담아 정점 버퍼를 만듭니다. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정합니다. */
         [[nodiscard]] RHIBufferHandle createVertexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes );
         /**
          * @brief 내용 없이 GPU 쪽에만 있는 정점 버퍼를 만듭니다. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이 되는 버퍼다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
-         * @details `createVertexBuffer` 의 버퍼는 DX12 업로드 힙이라 복사 도착이 될 수 없다. 이 버퍼는 CPU 가 쓰지 않는다(`updateGeometryBufferRegions` 를 받지 않는다) — 내용은 복사로만 들어온다.
-         *          백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) · Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리 — 엔진의 모든 Vulkan 버퍼와 같다) · DX11 DEFAULT ·
+         * @details 내용 없이 만든다. 내용은 GPU 복사나 스테이징 갱신(`updateBufferRegions`, 동적 메시)으로 들어온다.
+         *          백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) · Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리, 엔진의 모든 Vulkan 버퍼와 같다) · DX11 DEFAULT ·
          *          GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
          */
         [[nodiscard]] RHIBufferHandle createGPUVertexBuffer( RHIResourceCreateKey, uint32 sizeBytes );
-
-        /**
-         * @brief `createVertexBuffer` · `createIndexBuffer` 로 만든 정점 · 인덱스 버퍼의 여러 조각을 갱신합니다. 메시 풀(`GPUMeshVertexPool`)의 부분 갱신용입니다.
-         * @param pBaseSource 조각들의 `_srcOffset` 이 가리키는 원본 블롭입니다.
-         * @details 정점 · 인덱스 버퍼는 같은 메모리에 살고 그 메모리는 백엔드마다 다르다. DX12 와 Vulkan 은 기기 로컬이라 스테이징
-         *          복사로 쓰고, DX11 과 GL 은 즉시 컨텍스트의 갱신(UpdateSubresource, glBufferSubData), WebGPU 는 큐 쓰기다. 순서는 `updateStructuredBufferRegions` 와 같다.
-         * @warning 아직 끝나지 않은 프레임이 읽는 조각을 쓰면 안 된다. 직접 쓰는 백엔드는 GPU 와 순서를 맞추지 않는다. 그래서 부르는 쪽이
-         *          돌려받은 구간을 그 구간을 읽던 프레임의 GPU 펜스가 끝난 뒤에야 다시 쓴다(`RHIFence` 값을 키로 `SpanAllocator::freeDeferred`).
-         *          범위는 `updateStructuredBufferRegions` 와 같이 이 입구가 본다.
-         */
-        void updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
         /**
          * @brief 범용 GPU 버퍼(구조화 · UAV · 인다이렉트 인자 · raw)를 만듭니다. 정점 · 인덱스 · 상수 버퍼는 각자의 생성 함수(`createVertexBuffer` · `createIndexBuffer` · `createConstantBuffer`)다.
@@ -520,14 +511,14 @@ namespace sw
         [[nodiscard]] virtual bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )                                = 0;
 
         // ------------------------------------------------------------------------------
-        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `update…BufferRegions`)이고, 순서 · 범위 검사는 거기서 했다.
+        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `updateBufferRegions`)이고, 순서 · 범위 검사는 거기서 했다.
         // 인자는 검사를 지나야만 생기는 형식이라 백엔드는 범위를 다시 보지 않고, 빈 값은 받지 않는다
         // ------------------------------------------------------------------------------
         /** @brief `findBufferAccessBytes` 의 백엔드 몸통입니다. 어느 스레드에서든 불린다(쓰기 입구와 같은 스레드). */
-        [[nodiscard]] virtual uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const                   = 0;
-        virtual void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )          = 0;
-        virtual void                 updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
-        virtual void                 updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )   = 0;
+        [[nodiscard]] virtual uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const          = 0;
+        virtual void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) = 0;
+        /** @brief `updateBufferRegions` 의 백엔드 몸통입니다. 스테이징을 못 얻으면 `Busy`, 장치 · 핸들이 없으면 `Rejected` 이고 둘 다 아무것도 쓰지 않는다. */
+        [[nodiscard]] virtual RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
