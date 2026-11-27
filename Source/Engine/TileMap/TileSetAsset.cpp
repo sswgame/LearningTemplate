@@ -146,47 +146,47 @@ namespace sw
             }
 
             /** @brief 노드의 `cell` 또는 `frames` 와 `fps` 를 읽습니다. 둘 다 없으면 오류입니다. 값의 규칙(셀 범위 · fps)은 `validate` 가 본다. */
-            static bool parseVisual( const XMLNode& node, string_view sourceName, TileVisual& outVisual )
+            static bool parseVisual( const XMLNode& node, ValidationContext& context, TileVisual& outVisual )
             {
                 outVisual = TileVisual{};
                 if ( node.findAttribute( "frames" ) != nullptr )
                 {
                     if ( StringUtil::parseIntList( node.getAttributeText( "frames" ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false || outVisual._listFrameCell.empty() )
                     {
-                        SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: <%#> frames must be cell numbers", sourceName, node.getName() );
+                        context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readOptionalAttributeInRange( "fps", 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond );
+                    return node.readOptionalAttributeInRange( "fps", 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
                 }
                 if ( node.findAttribute( "cell" ) != nullptr )
                 {
-                    const optional<int32> cell = node.readRequiredAttribute<int32>( "cell" );
+                    const optional<int32> cell = node.readRequiredAttribute<int32>( "cell", context );
                     if ( cell.has_value() == false )
                         return false;
                     outVisual._listFrameCell.push_back( *cell );
                     return true;
                 }
-                SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: <%#> needs cell=\"n\" or frames=\"a b c\"", sourceName, node.getName() );
+                context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", node.getName() );
                 return false;
             }
 
-            /** @brief `<Tile>` 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 오류를 남기고 false 입니다. */
-            static bool parseBrush( const XMLNode& node, string_view sourceName, TileBrush& outBrush )
+            /** @brief `<Tile>` 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
+            static bool parseBrush( const XMLNode& node, ValidationContext& context, TileBrush& outBrush )
             {
                 using Internal       = TileSetAssetInternal;
                 const bool bRuleTile = StringUtil::equals( node.getName(), "RuleTile" );
                 if ( bRuleTile == false && StringUtil::equals( node.getName(), "Tile" ) == false )
                 {
-                    SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: unknown element <%#> (Tile, RuleTile)", sourceName, node.getName() );
+                    context.addError( "TileSet.Invalid", "unknown element <%#> (Tile, RuleTile)", node.getName() );
                     return false;
                 }
                 TileBrushParams params;
-                if ( XMLFields::readProperties( node, params, sourceName, { "cell", "frames", "fps" } ) == false || params._name.empty() )
+                if ( XMLFields::readProperties( node, params, context.getSourceLabel(), { "cell", "frames", "fps" } ) == false || params._name.empty() )
                     return false;
                 TileBrush&        brush = outBrush;
                 const string_view name  = params._name.view();
                 brush._name             = params._name;
-                if ( TileSetAssetInternal::parseVisual( node, sourceName, brush._defaultVisual ) == false )
+                if ( TileSetAssetInternal::parseVisual( node, context, brush._defaultVisual ) == false )
                     return false;
                 brush._bSolid                         = params._bSolid ? SW_TRUE : SW_FALSE;
                 brush._navCost                        = static_cast<uint8>( params._navCost );
@@ -194,7 +194,7 @@ namespace sw
                 const bool        bInvalidOutsideMode = outside.empty() == false && StringUtil::equals( outside, "same" ) == false && StringUtil::equals( outside, "empty" ) == false;
                 if ( bInvalidOutsideMode )
                 {
-                    SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: outside=\"%#\" must be 'same' or 'empty'", sourceName, outside );
+                    context.addError( "TileSet.Invalid", "outside=\"%#\" must be 'same' or 'empty'", outside );
                     return false;
                 }
                 brush._bOutsideIsSame = StringUtil::equals( outside, "same" ) ? SW_TRUE : SW_FALSE;
@@ -203,26 +203,26 @@ namespace sw
                 {
                     if ( bRuleTile == false || StringUtil::equals( ruleNode.getName(), "Rule" ) == false )
                     {
-                        SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: unknown element <%#> in <%#> (only <Rule> inside <RuleTile>)", sourceName, ruleNode.getName(), node.getName() );
+                        context.addError( "TileSet.Invalid", "unknown element <%#> in <%#> (only <Rule> inside <RuleTile>)", ruleNode.getName(), node.getName() );
                         return false;
                     }
                     TileRuleParams ruleProperties;
-                    if ( XMLFields::readProperties( ruleNode, ruleProperties, sourceName, { "cell", "frames", "fps" } ) == false )
+                    if ( XMLFields::readProperties( ruleNode, ruleProperties, context.getSourceLabel(), { "cell", "frames", "fps" } ) == false )
                         return false;
                     TileRule rule{};
                     if ( Internal::parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
                     {
-                        SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: rule pattern '%#' of '%#' must be nine of . o x", sourceName, ruleProperties._pattern.c_str(), name );
+                        context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), name );
                         return false;
                     }
-                    if ( TileSetAssetInternal::parseVisual( ruleNode, sourceName, rule._visual ) == false )
+                    if ( TileSetAssetInternal::parseVisual( ruleNode, context, rule._visual ) == false )
                         return false;
                     brush._listRule.push_back( rule );
                 }
                 // 규칙 없는 규칙 타일은 형식 오류다 — 내용(`TileSetContent`)에는 "규칙 타일" 표시가 따로 없어 규칙이 비면 그냥 타일이 된다.
                 if ( bRuleTile && brush._listRule.empty() )
                 {
-                    SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: rule tile '%#' has no <Rule>", sourceName, name );
+                    context.addError( "TileSet.Invalid", "rule tile '%#' has no <Rule>", name );
                     return false;
                 }
                 return true;
@@ -411,11 +411,13 @@ namespace sw
 
     bool TileSetAsset::parseDocument( const XMLDocument& doc, string_view sourceName, TileSetContent& outContent )
     {
-        const XMLNode root = doc.getRoot( "TileSet" );
+        // 형식 판정은 문맥 하나에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceName );
+        const XMLNode     root = doc.getRoot( "TileSet" );
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "TileSet.Invalid", "%#: the root element must be <TileSet>", sourceName );
-            return false;
+            context.addError( "TileSet.Invalid", "the root element must be <TileSet>" );
+            return context.report();
         }
         // 칸 · 범위는 스키마(`TileSetRootParams`)가 정본이다. 깨진 값 · 범위 밖 값은 읽기 실패다.
         TileSetRootParams rootParams;
@@ -432,8 +434,11 @@ namespace sw
         for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
         {
             TileBrush brush{};
-            if ( TileSetAssetInternal::parseBrush( node, sourceName, brush ) == false )
+            if ( TileSetAssetInternal::parseBrush( node, context, brush ) == false )
+            {
+                (void)context.report();
                 return false;
+            }
             loaded._listBrush.push_back( brush );
         }
         outContent = std::move( loaded );
