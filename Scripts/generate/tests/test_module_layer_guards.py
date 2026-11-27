@@ -37,13 +37,13 @@ class EngineLayerTableTest(unittest.TestCase):
             self.assertIn(relative, str(context.exception))
 
     def test_automation_root_keeps_only_runner_interface_headers(self) -> None:
-        self.assertEqual(self._assign("Automation/AutomationResult.h", "Automation/AutomationRuntime.h"),
-                         {"Automation/AutomationResult.h": 11, "Automation/AutomationRuntime.h": 11})
+        self.assertEqual(self._assign("Automation/AutomationResult.h", "Automation/IAutomationRuntime.h"),
+                         {"Automation/AutomationResult.h": 11, "Automation/IAutomationRuntime.h": 11})
 
     def test_longest_key_wins(self) -> None:
-        layers = self._assign("Automation/Watch/AutomationWatch.h", "Automation/Scenario/AutomationCaptureUtil.cpp", "Module/ModuleTypeRegistry.h", "Module/ModuleTypeRegistry.cpp")
-        self.assertEqual(layers, {"Automation/Watch/AutomationWatch.h": 5, "Automation/Scenario/AutomationCaptureUtil.cpp": 6, "Module/ModuleTypeRegistry.h": 1,
-                                 "Module/ModuleTypeRegistry.cpp": 11})
+        layers = self._assign("Automation/Watch/AutomationWatch.h", "Automation/Scenario/AutomationCaptureUtil.cpp", "Module/ModuleRegistrarHeads.h", "Module/ModuleRegistrarHeads.cpp")
+        self.assertEqual(layers, {"Automation/Watch/AutomationWatch.h": 5, "Automation/Scenario/AutomationCaptureUtil.cpp": 6, "Module/ModuleRegistrarHeads.h": 1,
+                                 "Module/ModuleRegistrarHeads.cpp": 11})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / "Engine"
