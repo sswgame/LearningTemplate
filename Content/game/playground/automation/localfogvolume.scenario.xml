@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="c4a7e1f93b2d4e86a05f7c3b9d1e2a64"?>
+<!--
+  지역 안개 볼륨(LocalFogVolumeComponent — 언리얼 Local Fog Volume 자리) — 볼륨 안개 씬의 화면 가운데에 붉은 안개 상자를 두고 찍은 뒤, 상자를 카메라 뒤로 옮겨 다시 찍는다.
+  froxel 주입이 상자 안 밀도를 더하지 않으면(구조 버퍼 · 화면 사각형 거르기 · 상자 판정) 두 장이 같아서 진다. 골든이 아니라 같은 실행의 두 장이다. 상자 밖(화면 가장자리)은 보지 않는다.
+  실행: App -scenario=game/playground/automation/localfogvolume.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+-->
+<Scenario name="game.playground.localfogvolume" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/localfogvolume.scene.xml"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
+	<AdvanceSimulation frames="60"/> <!-- froxel 기록이 모이는 시간 -->
+	<Expect watch="Render.FogVolumeState" is="Active"/>
+	<Screenshot file="localfog_inside.ppm" stability="Assets"/>
+	<DevCommand line="object.place FogBox 0 0 -80"/> <!-- 상자를 카메라 뒤로 — 화면 사각형 밖이라 froxel 이 상자를 보지 않는다 -->
+	<DevCommand line="camera.cut"/> <!-- 앞 사진의 froxel · TAA 기록이 상자 자리에 남지 않게 -->
+	<WaitRenderStable/>
+	<AdvanceSimulation frames="60"/>
+	<Screenshot file="localfog_outside.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="localfog_inside.ppm" second="localfog_outside.ppm" region="0.35,0.3,0.65,0.6" minDiffering="0.2"/>
+	<Pass/>
+</Scenario>

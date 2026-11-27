@@ -20,6 +20,7 @@ namespace sw
         , _inscatterIntensity{ 0.0f }
         , _inscatterExponent{ 8.0f }
         , _bVolumetric{ false }
+        , _bVolumetricShadows{ true }
         , _volumeDistance{ 64.0f }
         , _scattering{ 1.0f }
         , _anisotropy{ 0.3f }
@@ -43,6 +44,7 @@ namespace sw
         settings._scattering         = _scattering;
         settings._anisotropy         = _anisotropy;
         settings._bVolumetric        = _bVolumetric ? SW_TRUE : SW_FALSE;
+        settings._bVolumetricShadows = _bVolumetricShadows ? SW_TRUE : SW_FALSE;
         return settings;
     }
 

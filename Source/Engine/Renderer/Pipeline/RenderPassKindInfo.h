@@ -58,6 +58,9 @@ namespace sw
      */
     inline constexpr const utf8* kPassBloomDownsampleDefine = "SW_PASS_BLOOM_DOWNSAMPLE=1";
 
+    /** @brief 볼륨 안개 누적 패스가 volumetric_fog.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 froxel 주입이다(`RenderPassKind::VolumetricFogIntegrate`). */
+    inline constexpr const utf8* kPassVolumetricFogIntegrateDefine = "SW_PASS_VOLUMETRIC_FOG_INTEGRATE=1";
+
     /**
      * @brief 화면 속도 출력(Velocity 역할 컬러 출력)을 선언한 불투명 지오메트리 패스가 셰이더에 추가하는 define 입니다. 포워드는 픽셀 출력 서명에 `SV_TARGET1` 속도를 더합니다(binding_output.hlsli).
      * @details 출력 선언(데이터)이 정하므로 속도를 읽는 패스(TAA · 모션 블러)가 없는 파이프라인은 첨부도 쓰기도 없다(유니티 URP 가 모션 벡터를 요청한 기능이 있을 때만 그리는 것과 같다).

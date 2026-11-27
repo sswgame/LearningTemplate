@@ -32,6 +32,7 @@ namespace sw
         float32 _scattering{ 1.0f };                 ///< 볼륨 안개의 산란 배율(라이트가 안개에 비치는 세기)
         float32 _anisotropy{ 0.3f };                 ///< 볼륨 안개 위상 함수의 이방성(-1 뒤로 산란 … 1 앞으로 산란)
         uint8   _bVolumetric{ SW_FALSE };            ///< 볼륨 안개(froxel)를 켠다 — 라이트 산란을 넣는다(`VolumetricFog`)
+        uint8   _bVolumetricShadows{ SW_TRUE };      ///< 볼륨 안개가 방향광 그림자 맵을 읽는다(빛줄기). 끄면 해가 안개 전체를 비춘다
         uint8   _bUnderwater{ SW_FALSE };            ///< 물속 안개로 덮은 값이다(진단용)
 
         /**

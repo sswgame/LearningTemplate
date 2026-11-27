@@ -8,6 +8,8 @@
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ModulePassPipeline">
 	<_listPass>
 		<RenderGraphPassDesc _name="Fog" _op="Remove" />
+		<RenderGraphPassDesc _name="VolumetricFog" _op="Remove" />
+		<RenderGraphPassDesc _name="VolumetricFogIntegrate" _op="Remove" />
 		<RenderGraphPassDesc _name="DistortionApply" _op="Remove" />
 		<RenderGraphPassDesc _name="Distortion" _op="Remove" />
 		<RenderGraphPassDesc _name="SceneDepthCopy" _op="Remove" />

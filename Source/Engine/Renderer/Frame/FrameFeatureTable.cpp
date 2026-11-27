@@ -67,18 +67,13 @@ namespace sw
             ReleaseFn    _pReleaseDeviceResources;
         };
 
-        // --- 라이트 버퍼 · 볼륨 안개 · 실시간 프로브: 안개와 프로브는 라이트 버퍼(라이트 그리드 번호 · 프로브 버퍼의 UAV)가 올라간 뒤에 갖춘다 ---
+        // --- 라이트 버퍼 · 볼륨 안개 · 실시간 프로브: 프로브는 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤에 갖춘다 ---
         // 라이트 버퍼는 뷰가 정해진 뒤에 올린다 — 뷰마다 라이트 그리드가 붙는다(주 시점과 이번 프레임에 그리는 추가 뷰).
         static void beginLightBuffer( FrameRenderer& renderer, IRHIDevice& device ) { renderer.updateLightBuffer( &device ); }
         static void releaseLightBuffer( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lightBuffer.release( pDevice ); }
         static void releaseRainOcclusion( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._rainOcclusion.release( pDevice ); }
-        static void beginVolumetricFog( FrameRenderer& renderer, IRHIDevice& device )
-        {
-            FrameRenderState& state = renderer._state;
-            renderer._fog.prepareVolumetricFog( &device, state.getMainView()._cullInput, state._frameLight._dirIntensity, state._frameLight._colorAmbient, state._lightBuffer,
-                                                state.getMainView()._lightGridIndex );
-        }
-        static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._fog.release(); }
+        // 볼륨 안개는 froxel 패스 둘(뷰 그래프)이 그린다. 켤지는 패스 고르기(`prepareViewPassSceneState`)가, 지역 볼륨 버퍼는 주 시점 뷰-투영이 정해진 뒤(`uploadLocalFogVolumes`)가 올린다.
+        static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._localFogVolumeBuffer.release( pDevice ); }
         static void beginRealtimeProbes( FrameRenderer& renderer, IRHIDevice& device ) { renderer.prepareRealtimeProbes( &device ); }
         static void releaseRealtimeProbes( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._probeUpdater.release( pDevice ); }
 
@@ -130,7 +125,7 @@ namespace sw
         static constexpr Row kArrRow[] = {
             { FrameFeature::LightBuffer,          0,                                  nullptr,                    nullptr,              &beginLightBuffer,    nullptr,             &releaseLightBuffer },
             { FrameFeature::RainOcclusion,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRainOcclusion },
-            { FrameFeature::VolumetricFog,        FrameFeatureTableInternal::computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginVolumetricFog,  nullptr,             &releaseVolumetricFog },
+            { FrameFeature::VolumetricFog,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog },
             { FrameFeature::RealtimeProbes,       FrameFeatureTableInternal::computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginRealtimeProbes, nullptr,             &releaseRealtimeProbes },
             { FrameFeature::LensFlare,            0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare },
             { FrameFeature::DecalBuffer,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecalBuffer },

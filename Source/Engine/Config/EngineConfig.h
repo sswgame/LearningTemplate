@@ -402,6 +402,32 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct VolumetricFogConfig
+     * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
+     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.hlsli 11 절이 원천이다(`RenderConfig` 머리말).
+     */
+    REFLECT()
+    struct SW_API VolumetricFogConfig
+    {
+        REFLECT_BODY();
+
+        /** @brief 시간 누적의 기록 비율입니다 — 클수록 지터 잡음이 적고 빛 · 그림자의 변화가 늦게 따라온다. 1 이면 이번 표본이 들지 않으므로 1 미만이다. */
+        PROPERTY( Required, Min = 0.0, Max = 0.98 )
+        float32 _historyWeight{};
+
+        /** @brief froxel 하나가 방향광 그림자 맵을 읽는 횟수입니다(조각 깊이를 따라 나눈 자리). 0 이면 그림자를 읽지 않는다. 비용이 이것에 비례한다. */
+        PROPERTY( Required, Min = 0, Max = 4 )
+        uint32 _shadowSampleCount{};
+
+        /** @brief froxel 주입이 한 프레임에 읽는 지역 안개 볼륨(`LocalFogVolumeComponent`)의 상한입니다 — 주 시점 화면에 걸린 것을 등록 순서로 이만큼. 넘친 볼륨은 그리지 않는다(경고 한 번). */
+        PROPERTY( Required, Min = 0, Max = 64 )
+        uint32 _maxLocalVolumeCount{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @struct ProbeVisibilityConfig
      * @brief 프로브 GI 의 빛샘 막기 계수입니다 — 소비 셰이더(lighting.hlsli `LightData::sampleProbeVolume`)가 이웃 프로브 여덟의 가중에 쓴다. 쿠킹 define `SW_PROBE_*` 로 간다.
      * @details DDGI(RTXGI · Adria) 모양이다: 표면 위치를 노멀 · 시선 쪽으로 띄우고(자기 그림자 바이어스), 표면 뒤에 있는 프로브를 코사인으로 줄이고(뒷면 가중),
@@ -557,6 +583,10 @@ namespace sw
         /** @brief 볼륨 구름의 품질입니다(켬 · 걸음 수 · 기록 비율 — `SkyCloudConfig`). */
         PROPERTY()
         SkyCloudConfig _skyClouds{};
+
+        /** @brief 볼륨 안개의 품질입니다(기록 비율 · 그림자 표본 수 — `VolumetricFogConfig`). */
+        PROPERTY()
+        VolumetricFogConfig _volumetricFog{};
 
         /**
          * @brief 게임이 파이프라인을 고르지 않았을 때(`PackEngineSettings::_renderPipeline`) 그리는 렌더 파이프라인 XML 입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 덮는다.

@@ -61,6 +61,7 @@ namespace sw
         SkyView,              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 첨부 SkyViewLUT). 스카이 패스가 읽는다(`g_SkyViewIndex`). 다중 산란 LUT 는 LUT 패스끼리만 읽어 원본(SourceColor) 역할로 건다
         SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 첨부 SkyAerialPerspectiveLUT). 안개 패스가 장면 위에 덮는다(`g_SkyAerialPerspectiveIndex`). 없으면 공중 원근이 없다
         CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 첨부 CloudShadowMap). 조명이 방향광에 곱한다(`g_CloudShadowIndex`). 없으면 1(그늘 없음)
+        FogVolume,            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력: 조각 끝까지의 산란 rgb, 투과율 a). 안개 패스가 읽는다(`g_FogVolumeIndex`). 없으면 평범한 안개다
         Count,
     };
 

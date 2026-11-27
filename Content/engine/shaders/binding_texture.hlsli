@@ -278,7 +278,8 @@ SW_DECLARE_ENGINE_TEXTURE( 27 );
 SW_DECLARE_ENGINE_TEXTURE( 28 );
 SW_DECLARE_ENGINE_TEXTURE( 29 );
 SW_DECLARE_ENGINE_TEXTURE( 30 );
-        #if SW_ENGINE_TEXTURE_COUNT != 31
+SW_DECLARE_ENGINE_TEXTURE( 31 );
+        #if SW_ENGINE_TEXTURE_COUNT != 32
             #error "SW_ENGINE_TEXTURE_COUNT changed - match the declarations above and SW_ENGINE_TEXTURE_SWITCH"
         #endif
 
@@ -468,6 +469,9 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
                     break;                                                 \
                 case 30u:                                                  \
                     OP( SW_ENGINE_TEXTURE( 30 ), SW_ENGINE_SAMPLER( 30 ) ) \
+                    break;                                                 \
+                case 31u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 31 ), SW_ENGINE_SAMPLER( 31 ) ) \
                     break;                                                 \
                 default:                                                   \
                     break;                                                 \

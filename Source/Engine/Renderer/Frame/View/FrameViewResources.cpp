@@ -207,6 +207,9 @@ namespace sw
                         return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE; // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다
                     case RenderPassKind::CloudShadow:
                         return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE && frameSettings._bCloudShadows != SW_FALSE;
+                    case RenderPassKind::VolumetricFog:
+                    case RenderPassKind::VolumetricFogIntegrate:
+                        return bShowsScene && sceneState._bVolumetricFog == SW_TRUE; // 안개 패스와 같은 판정 — 값 보기는 안개를 그리지 않는다
                     case RenderPassKind::Decal:
                         return bShowsScene && sceneState._bDecals == SW_TRUE; // 값 보기는 데칼을 덮지 않는다 — 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다
                     default:

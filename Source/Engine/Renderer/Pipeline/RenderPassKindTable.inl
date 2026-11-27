@@ -323,10 +323,11 @@ namespace sw
                     .flags( Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
                 // 색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개도 공중 원근도 없는 뷰 · 표면 값 보기는 그리지 않는다).
+                // 볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다.
                 Row( RenderPassKind::Fog )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFog )
-                    .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective } ) )
+                    .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective, Role::FogVolume } ) )
                     .blend( RenderPassBlend::Premultiplied )
                     .flags( Flag::kHasInputContract | Flag::kDrawsDeclaredColor ),
                 // 셰이더 · PSO 없이 원본을 선언한 출력으로 복사한다(전용 실행 executeSceneColorCopyPass). 입력은 원본 색 하나, 출력은 같은 형식의 첨부다.
@@ -458,6 +459,22 @@ namespace sw
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
+                // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 볼륨 안개가 없는 뷰는 기록하지 않고 출력도 기록 텍스처도 없다.
+                // TAA · 볼륨 구름과 같은 기록 칸
+                Row( RenderPassKind::VolumetricFog )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderVolumetricFog )
+                    .contract( makeContract( {}, { Role::ShadowMap } ) )
+                    .historyRole( Role::GBufferAlbedo )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                // froxel 주입 결과(원본)를 칸마다 깊이 방향으로 더한다. 주입과 같은 조건으로 돈다(읽는 안개 패스가 없거나 주입이 빠지면 함께 빠진다).
+                Row( RenderPassKind::VolumetricFogIntegrate )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderVolumetricFog )
+                    .passDefine( kPassVolumetricFogIntegrateDefine )
+                    .contract( makeContract( { Role::SourceColor }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 // 셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`).
                 Row( RenderPassKind::LateOcclusion )
                     .scope( Scope::View )
@@ -575,13 +592,6 @@ namespace sw
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderHZBBuild )
                     .computeParameters( HZBBuildShader::kParameters, HZBBuildShader::Count )
-                    .execution( Execution::EngineCompute )
-                    .flags( 0 ),
-                // 구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
-                Row( RenderPassKind::VolumetricFog )
-                    .scope( Scope::Frame )
-                    .shader( &EngineDefaultAssets::_shaderVolumetricFog )
-                    .computeParameters( VolumetricFogShader::kParameters, VolumetricFogShader::Count )
                     .execution( Execution::EngineCompute )
                     .flags( 0 ),
                 // 구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(컴퓨트 능력이 없는 백엔드는 렌더러가 마커 입력을 오류로 거절한다).

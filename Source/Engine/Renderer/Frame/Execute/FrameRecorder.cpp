@@ -120,7 +120,7 @@ namespace sw
         , _capture{ capture }
         , _screenRotation{ screenRotation }
         , _displayEncode{ displayEncode }
-        , _framePassRecorder{ pDevice, state, psoManager, fog }
+        , _framePassRecorder{ pDevice, state, psoManager }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
@@ -625,6 +625,10 @@ namespace sw
         // 모두 `_bHistoryReset` 하나를 본다 — 모션 블러는 지난 뷰-투영을 이번 것으로 둬 속도가 0 이다.
         context._passValues.setMatrix( passConstantNames()._prevViewProj, view._bHistoryReset == SW_TRUE ? viewProj : view._prevViewProj );
         view._prevViewProj = viewProj;
+        const float3& eye  = view._cullInput._position;
+        const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
+        context._passValues.setFloat4( passConstantNames()._prevViewPosition, float4{ prev._x, prev._y, prev._z, 0.0f } );
+        view._prevViewPosition = eye;
     }
 
     void FrameRecorder::setIdentityWorld( FramePassContext& context )
@@ -1399,6 +1403,8 @@ namespace sw
                 return names._skyAerialPerspective;
             case RenderPassInputRole::CloudShadow:
                 return names._cloudShadow;
+            case RenderPassInputRole::FogVolume:
+                return names._fogVolume;
             case RenderPassInputRole::Invalid:
             case RenderPassInputRole::Count:
                 return names._sourceColor;
