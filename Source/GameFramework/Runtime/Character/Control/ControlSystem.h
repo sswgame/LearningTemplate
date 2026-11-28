@@ -56,7 +56,8 @@ namespace sw
         static constexpr const utf8* kFrameSystemKey = "ControlSystem";
 
         ControlSystem();
-        ~ControlSystem() override = default;
+        /** @brief 붙은 리플레이 기록기가 있으면 연결을 끊습니다(`detachReplayRecorder`). */
+        ~ControlSystem() override;
 
         /** @brief @p manager 의 조종 시스템을 반환합니다. 없으면 붙입니다. */
         static ControlSystem& getOrCreate( GameObjectManager& manager );
@@ -145,13 +146,13 @@ namespace sw
         /**
          * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다. 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
          * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
-         *          기록기는 부르는 쪽(개발 명령 · `-replayRecord`)이 들고, 떼기 전에 사라지면 안 된다.
-         * @return 이 시스템이 기록기의 시작 틱(첫 키 틱)에 서 있지 않으면 오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작할 수 있다.
+         *          연결은 두 쪽 수명에 묶인다. 이 시스템이 사라지면(장면을 내림 · 마지막 폰이 빠짐 · 키 복원) 소멸자가 끊고(`ReplayRecorder::isAttached` 가 거짓),
+         *          기록기가 먼저 사라지면 기록기의 소멸자가 끊는다. 어느 쪽에도 사라진 주소가 남지 않는다. 앞에 붙은 다른 기록기는 떼어진다.
+         * @return 이 시스템이 기록기의 시작 틱(첫 키 틱)에 서 있지 않거나 기록기가 이미 다른 시스템에 붙어 있으면 오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작할 수 있다.
          */
         [[nodiscard]] bool attachReplayRecorder( ReplayRecorder& recorder );
-        void               detachReplayRecorder() { _pReplayRecorder = nullptr; }
-        /** @brief 붙은 기록기입니다. 없으면 nullptr 입니다. 시스템이 떨어졌다 다시 붙으면(마지막 폰이 빠짐 · 키 복원) 비어 있어 기록 세션이 그것으로 끊김을 안다. */
-        const ReplayRecorder* findReplayRecorder() const { return _pReplayRecorder; }
+        /** @brief 붙은 기록기를 뗍니다. 없으면 할 일이 없습니다. */
+        void detachReplayRecorder();
         /**
          * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
          * @details 리플레이의 상태 해시는 기록과 재생 모두 이 자리 하나에서 잰다. 리플레이 쪽에서 장면 해시(`SceneIterationKey`)를 받는 것은 이 시스템뿐이다.

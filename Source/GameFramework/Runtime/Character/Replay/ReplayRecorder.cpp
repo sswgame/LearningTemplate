@@ -8,6 +8,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
@@ -20,8 +21,28 @@ namespace sw
         , _startTick{ world.getTick() }
         , _lastKeyTick{ world.getTick() }
         , _namedTrackCount{ 0 }
+        , _pControlSystem{ nullptr }
         , _bLastKeyStale{ SW_FALSE }
     {
+    }
+
+    ReplayRecorder::ReplayRecorder( ReplayRecorder&& other )
+        : _file{ std::move( other._file ) }
+        , _pWorld{ other._pWorld }
+        , _keyIntervalTicks{ other._keyIntervalTicks }
+        , _startTick{ other._startTick }
+        , _lastKeyTick{ other._lastKeyTick }
+        , _namedTrackCount{ other._namedTrackCount }
+        , _pControlSystem{ nullptr }
+        , _bLastKeyStale{ other._bLastKeyStale }
+    {
+        SW_ASSERT( other._pControlSystem == nullptr ); // 붙은 것을 옮기면 조종 시스템이 옛 주소에 넣는다
+    }
+
+    ReplayRecorder::~ReplayRecorder()
+    {
+        if ( _pControlSystem != nullptr )
+            _pControlSystem->detachReplayRecorder();
     }
 
     expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )

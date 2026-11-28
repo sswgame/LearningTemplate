@@ -22,6 +22,7 @@
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "GameFramework/Runtime/Foundation/GameMode/Tests/PrefabPoolComponentSpawner.h"
 
@@ -555,6 +556,26 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::StateHash )] );
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::FrameDelta )] );
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::Intent )] );
+    SW_EXPECT_FALSE( recorder.isAttached() );
+
+    // 연결은 두 쪽 수명에 묶인다. 기록기가 먼저 사라지면 다음 틱이 사라진 주소를 부르지 않는다(ASan).
+    {
+        expected<ReplayRecorder> replaced = ReplayRecorder::start( 1, world, 60 );
+        expected<ReplayRecorder> early    = ReplayRecorder::start( 1, world, 60 );
+        SW_REQUIRE_TRUE( replaced.has_value() && early.has_value() );
+        SW_REQUIRE_TRUE( system.attachReplayRecorder( *replaced ) );
+        SW_EXPECT_TRUE( replaced->isAttached() );
+        SW_REQUIRE_TRUE( system.attachReplayRecorder( *early ) ); // 다른 기록기를 붙이면 앞 것은 떼어진다
+        SW_EXPECT_FALSE( replaced->isAttached() );
+        SW_EXPECT_TRUE( early->isAttached() );
+    }
+    rig.update();
+    // 조종 시스템이 먼저 사라지면(장면을 내림) 기록기는 연결이 끊겼음을 안다.
+    expected<ReplayRecorder> late = ReplayRecorder::start( 1, world, 60 );
+    SW_REQUIRE_TRUE( late.has_value() );
+    SW_REQUIRE_TRUE( system.attachReplayRecorder( *late ) );
+    FrameSystemUtil::remove<ControlSystem>( rig._manager );
+    SW_EXPECT_FALSE( late->isAttached() );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

@@ -32,6 +32,7 @@
 namespace sw
 {
     class ControlIntentHistory;
+    class ControlSystem;
     class IIntentRewindWorld;
 
     /**
@@ -53,6 +54,20 @@ namespace sw
          * @return 의도 하나라도 쓰지 못하면 false 입니다(그때까지의 덩이는 남는다).
          */
         [[nodiscard]] static bool appendIntentHistory( const ControlIntentHistory& history, ReplayFile& inoutFile );
+
+        /** @brief 붙지 않은 기록기만 옮깁니다(`start` 의 반환). 붙은 기록기는 조종 시스템이 주소를 들고 있다. */
+        ReplayRecorder( ReplayRecorder&& other );
+        ReplayRecorder( const ReplayRecorder& )            = delete;
+        ReplayRecorder& operator=( const ReplayRecorder& ) = delete;
+        ReplayRecorder& operator=( ReplayRecorder&& )      = delete;
+        /** @brief 조종 시스템에 붙어 있으면 뗍니다. 기록기가 먼저 사라져도 조종 시스템에 주소가 남지 않는다. */
+        ~ReplayRecorder();
+
+        /**
+         * @brief 조종 시스템이 틱마다 이 기록기에 넣고 있으면 true 입니다(`ControlSystem::attachReplayRecorder`).
+         * @details 조종 시스템이 사라지면(장면을 내림 · 마지막 폰이 빠짐 · 키 복원) 그 소멸자가 연결을 끊어 false 가 된다. 기록 세션은 이것으로 끊김을 알고, 사라진 장면을 만지지 않는다.
+         */
+        bool isAttached() const { return _pControlSystem != nullptr; }
 
         /**
          * @brief 렌더 프레임 하나를 돌기 전에 부릅니다. 다음에 돌 틱이 간격의 배수이고 그 틱의 키가 아직 없으면 키를 찍습니다.
@@ -88,6 +103,9 @@ namespace sw
         const ReplayFile& getFile() const { return _file; }
 
     private:
+        // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.
+        friend class ControlSystem;
+
         ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
 
         /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
@@ -104,6 +122,7 @@ namespace sw
         uint32              _startTick;
         uint32              _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
         int32               _namedTrackCount;   ///< 이름을 이미 실은 트랙 수(그 뒤 트랙은 다음 `Intent` 덩이가 이름을 싣는다)
+        ControlSystem*      _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
         uint8               _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
     };
 } // namespace sw

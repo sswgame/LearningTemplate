@@ -72,6 +72,11 @@ namespace sw
     {
     }
 
+    ControlSystem::~ControlSystem()
+    {
+        detachReplayRecorder();
+    }
+
     ControlSystem& ControlSystem::getOrCreate( GameObjectManager& manager )
     {
         return FrameSystemUtil::getOrCreate<ControlSystem>( manager );
@@ -163,9 +168,24 @@ namespace sw
             SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderTickMismatch", "Replay recording: the recorder starts at tick %# but the control system stands at tick %# - not attached", recorder.getStartTick(), _tick );
             return false;
         }
-        _pReplayRecorder = &recorder;
+        if ( recorder._pControlSystem != nullptr && recorder._pControlSystem != this )
+        {
+            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderAlreadyAttached", "Replay recording: the recorder is already fed by another control system - not attached" );
+            return false;
+        }
+        detachReplayRecorder();
+        _pReplayRecorder         = &recorder;
+        recorder._pControlSystem = this;
         setRecording( true );
         return true;
+    }
+
+    void ControlSystem::detachReplayRecorder()
+    {
+        if ( _pReplayRecorder == nullptr )
+            return;
+        _pReplayRecorder->_pControlSystem = nullptr;
+        _pReplayRecorder                  = nullptr;
     }
 
     void ControlSystem::queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn )

@@ -90,15 +90,7 @@ namespace sw
 
     void ReplaySubsystem::stopRecording()
     {
-        if ( _pRecording == nullptr )
-            return;
-        // shortcut: 활성 장면이 바뀐 뒤에는 옛 관리자를 건드리지 않는다(이미 사라졌을 수 있다). 옛 장면이 살아 남는 흐름(추가 장면)이 생기면 장면 무효화 알림으로 뗀다.
-        if ( ReplaySubsystemInternal::findActiveManager() == &_pRecording->_manager )
-        {
-            ControlSystem* const pControl = ControlSystem::find( _pRecording->_manager );
-            if ( pControl != nullptr && pControl->findReplayRecorder() == _pRecording->_pRecorder.get() )
-                pControl->detachReplayRecorder();
-        }
+        // 기록기의 소멸자가 조종 시스템과의 연결을 끊는다. 장면이 이미 내려갔으면 연결은 그때 끊겼다(`ReplayRecorder::isAttached`).
         _pRecording.reset();
     }
 
@@ -134,16 +126,16 @@ namespace sw
         if ( _pRecording == nullptr )
             return;
         Recording& recording = *_pRecording;
-        if ( ReplaySubsystemInternal::findActiveManager() != &recording._manager )
+        // 먼저 본다: 붙어 있으면 조종 시스템이 살아 있으니 그 장면(관리자)도 살아 있다.
+        if ( recording._pRecorder->isAttached() == false )
         {
-            SW_LOG_WARNING_ID( "ReplaySubsystem.SceneChanged", "Replay recording stopped: the active scene changed (a replay covers one scene)" );
+            SW_LOG_ERROR_ID( "ReplaySubsystem.RecorderDropped", "Replay recording stopped: the control system of the scene went away (scene unloaded or system replaced) and no longer feeds the recorder" );
             stopRecording();
             return;
         }
-        const ControlSystem* const pControl = ControlSystem::find( recording._manager );
-        if ( pControl == nullptr || pControl->findReplayRecorder() != recording._pRecorder.get() )
+        if ( ReplaySubsystemInternal::findActiveManager() != &recording._manager )
         {
-            SW_LOG_ERROR_ID( "ReplaySubsystem.RecorderDropped", "Replay recording stopped: the control system of the scene was replaced and no longer feeds the recorder" );
+            SW_LOG_WARNING_ID( "ReplaySubsystem.SceneChanged", "Replay recording stopped: the active scene changed (a replay covers one scene)" );
             stopRecording();
             return;
         }
