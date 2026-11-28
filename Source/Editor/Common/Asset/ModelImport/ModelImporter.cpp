@@ -1352,27 +1352,15 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.MaterialTemplateUnreadable", "Model '%#': the material template could not be read - the import stamp cannot be computed", sourcePath.str() );
             return 0;
         }
-        hash                      = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
-        const string fractureText = rule.makeFractureHashText();
-        if ( fractureText.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> fractureVersionBuilder;
-            fractureVersionBuilder.appendFormat( "%#;format=%#;algorithm=%#", fractureText, FractureAsset::kVersion, MeshFractureUtil::kAlgorithmVersion );
-            const string fractureVersion{ fractureVersionBuilder.view() };
-            hash = HashUtil::computeStringHash64( fractureVersion.c_str(), fractureVersion.size(), false, hash );
-        }
-        // LOD 규칙이 없으면 섞지 않는다 — LOD 를 쓰지 않는 모델의 해시가 그대로다(다시 임포트하지 않는다).
-        const string lodText = rule.makeLODHashText();
-        if ( lodText.empty() == false )
-            hash = HashUtil::computeStringHash64( lodText.c_str(), lodText.size(), false, hash );
-        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식의 판(`MeshImpostor::kBakeVersion`)도 섞어, 굽기를 바꾸면 임포스터 모델만 다시 굽는다.
-        const string impostorText = rule.makeImpostorHashText();
-        if ( impostorText.empty() == false )
-        {
-            const uint32 bakeVersion = MeshImpostor::kBakeVersion;
-            hash                     = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
-            hash                     = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &bakeVersion ), sizeof( bakeVersion ), false, hash );
-        }
+        hash = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
+        // 굽기 단계는 규칙 글과 단계 판을 함께 섞는다. 규칙이 없는 단계는 섞지 않아, 그 단계를 쓰지 않는 모델의 해시는 그대로다.
+        const string                             fractureRuleText = rule.makeFractureHashText();
+        StringBuilder<constant::buffer::kMax256> fractureTextBuilder;
+        if ( fractureRuleText.empty() == false )
+            fractureTextBuilder.appendFormat( "%#;format=%#", fractureRuleText, FractureAsset::kVersion );
+        hash = AssetImportDigestUtil::mixBakeStage<MeshFractureUtil>( fractureTextBuilder.view(), hash );
+        hash = AssetImportDigestUtil::mixBakeStage<MeshLODLevel>( rule.makeLODHashText(), hash );
+        hash = AssetImportDigestUtil::mixBakeStage<MeshImpostor>( rule.makeImpostorHashText(), hash );
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

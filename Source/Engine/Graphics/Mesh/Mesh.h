@@ -168,6 +168,8 @@ namespace sw
         vector<MeshVertex> _listVertex;
         vector<uint32>     _listIndex;
         float32            _error{ 0.0f };
+        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`AssetImportDigestUtil::mixBakeStage`). */
+        static constexpr uint32 kBakeVersion = 0;
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_listVertex` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _listSkinVertex{};
         /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_listIndex`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
@@ -232,7 +234,7 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 모델 임포트 해시에 섞여, 올리면 임포스터 규칙이 있는 모델만 다시 굽는다. 1: 뒷면 노멀을 감김으로 뒤집는다. */
+        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`AssetImportDigestUtil::mixBakeStage`). 1: 뒷면 노멀을 감김으로 뒤집는다. */
         static constexpr uint32 kBakeVersion = 1;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
