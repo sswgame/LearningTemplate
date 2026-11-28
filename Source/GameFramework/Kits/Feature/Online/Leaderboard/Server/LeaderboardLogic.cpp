@@ -1419,7 +1419,7 @@ namespace sw
         const int64 expireAfterMs = pBoard != nullptr ? computeRankRetentionMs( *pBoard, listWaiting.front()._periodID, listWaiting.front()._nowMs ) : 0;
         if ( expireAfterMs > 0 )
             _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfterMs ) );
-        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValueUtil::makeMarker(), expireAfterMs ) );
+        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfterMs ) );
         // 캐시는 맡긴 순서대로 응답한다. 아래 읽기는 위 쓰기 뒤에 처리된다
         for ( const PendingRead& read : listWaiting )
         {

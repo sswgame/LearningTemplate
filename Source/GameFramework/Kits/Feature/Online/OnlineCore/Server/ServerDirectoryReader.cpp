@@ -130,7 +130,7 @@ namespace sw
     {
         --_outstandingCount;
         int64      reserved = 0;
-        const bool bRead    = CacheValueUtil::readCounter( reply, reserved );
+        const bool bRead    = CacheValue::readCounter( reply, reserved );
         if ( bRead && reserved > 0 ) // 확정이 창을 넘겨 음수가 될 수 있다 — 0 으로 본다
             _mapServerToReserved[serverID] = static_cast<int32>( reserved );
         if ( _outstandingCount == 0 )

@@ -541,7 +541,7 @@ namespace sw
         Memory::wipe( arrNonce, sizeof( arrNonce ) );
         StringBuilder<constant::buffer::kMax128> nonceKey;
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
-        _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValueUtil::makeMarker(), _settings._loginNonceLifetimeMs, CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValue::makeMarker(), _settings._loginNonceLifetimeMs, CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
         {
             LoginCompletion completion;
             completion._operation  = LoginOperation::IssueLoginNonce;

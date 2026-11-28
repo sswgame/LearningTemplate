@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
@@ -38,6 +39,38 @@ namespace sw
     {
         // shortcut: 요청 쪽 값(`CacheValue` · `CacheRequest`)은 아직 평문 vector 다. 요청이 옮기기 전용이 되면 SecretBuffer 로 바꾼다
         return CacheValue{ vector<uint8>( reply._value.data(), reply._value.data() + reply._value.size() ) };
+    }
+
+    CacheValue CacheValue::makeID( uint64 id )
+    {
+        SW_ASSERT( id != 0 && "a cached id is never 0 - 0 reads as absent" );
+        BitWriter writer;
+        writer.writeVarUint( id );
+        return CacheValue{ writer.releaseBytes() };
+    }
+
+    bool CacheValue::readID( const CacheReply& reply, uint64& outID )
+    {
+        if ( reply._result != CacheResult::Ok )
+            return false;
+        BitReader    reader( reply._value.data(), static_cast<int32>( reply._value.size() ) );
+        const uint64 id = reader.readVarUint();
+        if ( reader.hasOverflowed() || id == 0 )
+            return false;
+        outID = id;
+        return true;
+    }
+
+    CacheValue CacheValue::makeMarker()
+    {
+        return CacheValue{ vector<uint8>{ 1 } };
+    }
+
+    bool CacheValue::readCounter( const CacheReply& reply, int64& outValue )
+    {
+        if ( reply._result != CacheResult::Ok )
+            return false;
+        return StringUtil::parseInt64( reply._value.view(), outValue );
     }
 
     CacheRequest CacheRequest::makeSet( string_view key, CacheValue value, int64 ttlMs, CacheCondition condition )

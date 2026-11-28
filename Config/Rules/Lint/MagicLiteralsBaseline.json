@@ -612,7 +612,6 @@
     "Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h": {"float": 2},
     "Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp": {"integer": 9},
     "Source/GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp": {"integer": 1},
-    "Source/GameFramework/Kits/Feature/Online/Admin/Editor/Model/AdminToolUtil.cpp": {"integer": 2},
     "Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp": {"integer": 1},
     "Source/GameFramework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h": {"integer": 1},
     "Source/GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.cpp": {"integer": 18},

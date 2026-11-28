@@ -17,6 +17,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
+#include "GameFramework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 
 namespace sw::editor
 {
@@ -32,6 +33,13 @@ namespace sw::editor
 
         /** @brief 감사 열람이 한 번에 가져오는 줄 수입니다. */
         static constexpr int32 kAuditRequestCount = 20;
+
+        /** @brief 끝 시각이 없는 값입니다(제재 없음 · 끝 없는 기간). */
+        static constexpr int64 kNoEndMs = 0;
+
+        /** @brief 계정 id 칸의 진법과 자릿수입니다(64 비트 id 의 16 진 글). */
+        static constexpr int32 kHexBase            = 16;
+        static constexpr int32 kAccountIDHexDigits = 16;
 
         /** @brief 프레임마다 `updateConnection` 끝에서 부르는 처리기입니다(로그인을 맡은 쪽이 응답을 꺼내는 자리). */
         using FrameHook = Delegate<void()>;
@@ -127,6 +135,33 @@ namespace sw::editor
         int32 getCompletedCount() const { return _completedCount; }
         /** @brief 보냈는데 아직 응답이 없는 명령의 수입니다. */
         int32 getPendingCount() const { return _pendingCount; }
+
+        // ------------------------------------------------------------------------------
+        // 4) 입력 칸 해석 · 표시 글 · 기간 계산(화면 없이 테스트하는 규칙)
+        // ------------------------------------------------------------------------------
+        /** @brief 편집 칸의 16 진 글을 계정 id 로 바꿉니다. 비었거나 16 진이 아니거나 0 이면 false 입니다. */
+        [[nodiscard]] static bool parseAccountID( string_view text, AccountID& outAccountID );
+        static string             formatAccountID( AccountID accountID );
+        static string             formatBalance( const LedgerBalance& balance );
+        /** @brief 유닉스 밀리초의 UTC 시각(`HH:MM:SS`)입니다. */
+        static string formatClock( int64 unixMs );
+        /** @brief 제재 하나의 상태 글입니다(none, permanent, expired, `N s left`). @p nowMs 는 부르는 쪽의 시계입니다. */
+        static string formatSanction( int64 untilMs, int64 nowMs );
+
+        /** @brief 지급 · 회수 칸의 양입니다. 칸은 크기만 받습니다(방향은 누른 단추가 정한다). 0 이하면 false 입니다. */
+        [[nodiscard]] static bool isAdjustAmountValid( int64 amount ) { return amount > 0; }
+        /** @brief 제재를 거는 기간입니다. 0 은 해제 단추의 뜻이라 거는 단추로 보내지 않습니다. */
+        [[nodiscard]] static bool isSanctionDurationValid( int64 seconds ) { return seconds > 0; }
+        /**
+         * @brief 기간(초)을 끝 시각으로 바꿉니다. 0 은 끝 없음(0)입니다.
+         * @return 음수이거나 끝 시각이 int64 를 넘으면 false 입니다. 기간 0 과 같은 뜻으로 보내면 "해제" · "끝날 때까지" 가 되어 GM 이 적은 것과 반대다.
+         */
+        [[nodiscard]] static bool tryMakeEndMs( int64 nowMs, int64 durationSeconds, int64& outEndMs );
+
+        /** @brief 상태 줄과 로그의 명령 이름입니다. */
+        static const utf8* getMethodName( uint16 method );
+        /** @brief 공통 오류 코드 @p errorCode(`OnlineError`)의 이름입니다. 표에 없으면 "Error" 입니다. */
+        static const utf8* getErrorName( uint16 errorCode );
 
     private:
         void send( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key );

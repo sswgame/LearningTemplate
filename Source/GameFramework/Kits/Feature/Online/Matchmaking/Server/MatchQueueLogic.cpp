@@ -334,7 +334,7 @@ namespace sw
             return; // 응답을 기다린다
         if ( state._bLeaseAttempted != SW_FALSE && nowMs.count() - state._leaseAttemptMs < _dependencies._policy._leaseRenewMs )
             return;
-        const CacheValue   selfValue = CacheValueUtil::makeID( _dependencies._serverID );
+        const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
         const CacheRequest request   = state._bAuthority != SW_FALSE
                                          ? CacheRequest::makeCompareAndSet( makeLeaseKey( modeID ), selfValue, selfValue, _dependencies._policy._leaseTTLMs )
                                          : CacheRequest::makeSet( makeLeaseKey( modeID ), selfValue, _dependencies._policy._leaseTTLMs, CacheCondition::IfAbsent );
