@@ -293,8 +293,6 @@ namespace sw::editor
 
     ToolAssetLoadResult VFXPreviewViewModel::loadAsset( string_view assetPath )
     {
-        _listEmitterRow.clear();
-        _previewEffectPath.clear();
         // 자동 갱신이 볼 내용 해시 — 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
         const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
                                                                                         : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
@@ -308,9 +306,10 @@ namespace sw::editor
         if ( pEffect == nullptr )
         {
             _status = "The effect could not be read - see the log";
-            return ToolAssetLoadResult::Malformed;
+            return ToolAssetLoadResult::Malformed; // 표 · 미리보기 효과는 앞 효과 그대로다(언리얼 재가져오기 실패처럼 쓰던 것을 비우지 않는다)
         }
         VFXPreviewViewModelInternal::fillRows( *pEffect, _listEmitterRow );
+        _previewEffectPath.clear(); // 다음 `syncEffect` 가 새 효과를 건다
         // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
         string text;
         _pDocument->clear();

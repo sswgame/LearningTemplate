@@ -52,7 +52,6 @@ namespace sw
             /** @brief 파싱에 쓰는 표를 채웁니다: builtins(필수). 애노테이션 키 표는 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`). */
             [[nodiscard]] static bool loadTables( const ParserOptions& options, ParserSession& session )
             {
-                session._typeNameMap.setStripPrefixes( session._config._listTypeStripPrefix );
                 if ( session.loadReflectBuiltins( options._builtinsPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kBuiltins, options._builtinsPath.str() );

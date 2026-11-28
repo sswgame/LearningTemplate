@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -462,11 +463,12 @@ namespace sw
 
     bool ParserConfig::load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption )
     {
-        _listBaseArg.clear();
-        _listForceInclude.clear();
-        _listLoadedFile.clear();
-        _bLoaded = SW_FALSE;
+        return StagedRead::into( *this, [&]( ParserConfig& staged )
+        { return staged.readDocuments( defaultsPath, listTargetArg, listTargetOption ); } );
+    }
 
+    bool ParserConfig::readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption )
+    {
         // 대상 플랫폼은 CMake 가 넘긴 타깃 매크로가 정한다(교차 빌드에서 파서를 지은 호스트와 다르다). 표에 없는 플랫폼은 오류다.
         const optional<string_view> platformParserKey = ParserConfigInternal::findTargetPlatformKey( listTargetArg );
         if ( platformParserKey.has_value() == false )

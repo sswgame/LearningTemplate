@@ -7,6 +7,7 @@
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -477,32 +478,32 @@ namespace sw::editor
 
     bool MeshModifierStack::readJSONText( string_view jsonText )
     {
-        clear();
-        JSONDocument document;
-        if ( document.parse( jsonText, "modifiers.json" ) == false )
-            return false;
-        const JSONValue        root    = document.getRoot();
-        const optional<uint32> version = root.isObject() ? root.readRequired<uint32>( "version" ) : nullopt;
-        if ( version.has_value() == false || *version != kVersion )
-            return false;
-        bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
-        const JSONValue modifiers         = root.get( "modifiers" );
-        if ( root.readOptionalInto( "recomputeNormals", bRecomputeNormals ) == false || modifiers.isArray() == false )
-            return false;
-        _bRecomputeNormals = bRecomputeNormals;
-        for ( size_t index = 0; index < modifiers.size(); ++index )
+        // 새 스택에 읽고 다 읽었을 때만 옮긴다 — 진 되돌리기 · 저장본 되돌리기가 쓰던 스택을 지우지 않는다.
+        return StagedRead::into( *this, [jsonText]( MeshModifierStack& staged )
         {
-            const JSONValue          object = modifiers.at( index );
-            unique_ptr<MeshModifier> modifier;
-            if ( object.isObject() == false || MeshModifierStackInternal::readModifier( object, modifier ) == false )
-            {
-                clear();
+            JSONDocument document;
+            if ( document.parse( jsonText, "modifiers.json" ) == false )
                 return false;
+            const JSONValue        root    = document.getRoot();
+            const optional<uint32> version = root.isObject() ? root.readRequired<uint32>( "version" ) : nullopt;
+            if ( version.has_value() == false || *version != kVersion )
+                return false;
+            bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
+            const JSONValue modifiers         = root.get( "modifiers" );
+            if ( root.readOptionalInto( "recomputeNormals", bRecomputeNormals ) == false || modifiers.isArray() == false )
+                return false;
+            staged._bRecomputeNormals = bRecomputeNormals;
+            for ( size_t index = 0; index < modifiers.size(); ++index )
+            {
+                const JSONValue          object = modifiers.at( index );
+                unique_ptr<MeshModifier> modifier;
+                if ( object.isObject() == false || MeshModifierStackInternal::readModifier( object, modifier ) == false )
+                    return false;
+                if ( modifier != nullptr )                             // 모르는 종류는 readModifier 가 경고하고 건너뛰었다
+                    (void)staged.addModifier( std::move( modifier ) ); // 넘긴 것이 nullptr 이 아니므로 번호는 늘 유효하다
             }
-            if ( modifier != nullptr )                      // 모르는 종류는 readModifier 가 경고하고 건너뛰었다
-                (void)addModifier( std::move( modifier ) ); // 넘긴 것이 nullptr 이 아니므로 번호는 늘 유효하다
-        }
-        return true;
+            return true;
+        } );
     }
 
     bool MeshModifierStack::saveToFile( const AbsolutePath& absPath ) const

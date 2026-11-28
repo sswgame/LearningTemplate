@@ -325,8 +325,10 @@ namespace sw
         if ( ReflectBuiltinsLoaderInternal::readRows( absPath, listRow ) == false )
             return false;
 
-        _typeNameMap.clear();
-        _containerTypeMap.clear();
+        // 새 표에 읽고 다 읽었을 때만 바꾼다 — 진 읽기가 앞 표를 비우거나 반쯤 채운 채 남기지 않는다.
+        TypeNameMap      typeNameMap;
+        ContainerTypeMap containerTypeMap;
+        typeNameMap.setStripPrefixes( _config._listTypeStripPrefix );
 
         uint32 typeCount      = 0;
         uint32 containerCount = 0;
@@ -338,7 +340,7 @@ namespace sw
                 ContainerTypeRule rule;
                 if ( ReflectBuiltinsLoaderInternal::readContainerRule( absPath.str(), listArgument, rule ) == false )
                     return false;
-                if ( _containerTypeMap.registerRule( rule ) == false )
+                if ( containerTypeMap.registerRule( rule ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadCONTAINERRow", "%#: bad CONTAINER row '%#'", absPath.str(), listArgument[0] );
                     return false;
@@ -350,15 +352,15 @@ namespace sw
                 BuiltinTypeTraits traits;
                 if ( ReflectBuiltinsLoaderInternal::readTraits( absPath.str(), listArgument, traits ) == false )
                     return false;
-                _typeNameMap.registerEntry( listArgument[0], string( ReflectBuiltinsLoaderInternal::getNamespace( listArgument ) ),
-                                            ReflectBuiltinsLoaderInternal::getAliases( listArgument ) );
-                _typeNameMap.registerTraits( listArgument[0], traits );
+                typeNameMap.registerEntry( listArgument[0], string( ReflectBuiltinsLoaderInternal::getNamespace( listArgument ) ),
+                                           ReflectBuiltinsLoaderInternal::getAliases( listArgument ) );
+                typeNameMap.registerTraits( listArgument[0], traits );
                 ++typeCount;
             }
         }
 
         // C 고정 배열(`T _arr[N]`)은 표의 `array` 줄을 탄다(`ContainerTreeBuilder`) — 그 줄이 고정 시퀀스가 아니면 C 배열이 다른 래퍼로 실린다.
-        const ContainerTypeRule* pFixedArray    = _containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
+        const ContainerTypeRule* pFixedArray    = containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
         const bool               bFixedArrayRow = pFixedArray != nullptr && pFixedArray->_kind == ContainerKind::Sequence && pFixedArray->_bFixed == SW_TRUE;
         if ( bFixedArrayRow == false )
         {
@@ -367,10 +369,12 @@ namespace sw
             return false;
         }
 
-        _typeNameMap.setLoaded( true );
-        _containerTypeMap.setLoaded( true );
+        typeNameMap.setLoaded( true );
+        containerTypeMap.setLoaded( true );
+        _typeNameMap      = std::move( typeNameMap );
+        _containerTypeMap = std::move( containerTypeMap );
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%# (%#)", typeCount, containerCount, absPath.str() );
-        return typeCount > 0 || containerCount > 0;
+        return true; // 고정 배열 줄이 있으니 컨테이너가 하나 이상이다
     }
 
     bool ParserSession::emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName ) const

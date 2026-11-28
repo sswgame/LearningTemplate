@@ -13,11 +13,9 @@
 
 namespace sw::editor
 {
-    void EditorCommandInfoSet::loadRegistered()
+    EditorCommandInfoSet EditorCommandInfoSet::loadRegistered()
     {
-        _listRow.clear();
-        _listUsed.clear();
-        _listMenu.clear();
+        EditorCommandInfoSet set;
         using TextRegistry = EditorExtensionRegistry<EditorCommandInfoRegistration>;
         for ( uint32 index = 0; index < TextRegistry::getCount(); ++index )
         {
@@ -30,24 +28,25 @@ namespace sw::editor
             }
             for ( EditorCommandInfo& row : table._listCommand )
             {
-                if ( VectorUtil::findBy<&EditorCommandInfo::_id>( _listRow, row._id ) != nullptr )
+                if ( VectorUtil::findBy<&EditorCommandInfo::_id>( set._listRow, row._id ) != nullptr )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.TextDuplicate", "Editor command '%#' has a second text row in '%#'", row._id.c_str(), registration._pAssetPath );
                     continue;
                 }
-                _listRow.push_back( std::move( row ) );
+                set._listRow.push_back( std::move( row ) );
             }
             for ( EditorMenuText& menu : table._listMenu )
             {
-                if ( VectorUtil::findBy<&EditorMenuText::_path>( _listMenu, menu._path ) != nullptr )
+                if ( VectorUtil::findBy<&EditorMenuText::_path>( set._listMenu, menu._path ) != nullptr )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.MenuTextDuplicate", "Editor menu '%#' has a second name row in '%#'", menu._path.c_str(), registration._pAssetPath );
                     continue;
                 }
-                _listMenu.push_back( std::move( menu ) );
+                set._listMenu.push_back( std::move( menu ) );
             }
         }
-        _listUsed.assign( _listRow.size(), SW_FALSE );
+        set._listUsed.assign( set._listRow.size(), SW_FALSE );
+        return set;
     }
 
     bool EditorCommandInfoSet::apply( EditorCommandDesc& inoutDesc )

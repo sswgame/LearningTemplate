@@ -28,7 +28,10 @@ namespace sw
         EmitTemplateStore _emitTemplateStore;     ///< 코드 방출 템플릿
         bool              _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)
 
-        /** @brief 이름 · 컨테이너 표를 비운 뒤 builtins 헤더(`ReflectBuiltins.xxx`)의 등록으로 채웁니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`). */
+        /**
+         * @brief builtins 헤더(`ReflectBuiltins.xxx`)의 등록으로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`).
+         * @details 이름 표의 떼어 낼 수식어는 읽어 둔 `_config` 에서 받는다. 못 읽으면 false 이고 두 표는 부르기 전 그대로입니다.
+         */
         [[nodiscard]] bool loadReflectBuiltins( const AbsolutePath& absPath );
         /**
          * @brief builtins 헤더를 훑어 primitive TypeRegistrar .gen.cpp 를 씁니다.

@@ -80,10 +80,6 @@
         "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '시퀀스 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",
         "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromDiskFile": "빈 경로는 '시퀀스 없음' 으로 비우라는 요청이다(loadFromAsset 과 같은 까닭)",
         "Source/GameFramework/Runtime/Character/Control/Intent/ControlIntent.cpp|ControlIntent::read": "네트워크 입력 패킷이다. 깨진 패킷은 중립 입력(0)으로 돌린다고 헤더가 약속한다 — 앞 프레임의 버튼을 남기면 눌린 채로 간다",
-        "Source/Editor/Common/Asset/Texture/TextureImportConfig.cpp|TextureImportConfig::loadFromJSONString": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/Editor/Common/Commands/EditorCommandInfo.cpp|EditorCommandInfoSet::loadRegistered": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/Editor/Common/Workspace/Undo/CommandStack.cpp|CommandStack::load": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp|VFXPreviewViewModel::loadAsset": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
         "Source/Engine/Animation/AnimationClip.cpp|AnimationClip::loadFromAsset": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
         "Source/Engine/Animation/AnimationClip.cpp|AnimationClip::readFromBytes": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
         "Source/Engine/Animation/Component/SkeletalAnimatorComponent.cpp|SkeletalAnimatorComponent::loadLinkedGraphs": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
@@ -108,9 +104,7 @@
         "Source/Engine/Object/Prefab/PrefabAsset.cpp|PrefabAsset::readBasePathFromSource": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
         "Source/Engine/Serialization/JSON/JSONDocument.cpp|JSONDocument::parse": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
         "Source/Engine/Serialization/XML/XMLDocument.cpp|XMLDocument::parseComposed": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/GameFramework/Kits/Feature/World/Overworld/TileMap.cpp|TileMap::loadFromXML": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp|PairedAnimationPanel::loadDocument": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.cpp|MeshModifierStack::readJSONText": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
+        "Source/GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp|PairedAnimationPanel::loadDocument": "읽기는 PairedAnimationEditModel::loadFromFile 이 새 값에 하고 지면 앞 문서를 남긴다. 여기 비우기 둘(발동한 알림 · 편집 오류)은 읽기가 이긴 뒤 미리보기 상태를 새 문서에 맞추는 것이다",
         "Source/GameFramework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.cpp|AppearanceRuleCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
         "Source/GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.cpp|CharacterAppearanceCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
         "Source/GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.cpp|CharacterBodyProfileCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
@@ -118,9 +112,7 @@
         "Source/GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.cpp|EquipmentSetCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
         "Source/GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.cpp|ItemVisualCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
         "Source/GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.cpp|SkinLayerCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/GameFramework/Runtime/Gameplay/Appearance/SlotCatalog.cpp|SlotCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp|ParserConfig::load": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다",
-        "Source/Programs/ReflectionParser/TypeMap/ParserSessionBuiltins.cpp|ParserSession::loadReflectBuiltins": "검사를 clear() · reset() · 멤버 칸 둘 이상 비우기로 넓히기 전의 읽기다. StagedRead::into 나 지역 값 읽기로 옮길 때 지운다"
+        "Source/GameFramework/Runtime/Gameplay/Appearance/SlotCatalog.cpp|SlotCatalog::loadFromXML": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다"
     },
     "_exemptions": {
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"

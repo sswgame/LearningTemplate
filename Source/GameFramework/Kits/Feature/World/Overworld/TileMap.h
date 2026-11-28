@@ -41,7 +41,7 @@ namespace sw
 
         /**
          * @brief Resource 상대 XML 에서 타일맵을 불러옵니다. 타일 레이어가 있으면 그 타일셋도 읽어 단단한 브러시 칸을 막습니다(`addSolidLayer`).
-         * @return 맵이나 타일셋을 읽지 못하면 false 입니다(타일셋을 못 읽은 맵을 "어디든 걸을 수 있는 맵"으로 두지 않는다).
+         * @return 맵이나 타일셋을 읽지 못하면 false 이고 맵은 부르기 전 그대로입니다(타일셋을 못 읽은 맵을 "어디든 걸을 수 있는 맵"으로 두지 않는다).
          */
         [[nodiscard]] bool loadFromXML( string_view assetRelativePath );
         /**

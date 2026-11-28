@@ -63,6 +63,7 @@ namespace sw
         /**
          * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정 · 툴체인 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다. 플랫폼별 인자는 대상 매크로의 플랫폼으로 고른다.
          * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
+         *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
         [[nodiscard]] bool load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
 
@@ -78,6 +79,8 @@ namespace sw
         [[nodiscard]] bool isStateDeclarationSkipped( string_view headerPath ) const;
 
     private:
+        /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
+        [[nodiscard]] bool readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
         /**
          * @brief LLVM 내장 헤더 자리(`-resource-dir` · 그 include)와, 대상이 Windows 면 MSVC · Windows SDK(ucrt) 시스템 헤더 자리를 기본 인자에 더합니다.
          * @details 설정 문서를 읽고 합치는 일(`load`)과 갈라 둔 툴체인 찾기다(ParserConfigToolchain.cpp). LLVM 경로가 비면 환경 변수에서 찾는다.

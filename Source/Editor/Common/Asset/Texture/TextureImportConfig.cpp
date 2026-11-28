@@ -4,6 +4,7 @@
 
 #include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -89,6 +90,12 @@ namespace sw::editor
 
     bool TextureImportConfig::loadFromJSONString( string_view jsonString )
     {
+        return StagedRead::into( *this, [jsonString]( TextureImportConfig& staged )
+        { return staged.readJSONString( jsonString ); } );
+    }
+
+    bool TextureImportConfig::readJSONString( string_view jsonString )
+    {
         JSONDocument doc;
         if ( doc.parse( jsonString ) == false )
         {
@@ -103,8 +110,6 @@ namespace sw::editor
             return false;
         }
 
-        _mapPreset.clear();
-        _listRule.clear();
         if ( JSONFields::hasOnlyKnownKeys( root, { "presets", "rules" }, "TextureImportConfig" ) == false )
             return false;
 
@@ -119,12 +124,12 @@ namespace sw::editor
                 TextureImportRule rule;
                 rule._name = name;
                 if ( applyInheritance( presetObj, rule ) == false )
-                    return clearAndFail();
+                    return false;
                 rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
                 fixed_string<constant::buffer::kMax256> presetLabel;
                 formatstring( presetLabel.data(), presetLabel.capacity(), "TextureImportConfig preset '%#'", name );
                 if ( JSONFields::readProperties( presetObj, rule, presetLabel ) == false )
-                    return clearAndFail();
+                    return false;
                 _mapPreset[name] = rule;
             }
         }
@@ -142,14 +147,14 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> sourceName;
                 formatstring( sourceName.data(), sourceName.capacity(), "TextureImportConfig rule %#", index );
                 if ( applyInheritance( ruleObj, rule ) == false || JSONFields::readProperties( ruleObj, rule, sourceName.view() ) == false )
-                    return clearAndFail();
+                    return false;
                 _listRule.push_back( rule );
             }
         }
 
         // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
         if ( AssetImportRuleUtil::rejectSingleFilePatterns( _listRule, "TextureImportConfig" ) == false )
-            return clearAndFail();
+            return false;
 
         SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigPresetsRules", "Loaded TextureImportConfig: %# presets, %# rules.", _mapPreset.size(), _listRule.size() );
 
@@ -161,17 +166,10 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "TextureImportConfig.TextureImportConfigRuleNoCondition", "TextureImportConfig: rule #%# ('%#') has no condition, so it takes every path no other rule matches. "
                                                                                        "Put the unconditional rule at the very end of the list, once.",
                              *misplacedIndex, misplacedRule._name.empty() ? "(unnamed)" : misplacedRule._name.c_str() );
-            return clearAndFail();
+            return false;
         }
 
         return true;
-    }
-
-    bool TextureImportConfig::clearAndFail()
-    {
-        _mapPreset.clear();
-        _listRule.clear();
-        return false;
     }
 
     bool TextureImportConfig::applyInheritance( const sw::JSONValue& jsonValue, TextureImportRule& inoutRule ) const

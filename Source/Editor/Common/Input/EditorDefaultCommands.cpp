@@ -492,8 +492,7 @@ namespace sw::editor
         guiState._syncedTextRevision                      = EditorDataLocalization::getRevision();
 
         // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
-        EditorCommandInfoSet texts;
-        texts.loadRegistered();
+        EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();
         for ( const EditorDefaultCommandsInternal::CommandRow& row : EditorDefaultCommandsInternal::_s_arrCommandRow )
         {
             EditorCommandDesc desc{};

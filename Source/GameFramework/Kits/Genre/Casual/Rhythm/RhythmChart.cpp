@@ -3,7 +3,6 @@
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 
@@ -110,15 +109,13 @@ namespace sw
 
     bool RhythmChart::loadFromAsset( const AssetID& assetID )
     {
-        // 새 차트에 읽고 통과해야 옮긴다 — 진 다시 읽기가 치던 차트를 반쪽으로 만들지 않는다.
-        return StagedRead::into( *this, [&]( RhythmChart& staged )
-        { return GameDataXML::loadFromAsset( staged, &RhythmChart::loadRoot, assetID, "Chart" ); } );
+        // 새 차트에 읽고 통과해야 옮기는 일은 GameDataXML 이 한다 — 진 다시 읽기가 치던 차트를 반쪽으로 만들지 않는다.
+        return GameDataXML::loadFromAsset( *this, &RhythmChart::loadRoot, assetID, "Chart" );
     }
 
     bool RhythmChart::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return StagedRead::into( *this, [&]( RhythmChart& staged )
-        { return GameDataXML::loadFromDetachedText( staged, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" ); } );
+        return GameDataXML::loadFromDetachedText( *this, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" );
     }
 
     float32 RhythmChart::convertBeatToSeconds( float32 beat ) const
