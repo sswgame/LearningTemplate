@@ -1,6 +1,6 @@
 /**
  * @file Engine/Foundation/FrameTimeBudget.h
- * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산입니다. 결정적 실행이면 스스로 무제한이 됩니다.
+ * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(`FrameTimeBudget`)과 개수 상한(`FrameCountLimit`)입니다. 결정적 실행이면 둘 다 스스로 무제한이 됩니다.
  * @details 셀 짓기 · 글리프 래스터 · PSO 만들기 · 파편 셰이프 미리 짓기처럼 벽시계로 일을 끊으면 끊긴 자리가 실행마다 갈린다.
  *          그래서 예산은 만들 때 결정적 실행 정책(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)을 스스로 읽고, 예산을 쓰는 코드는 깃발을 모른다
  *          (언리얼 `FTimeLimit` 에 자동화의 `FlushAsyncLoading` 을 묶은 자리). 엔진 서비스가 묶이지 않은 테스트 · 도구에서는 정책이 없으니 적은 예산 그대로다.
@@ -49,5 +49,38 @@ namespace sw
         int64 _usedNanoseconds;     ///< 끝난 구간의 합
         int64 _runStartNanoseconds; ///< 재는 구간의 시작(`MonotonicClock`). `_bRunning` 일 때만 뜻이 있다
         uint8 _bRunning : 1;
+    };
+
+    /**
+     * @class FrameCountLimit
+     * @brief "이번 프레임에 N 개까지" 의 개수 상한입니다. `FrameTimeBudget` 처럼 만들 때 결정적 실행 정책을 읽어 무제한이 됩니다.
+     * @details 상한 안에 무엇이 드느냐가 워커 도착 순서에 달리므로 결정적 실행은 모두 한다. 쓰는 곳마다 시간과 개수 중 하나만 써서 형식을 나눴다
+     *          (언리얼도 `FTimeLimit` 과 `r.Streaming.MaxNumTexturesToStreamPerFrame` 같은 개수 상한이 따로다). 0 은 이번 프레임에 새로 하지 않는다는 뜻이다.
+     */
+    class SW_API FrameCountLimit
+    {
+    public:
+        /** @brief 무제한 상한입니다. 도구 · 굽기 · 테스트 펌프처럼 상한 없이 부르는 곳이 씁니다. */
+        constexpr FrameCountLimit() noexcept
+            : _maxCount{ UINT32_MAX }
+        {
+        }
+
+        /** @brief 상한 @p maxCount 를 정합니다. 결정적 실행이면 무제한입니다. */
+        [[nodiscard]] static FrameCountLimit fromCount( uint32 maxCount ) noexcept;
+
+        /** @brief 상한이 없으면 true 입니다. */
+        [[nodiscard]] bool isUnlimited() const noexcept { return _maxCount == UINT32_MAX; }
+        /** @brief 이번 프레임에 할 수 있는 개수입니다. 무제한이면 `UINT32_MAX` 입니다. */
+        [[nodiscard]] uint32 getMaxCount() const noexcept { return _maxCount; }
+
+    private:
+        explicit constexpr FrameCountLimit( uint32 maxCount ) noexcept
+            : _maxCount{ maxCount }
+        {
+        }
+
+    private:
+        uint32 _maxCount;
     };
 } // namespace sw

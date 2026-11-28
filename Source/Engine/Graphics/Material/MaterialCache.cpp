@@ -258,8 +258,9 @@ namespace sw
         _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
     }
 
-    void MaterialCache::initializePending( IRHIDevice* pDevice, uint32 maxCount )
+    void MaterialCache::initializePending( IRHIDevice* pDevice, const FrameCountLimit limit )
     {
+        const uint32          maxCount = limit.getMaxCount();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( pDevice == nullptr || _impl == nullptr )
             return;

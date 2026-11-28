@@ -1,4 +1,4 @@
-// FrameTimeBudgetTest — 프레임 시간 예산은 쓴 구간만 세고, 결정적 실행이면 스스로 무제한이 된다. nogpu.
+// FrameTimeBudgetTest · FrameCountLimitTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 된다. nogpu.
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -64,4 +64,16 @@ SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
     budget.stop();
     SW_EXPECT_TRUE( budget.isUnlimited() );
     SW_EXPECT_FALSE( budget.isExhausted() );
+}
+
+SW_TEST_CASE( FrameCountLimitTest, KeepsCountAndDeterministicRunIsUnlimited )
+{
+    SW_EXPECT_TRUE( FrameCountLimit{}.isUnlimited() );
+    SW_EXPECT_EQUAL( FrameCountLimit::fromCount( 0 ).getMaxCount(), 0u ); // 0 은 이번 프레임에 새로 하지 않는다
+    SW_EXPECT_EQUAL( FrameCountLimit::fromCount( 4 ).getMaxCount(), 4u );
+
+    const ScopedDeterministicRun deterministic;
+    const FrameCountLimit        limit = FrameCountLimit::fromCount( 4 );
+    SW_EXPECT_TRUE( limit.isUnlimited() );
+    SW_EXPECT_EQUAL( limit.getMaxCount(), UINT32_MAX );
 }

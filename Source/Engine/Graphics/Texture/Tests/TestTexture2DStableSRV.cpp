@@ -11,6 +11,7 @@
 
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -322,7 +323,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     cache.bindDevice( &device );
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent );
     TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
-    (void)cache.completePendingLoads( &device, 1u );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_FALSE( load.isReady() );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
@@ -330,8 +331,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
 
     pTexture->releaseRHI( &device ); // 장치가 내려간다
     cache.bindDevice( &newDevice );
-    (void)cache.completePendingLoads( &newDevice, 1u ); // 다시 낸다
-    (void)cache.completePendingLoads( &newDevice, 1u );
+    (void)cache.completePendingLoads( &newDevice, FrameCountLimit::fromCount( 1 ) ); // 다시 낸다
+    (void)cache.completePendingLoads( &newDevice, FrameCountLimit::fromCount( 1 ) );
     SW_EXPECT_FALSE( load.hasFailed() );
     SW_EXPECT_TRUE( load.isReady() );
     SW_EXPECT_TRUE( pTexture->isRHIValid() );

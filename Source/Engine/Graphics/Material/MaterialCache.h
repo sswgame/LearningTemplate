@@ -12,6 +12,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/Material/MaterialChangeLog.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 
@@ -97,13 +98,13 @@ namespace sw
          */
         void requestInitialize( string_view relativePath );
         /**
-         * @brief 표시된 머티리얼 중 아직 초기화하지 않은 것을 @p pDevice 로 최대 @p maxCount 개 초기화합니다(파일 읽기 · 텍스처 요청 · 레이아웃). 디바이스가 없으면 표시를 그대로 둡니다.
+         * @brief 표시된 머티리얼 중 아직 초기화하지 않은 것을 @p pDevice 로 최대 @p limit 개 초기화합니다(파일 읽기 · 텍스처 요청 · 레이아웃). 디바이스가 없으면 표시를 그대로 둡니다.
          * @details 게임 스레드가 부른다(`Engine::submitRenderPacket`. 머티리얼은 게임 스레드 객체다). GPU 자원은 만들지 않으므로 렌더 스레드를 기다리지 않는다 — 상수 버퍼는
          *          렌더 스레드의 프록시가 첫 프레임에 만든다(`MaterialRenderProxy`). `kMaxInitsPerFrame` 로 상한을 두고(`InitState` 가 `Ready` 가 된 머티리얼부터 패킷 빌더가
          *          그립니다), 상한을 넘은 키는 줄에 남아 다음 프레임에 이어집니다. 초기화를 마친 고정 머티리얼은 PSO 미리 만들기 값(`MaterialPSOWarmEntry`)으로 옮긴다.
-         *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(전부)을 씁니다.
+         *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다.
          */
-        void initializePending( IRHIDevice* pDevice, uint32 maxCount = 0xFFFFFFFFu );
+        void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
         /** @brief 지금 보관 중인 항목 수입니다. */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
