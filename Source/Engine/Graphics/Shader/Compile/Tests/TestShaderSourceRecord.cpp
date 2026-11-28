@@ -57,7 +57,8 @@ SW_TEST_CASE( ShaderSourceRecordTest, WrongHeadIsRefused )
     vector<uint8> otherTag = bytes;
     otherTag[0] ^= 0xFFu;
     SW_EXPECT_FALSE( loaded.read( otherTag ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), loaded.getEntryCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), loaded.getEntryCount() ); // 진 읽기는 앞에서 읽은 기록을 그대로 둔다(`StagedRead`)
+    SW_EXPECT_TRUE( loaded.find( 1 ) != nullptr );
 
     vector<uint8> newerVersion = bytes;
     newerVersion[sizeof( uint32 )] += 1; // 판 칸의 낮은 바이트(리틀 엔디언)

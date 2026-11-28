@@ -627,6 +627,7 @@ SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIn
 /** @brief [IntentPlaybackTest] 기록이 아닌 바이트는 이유와 출처를 담은 오류이고 기록은 비운다(디스크 파일 읽기는 개발 명령 `intent.play` 가 한다) */
 SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 {
+    SW_EXPECT_LOG( "Replay.Truncated" ); // 리플레이 파일 읽기가 머리보다 짧은 바이트를 오류 로그와 함께 거절한다
     ControlIntentHistory history;
     const vector<uint8>  bytes{ 0xDE, 0xAD };
     const expected<void> loaded = history.loadFromBytes( bytes, "garbage.swintent" );
