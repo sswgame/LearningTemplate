@@ -65,16 +65,16 @@ class TestStats:
 
 def read_reports(list_root: Iterable[Path]) -> list[dict]:
     """폴더 아래 보고 JSON(이름 · 결과 · 시작 시각이 있는 것)만 모은다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다)."""
-    list_report: list[dict] = []
-    for root in list_root:
-        for path in sorted(root.rglob("*.json")):
-            try:
-                document = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if isinstance(document, dict) and {"name", "result", "startedAtUnixMs"} <= document.keys():
-                list_report.append(document)
-    return list_report
+    return [report for root in list_root for path in sorted(root.rglob("*.json")) if (report := read_report(path)) is not None]
+
+
+def read_report(path: Path) -> dict | None:
+    """보고 JSON 하나. 읽지 못하거나 보고 꼴(이름 · 결과 · 시작 시각)이 아니면 None."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return document if isinstance(document, dict) and {"name", "result", "startedAtUnixMs"} <= document.keys() else None
 
 
 def open_database(path: Path) -> sqlite3.Connection:

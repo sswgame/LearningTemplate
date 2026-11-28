@@ -125,13 +125,20 @@ class VerifyHistoryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             crash_log = Path(folder) / "s.dx12.log"
             crash_log.write_text("-------------- crash report files -------------\nC:/run/crash_abc.dmp\nC:/run/crash_abc.txt\n", encoding="utf-8")
-            only_dx11 = {"dx11": {"result": "Skipped", "reason": "no DX11 feature"}}
-            parent = {"backends": [{"backend": "dx11", "result": "skipped", "exitCode": 13, "log": ""},
-                                   {"backend": "dx12", "result": "crashed", "exitCode": -1073741819, "log": str(crash_log)},
-                                   {"backend": "vk", "result": "crashed", "exitCode": -1073741819, "log": str(Path(folder) / "none.log")},
-                                   {"backend": "gl", "result": "backendUnavailable", "exitCode": 77, "log": ""}]}
-            list_crash = find_crash_backends(parent, only_dx11)
+            only_dx11 = {"DirectX11": {"result": "Skipped", "reason": "no DX11 feature"}}
+            # 실제 산출물 꼴: 부모는 명령줄 이름(dx11 · vk)과 자식 보고 경로를, 자식 보고는 RHI 이름(DirectX11 · Vulkan)을 적는다
+            child_report = Path(folder) / "s.dx11.json"
+            child_report.write_text(json.dumps({"name": "s", "result": "Skipped", "backend": "DirectX11", "startedAtUnixMs": 1}), encoding="utf-8")
+            passed_report = Path(folder) / "s.vk.json"
+            passed_report.write_text(json.dumps({"name": "s", "result": "Passed", "backend": "Vulkan", "startedAtUnixMs": 2}), encoding="utf-8")
+            parent = {"backends": [{"backend": "dx11", "result": "skipped", "exitCode": 13, "log": "", "report": str(child_report)},
+                                   {"backend": "dx12", "result": "crashed", "exitCode": -1073741819, "log": str(crash_log), "report": str(Path(folder) / "s.dx12.json")},
+                                   {"backend": "vk", "result": "crashed", "exitCode": -1073741819, "log": str(Path(folder) / "none.log"), "report": str(Path(folder) / "none.json")},
+                                   {"backend": "gl", "result": "backendUnavailable", "exitCode": 77, "log": "", "report": ""}]}
+            list_crash = find_crash_backends(parent)
             assert [entry["backend"] for entry in list_crash] == ["dx12", "vk"], list_crash
+            passed_parent = {"backends": [{"backend": "vk", "result": "passed", "exitCode": 0, "log": "", "report": str(passed_report)}]}
+            assert find_crash_backends(passed_parent) == [], "보고를 낸 자식은 이름이 부모와 달라도(vk 대 Vulkan) 크래시가 아니다"
             crash_rows = fold_scenario_rows("s", "새것", "b", only_dx11, list_crash)
             assert [row.kind for row in crash_rows] == ["Crash", "Crash"], crash_rows
             assert "C:/run/crash_abc.dmp" in crash_rows[0].reason and str(crash_log) in crash_rows[0].reason and "덤프 없음" in crash_rows[1].reason, crash_rows

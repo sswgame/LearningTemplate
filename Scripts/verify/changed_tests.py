@@ -36,7 +36,7 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_reports
+from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_report, read_reports
 from verify.affected_scenarios import read_reach, select_reached
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
@@ -375,7 +375,7 @@ def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> li
         parent = json.loads(Path(read_value(run.command, "scenario-report") or "").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         parent = {}
-    list_crash = find_crash_backends(parent if isinstance(parent, dict) else {}, by_backend)
+    list_crash = find_crash_backends(parent if isinstance(parent, dict) else {})
     if not list_report and not list_crash:
         end_line = read_last_result_line(result.stdout, "SCENARIO_RESULT") or ""
         kind = "Hang" if result.timed_out else "LoadError"
@@ -383,10 +383,13 @@ def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> li
     return fold_scenario_rows(run.item, change, branch, by_backend, list_crash)
 
 
-def find_crash_backends(parent: dict, by_backend: dict[str, dict]) -> list[dict]:
-    """부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 제 보고 없이 끝난 백엔드. 건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식)."""
+def find_crash_backends(parent: dict) -> list[dict]:
+    """
+    부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 제 보고 없이 끝난 백엔드. 건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식).
+    자식 보고는 부모가 적은 `report` 경로로 찾는다. 백엔드 이름은 부모(`vk`)와 자식(`Vulkan`)이 달라 맞춰 볼 수 없다.
+    """
     return [entry for entry in parent.get("backends", [])
-            if str(entry.get("backend", "")) not in by_backend and entry.get("result") not in SKIP_EXIT_LABELS]
+            if entry.get("result") not in SKIP_EXIT_LABELS and read_report(Path(str(entry.get("report") or ""))) is None]
 
 
 def find_dump_path(log_path: str) -> str:
