@@ -14,10 +14,7 @@
  * 흔들린 정점이 프리패스 깊이와 어긋나지 않게). 풀(grass.material)은 MATERIAL_SHADOW_CAST_OFF 로 그림자를 끈다(그림자 패스에서 shadow_depth.hlsl 이 뺀다).
  */
 #include "lighting.hlsli"
-
-// 보기 모드 Roughness · Metallic 이 보이는 값 — 잎은 거친 유전체다(PBR 칸이 없다).
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
+#include "foliage_common.hlsli"
 
 // foliage.material · grass.material 의 프로퍼티와 같은 이름 · 타입이다.
 SW_MATERIAL_BEGIN
@@ -126,7 +123,7 @@ float3 computeWorldPositionOffset( VertexContext context )
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
     // 뿌리는 어둡고 끝은 밝게 — 정점 색 × 머티리얼 색 × 인스턴스 밝기.
-    const float      rootShade = lerp( 0.55f, 1.0f, computeSwayWeight( context ) );
+    const float      rootShade = computeFoliageRootShade( computeSwayWeight( context ) );
     MaterialVaryings varyings;
     varyings._tintedColor = context._input._color * context._material._tint * context._instance.computeTint() * float4( rootShade, rootShade, rootShade, 1.0f );
     varyings._albedoMap   = context._material._albedoMap;

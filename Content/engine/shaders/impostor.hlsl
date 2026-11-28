@@ -10,9 +10,8 @@
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
  */
 #include "lighting.hlsli"
+#include "foliage_common.hlsli"
 
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
 /// 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(C++ MeshImpostorInternal::kVerticalAxisEpsilon).
 static const float kVerticalAxisEpsilon = 1.0e-4f;
 
@@ -228,7 +227,7 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
 }
 
 /**
- * @brief 뿌리 그늘 — foliage.hlsl `computeMaterialVaryings` 와 같은 식(lerp( 0.55, 1, 메시 공간 높이 / 그늘 높이 ))이라 메시 LOD 와 밝기가 맞는다.
+ * @brief 뿌리 그늘입니다. foliage.hlsl 과 같은 `computeFoliageRootShade`( 메시 공간 높이 / 그늘 높이 ) 라 메시 LOD 와 밝기가 맞는다.
  * @details 높이는 프레임 그림 면 위 점의 메시 공간 y 를 세 프레임 무게로 섞은 값이다. 프레임 위 축의 y 는 프레임 방향의 수평 길이고(`makeFrameBasis`),
  *          위 성분 / 반지름 = 1 - 2v 다(`projectToFrame` 의 UV 규약).
  */
@@ -240,7 +239,7 @@ float computeRootShade( MaterialVaryings user, uint2 arrFrame[3], float2 arrUV[3
         const float3 localDir = Impostor::decodeHemisphereOctahedral( float2( arrFrame[slot] ) / ( framesPerAxis - 1.0f ) );
         heightOverRadius += weight[slot] * length( localDir.xz ) * ( 1.0f - 2.0f * arrUV[slot].y );
     }
-    return lerp( 0.55f, 1.0f, saturate( user._axisX.w + user._axisY.w * heightOverRadius ) );
+    return computeFoliageRootShade( user._axisX.w + user._axisY.w * heightOverRadius );
 }
 
 /** @brief 프레임 하나(@p frame)의 프레임 안 UV @p uv 를 아틀라스 UV 로 — 프레임 밖은 반 텍셀 안쪽으로 눌러 이웃 프레임을 끌어오지 않는다. */
@@ -265,18 +264,23 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
                           MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
-    const float4 normalDepth = MaterialTexture::sampleIndex( user._frames.y, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.y, atlas1 ) * weight.y +
-                               MaterialTexture::sampleIndex( user._frames.y, atlas2 ) * weight.z;
-    // 아틀라스 노멀은 메시 공간이다 — 축 방향의 합으로 월드로 옮긴다. 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
-    const float3 localNormal = normalDepth.rgb * 2.0f - 1.0f;
-    const float3 worldNormal = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * user._axisZ );
-    const uint2  arrFrame[3] = { frame0, frame1, frame2 };
-    const float2 arrUV[3]    = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
-    const float  rootShade   = computeRootShade( user, arrFrame, arrUV, weight, framesPerAxis );
+    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshImpostorInternal::downsample). 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
+    const float3 localNormal0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 ).rgb * 2.0f - 1.0f;
+    const float3 localNormal1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 ).rgb * 2.0f - 1.0f;
+    const float3 localNormal2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 ).rgb * 2.0f - 1.0f;
+    const float3 localNormal  = localNormal0 * weight.x + localNormal1 * weight.y + localNormal2 * weight.z;
+    const float3 worldNormal  = normalize( localNormal.x * user._axisX.xyz + localNormal.y * user._axisY.xyz + localNormal.z * user._axisZ );
+    // 평균 노멀의 길이로 확산을 줄인다. 클램프 없는 램버트에서 잎마다의 N·L 평균은 평균 노멀 · L 이라(Toksvig 2004, LEAN mapping 2010 의 확산 필터링),
+    // 정규화한 노멀은 길이의 역수만큼 밝다. 길이는 프레임마다 재서 섞는다(다른 프레임의 노멀을 섞어 짧아진 것은 잎의 갈림이 아니다).
+    // shortcut: G버퍼가 정규화한 노멀만 실어 길이를 알베도에 곱한다(앰비언트도 같이 준다). 확산 배율 칸이 G버퍼에 생기면 직접광에만 곱한다.
+    const float  normalLength = saturate( length( localNormal0 ) * weight.x + length( localNormal1 ) * weight.y + length( localNormal2 ) * weight.z );
+    const uint2  arrFrame[3]  = { frame0, frame1, frame2 };
+    const float2 arrUV[3]     = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
+    const float  rootShade    = computeRootShade( user, arrFrame, arrUV, weight, framesPerAxis );
 
     MaterialSurface surface;
     // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
-    surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb * rootShade, albedo.a );
+    surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb * rootShade * normalLength, albedo.a );
     surface._normal    = worldNormal;
     surface._roughness = kSurfaceRoughness;
     surface._metallic  = kSurfaceMetallic;

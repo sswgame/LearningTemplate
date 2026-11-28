@@ -229,7 +229,7 @@ namespace sw
             }
 
             /**
-             * @brief 아틀라스 밉 하나를 아래 밉에서 2 × 2 평균으로 만듭니다. 알베도는 선형에서 덮임 무게로, 노멀은 풀어 평균한 뒤 다시 싸고, 덮임 · 깊이는 그대로 평균한다.
+             * @brief 아틀라스 밉 하나를 아래 밉에서 2 × 2 평균으로 만듭니다. 알베도는 선형에서 덮임 무게로, 노멀(× 0.5 + 0.5 라 평균이 곧 벡터 평균) · 덮임 · 깊이는 그대로 평균한다.
              * @details 2 × 2 는 늘 같은 프레임 안이다(프레임 한 변이 2 의 거듭제곱이고 `kMinMipFrameResolution` 에서 멈춘다).
              */
             static void downsample( const vector<uint8>& listSource, uint32 sourceSize, bool bAlbedo, vector<uint8>& outListMip )
@@ -272,11 +272,9 @@ namespace sw
                             pOut[3]          = toByte( arrSum[3] * kBoxAverage );
                             continue;
                         }
-                        const float3 normal = float3{ arrSum[0] * 0.5f - 1.0f, arrSum[1] * 0.5f - 1.0f, arrSum[2] * 0.5f - 1.0f }.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, kNormalizeEpsilon );
-                        pOut[0]             = toByte( normal._x * 0.5f + 0.5f );
-                        pOut[1]             = toByte( normal._y * 0.5f + 0.5f );
-                        pOut[2]             = toByte( normal._z * 0.5f + 0.5f );
-                        pOut[3]             = toByte( arrSum[3] * kBoxAverage );
+                        // 노멀은 정규화하지 않는다. 짧아진 길이가 잎 노멀의 갈림이고 impostor.hlsl 이 그 길이로 확산을 줄인다(Toksvig 2004 의 평균 노멀 길이).
+                        for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
+                            pOut[channel] = toByte( arrSum[channel] * kBoxAverage );
                     }
                 }
             }
