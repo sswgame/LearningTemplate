@@ -1,7 +1,9 @@
 <?asset guid="5f3c9a1e7b2d48c6a0e4f19b3d7c2a58"?>
 <Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="FogVolumetricShadow">
 	<!-- 볼륨 안개 그림자 시나리오(automation/fogvolumetricshadow)의 무대 — fogvolumetric 을 물려받아 해가 그림자를 드리우게 하고, 시야 위에 넓은 판을 띄워 판 아래 안개가 해를 받지 못하게 한다.
-	     판 그림자는 바닥에도 지지만 견주는 두 씬(fogvolumetricshadow_off 는 안개의 Volumetric Shadows 만 끈다)이 같으므로 차이는 안개뿐이다. -->
+	     판 그림자는 바닥에도 지지만 견주는 두 씬(fogvolumetricshadow_off 는 안개의 Volumetric Shadows 만 끈다)이 같으므로 차이는 안개뿐이다.
+	     산란 배율은 6 이고 점광(FogLamp)은 끈다. 물려받은 배율 30 과 점광이면 안개가 흰색으로 포화해 판 아래 그림자가 톤 매핑 뒤 색 거리 12 를 넘지 못한다(켬 · 끔 0 % 다름).
+	     판은 카메라 앞 10 m · 높이 5 m 다. 판 그림자가 드는 부피가 견주는 영역의 시선을 길게 지나야 차이가 문턱 5 % 를 넉넉히 넘는다(24 m · 9 m 에서는 먼 띠 하나였다). -->
 	<entities>
 		<entity id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
@@ -20,10 +22,43 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="6" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9"
+					              _density="0.03"
+					              _heightFalloff="0.05"
+					              _baseHeight="0"
+					              _startDistance="0"
+					              _maxOpacity="1"
+					              _inscatterColor="1,0.9,0.7"
+					              _inscatterIntensity="0"
+					              _inscatterExponent="8"
+					              _bVolumetric="true"
+					              _volumeDistance="64"
+					              _scattering="6"
+					              _anisotropy="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="FogLamp">
+			<GameObject _schemaVersion="0" _name="FogLamp" _bActive="false">
+				<_listComponent>
+					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,10"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachComponent="None"
+					                     _color="1,0.45,0.2"
+					                     _intensity="8"
+					                     _radius="12" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="8" name="Canopy">
 			<GameObject _schemaVersion="0" _name="Canopy" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,9,24"
+					<MeshComponent _localID="163493842152903304" _localPosition="0,5,10"
 					               _localRotation="0,0,0"
 					               _localScale="30,0.5,18"
 					               _attachOwner="None"

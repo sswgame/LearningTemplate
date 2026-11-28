@@ -1,7 +1,41 @@
 <?asset guid="6b2e8d4f1a9c47e3b5d0c8a2e6f1b937"?>
 <Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="LocalFogVolume">
-	<!-- 지역 안개 볼륨 시나리오(automation/localfogvolume)의 무대 — fogvolumetric 을 물려받아 화면 가운데 앞에 붉은 안개 상자 하나를 둔다. 시나리오가 상자를 카메라 뒤로 옮겨 견준다. -->
+	<!-- 지역 안개 볼륨 시나리오(automation/localfogvolume)의 무대 — fogvolumetric 을 물려받아 화면 가운데 앞에 붉은 안개 상자 하나를 둔다. 시나리오가 상자를 카메라 뒤로 옮겨 견준다.
+	     산란 배율은 6 이고 점광(FogLamp)은 끈다. 물려받은 배율 30 과 상자 옆 점광이면 상자 안 산란이 흰색으로 포화해 붉은 색이 사라진다(두 장이 1.3 % 다름). -->
 	<entities>
+		<entity id="6" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9"
+					              _density="0.03"
+					              _heightFalloff="0.05"
+					              _baseHeight="0"
+					              _startDistance="0"
+					              _maxOpacity="1"
+					              _inscatterColor="1,0.9,0.7"
+					              _inscatterIntensity="0"
+					              _inscatterExponent="8"
+					              _bVolumetric="true"
+					              _volumeDistance="64"
+					              _scattering="6"
+					              _anisotropy="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="FogLamp">
+			<GameObject _schemaVersion="0" _name="FogLamp" _bActive="false">
+				<_listComponent>
+					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,10"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachComponent="None"
+					                     _color="1,0.45,0.2"
+					                     _intensity="8"
+					                     _radius="12" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="9" name="FogBox">
 			<GameObject _schemaVersion="0" _name="FogBox" _bActive="true">
 				<_listComponent>

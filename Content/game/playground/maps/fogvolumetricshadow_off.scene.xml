@@ -17,7 +17,7 @@
 					              _bVolumetric="true"
 					              _bVolumetricShadows="false"
 					              _volumeDistance="64"
-					              _scattering="30"
+					              _scattering="6"
 					              _anisotropy="0.3" />
 				</_listComponent>
 			</GameObject>
