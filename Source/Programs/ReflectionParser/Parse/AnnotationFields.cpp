@@ -180,7 +180,7 @@ namespace sw
             }
 
             /**
-             * @brief 아래 경계만 적습니다. 위 경계는 따로이고, 한쪽만 적은 범위는 그쪽만 막습니다. 꼴이 틀리면 `AnnotationApply` 가 이미 거절했습니다.
+             * @brief 아래 경계만 적습니다. 위 경계는 따로이고, 한쪽만 적은 범위는 그쪽만 막습니다. 꼴이 틀리면 `AnnotationLookup` 가 이미 거절했습니다.
              * @details 글은 늘 남깁니다(레이아웃 스키마가 읽습니다). 숫자 하나면 여기서 숫자 경계가 됩니다. 같은 타입의 필드 하나면 생성기가
              *          그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 `emitRangeReader`). 바깥 타입의 필드 · 목록 꼴은 스키마만 씁니다.
              */
@@ -204,7 +204,7 @@ namespace sw
                 target._bHasMaxRange = SW_TRUE;
             }
 
-            /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `AnnotationApply` 가 이미 봤습니다. */
+            /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `AnnotationLookup` 가 이미 봤습니다. */
             static void applyStep( ParsedPropertyInfo& target, const string_view value )
             {
                 float32 parsed{ 0.0f };
@@ -215,7 +215,7 @@ namespace sw
             }
 
             /**
-             * @brief 문자열 · 컨테이너 최대 길이입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다.
+             * @brief 문자열 · 컨테이너 최대 길이입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다.
              * @details 상수 이름이면 이름만 남깁니다. 값은 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 채웁니다(`_maxCountName`).
              */
             static void applyMaxCount( ParsedPropertyInfo& target, const string_view value )
@@ -231,7 +231,7 @@ namespace sw
                 target._bHasMaxCount = SW_TRUE;
             }
 
-            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
+            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
             static void applyTypeVersion( ParsedTypeInfo& target, const string_view value )
             {
                 const string_view trimmed = StringUtil::trim( value );
@@ -263,7 +263,7 @@ namespace sw
                 target._bHasUIMaxRange = SW_TRUE;
             }
 
-            /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
+            /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
             static void applyMaxCallsPerSecond( ParsedFunctionInfo& target, const string_view value )
             {
                 const string_view trimmed = StringUtil::trim( value );

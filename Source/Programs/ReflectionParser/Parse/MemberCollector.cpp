@@ -7,7 +7,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationApply.h"
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ContainerTreeBuilder.h"
@@ -16,7 +15,6 @@
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/PropertyResolver.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-#include "Programs/ReflectionParser/Parse/SourceTokens.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -88,7 +86,7 @@ namespace sw
             return result;
         ParsedEnumInfo annotated;
         vector<string> listUnknownToken; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
-        sw::AnnotationApply::apply( spelling, annotated, listUnknownToken );
+        sw::AnnotationLookup::apply( spelling, annotated, listUnknownToken );
         result->_bIsBitFlag      = annotated._bIsBitFlag;
         result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::scopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
         return result;
@@ -281,7 +279,7 @@ namespace sw
                     ParsedParameterInfo parameter;
                     parameter._name         = CursorReader::getCursorSpelling( argCursor );
                     parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argCursor ) ) ) );
-                    parameter._defaultValue = SourceTokens::readDefaultArgument( argCursor );
+                    parameter._defaultValue = CursorReader::readDefaultArgument( argCursor );
                     // 타입 핸들 인자는 썽크가 지역 변수로 만들 정규 철자를 함께 적는다(`resolveComponentHandleParameters`). const · 참조는 뗀다.
                     string canonical = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( clang_getCursorType( argCursor ) ) ) ) );
                     if ( StringUtil::startsWith( canonical, "const " ) )
@@ -454,7 +452,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        for ( const string& token : AnnotationApply::splitAnnotationArgs( AnnotationApply::annotationArgumentText( spelling, annotation::kPropertyPrefix ) ) )
+        for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) ) )
         {
             // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
             const size_t      eqPos = token.find( '=' );
@@ -477,7 +475,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        const vector<string> listName = SourceTokens::readEventParameterNames( cursor );
+        const vector<string> listName = CursorReader::readEventParameterNames( cursor );
         const int32          argCount = clang_getNumArgTypes( functionType );
         for ( int32 argIndex = 0; argIndex < argCount; ++argIndex )
         {
@@ -510,7 +508,7 @@ namespace sw
         prop._name       = prop._memberName;
         // 칸 이름이 매크로로 바뀌면(Windows CRT 의 `_stat` → `_stat64i32`) 리플렉션 이름 · 데이터 속성 이름이 소스와 조용히 어긋난다.
         // 선언의 소스 토큰에 그 이름이 없으면 매크로가 만든 이름이다 — 칸 이름을 바꾸게 멈춘다.
-        if ( SourceTokens::isSpelledInSource( cursor, prop._memberName ) == false )
+        if ( CursorReader::isSpelledInSource( cursor, prop._memberName ) == false )
         {
             SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRenamedMacro", "ERROR: PROPERTY() '%#' in '%#' is renamed by a macro (the source spells another name) - rename the field",
                              prop._memberName.c_str(), CursorReader::makeFullyQualifiedName( clang_getCursorSemanticParent( cursor ) ).c_str() );
@@ -546,7 +544,7 @@ namespace sw
         CXFile declarationFile = nullptr;
         clang_getExpansionLocation( clang_getCursorLocation( cursor ), &declarationFile, nullptr, nullptr, nullptr );
         const bool bNameCheckSkipped = declarationFile != nullptr && session._config.isNameFieldCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
-        if ( bNameCheckSkipped == false && SourceTokens::hasStringLiteralDefault( cursor, prop._memberName ) &&
+        if ( bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName ) &&
              CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
             prop._bHasNameLiteralDefault = SW_TRUE;
         if ( ContainerTreeBuilder::fillContainerDetails( prop, fieldType, session ) == false )
