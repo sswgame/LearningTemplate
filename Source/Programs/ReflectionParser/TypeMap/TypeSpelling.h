@@ -7,6 +7,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/ReflectionConstants.h"
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -25,13 +27,19 @@ namespace sw
         }
 
         /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */
-        static string_view scopeLeaf( string_view fqn )
+        static string_view scopeLeaf( string_view fqn ) { return constant::reflection::getScopeLeaf( StringUtil::trim( fqn ) ); }
+
+        /** @brief 이름을 `::` 마다 나눈 조각입니다(`A::B::kX` → A · B · kX). 빈 조각도 남깁니다(꼴 검사가 거절하게). */
+        static vector<string_view> splitScopes( string_view name )
         {
-            string_view  name = StringUtil::trim( fqn );
-            const size_t last = name.rfind( "::" );
-            if ( last != string_view::npos && last + 2 < name.size() )
-                name = name.substr( last + 2 );
-            return name;
+            vector<string_view> listPart;
+            for ( size_t separator = name.find( "::" ); separator != string_view::npos; separator = name.find( "::" ) )
+            {
+                listPart.push_back( name.substr( 0, separator ) );
+                name.remove_prefix( separator + 2 );
+            }
+            listPart.push_back( name );
+            return listPart;
         }
 
         /**

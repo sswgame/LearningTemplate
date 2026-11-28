@@ -5,7 +5,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationApply.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
@@ -49,7 +48,7 @@ namespace sw
                     return false;
 
                 const vector<string> listToken =
-                    sw::AnnotationApply::splitAnnotationArgs( sw::AnnotationApply::annotationArgumentText( spelling, desc._pPrefix ) );
+                    sw::AnnotationLookup::splitAnnotationArgs( sw::AnnotationLookup::annotationArgumentText( spelling, desc._pPrefix ) );
                 if ( listToken.empty() )
                     return false;
                 if ( tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )

@@ -67,8 +67,8 @@ namespace sw
             static string makeOutputName( const string_view member, const string_view memberPrefix )
             {
                 string name{ member.substr( memberPrefix.size() ) };
-                if ( name.empty() == false && 'a' <= name.front() && name.front() <= 'z' )
-                    name.front() = static_cast<utf8>( name.front() - 'a' + 'A' );
+                if ( name.empty() == false )
+                    name.front() = CharUtil::toUpper( name.front() );
                 return name;
             }
 
@@ -94,15 +94,14 @@ namespace sw
             // ------------------------------------------------------------------------------
             // C) 손으로 넣는 줄(`REGISTER_ANNOTATION_FIELD_FN`)의 Fn
             // ------------------------------------------------------------------------------
+            /** @brief 목록 값(`"A, B; C"`)을 쉼표 · 세미콜론으로 나눈 조각입니다. 앞뒤 공백을 떼고 빈 조각은 버립니다. */
+            static vector<string_view> splitList( const string_view value ) { return StringUtil::split( value, ",;", { ._bTrim = true, ._bDropEmpty = true } ); }
+
             /** @brief 쉼표 · 세미콜론으로 나눈 이름들을 @p outList 에 붙입니다. */
             static void appendNameList( vector<string>& outList, const string_view value )
             {
-                for ( const string_view token : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
-                {
-                    const string_view trimmed = StringUtil::trim( token );
-                    if ( trimmed.empty() == false )
-                        outList.emplace_back( trimmed );
-                }
+                for ( const string_view token : splitList( value ) )
+                    outList.emplace_back( token );
             }
 
             /** @brief 쉼표 · 세미콜론으로 나눈 별칭(이름을 바꾸기 전의 이름)들을 붙입니다. `Alias = "OldA, OldB"`. */
@@ -128,11 +127,8 @@ namespace sw
             template <typename TParsed>
             static void appendCustomMeta( TParsed& target, const string_view value )
             {
-                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
+                for ( const string_view token : splitList( value ) )
                 {
-                    const string_view token = StringUtil::trim( tokenView );
-                    if ( token.empty() )
-                        continue;
                     const size_t eqPos = token.find( '=' );
                     if ( eqPos == string_view::npos )
                     {
@@ -152,11 +148,8 @@ namespace sw
              */
             static void appendEnumeratorRedirect( vector<pair<string, string>>& outListRedirect, const string_view value )
             {
-                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
+                for ( const string_view token : splitList( value ) )
                 {
-                    const string_view token = StringUtil::trim( tokenView );
-                    if ( token.empty() )
-                        continue;
                     const size_t colon = token.find( ':' );
                     if ( colon == string_view::npos )
                     {
@@ -187,7 +180,7 @@ namespace sw
             }
 
             /**
-             * @brief 아래 경계만 적습니다. 위 경계는 따로이고, 한쪽만 적은 범위는 그쪽만 막습니다. 꼴이 틀리면 `AnnotationApply` 가 이미 거절했습니다.
+             * @brief 아래 경계만 적습니다. 위 경계는 따로이고, 한쪽만 적은 범위는 그쪽만 막습니다. 꼴이 틀리면 `AnnotationLookup` 가 이미 거절했습니다.
              * @details 글은 늘 남깁니다(레이아웃 스키마가 읽습니다). 숫자 하나면 여기서 숫자 경계가 됩니다. 같은 타입의 필드 하나면 생성기가
              *          그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 `emitRangeReader`). 바깥 타입의 필드 · 목록 꼴은 스키마만 씁니다.
              */
@@ -211,7 +204,7 @@ namespace sw
                 target._bHasMaxRange = SW_TRUE;
             }
 
-            /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `AnnotationApply` 가 이미 봤습니다. */
+            /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `AnnotationLookup` 가 이미 봤습니다. */
             static void applyStep( ParsedPropertyInfo& target, const string_view value )
             {
                 float32 parsed{ 0.0f };
@@ -222,7 +215,7 @@ namespace sw
             }
 
             /**
-             * @brief 문자열 · 컨테이너 최대 길이입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다.
+             * @brief 문자열 · 컨테이너 최대 길이입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다.
              * @details 상수 이름이면 이름만 남깁니다. 값은 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 채웁니다(`_maxCountName`).
              */
             static void applyMaxCount( ParsedPropertyInfo& target, const string_view value )
@@ -238,7 +231,7 @@ namespace sw
                 target._bHasMaxCount = SW_TRUE;
             }
 
-            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
+            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
             static void applyTypeVersion( ParsedTypeInfo& target, const string_view value )
             {
                 const string_view trimmed = StringUtil::trim( value );
@@ -270,7 +263,7 @@ namespace sw
                 target._bHasUIMaxRange = SW_TRUE;
             }
 
-            /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationApply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
+            /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
             static void applyMaxCallsPerSecond( ParsedFunctionInfo& target, const string_view value )
             {
                 const string_view trimmed = StringUtil::trim( value );

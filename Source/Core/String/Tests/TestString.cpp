@@ -42,6 +42,19 @@ SW_TEST_CASE( StringTest, UTF16ChunkKeepsSurrogatePairsWhole )
     SW_EXPECT_EQUAL( size_t{ 4 }, joined.size() ); // U+1F600 은 UTF-8 4 바이트다
 }
 
+/**
+ * @brief [StringTest] C 식별자 판정 — 숫자로 시작하는 글 · 빈 글 · 부호 · `::` · 공백은 식별자가 아니다(리플렉션 파서 · 머티리얼 그래프가 이 하나를 쓴다)
+ */
+SW_TEST_CASE( StringTest, IdentifierRejectsLeadingDigitAndPunctuation )
+{
+    static_assert( StringUtil::isIdentifier( "_halfSize" ) && StringUtil::isIdentifier( "kMax2" ) && StringUtil::isIdentifier( "x" ), "영문자 · _ 로 시작하면 식별자다" );
+    SW_EXPECT_FALSE( StringUtil::isIdentifier( "" ) );
+    SW_EXPECT_FALSE( StringUtil::isIdentifier( "2x" ) );
+    SW_EXPECT_FALSE( StringUtil::isIdentifier( "-_half" ) );
+    SW_EXPECT_FALSE( StringUtil::isIdentifier( "Ns::kMax" ) );
+    SW_EXPECT_FALSE( StringUtil::isIdentifier( "a b" ) );
+}
+
 SW_TEST_CASE( StringTest, SnakeCaseSplitsPascalWords )
 {
     SW_EXPECT_EQUAL( sw::string_view( sw::StringUtil::toSnakeCase( "NotSignedIn", false ).c_str() ), sw::string_view( "not_signed_in" ) );

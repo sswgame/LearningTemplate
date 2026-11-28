@@ -185,6 +185,17 @@ namespace sw
         return true;
     }
 
+    bool GeneratedFileUtil::writeLinesIfChanged( const AbsolutePath& path, const vector<string>& listLine )
+    {
+        StringBuilder<constant::buffer::kMax8192> text;
+        for ( const string& line : listLine )
+        {
+            text.append( line );
+            text.append( '\n' );
+        }
+        return writeIfChanged( path, text.view() );
+    }
+
     bool GeneratedManifest::write( const AbsolutePath& manifestPath ) const
     {
         StringBuilder<constant::buffer::kMax4096> manifestText;

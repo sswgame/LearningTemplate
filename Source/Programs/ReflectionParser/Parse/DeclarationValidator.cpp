@@ -55,21 +55,6 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief 식별자(영문 · 숫자 · `_`, 숫자로 시작하지 않는다)인지 봅니다. */
-            static bool isIdentifier( const string_view text ) noexcept
-            {
-                if ( text.empty() || ( '0' <= text.front() && text.front() <= '9' ) )
-                    return false;
-                for ( const utf8 character : text )
-                {
-                    const bool bWord = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                                       character == '_';
-                    if ( bWord == false )
-                        return false;
-                }
-                return true;
-            }
-
             /** @brief `name` · `!name` · `name == Value` · `name != Value` 꼴인지 봅니다(값은 식별자 · 정수 · `Enum::Value`). */
             static bool isEditConditionWellFormed( const string_view text )
             {
@@ -78,7 +63,7 @@ namespace sw
                 if ( opPos == string_view::npos )
                 {
                     const string_view name = ( trimmed.empty() == false && trimmed.front() == '!' ) ? StringUtil::trim( trimmed.substr( 1 ) ) : trimmed;
-                    return isIdentifier( name );
+                    return StringUtil::isIdentifier( name );
                 }
                 const string_view name  = StringUtil::trim( trimmed.substr( 0, opPos ) );
                 string_view       value = StringUtil::trim( trimmed.substr( opPos + 2 ) );
@@ -86,7 +71,7 @@ namespace sw
                 if ( scope != string_view::npos )
                     value = value.substr( scope + 2 );
                 int64 number{ 0 };
-                return isIdentifier( name ) && ( isIdentifier( value ) || StringUtil::parseInt64( value, number ) );
+                return StringUtil::isIdentifier( name ) && ( StringUtil::isIdentifier( value ) || StringUtil::parseInt64( value, number ) );
             }
 
             /** @brief 조건식이 보는 이름이 @p type 이 선언한 프로퍼티(C++ 이름)인지 봅니다. */
@@ -121,8 +106,14 @@ namespace sw
 
     bool DeclarationValidator::validateTickMode( const ParsedTypeInfo& type )
     {
-        if ( type._tickMode.empty() || type._tickMode == "Batch" || type._tickMode == "Task" || type._tickMode == "Main" )
+        if ( type._tickMode.empty() )
             return true;
+        // 철자는 엔진 enum 과 같은 표를 본다(생성 코드가 `::sw::TickMode::<철자>` 로 그대로 쓴다).
+#define REGISTER_TICK_MODE( Name ) \
+    if ( type._tickMode == #Name ) \
+        return true;
+#include "Core/Predefined/PredefinedTickMode.xxx"
+#undef REGISTER_TICK_MODE
         SW_LOG_ERROR_ID( "AstVisitor.ERRORUnknownTickMode", "ERROR: REFLECT( TickMode = %# ) on '%#' - TickMode is Batch, Task or Main.", type._tickMode, type._fullyQualifiedName );
         return false;
     }

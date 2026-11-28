@@ -2,7 +2,7 @@
  * @file ParserSession.h
  * @brief 파서 실행 한 번이 들고 다니는 표 묶음입니다. `main` 이 소유하고 아래로 내려 줍니다.
  *
- * @details 싱글턴으로 두지 않습니다 — 표를 채우는 곳(ReflectBuiltinsLoader)과 읽는 곳(AstVisitor · CodeGenerator · AnnotationApply)이
+ * @details 싱글턴으로 두지 않습니다 — 표를 채우는 곳(ReflectBuiltinsLoader)과 읽는 곳(AstVisitor · CodeGenerator · AnnotationLookup)이
  *          전역을 통해 이어지면 무엇이 언제 채워지는지가 호출 그래프에 드러나지 않습니다. 같은 이유로 `TypeNameMap::normalize` 를
  *          감싸는 자유 함수도 두지 않습니다.
  */

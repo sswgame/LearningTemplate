@@ -28,25 +28,13 @@ namespace sw
              */
             static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& outbNegate )
             {
-                const string_view term = StringUtil::trim( text );
-                if ( term.empty() || term.find( ',' ) != string_view::npos )
+                const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( text );
+                if ( listTerm.size() != 1 || listTerm.front()._kind != RangeTermKind::Field )
                     return nullptr;
-                const bool        bNegate = term.front() == '-';
-                const string_view name    = bNegate ? StringUtil::trim( term.substr( 1 ) ) : term;
-                if ( name.empty() )
-                    return nullptr;
-                const utf8 first            = name.front();
-                const bool bIdentifierStart = first == '_' || ( 'a' <= first && first <= 'z' ) || ( 'A' <= first && first <= 'Z' );
-                if ( bIdentifierStart == false )
-                    return nullptr;
-                for ( const ParsedPropertyInfo& candidate : typeInfo._listProperty )
-                {
-                    if ( string_view( candidate._memberName ) != name )
-                        continue;
-                    outbNegate = bNegate;
-                    return &candidate;
-                }
-                return nullptr;
+                const ParsedPropertyInfo* pField = findOwnProperty( typeInfo, listTerm.front()._name );
+                if ( pField != nullptr )
+                    outbNegate = listTerm.front()._bNegate == SW_TRUE;
+                return pField;
             }
 
             /** @brief 필드 이름 꼴 경계를 인스턴스에서 읽는 함수(`PropertyMetadata::_pReadMinRange` 등)의 람다입니다. 그 꼴이 아니면 `nullptr` 입니다. 읽기 공통 끝도 지키므로 Shipping 에도 냅니다. */
@@ -95,7 +83,7 @@ namespace sw
                 if ( kind == LayoutValueKind::String )
                     return CodeEmit::quoted( text );
                 const bool bBareEnumerator = kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && text.find( "::" ) == string_view::npos &&
-                                             ( text.empty() == false && ( text.front() < '0' || text.front() > '9' ) && text.front() != '-' );
+                                             ( text.empty() == false && CharUtil::isDigit( text.front() ) == false && text.front() != '-' );
                 if ( bBareEnumerator )
                 {
                     StringBuilder<constant::buffer::kMax256> b;

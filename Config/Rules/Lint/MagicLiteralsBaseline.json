@@ -881,8 +881,8 @@
     "Source/Programs/OnlineLoadBot/LoadBot.cpp": {"float": 1},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Emit/EmitTemplateStore.cpp": {"integer": 1},
+    "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Parse/PropertyResolver.cpp": {"integer": 1},
-    "Source/Programs/ReflectionParser/Parse/SourceTokens.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/ReflectionParser.cpp": {"float": 1},
     "Source/Server/Windows/WindowsServiceHost.cpp": {"minus-one": 1}
   }

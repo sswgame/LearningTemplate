@@ -800,8 +800,7 @@ namespace sw
         }
         for ( utf8& c : result )
         {
-            const bool bIsAlphaNum = ( 'a' <= c && c <= 'z' ) || ( 'A' <= c && c <= 'Z' ) || ( '0' <= c && c <= '9' );
-            if ( bIsAlphaNum == false && c != '_' )
+            if ( CharUtil::isIdentifierChar( c ) == false )
                 c = '_';
         }
         return result;

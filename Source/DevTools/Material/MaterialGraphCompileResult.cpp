@@ -43,18 +43,6 @@ namespace sw
                 vector<NamedValue> _listOutput;
             };
 
-            [[nodiscard]] static bool isIdentifier( string_view text )
-            {
-                if ( text.empty() || ( '0' <= text.front() && text.front() <= '9' ) )
-                    return false;
-                for ( const utf8 c : text )
-                {
-                    if ( CharUtil::isIdentifierChar( c ) == false )
-                        return false;
-                }
-                return true;
-            }
-
             /** @brief 노드 이름은 생성물의 주석에 들어간다 — 줄을 끊는 글자를 받지 않는다. */
             [[nodiscard]] static bool isNodeName( string_view text )
             {
@@ -362,7 +350,7 @@ namespace sw
                 [[nodiscard]] string registerParameter( const MaterialGraphNodeKind& kind, const MaterialGraphNodeDef& node, string_view scope )
                 {
                     const string localName = readSettingText( kind, node, "Parameter" );
-                    if ( isIdentifier( localName ) == false || localName.front() != '_' || MaterialPacking::isPaddingMember( localName ) || localName == "_alphaCutoff" )
+                    if ( StringUtil::isIdentifier( localName ) == false || localName.front() != '_' || MaterialPacking::isPaddingMember( localName ) || localName == "_alphaCutoff" )
                     {
                         string message{ "parameter name '" };
                         message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or _swPad*" );
@@ -728,7 +716,7 @@ namespace sw
                  */
                 void emitLayer( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, const MaterialGraphNodeKind& kind, string_view scope )
                 {
-                    if ( isIdentifier( node._name ) == false )
+                    if ( StringUtil::isIdentifier( node._name ) == false )
                     {
                         report( scope, node._name, "BadName", "layer node name prefixes material fields - use letters, digits and '_'" );
                         return;

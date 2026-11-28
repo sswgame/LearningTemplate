@@ -13,6 +13,8 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
+
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserOptions.h"
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
@@ -36,23 +38,6 @@ namespace sw
         {
             /** @brief 방출 바이트 로그의 백분율 눈금입니다. */
             static constexpr uint64 kPercentScale = 100;
-
-            /**
-             * @brief 칸 이름 @p name 의 XML 속성 이름입니다 — `XMLFields::getAttributeName` 과 같은 규칙이다(직접 적은 이름은 그대로, `_` 를 떼고, 불리언 `_bX` 는 `x`).
-             * @details 파서는 엔진을 링크하지 않아 같은 규칙을 여기 둔다. 규칙을 바꾸면 둘을 함께 고친다(칸이 두 이름으로 생성 목록에 드는지 파서 픽스처 `IntegrationTests/ReflectionParser/Fixtures/AssetRefParams.h` 가 본다).
-             */
-            static string makeXMLAttributeName( const string& name )
-            {
-                if ( name.empty() || name.front() != '_' )
-                    return name;
-                string     attribute      = name.substr( 1 );
-                const bool bBooleanPrefix = attribute.size() > 1 && attribute[0] == 'b' && 'A' <= attribute[1] && attribute[1] <= 'Z';
-                if ( bBooleanPrefix == false )
-                    return attribute;
-                attribute.erase( 0, 1 );
-                attribute[0] = static_cast<utf8>( attribute[0] - 'A' + 'a' );
-                return attribute;
-            }
 
             /**
              * @brief 한 모듈의 타입 · 열거형(`FQN\t모듈` 줄)에서 짧은 이름(리프)이 겹치면 둘을 적고 false 입니다.
@@ -618,7 +603,7 @@ namespace sw
                 manifest._listAssetField.push_back( string( textBuilder3.view() ) );
                 // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다 — 그 이름도 낸다.
                 // 예전에는 그 이름을 손 표(`AssetReferenceFields.json`)가 따로 적었다.
-                const string attribute = ReflectionPipelineInternal::makeXMLAttributeName( prop._name );
+                const string attribute = makePropertyAttributeName( prop._name );
                 if ( attribute != prop._name )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder2;
@@ -728,7 +713,7 @@ namespace sw
      */
     bool ReflectionPipeline::writeLayoutSchemaList( const vector<InputRecord>& listInput ) const
     {
-        StringBuilder<constant::buffer::kMax8192> text;
+        vector<string> listLine;
         for ( const InputRecord& record : listInput )
         {
             // 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없으면 목록이 조용히 빠지므로 실패로 알린다.
@@ -737,13 +722,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._manifestPath.str() );
                 return false;
             }
-            for ( const string& schemaLine : record._manifest._listLayoutSchema )
-            {
-                text.append( schemaLine );
-                text.append( '\n' );
-            }
+            listLine.insert( listLine.end(), record._manifest._listLayoutSchema.begin(), record._manifest._listLayoutSchema.end() );
         }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -773,13 +754,7 @@ namespace sw
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pOptions->_moduleName ) == false )
             return false;
-        StringBuilder<constant::buffer::kMax8192> text;
-        for ( const string& line : listLine )
-        {
-            text.append( line );
-            text.append( '\n' );
-        }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -796,13 +771,7 @@ namespace sw
             listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
-        StringBuilder<constant::buffer::kMax8192> text;
-        for ( const string& line : listLine )
-        {
-            text.append( line );
-            text.append( '\n' );
-        }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::logEmitBytes() const

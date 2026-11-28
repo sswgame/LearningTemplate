@@ -158,20 +158,6 @@ namespace sw
                 return listAlias;
             }
 
-            /** @brief C++ 식별자 철자(영문자 · `_` 로 시작하고 영문자 · 숫자 · `_`)인지 봅니다. */
-            static bool isIdentifier( const string_view text )
-            {
-                if ( text.empty() || StringUtil::isDigitChar( text.front() ) )
-                    return false;
-                for ( const utf8 character : text )
-                {
-                    const bool bLetter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_';
-                    if ( bLetter == false && StringUtil::isDigitChar( character ) == false )
-                        return false;
-                }
-                return true;
-            }
-
             /** @brief Layout 칸(`none` · `num` · `angle` · `f32(멤버, …)` · `i32(멤버, …)`)을 읽습니다. 모르는 철자 · 빈 멤버 목록 · 식별자가 아닌 멤버는 false 입니다. */
             [[nodiscard]] static bool parseLayout( const string_view text, BuiltinTypeTraits& outTraits )
             {
@@ -196,7 +182,7 @@ namespace sw
                 for ( const string_view member : StringUtil::split( text.substr( open + 1, text.size() - open - 2 ), ",", { ._bDropEmpty = true } ) )
                 {
                     const string_view name = StringUtil::trim( member );
-                    if ( isIdentifier( name ) == false )
+                    if ( StringUtil::isIdentifier( name ) == false )
                         return false;
                     outTraits._listMember.emplace_back( name );
                 }
