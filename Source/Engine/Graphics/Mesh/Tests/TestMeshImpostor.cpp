@@ -4,6 +4,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -39,6 +40,9 @@ namespace
             data._listIndex = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
             return data;
         }
+
+        /** @brief 굽기를 부를 키입니다. 임포터와 같은 길(판 섞기 결과)로 얻는다. 테스트는 원본 해시가 없어 단계 하나짜리 목록에 0 을 섞는다. */
+        static BakeStageKey<MeshImpostor> makeBakeKey() { return BakeStageList<MeshImpostor>::mixVersions( 0, "test" ).makeKey<MeshImpostor>(); }
 
         static MeshImpostor makeImpostor( uint32 framesPerAxis )
         {
@@ -114,7 +118,7 @@ SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
     listSurface[0]._baseColor = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
     MeshImpostor      impostor{};
     MeshImpostorAtlas atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( quad, listSurface, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     SW_EXPECT_EQUAL( 64u, atlas._size );
     SW_EXPECT_NEAR( MathUtil::sqrt( 0.5f ), impostor._radius, 1.0e-5f );
 
@@ -147,7 +151,7 @@ SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
     vector<MeshImpostorSurface> listSurface( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( quad, listSurface, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     const MeshImpostor::FrameBlend front  = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
     const size_t                   center = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + 8u ) * 4u;
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( atlas._listAlbedo[center + 3] ) );
@@ -163,9 +167,9 @@ SW_TEST_CASE( MeshImpostorTest, BakeRefusesOutOfRangeSettings )
     vector<MeshImpostorSurface> listSurface( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_EXPECT_FALSE( MeshImpostor::bake( quad, listSurface, 5, 16, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( quad, listSurface, 4, 24, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, listSurface, 5, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, listSurface, 4, 24, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
     SW_EXPECT_FALSE( impostor.isValid() );
 }
 

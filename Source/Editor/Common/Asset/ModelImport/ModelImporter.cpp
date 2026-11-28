@@ -47,6 +47,8 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Asset/BakeStageList.h"
+#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -72,6 +74,54 @@ namespace sw::editor
          */
         struct ModelImporterInternal
         {
+            /** @brief 모델 임포트의 굽기 단계입니다. 섞는 순서도 이 순서다. */
+            using BakeStages = BakeStageList<MeshFractureUtil, MeshLODLevel, MeshImpostor, BodySurfaceTransfer>;
+
+            /**
+             * @brief 규칙의 굽기 단계 글과 판을 원본 해시 @p hash 에 섞습니다. 규칙이 없는 단계는 섞지 않아, 그 단계를 쓰지 않는 모델의 해시는 그대로다.
+             * @details 스탬프(`computeSourceHash`)와 단계 호출의 키가 모두 이 결과에서 나온다. 임포트 쪽은 해시 값을 버리고 키만 쓴다(규칙 글만 다시 섞는다).
+             *          몸 표면 옮기기의 규칙 글은 몸 메시 id 다(거리는 애니메이션 글에 있다).
+             */
+            static BakeStages mixBakeStages( const ModelImportRule& rule, const uint64 hash )
+            {
+                const string                             fractureRuleText = rule.makeFractureHashText();
+                StringBuilder<constant::buffer::kMax256> fractureTextBuilder;
+                if ( fractureRuleText.empty() == false )
+                    fractureTextBuilder.appendFormat( "%#;format=%#", fractureRuleText, FractureAsset::kVersion );
+                return BakeStages::mixVersions( hash, fractureTextBuilder.view(), rule.makeLODHashText(), rule.makeImpostorHashText(), rule._bodySurface );
+            }
+
+            /**
+             * @brief 셋의 리타깃 줄 하나(원본)의 해시와 굽기 키입니다. 줄 글, 펼친 프로필 글, 두 스켈레톤과 원본 클립의 바이트를 섞고 `PoseRetargeter` 판을 섞는다.
+             * @details 프로필은 `_base` 를 펼친 글(`toXML`)을 섞어 부모만 고쳐도 어긋난다. 입력 하나라도 읽지 못하면 빈 값이고, 굽기 쪽도 같은 입력을 읽다 진다.
+             */
+            static optional<BakeStageList<PoseRetargeter>> mixRetargetStage( const AnimationSetEntry& entry )
+            {
+                const shared_ptr<const RetargetProfile> pProfile = SharedAssetCache<RetargetProfile>::acquire( entry._retargetProfile ).snapshot();
+                if ( pProfile == nullptr )
+                    return nullopt;
+                const string profileText = pProfile->toXML();
+                uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, HashUtil::kFNVOffset64 );
+                for ( const string* pInput : { &pProfile->getSourceSkeletonPath(), &pProfile->getTargetSkeletonPath(), &entry._retargetSourceClip } )
+                {
+                    vector<uint8> bytes;
+                    if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
+                        return nullopt;
+                    hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false, hash );
+                }
+                StringBuilder<constant::buffer::kMax512> ruleText;
+                ruleText.appendFormat( "profile=%#;source=%#", entry._retargetProfile, entry._retargetSourceClip );
+                return BakeStageList<PoseRetargeter>::mixVersions( hash, ruleText.view() );
+            }
+
+            /** @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다. */
+            static string makeRetargetDigestText( const BakeStageList<PoseRetargeter>& stage, const DiskPath& clipFile )
+            {
+                StringBuilder<constant::buffer::kMax64> text;
+                text.appendFormat( "%# %#\n", stage.getHash(), AssetImportDigestUtil::computeFileHash( clipFile ) );
+                return string( text.view() );
+            }
+
             /** @brief 노드 메시의 정점 접근자를 읽지 못했다고 알리고 false 를 돌려줍니다(임포트 실패). */
             static bool reportUnreadableMesh( string_view sourcePath, const cgltf_node& node, const cgltf_data& data )
             {
@@ -343,7 +393,7 @@ namespace sw::editor
                         return false;
                     }
                     ModelImportGeometry::makeMeshData( body, boneCount, outResult._mesh );
-                    if ( ModelImportGeometry::makeLODLevels( body, rule, sourcePath.str(), boneCount, outResult._mesh._listLOD ) == false )
+                    if ( ModelImportGeometry::makeLODLevels( mixBakeStages( rule, 0 ).makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._listLOD ) == false )
                         return false;
                 }
                 if ( rule._listLOD.empty() == false && bSections )
@@ -630,7 +680,7 @@ namespace sw::editor
                     return true;
                 }
                 ModelImportGeometry::makeMeshData( merged, 0, outResult._mesh );
-                return ModelImportGeometry::makeLODLevels( merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
+                return ModelImportGeometry::makeLODLevels( mixBakeStages( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
             }
 
             /**
@@ -654,7 +704,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FractureRuleMatchedSkinned", "Fracture rule '%#' matched skinned model %# - only static meshes fracture", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
+                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( mixBakeStages( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
                 if ( fractured.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %# (%#)", sourcePath, fractured.error().message(), fractured.error().detail() );
@@ -725,7 +775,7 @@ namespace sw::editor
                         return false;
                 }
                 const ModelImportImpostorRule& animationCodecSettings = rule._impostor;
-                if ( MeshImpostor::bake( inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                if ( MeshImpostor::bake( mixBakeStages( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
                     return false;
@@ -1080,7 +1130,7 @@ namespace sw::editor
         return Internal::readStaticModel( data, listRoot, listSectionMaterialName, rule, sourcePath, outResult );
     }
 
-    bool ModelImporter::transferBodySurface( string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
+    bool ModelImporter::transferBodySurface( BakeStageKey<BodySurfaceTransfer> key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
     {
         // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
         MeshAssetData    bodyData{};
@@ -1100,7 +1150,7 @@ namespace sw::editor
         if ( inoutMesh._listSkinVertex.empty() == false )
             garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() );
         garment->setMorphTargets( inoutMesh._listMorphTarget );
-        const uint32 unboundCount = CharacterMeshUtil::transferBodySurface( *body, *garment, rule._bodySurfaceDistance );
+        const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
         if ( unboundCount > 0 )
         {
             SW_LOG_ERROR_ID( "ModelImporter.ImportRuleVerticesFarther", "Import rule '%#': %# of %# vertices of %# are farther than %# m from body '%#' - move the garment onto the body or raise body_surface_distance",
@@ -1120,7 +1170,7 @@ namespace sw::editor
         if ( readModelAsset( sourcePath, rule, result, pTaskManager ) == false )
             return false;
         // 장비 메시 — 몸의 스킨 · 체형 모프를 옮겨 쓴다(쿠킹 단계 전이, 외형 피팅이 같은 체형을 장비에 베이크한다).
-        if ( rule._bodySurface.empty() == false && transferBodySurface( sourcePath.str(), rule, result._mesh ) == false )
+        if ( rule._bodySurface.empty() == false && transferBodySurface( ModelImporterInternal::mixBakeStages( rule, 0 ).makeKey<BodySurfaceTransfer>(), sourcePath.str(), rule, result._mesh ) == false )
             return false;
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
@@ -1241,20 +1291,27 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     continue;
                 }
+                const optional<BakeStageList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
+                const DiskPath                                digestFile = outFile->appendSuffix( ".stamp" );
                 if ( mode == AssetImportMode::CheckOnly )
                 {
-                    if ( FileUtil::exists( *outFile ) == false )
+                    // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
+                    string     digestText;
+                    const bool bFresh = stage.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read &&
+                                        digestText == ModelImporterInternal::makeRetargetDigestText( *stage, *outFile );
+                    if ( bFresh == false )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "retarget bake: '%#' is not baked - run App --import-models", entry._clipPath );
+                        problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
                         inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     }
                     continue;
                 }
                 AssetWriter writer;
-                const bool  bBaked = writer.save( *outFile, [&entry]( const AbsolutePath& writable )
-                 { return PoseRetargeter::bakeClipFile( AssetID{ entry._retargetProfile }, AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
-                if ( bBaked == false )
+                const bool  bBaked = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
+                 { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
+                                                        AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                if ( bBaked == false || writer.writeText( digestFile, ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) ) != AssetWriteResult::Written )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
@@ -1353,27 +1410,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.MaterialTemplateUnreadable", "Model '%#': the material template could not be read - the import stamp cannot be computed", sourcePath.str() );
             return 0;
         }
-        hash                      = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
-        const string fractureText = rule.makeFractureHashText();
-        if ( fractureText.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> fractureVersionBuilder;
-            fractureVersionBuilder.appendFormat( "%#;format=%#;algorithm=%#", fractureText, FractureAsset::kVersion, MeshFractureUtil::kAlgorithmVersion );
-            const string fractureVersion{ fractureVersionBuilder.view() };
-            hash = HashUtil::computeStringHash64( fractureVersion.c_str(), fractureVersion.size(), false, hash );
-        }
-        // LOD 규칙이 없으면 섞지 않는다 — LOD 를 쓰지 않는 모델의 해시가 그대로다(다시 임포트하지 않는다).
-        const string lodText = rule.makeLODHashText();
-        if ( lodText.empty() == false )
-            hash = HashUtil::computeStringHash64( lodText.c_str(), lodText.size(), false, hash );
-        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식의 판(`MeshImpostor::kBakeVersion`)도 섞어, 굽기를 바꾸면 임포스터 모델만 다시 굽는다.
-        const string impostorText = rule.makeImpostorHashText();
-        if ( impostorText.empty() == false )
-        {
-            const uint32 bakeVersion = MeshImpostor::kBakeVersion;
-            hash                     = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
-            hash                     = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &bakeVersion ), sizeof( bakeVersion ), false, hash );
-        }
+        hash = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
+        hash = ModelImporterInternal::mixBakeStages( rule, hash ).getHash();
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

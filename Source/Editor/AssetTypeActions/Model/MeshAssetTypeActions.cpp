@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Asset/OutfitAtlasDef.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorThemeColorKey.h"
@@ -34,6 +35,8 @@ namespace sw::editor
         const EditorAssetMatchRule kArrMeshRule[] = {
             EditorAssetMatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
             EditorAssetMatchRule::importSource( ModelImporter::kRawFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
+            // 아틀라스 정의도 메시를 내는 원본이다(유니티 ScriptedImporter 의 주 에셋이 메시인 자리). `.xml` 데이터보다 먼저 가져간다.
+            EditorAssetMatchRule::importSource( OutfitAtlasDef::kRawFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } ),
         };
     } // namespace
 

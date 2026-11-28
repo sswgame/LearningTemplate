@@ -11,6 +11,7 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Asset/OutfitAtlasDef.h"
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -66,7 +67,12 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "AssetImportEntry.CannotImportModelsWithout", "Cannot import models without the import config: %#", configPath.c_str() );
                             return -1;
                         }
-                        summary    = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
+                        summary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
+                        // 아틀라스는 부품 메시(모델 결과)를 읽고 아틀라스 PNG 를 텍스처 원본 폴더에 쓴다 — 모델 다음, 텍스처(`--import-textures`) 앞이다.
+                        const AssetImportSummary atlasSummary = OutfitAtlasDef::importAllAtlases( assetPaths, mode );
+                        summary._sourceCount += atlasSummary._sourceCount;
+                        summary._importedCount += atlasSummary._importedCount;
+                        summary._listProblem.insert( summary._listProblem.end(), atlasSummary._listProblem.begin(), atlasSummary._listProblem.end() );
                         pKindLabel = "Model";
                         break;
                     }

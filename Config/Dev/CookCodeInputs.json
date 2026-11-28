@@ -13,5 +13,6 @@
     "ShaderCompiler": [ "Source/Engine/Graphics/Shader/Compile/ShaderBackendRunResult.cpp", "Source/Engine/Graphics/Shader/Compile/ShaderReachableText.cpp", "Source/Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.cpp", "Source/Engine/Graphics/Shader/Compile/WebGPUShaderContainer.cpp", "Source/Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h" ],
     "TextureImport": [ "Source/Editor/Common/Asset/Texture/TextureImporter.cpp", "Source/Editor/Common/Asset/Texture/TextureImportConfig.cpp", "Source/Editor/Common/Asset/Texture/TextureBlockEncoder.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp" ],
     "ModelImport": [ "Source/Editor/Common/Asset/ModelImport", "Source/Editor/Common/Asset/ImportedAssetStore.cpp" ],
-    "HeightfieldImport": [ "Source/Editor/Common/Asset/Texture/HeightfieldImporter.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/Environment/Terrain/LayerWeightsAsset.cpp" ]
+    "HeightfieldImport": [ "Source/Editor/Common/Asset/Texture/HeightfieldImporter.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/Environment/Terrain/LayerWeightsAsset.cpp" ],
+    "OutfitAtlasImport": [ "Source/Editor/Common/Asset/OutfitAtlasDef.cpp", "Source/Editor/Common/Asset/OutfitAtlasComposer.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/Character/Fit/CharacterMeshUtil.cpp" ]
 }

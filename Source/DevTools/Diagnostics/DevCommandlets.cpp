@@ -98,7 +98,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetExpectsProfile", "--bake-retarget expects <profile>,<source clip>,<output clip>" );
                     return false;
                 }
-                return PoseRetargeter::bakeClipFile( AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, StringUtil::trim( listArgument[2] ) );
+                // 출력이 부르는 쪽이 고른 자리라 스탬프가 없다. 섞은 해시는 버리고 키만 쓴다.
+                const BakeStageKey<PoseRetargeter> key = BakeStageList<PoseRetargeter>::mixVersions( 0, bakeRetarget ).makeKey<PoseRetargeter>();
+                return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, StringUtil::trim( listArgument[2] ) );
             }
 
             static bool isImportLipSyncRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::IMPORT_LIPSYNC ); }

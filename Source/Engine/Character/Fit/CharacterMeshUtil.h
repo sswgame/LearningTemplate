@@ -74,13 +74,6 @@ namespace sw
         static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const AppearanceGeometry* pWelded,
                                                  const FitPartResult* pFit );
         /**
-         * @brief 몸의 체형 모프와 스킨 가중치를 장비 메시로 옮깁니다(임포트 · 쿠킹 단계 — 장비는 기본 체형에 한 번 만든다). 장비 정점마다 몸의 가장 가까운 삼각형에 묶는다.
-         * @details 옮긴 모프는 장비의 같은 이름 타깃을 바꾸고, 장비에만 있는 타깃은 남긴다. 스킨은 몸 스켈레톤(본 수)을 따른다. 묶이지 않은 정점(@p maxDistance 밖)은
-         *          장비의 원래 스킨(없으면 첫 본)과 모프 0 이다 — 그 수를 돌려주며, 0 이 아니면 부르는 쪽이 데이터 오류로 알린다(장비가 몸에서 너무 떨어졌다).
-         * @return 몸에 스킨이 없으면 오류를 남기고 장비를 바꾸지 않은 채 장비 정점 수를 돌려줍니다(아무것도 묶지 못했다).
-         */
-        static uint32 transferBodySurface( const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
-        /**
          * @brief 같은 스켈레톤을 따르는 스킨드 부품들(또는 스킨 없는 부품들)을 구간이 있는 메시 하나로 합칩니다 — 유닛 하나가 몸과 옷을 한 번에 스키닝하고, 구간 컴포넌트가 자기 머티리얼로 그립니다.
          * @details 부품은 조각으로 편다 — 구간 없는 부품은 메시 전체가, 구간 있는 부품은 고른 구간(`MeshMergePart::_listSection`)마다 조각 하나다(언리얼 Skeletal Mesh Merge 가
          *          부품의 섹션마다 머티리얼 섹션을 내는 것과 같다). 합친 구간은 머티리얼 그룹마다 하나다. 그룹은 훅이 조각마다 고르고(`IMeshMergeHooks::getMaterialGroup` — 아틀라스
@@ -92,5 +85,30 @@ namespace sw
          *         합친 정점이 하나도 없으면 그 까닭입니다.
          */
         [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHooks* pHooks );
+    };
+} // namespace sw
+
+namespace sw
+{
+    template <typename TStage>
+    class BakeStageKey; // Engine/Asset/BakeStageList.h
+
+    /**
+     * @struct BodySurfaceTransfer
+     * @brief 몸 표면 옮기기 굽기 단계입니다(모델 임포트, 장비는 기본 체형에 한 번 만든다). 런타임 피팅 베이크(`CharacterMeshUtil::createBakedMesh`)와 달리 결과가 임포트 산출물이라 판을 가진다.
+     */
+    struct SW_API BodySurfaceTransfer
+    {
+        /** @brief 옮기기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 몸 메시 규칙(`body_surface`)이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        static constexpr uint32 kBakeVersion = 0;
+
+        /**
+         * @brief 몸의 체형 모프와 스킨 가중치를 장비 메시로 옮깁니다. 장비 정점마다 몸의 가장 가까운 삼각형에 묶는다.
+         * @details 옮긴 모프는 장비의 같은 이름 타깃을 바꾸고, 장비에만 있는 타깃은 남긴다. 스킨은 몸 스켈레톤(본 수)을 따른다. 묶이지 않은 정점(@p maxDistance 밖)은
+         *          장비의 원래 스킨(없으면 첫 본)과 모프 0 이다. 그 수를 돌려주며, 0 이 아니면 부르는 쪽이 데이터 오류로 알린다(장비가 몸에서 너무 떨어졌다).
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
+         * @return 몸에 스킨이 없으면 오류를 남기고 장비를 바꾸지 않은 채 장비 정점 수를 돌려줍니다(아무것도 묶지 못했다).
+         */
+        static uint32 transfer( BakeStageKey<BodySurfaceTransfer> key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
     };
 } // namespace sw

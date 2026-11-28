@@ -21,7 +21,10 @@ namespace sw
 {
     class AssetPaths;
     class TaskSubsystem;
+    struct BodySurfaceTransfer;
     struct MeshVertex;
+    template <typename TStage>
+    class BakeStageKey; // Engine/Asset/BakeStageList.h
 } // namespace sw
 
 namespace sw::editor
@@ -217,10 +220,11 @@ namespace sw::editor
          */
         [[nodiscard]] static bool importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
         /**
-         * @brief 규칙의 몸 메시(`body_surface`)에서 스킨 · 체형 모프를 장비 메시 @p inoutMesh 로 옮깁니다(`CharacterMeshUtil::transferBodySurface`).
+         * @brief 규칙의 몸 메시(`body_surface`)에서 스킨 · 체형 모프를 장비 메시 @p inoutMesh 로 옮깁니다(`BodySurfaceTransfer::transfer`).
+         * @param key 모델 임포트의 굽기 단계 목록이 만든 키입니다(판 `BodySurfaceTransfer::kBakeVersion` 을 원본 해시에 섞는 목록).
          * @return 몸 메시를 읽지 못했거나 몸 표면에서 `body_surface_distance` 보다 먼 정점이 있으면 오류를 남기고 false 입니다(메시는 그대로).
          */
-        [[nodiscard]] static bool transferBodySurface( string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
+        [[nodiscard]] static bool transferBodySurface( BakeStageKey<BodySurfaceTransfer> key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
 
         /**
          * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. `models_raw/` 아래의 원본을 옆 `models/` 의 `.mesh` 로 만듭니다.

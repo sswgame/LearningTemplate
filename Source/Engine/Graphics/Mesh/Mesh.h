@@ -168,6 +168,8 @@ namespace sw
         vector<MeshVertex> _listVertex;
         vector<uint32>     _listIndex;
         float32            _error{ 0.0f };
+        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        static constexpr uint32 kBakeVersion = 0;
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_listVertex` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _listSkinVertex{};
         /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_listIndex`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
@@ -179,6 +181,8 @@ namespace sw
 {
     class AbsolutePath;
     struct MeshAssetData;
+    template <typename TStage>
+    class BakeStageKey; // Engine/Asset/BakeStageList.h
 
     /**
      * @struct MeshImpostorSurface
@@ -232,7 +236,7 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 모델 임포트 해시에 섞여, 올리면 임포스터 규칙이 있는 모델만 다시 굽는다. 1: 뒷면 노멀을 감김으로 뒤집는다. 2: 노멀 밉을 정규화하지 않는다. */
+        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). 1: 뒷면 노멀을 감김으로 뒤집는다. 2: 노멀 밉을 정규화하지 않는다. */
         static constexpr uint32 kBakeVersion = 2;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
@@ -269,10 +273,11 @@ namespace sw
 
         /**
          * @brief @p data 의 LOD 0 을 프레임 N × N 으로 굽습니다(CPU 래스터, 깊이 시험, 표면 알파 컷오프). 경계 구는 정점 상자 중심과 그 중심에서 가장 먼 정점이다.
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
          * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+        [[nodiscard]] static bool bake( BakeStageKey<MeshImpostor> key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                                         MeshImpostorAtlas& outAtlas );
         /**
          * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).

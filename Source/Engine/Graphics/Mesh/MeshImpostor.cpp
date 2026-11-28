@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -389,7 +390,7 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+    bool MeshImpostor::bake( BakeStageKey<MeshImpostor> /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                              MeshImpostorAtlas& outAtlas )
     {
         using Internal                    = MeshImpostorInternal;

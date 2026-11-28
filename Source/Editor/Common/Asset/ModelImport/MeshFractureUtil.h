@@ -25,6 +25,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 
@@ -38,15 +39,16 @@ namespace sw::editor
     /** @brief 메시 쪼개기 함수 모음입니다. 전부 static 입니다. */
     struct SW_EDITOR_API MeshFractureUtil
     {
-        /** @brief 쪼개기 결과를 바꾸는 수정마다 올립니다. 임포트 원본 해시에 섞여, 쿠킹해 둔 `.fracture` 가 낡은 것으로 판정됩니다(형식 버전과는 별개입니다). */
-        static constexpr uint32 kAlgorithmVersion = 1;
+        /** @brief 쪼개기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 쪼개기 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`, 형식 판과는 별개). */
+        static constexpr uint32 kBakeVersion = 1;
         /**
          * @brief 메시(정점 · 인덱스)를 쪼갠 조각 에셋을 돌려줍니다. 범위 밖 번호는 오류입니다.
          * @details `_volume` 이 Mesh 가 아니면 대리 부피(경계 상자나 볼록 껍질)를 쪼개 안쪽 면, 껍질, 부피를 얻고,
          *          겉면은 원래 메시를 같은 평면으로 막지 않고 잘라 조각마다 붙인다. 열린 판자나 겹친 부품으로 된 모델(Kenney 상자)도 쪼갠다.
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 입력이 (Mesh 부피인데) 닫혀 있지 않거나 삼각형이 없거나 조각이 하나도 남지 않으면 그 이유입니다.
          */
-        [[nodiscard]] static expected<FractureAsset> fracture( vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings );
+        [[nodiscard]] static expected<FractureAsset> fracture( BakeStageKey<MeshFractureUtil> key, vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings );
         /** @brief 삼각형 목록이 닫혔는지 반환합니다. 위치가 비트까지 같은 점만 같은 정점으로 봅니다(쪼갠 조각이 정확히 닫혔는지 확인할 때 씁니다). */
         static bool isClosedMesh( vector_reference<const MeshVertex> listVertex );
         /** @brief 허용 오차(1e-5) 안의 위치를 같은 정점으로 보고 닫혔는지 반환합니다. `AppearanceGeometry::isClosed` 를 쓰며, 임포트한 입력을 검사합니다. */
