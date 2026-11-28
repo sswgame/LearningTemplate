@@ -68,20 +68,26 @@
       "inherits": "Base_Default",
       "filter": { "includePatterns": ["*_orm.*", "*_arm_*"] },
       "format": "BC1",
-      "sRGB": false
+      "sRGB": false,
+      "normalRoughnessSuffix": ["_orm.", "_normal.", "_arm_", "_nor_gl_"],
+      "normalRoughnessChannel": "Green"
     },
     {
       "name": "Roughness_Maps",
       "inherits": "Base_Default",
       "filter": { "includePatterns": ["*_rough.*", "*_roughness.*"], "excludePaths": ["quaternius/"] },
-      "sRGB": false
+      "sRGB": false,
+      "normalRoughnessSuffix": ["_roughness.", "_normal.", "_rough.", "_normal."],
+      "normalRoughnessChannel": "RGB"
     },
     {
       "name": "Quaternius_Roughness",
       "inherits": "Base_Default",
       "filter": { "includePatterns": ["**/textures_raw/quaternius/**/*_roughness.*"] },
       "sRGB": false,
-      "quickCompress": true
+      "quickCompress": true,
+      "normalRoughnessSuffix": ["_roughness.", "_normal."],
+      "normalRoughnessChannel": "RGB"
     },
     {
       "name": "Quaternius_Color",
