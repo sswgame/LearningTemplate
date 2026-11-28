@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Foundation/EnumUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 
@@ -69,6 +70,35 @@ namespace sw
                     return isValidBytes( sizeBytes, pCaller );
                 SW_LOG_ERROR_ID( "RHI.BufferContentMissing", "%#: this buffer is created with its content, but none was given (%# bytes)", pCaller, sizeBytes );
                 return false;
+            }
+            /**
+             * @brief 정점 · 인덱스 · GPU 정점 버퍼의 크기를 복사 정렬(`kRHIBufferCopyAlignment`)의 배수로 올립니다. 올린 크기가 32비트를 넘으면 오류를 남기고 0 입니다.
+             * @details 이 버퍼들은 복사의 도착이다(DX12 첫 내용 복사, 구간 갱신, `copyBufferRegion`). 16비트 인덱스 수가 홀수면 크기가 2 의 배수에 그쳐 버퍼 전체 복사가
+             *          정렬 검사(`RHICheckedBufferRegions::check`)에 걸린다. 언리얼 D3D12 RHI 도 버퍼 할당 크기를 정렬 단위로 올린다.
+             */
+            static uint32 alignBufferBytes( uint32 sizeBytes, const utf8* pCaller )
+            {
+                const uint64 alignedBytes = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ kRHIBufferCopyAlignment } );
+                if ( alignedBytes <= static_cast<uint64>( ~uint32{ 0 } ) )
+                    return static_cast<uint32>( alignedBytes );
+                SW_LOG_ERROR_ID( "RHI.BufferSizeOverflow", "%#: %# bytes rounded up to %#-byte copies do not fit in a 32-bit size", pCaller, sizeBytes, kRHIBufferCopyAlignment );
+                return 0;
+            }
+            /**
+             * @brief 첫 내용을 담아 만드는 버퍼를 정렬한 크기로 만듭니다. 크기가 이미 정렬이면 받은 내용을 그대로 넘기고, 아니면 끝을 0 으로 채운 사본을 넘긴다(원본 뒤를 읽지 않는다).
+             * @param createNative `( const void* pData, uint32 sizeBytes ) -> RHIBufferHandle` 백엔드 생성
+             */
+            template <typename CreateNative>
+            static RHIBufferHandle createWithAlignedContent( const void* pData, uint32 sizeBytes, const utf8* pCaller, CreateNative&& createNative )
+            {
+                const uint32 alignedBytes = alignBufferBytes( sizeBytes, pCaller );
+                if ( alignedBytes == 0 )
+                    return RHIBufferHandle{ 0 };
+                if ( alignedBytes == sizeBytes )
+                    return createNative( pData, sizeBytes );
+                vector<uint8> padded( alignedBytes, uint8{ 0 } );
+                Memory::copy( padded.data(), pData, sizeBytes );
+                return createNative( static_cast<const void*>( padded.data() ), alignedBytes );
             }
             /** @brief 검사한 자원의 등록이 무효 번호면 알리고, 번호를 그대로 돌려줍니다. */
             template <typename IndexType>
@@ -176,21 +206,31 @@ namespace sw
 
     RHIBufferHandle IRHIResourceFactory::createVertexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createVertexBuffer" )
-                 ? recordContent( trackCreated( createVertexBufferNative( pData, sizeBytes ), RHIBufferKind::Vertex ), pData )
-                 : RHIBufferHandle{ 0 };
+        using Internal = RHIResourceFactoryInternal;
+        if ( Internal::isValidContent( pData, sizeBytes, "createVertexBuffer" ) == false )
+            return RHIBufferHandle{ 0 };
+        const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createVertexBuffer", [this]( const void* pContent, uint32 contentBytes )
+        { return createVertexBufferNative( pContent, contentBytes ); } );
+        return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), pData );
     }
 
     RHIBufferHandle IRHIResourceFactory::createGPUVertexBuffer( RHIResourceCreateKey, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) ? trackCreated( createGPUVertexBufferNative( sizeBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
+        using Internal = RHIResourceFactoryInternal;
+        if ( Internal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) == false )
+            return RHIBufferHandle{ 0 };
+        const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createGPUVertexBuffer" );
+        return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createIndexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidContent( pData, sizeBytes, "createIndexBuffer" )
-                 ? recordContent( trackCreated( createIndexBufferNative( pData, sizeBytes ), RHIBufferKind::Index ), pData )
-                 : RHIBufferHandle{ 0 };
+        using Internal = RHIResourceFactoryInternal;
+        if ( Internal::isValidContent( pData, sizeBytes, "createIndexBuffer" ) == false )
+            return RHIBufferHandle{ 0 };
+        const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createIndexBuffer", [this]( const void* pContent, uint32 contentBytes )
+        { return createIndexBufferNative( pContent, contentBytes ); } );
+        return recordContent( trackCreated( buffer, RHIBufferKind::Index ), pData );
     }
 
     RHIBufferHandle IRHIResourceFactory::createReadbackBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount )
