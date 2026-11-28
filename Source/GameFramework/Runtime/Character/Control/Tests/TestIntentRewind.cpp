@@ -365,12 +365,13 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
         replay.update( 1.0f / 60.0f );
         pManager->update( 1.0f / 60.0f );
     }
-    const AbsolutePath path = test::makeScratchPath( "SwReplaySession.swreplay" );
-    SW_REQUIRE_TRUE( replay.saveRecording( path ).has_value() );
+    const expected<ReplayFile> finished = replay.finishRecording();
+    SW_REQUIRE_TRUE( finished.has_value() );
     SW_EXPECT_FALSE( replay.isRecording() );
+    SW_EXPECT_FALSE( replay.finishRecording().has_value() );
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
+    finished->write( bytes );
     ReplayFile file;
     SW_REQUIRE_TRUE( file.read( bytes.data(), bytes.size(), *buildID, "test" ) );
     uint32 seedChunkCount = 0;

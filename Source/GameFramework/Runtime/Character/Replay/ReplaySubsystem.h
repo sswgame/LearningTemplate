@@ -16,13 +16,14 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Replay/ReplayFile.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class GameInstance;
 
     /**
@@ -53,11 +54,12 @@ namespace sw
         /** @brief 기록을 멈추고 버립니다. 기록 중이 아니면 할 일이 없습니다. */
         void stopRecording();
         /**
-         * @brief 기록을 멈추고 @p path 에 `.swreplay` 로 씁니다.
-         * @return 기록 중이 아니었거나 쓰지 못하면 실패입니다. 어느 쪽이든 기록은 멈춘다.
+         * @brief 기록을 멈추고 기록한 파일을 돌려줍니다. 기록 중이 아니었으면 실패입니다.
+         * @details 디스크에 두는 일은 부른 쪽 몫이다(`ReplayFile::write`). 언리얼 `UDemoNetDriver` 가 그릇을 `INetworkReplayStreamer` 에 맡기는 것과 같은 갈림이다.
+         *          개발 명령 `replay.save` 는 경로 파일로 쓰고, 플레이어가 남기는 리플레이는 `ILocalStore` 슬롯(`LocalStoreSubsystem::submitWrite`)으로 둔다.
          */
-        [[nodiscard]] expected<void> saveRecording( const AbsolutePath& path );
-        bool                         isRecording() const { return _pRecording != nullptr; }
+        [[nodiscard]] expected<ReplayFile> finishRecording();
+        bool                               isRecording() const { return _pRecording != nullptr; }
         /** @brief 기록을 시작한 틱입니다. 기록 중이 아니면 0 입니다. */
         uint32 getRecordingStartTick() const;
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
