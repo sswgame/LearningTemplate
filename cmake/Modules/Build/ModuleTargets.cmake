@@ -429,26 +429,17 @@ endfunction()
 # 매니페스트의 의존 가운데 키트 · GameFramework 를 링크한다(목록을 CMake 에 다시 적지 않는다 — 매니페스트가 원본). ImGui 결속 소스를 만들어 넣는다
 # (손으로 빠뜨릴 수 없게 — `cmake/Templates/EditorExtensionUIBinder.cpp.in`). 다시 로드되는 DLL(EditorModule · 키트)도 일반 import 다(모듈 호스트가 이름을 바꾼다).
 #
-#   PANEL_VIEW_SOURCES  MVVM 패널 View 파일(이 폴더 기준). 따로 부분(`<TARGET>PanelView`)으로 짓고 에디터 패널 View 와 같은 모델 · 씬 헤더 가드를 받는다
-#                       (Source/Editor/CMakeLists.txt 2-2 — 전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT).
+#   `Model` 밖 .cpp 는 모두 MVVM 패널 View 다. 따로 부분(`<TARGET>PanelView`)으로 짓고 에디터 패널 View 와 같은 모델 · 씬 헤더 가드를 받는다
+#   (Source/Editor/CMakeLists.txt 2-2, 전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT). 빠질 폴더 · 파일은 `EditorLayers.toml [extensionViewExempt]` 에 적는다
+#   (손 목록이면 새 패널 파일이 목록에 오르기 전까지 가드를 받지 않는다).
 #   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다. 에디터 Model 과 같은 View 헤더 가드를 받는다
 #   (`EditorLayers.toml [modelViewExempt]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT), 자기 모듈의 `Model` 밖 헤더 가드, ImGui 막기(SW_EDITOR_MODEL_IMGUI_BLOCK)를 받는다.
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension TARGET_NAME)
-	cmake_parse_arguments(ARG "" "" "PANEL_VIEW_SOURCES" ${ARGN})
+	if(ARGN)
+		message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): unexpected arguments '${ARGN}' - PANEL_VIEW_SOURCES is gone; every non-Model .cpp is a view, list exemptions in Config/Rules/Layers/EditorLayers.toml [extensionViewExempt]")
+	endif()
 	sw_glob_source_tree(list_extension_source RECURSE "*.cpp" "*.h")
-	set(list_panel_view_source "")
-	foreach(view_source IN LISTS ARG_PANEL_VIEW_SOURCES)
-		set(view_path "${CMAKE_CURRENT_SOURCE_DIR}/${view_source}")
-		if(NOT view_path IN_LIST list_extension_source)
-			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): PANEL_VIEW_SOURCES '${view_source}' is not a source in ${CMAKE_CURRENT_SOURCE_DIR}")
-		endif()
-		# 헤더는 컴파일되지 않아 View 가드를 받지 못하고, 목록에 들면 아래 Model 부분의 자기 모듈 View 헤더 가드에서도 빠진다.
-		if(NOT view_source MATCHES "\\.cpp$")
-			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): PANEL_VIEW_SOURCES '${view_source}' is not a .cpp - list only view translation units (headers stay guarded from the Model part)")
-		endif()
-		list(APPEND list_panel_view_source "${view_path}")
-	endforeach()
 	if(SW_STATIC_MODULES) # 에디터가 없는 구성(배포 · 웹 · Android 개발)
 		sw_declare_excluded_sources(${list_extension_source})
 		return()
@@ -457,6 +448,36 @@ function(sw_add_editor_extension TARGET_NAME)
 	if(skip)
 		return()
 	endif()
+
+	# View = `Model` 밖 .cpp 에서 빠짐 표의 이 모듈 줄을 뺀 것. 파일을 하나도 빼지 않은 줄은 낡은 줄이다.
+	get_property(list_view_exempt GLOBAL PROPERTY SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS)
+	file(RELATIVE_PATH extension_relative "${CMAKE_SOURCE_DIR}/Source" "${CMAKE_CURRENT_SOURCE_DIR}")
+	set(list_panel_view_source "")
+	set(list_view_exempt_used "")
+	foreach(source IN LISTS list_extension_source)
+		file(RELATIVE_PATH source_relative "${CMAKE_SOURCE_DIR}/Source" "${source}")
+		if(NOT source MATCHES "\\.cpp$" OR source_relative MATCHES "(^|/)Model/")
+			continue()
+		endif()
+		set(is_view TRUE)
+		foreach(view_exempt IN LISTS list_view_exempt)
+			string(FIND "${source_relative}/" "${view_exempt}/" exempt_position)
+			if(exempt_position EQUAL 0)
+				set(is_view FALSE)
+				list(APPEND list_view_exempt_used "${view_exempt}")
+				break()
+			endif()
+		endforeach()
+		if(is_view)
+			list(APPEND list_panel_view_source "${source}")
+		endif()
+	endforeach()
+	foreach(view_exempt IN LISTS list_view_exempt)
+		string(FIND "${view_exempt}/" "${extension_relative}/" own_position)
+		if(own_position EQUAL 0 AND NOT view_exempt IN_LIST list_view_exempt_used)
+			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): EditorLayers.toml [extensionViewExempt] '${view_exempt}' exempts no view .cpp (Model folder only, headers only, or empty) - remove the row")
+		endif()
+	endforeach()
 
 	set(SW_EDITOR_EXTENSION_NAME ${TARGET_NAME})
 	set(binder_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}UIBinder.cpp")

@@ -407,7 +407,7 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
-// MVVM View 번역 단위(에디터 View 부분 · 확장의 PANEL_VIEW_SOURCES)는 SW_EDITOR_PANEL_VIEW=1 로 짓는다. 동작이 있는 명령은 모델을 바꾸므로 View 에서 등록하지 못한다 —
+// MVVM View 번역 단위(에디터 View 부분 · 확장의 `Model` 밖 .cpp)는 SW_EDITOR_PANEL_VIEW=1 로 짓는다. 동작이 있는 명령은 모델을 바꾸므로 View 에서 등록하지 못한다 —
 // 동작은 ViewModel(`Panels/<Panel>/Model/`)이나 `Common/Commands` 에 두고, View 는 하위 메뉴 그리기(`SW_EDITOR_SUBMENU_COMMAND`)와 창 열기(`SW_EDITOR_PANEL_OPEN_COMMAND`)만 등록한다.
 #ifndef SW_EDITOR_PANEL_VIEW
     #define SW_EDITOR_PANEL_VIEW 0
