@@ -34,28 +34,21 @@ namespace sw
      * @struct WindowFileDropEvent
      * @brief 창이 내는 끌어 놓기 사건 하나입니다. 처리기(`GenericWindow::bindFileDropHandler`)가 도는 동안만 산다.
      */
-    struct WindowFileDropEvent
+    struct SW_API WindowFileDropEvent
     {
         WindowFileDropPhase _phase{ WindowFileDropPhase::Drop };
         int32               _x{ 0 };     ///< 창 클라이언트 좌표(픽셀). 놓은 자리 · 지금 자리
         int32               _y{ 0 };     ///< 위와 같다
         vector<string>      _listPath{}; ///< `Drop` 의 파일 경로(OS 가 준 그대로 — 믿지 않는다)
-    };
 
-    SW_DECLARE_DELEGATE( void, WindowFileDropDelegate, const WindowFileDropEvent& event );
-
-    /**
-     * @struct WindowFileDropUtil
-     * @brief 창 시스템이 주는 글을 경로로 바꾸는 순수 함수입니다(OS 헤더 없음 — 단위 테스트가 본다).
-     */
-    struct SW_API WindowFileDropUtil
-    {
         /**
-         * @brief `text/uri-list`(RFC 2483 — X11 XDND · Wayland 가 주는 형식)를 로컬 파일 경로로 바꿔 @p outListPath 끝에 덧붙입니다.
+         * @brief `text/uri-list`(RFC 2483 — X11 XDND · Wayland 가 주는 형식)를 로컬 파일 경로로 바꿔 @p outListPath 끝에 덧붙입니다. OS 헤더 없는 순수 함수라 단위 테스트가 바로 부른다.
          * @details 줄은 CRLF 또는 LF, `#` 줄은 주석이다. `file://` 만 받는다(`file:///경로` 와 `file://localhost/경로`) — 다른 호스트 · 다른 스킴(http 등)은 버린다.
          *          `%XX` 를 풀고, 풀린 글에 NUL 이 있거나 `%` 뒤가 16진이 아니면 그 줄을 버린다. 빈 경로도 버린다.
          * @return 버린 줄 수입니다(받는 쪽이 거절 사유로 알린다).
          */
         static uint32 parseURIList( string_view text, vector<string>& outListPath );
     };
+
+    SW_DECLARE_DELEGATE( void, WindowFileDropDelegate, const WindowFileDropEvent& event );
 } // namespace sw

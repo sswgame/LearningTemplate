@@ -31,7 +31,7 @@ namespace sw
      *
      *          팩(`PackReader`)도 이 레지스트리에서 코덱을 찾습니다. 팩은 자기 포맷의 enum(`PackCompressionKind`)을
      *          디스크에 기록하고, 두 enum 은 서로 다른 파일의 독립된 포맷이라 값이 다릅니다. 숫자를 건너다니지 않고 표 한 곳
-     *          (`PackCompressionUtil::kArrCodecMapping`, Engine)에서 옮긴 뒤 조회합니다.
+     *          (`PackCompressionKindInfo::kArrCodecMapping`, Engine)에서 옮긴 뒤 조회합니다.
      */
     class SW_API CompressionCodecRegistrySubsystem : public Subsystem
     {

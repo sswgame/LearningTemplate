@@ -114,18 +114,18 @@ namespace sw
         SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required );
     };
 
-    uint32 RenderConvergenceUtil::advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion )
+    uint32 RenderConvergenceSample::advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion )
     {
         const bool bStill = bTAAHistoryReset == false && bCameraStill && bObjectMotion == false;
         return bStill ? previous + 1u : 0u;
     }
 
-    bool RenderConvergenceUtil::isAccumulationReset( bool bHistoryReset, bool bTAAThisFrame, bool bTAAHistoryReset )
+    bool RenderConvergenceSample::isAccumulationReset( bool bHistoryReset, bool bTAAThisFrame, bool bTAAHistoryReset )
     {
         return bHistoryReset || ( bTAAThisFrame && bTAAHistoryReset );
     }
 
-    float32 RenderConvergenceUtil::advanceExposureError( float32 previous, bool bReset, bool bMoved, float32 rangeEv, float32 slowerAdaptRate )
+    float32 RenderConvergenceSample::advanceExposureError( float32 previous, bool bReset, bool bMoved, float32 rangeEv, float32 slowerAdaptRate )
     {
         const float32 range = MathUtil::max( 0.0f, rangeEv );
         if ( bReset || range <= 0.0f )

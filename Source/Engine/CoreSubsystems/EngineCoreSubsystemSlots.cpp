@@ -12,7 +12,7 @@
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Compression/EngineCompressionCodecUtil.h"
+#include "Engine/Compression/CompressionCodecInfo.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
@@ -27,7 +27,7 @@ namespace sw
             static constexpr const utf8* kSubsystemName      = "EngineCompressionCodecsSubsystem";
 
             explicit EngineCompressionCodecsSubsystem( CompressionCodecRegistrySubsystem& registry )
-                : _listSubscription{ EngineCompressionCodecUtil::registerAll( registry ) }
+                : _listSubscription{ CompressionCodecInfo::registerAll( registry ) }
             {
             }
 

@@ -733,7 +733,7 @@ namespace sw
                                                             &type, &format, &itemCount, &bytesAfter, &pData );
                 if ( result == 0 && pData != nullptr && format == kTextPropertyFormat )
                 {
-                    (void)WindowFileDropUtil::parseURIList( string_view( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) ), drop._listPath );
+                    (void)WindowFileDropEvent::parseURIList( string_view( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) ), drop._listPath );
                     bRead = true;
                 }
                 if ( pData != nullptr )

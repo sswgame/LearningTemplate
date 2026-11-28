@@ -291,7 +291,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafHullUtil::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
+                FractureLeafShapeSet::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
                 vector<PhysicsBodyHandle> listBody;
                 (void)_scene.overlapShape( shape, position, rotation, PhysicsQueryFilter{}, listBody );
                 return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
@@ -411,10 +411,10 @@ namespace sw
                                       uint64 ignoreUserData ) const override
             {
                 vector<float3> listPoint;
-                FractureLeafHullUtil::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
+                FractureLeafShapeSet::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafHullUtil::makeConvexPolygon( listPoint, FractureLeafHullUtil::kMaxPolygonPoint2D, shape._listPoint );
+                FractureLeafShapeSet::makeConvexPolygon( listPoint, FractureLeafShapeSet::kMaxPolygonPoint2D, shape._listPoint );
                 vector<PhysicsBodyHandle> listBody;
                 (void)_scene.overlapShape( shape, float2{ position._x, position._y }, FractureComponentBaseInternal::getAngleZ( rotation ), PhysicsQueryFilter{}, listBody );
                 return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )

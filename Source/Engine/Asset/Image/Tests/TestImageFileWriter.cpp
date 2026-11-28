@@ -5,7 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
-#include "Engine/Compression/EngineCompressionCodecUtil.h"
+#include "Engine/Compression/CompressionCodecInfo.h"
 
 using namespace sw;
 

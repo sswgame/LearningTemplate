@@ -6,7 +6,6 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
-#include "Engine/Graphics/Shader/Reflection/spirv.h"
 
 #include <cstring>
 
@@ -16,24 +15,31 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 열거 번호를 명령 피연산자 낱말로 씁니다. */
+    template <typename TEnum>
+    constexpr uint32 word( TEnum value )
+    {
+        return static_cast<uint32>( value );
+    }
+
     /** @brief SPIR-V 워드를 명령어 단위로 쌓습니다(헤더 다섯 워드로 시작한다). */
     struct SPIRVBuilder
     {
-        vector<uint32> _listWord{ spirv::kMagic, 0x00010000u, 0u, 100u, 0u };
+        vector<uint32> _listWord{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, 100u, 0u };
 
-        void add( uint32 opcode, std::initializer_list<uint32> listOperand )
+        void add( SPIRVOp opcode, std::initializer_list<uint32> listOperand )
         {
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + 1 ) << 16 ) | opcode );
+            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + 1 ) << 16 ) | word( opcode ) );
             _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
         }
 
         /** @brief 이름 명령어(OpName · OpMemberName)입니다 — 글은 널 끝 · 4 바이트 채움이다. */
-        void addName( uint32 opcode, std::initializer_list<uint32> listOperand, const utf8* pName )
+        void addName( SPIRVOp opcode, std::initializer_list<uint32> listOperand, const utf8* pName )
         {
             const size_t   length = StringUtil::strlen( pName ) + 1;
             vector<uint32> listText( ( length + 3 ) / 4, 0u );
             std::memcpy( listText.data(), pName, length );
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + listText.size() + 1 ) << 16 ) | opcode );
+            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + listText.size() + 1 ) << 16 ) | word( opcode ) );
             _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
             _listWord.insert( _listWord.end(), listText.begin(), listText.end() );
         }
@@ -59,19 +65,19 @@ namespace
             kVariable
         };
         SPIRVBuilder builder;
-        builder.addName( spirv::kOpName, { kVariable }, "Params" );
-        builder.addName( spirv::kOpMemberName, { kBlock, 0 }, "world" );
-        builder.addName( spirv::kOpMemberName, { kBlock, 1 }, "tint" );
-        builder.add( spirv::kOpDecorate, { kVariable, spirv::kDecorationBinding, 2 } );
-        builder.add( spirv::kOpDecorate, { kVariable, spirv::kDecorationDescriptorSet, 1 } );
-        builder.add( spirv::kOpMemberDecorate, { kBlock, 0, spirv::kDecorationOffset, 0 } );
-        builder.add( spirv::kOpMemberDecorate, { kBlock, 1, spirv::kDecorationOffset, 64 } );
-        builder.add( spirv::kOpTypeFloat, { kFloat, 32 } );
-        builder.add( spirv::kOpTypeVector, { kFloat3, kFloat, 3 } );
-        builder.add( spirv::kOpTypeMatrix, { kMatrix, kFloat3, 4 } );
-        builder.add( spirv::kOpTypeStruct, { kBlock, kMatrix, kFloat3 } );
-        builder.add( spirv::kOpTypePointer, { kPointer, spirv::kStorageClassUniform, kBlock } );
-        builder.add( spirv::kOpVariable, { kPointer, kVariable, spirv::kStorageClassUniform } );
+        builder.addName( SPIRVOp::Name, { kVariable }, "Params" );
+        builder.addName( SPIRVOp::MemberName, { kBlock, 0 }, "world" );
+        builder.addName( SPIRVOp::MemberName, { kBlock, 1 }, "tint" );
+        builder.add( SPIRVOp::Decorate, { kVariable, word( SPIRVDecoration::Binding ), 2 } );
+        builder.add( SPIRVOp::Decorate, { kVariable, word( SPIRVDecoration::DescriptorSet ), 1 } );
+        builder.add( SPIRVOp::MemberDecorate, { kBlock, 0, word( SPIRVDecoration::Offset ), 0 } );
+        builder.add( SPIRVOp::MemberDecorate, { kBlock, 1, word( SPIRVDecoration::Offset ), 64 } );
+        builder.add( SPIRVOp::TypeFloat, { kFloat, 32 } );
+        builder.add( SPIRVOp::TypeVector, { kFloat3, kFloat, 3 } );
+        builder.add( SPIRVOp::TypeMatrix, { kMatrix, kFloat3, 4 } );
+        builder.add( SPIRVOp::TypeStruct, { kBlock, kMatrix, kFloat3 } );
+        builder.add( SPIRVOp::TypePointer, { kPointer, word( SPIRVStorageClass::Uniform ), kBlock } );
+        builder.add( SPIRVOp::Variable, { kPointer, kVariable, word( SPIRVStorageClass::Uniform ) } );
         return builder;
     }
 } // namespace
@@ -105,13 +111,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsConstantBufferLayout )
 SW_TEST_CASE( ShaderReflectionSPIRVTest, MalformedModulesDoNotHang )
 {
     SPIRVBuilder cyclic = makeConstantBufferModule();
-    cyclic.add( spirv::kOpTypeVector, { 3, 3, 2 } ); // 열 타입을 자기 성분을 가리키는 벡터로 덮는다
+    cyclic.add( SPIRVOp::TypeVector, { 3, 3, 2 } ); // 열 타입을 자기 성분을 가리키는 벡터로 덮는다
     const expected<ShaderReflectionData> cyclicData = ShaderReflectionUtil::reflectSPIRV( cyclic.toBytes() );
     SW_REQUIRE_TRUE( cyclicData.has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), cyclicData->_listConstantBuffer.size() ); // 재귀가 스택을 넘기지 않는다
 
     SPIRVBuilder truncated = makeConstantBufferModule();
-    truncated._listWord.push_back( ( 50u << 16 ) | spirv::kOpTypeStruct ); // 모듈 끝을 넘는 길이
+    truncated._listWord.push_back( ( 50u << 16 ) | word( SPIRVOp::TypeStruct ) ); // 모듈 끝을 넘는 길이
     const expected<ShaderReflectionData> truncatedData = ShaderReflectionUtil::reflectSPIRV( truncated.toBytes() );
     SW_REQUIRE_TRUE( truncatedData.has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), truncatedData->_listConstantBuffer.size() ); // 앞까지 읽은 표로 답한다
@@ -142,13 +148,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReflectFailsInsteadOfReturningEmpty )
 SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
 {
     SPIRVBuilder compute = makeConstantBufferModule();
-    compute.add( spirv::kOpExecutionMode, { 50u, spirv::kExecutionModeLocalSize, 8u, 4u, 2u } );
+    compute.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::LocalSize ), 8u, 4u, 2u } );
     const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_TRUE( reflected->_groupSize._x == 8u && reflected->_groupSize._y == 4u && reflected->_groupSize._z == 2u );
 
     SPIRVBuilder pixel = makeConstantBufferModule();
-    pixel.add( spirv::kOpExecutionMode, { 50u, spirv::kExecutionModeOriginUpperLeft } );
+    pixel.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::OriginUpperLeft ) } );
     const expected<ShaderReflectionData> reflectedPixel = ShaderReflectionData::reflect( pixel.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
     SW_REQUIRE_TRUE( reflectedPixel.has_value() );
     SW_EXPECT_FALSE( reflectedPixel->_groupSize.isValid() );
@@ -157,7 +163,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
 namespace
 {
     /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
-    SPIRVBuilder makeStoreModule( uint32 executionModel, uint32 storageClass, bool bBufferBlock )
+    SPIRVBuilder makeStoreModule( SPIRVExecutionModel executionModel, SPIRVStorageClass storageClass, bool bBufferBlock )
     {
         enum : uint32
         {
@@ -172,19 +178,19 @@ namespace
             kEntry
         };
         SPIRVBuilder module;
-        module.add( spirv::kOpCapability, { 1u } ); // Shader — 장치 기능이 없다
-        module.add( spirv::kOpEntryPoint, { executionModel, kEntry } );
+        module.add( SPIRVOp::Capability, { 1u } ); // Shader — 장치 기능이 없다
+        module.add( SPIRVOp::EntryPoint, { word( executionModel ), kEntry } );
         if ( bBufferBlock )
-            module.add( spirv::kOpDecorate, { kStruct, spirv::kDecorationBufferBlock } );
-        module.add( spirv::kOpTypeInt, { kUint, 32u, 0u } );
-        module.add( spirv::kOpTypeStruct, { kStruct, kUint } );
-        module.add( spirv::kOpTypeRuntimeArray, { kArray, kStruct } );
-        module.add( spirv::kOpTypePointer, { kPointer, storageClass, bBufferBlock ? kArray : kStruct } );
-        module.add( spirv::kOpTypePointer, { kElementPointer, storageClass, kUint } );
-        module.add( spirv::kOpConstant, { kUint, kZero, 0u } );
-        module.add( spirv::kOpVariable, { kPointer, kVariable, storageClass } );
-        module.add( spirv::kOpAccessChain, { kElementPointer, kChain, kVariable, kZero } );
-        module.add( spirv::kOpStore, { kChain, kZero } );
+            module.add( SPIRVOp::Decorate, { kStruct, word( SPIRVDecoration::BufferBlock ) } );
+        module.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
+        module.add( SPIRVOp::TypeStruct, { kStruct, kUint } );
+        module.add( SPIRVOp::TypeRuntimeArray, { kArray, kStruct } );
+        module.add( SPIRVOp::TypePointer, { kPointer, word( storageClass ), bBufferBlock ? kArray : kStruct } );
+        module.add( SPIRVOp::TypePointer, { kElementPointer, word( storageClass ), kUint } );
+        module.add( SPIRVOp::Constant, { kUint, kZero, 0u } );
+        module.add( SPIRVOp::Variable, { kPointer, kVariable, word( storageClass ) } );
+        module.add( SPIRVOp::AccessChain, { kElementPointer, kChain, kVariable, kZero } );
+        module.add( SPIRVOp::Store, { kChain, kZero } );
         return module;
     }
 } // namespace
@@ -196,10 +202,10 @@ namespace
 SW_TEST_CASE( ShaderReflectionSPIRVTest, CapabilitiesBecomeDeviceFeatures )
 {
     SPIRVBuilder module;
-    module.add( spirv::kOpCapability, { 1u } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilityGeometry } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilitySampledCubeArray } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilityStorageImageWriteWithoutFormat } );
+    module.add( SPIRVOp::Capability, { 1u } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::Geometry ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::SampledCubeArray ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::StorageImageWriteWithoutFormat ) } );
     const RHIDeviceFeatureMask features = ShaderReflectionUtil::findSPIRVDeviceFeatures( module.toBytes() );
     SW_EXPECT_EQUAL( RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderGeometry ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderImageCubeArray ) |
                          RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderStorageImageWriteNoFormat ),
@@ -215,12 +221,12 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, Vulkan1xCapabilitiesBecomeDeviceFeature
 {
     constexpr uint32 kCapabilityShaderNonUniform = 5301u;
     SPIRVBuilder     module;
-    module.add( spirv::kOpCapability, { spirv::kCapabilityDrawParameters } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilityFloat16 } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilityRuntimeDescriptorArray } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilitySampledImageArrayNonUniformIndexing } );
-    module.add( spirv::kOpCapability, { spirv::kCapabilityInt64Atomics } );
-    module.add( spirv::kOpCapability, { kCapabilityShaderNonUniform } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::DrawParameters ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::Float16 ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::RuntimeDescriptorArray ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::SampledImageArrayNonUniformIndexing ) } );
+    module.add( SPIRVOp::Capability, { word( SPIRVCapability::Int64Atomics ) } );
+    module.add( SPIRVOp::Capability, { kCapabilityShaderNonUniform } );
     const RHIDeviceFeatureMask expected = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderDrawParameters ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderFloat16 ) |
                                           RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::RuntimeDescriptorArray ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::SampledImageArrayNonUniformIndexing ) |
                                           RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderInt64Atomics );
@@ -233,15 +239,15 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, Vulkan1xCapabilitiesBecomeDeviceFeature
  */
 SW_TEST_CASE( ShaderReflectionSPIRVTest, StorageWritesNeedStageStoreFeature )
 {
-    constexpr uint32           kFragment             = spirv::kExecutionModelFragment;
-    constexpr uint32           kStorageClassFunction = 7u;
-    const RHIDeviceFeatureMask fragmentStores        = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
-    const RHIDeviceFeatureMask vertexStores          = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
-    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
-    SW_EXPECT_EQUAL( vertexStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( spirv::kExecutionModelVertex, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
-    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, true ).toBytes() ) );
+    constexpr SPIRVExecutionModel kFragment             = SPIRVExecutionModel::Fragment;
+    constexpr SPIRVStorageClass   kStorageClassFunction = static_cast<SPIRVStorageClass>( 7u );
+    const RHIDeviceFeatureMask    fragmentStores        = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
+    const RHIDeviceFeatureMask    vertexStores          = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
+    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, SPIRVStorageClass::StorageBuffer, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( vertexStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( SPIRVExecutionModel::Vertex, SPIRVStorageClass::StorageBuffer, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, SPIRVStorageClass::Uniform, true ).toBytes() ) );
     constexpr RHIDeviceFeatureMask kNone{ 0 };
     SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, kStorageClassFunction, false ).toBytes() ) );
-    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, false ).toBytes() ) ); // 상수 버퍼는 쓸 수 없다
-    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( 5u, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );  // 컴퓨트는 기능이 없다
+    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, SPIRVStorageClass::Uniform, false ).toBytes() ) );                                    // 상수 버퍼는 쓸 수 없다
+    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( static_cast<SPIRVExecutionModel>( 5u ), SPIRVStorageClass::StorageBuffer, false ).toBytes() ) ); // 컴퓨트는 기능이 없다
 }

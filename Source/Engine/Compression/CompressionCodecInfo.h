@@ -1,6 +1,7 @@
 /**
- * @file EngineCompressionCodecsSubsystem.h
+ * @file CompressionCodecInfo.h
  * @brief Engine 이 외부 라이브러리로 구현한 압축 코덱들의 등록 목록을 한곳에 둡니다.
+ * @details 팩 압축 종류 ↔ 코덱 종류 표는 팩 층(`PackCompressionKindInfo`)에 따로 둔다. 이 헤더는 엔진 층 0 이라 팩 헤더(층 1)를 볼 수 없다(`EngineLayers.toml`).
  */
 #pragma once
 #include "Core/Compression/ICompressionCodec.h"
@@ -13,14 +14,14 @@ namespace sw
     class CompressionCodecRegistrySubsystem;
 
     /**
-     * @struct EngineCompressionCodecUtil
+     * @struct CompressionCodecInfo
      * @brief `Engine/Compression` 이 제공하는 코덱을 레지스트리에 붙입니다.
      * @details Core 는 압축 라이브러리에 의존하지 않으므로(`ReflectionParser` 가 Core 를 링크합니다) LZ4 · Zstd · Zlib 은
      *          Engine 이 가져와 붙입니다. 그 목록을 호출부에 두지 않습니다 — 호출부가 손으로 고르면 빠진 코덱(예: `Zlib`)은
      *          클래스도 열거값도 있는데 `CompressionStream` 에서 쓸 수 없습니다(요청하면 무압축으로 떨어지고, 다른 도구가 쓴 스트림은
      *          읽히지 않습니다).
      */
-    struct SW_API EngineCompressionCodecUtil
+    struct SW_API CompressionCodecInfo
     {
         /** @brief Engine 이 제공하는 코덱 타입입니다. 코덱을 늘리면 여기와 `registerAll` 만 고칩니다. */
         static constexpr CompressionCodecKind kArrCodecType[] = {
@@ -120,7 +121,7 @@ namespace sw
      * @brief zlib(Deflate) 압축 코덱 (외부 라이브러리 `zlib`)
      * @details 팩의 기본 코덱입니다(`Config/Engine/PackConfig.json`). 팩 쿠커(`PackCooker`)와 리더가 같은 엔진 코덱을 쓰므로
      *          LZ4/Zstd 로 바꿔도 도구 설치가 필요 없습니다. 리더는 표준 zlib 이라 Deflate 전략에 제약이 없습니다.
-     * @note 팩은 자기 디스크 enum(`PackCompressionKind`)을 `PackCompressionUtil` 의 표로 `CompressionCodecKind` 에 옮겨 레지스트리에서 이 코덱을
+     * @note 팩은 자기 디스크 enum(`PackCompressionKind`)을 `PackCompressionKindInfo` 의 표로 `CompressionCodecKind` 에 옮겨 레지스트리에서 이 코덱을
      *       찾습니다. 두 디스크 번호는 서로 다르고 그대로입니다.
      */
     class SW_API ZlibCompressionCodec final : public ICompressionCodec

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Compression/EngineCompressionCodecUtil.h"
+#include "Engine/Compression/CompressionCodecInfo.h"
 
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Log/Logger.h"
@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    vector<Subscription> EngineCompressionCodecUtil::registerAll( CompressionCodecRegistrySubsystem& inoutRegistry )
+    vector<Subscription> CompressionCodecInfo::registerAll( CompressionCodecRegistrySubsystem& inoutRegistry )
     {
         vector<Subscription> listSubscription;
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<LZ4CompressionCodec>() ) );

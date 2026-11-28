@@ -1,4 +1,4 @@
-// RenderConvergenceTest — 사진 앞 정착(`RenderConvergenceUtil`): 정지 프레임은 기록을 버리거나 움직이면 0 부터, 노출 오차 상한은 기록을 버리면 0 · 움직이면 범위 끝 · 정지면 지수로 준다. 정착 조건은 세 값이다.
+// RenderConvergenceTest — 사진 앞 정착(`RenderConvergenceSample`): 정지 프레임은 기록을 버리거나 움직이면 0 부터, 노출 오차 상한은 기록을 버리면 0 · 움직이면 범위 끝 · 정지면 지수로 준다. 정착 조건은 세 값이다.
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -11,22 +11,22 @@ using namespace sw;
 SW_TEST_CASE( RenderConvergenceTest, StillFramesRestartOnResetOrMotion )
 {
     uint32 count = 0;
-    count        = RenderConvergenceUtil::advanceStillFrames( count, true, true, false ); // 첫 프레임(기록 버림)
+    count        = RenderConvergenceSample::advanceStillFrames( count, true, true, false ); // 첫 프레임(기록 버림)
     SW_EXPECT_EQUAL( 0u, count );
-    count = RenderConvergenceUtil::advanceStillFrames( count, false, true, false );
-    count = RenderConvergenceUtil::advanceStillFrames( count, false, true, false );
+    count = RenderConvergenceSample::advanceStillFrames( count, false, true, false );
+    count = RenderConvergenceSample::advanceStillFrames( count, false, true, false );
     SW_EXPECT_EQUAL( 2u, count );
-    SW_EXPECT_EQUAL( 0u, RenderConvergenceUtil::advanceStillFrames( count, false, false, false ) ); // 카메라가 움직였다
-    SW_EXPECT_EQUAL( 0u, RenderConvergenceUtil::advanceStillFrames( count, false, true, true ) );   // 물체가 움직였다
+    SW_EXPECT_EQUAL( 0u, RenderConvergenceSample::advanceStillFrames( count, false, false, false ) ); // 카메라가 움직였다
+    SW_EXPECT_EQUAL( 0u, RenderConvergenceSample::advanceStillFrames( count, false, true, true ) );   // 물체가 움직였다
 }
 
 /** @brief [RenderConvergenceTest] 시간 누적 리셋은 뷰 기록을 버렸거나, 이번 프레임에 TAA 를 돌리는데 그 기록이 버려졌을 때뿐이다 — TAA 없는 뷰는 TAA 기록 버림을 보지 않는다 */
 SW_TEST_CASE( RenderConvergenceTest, AccumulationResetIgnoresTAAWhenTheViewHasNone )
 {
-    SW_EXPECT_FALSE( RenderConvergenceUtil::isAccumulationReset( false, false, true ) ); // Forward 뷰 — TAA 기록은 늘 "버림"
-    SW_EXPECT_TRUE( RenderConvergenceUtil::isAccumulationReset( false, true, true ) );   // TAA 를 돌리는데 기록을 버렸다
-    SW_EXPECT_TRUE( RenderConvergenceUtil::isAccumulationReset( true, false, false ) );  // 컷 · 첫 프레임
-    SW_EXPECT_FALSE( RenderConvergenceUtil::isAccumulationReset( false, true, false ) );
+    SW_EXPECT_FALSE( RenderConvergenceSample::isAccumulationReset( false, false, true ) ); // Forward 뷰 — TAA 기록은 늘 "버림"
+    SW_EXPECT_TRUE( RenderConvergenceSample::isAccumulationReset( false, true, true ) );   // TAA 를 돌리는데 기록을 버렸다
+    SW_EXPECT_TRUE( RenderConvergenceSample::isAccumulationReset( true, false, false ) );  // 컷 · 첫 프레임
+    SW_EXPECT_FALSE( RenderConvergenceSample::isAccumulationReset( false, true, false ) );
 }
 
 /**
@@ -36,12 +36,12 @@ SW_TEST_CASE( RenderConvergenceTest, AccumulationResetIgnoresTAAWhenTheViewHasNo
 SW_TEST_CASE( RenderConvergenceTest, ExposureErrorDecaysOnlyWhileStill )
 {
     constexpr float32 kRange = 4.0f;
-    SW_EXPECT_NEAR( 0.0f, RenderConvergenceUtil::advanceExposureError( 3.0f, true, false, kRange, 0.1f ), 0.0f );
-    float32 error = RenderConvergenceUtil::advanceExposureError( 0.0f, false, true, kRange, 0.5f );
+    SW_EXPECT_NEAR( 0.0f, RenderConvergenceSample::advanceExposureError( 3.0f, true, false, kRange, 0.1f ), 0.0f );
+    float32 error = RenderConvergenceSample::advanceExposureError( 0.0f, false, true, kRange, 0.5f );
     SW_EXPECT_NEAR( 2.0f, error, 1.0e-6f ); // 범위 끝(4)에서 이번 프레임에 절반 다가갔다
-    error = RenderConvergenceUtil::advanceExposureError( error, false, false, kRange, 0.5f );
+    error = RenderConvergenceSample::advanceExposureError( error, false, false, kRange, 0.5f );
     SW_EXPECT_NEAR( 1.0f, error, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, RenderConvergenceUtil::advanceExposureError( 2.0f, false, true, 0.0f, 0.5f ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, RenderConvergenceSample::advanceExposureError( 2.0f, false, true, 0.0f, 0.5f ), 0.0f );
 }
 
 /**

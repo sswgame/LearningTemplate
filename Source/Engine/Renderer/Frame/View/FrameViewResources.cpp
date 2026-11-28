@@ -704,10 +704,10 @@ namespace sw
         bool       bAccumulationReset = false;
         for ( const FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {
-            bAccumulationReset = bAccumulationReset || RenderConvergenceUtil::isAccumulationReset( bHistoryReset, attachmentHistory._history.isWritten(), attachmentHistory._history.isReset() );
+            bAccumulationReset = bAccumulationReset || RenderConvergenceSample::isAccumulationReset( bHistoryReset, attachmentHistory._history.isWritten(), attachmentHistory._history.isReset() );
         }
-        view._stillFrameCount       = RenderConvergenceUtil::advanceStillFrames( view._stillFrameCount, bAccumulationReset, bCameraStill, bObjectMotion );
-        view._cameraStillFrameCount = RenderConvergenceUtil::advanceStillFrames( view._cameraStillFrameCount, bAccumulationReset, bCameraStill, false );
+        view._stillFrameCount       = RenderConvergenceSample::advanceStillFrames( view._stillFrameCount, bAccumulationReset, bCameraStill, bObjectMotion );
+        view._cameraStillFrameCount = RenderConvergenceSample::advanceStillFrames( view._cameraStillFrameCount, bAccumulationReset, bCameraStill, false );
         // 화면에 나가는 첨부 표시(`_bPresented`)가 가리키는 곳을 따라가므로 가리키는 곳이 바뀌어도 렌더러가 목록을 다시 싣는다. 놓은 타깃도 목록에서 뺀다(죽은 핸들을 남기지 않는다).
         result._bTargetsRebound = bForwardSet ? SW_TRUE : SW_FALSE;
         result._bTargetsChanged = ( bAllocated || bReleased ) ? SW_TRUE : SW_FALSE;

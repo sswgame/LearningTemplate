@@ -12,7 +12,7 @@
 SW_TEST_CASE( WindowFileDropTest, URIListBecomesLocalPaths )
 {
     sw::vector<sw::string> listPath;
-    const uint32           rejected = sw::WindowFileDropUtil::parseURIList( "# comment\r\nfile:///home/me/My%20Textures/rock.png\r\n\r\nfile://localhost/tmp/a.glb\nfile:///tmp/%ED%95%9C.png", listPath );
+    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( "# comment\r\nfile:///home/me/My%20Textures/rock.png\r\n\r\nfile://localhost/tmp/a.glb\nfile:///tmp/%ED%95%9C.png", listPath );
     SW_EXPECT_EQUAL( 0u, rejected );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listPath.size() );
     SW_EXPECT_TRUE( listPath[0] == "/home/me/My Textures/rock.png" );
@@ -26,7 +26,7 @@ SW_TEST_CASE( WindowFileDropTest, URIListBecomesLocalPaths )
 SW_TEST_CASE( WindowFileDropTest, UntrustedLinesAreRejected )
 {
     sw::vector<sw::string> listPath;
-    const uint32           rejected = sw::WindowFileDropUtil::parseURIList(
+    const uint32           rejected = sw::WindowFileDropEvent::parseURIList(
         "https://example.com/a.png\nfile://otherhost/share/b.png\nfile:///tmp/c%2.png\nfile:///tmp/d%00.png\nfile:///tmp/%zz\nfile://\nfile:///tmp/ok.png\n", listPath );
     SW_EXPECT_EQUAL( 6u, rejected );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );

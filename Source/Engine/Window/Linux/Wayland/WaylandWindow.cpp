@@ -352,7 +352,7 @@ namespace sw
             /** @brief 클립보드 글 형식입니다(우선순위 순서). */
             static constexpr const utf8* kMimeUTF8  = "text/plain;charset=utf-8";
             static constexpr const utf8* kMimePlain = "text/plain";
-            /** @brief 파일 끌어 놓기의 형식입니다(RFC 2483 — `WindowFileDropUtil::parseURIList`). */
+            /** @brief 파일 끌어 놓기의 형식입니다(RFC 2483 — `WindowFileDropEvent::parseURIList`). */
             static constexpr const utf8* kMimeURIList = "text/uri-list";
             /** @brief 클립보드 읽기 · 쓰기가 상대를 기다리는 한 번의 한도(ms)입니다(X11 의 200 ms 와 같다). */
             static constexpr int32 kClipboardWaitMs = 200;
@@ -1420,7 +1420,7 @@ namespace sw
             WindowFileDropEvent drop{ WindowFileDropPhase::Drop, state._dragX, state._dragY, {} };
             string              listText;
             if ( WaylandWindowInternal::receiveOfferText( state._pDisplay, state._pDragOffer, WaylandWindowInternal::kMimeURIList, listText ) )
-                (void)WindowFileDropUtil::parseURIList( listText, drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다
+                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다
             else
                 SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", WaylandWindowInternal::kClipboardWaitMs );
             state.dropDragOffer();
