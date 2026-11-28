@@ -34,7 +34,7 @@
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다(베낀 구조체는 계약 검사가 보지 않는다).
 #include "instance_data.hlsli"
 
-// 간접 인자 원소(SceneDrawArgs)도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 바이트 배치가 같다.
+// 간접 인자 원소(SceneDrawArgs)의 바이트 배치도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 같다. 버퍼는 원시 버퍼다(그 파일 머리말).
 #include "scene_draw_args.hlsli"
 
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
@@ -52,8 +52,14 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_BatchInfo, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_ViewRank, 2 );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(gpu_cull.hlsl 과 같은 목록)
-SW_DECLARE_RW_STRUCTURED_BUFFER( SceneDrawArgs, g_IndirectArgs, 0 );
+SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
+
+/** @brief 배치 @p batchIndex 의 가시 인스턴스 수(컬링이 센 instanceCount)입니다. */
+uint loadVisibleCount( uint batchIndex )
+{
+    return g_IndirectArgs.Load( SceneDrawArgs::address( batchIndex, kSceneDrawArgsInstanceCountOffset ) );
+}
 
 #if defined( SW_SORT_MULTI_PASS )
 SW_ROOT_CONSTANTS_BEGIN
@@ -121,7 +127,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const uint      span       = SW_ROOT( g_SortSpan );
     const BatchData info       = g_BatchInfo[batchIndex];
     const uint      slots      = info._visibleBase;
-    const uint      count      = g_IndirectArgs[batchIndex]._instanceCount;
+    const uint      count      = loadVisibleCount( batchIndex );
 
     if ( stage == kSortStageFlip || stage == kSortStageDistance )
     {
@@ -220,7 +226,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     if ( info._sortMode != 1u ) // 이 배치는 여기서 정렬하지 않는다
         return;
 
-    const uint count = min( g_IndirectArgs[batchIndex]._instanceCount, (uint)SW_SORT_MAX_ELEMENTS );
+    const uint count = min( loadVisibleCount( batchIndex ), (uint)SW_SORT_MAX_ELEMENTS );
     const uint base  = info._instanceBase; // 인스턴스 구간의 시작 — 키의 배치 안 번호와 되쓰는 인스턴스 번호가 이 축이다
     const uint slots = info._visibleBase;  // 가시 구간의 시작 — 가시 목록을 읽고 쓰는 축이다
 

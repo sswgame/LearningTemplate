@@ -45,11 +45,10 @@ namespace sw
             caps._bBindless       = SW_TRUE;
             caps._bNativeBindless = SW_FALSE;
             caps._bCompute        = SW_TRUE;
-            // D3D11 은 한 버퍼에 `BUFFER_STRUCTURED` 와 `DRAWINDIRECT_ARGS` 를 같이 설정할 수 없다.
-            // gpu_cull.hlsl 이 간접 인자를 RWStructuredBuffer 로 쓰므로 그 버퍼를 인다이렉트 인자로도
-            // 쓰려면 둘 중 하나를 포기해야 한다. 인다이렉트 드로우를 살리고 컬링을 끈다
-            // (간접 인자는 GPUScene 이 CPU 에서 이미 채운다).
-            caps._bGPUCulling        = SW_FALSE;
+            // D3D11 은 한 버퍼에 `BUFFER_STRUCTURED` 와 `DRAWINDIRECT_ARGS` 를 같이 줄 수 없지만 `ALLOW_RAW_VIEWS` 와는 준다(learn.microsoft.com "Raw Views of Buffers").
+            // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼이고(`IRHIResourceFactory::isValidBufferDesc`) 컬링이 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
+            // 개수 버퍼가 없어 압축한 인자를 상한만큼 하나씩 그린다(`D3D11RHICommandContext::drawIndexedIndirectNative` — 남는 자리는 빈 인자다).
+            caps._bGPUCulling        = SW_TRUE;
             caps._bGPUMeshMorph      = SW_TRUE; // 구조버퍼 SRV/UAV 만 쓴다. 간접 인자 제약과 무관하다
             caps._bMultiDrawIndirect = SW_TRUE;
             // 디바이스가 있으면 이 값을 믿지 말 것. `D3D11RHIDevice::getCapabilities` 가
@@ -115,7 +114,7 @@ namespace sw
         /**
          * @brief WebGPU 의 능력입니다. bindless 는 DX11 · GL 과 같은 고정 슬롯 에뮬이고, 멀티 드로우 · 와이어프레임 · 병렬 기록이 없다(docs/agents/Platform.md 의 표).
          * @details 장치는 만든 스레드에서만 쓴다 — 브라우저의 JS 객체는 워커를 넘지 못한다. GPU 컬링은 컴퓨트가 간접 인자를 저장 버퍼로 쓰고 같은 버퍼를 간접 드로우로 읽는다
-         *          (WebGPU 는 한 버퍼에 Storage | Indirect 를 같이 준다 — DX11 이 컬링을 끈 까닭이 없다). 웨이브 연산은 쿠킹이 뺀다(`SW_NO_WAVE_OPS`).
+         *          (WebGPU 는 한 버퍼에 Storage | Indirect 를 같이 준다). 웨이브 연산은 쿠킹이 뺀다(`SW_NO_WAVE_OPS`).
          */
         static constexpr RHICapabilities makeWebGPUCapabilities()
         {

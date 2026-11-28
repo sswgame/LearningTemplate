@@ -14,17 +14,13 @@
  * 행렬 · 바운드 · 색 · 플래그만 바꾸고 나머지 칸(배치 번호 · 머티리얼 · 블렌드 · 스프라이트 UV)은 CPU 가 올린 그대로 둔다.
  * 인스턴스 애니메이션과 컬링 **앞에** 돈다 — 컬링이 이 바운드 · 플래그로 거르고 간접 인자를 만든다.
  *
- * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수 · 빈 칸 스택 · 살아 있는 칸 목록, DX11 은 RAW), 쓰기 u0 인스턴스(g_VFXInstancesRW).
+ * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수 · 빈 칸 스택 · 살아 있는 칸 목록, 원시 버퍼), 쓰기 u0 인스턴스(g_VFXInstancesRW).
  * 루트 상수 g_VFXMeshParamBase. C++: VFXGPUSimulation::recordDispatches — 메시 방출기마다 dispatchCompute( 풀 / 64, 1, 1 ).
  */
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_VFXParticles, 1 );
-#if defined( DX11 )
 SW_DECLARE_BYTE_ADDRESS_BUFFER( g_VFXArgs, 2 );
-#else
-SW_DECLARE_STRUCTURED_BUFFER( uint, g_VFXArgs, 2 );
-#endif
 SW_DECLARE_RW_STRUCTURED_BUFFER( InstanceData, g_VFXInstancesRW, 0 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -35,11 +31,7 @@ SW_ROOT_CONSTANTS_END
 
 uint loadArgsWord( uint word )
 {
-#if defined( DX11 )
     return g_VFXArgs.Load( word * 4u );
-#else
-    return g_VFXArgs[word];
-#endif
 }
 
 uint4 loadMeshRow( uint row )
@@ -86,7 +78,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     }
     else
     {
-        // 빈 칸 — 컬링이 플래그로 뺀다. 크기 0 행렬도 두는 것은 컬링 없는 길(DX11 은 간접 인자를 구조 버퍼로 못 써 `_bGPUCulling` 이 0, 진단 gv_gpuCulling=0)이 칸을 모두 그리기 때문이다.
+        // 빈 칸 — 컬링이 플래그로 뺀다. 크기 0 행렬도 두는 것은 컬링 없는 길(진단 gv_gpuCulling=0)이 칸을 모두 그리기 때문이다.
         instance._world[0]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         instance._world[1]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         instance._world[2]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );

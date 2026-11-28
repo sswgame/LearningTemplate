@@ -139,9 +139,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `RHI.GPUCulling` 입니다. 컴퓨트 컬링이 간접 인자를 만드는 장치면 1 입니다(DX11 은 0 — 간접 인자를 구조 버퍼로 쓸 수 없어 CPU 개수로 그린다). */
-            [[nodiscard]] static bool readGPUCulling( const GameObjectManager* /*pManager*/, float64& outValue ) { return readCapability( &RHICapabilities::_bGPUCulling, outValue ); }
-
             /** @brief 감시 값 `RHI.GPUIdleWaits` 입니다. 장치가 없으면(전용 서버 · 헤드리스) 읽지 못합니다. */
             [[nodiscard]] static bool readGPUIdleWaits( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -199,7 +196,6 @@ namespace sw
     SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );
     SW_AUTOMATION_WATCH( rhiMaterialTessellation, "RHI.MaterialTessellation", "1 when this device draws displaced materials (hull and domain stages on material shaders) - 0 on OpenGL and WebGPU",
                          &RHISubsystemWatchesInternal::readMaterialTessellation );
-    SW_AUTOMATION_WATCH( rhiGPUCulling, "RHI.GPUCulling", "1 when compute culling writes the indirect draw counts on this device - 0 on DirectX 11 (CPU counts)", &RHISubsystemWatchesInternal::readGPUCulling );
     SW_AUTOMATION_WATCH( rhiNativeBindless, "RHI.NativeBindless", "1 when shaders read textures by bindless index (DX12, Vulkan) - name-bound Fullscreen and Compute passes run only here", &RHISubsystemWatchesInternal::readNativeBindless );
     SW_AUTOMATION_WATCH( rhiGeometryStage, "RHI.GeometryStage", "1 when pipeline passes can add a geometry stage - 0 on WebGPU and on Vulkan devices without geometryShader",
                          &RHISubsystemWatchesInternal::readGeometryStage );

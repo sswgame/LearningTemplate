@@ -160,6 +160,18 @@ namespace sw
         return handle;
     }
 
+    RHIBufferHandle D3D12RHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
+    {
+        // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다 — 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
+        const RHIBufferHandle buffer = IRHIResourceFactory::createBufferNative( desc );
+        if ( buffer != 0 && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
+        {
+            UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+            _pDevice->_mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
+        }
+        return buffer;
+    }
+
     bool D3D12RHIResourceFactory::beginUploadPeriod( uint32 slotIndex )
     {
         if ( _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr )
@@ -1166,20 +1178,21 @@ namespace sw
 
         const BindlessHandleSet handle = bindlessHandlesAt( index );
 
-        // 구조버퍼면 StructuredBuffer SRV 다(셰이더의 StructuredBuffer<T> name[] 이 이 힙 인덱스로 읽는다).
+        // 구조버퍼면 StructuredBuffer SRV, 원시 버퍼면 ByteAddressBuffer SRV(R32_TYPELESS + RAW)다(셰이더가 이 힙 인덱스로 읽는다).
         // 그 밖(상수 버퍼 링)이면 CBV 다.
         const auto strideIt = _pDevice->_mapStructuredStride.find( buffer );
-        if ( strideIt != _pDevice->_mapStructuredStride.end() && strideIt->second > 0 )
+        if ( strideIt != _pDevice->_mapStructuredStride.end() )
         {
             const UINT                      stride = strideIt->second;
+            const bool                      bRaw   = stride == D3D12RHIDevice::kRawViewStride;
             D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
             srvDesc.ViewDimension              = D3D12_SRV_DIMENSION_BUFFER;
             srvDesc.Shader4ComponentMapping    = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-            srvDesc.Format                     = DXGI_FORMAT_UNKNOWN;
+            srvDesc.Format                     = bRaw ? DXGI_FORMAT_R32_TYPELESS : DXGI_FORMAT_UNKNOWN;
             srvDesc.Buffer.FirstElement        = 0;
-            srvDesc.Buffer.NumElements         = static_cast<UINT>( pResource->GetDesc().Width ) / stride;
-            srvDesc.Buffer.StructureByteStride = stride;
-            srvDesc.Buffer.Flags               = D3D12_BUFFER_SRV_FLAG_NONE;
+            srvDesc.Buffer.NumElements         = static_cast<UINT>( pResource->GetDesc().Width ) / ( bRaw ? 4u : stride );
+            srvDesc.Buffer.StructureByteStride = bRaw ? 0u : stride;
+            srvDesc.Buffer.Flags               = bRaw ? D3D12_BUFFER_SRV_FLAG_RAW : D3D12_BUFFER_SRV_FLAG_NONE;
             // 온라인 힙과 오프라인 힙에 각각 한 번씩.
             _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
             _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );

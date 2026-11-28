@@ -23,16 +23,12 @@ SW_ROOT_CONSTANTS_BEGIN
 };
 SW_ROOT_CONSTANTS_END
 
-/** @brief 종류 하나의 간접 그리기 인자 — C++ RHIDrawIndirectCommand 와 같은 배치. */
-struct DeferredTileDrawArgs
-{
-    uint _vertexCount;
-    uint _instanceCount;
-    uint _startVertex;
-    uint _startInstance;
-};
+/// 종류 하나의 간접 그리기 인자 — C++ RHIDrawIndirectCommand 와 같은 배치(vertexCount · instanceCount · startVertex · startInstance, 16 바이트).
+/// 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼다(C++ `IRHIResourceFactory::isValidBufferDesc`, scene_draw_args.hlsli 머리말).
+static const uint kDeferredTileArgsStride              = 16u;
+static const uint kDeferredTileArgsInstanceCountOffset = 4u;
 
-SW_DECLARE_RW_STRUCTURED_BUFFER( DeferredTileDrawArgs, g_DeferredTileArgsRW, 0 );
+SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_DeferredTileArgsRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_DeferredTileListRW, 1 );
 
 groupshared uint gs_TileModelMask;
@@ -52,14 +48,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThr
     if ( SW_ROOT( g_TileMode ) == kDeferredTileModeClear )
     {
         if ( groupIndex < SW_DEFERRED_TILE_CLASS_COUNT )
-        {
-            DeferredTileDrawArgs args;
-            args._vertexCount                = SW_DEFERRED_TILE_VERTEX_COUNT;
-            args._instanceCount              = 0u;
-            args._startVertex                = 0u;
-            args._startInstance              = 0u;
-            g_DeferredTileArgsRW[groupIndex] = args;
-        }
+            g_DeferredTileArgsRW.Store4( groupIndex * kDeferredTileArgsStride, uint4( SW_DEFERRED_TILE_VERTEX_COUNT, 0u, 0u, 0u ) );
         return;
     }
     if ( groupIndex == 0u )
@@ -77,7 +66,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThr
         return;
     const uint tileClass = selectTileClass( gs_TileModelMask );
     uint       slot      = 0u;
-    InterlockedAdd( g_DeferredTileArgsRW[tileClass]._instanceCount, 1u, slot );
+    g_DeferredTileArgsRW.InterlockedAdd( tileClass * kDeferredTileArgsStride + kDeferredTileArgsInstanceCountOffset, 1u, slot );
     g_DeferredTileListRW[tileClass * SW_ROOT( g_TileCapacity ) + slot] = groupID.x | ( groupID.y << 16u );
 }
 #else
