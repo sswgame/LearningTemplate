@@ -103,7 +103,7 @@ namespace sw
         if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bBind )
             return;
         // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 관리자를 부르는 일이 없다.
-        pRenderThread->setPrepareHook( bBind ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onPrepareRender, this ) : PresentHookDelegate{} );
+        pRenderThread->setPrepareHook( bBind ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorGameModuleManager::onPrepareRender, this ) : PrepareHookDelegate{} );
         pRenderThread->setPresentHook( bBind ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onRender, this ) : PresentHookDelegate{} );
         pRenderThread->setPostPresentHook( bBind ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onPostPresent, this ) : PresentHookDelegate{} );
         _bRenderHooksBound = bBind ? SW_TRUE : SW_FALSE;
@@ -206,12 +206,12 @@ namespace sw
     }
 
     // 아래 셋은 렌더 스레드가 부른다(`bindRenderHooks`).
-    void EditorGameModuleManager::onPrepareRender( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )
+    void EditorGameModuleManager::onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false )
             return;
         if ( _editorAPI.prepareRender != nullptr )
-            _editorAPI.prepareRender( _editor, &renderDevice );
+            _editorAPI.prepareRender( _editor, &phase );
     }
 
     void EditorGameModuleManager::onRender( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )

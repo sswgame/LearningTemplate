@@ -57,6 +57,7 @@ namespace sw
     class CameraComponent;
     class IRHICommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
     class Material;
     class Mesh;
     class RenderExtensionRegistrySubsystem;
@@ -408,8 +409,10 @@ namespace sw
         void createFeaturePSOs();
         /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고 차례 의존을 줄에 적는다(FrameFeatureTable.cpp). */
         struct FeatureHooks;
-        /** @brief @p phase 의 훅을 기능 표의 줄 차례대로 부릅니다. 해제 단계 말고는 @p pDevice 가 없으면 아무것도 하지 않는다. */
+        /** @brief 셋업 · 해제 단계 @p phase 의 훅을 기능 표의 줄 차례대로 부릅니다. 해제 단계 말고는 @p pDevice 가 없으면 아무것도 하지 않는다. */
         void runFeaturePhase( FrameFeaturePhase phase, IRHIDevice* pDevice );
+        /** @brief 프레임 단계(`BeginRenderFrame` · `PreRenderFrame`) @p phase 의 훅을 줄 차례대로 부릅니다. 훅은 그래프 앞의 업로드 토큰 @p uploadPhase 를 받는다. */
+        void runFrameFeaturePhase( FrameFeaturePhase phase, const RHIUploadPhase& uploadPhase );
         /**
          * @brief 패스용 상주 GPU 자원을 해제합니다. 디바이스가 없으면 각 자원이 핸들만 잊습니다.
          * @details 트랜지언트 크기를 따르는 자원(첨부, TAA 히스토리, Present 캡처)은 여기서 해제하지 않는다. 그것은 `releaseTransientResources` 의 몫이며,
@@ -423,7 +426,7 @@ namespace sw
         /** @brief 이번 프레임의 출력 크기(`_state._outputWidth` · `_outputHeight`)를 정합니다 — 덮어쓴 크기가 있으면(0 이 아니면) 그 값, 없으면 백버퍼입니다. */
         void updateOutputSize( uint32 overrideWidth, uint32 overrideHeight );
         /** @brief 주 시점의 풀과 출력 크기를 따르는 자원을 맞춥니다. 풀 크기는 출력 크기(`updateOutputSize`) × 사각형 × 해상도 배율입니다. */
-        void ensureTransientResources();
+        void ensureTransientResources( const RHIUploadPhase& phase );
         /** @brief 추가 뷰 하나를 통째로 해제합니다. 트랜지언트, 컬링 상수 버퍼, 리스트, 빌린 렌더 텍스처가 해당합니다. */
         void releaseExtraView( FrameViewTarget& view );
         /** @brief 추가 뷰를 모두 놓고 목록에 주 시점만 남깁니다. */
@@ -436,7 +439,7 @@ namespace sw
          * @brief 이번 프레임의 추가 뷰 요청을 뷰 상태에 반영합니다. 새 뷰를 만들고, 사라진 뷰를 해제하고, 출력 텍스처, 풀 크기, 컬링 입력을 맞추고,
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
          */
-        void prepareExtraViews( const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
+        void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(`RenderFrameSettings::_bShadowCascadeCulling` 이고 캐스케이드가 둘 이상일 때만 켭니다).
          * @return 슬롯 수(0 이면 쓰지 않음)
@@ -452,12 +455,12 @@ namespace sw
         /** @brief 이 카메라 id 의 추가 뷰입니다. 없으면 새로 만들어 목록 끝에 붙입니다. */
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
-        void prepareExtraView( const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState );
+        void prepareExtraView( const RHIUploadPhase& phase, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 스냅샷에 든 이 뷰의 투명 순서를 뷰 자원(순번 테이블, 슬롯 스트림, 배치 순서)에 옮깁니다. 없으면 주 순서로 그립니다.
          * @details GPU 정렬 백엔드는 순번 테이블을 정렬 디스패치에 쓰고, 컬링이 없는 백엔드는 배치 안을 뷰 순서로 다시 배치한 슬롯 스트림을 드로우에 쓴다. 업로드 뒤, 기록 전에 부른다.
          */
-        void applyViewTransparentOrder( FrameViewTarget& view );
+        void applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view );
         /** @brief 뷰 하나의 투명 순서 자원(순번 테이블, 슬롯 스트림)을 해제합니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransparentOrder( FrameViewTarget& view );
         /** @brief 트랜지언트 텍스처를 해제합니다. */
@@ -467,12 +470,12 @@ namespace sw
          * @brief 패스 상수 값(PassConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.
          * @param mainViewProj 주 시점 카메라의 뷰-투영입니다. 카메라가 없는 프레임은 여기까지 오지 않습니다(기본 카메라로 대신 그리지 않는다).
          */
-        void updatePassConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
+        void updatePassConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState();
+        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
          * @details 데칼은 상자(`GPUDecal::overlaps`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
@@ -486,7 +489,7 @@ namespace sw
          * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(`_state._listFrameRealtimeProbe`). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
          * @details 못 켜는 이유(컴퓨트 PSO · 프로브 버퍼 UAV · 버퍼 할당)는 갱신기가 한 번만 오류로 남기고, 실시간 볼륨은 검게 남는다(베이크로 대신하지 않는다).
          */
-        void prepareRealtimeProbes( IRHIDevice* pDevice );
+        void prepareRealtimeProbes( const RHIUploadPhase& phase );
         /**
          * @brief 이번 프레임의 그림자 배치(`_state._frameShadow`)를 마무리합니다. 주 시점 그림자가 비어 있으면(게임 스레드가 배치를 만들지 않았다) 그림자 없는 뷰로 두고, 주 시점 뷰에 옮깁니다.
          * @details 라이트 버퍼 업로드보다 먼저 부른다 — 점광 · 스폿 타일 원소가 라이트 버퍼 꼬리에 붙는다.
@@ -497,11 +500,15 @@ namespace sw
         // 5) 업로드와 제출 — 기록은 패스 실행(`FrameRecorder`)이 한다
         // ------------------------------------------------------------------------------
         /**
-         * @brief execute() 와 executePacket() 이 공통으로 쓰는 뒷부분입니다. 스냅샷을 GPU 로 올리고, 기록 전에 준비해야 하는 것(상수 버퍼 슬롯, 머티리얼 PSO)을 갖춘 뒤 그래프를 제출합니다.
-         * @details 두 진입점이 이 단계를 각자 가지면 한쪽만 빠지기 쉽다. 예를 들어 시드를 채우는 순서가 갈리면 한쪽만 상수가 빠진다. 그래서 한 함수로 둔다.
+         * @brief 그래프 앞 준비 단계의 끝입니다. 스냅샷을 GPU 로 올리고, 기록 전에 준비해야 하는 것(상수 버퍼 슬롯, 머티리얼 PSO, 기능 자원, 셰이더 메시지 선택)을 갖춥니다.
+         * @details 업로드는 여기까지다. 토큰 @p phase 는 이 함수를 부른 구간과 함께 닫히고, 그 뒤에 `submitFrame` 이 그래프를 기록한다.
+         */
+        void prepareFrameUploads( const RHIUploadPhase& phase );
+        /**
+         * @brief 준비한 프레임의 그래프를 기록해 제출합니다(업로드 토큰은 이미 닫혔다 — 그래프 기록 구간이 그것을 본다).
          * @param pCallerName 오류 로그에 찍을 호출자 이름
          */
-        [[nodiscard]] bool uploadSceneAndSubmit( IRHIDevice* pDevice, const utf8* pCallerName );
+        [[nodiscard]] bool submitFrame( IRHIDevice* pDevice, const utf8* pCallerName );
         /** @brief `executePacket` 의 뒷부분(모듈 구간 안)입니다 — 그래프 묶기 · 풀 크기 · 씬 상태 · 패스 고르기 · 추가 뷰 · 프레임 준비를 하고 올려 제출합니다. */
         [[nodiscard]] bool drawPacket( IRHIDevice* pDevice, RenderFramePacket& packet );
         /**
@@ -509,21 +516,21 @@ namespace sw
          * @details 라이트와 그림자 타일은 앞서 `GPULightBuffer::populate` 로 담겨 있어야 한다. 뷰의 그리드 번호는 `FrameViewTarget::_lightGridIndex` 에 남는다.
          *          GPU 생산자면 그리드 채우기는 커맨드 리스트가 열린 뒤 `dispatchLightGrid` 가 한다.
          */
-        void updateLightBuffer( IRHIDevice* pDevice );
+        void updateLightBuffer( const RHIUploadPhase& phase );
         /**
          * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만듭니다.
          * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다.
          */
-        void prepareFrameDecals();
+        void prepareFrameDecals( const RHIUploadPhase& phase );
         /** @brief (셋업) 그리기 목록의 데칼 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다. 버퍼를 못 만들면 그리기 목록을 비운다. */
-        void uploadFrameDecals();
+        void uploadFrameDecals( const RHIUploadPhase& phase );
         /**
          * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogConfig::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
          * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
          */
-        void uploadLocalFogVolumes( const float4x4& mainViewProj, bool bVolumetricFog );
+        void uploadLocalFogVolumes( const RHIUploadPhase& phase, const float4x4& mainViewProj, bool bVolumetricFog );
         /** @brief GPU 장면(인스턴스 · 배치 표)을 올립니다 — 간접 인자 방식 · 모프 풀 · 정점 풀을 먼저 맞춘다(그리는 패킷 · 그리지 않는 패킷 공통). */
-        void uploadGPUScene( IRHIDevice* pDevice );
+        void uploadGPUScene( const RHIUploadPhase& phase );
         /**
          * @brief 이번 프레임의 라이트 그리드 생산자입니다. 진단 정책(`RenderDiagnosticsPolicy::_lightGridProducer`, 기본 GPU)이 고르고, Shipping 은 GPU 로 고정입니다.
          * @details GPU 를 골랐는데 컴퓨트 PSO 가 없으면 오류를 한 번 남기고 그리드 없이 그린다 — 채우지 않은 그리드 버퍼를 셰이더가 읽게 두지 않는다.

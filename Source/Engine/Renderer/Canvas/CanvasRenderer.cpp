@@ -7,6 +7,7 @@
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -51,10 +52,11 @@ namespace sw
         _atlas.applyUploads( inoutListUpload, pSource );
     }
 
-    void CanvasRenderer::prepareFrame( IRHIDevice& device, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
+    void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
     {
+        IRHIDevice& device = phase.getDevice();
         _textures.prepareTargets( device, inoutFrame, psoCache );
-        _markers.prepare( device, inoutFrame );
+        _markers.prepare( phase, inoutFrame );
         SW_PROFILE_SCOPE( "RT.Canvas.Upload" );
 
         // 페이지 텍스처 — 없으면 만들고 거울의 바뀐 구간을 올린다(GPU 완료를 기다리지 않는다). 아틀라스 업로드는 렌더 스레드가 패킷 차분을 받을 때 이미 거울에 옮겼다.
@@ -68,7 +70,7 @@ namespace sw
         }
 
         // 3) 사각형 버퍼 — 마커 투영 컴퓨트가 앵커 원소를 쓰는 프레임이면 UAV 가 있어야 한다.
-        _quadBuffer.upload( device, inoutFrame, _markers.getMarkerCount() > 0 );
+        _quadBuffer.upload( phase, inoutFrame, _markers.getMarkerCount() > 0 );
     }
 
     void CanvasRenderer::recordMarkerProjection( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV,

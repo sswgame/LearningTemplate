@@ -13,6 +13,7 @@
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
@@ -304,11 +305,12 @@ namespace sw
         return rows;
     }
 
-    void RealtimeProbeUpdater::prepare( IRHIDevice* pDevice, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky,
+    void RealtimeProbeUpdater::prepare( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky,
                                         bool bPipelineReady, bool bCreateMissingMeshes, float32 stableError )
     {
-        _bActive = SW_FALSE;
-        if ( pDevice == nullptr || listRequest.empty() )
+        IRHIDevice* const pDevice = &phase.getDevice();
+        _bActive                  = SW_FALSE;
+        if ( listRequest.empty() )
             return;
         // 못 켜는 이유는 한 번만 알린다. 실시간 볼륨은 검게 남는다 - 베이크로 대신하지 않는다.
         const bool bProbeWritable = lightBuffer.getProbeUAV() != kInvalidDescriptorIndex;
@@ -330,7 +332,7 @@ namespace sw
         // 복셀 - 장면 포인터가 달라진 볼륨의 바뀐 구간만 다시 칠한다(컴포넌트가 같은 장면을 캐시로 돌려준다).
         bool bReset   = false; // 기록을 0 에서 시작한다 — 정착을 처음부터 센다
         bool bChanged = false; // 기록이 향하는 입력이 앞 프레임과 다르다
-        if ( prepareVoxelPaint( pDevice, listRequest, layout, bCreateMissingMeshes, bChanged ) == false )
+        if ( prepareVoxelPaint( phase, listRequest, layout, bCreateMissingMeshes, bChanged ) == false )
             return;
 
         // 기록 - 볼륨 정체마다 구간이다. 용량이 늘었거나 버퍼가 없으면 통째로 0 에서, 아니면 새로 든 볼륨의 구간만 0 으로 채운다(서 있는 볼륨은 누적을 잇는다).
@@ -344,7 +346,7 @@ namespace sw
                 _historyAllocator.clear(); // 다음 프레임에 모든 볼륨이 새로 시작한다
                 return;
             }
-            bHistoryCleared = _historyBuffer.upload( pDevice, zeros.data(), layout._totalHistoryElements * float4Stride ) == RHISubmitResult::Accepted;
+            bHistoryCleared = _historyBuffer.upload( phase, zeros.data(), layout._totalHistoryElements * float4Stride ) == RHISubmitResult::Accepted;
             bReset          = true;
         }
         else
@@ -355,7 +357,7 @@ namespace sw
                     continue;
                 const uint32         elementCount = listRequest[requestIndex]._probeCount * RealtimeProbeHistoryAllocator::kFloat4PerProbe;
                 const vector<float4> zeros( elementCount, float4{} );
-                bHistoryCleared = _historyBuffer.upload( pDevice, zeros.data(), elementCount * float4Stride, layout._listHistoryOffset[requestIndex] * float4Stride ) == RHISubmitResult::Accepted;
+                bHistoryCleared = _historyBuffer.upload( phase, zeros.data(), elementCount * float4Stride, layout._listHistoryOffset[requestIndex] * float4Stride ) == RHISubmitResult::Accepted;
                 bReset          = true;
             }
         }
@@ -379,7 +381,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeUpdate", "Failed to create the probe update parameter buffer - realtime light probes do not update" );
             return;
         }
-        if ( _paramBuffer.upload( pDevice, _listRowScratch.data(), rowCount * float4Stride ) != RHISubmitResult::Accepted )
+        if ( _paramBuffer.upload( phase, _listRowScratch.data(), rowCount * float4Stride ) != RHISubmitResult::Accepted )
             return; // 프레임마다 다시 낸다. 이번 프레임은 갱신하지 않는다
 
         _totalProbes = layout._totalProbes;
@@ -394,11 +396,12 @@ namespace sw
         _bActive = SW_TRUE;
     }
 
-    bool RealtimeProbeUpdater::prepareVoxelPaint( IRHIDevice* pDevice, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes,
+    bool RealtimeProbeUpdater::prepareVoxelPaint( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes,
                                                   bool& outChanged )
     {
-        using Internal = RealtimeProbeUpdaterInternal;
-        outChanged     = false;
+        IRHIDevice* const pDevice = &phase.getDevice();
+        using Internal            = RealtimeProbeUpdaterInternal;
+        outChanged                = false;
         // 앞 프레임이 짠 칠하기를 기록하지 못했다(그래프가 돌지 않았다) — 무엇이 칠해졌는지 모르므로 모두 새로 칠한다.
         if ( _bPaintPending == SW_TRUE )
             _listPainted.clear();
@@ -432,7 +435,7 @@ namespace sw
             listPainted.push_back( std::move( current ) );
         }
         const SceneVoxelPaintPlan plan = SceneVoxelizer::planPaint( listTarget ); // 지난 장면(`_listPainted`)을 읽는다 — 아래에서 바꾼다
-        if ( plan.isEmpty() == false && uploadPaint( pDevice, plan, bCreateMissingMeshes ) == false )
+        if ( plan.isEmpty() == false && uploadPaint( phase, plan, bCreateMissingMeshes ) == false )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreatePaintBuffers", "Failed to create the voxel paint buffers (%# vertices, %# indices) - realtime light probes do not update", plan._vertexCount,
                              plan._indexCount );
@@ -450,8 +453,9 @@ namespace sw
         return true;
     }
 
-    bool RealtimeProbeUpdater::uploadPaint( IRHIDevice* pDevice, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes )
+    bool RealtimeProbeUpdater::uploadPaint( const RHIUploadPhase& phase, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes )
     {
+        IRHIDevice* const pDevice                               = &phase.getDevice();
         using Internal                                          = RealtimeProbeUpdaterInternal;
         const uint32                float4Stride                = static_cast<uint32>( sizeof( float4 ) );
         const vector<float4>* const arrRow[kVoxelDispatchCount] = { &plan._listClearRow, &plan._listPaintRow, &plan._listRestoreRow, &plan._listMovingRow };
@@ -472,7 +476,7 @@ namespace sw
         bool bUploaded = true;
         for ( uint32 dispatchIndex = 0; dispatchIndex < kVoxelDispatchCount; ++dispatchIndex )
         {
-            bUploaded = _arrVoxelJobBuffer[dispatchIndex].upload( pDevice, arrRow[dispatchIndex]->data(), static_cast<uint32>( arrRow[dispatchIndex]->size() ) * float4Stride ) == RHISubmitResult::Accepted &&
+            bUploaded = _arrVoxelJobBuffer[dispatchIndex].upload( phase, arrRow[dispatchIndex]->data(), static_cast<uint32>( arrRow[dispatchIndex]->size() ) * float4Stride ) == RHISubmitResult::Accepted &&
                         bUploaded;
         }
 
@@ -508,9 +512,9 @@ namespace sw
             }
             else
                 SW_LOG_ERROR_ONCE_ID( "RealtimeProbeUpdater.OccluderWithoutGPUBuffer", "A mesh that occludes realtime probes has no GPU vertex buffer - it does not block their light" );
-            bUploaded = _voxelPositionBuffer.upload( pDevice, _listPositionScratch.data(), byteCount, byteOffset ) == RHISubmitResult::Accepted && bUploaded;
+            bUploaded = _voxelPositionBuffer.upload( phase, _listPositionScratch.data(), byteCount, byteOffset ) == RHISubmitResult::Accepted && bUploaded;
         }
-        bUploaded = _voxelIndexBuffer.upload( pDevice, _listIndexScratch.data(), static_cast<uint32>( _listIndexScratch.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted && bUploaded;
+        bUploaded = _voxelIndexBuffer.upload( phase, _listIndexScratch.data(), static_cast<uint32>( _listIndexScratch.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted && bUploaded;
         return bUploaded;
     }
 

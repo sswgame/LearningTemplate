@@ -7,6 +7,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
@@ -55,6 +56,7 @@ namespace sw
         using FrameFeature = FrameFeatureTableInternal::FrameFeature;
         using DeviceFn     = void ( * )( FrameRenderer& renderer, IRHIDevice& device );
         using WarmFn       = void ( * )( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc );
+        using UploadFn     = void ( * )( FrameRenderer& renderer, const RHIUploadPhase& phase ); ///< 프레임 단계(그래프 앞) — 업로드 토큰을 받는다
         using ReleaseFn    = void ( * )( FrameRenderer& renderer, IRHIDevice* pDevice );
 
         /** @brief 기능 하나의 단계 훅입니다. 걸지 않은 단계는 nullptr 이다. */
@@ -64,19 +66,19 @@ namespace sw
             uint32       _afterMask; ///< 이 기능보다 앞에 돌아야 하는 기능(`computeFeatureBit`)의 합 — 앞 줄이어야 한다
             DeviceFn     _pCreateDeviceResources;
             WarmFn       _pCollectWarmPSODescs;
-            DeviceFn     _pBeginRenderFrame;
-            DeviceFn     _pPreRenderFrame;
+            UploadFn     _pBeginRenderFrame;
+            UploadFn     _pPreRenderFrame;
             ReleaseFn    _pReleaseDeviceResources;
         };
 
         // --- 라이트 버퍼 · 볼륨 안개 · 실시간 프로브: 프로브는 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤에 갖춘다 ---
         // 라이트 버퍼는 뷰가 정해진 뒤에 올린다 — 뷰마다 라이트 그리드가 붙는다(주 시점과 이번 프레임에 그리는 추가 뷰).
-        static void beginLightBuffer( FrameRenderer& renderer, IRHIDevice& device ) { renderer.updateLightBuffer( &device ); }
+        static void beginLightBuffer( FrameRenderer& renderer, const RHIUploadPhase& phase ) { renderer.updateLightBuffer( phase ); }
         static void releaseLightBuffer( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lightBuffer.release( pDevice ); }
         static void releaseRainOcclusion( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._rainOcclusion.release( pDevice ); }
         // 볼륨 안개는 froxel 패스 둘(뷰 그래프)이 그린다. 켤지는 패스 고르기(`prepareViewPassSceneState`)가, 지역 볼륨 버퍼는 주 시점 뷰-투영이 정해진 뒤(`uploadLocalFogVolumes`)가 올린다.
         static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._localFogVolumeBuffer.release( pDevice ); }
-        static void beginRealtimeProbes( FrameRenderer& renderer, IRHIDevice& device ) { renderer.prepareRealtimeProbes( &device ); }
+        static void beginRealtimeProbes( FrameRenderer& renderer, const RHIUploadPhase& phase ) { renderer.prepareRealtimeProbes( phase ); }
         static void releaseRealtimeProbes( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._probeUpdater.release( pDevice ); }
 
         // --- 디바이스 자원만 쥔 기능 ---
@@ -98,10 +100,10 @@ namespace sw
         {
             inoutListDesc.push_back( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ) );
         }
-        static void preRenderCanvas( FrameRenderer& renderer, IRHIDevice& device )
+        static void preRenderCanvas( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
             // 캔버스의 아틀라스 텍스처, 사각형 버퍼, 렌더 텍스처 대상을 기록 전에 갖춘다(Canvas 패스와 대상 그리기는 그리기만 한다).
-            renderer._state._canvasRenderer.prepareFrame( device, renderer._state._canvasFrame, renderer._psoManager.getCache() );
+            renderer._state._canvasRenderer.prepareFrame( phase, renderer._state._canvasFrame, renderer._psoManager.getCache() );
         }
         // 캔버스 거울은 남고 디바이스 자원만 놓는다 — 다음 프레임의 preRenderCanvas 가 다시 올린다.
         static void releaseCanvas( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._canvasRenderer.release( pDevice ); }
@@ -112,12 +114,12 @@ namespace sw
             if ( renderer._psoManager.findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
                 inoutListDesc.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
-        static void preRenderParticles( FrameRenderer& renderer, IRHIDevice& device )
+        static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
             // 입자 버퍼 · 입자 텍스처 · 입자 PSO 를 기록 전에 갖춘다(투명 패스는 그리기만 한다).
             FrameRenderState& state = renderer._state;
             state._particleRenderer.ensurePSO( renderer._psoManager, state._gpuScene.getParticleBatches().empty() == false );
-            state._particleRenderer.prepareFrame( device, state._gpuScene.getParticleBatches(), vector_reference<const uint32>( state._gpuScene.getParticleOrder() ), state._gpuScene.getVFXMeshEmitters(),
+            state._particleRenderer.prepareFrame( phase, state._gpuScene.getParticleBatches(), vector_reference<const uint32>( state._gpuScene.getParticleOrder() ), state._gpuScene.getVFXMeshEmitters(),
                                                   vector_reference<const VFXGPUParticleSortJob>( state._gpuScene.getGPUParticleSortJobs() ), state._gpuScene.getGPUParticleOrderCount(),
                                                   renderer._passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
         }
@@ -186,13 +188,23 @@ namespace sw
             _psoManager.warmGraphicsShaders( listWarm );
             return;
         }
+        // 프레임 단계는 업로드 토큰을 받는 쪽(`runFrameFeaturePhase`)이다. 여기 오면 부른 쪽의 결함이다.
+        SW_ASSERT( phase == FrameFeaturePhase::CreateDeviceResources );
         for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
         {
-            const FeatureHooks::DeviceFn pHook = phase == FrameFeaturePhase::CreateDeviceResources ? row._pCreateDeviceResources
-                                               : phase == FrameFeaturePhase::BeginRenderFrame      ? row._pBeginRenderFrame
-                                                                                                   : row._pPreRenderFrame;
+            if ( row._pCreateDeviceResources != nullptr )
+                row._pCreateDeviceResources( *this, *pDevice );
+        }
+    }
+
+    void FrameRenderer::runFrameFeaturePhase( FrameFeaturePhase phase, const RHIUploadPhase& uploadPhase )
+    {
+        SW_ASSERT( phase == FrameFeaturePhase::BeginRenderFrame || phase == FrameFeaturePhase::PreRenderFrame );
+        for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
+        {
+            const FeatureHooks::UploadFn pHook = phase == FrameFeaturePhase::BeginRenderFrame ? row._pBeginRenderFrame : row._pPreRenderFrame;
             if ( pHook != nullptr )
-                pHook( *this, *pDevice );
+                pHook( *this, uploadPhase );
         }
     }
 } // namespace sw

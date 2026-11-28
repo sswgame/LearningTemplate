@@ -34,6 +34,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHIUploadPhase;
     class Scene;
     struct LightProbeGrid;
     struct ReflectionProbeAsset;
@@ -239,7 +240,7 @@ namespace sw
          *          GPU 구간이 있으면 라이트 버퍼는 UAV 가 있는 기본 힙 버퍼이고, 구간은 죽은 라이트(점광, 반경 0 — 그리드에 들지 않는다)로 채워 올린다.
          *          컴퓨트가 쓰지 못한 슬롯(건너뛴 방출기)이 지난 프레임의 낡은 라이트로 남지 않게 한다.
          */
-        void update( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount );
+        void update( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount );
 
         /** @brief 라이트 버퍼입니다. 셰이더가 SRV 로 읽습니다. */
         const RHIStructuredBuffer& getBuffer() const { return _buffer; }
@@ -284,18 +285,18 @@ namespace sw
         /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p listViewProj 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */
         uint32 limitCPULightCount( const vector<float4x4>& listViewProj );
         /** @brief 업로드 목록([CPU 라이트][GPU 구간][그림자 타일])을 만들고 라이트 버퍼를 갖춰 올립니다. 버퍼를 잡지 못하면 개수를 0 으로 돌리고 false 입니다. */
-        bool uploadLightList( IRHIDevice* pDevice, uint32 cpuCount );
+        bool uploadLightList( const RHIUploadPhase& phase, uint32 cpuCount );
         /**
          * @brief 만든 업로드 목록에서 지난번과 바뀐 구간과 GPU 구간(늘 죽은 라이트로 다시 깐다)만 올리고, 올린 내용을 기억합니다.
          *        버퍼가 새것이거나 구간 배치(CPU 수 · GPU 구간 수 · 전체 수)가 바뀌었으면 통째로 올립니다. 올린 바이트는 `RT.Light.uploadBytes` 입니다.
          */
-        void uploadChangedLights( IRHIDevice* pDevice, uint32 cpuCount );
+        void uploadChangedLights( const RHIUploadPhase& phase, uint32 cpuCount );
         /** @brief 라이트 프로브 SH9 원소를 올립니다(없으면 아무것도 하지 않습니다). 쓰는 컴퓨트가 없고 지난번에 올린 묶음과 같으면 올리지 않고, 길이가 같은 새 묶음은 바뀐 구간만 올립니다. */
-        void uploadProbeElements( IRHIDevice* pDevice );
+        void uploadProbeElements( const RHIUploadPhase& phase );
         /** @brief CPU 생산자 — 뷰마다 `LightGrid` 를 채워 단어를 이어 붙여 올립니다. */
-        void updateCPUGrid( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj );
+        void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
         /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
-        void updateGPUGrid( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj );
+        void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
         /** @brief 그리드를 만들지 못한 이유를 한 번만 남깁니다. */
         void reportGridFailure( const utf8* pReason, uint32 viewIndex );
         /** @brief GPU 구간을 거절한 이유(생산자가 GPU 가 아니다)를 한 번만 남깁니다. */

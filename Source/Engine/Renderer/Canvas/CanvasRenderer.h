@@ -24,6 +24,7 @@ namespace sw
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
     class RenderPSOCache;
 
     /**
@@ -51,7 +52,7 @@ namespace sw
          *          그 앞에 렌더 텍스처 대상을 `TextureCache` 에서 빌리고(위젯이 그리기 크기를 바꾸면 다시 만듭니다) 목록에서 사라진 대상은 돌려줍니다.
          *          대상 포맷의 캔버스 PSO 가 셋업(@p psoCache, `FramePSOManager::collectOutputPSOJobs`)에 없으면 그 대상은 처음 빌릴 때 오류로 거절하고 그리지 않습니다.
          */
-        void prepareFrame( IRHIDevice& device, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache );
+        void prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache );
         /**
          * @brief 글리프 아틀라스 업로드 @p inoutListUpload 를 거울에 옮기고 비웁니다. 디바이스가 없어도 된다(거울은 CPU 바이트다).
          * @details 업로드는 차분이라 그리지 않고 버리는 패킷의 것도 받아야 한다 — 렌더 스레드가 패킷 차분(`RenderFramePacketDeltas`)을 받자마자 부른다(`RenderThread::executePacket`).

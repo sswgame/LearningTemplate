@@ -60,14 +60,15 @@ SW_TEST_CASE( GPUVertexAnimationPoolTest, ReplacingAllocatesANewBufferEvenWhenIt
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_REQUIRE_NOT_NULL( second.get() );
 
+    const RHIUploadPhase   phase = RHIUploadPhaseTestAccess::open( device );
     GPUVertexAnimationPool pool;
-    pool.rebuild( &device, vector<Mesh*>{ first.get() } );
+    pool.rebuild( phase, vector<Mesh*>{ first.get() } );
     SW_REQUIRE_TRUE( pool.getBaseOf( first.get() ) != GPUVertexAnimationPool::kInvalidBase );
     const RHIBufferHandle firstBuffer = pool.getBuffer()._buffer;
     const uint32          firstWords  = pool.getWordCount();
     SW_REQUIRE_TRUE( firstBuffer != RHIBufferHandle{ 0 } );
 
-    pool.rebuild( &device, vector<Mesh*>{ second.get() } );
+    pool.rebuild( phase, vector<Mesh*>{ second.get() } );
     SW_REQUIRE_TRUE( pool.getBaseOf( second.get() ) != GPUVertexAnimationPool::kInvalidBase );
     SW_EXPECT_TRUE( pool.getWordCount() <= firstWords ); // 새 용량이 옛 버퍼에 들어가는 경우다
     SW_EXPECT_TRUE( pool.getBuffer()._buffer != firstBuffer );

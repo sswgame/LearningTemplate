@@ -25,6 +25,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Window/GenericWindow.h"
@@ -206,7 +207,7 @@ namespace sw::editor
         [[nodiscard]] bool initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff );
         void               shutdown();
         void               queueTextureUpdates();
-        void               prepareFrame( IRHIDevice& device, const vector<ImDrawData*>& listDrawData );
+        void               prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
         void               render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture = {} );
         void               renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot );
         void*              registerTexture( RHITextureHandle texture );
@@ -327,9 +328,10 @@ namespace sw::editor
         _pDevice = nullptr;
     }
 
-    void ImGuiRenderer::Impl::prepareFrame( IRHIDevice& device, const vector<ImDrawData*>& listDrawData )
+    void ImGuiRenderer::Impl::prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData )
     {
-        using Internal = ImGuiRendererInternal;
+        using Internal     = ImGuiRendererInternal;
+        IRHIDevice& device = phase.getDevice();
         // 1) UI 스레드가 낸 ImGui 동적 텍스처 연산(글꼴 아틀라스) — 낸 순서로, 그리기 전에 적용한다. 그 ID 를 그리는 스냅샷은 연산보다 늦게 나왔다.
         {
             ScopedLock<mutex> lock{ _textureMutex };
@@ -419,7 +421,7 @@ namespace sw::editor
                 return;
             }
         }
-        (void)_wordBuffer.upload( &device, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        (void)_wordBuffer.upload( phase, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
     }
 
     void ImGuiRenderer::Impl::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
@@ -782,9 +784,9 @@ namespace sw::editor
     {
         _impl->queueTextureUpdates();
     }
-    void ImGuiRenderer::prepareFrame( IRHIDevice& device, const vector<ImDrawData*>& listDrawData )
+    void ImGuiRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData )
     {
-        _impl->prepareFrame( device, listDrawData );
+        _impl->prepareFrame( phase, listDrawData );
     }
     void ImGuiRenderer::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
     {

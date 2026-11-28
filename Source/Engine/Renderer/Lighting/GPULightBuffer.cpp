@@ -11,6 +11,7 @@
 
 #include "Engine/Environment/Sky/SkyLightCache.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -419,7 +420,7 @@ namespace sw
         _pProbeElements = pProbeElements;
     }
 
-    void GPULightBuffer::update( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount )
+    void GPULightBuffer::update( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount )
     {
         _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
         _gpuGridViewCount  = 0;
@@ -433,10 +434,8 @@ namespace sw
         const uint32 cpuCount = limitCPULightCount( listGridViewProj );
         _cpuCount             = cpuCount;
         _count                = cpuCount + _gpuLightCount;
-        if ( pDevice == nullptr )
-            return;
         // 프로브 버퍼는 라이트 수와 무관하게 올린다 — 스카이 라이트는 라이트 원소 없이 이 버퍼만 쓴다(빛이 하나도 없는 하늘 장면도 하늘빛을 받는다).
-        uploadProbeElements( pDevice );
+        uploadProbeElements( phase );
         if ( _count == 0 )
         {
             // 버퍼는 그대로 둔다. 라이트가 잠깐 0 이 되는 프레임마다 만들고 지우면 그것이 비용이다.
@@ -444,7 +443,7 @@ namespace sw
             return;
         }
 
-        if ( uploadLightList( pDevice, cpuCount ) == false )
+        if ( uploadLightList( phase, cpuCount ) == false )
             return;
 
         if ( listGridViewProj.empty() )
@@ -457,12 +456,12 @@ namespace sw
             }
             case LightGridProducer::CPU:
             {
-                updateCPUGrid( pDevice, listGridViewProj );
+                updateCPUGrid( phase, listGridViewProj );
                 break;
             }
             case LightGridProducer::GPU:
             {
-                updateGPUGrid( pDevice, listGridViewProj );
+                updateGPUGrid( phase, listGridViewProj );
                 break;
             }
         }
@@ -589,8 +588,9 @@ namespace sw
         return sourceIndex < _listSourceToUploaded.size() ? _listSourceToUploaded[sourceIndex] : constant::invalid_index::kUint32;
     }
 
-    bool GPULightBuffer::uploadLightList( IRHIDevice* pDevice, uint32 cpuCount )
+    bool GPULightBuffer::uploadLightList( const RHIUploadPhase& phase, uint32 cpuCount )
     {
+        IRHIDevice* const pDevice = &phase.getDevice();
         // 업로드 목록: [CPU 라이트][GPU 구간: 죽은 라이트][그림자 타일]. 점광과 스폿 그림자 타일 원소는 구간 뒤에 붙는다. 셰이더는 g_SwLightCount(= 둘의 합) + 라이트의
         // params.w 로 찾는다. 죽은 라이트는 반경 0 의 점광이라 그리드에 들지 않는다(light_grid.hlsl classifyLight) — 컴퓨트가 이번 프레임에 쓰지 못한 슬롯이 낡은 값으로 남지 않는다.
         _listUploadScratch.assign( _listLightScratch.begin(), _listLightScratch.begin() + cpuCount );
@@ -622,11 +622,11 @@ namespace sw
             _bUAVDenied = SW_TRUE;
             SW_LOG_ERROR_ID( "GPULightBuffer.LightBufferNoUAV", "Light buffer has no UAV - GPU particle lights stay dead" );
         }
-        uploadChangedLights( pDevice, cpuCount );
+        uploadChangedLights( phase, cpuCount );
         return true;
     }
 
-    void GPULightBuffer::uploadChangedLights( IRHIDevice* pDevice, uint32 cpuCount )
+    void GPULightBuffer::uploadChangedLights( const RHIUploadPhase& phase, uint32 cpuCount )
     {
         // 바뀐 구간만 올린다(인스턴스 버퍼와 같다). 통째로 올리는 때: 버퍼가 새것이거나 구간 배치([CPU][GPU 구간][타일])가 바뀌었을 때 — 같은 칸이 다른 원소가 된다.
         // GPU 구간은 컴퓨트(파티클 라이트)가 프레임마다 덮어써서 지난 내용과 견줄 수 없다 — 죽은 라이트로 늘 다시 깐다(쓰지 못한 슬롯이 낡은 값으로 남지 않게).
@@ -639,7 +639,7 @@ namespace sw
         RHISubmitResult         result        = RHISubmitResult::Accepted;
         if ( bLayoutUnchanged == false )
         {
-            result        = _buffer.upload( pDevice, _listUploadScratch.data(), totalCount * kStride );
+            result        = _buffer.upload( phase, _listUploadScratch.data(), totalCount * kStride );
             uploadedBytes = totalCount * kStride;
         }
         else
@@ -649,7 +649,7 @@ namespace sw
             // 죽은 라이트 칸은 두 배열에서 같은 값이라 위 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
             if ( _gpuLightCount > 0 )
                 _listScratchRegion.push_back( RHIBufferCopyRegion{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride } );
-            result        = _buffer.uploadRegions( pDevice, _listUploadScratch.data(), _listScratchRegion );
+            result        = _buffer.uploadRegions( phase, _listUploadScratch.data(), _listScratchRegion );
             uploadedBytes = RHIStructuredBuffer::sumRegionBytes( _listScratchRegion );
         }
         SW_PROFILE_COUNT( "RT.Light.uploadBytes", uploadedBytes );
@@ -660,8 +660,9 @@ namespace sw
         _uploadedGPULightCount         = _gpuLightCount;
     }
 
-    void GPULightBuffer::uploadProbeElements( IRHIDevice* pDevice )
+    void GPULightBuffer::uploadProbeElements( const RHIUploadPhase& phase )
     {
+        IRHIDevice* const pDevice = &phase.getDevice();
         // 라이트 프로브 SH9(t13). 볼륨 원소가 라이트 목록에 있으면 그 프로브들이 여기 있다 — 못 올리면 볼륨 원소가 빈 버퍼를 가리키므로 오류로 남긴다.
         if ( _pProbeElements == nullptr || _pProbeElements->empty() )
             return;
@@ -686,7 +687,7 @@ namespace sw
             constexpr uint32 kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
             RHIStructuredBuffer::collectChangedRegions( _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount, probeStride,
                                                         kMergeGapProbeElements, _listScratchRegion );
-            const RHISubmitResult result = _probeBuffer.uploadRegions( pDevice, listProbeElement.data(), _listScratchRegion );
+            const RHISubmitResult result = _probeBuffer.uploadRegions( phase, listProbeElement.data(), _listScratchRegion );
             SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", RHIStructuredBuffer::sumRegionBytes( _listScratchRegion ) );
             _probeElementCount = probeElementCount;
             // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.
@@ -703,7 +704,7 @@ namespace sw
             _probeBuffer.release( pDevice );
         if ( _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, bWritable ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bWritable, nullptr ) )
         {
-            const bool bUploaded = _probeBuffer.upload( pDevice, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
+            const bool bUploaded = _probeBuffer.upload( phase, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
             _probeElementCount   = probeElementCount;
             if ( bWritable == false && bUploaded )
                 _pUploadedProbeElements = _pProbeElements;
@@ -721,8 +722,9 @@ namespace sw
         }
     }
 
-    void GPULightBuffer::updateCPUGrid( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj )
+    void GPULightBuffer::updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
     {
+        IRHIDevice* const pDevice = &phase.getDevice();
         // 뷰마다 그리드 하나 — 셰이더는 PassCB g_SwLightGridBase(지금 뷰의 첫 단어)로 찾는다.
         _listGridWordScratch.clear();
         if ( _listGrid.size() < listGridViewProj.size() )
@@ -751,13 +753,14 @@ namespace sw
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
-        (void)_cpuGridBuffer.upload( pDevice, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        (void)_cpuGridBuffer.upload( phase, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
         _gridProducer = LightGridProducer::CPU;
     }
 
-    void GPULightBuffer::updateGPUGrid( IRHIDevice* pDevice, const vector<float4x4>& listGridViewProj )
+    void GPULightBuffer::updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
     {
-        namespace grid = shaderslot::lightgrid;
+        IRHIDevice* const pDevice = &phase.getDevice();
+        namespace grid            = shaderslot::lightgrid;
         // 뷰 정보(binding_slots.hlsli 10 절): 행 넷 · (가까운 면 w, 조각 배율, 원근, 0) · asuint(라이트 수, 그리드 첫 단어, 0, 0). 그룹 번호가 곧 이 목록의 번호다.
         // 뷰-투영이 깨진 뷰는 목록에서 뺀다 — 그 뷰는 그리드 없이 그린다.
         _listGridViewScratch.clear();
@@ -800,7 +803,7 @@ namespace sw
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
-        (void)_gpuGridViewBuffer.upload( pDevice, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+        (void)_gpuGridViewBuffer.upload( phase, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _gpuGridViewCount = gridViewCount;
         _gridProducer     = LightGridProducer::GPU;
     }

@@ -30,6 +30,7 @@ namespace sw
     class RenderGraphImportedResourceTable;
     class IRHICommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /**
      * @struct VFXDepthHistoryInput
@@ -141,7 +142,7 @@ namespace sw
          * @details PSO 가 없으면 한 번 오류를 남기고 그 방출기를 그리지 않는다 — CPU 로 바꿔 그리지 않는다(대상은 데이터가 정했다).
          *          파티클 라이트가 있는 방출기는 밀린 단계가 없어도 매 프레임 디스패치한다 — 라이트 구간의 위치(CPU 라이트 수)와 월드 변환이 프레임마다 바뀌므로 다시 쓴다.
          */
-        void prepareFrame( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
                            vector_reference<const VFXGPUParticleSortJob> listSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
         /**
          * @brief 이번 프레임 디스패치가 쓰고 읽는 방출기 버퍼를 프레임 그래프 표 @p table 에 등록합니다(`prepareFrame` 뒤, 프레임 그래프 앞 — `FramePassRecorder::beginFrame`).
@@ -253,7 +254,7 @@ namespace sw
         /** @brief 이번 프레임에 없고 재생 토큰이 끝난 재생(다시 재생 · 컴포넌트 제거)의 GPU 버퍼를 놓습니다. */
         void releaseStaleEmitters( IRHIDevice& device );
         /** @brief 모은 매개변수 단어를 버퍼에 올립니다. 버퍼를 잡지 못하면 이번 프레임의 디스패치를 모두 비웁니다. */
-        void uploadParamBuffer( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch );
+        void uploadParamBuffer( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch );
         /** @brief 요청의 상태를 찾거나 만들고 버퍼를 갖춥니다. 버퍼를 만들지 못했으면 오류를 남기고 nullptr 입니다. */
         EmitterState* prepareEmitterState( IRHIDevice& device, const VFXGPUEmitterRequest& request );
         /** @brief @p state 의 시뮬레이션 디스패치를 붙입니다(밀린 단계가 없고 이미 돌았으면 매개변수를 버리고 붙이지 않는다). */

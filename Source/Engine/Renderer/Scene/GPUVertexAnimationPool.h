@@ -22,6 +22,7 @@ namespace sw
     struct MeshVertexAnimation;
 
     class IRHIDevice;
+    class RHIUploadPhase;
     class Mesh;
 
     /**
@@ -43,7 +44,7 @@ namespace sw
          * @brief VAT 가 걸린 메시 목록으로 풀을 맞춥니다. 목록(메시마다 내용 토큰)이 그대로면 아무것도 하지 않습니다.
          * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 보관하는 동안만 유효합니다. VAT 가 없는 메시는 건너뜁니다.
          */
-        void rebuild( IRHIDevice* pDevice, const vector<Mesh*>& listMesh );
+        void rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh );
         /** @brief 메시의 헤더 원소 번호입니다. 풀에 없으면 `kInvalidBase` 입니다. */
         uint32 getBaseOf( const Mesh* pMesh ) const;
         /** @brief 테이블 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
@@ -80,12 +81,12 @@ namespace sw
         };
 
         /** @brief 테이블 하나(머리 단어 + 원소)를 @p base 에 올립니다. */
-        void uploadEntry( IRHIDevice* pDevice, const MeshVertexAnimation& animation, uint32 base );
+        void uploadEntry( const RHIUploadPhase& phase, const MeshVertexAnimation& animation, uint32 base );
         /**
          * @brief @p listWanted 의 @p listIndex 번째들을 풀에 둡니다 — 이미 있는 테이블은 나누고, 없으면 구간을 받아 올립니다.
          * @return 구간이 모자라면 false 입니다(그때까지 둔 것은 남는다 — 부르는 쪽이 크게 다시 만든다). 상한을 넘는 테이블은 오류를 남기고 그 메시만 뺀다.
          */
-        [[nodiscard]] bool placeWanted( IRHIDevice* pDevice, const vector<VertexAnimationMeshRequest>& listWanted, const vector<size_t>& listIndex );
+        [[nodiscard]] bool placeWanted( const RHIUploadPhase& phase, const vector<VertexAnimationMeshRequest>& listWanted, const vector<size_t>& listIndex );
         /** @brief 메시 → 머리 단어 번호 표를 기록에서 다시 만든다. */
         void refreshBases();
         /** @brief 버퍼 · 구간 할당기를 @p capacity 단어로 다시 만들고 모든 기록을 비웁니다. 못 만들면 풀을 비우고 false 입니다. */

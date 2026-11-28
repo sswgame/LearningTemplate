@@ -19,6 +19,7 @@
 #include "Engine/Graphics/RHI/IRHIContextThreadBinding.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
@@ -323,7 +324,7 @@ namespace sw
         { return _stop.isStopRequested() || _tail.load( std::memory_order_acquire ) == _head.load( std::memory_order_acquire ); } );
     }
 
-    void RenderThread::setPrepareHook( PresentHookDelegate hook )
+    void RenderThread::setPrepareHook( PrepareHookDelegate hook )
     {
         pollPackets(); // 받은 패킷이 이 훅을 다 부른 뒤에 바꾼다(헤더의 훅 세터 설명)
         const ScopedThreadRoleBorrow borrow{ _packetThread };
@@ -671,7 +672,8 @@ namespace sw
         if ( _prepareHook.isBound() )
         {
             SW_PROFILE_SCOPE( "RT.PrepareHook" );
-            _prepareHook( *_pDevice, packet );
+            const RHIUploadPhase phase{ *_pDevice };
+            _prepareHook( phase, packet );
         }
 
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을

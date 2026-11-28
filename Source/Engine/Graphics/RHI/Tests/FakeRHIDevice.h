@@ -19,6 +19,7 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #include <algorithm>
@@ -37,6 +38,13 @@ namespace sw
             device._releaseQueue._listCompletionEntry.extractAll( listCompletion );
             return listCompletion;
         }
+    };
+
+    /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhase` 의 friend). */
+    struct RHIUploadPhaseTestAccess
+    {
+        /** @brief @p device 의 업로드 구간을 엽니다. 돌려받은 값이 사는 동안 열려 있다(옮기지 못하므로 받는 자리에서 바로 만든다). */
+        static RHIUploadPhase open( IRHIDevice& device ) { return RHIUploadPhase{ device }; }
     };
 } // namespace sw
 

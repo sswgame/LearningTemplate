@@ -32,6 +32,7 @@ namespace sw
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /** @brief 인자 칸 하나의 비트를 어떻게 읽는지입니다. `None` 은 쓰지 않는 칸이다(서식의 `%#` 수와 쓰는 칸 수가 같아야 등록된다). */
     enum class GPUMessageArg : uint8
@@ -149,7 +150,7 @@ namespace sw
          * @brief 이번 프레임의 선택(픽셀 · 스레드)과 로그 예산을 머리 칸에 올리고 예산 칸을 0 으로 되돌립니다. 프레임 기록 앞(열린 렌더 패스가 없을 때) 한 번 부릅니다.
          * @details 누적 카운터(머리 [0])는 건드리지 않는다 — GPU 만 쓴다. 업로드는 프레임 순서로 큐에 들어가 앞 프레임의 기록 뒤 · 이번 프레임의 기록 앞에 놓인다.
          */
-        void updateControl( const GPUMessageSelection& selection, uint32 logBudget );
+        void updateControl( const RHIUploadPhase& phase, const GPUMessageSelection& selection, uint32 logBudget );
         /** @brief 링을 셰이더가 쓰는 UAV 상태로 옮깁니다. `updateControl`(업로드) 뒤 · 프레임 그래프 앞에 한 번 부릅니다 — 패스 몸통의 걸기(컴퓨트 매개변수 `getComputeUAV` · `bindGraphics`)는 전이하지 않는다. */
         void transitionForWrite( IRHICommandList& commands );
         /** @brief 컴퓨트 셰이더 매개변수(`g_GPUMessageRW`, u4)에 채울 링의 쓰기 번호입니다. 꺼져 있으면 무효 번호라 걸지 않는다(메시지 변형 PSO 가 아니면 셰이더도 읽지 않는다). */

@@ -655,6 +655,7 @@ namespace sw
          * @class PassRecordingScope
          * @brief 렌더 스레드가 렌더 그래프(패스 몸통)를 기록하는 구간입니다. 겹치지 않는다.
          * @details 구간을 연 스레드를 적는다. 그 스레드의 버퍼 갱신과 텍스처 다시 쓰기는 배포 구성에서도 거절된다(`routeBufferUpload` · `acceptTextureUpload`).
+         *          업로드 구간(`RHIUploadPhase`)이 열린 채로 이 구간을 열면 개발 구성에서 멈춘다. 패스 람다가 토큰을 참조로 잡아 그래프 실행까지 끌고 가는 길이다.
          */
         class PassRecordingScope
         {
@@ -662,6 +663,9 @@ namespace sw
             explicit PassRecordingScope( IRHIDevice& device )
                 : _device{ device }
             {
+#if defined( SW_DO_CHECKS )
+                SW_ASSERT( _device._openUploadPhaseCount == 0 );
+#endif
                 _device._passRecordingThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
             }
             ~PassRecordingScope() { _device._passRecordingThreadID.store( std::thread::id{}, std::memory_order_relaxed ); }
@@ -864,6 +868,7 @@ namespace sw
     private:
         friend class IRHIResourceFactory;  ///< 자원 표 감시(`requireRegistryMutableNow`)는 팩토리의 공통 입구만 부른다 — 백엔드는 따로 감시하지 않는다
         friend struct RHIDeviceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        friend class RHIUploadPhase;       ///< 열린 업로드 구간을 센다(개발 구성)
         /** @brief 아직 해제하지 않고 미뤄 둔 핸들 수입니다(테스트 — 줄의 형식이 cpp 안이라 본문도 cpp 에 있다). */
         size_t getDeferredHandleCount() const;
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */
@@ -921,6 +926,10 @@ namespace sw
         uint8 _bGPUBreadcrumbs : 1;
         /// @brief 렌더 그래프를 기록하는 스레드입니다(`PassRecordingScope`, 구간 밖이면 빈 id). 다른 스레드의 갱신도 이 값을 읽으므로 atomic 입니다.
         atomic<std::thread::id> _passRecordingThreadID;
+#if defined( SW_DO_CHECKS )
+        /// @brief 열려 있는 업로드 구간(`RHIUploadPhase`) 수입니다. 렌더 스레드만 연다. `PassRecordingScope` 가 0 인지 본다.
+        uint32 _openUploadPhaseCount{ 0 };
+#endif
         /// @brief 지금이 병렬 패스 기록 구간인지 나타냅니다(setParallelRecording 참고). 렌더 스레드가 쓰고 등록 · 해제를 감시하는 다른 스레드가 읽으므로 atomic 입니다.
         atomic<bool>           _bParallelRecording;
         mutable atomic<uint32> _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
