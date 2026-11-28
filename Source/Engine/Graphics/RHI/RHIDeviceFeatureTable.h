@@ -64,7 +64,7 @@ namespace sw
         StorageImageArrayNonUniformIndexing,       ///< SPIR-V StorageImageArrayNonUniformIndexing — `shaderStorageImageArrayNonUniformIndexing`
         UniformTexelBufferArrayNonUniformIndexing, ///< SPIR-V UniformTexelBufferArrayNonUniformIndexing — `shaderUniformTexelBufferArrayNonUniformIndexing`
         StorageTexelBufferArrayNonUniformIndexing, ///< SPIR-V StorageTexelBufferArrayNonUniformIndexing — `shaderStorageTexelBufferArrayNonUniformIndexing`
-        VulkanMemoryModel,                         ///< SPIR-V VulkanMemoryModel — `vulkanMemoryModel`
+        VulkanMemoryModel,                         ///< SPIR-V VulkanMemoryModel · VulkanMemoryModelDeviceScope — `vulkanMemoryModel` 과 `vulkanMemoryModelDeviceScope` 가 둘 다 있을 때만 함께 켠다(하나만 켜면 Device 범위 원자 연산을 쓰는 셰이더가 모두 거절된다)
         BufferDeviceAddress,                       ///< SPIR-V PhysicalStorageBufferAddresses — `bufferDeviceAddress`
     };
 

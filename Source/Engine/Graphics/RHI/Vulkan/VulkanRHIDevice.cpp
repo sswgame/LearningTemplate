@@ -863,6 +863,7 @@ namespace sw
                 VkBool32 VkPhysicalDeviceVulkan11Features::* _p11{ nullptr };
                 VkBool32 VkPhysicalDeviceVulkan12Features::* _p12{ nullptr };
                 VkBool32 VkPhysicalDeviceVulkan12Features::* _p12Alternative{ nullptr }; ///< 둘 중 하나로 켜지는 capability(Int64Atomics)의 다른 멤버
+                VkBool32 VkPhysicalDeviceVulkan12Features::* _p12Companion{ nullptr };   ///< `_p12` 와 함께 있어야만 켜는 멤버. 켜면 다른 셰이더를 제약하는 기능(VulkanMemoryModel)은 그 제약을 푸는 짝 없이 켜지 않는다
 
                 bool isUnpaired() const { return _pCore == nullptr && _p11 == nullptr && _p12 == nullptr && _p12Alternative == nullptr; }
             };
@@ -986,7 +987,13 @@ namespace sw
                     case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
                         return make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing );
                     case RHIDeviceFeature::VulkanMemoryModel:
-                        return make12( &V12::vulkanMemoryModel );
+                    {
+                        // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSpirv-vulkanMemoryModel-06265).
+                        // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
+                        FeatureSlot slot   = make12( &V12::vulkanMemoryModel );
+                        slot._p12Companion = &V12::vulkanMemoryModelDeviceScope;
+                        return slot;
+                    }
                     case RHIDeviceFeature::BufferDeviceAddress:
                         return make12( &V12::bufferDeviceAddress );
                 }
@@ -1547,9 +1554,11 @@ namespace sw
         // 짝은 세 기능 구조체(코어 · 1.1 · 1.2)의 멤버다. https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html (drawIndirectFirstInstance · independentBlend)
         const auto hasVulkanFeature = [&]( const VulkanRHIDeviceInternal::FeatureSlot& slot )
         {
-            const bool bCore = slot._pCore != nullptr && availableFeatures.*slot._pCore == VK_TRUE;
-            const bool b11   = slot._p11 != nullptr && available11.*slot._p11 == VK_TRUE;
-            const bool b12   = ( slot._p12 != nullptr && available12.*slot._p12 == VK_TRUE ) || ( slot._p12Alternative != nullptr && available12.*slot._p12Alternative == VK_TRUE );
+            const bool bCore      = slot._pCore != nullptr && availableFeatures.*slot._pCore == VK_TRUE;
+            const bool b11        = slot._p11 != nullptr && available11.*slot._p11 == VK_TRUE;
+            const bool bCompanion = slot._p12Companion == nullptr || available12.*slot._p12Companion == VK_TRUE;
+            const bool b12        = ( slot._p12 != nullptr && available12.*slot._p12 == VK_TRUE && bCompanion ) ||
+                             ( slot._p12Alternative != nullptr && available12.*slot._p12Alternative == VK_TRUE );
             return slot.isUnpaired() || bCore || b11 || b12;
         };
         const bool bRequiredFeatures = RHIDeviceFeatureTable::apply(
@@ -1566,6 +1575,8 @@ namespace sw
                 vulkan12Features.*slot._p12 = available12.*slot._p12;
             if ( slot._p12Alternative != nullptr )
                 vulkan12Features.*slot._p12Alternative = available12.*slot._p12Alternative;
+            if ( slot._p12Companion != nullptr )
+                vulkan12Features.*slot._p12Companion = available12.*slot._p12Companion;
         }, _deviceFeatures );
         if ( bRequiredFeatures == false )
             return false;

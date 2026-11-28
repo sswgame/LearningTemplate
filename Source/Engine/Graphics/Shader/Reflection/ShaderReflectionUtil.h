@@ -116,6 +116,7 @@ namespace sw
         UniformTexelBufferArrayNonUniformIndexing = 5311u,
         StorageTexelBufferArrayNonUniformIndexing = 5312u,
         VulkanMemoryModel                         = 5345u,
+        VulkanMemoryModelDeviceScope              = 5346u,
         PhysicalStorageBufferAddresses            = 5347u,
     };
 
