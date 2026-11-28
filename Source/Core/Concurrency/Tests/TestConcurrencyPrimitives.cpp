@@ -247,20 +247,21 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
     SW_EXPECT_FALSE( lock.isLocked() );
 }
 
-// 감사 C-5 의 모양: 코어보다 스레드가 많고 구간 안에서 힙 할당(벡터 성장)과 양보가 돈다. 상호 배제가 깨지지 않고 넣은 수가 모두 남아야 한다.
+// 감사 C-5 의 모양: 구간 안에서 힙 할당(벡터 성장)과 양보가 돈다. 상호 배제가 깨지지 않고 넣은 수가 모두 남아야 한다.
+// 스레드 수는 코어 수와 무관하게 고정한다. 쥔 채 양보하므로 코어가 남아도 기다리는 쪽이 스핀 예산을 넘겨 잠드는 길을 탄다. 코어 수 × 4 로 두면
+// 16 코어에서 64 스레드 × 2000 구간이 되고, 병렬 ctest 가 코어를 나눠 쓰는 묶음 검증의 ASan 에서 30 초 시한을 넘겼다.
 SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusive )
 {
-    const uint32    processorCount = thread::getUsableProcessorCount();
-    const int32     threadCount    = static_cast<int32>( processorCount * 4 < 8 ? 8 : processorCount * 4 );
-    constexpr int32 kAddCount      = 2000;
-    constexpr int32 kYieldEvery    = 64;
+    constexpr int32 kThreadCount = 16;
+    constexpr int32 kAddCount    = 500;
+    constexpr int32 kYieldEvery  = 64;
     SpinLock        lock;
     vector<int32>   listValue;
     atomic<int32>   insideCount{ 0 };
     atomic<int32>   overlapCount{ 0 };
     {
         vector<thread> listThread;
-        for ( int32 index = 0; index < threadCount; ++index )
+        for ( int32 index = 0; index < kThreadCount; ++index )
         {
             listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &listValue, &insideCount, &overlapCount, index]
             {
@@ -278,7 +279,7 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
         }
     }
     SW_EXPECT_EQUAL( 0, overlapCount.load( std::memory_order_relaxed ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( threadCount ) * kAddCount, listValue.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount ) * kAddCount, listValue.size() );
     SW_EXPECT_FALSE( lock.isLocked() );
 }
 

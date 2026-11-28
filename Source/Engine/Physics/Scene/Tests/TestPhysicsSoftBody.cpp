@@ -164,10 +164,30 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 2.0f, 0.0f }, false ) );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    Internal::step( *pScene, 300 );
+    // 바닥에 닿아 멈출 때까지만 돈다(상한 300 걸음). 판정은 멈춘 뒤의 자세라 걸음 수를 더 늘려도 같다. 스텝마다 워커와 합류하므로
+    // 병렬 ctest 가 코어를 나눠 쓰는 묶음 검증에서는 걸음 하나가 수십 배 늦어진다(300 걸음 고정이 30 초 시한을 넘겼다).
+    constexpr uint32  kMaxStepCount   = 300;
+    constexpr float32 kRestStepMeters = 1.0e-3f; // 한 걸음에 이보다 덜 움직이면 쉰다(0.06 m/s)
+    vector<float3>    listVertex;
+    vector<float3>    listPrevious;
+    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listPrevious ) );
+    for ( uint32 stepIndex = 0; stepIndex < kMaxStepCount; ++stepIndex )
+    {
+        Internal::step( *pScene, 1 );
+        SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+        SW_REQUIRE_EQUAL( listPrevious.size(), listVertex.size() );
+        bool bLanded  = true;
+        bool bResting = true;
+        for ( size_t index = 0; index < listVertex.size(); ++index )
+        {
+            bLanded  = bLanded && listVertex[index]._y < 1.5f;
+            bResting = bResting && ( listVertex[index] - listPrevious[index] ).getLength() < kRestStepMeters;
+        }
+        if ( bLanded && bResting )
+            break;
+        listPrevious = listVertex;
+    }
 
-    vector<float3> listVertex;
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
     for ( const float3& vertex : listVertex )
     {
         SW_EXPECT_TRUE( vertex._y > -0.02f );
