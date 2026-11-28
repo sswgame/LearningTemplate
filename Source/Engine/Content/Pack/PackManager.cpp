@@ -460,7 +460,7 @@ namespace sw
             }
 
             // 이미 마운트되어 있으면 이전 팩을 뺀다
-            for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
+            for ( auto* it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
                 if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
                 {
@@ -494,7 +494,7 @@ namespace sw
         shared_ptr<PackReader> pUnmounted;
         {
             ScopedLock<mutex> lock{ _vfsMutex };
-            for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
+            for ( auto* it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
                 if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
                 {

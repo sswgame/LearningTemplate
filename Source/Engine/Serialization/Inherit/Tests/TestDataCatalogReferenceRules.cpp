@@ -458,7 +458,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     { return record._typeName == keyTypeName.view() || record._elementTypeName == keyTypeName.view(); };
     const auto findRecord = [&listRecord]( string_view owner, string_view field ) -> const PropertyRecord*
     {
-        const auto iter = std::find_if( listRecord.begin(), listRecord.end(), [owner, field]( const PropertyRecord& record )
+        auto* const iter = std::find_if( listRecord.begin(), listRecord.end(), [owner, field]( const PropertyRecord& record )
         { return record._owner == owner && record._field == field; } );
         return iter != listRecord.end() ? &*iter : nullptr;
     };

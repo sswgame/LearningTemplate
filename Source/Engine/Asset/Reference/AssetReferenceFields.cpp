@@ -96,7 +96,7 @@ namespace sw
 
             static uint32 getLineOf( const vector<size_t>& listLineStart, size_t offset )
             {
-                const auto itNext = std::upper_bound( listLineStart.begin(), listLineStart.end(), offset );
+                const auto* const itNext = std::upper_bound( listLineStart.begin(), listLineStart.end(), offset );
                 return static_cast<uint32>( itNext - listLineStart.begin() );
             }
 

@@ -31,7 +31,7 @@ namespace sw::editor
     {
         if ( key.empty() )
             return false;
-        auto it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
+        auto* it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
         { return string_view{ lhs } < rhs; } );
         if ( it != _listKey.end() && string_view{ *it } == key )
             return false;
@@ -41,7 +41,7 @@ namespace sw::editor
 
     bool PropertyGridFavorites::remove( string_view key )
     {
-        auto it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
+        auto* it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
         { return string_view{ lhs } < rhs; } );
         if ( it == _listKey.end() || string_view{ *it } != key )
             return false;
@@ -59,8 +59,8 @@ namespace sw::editor
     bool PropertyGridFavorites::hasAnyForType( string_view typeName ) const
     {
         const string prefix = makeKey( typeName, {} );
-        auto         it     = std::lower_bound( _listKey.begin(), _listKey.end(), string_view{ prefix }, []( const string& lhs, string_view rhs )
-                    { return string_view{ lhs } < rhs; } );
+        const auto*  it     = std::lower_bound( _listKey.begin(), _listKey.end(), string_view{ prefix }, []( const string& lhs, string_view rhs )
+             { return string_view{ lhs } < rhs; } );
         return it != _listKey.end() && string_view{ *it }.substr( 0, prefix.size() ) == string_view{ prefix };
     }
 

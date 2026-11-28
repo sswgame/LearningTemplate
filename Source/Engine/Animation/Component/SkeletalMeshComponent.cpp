@@ -654,7 +654,7 @@ namespace sw
 
     void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
     {
-        const auto it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
+        auto* const it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
         { return task.getRegistrationID() == registrationID; } );
         if ( it == _listTask.end() )
             return;

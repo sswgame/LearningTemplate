@@ -121,8 +121,8 @@ namespace sw
 
     const HousingPlacement* HousingLayout::findPlacement( uint32 placementID ) const
     {
-        const auto iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placementID,
-                                            []( const HousingPlacement& placement, uint32 id )
+        const auto* const iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placementID,
+                                                   []( const HousingPlacement& placement, uint32 id )
         { return placement._placementID < id; } );
         return iter != _listPlacement.end() && iter->_placementID == placementID ? &*iter : nullptr;
     }
@@ -378,8 +378,8 @@ namespace sw
             if ( _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
                 return HousingPlaceResult::NotEnoughFunds;
         }
-        const auto iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placement._placementID,
-                                            []( const HousingPlacement& existing, uint32 id )
+        auto* const iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placement._placementID,
+                                             []( const HousingPlacement& existing, uint32 id )
         { return existing._placementID < id; } );
         _listPlacement.insert( iter, placement );
         occupy( placement, placement._placementID );

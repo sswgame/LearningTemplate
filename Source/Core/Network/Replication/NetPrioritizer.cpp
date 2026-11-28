@@ -16,7 +16,7 @@ namespace sw
 
     size_t NetPrioritizer::findLowerIndex( uint32 entityID ) const
     {
-        const auto found = std::lower_bound( _listEntry.begin(), _listEntry.end(), entityID, []( const Entry& entry, uint32 id )
+        const auto* const found = std::lower_bound( _listEntry.begin(), _listEntry.end(), entityID, []( const Entry& entry, uint32 id )
         { return entry._entityID < id; } );
         return static_cast<size_t>( found - _listEntry.begin() );
     }

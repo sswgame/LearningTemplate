@@ -58,15 +58,15 @@ namespace sw
 
     const string* AnimationSet::findClipPath( const hashed_string& name ) const
     {
-        const string lowered = StringUtil::toLower( name.c_str() );
-        const auto   it      = std::lower_bound( _listEntry.begin(), _listEntry.end(), lowered, []( const AnimationSetEntry& entry, const string& key )
-               { return entry._name < key; } );
+        const string      lowered = StringUtil::toLower( name.c_str() );
+        const auto* const it      = std::lower_bound( _listEntry.begin(), _listEntry.end(), lowered, []( const AnimationSetEntry& entry, const string& key )
+             { return entry._name < key; } );
         return it != _listEntry.end() && it->_name == lowered ? &it->_clipPath : nullptr;
     }
 
     void AnimationSet::insertEntry( string name, string clipPath )
     {
-        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), name, []( const AnimationSetEntry& entry, const string& key )
+        auto* const it = std::lower_bound( _listEntry.begin(), _listEntry.end(), name, []( const AnimationSetEntry& entry, const string& key )
         { return entry._name < key; } );
         if ( it != _listEntry.end() && it->_name == name )
         {

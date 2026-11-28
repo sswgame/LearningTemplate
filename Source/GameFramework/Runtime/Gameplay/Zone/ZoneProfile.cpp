@@ -36,9 +36,9 @@ namespace sw
                 bool bOk = true;
                 for ( const ZoneCaseDef& caseDef : over._listCase )
                 {
-                    const auto found  = std::find_if( inoutBase._listCase.begin(), inoutBase._listCase.end(), [&caseDef]( const ZoneCaseDef& existing )
+                    auto* const found  = std::find_if( inoutBase._listCase.begin(), inoutBase._listCase.end(), [&caseDef]( const ZoneCaseDef& existing )
                      { return existing._name == caseDef._name; } );
-                    const bool bFound = found != inoutBase._listCase.end();
+                    const bool  bFound = found != inoutBase._listCase.end();
                     if ( caseDef._op != ZoneOverrideOp::Merge && bFound == false )
                     {
                         SW_LOG_ERROR_ID( "Zone.OverrideCaseMissing", "%#: module '%#' has no case '%#' to replace or remove", sourceName, inoutBase._name.c_str(), caseDef._name.c_str() );
@@ -141,7 +141,7 @@ namespace sw
 
     bool ZoneModuleDef::setOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
     {
-        auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
+        auto* found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
         { return over._name == moduleName; } );
         if ( found == inoutListOverride.end() )
         {
@@ -170,13 +170,13 @@ namespace sw
 
     bool ZoneModuleDef::revertOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName )
     {
-        const auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
+        auto* const found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
         { return over._name == moduleName; } );
         if ( found == inoutListOverride.end() )
             return false;
         vector<ZoneParamDef>& listParam = found->_listParam;
-        const auto            param     = std::find_if( listParam.begin(), listParam.end(), [&paramName]( const ZoneParamDef& item )
-                       { return item._name == paramName; } );
+        auto* const           param     = std::find_if( listParam.begin(), listParam.end(), [&paramName]( const ZoneParamDef& item )
+                      { return item._name == paramName; } );
         if ( param == listParam.end() )
             return false;
         listParam.erase( param );
@@ -187,7 +187,7 @@ namespace sw
 
     bool ZoneModuleDef::revertOverrideModule( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName )
     {
-        const auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
+        auto* const found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
         { return over._name == moduleName; } );
         if ( found == inoutListOverride.end() )
             return false;
@@ -200,9 +200,9 @@ namespace sw
         bool bOk = true;
         for ( const ZoneModuleDef& over : listOverride )
         {
-            const auto found  = std::find_if( _listModule.begin(), _listModule.end(), [&over]( const ZoneModuleDef& module )
+            auto* const found  = std::find_if( _listModule.begin(), _listModule.end(), [&over]( const ZoneModuleDef& module )
              { return module._name == over._name; } );
-            const bool bFound = found != _listModule.end();
+            const bool  bFound = found != _listModule.end();
             if ( over._op != ZoneOverrideOp::Merge && bFound == false )
             {
                 SW_LOG_ERROR_ID( "Zone.OverrideModuleMissing", "%#: the profile has no module '%#' to replace or remove", sourceName, over._name.c_str() );

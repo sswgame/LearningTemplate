@@ -149,7 +149,7 @@ namespace sw
         // NaN 은 어느 칸에도 맞지 않고(lower_bound 가 첫 칸을 고른다) 합을 영영 NaN 으로 만든다. 버린다.
         if ( std::isnan( value ) )
             return;
-        const auto   found       = std::lower_bound( _listUpperBound.begin(), _listUpperBound.end(), value );
+        auto* const  found       = std::lower_bound( _listUpperBound.begin(), _listUpperBound.end(), value );
         const size_t bucketIndex = static_cast<size_t>( found - _listUpperBound.begin() );
         _arrBucketValue[bucketIndex].fetch_add( 1, std::memory_order_relaxed );
         _count.fetch_add( 1, std::memory_order_relaxed );

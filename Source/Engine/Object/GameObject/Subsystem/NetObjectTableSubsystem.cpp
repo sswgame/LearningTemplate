@@ -79,8 +79,8 @@ namespace sw
             if ( bKnown || pObject->isPendingDestroy() )
                 continue;
             const NetObjectID sceneID = computeSceneID( *pObject );
-            const auto        it      = std::lower_bound( _listScene.begin(), _listScene.end(), sceneID, []( const Entry& entry, NetObjectID id )
-                        { return entry._netID < id; } );
+            auto* const       it      = std::lower_bound( _listScene.begin(), _listScene.end(), sceneID, []( const Entry& entry, NetObjectID id )
+                       { return entry._netID < id; } );
             if ( it != _listScene.end() && it->_netID == sceneID )
             {
                 // 같은 번호(같은 이름 또는 해시 충돌) — 어느 쪽에도 주지 않는다. 다른 오브젝트에 조용히 묶이면 복제가 엉뚱한 오브젝트를 움직인다.
@@ -120,7 +120,7 @@ namespace sw
 
     const NetObjectTableSubsystem::Entry* NetObjectTableSubsystem::findSceneEntry( NetObjectID netID ) const
     {
-        const auto it = std::lower_bound( _listScene.begin(), _listScene.end(), netID, []( const Entry& entry, NetObjectID id )
+        const auto* const it = std::lower_bound( _listScene.begin(), _listScene.end(), netID, []( const Entry& entry, NetObjectID id )
         { return entry._netID < id; } );
         return ( it != _listScene.end() && it->_netID == netID ) ? &*it : nullptr;
     }
@@ -131,8 +131,8 @@ namespace sw
         if ( itNetID == _mapSpawnedNetID.end() )
             return nullptr;
         const NetObjectID netID = itNetID->second;
-        const auto        it    = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
-                  { return entry._netID < id; } );
+        const auto* const it    = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
+           { return entry._netID < id; } );
         return ( it != _listSpawned.end() && it->_netID == netID ) ? &*it : nullptr;
     }
 
@@ -152,7 +152,7 @@ namespace sw
             return nullptr;
         if ( ( netID & kSpawnedBit ) != 0 )
         {
-            const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
+            const auto* const it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
             { return entry._netID < id; } );
             return ( it != _listSpawned.end() && it->_netID == netID ) ? _pManager->resolveGameObject( it->_object ) : nullptr;
         }
@@ -168,9 +168,9 @@ namespace sw
         if ( pExisting != nullptr )
             return pExisting->_netID;
         Entry entry{};
-        entry._netID  = ( _nextSpawned++ << 1 ) | kSpawnedBit;
-        entry._object = object.getHandle();
-        const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), entry._netID, []( const Entry& other, NetObjectID id )
+        entry._netID   = ( _nextSpawned++ << 1 ) | kSpawnedBit;
+        entry._object  = object.getHandle();
+        auto* const it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), entry._netID, []( const Entry& other, NetObjectID id )
         { return other._netID < id; } );
         (void)_listSpawned.insert( it, entry );
         _mapSpawnedNetID.emplace( entry._object, entry._netID );
@@ -193,7 +193,7 @@ namespace sw
             SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectAlreadySpawned", "Net object '%#' already has spawned id %# - cannot bind it to %#", object.getName().c_str(), pOwn->_netID, netID );
             return false;
         }
-        const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
+        auto* const it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
         { return entry._netID < id; } );
         if ( it != _listSpawned.end() && it->_netID == netID )
         {

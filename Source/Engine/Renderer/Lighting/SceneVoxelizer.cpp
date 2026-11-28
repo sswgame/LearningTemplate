@@ -209,8 +209,8 @@ namespace sw
         {
             const PrimitiveComponent* const pPrimitive = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
             SceneVoxelSource                current    = Internal::makeSource( pPrimitive, pSceneDefault, gridBounds );
-            auto                            moving     = std::lower_bound( inoutScene._listMovingSource.begin(), inoutScene._listMovingSource.end(), slot, []( const SceneVoxelMovingSource& entry, uint32 value )
-                                           { return entry._slot < value; } );
+            auto*                           moving     = std::lower_bound( inoutScene._listMovingSource.begin(), inoutScene._listMovingSource.end(), slot, []( const SceneVoxelMovingSource& entry, uint32 value )
+                                          { return entry._slot < value; } );
             if ( moving != inoutScene._listMovingSource.end() && moving->_slot == slot )
             {
                 if ( current.isSamePaint( moving->_source ) == false )
