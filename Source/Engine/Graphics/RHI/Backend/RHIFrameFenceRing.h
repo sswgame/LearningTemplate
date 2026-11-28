@@ -129,7 +129,7 @@ namespace sw
         /** @brief 낸 프레임이 모두 끝났습니다(GPU 유휴 대기 뒤). */
         void markAllCompleted() { markCompleted( getLastSubmittedSerial() ); }
         /**
-         * @brief GPU 와 렌더 스레드가 모두 쉰 지점입니다(`IRHIDevice::waitIdle` · 즉시 제출). 지금까지 받은 재사용 키를 모두 풀어 줍니다.
+         * @brief GPU 와 렌더 스레드가 모두 쉬고 열린 프레임도 없는 지점입니다(프레임 밖의 `IRHIDevice::waitIdle` · 즉시 제출). 지금까지 받은 재사용 키를 모두 풀어 줍니다.
          * @details 렌더 스레드를 세운 다른 스레드도 부르므로 원자 덧셈이다. `reset` 은 이 수를 되돌리지 않는다(표가 든 키보다 워터마크가 덜 뒤로 가게).
          */
         void markIdleWait() { (void)_idleWaitCount.fetch_add( 1, std::memory_order_acq_rel ); }

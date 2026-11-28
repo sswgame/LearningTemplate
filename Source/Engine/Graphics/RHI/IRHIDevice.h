@@ -945,5 +945,7 @@ namespace sw
         ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
         uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };
         uint64 _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
+        /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
+        atomic<bool> _bFrameOpen{ false };
     };
 } // namespace sw
