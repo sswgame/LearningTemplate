@@ -32,6 +32,7 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/NetObjectID.h"
+#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -150,7 +151,7 @@ namespace sw
      * @class PairedAnimationReplicationServer
      * @brief 서버 쪽 — 재생 중인 세션을 처음 본 갱신에 상태를, 끝난 세션에 끝을 보내고, 들어온 연결에는 재생 중인 세션의 지금 상태를 보냅니다.
      * @code
-     *     server.initialize( &host, &manager );
+     *     server.initialize( &host, &manager, key ); // key: 넷 세션 컴포넌트의 시작 훅이 넘긴 열쇠
      *     _subscription = router.registerHandler( &server ); // 연결 사건(늦은 참가). 구독이 사라지면 뗀다
      *     server.update();                   // 세션 갱신(프레임 시스템 단계) 뒤 — 같은 프레임에 보낸다
      * @endcode
@@ -161,7 +162,7 @@ namespace sw
         PairedAnimationReplicationServer();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
-        void initialize( INetPeers* pHost, GameObjectManager* pManager );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key );
         /** @brief 끝난 세션의 끝, 새 세션의 상태, 들어온 연결의 상태 순서로 보냅니다(게임 스레드). */
         void update();
 

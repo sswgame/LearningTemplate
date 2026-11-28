@@ -83,7 +83,7 @@ namespace sw
     {
     }
 
-    void PairedAnimationReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager )
+    void PairedAnimationReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key )
     {
         _pHost    = pHost;
         _pManager = pManager;
@@ -92,7 +92,7 @@ namespace sw
         _listJoiningConnection.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
     }
 
     void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )

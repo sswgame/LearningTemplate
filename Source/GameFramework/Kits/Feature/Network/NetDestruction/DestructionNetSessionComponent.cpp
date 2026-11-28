@@ -37,22 +37,13 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void DestructionNetSessionComponent::onBeginPlay()
+    void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key )
     {
-        Component::onBeginPlay();
-        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
-        GameObject*         pOwner   = getOwner();
-        GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
-        if ( pLink == nullptr )
-            return; // 혼자 하는 게임 - 복제할 상대가 없다
-        const NetLinkValue& link = *pLink;
-
         DestructionReplicationConfig settings;
         settings._hashInterval       = _hashInterval;
         settings._interpolationDelay = _interpolationDelay;
         const NetPeerRole side       = link._role;
-        _session.initialize( *link._pPeers, *link._pRouter, *pManager, side, settings );
+        _session.initialize( *link._pPeers, *link._pRouter, manager, side, settings, key );
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.
         StateHashHistorySubsystem* pHistory       = game::findSubsystem<StateHashHistorySubsystem>();
         const bool                 bRecordsHashes = pHistory != nullptr && pHistory->isRecording() && _session.isActive();
@@ -124,7 +115,7 @@ namespace sw
     }
 
     void DestructionNetSession::initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side,
-                                            const DestructionReplicationConfig& settings )
+                                            const DestructionReplicationConfig& settings, SceneIterationKey key )
     {
         shutdown();
         _side       = side;
@@ -155,7 +146,7 @@ namespace sw
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
         NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
-        table.captureSceneObjects();
+        table.captureSceneObjects( key );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );

@@ -32,6 +32,7 @@
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/NetObjectID.h"
+#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -123,7 +124,7 @@ namespace sw
      * @class SequenceReplicationServer
      * @brief 서버 쪽 — 새로 튼 재생의 시작을 대상에게, 끝난 재생의 끝을, 들어온 연결에는 재생 중인 전원 재생을 보내고, 건너뛰기 요청을 검증합니다.
      * @code
-     *     server.initialize( &peers, &manager );
+     *     server.initialize( &peers, &manager, key );         // key: 넷 세션 컴포넌트의 시작 훅이 넘긴 열쇠
      *     _subscription = router.registerHandler( &server ); // 연결 사건 · 건너뛰기 요청
      *     server.update();                                   // 트리거 · 디렉터 틱 뒤(마지막 틱 그룹) — 같은 프레임에 보낸다
      * @endcode
@@ -134,7 +135,7 @@ namespace sw
         SequenceReplicationServer();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표에 잡고, 지금 트리거들의 발동 수를 기준으로 시작합니다. 보낸 기록은 비웁니다. */
-        void initialize( INetPeers* pHost, GameObjectManager* pManager );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key );
         /** @brief 끝난 재생의 끝, 들어온 연결의 시작, 새 재생의 시작 순서로 보냅니다(게임 스레드). */
         void update();
 

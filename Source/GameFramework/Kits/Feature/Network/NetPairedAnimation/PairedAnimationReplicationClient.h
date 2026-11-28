@@ -35,7 +35,7 @@ namespace sw
      * @class PairedAnimationReplicationClient
      * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받습니다.
      * @code
-     *     client.initialize( &manager );
+     *     client.initialize( &manager, key ); // key: 넷 세션 컴포넌트의 시작 훅이 넘긴 열쇠
      *     _subscription = router.registerHandler( &client );
      * @endcode
      */
@@ -45,7 +45,7 @@ namespace sw
         PairedAnimationReplicationClient();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. */
-        void initialize( GameObjectManager* pManager );
+        void initialize( GameObjectManager* pManager, SceneIterationKey key );
         /**
          * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.
          * @details 같은 id 가 재생 중이면 먼저 중단하고 복원한다(서버 상태가 기준). 에셋을 읽지 못하면 `AssetNotLoaded`, 역할 수가 에셋과 다르면 `InvalidSnapshot`,

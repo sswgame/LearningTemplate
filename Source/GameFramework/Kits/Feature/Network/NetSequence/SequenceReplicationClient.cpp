@@ -27,14 +27,14 @@ namespace sw
     {
     }
 
-    void SequenceReplicationClient::initialize( INetPeers* pHost, GameObjectManager* pManager )
+    void SequenceReplicationClient::initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key )
     {
         _pHost    = pHost;
         _pManager = pManager;
         _stats    = SequenceReplicationStats{};
         _listPlay.clear();
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
     }
 
     void SequenceReplicationClient::update()

@@ -20,27 +20,18 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void SequenceNetSessionComponent::onBeginPlay()
+    void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key )
     {
-        Component::onBeginPlay();
-
-        // 넷 링크는 이 컴포넌트의 월드에 올라 있다 — 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
-        GameObject*         pOwner   = getOwner();
-        GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
-        if ( pLink == nullptr )
-            return; // 혼자 하는 게임 — 복제할 상대가 없다
-        const NetLinkValue& link     = *pLink;
         _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = nullptr;
         if ( _bServer == SW_TRUE )
         {
-            _server.initialize( link._pPeers, pManager );
+            _server.initialize( link._pPeers, &manager, key );
             pHandler = &_server;
         }
         else
         {
-            _client.initialize( link._pPeers, pManager );
+            _client.initialize( link._pPeers, &manager, key );
             pHandler = &_client;
         }
         _routerSubscription = link._pRouter->registerHandler( pHandler );

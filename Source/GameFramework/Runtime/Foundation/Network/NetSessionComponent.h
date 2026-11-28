@@ -1,0 +1,43 @@
+/**
+ * @file NetSessionComponent.h
+ * @brief 씬의 넷 링크(`SceneNetLinkSubsystem`)가 있으면 플레이 시작에 복제를 여는 컴포넌트의 바탕입니다(파괴 · 페어드 애니메이션 · 시퀀스 복제).
+ * @details 시작 훅 `onNetSessionBegin` 이 링크 · 매니저와 씬 순회 열쇠(`SceneIterationKey`)를 받는다. 열쇠는 씬 번호표 잡기(`NetObjectTableSubsystem::captureSceneObjects`)에 쓴다.
+ *          열쇠를 인자로만 받으므로 파생의 틱에는 열쇠가 없어 씬 전체를 도는 코드가 컴파일되지 않는다(`SceneIterationKey.h` 의 "틀이 인자로 넘긴다").
+ *          런타임의 열쇠 목록(`GameFrameworkSceneIterationAccess`)은 이 바탕 하나만 알고 키트 이름을 모른다.
+ *          링크가 없는 월드(혼자 하는 게임)는 훅을 부르지 않는다. 언리얼은 `BeginPlay` 에서 `GetNetMode()` 로 가르는 일을 액터마다 적는다. 여기서는 그 갈림과 열쇠 넘기기를 바탕에 한 번 둔다.
+ */
+#pragma once
+#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Object/Component/Component.h"
+#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "GameFramework/GameFrameworkExports.h"
+
+namespace sw
+{
+    class GameObjectManager;
+    struct NetLinkValue;
+
+    /**
+     * @class NetSessionComponent
+     * @brief 넷 링크가 있는 월드에서 플레이를 시작할 때 파생의 `onNetSessionBegin` 을 한 번 부릅니다. 자세한 계약은 파일 머리말을 보세요.
+     */
+    REFLECT( Abstract, Category = "Network", DisplayName = "Net Session", Tooltip = "Base of the components that start replication when the scene has a network link" )
+    class SW_GF_API NetSessionComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        NetSessionComponent() = default;
+
+        /** @brief 링크를 찾아 있으면 `onNetSessionBegin` 을 부릅니다. 파생은 이 함수를 덮지 않고 훅에서 시작한다. */
+        void onBeginPlay() final;
+
+    protected:
+        /**
+         * @brief 이 월드의 넷 링크 @p link 로 복제를 엽니다(게임 스레드 · 틱 밖, 플레이 시작에 한 번).
+         * @param key 씬 순회 열쇠입니다. 이 호출 안에서만 쓰고 멤버에 두지 않는다(틱이 씬을 돌게 된다).
+         */
+        virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key ) = 0;
+    };
+} // namespace sw
