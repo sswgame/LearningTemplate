@@ -11,6 +11,9 @@
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LOAD_FAILED · LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드한다.
+- --rerun-failed 는 gpu-release 부터 돌되 직전 실행에서 진 ctest 이름(build/verify.failures.json)만 -R 로 돈다. 진 커밋에서 앞 단계(build · changed · cpu)가 통과했고
+  그 뒤 바뀐 파일이 모두 _nonInputPaths 나 _rerunFailedPaths(시나리오 · 골든 · 테스트 폴더 · 세션 스크립트) 안일 때만 받는다. 아니면 까닭을 찍고 멈춘다(단계 전체를 돌린다).
+  모두 통과하면 gpu-release 기록을 HEAD 로 잇고 남은 단계를 돌아 WINDOWS_OK=HEAD 를 찍는다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/verify.stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Config/Dev/Verify.json 의 _nonInputPaths — 문서 ·
   스킬)면 그 단계를 건너뛴다. 거꾸로 적는 목록이라 빠뜨리면 더 돌 뿐이다. lint --all 은 문서 · 스킬도 읽어 build 범위면 늘 돈다.
 - 이력(Saved/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 지난 p95 보다 느리면 경고한다.
@@ -34,7 +37,8 @@ from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
-from verify.preflight_stages import MAX_TREE_LINES, list_stages
+from verify.preflight_stages import MAX_TREE_LINES, GpuReleaseStage, list_records_before, list_stages
+from verify.verify_record import plan_rerun
 from common.verify_config import read_verify_number
 from setup.git_hooks import install_pre_commit_hook
 
@@ -59,7 +63,7 @@ def hold_verify_lock(path) -> IO[bytes] | bool:
 
 class PreflightCommand(Command):
     name = "preflight"
-    help = "묶음 끝 전체 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --no-linux · --record · --show · --dry-run)"
+    help = "묶음 끝 전체 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --rerun-failed · --no-linux · --record · --show · --dry-run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.prog = "bash Scripts/verify/preflight.sh"
@@ -68,6 +72,8 @@ class PreflightCommand(Command):
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
+        parser.add_argument("--rerun-failed", action="store_true",
+                            help="gpu-release 부터, 직전 실행에서 진 ctest(build/verify.failures.json)만 다시. 그 뒤 바뀐 파일이 테스트 · 스크립트 범위(Verify.json _rerunFailedPaths)를 벗어나면 거절")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
@@ -80,10 +86,12 @@ class PreflightCommand(Command):
         sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
         root = context.root
         if args.mode == "shipping-check":
-            if args.dry_run or args.no_linux or args.record or args.show or args.start != self.parser.get_default("start"):
-                self.parser.error("shipping-check 는 --from · --no-linux · --record · --show · --dry-run 을 받지 않는다")
+            if args.dry_run or args.no_linux or args.record or args.show or args.rerun_failed or args.start != self.parser.get_default("start"):
+                self.parser.error("shipping-check 는 --from · --rerun-failed · --no-linux · --record · --show · --dry-run 을 받지 않는다")
             from verify.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
             return run_shipping_check(root, args.skip_build)
+        if args.rerun_failed and args.start != self.parser.get_default("start"):
+            self.parser.error(f"--rerun-failed 는 --from 을 받지 않는다({GpuReleaseStage.name} 부터 돈다)")
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
         except SystemExit as error:
@@ -111,7 +119,14 @@ class PreflightCommand(Command):
         if not args.dry_run:
             install_pre_commit_hook(root)
 
-        shell = StageContext(root, sha, PreflightOptions(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record), "")
+        start, list_rerun, rerun_base = args.start, [], ""
+        if args.rerun_failed:
+            list_rerun, rerun_base, reason = plan_rerun(root, GpuReleaseStage.name, sha, list_records_before(GpuReleaseStage.name))
+            print(f"[RerunFailed] {reason}", flush=True)
+            if not list_rerun:
+                return ExitCode.USAGE_ERROR
+            start = GpuReleaseStage.name
+        shell = StageContext(root, sha, PreflightOptions(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base), "")
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR

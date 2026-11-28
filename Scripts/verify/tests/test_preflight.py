@@ -20,10 +20,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import preflight_stages  # noqa: E402
-from verify.preflight_run import NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, list_start_names  # noqa: E402
+from verify.preflight_run import NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, list_failed_ctest, list_start_names  # noqa: E402
 from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
-    ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_stages,
+    ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
 
 SHA = "a" * 40
@@ -72,7 +72,7 @@ class PreflightTest(unittest.TestCase):
 
     def commands(self, shell: FakeShell) -> list[str]:
         """단계가 부른 명령 — 실행기의 기록 · 이력 줄을 뺀다."""
-        return [line for line in shell.list_call if not any(word in line for word in ("verify-history skip", "verify-history pass", "verify-history ok", "verify-history stage", "verify-history ingest"))]
+        return [line for line in shell.list_call if not any(word in line for word in ("verify-history skip", "verify-history pass", "verify-history ok", "verify-history stage", "verify-history ingest", "verify-history failed"))]
 
 
 class StageTest(PreflightTest):
@@ -183,7 +183,24 @@ class StageTest(PreflightTest):
         shell = self.shell()
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"])
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "통과하면 진 기록을 지운다")
         self.expect_failure(GpuReleaseStage(), "-LE", f"WINDOWS_FAILED (Ninja-Release ctest) - Linux 를 돌리지 않는다 sha={SHA}")
+
+    def test_gpu_release_records_failed_names_and_rerun_failed_runs_only_failed(self) -> None:
+        summary = ["The following tests FAILED:", "\t 12 - Scenario.login (Failed)", "\t 40 - UnitTests.3 (Timeout)", "Errors while running CTest"]
+        with mock.patch.object(preflight_stages, "read_lines", return_value=summary):
+            shell = self.shell("ctest -j")
+            with self.assertRaises(StageFailedError):
+                GpuReleaseStage().run(shell)
+            self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login UnitTests.3", shell.list_call)
+            base = "b" * 40
+            shell = self.shell("ctest -j", rerun_tests=("Scenario.login", "UnitTests.3"), rerun_base=base)
+            with self.assertRaises(StageFailedError):
+                GpuReleaseStage().run(shell)
+        self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -R ^Scenario\.login$|^UnitTests\.3$"])
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {base} Scenario.login UnitTests.3", shell.list_call, "다시 져도 진 기록은 앞 단계가 통과한 커밋에 둔다")
+        self.assertEqual(list_failed_ctest(["The following tests FAILED:", "  3 - A (Failed)", "x", "  4 - B (Failed)"]), ["A"], "요약 밖의 줄은 보지 않는다")
+        self.assertEqual(list_records_before("gpu-release"), ["build", "changed", "cpu"], "뒤에서 도는 tidy 는 제 기록을 따로 본다")
 
     def test_flaky(self) -> None:
         shell = self.shell()
@@ -345,7 +362,7 @@ class RunTest(PreflightTest):
 class CommandTest(unittest.TestCase):
     def test_arguments(self) -> None:
         from verify.preflight import PreflightCommand
-        for argv in (["--from", "nowhere"], ["--bogus"], ["--no-lin"]):
+        for argv in (["--from", "nowhere"], ["--bogus"], ["--no-lin"], ["--rerun-failed", "--from", "cpu"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 PreflightCommand.main(argv)
             self.assertEqual(raised.exception.code, 2)

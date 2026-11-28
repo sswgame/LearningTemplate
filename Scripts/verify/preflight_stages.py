@@ -12,7 +12,8 @@ import inspect
 import json
 from dataclasses import dataclass
 
-from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_tree_changes
+from verify.history_store import make_ctest_name_regex
+from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
 from common.git import read_head_commit
 
 MAX_TREE_LINES = 20
@@ -244,7 +245,8 @@ class CpuStage(Stage):
 
 
 class GpuReleaseStage(Stage):
-    """Release ctest 전체(부하 측정 라벨 load 만 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다."""
+    """Release ctest 전체(부하 측정 라벨 load 만 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
+    진 ctest 이름을 build/verify.failures.json 에 적고, --rerun-failed 면 그 이름만 -R 로 돈다(고르는 조건은 verify_record.py decide_rerun)."""
 
     name = "gpu-release"
     last_start = "gpu-release"
@@ -252,7 +254,14 @@ class GpuReleaseStage(Stage):
     inputs = (RELEASE,)
 
     def run(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "all", "-LE", "^load$"):
+        options = shell.options
+        filters = ("-R", make_ctest_name_regex(options.rerun_tests)) if options.rerun_tests else ("-LE", "^load$")
+        passed = shell.run_tests(RELEASE.preset, "all", *filters)
+        if not options.dry_run:
+            list_failed = [] if passed else list_failed_ctest(read_lines(shell.root / f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.all.log"))
+            if not shell.run_record_command("verify-history", "failed", self.record, options.rerun_base or shell.sha, *list_failed):
+                raise StageFailedError("진 테스트 기록")
+        if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
 
 
@@ -347,3 +356,10 @@ class SanitizeStage(Stage):
 def list_stages() -> list[Stage]:
     """이 파일에 적은 차례 그대로의 단계."""
     return [value() for value in globals().values() if inspect.isclass(value) and issubclass(value, Stage) and value.__module__ == __name__]
+
+
+def list_records_before(name: str) -> list[str]:
+    """`name` 앞에서 차례로 도는 단계의 통과 기록 이름(뒤에서 겹쳐 도는 단계는 뺀다 — --from 으로도 제 기록을 따로 본다)."""
+    list_stage = list_stages()
+    index = [stage.name for stage in list_stage].index(name)
+    return [stage.record for stage in list_stage[:index] if stage.record is not None and not isinstance(stage, BackgroundStage)]
