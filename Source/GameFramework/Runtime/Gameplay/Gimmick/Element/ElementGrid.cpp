@@ -3,9 +3,9 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -378,21 +378,22 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    uint32 ElementGrid::computeStateHash() const
+    uint64 ElementGrid::computeStateHash() const
     {
-        uint32 hash = HashUtil::kFNVOffset32;
+        StateHashBuilder builder;
         for ( const Cell& cell : _listCell )
         {
-            hash = HashUtil::fnvStep32( hash, cell._material );
-            hash = HashUtil::fnvStep32( hash, cell._statusBits );
+            builder.addValue( cell._material );
+            builder.addValue( cell._statusBits );
             for ( const uint8 value : cell._arrStatusValue )
             {
-                hash = HashUtil::fnvStep32( hash, value );
+                builder.addValue( value );
             }
         }
-        hash = HashUtil::fnvStep32( hash, static_cast<uint32>( _wind._x ) );
-        hash = HashUtil::fnvStep32( hash, static_cast<uint32>( _wind._y ) );
-        return HashUtil::fnvStep32( hash, _stepCount );
+        builder.addValue( _wind._x );
+        builder.addValue( _wind._y );
+        builder.addValue( _stepCount );
+        return builder.getHash();
     }
 
     void ElementGrid::serializeState( StateIO& io )

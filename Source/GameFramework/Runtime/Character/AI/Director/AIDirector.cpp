@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -27,12 +28,6 @@ namespace sw
             /** @brief 스폰 감독의 씨앗을 감독 씨앗에서 떼어 낼 때 섞는 값입니다(같은 씨앗이 두 수열에서 같은 수를 내지 않게). */
             static constexpr uint32     kSpawnSeedSalt = 0x5bd1e995u;
             static constexpr FormatDesc kStateFormat{ "AIDR" };
-
-            template <typename T>
-            static uint64 hashValue( uint64 hash, const T& value )
-            {
-                return HashUtil::appendBytes64( hash, &value, sizeof( T ) );
-            }
 
             static float32 identityWeight( float32 weight ) { return weight; }
         };
@@ -447,31 +442,30 @@ namespace sw
 
     uint64 AIDirector::computeStateHash() const
     {
-        using Internal = AIDirectorInternal;
-        uint64 hash    = HashUtil::kFNVOffset64;
-        hash           = Internal::hashValue( hash, _time );
-        hash           = Internal::hashValue( hash, _phaseTime );
-        hash           = Internal::hashValue( hash, _intensity );
-        hash           = Internal::hashValue( hash, _phaseIndex );
-        hash           = Internal::hashValue( hash, _cycle );
-        hash           = Internal::hashValue( hash, _pickSerial );
-        hash           = Internal::hashValue( hash, _random.getState() );
-        hash           = Internal::hashValue( hash, _spawnDirector.getBudget() );
-        hash           = Internal::hashValue( hash, _spawnDirector.getTotalAliveCount() );
-        hash           = Internal::hashValue( hash, _spawnDirector.getPendingEntry().getHash() );
+        StateHashBuilder builder;
+        builder.addValue( _time );
+        builder.addValue( _phaseTime );
+        builder.addValue( _intensity );
+        builder.addValue( _phaseIndex );
+        builder.addValue( _cycle );
+        builder.addValue( _pickSerial );
+        builder.addValue( _random.getState() );
+        builder.addValue( _spawnDirector.getBudget() );
+        builder.addValue( _spawnDirector.getTotalAliveCount() );
+        builder.addValue( _spawnDirector.getPendingEntry().getHash() );
         for ( const PoolState& state : _listPoolState )
         {
-            hash = Internal::hashValue( hash, state._timer );
-            hash = Internal::hashValue( hash, state._budget );
-            hash = Internal::hashValue( hash, state._lastPickTime );
-            hash = Internal::hashValue( hash, state._pendingIndex );
+            builder.addValue( state._timer );
+            builder.addValue( state._budget );
+            builder.addValue( state._lastPickTime );
+            builder.addValue( state._pendingIndex );
             for ( const EncounterState& encounter : state._listEncounter )
             {
-                hash = Internal::hashValue( hash, encounter._lastTime );
-                hash = Internal::hashValue( hash, encounter._count );
+                builder.addValue( encounter._lastTime );
+                builder.addValue( encounter._count );
             }
         }
-        return hash;
+        return builder.getHash();
     }
 
     void AIDirector::serializeState( StateIO& io )

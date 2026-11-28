@@ -2,9 +2,9 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
-#include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -307,7 +307,9 @@ namespace sw
         // 세이브 바이트를 해시한다 - 월드 · 지갑 · AI 진행 · 시계가 모두 들어 어긋난 칸을 빠뜨리지 않는다(칸을 골라 섞으면 새 칸을 잊는다).
         Archive archive;
         writeState( archive );
-        return HashUtil::appendBytes32( HashUtil::kFNVOffset32, archive.getData(), static_cast<size_t>( archive.getSize() ) );
+        StateHashBuilder builder;
+        builder.addBytes( archive.getData(), static_cast<size_t>( archive.getSize() ) );
+        return static_cast<uint32>( builder.getHash() ); // 잠금 걸음 체크섬 와이어(`LockstepSession::reportChecksum`)가 32 비트다
     }
 
     SkirmishPlayerSummary SkirmishMatch::makeSummary( int32 player ) const

@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
@@ -1424,25 +1425,26 @@ namespace sw
         fillNetSummary( listSummary );
         vector<uint8> bytes;
         encodeNetSummary( _minute, listSummary, bytes );
-        uint64 hash = HashUtil::appendBytes64( HashUtil::kFNVOffset64, bytes.data(), bytes.size() );
+        StateHashBuilder builder;
+        builder.addBytes( bytes.data(), bytes.size() );
         for ( const NPCRuntime& npc : _listNPC )
         {
-            hash = HashUtil::appendValue64( hash, npc._originMinute );
-            hash = ScheduleHash::appendPosition( hash, npc._origin._position );
+            builder.addValue( npc._originMinute );
+            builder.addFloat3( npc._origin._position );
             for ( const ScheduleSegment& segment : npc._listSegment )
             {
-                hash = HashUtil::appendValue64( hash, ScheduleHash::computeSegmentKey( segment ) );
+                builder.addValue( ScheduleHash::computeSegmentKey( segment ) );
             }
             for ( const Interruption& interruption : npc._listInterruption )
             {
-                hash = ScheduleHash::appendName( hash, interruption._id );
-                hash = HashUtil::appendValue64( hash, interruption._expireMinute );
+                builder.addString( string_view( interruption._id.c_str(), interruption._id.size() ) );
+                builder.addValue( interruption._expireMinute );
             }
         }
         for ( const int32 appointmentIndex : _listBrokenAppointment )
         {
-            hash = HashUtil::appendValue64( hash, appointmentIndex );
+            builder.addValue( appointmentIndex );
         }
-        return hash;
+        return builder.getHash();
     }
 } // namespace sw
