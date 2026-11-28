@@ -4,9 +4,10 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/String/StringUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,12 +19,6 @@ namespace sw
     {
         struct ComponentStableKeyInternal
         {
-            static constexpr const utf8* kHexDigits  = "0123456789abcdef";
-            static constexpr size_t      kHexLength  = 16;
-            static constexpr int32       kHexBase    = 16;
-            static constexpr uint32      kNibbleBits = 4;
-            static constexpr uint64      kNibbleMask = 0xF;
-
             /** @brief id 를 적지 않은 컴포넌트의 id 를 섞을 글(`이름#순번`)입니다. */
             static string makeOccurrenceText( string_view baseName, int32 occurrence )
             {
@@ -168,21 +163,17 @@ namespace sw
 
     string ComponentStableKey::formatKey( uint64 localID )
     {
-        string key( ComponentStableKeyInternal::kHexLength + 1, '0' );
-        key[0] = kLocalIDPrefix;
-        for ( size_t digit = 0; digit < ComponentStableKeyInternal::kHexLength; ++digit )
-        {
-            key[ComponentStableKeyInternal::kHexLength - digit] = ComponentStableKeyInternal::kHexDigits[( localID >> ( digit * ComponentStableKeyInternal::kNibbleBits ) ) & ComponentStableKeyInternal::kNibbleMask];
-        }
+        string key( 1, kLocalIDPrefix );
+        HexUtil::appendUint64( key, localID, CharUtil::kMaxHexDigitCount );
         return key;
     }
 
     optional<uint64> ComponentStableKey::parseKey( string_view key )
     {
-        if ( key.size() != ComponentStableKeyInternal::kHexLength + 1 || key[0] != kLocalIDPrefix )
+        if ( key.size() != CharUtil::kMaxHexDigitCount + 1 || key[0] != kLocalIDPrefix )
             return nullopt;
         uint64 localID = 0;
-        if ( StringUtil::parseUint64( key.substr( 1 ), localID, ComponentStableKeyInternal::kHexBase ) == false || localID == 0 )
+        if ( CharUtil::tryParseHexFixed( key.substr( 1 ), localID ) == false || localID == 0 )
             return nullopt;
         return localID;
     }

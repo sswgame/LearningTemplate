@@ -4,12 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -170,7 +171,7 @@ namespace sw
                             SW_LOG_WARNING_ID( "EconomyStoreLogic.BuyerTokenMissing", "The %# answer for transaction '%#' has no account token - the client purchase did not carry ReceiptBuyerToken (obfuscatedAccountId / appAccountToken, see StorePurchaseFlow), the grant is refused", receipt._storeName.c_str(), receipt._transactionID.c_str() );
                             return EconomyResult::BuyerTokenMissing;
                         }
-                        return HTTPUtil::isEqualIgnoreCase( receipt._storeBuyerID, ReceiptBuyerToken::make( input._accountID ) ) ? EconomyResult::Ok : EconomyResult::NotPurchaser; // UUID 는 대소문자를 가리지 않는다
+                        return StringUtil::equals( receipt._storeBuyerID, ReceiptBuyerToken::make( input._accountID ), true ) ? EconomyResult::Ok : EconomyResult::NotPurchaser; // UUID 는 대소문자를 가리지 않는다
                     }
                     case ReceiptBuyerBinding::LinkedLogin:
                     {

@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringBuilder.h"
@@ -66,7 +67,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax1024> url;
         url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL.str() );
         if ( paginationToken.empty() == false )
-            url.appendFormat( "?paginationToken=%#", HTTPUtil::encodePercent( paginationToken ) );
+            url.appendFormat( "?paginationToken=%#", PercentUtil::encode( paginationToken ) );
         return string( url.view() );
     }
 

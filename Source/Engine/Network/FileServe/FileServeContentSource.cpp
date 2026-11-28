@@ -3,6 +3,7 @@
 #include "Engine/Network/FileServe/FileServeContentSource.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
@@ -20,9 +21,6 @@ namespace sw
             /** @brief HTTP 성공 · 없음 상태입니다. */
             static constexpr int32 kStatusOK       = 200;
             static constexpr int32 kStatusNotFound = 404;
-            /** @brief 퍼센트 인코딩의 16 진 한 자리가 담는 비트 수와 아래 자리 마스크입니다. */
-            static constexpr uint32 kNibbleBits    = 4;
-            static constexpr uint8  kLowNibbleMask = 0x0F;
 
             /** @brief 목록 이름이 거울 폴더 바로 아래 한 칸이면 true 입니다 — 서버 응답이 거울 밖으로 쓰게 하지 않는다. */
             static bool isPlainFileName( string_view name )
@@ -41,28 +39,6 @@ namespace sw
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
     {
-    }
-
-    string FileServeContentSource::encodeQueryValue( string_view text )
-    {
-        static constexpr const utf8* kHexDigits = "0123456789ABCDEF";
-        string                       encoded;
-        encoded.reserve( text.size() );
-        for ( const char character : text )
-        {
-            const auto byte        = static_cast<uint8>( character );
-            const bool bUnreserved = ( byte >= 'a' && byte <= 'z' ) || ( byte >= 'A' && byte <= 'Z' ) || ( byte >= '0' && byte <= '9' ) || byte == '-' || byte == '_' || byte == '.' ||
-                                     byte == '~' || byte == '/';
-            if ( bUnreserved )
-            {
-                encoded.push_back( character );
-                continue;
-            }
-            encoded.push_back( '%' );
-            encoded.push_back( kHexDigits[byte >> FileServeContentSourceInternal::kNibbleBits] );
-            encoded.push_back( kHexDigits[byte & FileServeContentSourceInternal::kLowNibbleMask] );
-        }
-        return encoded;
     }
 
     bool FileServeContentSource::tryMapToRelative( string_view path, string& outRelative ) const
@@ -107,7 +83,7 @@ namespace sw
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/stat?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
+        url.appendFormat( "%#/stat?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
         if ( fetch( string( url.view() ), body, bMissing ) )
         {
             const vector<string_view> listToken = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
@@ -134,7 +110,7 @@ namespace sw
             const uint64                             size     = sizeBytes - offset < kChunkBytes ? sizeBytes - offset : kChunkBytes;
             bool                                     bMissing = false;
             StringBuilder<constant::buffer::kMax512> url;
-            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), encodeQueryValue( relative ), offset, size );
+            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ), offset, size );
             if ( fetch( string( url.view() ), chunk, bMissing ) == false || chunk.size() != size || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                 return false; // writer 가 소멸하며 임시 파일을 지운다 — 반쯤 받은 거울은 남지 않는다
             _receivedChunkCount.add();
@@ -214,7 +190,7 @@ namespace sw
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/list?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
+        url.appendFormat( "%#/list?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
         if ( fetch( string( url.view() ), body, bMissing ) == false )
             return false;
         const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );

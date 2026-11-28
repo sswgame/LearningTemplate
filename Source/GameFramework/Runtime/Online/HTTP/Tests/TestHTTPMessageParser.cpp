@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 #include <type_traits>
 
@@ -217,13 +217,6 @@ SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )
     SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https://api.test/#frag", address ) );
     SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https:///path", address ) );
     SW_EXPECT_FALSE( sw::HTTPAddress::parse( "http://api.test:99999/", address ) );
-
-    sw::string decoded;
-    SW_EXPECT_TRUE( sw::HTTPUtil::decodePercent( "a%20b+c", true, decoded ) );
-    SW_EXPECT_EQUAL( sw::string( "a b c" ), decoded );
-    SW_EXPECT_FALSE( sw::HTTPUtil::decodePercent( "bad%2", false, decoded ) );
-    SW_EXPECT_FALSE( sw::HTTPUtil::decodePercent( "bad%zz", false, decoded ) );
-    SW_EXPECT_EQUAL( sw::string( "a%20b%2Fc" ), sw::HTTPUtil::encodePercent( "a b/c" ) );
 }
 
 /** @brief [HTTPClientResponseTest] 갈래: 상태 코드마다 한 갈래이고, 다시 보내면 될 수 있는 것은 전송 실패 · 429 · 5xx 뿐이다 */
@@ -310,11 +303,11 @@ SW_TEST_CASE( HTTPMessageParserTest, FormAndBearerAreWrittenIntoWipedStorage )
 {
     sw::SecretBuffer form;
     form.append( "stale" );
-    sw::HTTPUtil::encodeForm( {
-                                  sw::HTTPHeader{         "code", "a b&c"},
-                                  sw::HTTPHeader{"code_verifier",   "x~y"}
+    sw::HTTPHeader::encodeForm( {
+                                    sw::HTTPHeader{         "code", "a b&c"},
+                                    sw::HTTPHeader{"code_verifier",   "x~y"}
     },
-                              form );
+                                form );
     SW_EXPECT_EQUAL( sw::string( "code=a%20b%26c&code_verifier=x~y" ), sw::string( form.view() ) );
 
     sw::HTTPHeader header = sw::HTTPHeader::makeBearerAuthorization( "test-token" );

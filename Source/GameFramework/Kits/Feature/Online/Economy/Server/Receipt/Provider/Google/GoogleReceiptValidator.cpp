@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
 
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -85,8 +86,8 @@ namespace sw
     string GoogleReceiptValidator::makeProductURL( string_view productID, string_view purchaseToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
-        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL.str(), HTTPUtil::encodePercent( _settings._packageName ),
-                          HTTPUtil::encodePercent( productID ), HTTPUtil::encodePercent( purchaseToken ) );
+        url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL.str(), PercentUtil::encode( _settings._packageName ),
+                          PercentUtil::encode( productID ), PercentUtil::encode( purchaseToken ) );
         return string( url.view() );
     }
 
@@ -101,9 +102,9 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax1024> url;
         url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL.str(),
-                          HTTPUtil::encodePercent( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
+                          PercentUtil::encode( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
         if ( pageToken.empty() == false )
-            url.appendFormat( "&token=%#", HTTPUtil::encodePercent( pageToken ) );
+            url.appendFormat( "&token=%#", PercentUtil::encode( pageToken ) );
         return string( url.view() );
     }
 

@@ -1,5 +1,5 @@
 /**
- * @file HTTPUtil.h
+ * @file HTTPMessageParser.h
  * @brief 최소 HTTP/1.1 타입을 정의합니다.
  * @details 요청, 응답, 머리, URL, 폼과 쿼리 글, 증분 메시지 파서가 있다.
  *          외부 로그인 제공자(JWKS, 토큰, 프로필 API)와 영수증 검증과 푸시가 쓰는 바깥 HTTPS 호출에 쓴다.
@@ -58,8 +58,12 @@ namespace sw
 
         /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
         static HTTPHeader makeBearerAuthorization( string_view token );
-        /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가립니다. */
+        /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가리지 않습니다(RFC 9110 5.1). */
         static const HTTPHeader* find( const vector<HTTPHeader>& listHeader, string_view name );
+        /** @brief 쌍 목록을 `이름=값&…`(application/x-www-form-urlencoded, 쿼리)으로 @p outBytes 에 씁니다. 폼에 코드 · 검증자 · 어서션이 실리므로 지우는 버퍼에 바로 쓴다. */
+        static void encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes );
+        /** @brief `이름=값&…` 을 쌍 목록으로 풉니다(`+` 는 공백). 틀린 퍼센트 인코딩이 있으면 false 입니다. */
+        [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
     };
 } // namespace sw
 
@@ -192,23 +196,6 @@ namespace sw
 
         /** @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다. */
         static void write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 퍼센트 인코딩, 폼, 쿼리, 머리를 다루는 도우미입니다. */
-    struct SW_GF_API HTTPUtil
-    {
-        /** @brief RFC 3986 비예약 글자(`A-Za-z0-9-._~`)만 남기고 나머지는 `%XX` 로 씁니다. */
-        static string encodePercent( string_view text );
-        /** @brief `%XX` 를 풀고(폼이면 `+` 를 공백으로) 씁니다. 틀린 `%` 는 false 입니다. */
-        [[nodiscard]] static bool decodePercent( string_view text, bool bForm, string& outText );
-        /** @brief `이름=값&…` 형식(application/x-www-form-urlencoded, 쿼리)으로 @p outBytes 를 바꿉니다. 폼에 코드 · 검증자 · 어서션이 실리므로 지우는 버퍼에 바로 쓴다. */
-        static void encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes );
-        /** @brief `이름=값&…` 을 풉니다. 틀린 퍼센트 인코딩이 있으면 false 입니다. */
-        [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
-        static bool               isEqualIgnoreCase( string_view left, string_view right );
     };
 } // namespace sw
 

@@ -211,7 +211,7 @@ namespace
         static string findForm( const HTTPServerRequest& request, string_view name )
         {
             vector<HTTPHeader> listPair;
-            if ( HTTPUtil::decodeForm( request.getBodyText(), listPair ) == false )
+            if ( HTTPHeader::decodeForm( request.getBodyText(), listPair ) == false )
                 return {};
             for ( const HTTPHeader& pair : listPair )
             {

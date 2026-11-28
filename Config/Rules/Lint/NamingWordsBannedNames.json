@@ -3959,7 +3959,7 @@
     "ScopedSceneStateCodec": "ScopedSceneStateRegistration — 부호화 짝이 없는 테스트 RAII — 컴포넌트 상태 등록을 잡았다 놓는다(Codec 은 write/read 짝만)(2026-11-28)",
     "ZoneModuleOriginUtil": "ZoneModuleOriginClassifier — 주인 ZoneModuleOrigin 은 열거형이라 멤버를 못 붙인다 — 출처를 가르는 기전 이름으로(2026-11-28)",
     "MeshModifierUtil": "MeshModifier — 주인 MeshModifier 가 같은 헤더에 있다 — 정적 멤버로 옮겼다(CppStyle Helpers)(2026-11-28)",
-    "HTTPTypesInternal": "HTTPUtilInternal — HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)(2026-11-28)",
+    "HTTPTypesInternal": "HTTPMessageParserInternal — HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)(2026-11-28)",
     "SQLMigrationListDataKindInternal": "SQLMigrationListDataKindsInternal — 등록 파일을 표 끝말 DataKinds 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다(2026-11-28)",
     "AdminToolSelfTestInternal": "AdminToolSelfTestsInternal — 등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다(2026-11-28)",
     "ParkLayoutSelfTestInternal": "ParkLayoutSelfTestsInternal — 등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다(2026-11-28)",
@@ -4269,6 +4269,12 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "encodePercent": "PercentUtil::encode — 퍼센트 인코딩 사본을 Core/Encoding 정본 하나로 모았다(2026-11-29)",
+    "decodePercent": "PercentUtil::decode(text, out, PercentPlus::Space) — 폼의 `+` 는 열거로 고른다(2026-11-29)",
+    "encodeQueryValue": "PercentUtil::encode(text, &PercentUtil::isUnreservedOrSlash)(2026-11-29)",
+    "isEqualIgnoreCase": "StringUtil::equals(left, right, true) — HTTPUtil 의 같은 일 사본을 지웠다(2026-11-29)",
+    "HTTPUtilInternal": "HTTPMessageParserInternal — HTTPUtil.cpp 가 주 형식 이름 HTTPMessageParser.cpp 로 옮겨졌다(2026-11-29)",
+    "HTTPUtil": "HTTPHeader::encodeForm · decodeForm, 퍼센트 한 값은 PercentUtil, 대소문자 무시 비교는 StringUtil::equals — 헤더는 HTTPMessageParser.h(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }
