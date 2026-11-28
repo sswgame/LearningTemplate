@@ -3,6 +3,7 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -175,35 +176,34 @@ namespace sw
 
     bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        clear();
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, PairedAnimationDefInternal::kRootName, root ) )
-            readRoot( root, reader );
-        const bool bLoaded = reader.finish();
-        if ( bLoaded == false )
-            clear();
-        return bLoaded;
+        const bool          bRoot = reader.parseRoot( document, xmlText, PairedAnimationDefInternal::kRootName, root );
+        return StagedRead::into( *this, [&]( PairedAnimationDef& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     bool PairedAnimationDef::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        clear();
+        const string_view   path = assetID.view();
         CharacterDataReader reader( path );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.loadRoot( document, assetID, PairedAnimationDefInternal::kRootName, root ) )
-            readRoot( root, reader );
-        const bool bLoaded = reader.finish();
-        if ( bLoaded == false )
+        const bool          bRoot = reader.loadRoot( document, assetID, PairedAnimationDefInternal::kRootName, root );
+        return StagedRead::into( *this, [&]( PairedAnimationDef& staged )
         {
-            clear();
-            return false;
-        }
-        _sourcePath = string{ path };
-        return true;
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            if ( reader.finish() == false )
+                return false;
+            staged._sourcePath = string{ path };
+            return true;
+        } );
     }
 
     optional<uint32> PairedAnimationDef::findRoleIndex( const hashed_string& roleName ) const

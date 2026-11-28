@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -305,12 +306,15 @@ namespace sw
 
     bool Skeleton::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
     {
-        clear();
-        string flatText;
-        bool   bComposed = false;
-        if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
-            return false;
-        return parseFlat( bComposed ? string_view( flatText ) : xml, sourceLabel );
+        // `parseFlat` 은 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부른다(지면 지금 스켈레톤이 그대로다).
+        return StagedRead::into( *this, [&]( Skeleton& staged )
+        {
+            string flatText;
+            bool   bComposed = false;
+            if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
+                return false;
+            return staged.parseFlat( bComposed ? string_view( flatText ) : xml, sourceLabel );
+        } );
     }
 
     bool Skeleton::mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText )
@@ -356,7 +360,6 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "Skeleton.SkeletonCouldNotRead", "Skeleton '%#' could not be read", path );
-            clear();
             return false;
         }
         return loadComposed( text, path, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ).withAsset( assetID ) );

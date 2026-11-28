@@ -100,7 +100,7 @@ namespace sw
         /** @brief 파일 글입니다(`path` 줄만 — 이미 펼친 표다). 이름순이라 같은 표는 같은 바이트입니다. */
         [[nodiscard]] string saveToString() const;
 
-        /** @brief XML 을 읽고 `_base` · `set` 을 펼칩니다. 틀리면 오류를 남기고 false 이며 내용은 비웁니다. */
+        /** @brief XML 을 읽고 `_base` · `set` 을 펼칩니다. 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
          * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 전용이다.
@@ -112,7 +112,7 @@ namespace sw
     private:
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief @p depth 번째 사슬 칸을 읽습니다. */
+        /** @brief @p depth 번째 사슬 칸을 읽어 쌓습니다. 틀린 줄에서 멈추면 앞 줄이 남으므로 새 셋에만 부릅니다. */
         [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context );
         /** @brief 에셋 경로의 셋 파일을 @p depth 번째 사슬 칸으로 읽습니다. */
         [[nodiscard]] bool loadChained( string_view path, uint32 depth );

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -59,8 +60,6 @@ namespace sw
 
     bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source )
     {
-        _listLevel.clear();
-        _listCoreBone.clear();
         // 변형은 부모 파일을 가리키고 차이만 적는다 — 펼친 한 벌을 읽는다(부모 없이 자식 칸만으로 읽지 않는다).
         if ( DataInheritance::findBasePath( xml ).empty() )
             return parseFlat( xml, sourceLabel );
@@ -72,25 +71,23 @@ namespace sw
 
     bool SkeletonBoneLOD::parseFlat( string_view xml, string_view sourceLabel )
     {
-        // 문서 하나의 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다.
-        ValidationContext context( sourceLabel );
-        XMLDocument       document;
-        XMLNode           root;
-        if ( XMLReadUtil::parseRoot( document, xml, sourceLabel, "SkeletonBoneLOD", root ) != XMLRootStatus::Found )
+        return StagedRead::into( *this, [&]( SkeletonBoneLOD& staged )
         {
-            context.addError( "SkeletonBoneLOD.BoneLODMalformedXML", "malformed XML (expected a <SkeletonBoneLOD> root)" );
-            return context.report();
-        }
-        const bool bRead = parseRoot( root, context );
-        (void)context.report();
-        if ( bRead )
-        {
-            _revision = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 마스크를 만든 쪽이 들고 비교한다
-            return true;
-        }
-        _listLevel.clear();
-        _listCoreBone.clear();
-        return false;
+            // 문서 하나의 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다.
+            ValidationContext context( sourceLabel );
+            XMLDocument       document;
+            XMLNode           root;
+            if ( XMLReadUtil::parseRoot( document, xml, sourceLabel, "SkeletonBoneLOD", root ) != XMLRootStatus::Found )
+            {
+                context.addError( "SkeletonBoneLOD.BoneLODMalformedXML", "malformed XML (expected a <SkeletonBoneLOD> root)" );
+                return context.report();
+            }
+            const bool bRead = staged.parseRoot( root, context );
+            (void)context.report();
+            if ( bRead )
+                staged._revision = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 마스크를 만든 쪽이 들고 비교한다
+            return bRead;
+        } );
     }
 
     bool SkeletonBoneLOD::loadFromAsset( const AssetID& assetID )
@@ -100,13 +97,9 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODCouldNot", "Bone LOD '%#' could not be read", path );
-            _listLevel.clear();
-            _listCoreBone.clear();
             return false;
         }
         // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
-        _listLevel.clear();
-        _listCoreBone.clear();
         string flatText;
         bool   bComposed = false;
         if ( AssetComposer::compose( text, path, AssetComposeContext::forSchema( &SkeletonBoneLOD::makeInheritanceSchema ).withAsset( assetID ), flatText, bComposed ) == false )

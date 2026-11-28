@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -16,22 +17,18 @@ namespace sw
 {
     bool SkeletonMirrorTable::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        _listPair.clear();
         const string label{ sourceLabel };
-        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) )
-        {
-            _revision = IdentityToken::make(); // 짝 번호 표를 만든 쪽이 들고 비교한다(`SkeletonMirrorBoneMap`)
-            return true;
-        }
-        _listPair.clear();
-        return false;
+        if ( StagedRead::into( *this, [&]( SkeletonMirrorTable& staged )
+        { return ConfigSubsystem::readConfigXMLDocument( &staged, *StaticType(), xml, label.c_str() ); } ) == false )
+            return false;
+        _revision = IdentityToken::make(); // 짝 번호 표를 만든 쪽이 들고 비교한다(`SkeletonMirrorBoneMap`)
+        return true;
     }
 
     bool SkeletonMirrorTable::loadFromAsset( const AssetID& assetID )
     {
         const string_view path = assetID.view();
-        _listPair.clear();
-        string text;
+        string            text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletonMirrorTable.CouldNotRead", "Mirror table '%#' could not be read", path );

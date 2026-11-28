@@ -3,6 +3,7 @@
 #include "Engine/Character/Fit/FitTables.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Character/CharacterDataReader.h"
@@ -59,31 +60,30 @@ namespace sw
 {
     bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
-        _listLayer.clear();
-        _listRegion.clear();
-        _listProfile.clear();
-        _listInteraction.clear();
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "FitTables", root ) )
-            readRoot( root, operators, reader );
-        return reader.finish();
+        const bool          bRoot = reader.parseRoot( document, xmlText, "FitTables", root );
+        return StagedRead::into( *this, [&]( FitTables& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, operators, reader );
+            return reader.finish();
+        } );
     }
 
     bool FitTables::loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators )
     {
-        const string_view path = assetID.view();
-        _listLayer.clear();
-        _listRegion.clear();
-        _listProfile.clear();
-        _listInteraction.clear();
-        CharacterDataReader reader( path );
+        CharacterDataReader reader( assetID.view() );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "FitTables", root ) )
-            readRoot( root, operators, reader );
-        return reader.finish();
+        const bool          bRoot = reader.loadRoot( document, assetID, "FitTables", root );
+        return StagedRead::into( *this, [&]( FitTables& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, operators, reader );
+            return reader.finish();
+        } );
     }
 
     void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )

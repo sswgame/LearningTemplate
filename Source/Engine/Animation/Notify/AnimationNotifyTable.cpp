@@ -3,6 +3,7 @@
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -139,27 +140,30 @@ namespace sw
 {
     bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        _listEntry.clear();
-        _listFootContact.clear();
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "AnimationNotifies", root ) )
-            readRoot( root, registry, reader );
-        return reader.finish();
+        const bool          bRoot = reader.parseRoot( document, xmlText, "AnimationNotifies", root );
+        return StagedRead::into( *this, [&]( AnimationNotifyTable& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, registry, reader );
+            return reader.finish();
+        } );
     }
 
     bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        const string_view path = assetID.view();
-        _listEntry.clear();
-        _listFootContact.clear();
-        CharacterDataReader reader( path );
+        CharacterDataReader reader( assetID.view() );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "AnimationNotifies", root ) )
-            readRoot( root, registry, reader );
-        return reader.finish();
+        const bool          bRoot = reader.loadRoot( document, assetID, "AnimationNotifies", root );
+        return StagedRead::into( *this, [&]( AnimationNotifyTable& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, registry, reader );
+            return reader.finish();
+        } );
     }
 
     const AnimationNotifyEntry* AnimationNotifyTable::findEntry( const hashed_string& notify ) const

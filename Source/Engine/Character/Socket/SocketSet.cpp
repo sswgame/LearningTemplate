@@ -3,6 +3,7 @@
 #include "Engine/Character/Socket/SocketSet.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -135,14 +136,17 @@ namespace sw
 {
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        clear();
-        _baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "SocketSet", root ) )
-            readRoot( root, kinds, reader );
-        return finishLoad( reader, pBones );
+        const bool          bRoot = reader.parseRoot( document, xmlText, "SocketSet", root );
+        return StagedRead::into( *this, [&]( SocketSet& staged )
+        {
+            staged._baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
+            if ( bRoot )
+                staged.readRoot( root, kinds, reader );
+            return staged.finishLoad( reader, pBones );
+        } );
     }
 
     bool SocketSet::finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones )
@@ -162,19 +166,21 @@ namespace sw
         string text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
-            clear();
             CharacterDataReader reader( assetID.view() );
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        clear();
-        _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
         CharacterDataReader reader( assetID.view() );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseAssetRoot( document, text, assetID, "SocketSet", root ) )
-            readRoot( root, kinds, reader );
-        return finishLoad( reader, pBones );
+        const bool          bRoot = reader.parseAssetRoot( document, text, assetID, "SocketSet", root );
+        return StagedRead::into( *this, [&]( SocketSet& staged )
+        {
+            staged._baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
+            if ( bRoot )
+                staged.readRoot( root, kinds, reader );
+            return staged.finishLoad( reader, pBones );
+        } );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const

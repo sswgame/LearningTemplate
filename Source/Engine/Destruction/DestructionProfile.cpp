@@ -2,6 +2,7 @@
 
 #include "Engine/Destruction/DestructionProfile.h"
 
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -66,29 +67,30 @@ namespace sw
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        *this = DestructionProfile{};
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "DestructionProfile", root ) )
-            readRoot( root, reader );
-        if ( reader.hasError() )
-            *this = DestructionProfile{};
-        return reader.finish();
+        const bool          bRoot = reader.parseRoot( document, xmlText, "DestructionProfile", root );
+        return StagedRead::into( *this, [&]( DestructionProfile& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     bool DestructionProfile::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        *this                  = DestructionProfile{};
-        CharacterDataReader reader( path );
+        CharacterDataReader reader( assetID.view() );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "DestructionProfile", root ) )
-            readRoot( root, reader );
-        if ( reader.hasError() )
-            *this = DestructionProfile{};
-        return reader.finish();
+        const bool          bRoot = reader.loadRoot( document, assetID, "DestructionProfile", root );
+        return StagedRead::into( *this, [&]( DestructionProfile& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )

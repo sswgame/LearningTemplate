@@ -285,7 +285,7 @@ namespace sw
         void clear();
 
         /**
-         * @brief XML 본문을 읽습니다. 루트가 `<SkeletonVariant>` 이면 부모(`_base`)를 읽어 합칩니다. 형식이 틀리면(모르는 키, 빠진 키, 앞에 없는 부모, 모르는 본 이름) false 를 반환하고 내용은 비웁니다.
+         * @brief XML 본문을 읽습니다. 루트가 `<SkeletonVariant>` 이면 부모(`_base`)를 읽어 합칩니다. 형식이 틀리면(모르는 키, 빠진 키, 앞에 없는 부모, 모르는 본 이름) false 를 반환하고 내용은 부르기 전 그대로입니다(`StagedRead::into`).
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
@@ -321,7 +321,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_listParentIndex` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );
-        /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 실패하면 내용을 비웁니다. */
+        /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 실패하면 내용을 비웁니다. 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부릅니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief 소켓 하나를 더합니다. 이름이 겹치거나 부모 본이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );

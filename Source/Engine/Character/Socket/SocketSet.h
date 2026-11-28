@@ -200,7 +200,7 @@ namespace sw
         static constexpr AssetTypeDef kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
-         * @brief XML 텍스트에서 읽습니다(현재 내용은 비웁니다). 모르는 속성이나 원소, 종류(@p kinds 에 없음), 겹친 이름은 오류입니다.
+         * @brief XML 텍스트에서 읽습니다(성공하면 내용을 통째로 바꾸고, 틀리면 부르기 전 그대로 — `StagedRead::into`). 모르는 속성이나 원소, 종류(@p kinds 에 없음), 겹친 이름은 오류입니다.
          * @param pBones 있으면 부모 본 이름도 대조합니다(없는 본은 오류입니다).
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );

@@ -165,7 +165,7 @@ namespace sw
 
         RetargetProfile();
 
-        /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 비웁니다. */
+        /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 같은 형식의 XML 로 씁니다(`loadFromDetachedText` 이 그대로 다시 읽는다 — 에디터 리타깃 창이 저장한다). 기본값인 선택 키는 쓰지 않습니다. */
         string toXML() const;

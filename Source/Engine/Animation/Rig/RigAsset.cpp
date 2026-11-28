@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -151,28 +152,26 @@ namespace sw
 
     bool RigAsset::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
     {
-        clear();
-        string flatText;
-        bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
-            return false;
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RigAsset", root ) != XMLRootStatus::Found )
+        return StagedRead::into( *this, [&]( RigAsset& staged )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigMalformedXMLExpected", "Rig '%#': malformed XML (expected a <RigAsset> root)", sourceLabel );
-            return false;
-        }
-        ValidationContext issues( sourceLabel );
-        const bool        bParsed = parseRoot( root, issues );
-        (void)issues.report();
-        if ( bParsed )
-        {
-            _contentID = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 쓰는 쪽(`PoseModifierComponent`)이 들고 비교한다
-            return true;
-        }
-        clear();
-        return false;
+            string flatText;
+            bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
+            if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
+                return false;
+            XMLDocument document;
+            XMLNode     root;
+            if ( XMLReadUtil::parseRoot( document, flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RigAsset", root ) != XMLRootStatus::Found )
+            {
+                SW_LOG_ERROR_ID( "RigAsset.RigMalformedXMLExpected", "Rig '%#': malformed XML (expected a <RigAsset> root)", sourceLabel );
+                return false;
+            }
+            ValidationContext issues( sourceLabel );
+            const bool        bParsed = staged.parseRoot( root, issues );
+            (void)issues.report();
+            if ( bParsed )
+                staged._contentID = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 쓰는 쪽(`PoseModifierComponent`)이 들고 비교한다
+            return bParsed;
+        } );
     }
 
     bool RigAsset::loadFromAsset( const AssetID& assetID )
@@ -182,7 +181,6 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "RigAsset.RigCouldNotRead", "Rig '%#' could not be read", path );
-            clear();
             return false;
         }
         return loadComposed( text, path, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );

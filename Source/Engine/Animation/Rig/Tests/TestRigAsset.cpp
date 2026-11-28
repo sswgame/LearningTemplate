@@ -145,6 +145,28 @@ SW_TEST_CASE( RigAssetTest, RetargetRejectsNonPositiveHeightRatio )
 }
 
 /**
+ * @brief [RigAssetTest] 실패한 다시 읽기 뒤 리타깃 프로필은 부르기 전 값 그대로다(에디터 되돌리기 · 다시 읽기가 쓰던 프로필을 잃지 않는다)
+ * @details 변이: `loadComposed` 의 `StagedRead::into` 를 빼고 대상에 읽으면 먼저 비우므로 사슬 · 루트가 사라져 단언이 진다.
+ */
+SW_TEST_CASE( RigAssetTest, FailedRetargetRereadKeepsTheProfile )
+{
+    RetargetProfile profile;
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<RetargetProfile translation="Copy">
+        <root source="root" target="Root" />
+        <pelvis source="hips" target="Hips" />
+        <chains><item name="LeftArm"><source><item>upperarm.l</item></source><target><item>UpperArm_L</item></target></item></chains>
+    </RetargetProfile>)",
+                                                   "good.retarget.xml" ) );
+    const string before = profile.toXML();
+
+    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<RetargetProfile height_ratio="0"><root source="a" target="b" /><pelvis source="c" target="d" /><chains /></RetargetProfile>)", "bad.retarget.xml" ) );
+    SW_EXPECT_TRUE( profile.getSourceRoot() == hashed_string( "root" ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( profile.getChains().size() ) );
+    SW_EXPECT_TRUE( profile.toXML() == before );
+}
+
+/**
  * @brief [RigAssetTest] 차이 파일 — 노드는 이름으로 합치고(적지 않은 칸은 물려받음), `_before` 로 끼우고 `_op="Remove"` 로 뺀다. 평가 순서가 그대로 따라온다
  */
 SW_TEST_CASE( RigAssetTest, ChildMergesNodesByName )
