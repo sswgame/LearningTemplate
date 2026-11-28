@@ -634,6 +634,35 @@ SW_TEST_CASE( PackReachabilityTest, ExcludedRedirectTableIsACookError )
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
 }
 
+/**
+ * @brief [PackReachabilityTest] 게임 설정의 덮어쓰기 층 뿌리 아래 파일은 아무도 가리키지 않아도 담고, 그 참조도 따라간다. 적은 층 폴더가 없으면 빠진 참조와 같은 오류다.
+ * @details 층 파일은 런타임이 원본을 읽을 때 찾을 뿐이라 참조로 닿지 않는다. 뿌리가 아니면 개발 실행(원본 Content)에서만 얹히고 배포 팩에서는 빠진다.
+ */
+SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackReachFiles     files;
+    Util::MemorySource source;
+    Util::addGame( files, source, "" );
+    Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
+    Util::addText( files, source, "game/x/layers/zones/engine/environment/default.surfacekinds.xml", R"(<SurfaceKindTable><Kind name="Ice" _zoneProfile="game/x/zones/ice.zone.xml"/></SurfaceKindTable>)" );
+    Util::addText( files, source, "game/x/zones/ice.zone.xml", "<Zone/>" );
+    Util::addText( files, source, "game/x/zones/unused.zone.xml", "<Zone/>" );
+    files._listGameLayerRoot.emplace_back().push_back( "game/x/layers/zones" );
+
+    PackReachableSet result;
+    SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
+    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/layers/zones/engine/environment/default.surfacekinds.xml" ) ) );
+    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/zones/ice.zone.xml" ) ) );
+    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/zones/unused.zone.xml" ) ) );
+    SW_EXPECT_EQUAL( 2u, result._rootCount ); // 맵 하나 + 층 뿌리 하나
+
+    files._listGameLayerRoot.back().push_back( "game/x/layers/gone" );
+    SW_EXPECT_LOG( "PackReachability.MissingReference" );
+    SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
+}
+
 /** @brief [PackReachabilityTest] 저장소의 실제 팩 규칙(`Config/Engine/PackConfig.json`)은 도메인 리다이렉트 표를 빼지 않는다 — 어느 빌드 타깃이든 */
 SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
 {

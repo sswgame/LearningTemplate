@@ -60,6 +60,11 @@ namespace sw
         vector<string>        _listGameDomain;                                ///< 굽는 게임 팩 도메인(`game/playground`) — 그 게임 설정이 필수 데이터 뿌리를 더한다
         PackAutomationContent _automation{ PackAutomationContent::Excluded }; ///< 자동화 전용 묶음을 뿌리로 쓰는가
         vector<string>        _listCodeRoot;                                  ///< 코드가 상수로 읽는 에셋(`AssetCookRoot` — 쿠커가 채운다). 어디에도 없으면 빠진 참조와 같은 오류다
+        /**
+         * @brief 굽는 게임마다의 덮어쓰기 층 뿌리 폴더(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저. 쿠커가 채운다).
+         * @details 층 파일은 아무도 경로로 가리키지 않는다(런타임이 원본을 읽을 때 `<층 뿌리>/<원본 id>` 를 찾는다). 그래서 뿌리 아래 전부가 고르기의 뿌리다. 없는 폴더는 빠진 참조와 같은 오류다.
+         */
+        vector<vector<string>> _listGameLayerRoot;
     };
 
     /** @brief 카탈로그 파일에 닿은 길입니다. */

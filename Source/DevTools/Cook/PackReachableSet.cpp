@@ -308,6 +308,25 @@ namespace sw
                     return rootCount;
                 }
 
+                /**
+                 * @brief 굽는 게임들의 덮어쓰기 층 뿌리 폴더 아래 전부를 뿌리로 담습니다. 뿌리 수를 돌려준다.
+                 * @details 층 파일은 참조로 닿지 않아(런타임이 원본을 읽을 때 찾는다) 따로 담지 않으면 개발 실행에서만 얹히고 배포 팩에서는 조용히 빠진다.
+                 *          언리얼은 참조 없이 읽는 폴더를 `DirectoriesToAlwaysCook` 에 따로 적는다. 여기는 층을 선언한 게임 설정이 그 목록이라 두 곳에 적지 않는다.
+                 */
+                uint32 addLayerRoots()
+                {
+                    uint32 rootCount = 0;
+                    for ( const vector<string>& listRoot : _graph.getFiles()._listGameLayerRoot )
+                    {
+                        for ( const string& root : listRoot )
+                        {
+                            resolve( root, "_listAssetLayer", root, PackCatalogReach::Whole );
+                            ++rootCount;
+                        }
+                    }
+                    return rootCount;
+                }
+
                 /** @brief 굽는 게임마다 게임 설정의 `<RequiredData kind pack>` 이 가리키는 자리를 뿌리로 담습니다. 뿌리 수를 돌려준다. */
                 uint32 addRequiredDataRoots()
                 {
@@ -627,6 +646,7 @@ namespace sw
         outResult._rootCount += traversal.addAlwaysCookRoots();
         outResult._rootCount += traversal.addRequiredDataRoots();
         outResult._rootCount += traversal.addRedirectTableRoots();
+        outResult._rootCount += traversal.addLayerRoots();
         traversal.run();
         return traversal._bFailed == SW_FALSE;
     }
