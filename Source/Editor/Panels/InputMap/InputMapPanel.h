@@ -7,6 +7,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 

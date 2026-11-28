@@ -180,7 +180,6 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 [modelViewAllowed]
 "Editor/Panels/Inspector/IComponentInspector.h" = "컴포넌트 인스펙터 확장 인터페이스(언리얼 IDetailCustomization)이고 Core 만 include 한다. 확장 표(InspectorComponentSubsystem)가 등록된 구현을 쥔다"
 "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
-"Editor/Common/GUI/EditorChrome.h" = "패널 틀 설정 값과 그리기 선언(ImGui 헤더 없음). EditorPanel.h 가 include 해 나눈 패널 클래스를 거쳐 온다"
 "Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 나눈 패널(도킹 레이아웃 저장 · 문서 수명 · 미리보기 씬)의 Model 반쪽이 기반 멤버를 쓴다"
 "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h" = "문서 패널 공통 기반. EditorDocumentPanel · EditorStateDocumentPanel 이 상속해 거쳐 온다"
 "Editor/Common/GUI/Panel/EditorDocumentPanel.h" = "나눈 클래스 EditorDocumentPanel — 문서 열기 · 저장 수명이 Panel/Model/EditorDocumentPanelLifecycle.cpp 다"

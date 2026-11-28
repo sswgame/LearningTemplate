@@ -81,6 +81,17 @@ namespace sw::editor
         closeNow();
     }
 
+    EditorPanelFlags EditorPanel::getPanelFlags() const
+    {
+        return EditorPanelFlags::None;
+    }
+
+    EditorTextExtent EditorPanel::getInitialPanelSize() const
+    {
+        constexpr EditorTextExtent kDefaultPanelSize = EditorTextExtent::ofText( 85.0f, 22.0f ); ///< 크기를 정하지 않은 도구 창이 내용 크기(폭 0)로 열리지 않게 하는 기본값
+        return kDefaultPanelSize;
+    }
+
     void EditorPanel::requestAnimationFrame()
     {
         editor::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();

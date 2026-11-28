@@ -88,8 +88,8 @@ namespace sw::editor
         CharacterEditorPanel();
 
         const utf8* getPanelTitle() const override { return "Character Editor"; }
-        /** @brief 외형 탭은 데이터 줄 · 내보내기 · 선택 · 슬롯 · 꾸미기 값을 한 화면에 둔다 — 기본 크기(640x420)는 슬롯 줄이 창 밖에 남는다. */
-        EditorTextExtent   getInitialPanelSize() const override { return EditorTextExtent::ofText( 101.0f, 47.0f ); }
+        /** @brief 외형 탭이 한 화면에 들어가는 크기입니다. 몸통은 View(.cpp)에 둔다 — 이 헤더를 Model 반쪽이 include 하므로 창 틀 값(EditorChrome.h)을 끌어오지 않게 한다. */
+        EditorTextExtent   getInitialPanelSize() const override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */

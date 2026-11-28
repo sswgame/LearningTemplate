@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Panels/Prefab/Model/PrefabEditorViewModel.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"

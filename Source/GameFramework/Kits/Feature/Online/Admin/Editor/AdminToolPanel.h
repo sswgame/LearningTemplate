@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"

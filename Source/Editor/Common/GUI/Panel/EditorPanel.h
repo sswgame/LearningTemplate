@@ -8,7 +8,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
@@ -37,6 +36,9 @@ namespace sw::editor
     };
 
     class EditorDocumentPanelBase;
+    // 창 틀 값의 정의는 View 헤더(EditorChrome.h)에 있다. 나눈 패널의 Model 반쪽이 이 헤더를 거쳐 View 를 받지 않게 앞 선언만 둔다(언리얼 SDockTab 인자 · 유니티 EditorStyles 자리).
+    enum class EditorPanelFlags : uint8;
+    struct EditorTextExtent;
 
     /**
      * @brief 기본 도킹 배치(`EditorDockLayout::applyDefaultDockLayout`)에서 패널이 붙는 영역입니다. 패널이 스스로 밝힙니다.
@@ -234,13 +236,13 @@ namespace sw::editor
          * @details `UnsavedDocument` 는 여기에 넣지 않는다. draw() 가 문서의 dirty 상태를 보고 스스로 추가한다. 그래야 이 함수를
          *          다른 플래그 때문에 재정의한 패널도 제목의 미저장 표시를 잃지 않는다.
          */
-        virtual EditorPanelFlags getPanelFlags() const { return EditorPanelFlags::None; }
+        virtual EditorPanelFlags getPanelFlags() const;
         /**
          * @brief 떠 있는 창으로 처음 열 때의 크기입니다. 글자 칸 수 · 줄 수로 적으며(`EditorTextExtent`, 픽셀 값은 만들 수 없다) 작업 영역의 90 % 까지로 잘립니다.
          * @details 기본값이 있어야 한다. 크기를 정하지 않은 도구 창은 내용 크기로 열려서, Data Table 은 높이가 100 px 라 테이블이 보이지 않고
          *          User Settings 는 값 입력란의 폭이 0 이 된다. 도킹된 창에는 적용되지 않는다.
          */
-        virtual EditorTextExtent getInitialPanelSize() const { return EditorTextExtent::ofText( 85.0f, 22.0f ); }
+        virtual EditorTextExtent getInitialPanelSize() const;
 
         /**
          * @brief 다음 프레임을 곧 그리게 합니다(`EditorRenderViewSubsystem::requestAnimationFrame`) — 재생 · 애니메이션 중인 창이 에디터 유휴로 들지 않게 한다.
