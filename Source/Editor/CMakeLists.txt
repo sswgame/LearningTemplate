@@ -230,6 +230,20 @@ function(sw_link_editor_core TARGET_NAME VISIBILITY)
 	sw_inherit_editor_core_reflection(${TARGET_NAME} ${VISIBILITY})
 endfunction()
 
+# Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewGuard]`): 표의 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
+# 같은 층 패널 헤더는 층 가드에 걸리지 않아 따로 막는다. 전이 include 도 멈춘다.
+set(editor_model_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorModelViewGuards")
+set(list_model_view_guard "")
+foreach(layer IN LISTS SW_EDITOR_MODEL_VIEW_GUARD_LAYERS)
+	string(MAKE_C_IDENTIFIER "${layer}" layer_key)
+	foreach(header IN LISTS editor_layer_${layer_key}Header)
+		if(header MATCHES "(^|/)Model/" OR "Editor/${header}" IN_LIST SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS)
+			continue()
+		endif()
+		sw_write_layer_guard(list_model_view_guard "${editor_model_view_guard_root}/Editor/${header}" "#error \"Editor model/view model (a Model folder file) cannot include the view header 'Editor/${header}' (Config/Rules/Layers/EditorLayers.toml [modelViewGuard]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
+	endforeach()
+endforeach()
+
 if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	set(list_editor_core_target "")
 
@@ -258,6 +272,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		# 모델은 imgui 링크가 없다. vcpkg 는 모든 헤더를 한 include 자리에 두므로, ImGui 가 사용자 설정을 읽는 자리에 #error 를 건다.
 		target_compile_definitions(${part} PRIVATE "IMGUI_USER_CONFIG=\"${editor_model_imgui_block}\"")
 		sw_add_editor_layer_guards(${part} ${layer_number})
+		sw_apply_layer_guards(${part} "${editor_model_view_guard_root}" ${list_model_view_guard})
 		sw_inherit_editor_core_reflection(${part} PRIVATE)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()

@@ -107,6 +107,19 @@ defaultGuard = [
     "^GameFramework/",
 ]
 
+# MVVM Model · ViewModel(뷰 층 `Model` 폴더의 파일)이 include 하지 못하는 View 헤더. 여기 적은 층(Source/Editor 기준)에서 `Model` 폴더 밖에 있는 헤더다.
+# Source/Editor/CMakeLists.txt 가 `EditorLayer<N>Model` 부분에 이 헤더마다 `#error` 가드를 놓는다(ImGui 는 IMGUI_USER_CONFIG 가드가 따로 막는다).
+# 같은 층 패널 헤더는 층 가드에 걸리지 않는다. 패널에 바라는 일은 요청 큐 · ViewModel 명령으로 보낸다.
+# Common/GUI · Viewport 는 한 클래스의 헤더가 View 쪽에, 씬을 만지는 .cpp 가 Model 폴더에 있어(EditorViewportCamera · EditorDocumentPanel) 넣지 않는다.
+# 유니티 UI Toolkit 바인딩처럼 ViewModel 은 View 를 모른다(언리얼 Slate 에는 이 경계가 없다).
+[modelViewGuard]
+layers = ["Panels", "AssetTypeActions"]
+
+# 위 층의 `Model` 밖 헤더지만 Model 이 써도 되는 헤더 → 까닭. 가드를 놓지 않는다.
+[modelViewAllowed]
+"Editor/Panels/Inspector/IComponentInspector.h" = "컴포넌트 인스펙터 확장 인터페이스(언리얼 IDetailCustomization)이고 Core 만 include 한다. 확장 표(InspectorComponentSubsystem)가 등록된 구현을 쥔다"
+"Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
+
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]
 "GameFramework/GameFrameworkExports.h" = "내보내기 매크로"
