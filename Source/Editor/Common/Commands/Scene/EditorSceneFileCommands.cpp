@@ -222,11 +222,9 @@ namespace sw::editor
     void EditorSceneFileCommands::syncAfterSceneGenerationChange()
     {
         // 이전 씬을 가리키던 상태(선택, dirty, Undo, 프리팹 격리)를 버린다. 이유는 `EditorSceneGenerationReset::apply` 에 있다.
-        // 스택은 선택 조회(②): `apply` 가 nullptr 스택을 받는다(스택 없는 구성은 되돌릴 기록이 없다).
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                bStopped  = EditorPlaySessionSubsystem::isStopped();
-        const bool                bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneSubsystem>().getSceneGeneration(), bStopped == false, editor::findSubsystem<CommandStack>() );
-        if ( bChanged && bStopped )
+        const bool                bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
             workspace.captureSceneDiskBaseline();
     }
 
@@ -262,7 +260,7 @@ namespace sw::editor
         const string    sourceID     = pScene != nullptr ? pScene->getSourcePath() : string{};
         // 읽기 전용 검사는 쓰기와 같은 해석으로 푼 자리를 본다(R7). 소스가 없거나 못 풀면 SceneSubsystem 가 이유를 남기고 실패한다.
         const optional<DiskPath> targetPath = sourceID.empty() ? nullopt : editor::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        if ( targetPath.has_value() && editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneWriter().validateSave( *targetPath ) == false )
+        if ( targetPath.has_value() && editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneDocument().getWriter().validateSave( *targetPath ) == false )
             return false;
         return finishSave( sceneManager.saveActiveScene(), sourceID );
     }

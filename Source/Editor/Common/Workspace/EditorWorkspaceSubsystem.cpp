@@ -34,7 +34,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 생성자
     // ------------------------------------------------------------------------------
-    EditorWorkspaceSubsystem::EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection )
+    EditorWorkspaceSubsystem::EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection, const UndoBufferLimit& undoLimit )
         : _pEditorSelection{ pEditorSelection }
         , _selectedComponentID{ 0 }
         , _observedSceneGeneration{ 0 }
@@ -48,14 +48,13 @@ namespace sw::editor
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
         , _pendingSceneMutex{}
-        , _sceneWriter{}
+        , _sceneDocument{ undoLimit }
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
         , _gizmoOperation{ GizmoOperation::Translate }
         , _pendingSceneAction{ EditorPendingSceneAction::None }
         , _sceneEditSerial{ 0 }
         , _bGizmoLocalSpace{ SW_TRUE }
-        , _bSceneDirty{ SW_FALSE }
         , _reservedWorkspace{ 0 }
     {
     }
@@ -155,7 +154,7 @@ namespace sw::editor
             return;
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
         if ( path.has_value() )
-            _sceneWriter.capture( *path );
+            _sceneDocument.getWriter().capture( *path );
     }
 
     void EditorWorkspaceSubsystem::refreshSelectionAfterRestore()
@@ -370,14 +369,19 @@ namespace sw::editor
             _uniqueLockedObjectID.erase( objectID );
     }
 
-    void EditorWorkspaceSubsystem::markSceneDirty()
+    void EditorWorkspaceSubsystem::notifySceneEdited()
     {
         if ( EditorPlaySessionSubsystem::areSceneEditsHeld() )
         {
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::areSceneEditsAllowed" );
             EditorPlaySessionSubsystem::recordSceneEditWhileHeld();
         }
-        _bSceneDirty = SW_TRUE;
         ++_sceneEditSerial;
+    }
+
+    void EditorWorkspaceSubsystem::markSceneDirty()
+    {
+        notifySceneEdited();
+        _sceneDocument.markUnsaved();
     }
 } // namespace sw::editor

@@ -303,8 +303,11 @@ namespace sw::editor
                 const bool     bRead = kSessionFormat.check( archive ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArg( archive, listSelectedObjectID ) && readUndoArg( archive, listSelectedAsset );
                 if ( bRead == false || storedGeneration != generation )
                     return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
+                // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.
                 if ( bSceneDirty )
                     workspace.markSceneDirty();
+                else
+                    workspace.clearSceneDirty();
                 vector<GameObject*> listObject;
                 for ( const uint64 objectID : listSelectedObjectID )
                 {

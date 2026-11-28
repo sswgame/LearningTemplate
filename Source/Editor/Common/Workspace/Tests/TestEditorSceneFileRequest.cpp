@@ -14,7 +14,9 @@
  */
 SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
 {
-    sw::editor::EditorWorkspaceSubsystem           workspace{ nullptr };
+    sw::editor::EditorWorkspaceSubsystem workspace{
+        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
 
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
@@ -39,7 +41,9 @@ SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
  */
 SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
 {
-    sw::editor::EditorWorkspaceSubsystem           workspace{ nullptr };
+    sw::editor::EditorWorkspaceSubsystem workspace{
+        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
 
     workspace.requestLoadScene( "game/playground/maps/b.scene.xml" );
@@ -58,9 +62,11 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
  */
 SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
 {
-    sw::editor::EditorWorkspaceSubsystem workspace{ nullptr };
-    const sw::editor::GizmoOperation     freshGizmoOperation = workspace.getGizmoOperation();
-    const bool                           bFreshLocalSpace    = workspace.isGizmoLocalSpace();
+    sw::editor::EditorWorkspaceSubsystem workspace{
+        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    const sw::editor::GizmoOperation freshGizmoOperation = workspace.getGizmoOperation();
+    const bool                       bFreshLocalSpace    = workspace.isGizmoLocalSpace();
     workspace.setGizmoOperation( freshGizmoOperation == sw::editor::GizmoOperation::Scale ? sw::editor::GizmoOperation::Rotate : sw::editor::GizmoOperation::Scale );
     workspace.setGizmoLocalSpace( bFreshLocalSpace == false );
     workspace.setObjectLocked( 7, true );

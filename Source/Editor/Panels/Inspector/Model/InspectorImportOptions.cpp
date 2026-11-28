@@ -208,14 +208,13 @@ namespace sw::editor
             return true;
         if ( InspectorImportOptionsInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
             return false;
-        // 씬이 아니라 에셋 서술의 편집이다 — 작업 공간 스택에 두되 씬 dirty 는 표시하지 않는다(문서 스택 길의 `push`).
-        CommandStack* pStack = editor::findSubsystem<CommandStack>();
-        if ( pStack != nullptr )
+        // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 씬 문서 밖 단계로 올려 씬 미저장을 바꾸지 않는다(`EditorTransaction::push`).
+        if ( editor::findSubsystem<CommandStack>() != nullptr )
         {
             EditorTransaction  transaction;
             const UndoAssetRef source = UndoAssetRef::capture( _assetID );
             transaction.push( SW_UNDO_STEP( InspectorImportOptions::restoreMetaText, source, afterText, beforeText ),
-                              SW_UNDO_STEP( InspectorImportOptions::restoreMetaText, source, beforeText, afterText ), undoLabel, *pStack );
+                              SW_UNDO_STEP( InspectorImportOptions::restoreMetaText, source, beforeText, afterText ), undoLabel );
         }
         _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다
         return true;
