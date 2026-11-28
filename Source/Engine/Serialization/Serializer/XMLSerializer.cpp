@@ -14,8 +14,8 @@
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
+#include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
-#include "Engine/Serialization/Serializer/PropertyReadRollback.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -68,19 +68,6 @@ namespace sw
                         return true;
                 }
                 return false;
-            }
-
-            /** @brief 읽지 못한 글을 그 칸의 orphan 으로 남깁니다(로드가 끝난 뒤 버린 값으로 알린다). orphan 목록이 없으면 아무것도 하지 않습니다. */
-            static void recordDroppedText( vector<SchemaOrphanValue>* pOutListOrphan, const PropertyInfo& prop, string_view text )
-            {
-                if ( pOutListOrphan == nullptr )
-                    return;
-                SchemaOrphanValue orphan;
-                orphan._name         = prop._name;
-                orphan._nameHash     = prop.getNameHash();
-                orphan._wireTypeHash = 0;
-                orphan._text         = string( text );
-                pOutListOrphan->push_back( std::move( orphan ) );
             }
 
             /** @brief 컨테이너를 지금 노드 "안에" 적습니다 — 시퀀스 원소는 구조체면 타입 이름 태그, 그 외에는 `<item>`, 맵 항목은 `<entry key="K">` 입니다. */
@@ -171,11 +158,11 @@ namespace sw
             class ContainerReader final : public IContainerReader
             {
             public:
-                ContainerReader( IXMLBackend& backend, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored,
+                ContainerReader( IXMLBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
                                  const PropertyInfo& propForOrphan )
                     : _backend{ backend }
                     , _context{ context }
-                    , _pOutListOrphan{ pOutListOrphan }
+                    , _ownerSession{ ownerSession }
                     , _pOutListRestored{ pOutListRestored }
                     , _propForOrphan{ propForOrphan }
                     , _currentTagName{}
@@ -239,7 +226,7 @@ namespace sw
                         return ContainerReadResult::Read;
                     }
                     // 원소 안의 못 읽은 칸 — orphan 목록이 있으면 거기 남고 Read, 엄격 읽기면 FieldFailed 다. 금지된 필드는 ObjectRejected 로 올라간다.
-                    return ContainerVisitor::toElementResult( readNestedXMLIntoInstance( MutableObjectAddress{ pObject }, *pType, _backend, _context, _pOutListOrphan, _pOutListRestored ) );
+                    return ContainerVisitor::toElementResult( readNestedXMLIntoInstance( MutableObjectAddress{ pObject }, *pType, _backend, _context, _ownerSession.getOrphanList(), _pOutListRestored ) );
                 }
 
                 ContainerReadResult readValueObject( const MutableValueAddress value, const hashed_string&, const TypeInfo& typeInfo, const ContainerSlot slot ) override
@@ -247,11 +234,11 @@ namespace sw
                     // 값 구조체 원소의 값 주소는 그 구조체 타입의 객체 주소다.
                     const MutableObjectAddress element{ value.get() };
                     if ( slot == ContainerSlot::SequenceElement )
-                        return ContainerVisitor::toElementResult( readNestedXMLIntoInstance( element, typeInfo, _backend, _context, _pOutListOrphan, _pOutListRestored ) );
+                        return ContainerVisitor::toElementResult( readNestedXMLIntoInstance( element, typeInfo, _backend, _context, _ownerSession.getOrphanList(), _pOutListRestored ) );
                     // 맵 값의 구조체는 `<entry>` 안의 `<TypeName>` 자식이다. 자식이 없으면 기본값 그대로 넣는다.
                     if ( _backend.pushFirstChild() == false )
                         return ContainerReadResult::Read;
-                    const FieldReadResult entryResult = readNestedXMLIntoInstance( element, typeInfo, _backend, _context, _pOutListOrphan, _pOutListRestored );
+                    const FieldReadResult entryResult = readNestedXMLIntoInstance( element, typeInfo, _backend, _context, _ownerSession.getOrphanList(), _pOutListRestored );
                     _backend.popChild();
                     return ContainerVisitor::toElementResult( entryResult );
                 }
@@ -269,7 +256,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "Serialization.ElementDropped", "'%#' has more elements than it can hold - element %# dropped", _propForOrphan._name.c_str(), elementIndex );
                     string droppedText;
                     (void)_backend.readText( droppedText ); // 구조체 원소면 비어 있다 — 실패로 알리는 것이 목적이다
-                    recordDroppedText( _pOutListOrphan, _propForOrphan, droppedText );
+                    _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( droppedText ) ) );
                     return ContainerReadResult::FieldFailed;
                 }
 
@@ -279,14 +266,14 @@ namespace sw
                 {
                     if ( parseTextValueCoerced( value, typeName, _shape.findBinding( typeName ), text, _context ) )
                         return ContainerReadResult::Read;
-                    recordDroppedText( _pOutListOrphan, _propForOrphan, text );
+                    _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, text ) );
                     return ContainerReadResult::FieldFailed;
                 }
 
             private:
                 IXMLBackend&                   _backend;
                 const SerializeContext&        _context;
-                vector<SchemaOrphanValue>*     _pOutListOrphan;
+                const ObjectReadSession&       _ownerSession;     ///< 컨테이너 칸을 가진 객체의 세션(orphan 을 모을 곳)
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 소프트 읽기가 되돌린 칸(모든 깊이) — 루트의 범위 검사가 뺀다. 엄격 읽기는 nullptr
                 const PropertyInfo&            _propForOrphan;
                 string_view                    _currentTagName;
@@ -386,16 +373,13 @@ namespace sw
             }
 
             /**
-             * @brief 소프트 읽기에서 읽지 못한 컨테이너 칸을 읽기 전 값으로 되돌리고, 칸 전체의 원문을 orphan 하나로 남깁니다. 지금 노드는 그 칸의 원소입니다.
+             * @brief 소프트 읽기가 읽기 전 값으로 되돌린 컨테이너 칸의 원문 전체를 orphan 하나로 남깁니다. 지금 노드는 그 칸의 원소입니다.
              * @details 되돌리면 읽힌 원소도 버려지므로 실패한 원소만 적은 orphan(원소 읽기가 남긴 것)은 버린 값을 다 말하지 못한다. 그래서 이 칸을 읽는 동안
              *          쌓인 orphan 을 지우고 칸 원문 하나로 바꾼다(바이너리 · JSON 이 칸 페이로드 하나를 orphan 으로 남기는 것과 같다).
-             * @return 되돌리지 못하거나(소유 포인터 목록, 코덱 결함) 칸 원문을 읽지 못하면 오류를 남기고 false 입니다. 부른 쪽은 객체째 실패한다.
+             * @return 칸 원문을 읽지 못하면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
              */
-            [[nodiscard]] static bool restoreContainerField( PropertyReadRollback& rollback, const PropertyInfo& prop, const MutableObjectAddress instance, IXMLBackend& backend,
-                                                             const SerializeContext& context, size_t orphanCountBefore, vector<SchemaOrphanValue>& outListOrphan )
+            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, IXMLBackend& backend, size_t orphanCountBefore, vector<SchemaOrphanValue>& outListOrphan )
             {
-                if ( rollback.restoreValueBeforeRead( instance, context ) == false )
-                    return false;
                 string fieldXML;
                 if ( backend.readCurrentNodeXML( fieldXML ) == false )
                 {
@@ -403,29 +387,23 @@ namespace sw
                     return false;
                 }
                 outListOrphan.erase( outListOrphan.begin() + static_cast<ptrdiff_t>( orphanCountBefore ), outListOrphan.end() );
-                recordDroppedText( &outListOrphan, prop, fieldXML );
+                outListOrphan.push_back( SchemaOrphanValue::makeUnreadableText( prop, std::move( fieldXML ) ) );
                 return true;
             }
 
             /**
-             * @brief `readXMLIntoInstance` 가 필드마다 나눠 쓰는 읽기 상태입니다.
+             * @brief `readXMLIntoInstance` 가 필드마다 나눠 쓰는 읽기 상태입니다. 칸 결과 처리 · 되돌리기는 세션(`ObjectReadSession`)이 하고, 여기는 XML 의 토큰 읽기(속성 · 자식 원소)만 든다.
              * @details 소프트 읽기(orphan 목록이 있음)는 읽지 못한 필드를 orphan 으로 넘기고 이어 읽는다. 그 필드는 읽기 전 값이다(바이너리 · JSON 과 같다).
-             *          되돌리는 단위는 필드 하나다. 구조체 칸은 안쪽 읽기가 같은 규칙으로 안쪽 필드만 되돌리므로, 칸 자신은 담지 않는다.
-             *          되돌릴 수 없으면(소유 포인터 목록, 코덱 결함) 그 뒤를 읽지 않고 객체째 실패한다(`_bObjectFailed`).
+             *          구조체 칸은 안쪽 세션이 같은 규칙으로 안쪽 필드만 되돌리므로, 칸 자신은 담지 않는다.
+             *          되돌릴 수 없으면(소유 포인터 목록, 코덱 결함) 그 뒤를 읽지 않고 객체째 실패한다(`ObjectReadSession::isRejected`).
              */
             struct XMLReadState
             {
+                ObjectReadSession              _session;
                 MutableObjectAddress           _instance;
-                const TypeInfo&                _typeInfo;
                 IXMLBackend&                   _backend;
                 const SerializeContext&        _context;
-                vector<SchemaOrphanValue>*     _pOutListOrphan;
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 되돌린 칸을 모을 곳(모든 깊이가 같은 목록) — 엄격 읽기는 nullptr
-                bool                           _bContinuesAfterUnreadable;
-                PropertyReadRollback           _rollback{};
-                bool                           _bFieldError{ false };
-                bool                           _bForbiddenField{ false };
-                bool                           _bObjectFailed{ false };
 
                 /** @brief 프로퍼티 이름 요소 안에 든 컨테이너 필드를 읽습니다. 요소가 없으면 기본값을 채웁니다. */
                 void readContainerProperty( const PropertyInfo& prop )
@@ -441,37 +419,16 @@ namespace sw
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
                     }
-                    if ( _bContinuesAfterUnreadable && _rollback.keepValueBeforeRead( _typeInfo, prop, ObjectAddress{ pInstance }, _context ) == false )
+                    if ( _session.beginField( prop ) )
                     {
-                        _bObjectFailed = true;
-                    }
-                    else
-                    {
-                        const size_t          orphanCountBefore = _bContinuesAfterUnreadable ? _pOutListOrphan->size() : 0;
-                        ContainerReader       reader( _backend, _context, _pOutListOrphan, _pOutListRestored, prop );
-                        const FieldReadResult containerResult =
-                            ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPtr }, prop.getContainerShape(), reader, _context ) );
-                        switch ( containerResult )
+                        vector<SchemaOrphanValue>* const pOutListOrphan    = _session.getOrphanList();
+                        const size_t                     orphanCountBefore = pOutListOrphan != nullptr ? pOutListOrphan->size() : 0;
+                        ContainerReader                  reader( _backend, _context, _session, _pOutListRestored, prop );
+                        // 원소 안의 금지된 필드 · 되돌리지 못한 필드(ObjectRejected)는 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
+                        _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPtr }, prop.getContainerShape(), reader, _context ) ), [&]()
                         {
-                            case FieldReadResult::Read:
-                            {
-                                break;
-                            }
-                            case FieldReadResult::FieldFailed:
-                            {
-                                _bFieldError = true;
-                                if ( _bContinuesAfterUnreadable )
-                                    _bObjectFailed = restoreContainerField( _rollback, prop, _instance, _backend, _context, orphanCountBefore, *_pOutListOrphan ) == false;
-                                break;
-                            }
-                            case FieldReadResult::ObjectRejected:
-                            {
-                                // 원소 안의 금지된 필드 · 되돌리지 못한 필드다. 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
-                                _bFieldError   = true;
-                                _bObjectFailed = true;
-                                break;
-                            }
-                        }
+                            return keepContainerFieldOrphan( prop, _backend, orphanCountBefore, *pOutListOrphan );
+                        } );
                     }
                     _backend.popChild();
                 }
@@ -491,25 +448,7 @@ namespace sw
                         return;
                     }
                     // 소프트 읽기의 안쪽 실패는 안쪽 필드가 이미 되돌렸으므로 FieldFailed 는 엄격 읽기에서만 온다.
-                    const FieldReadResult nestedResult = readNestedXMLIntoInstance( MutableObjectAddress{ pPropPtr }, nestedType, _backend, _context, _pOutListOrphan, _pOutListRestored );
-                    switch ( nestedResult )
-                    {
-                        case FieldReadResult::Read:
-                        {
-                            break;
-                        }
-                        case FieldReadResult::FieldFailed:
-                        {
-                            _bFieldError = true;
-                            break;
-                        }
-                        case FieldReadResult::ObjectRejected:
-                        {
-                            _bFieldError   = true;
-                            _bObjectFailed = true;
-                            break;
-                        }
-                    }
+                    _session.finishNestedField( readNestedXMLIntoInstance( MutableObjectAddress{ pPropPtr }, nestedType, _backend, _context, _session.getOrphanList(), _pOutListRestored ) );
                     _backend.popChild();
                 }
 
@@ -528,21 +467,16 @@ namespace sw
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
                     }
-                    if ( _bContinuesAfterUnreadable && _rollback.keepValueBeforeRead( _typeInfo, prop, ObjectAddress{ pInstance }, _context ) == false )
-                    {
-                        _bObjectFailed = true;
+                    if ( _session.beginField( prop ) == false )
                         return;
-                    }
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
                     const bool bApplied = ( prop._bIsBitField == SW_TRUE ) ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, strValue, _context )
                                                                            : parseTextValueCoerced( MutableValueAddress{ pPropPtr }, prop._typeName, prop.findValueBinding(), strValue, _context );
-                    if ( bApplied == false )
+                    _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
                     {
-                        _bFieldError = true;
-                        recordDroppedText( _pOutListOrphan, prop, strValue );
-                        if ( _bContinuesAfterUnreadable )
-                            _bObjectFailed = _rollback.restoreValueBeforeRead( MutableObjectAddress{ pInstance }, _context ) == false;
-                    }
+                        _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, strValue ) );
+                        return true;
+                    } );
                 }
             };
 
@@ -554,7 +488,10 @@ namespace sw
             [[nodiscard]] static FieldReadResult readXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
                                                                       vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
-                XMLReadState state{ instance, typeInfo, backend, context, pOutListOrphan, pOutListRestored, pOutListOrphan != nullptr };
+                XMLReadState state{
+                    ObjectReadSession{ instance, typeInfo, context, pOutListOrphan, pOutListOrphan != nullptr },
+                    instance, backend, context, pOutListRestored
+                };
 
                 // 쓰기(`writeXMLProperties`)와 같은 걷기다. 되돌리지 못한 칸이 나오면 남은 칸은 읽지 않는다.
                 const ReflectPropertyVisitor propertyVisitor{ context.getTypeRegistry(), ReflectVisitOptions{} };
@@ -565,10 +502,7 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                     {
                         if ( PropertySerializer::isForbiddenInFile( prop, context ) && hasXMLField( backend, prop ) )
-                        {
-                            PropertySerializer::reportForbiddenProperty( typeInfo, prop );
-                            state._bForbiddenField = true;
-                        }
+                            state._session.rejectForbidden( prop );
                         return ReflectVisitFlow::Continue;
                     }
                     if ( prop._bIsContainer && prop.hasContainerWrapper() )
@@ -583,19 +517,14 @@ namespace sw
                         else
                             state.readScalarProperty( prop );
                     }
-                    return state._bObjectFailed ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
+                    return state._session.isRejected() ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
                 } );
 
                 // 이 깊이에서 되돌린 칸을 루트의 목록에 더한다 — 범위 검사는 루트에서 한 번, 모든 깊이를 본다.
+                const vector<RestoredPropertyValue>& listRestored = state._session.getRestoredValues();
                 if ( pOutListRestored != nullptr )
-                    pOutListRestored->insert( pOutListRestored->end(), state._rollback.getRestoredValues().begin(), state._rollback.getRestoredValues().end() );
-
-                // 금지된 필드는 소프트 읽기(orphan 목록)에서도 실패다 — orphan 으로 넘기면 경고 한 줄로 사라진다. 바깥 칸도 이것을 칸 실패로 낮추지 않는다.
-                if ( state._bForbiddenField || state._bObjectFailed )
-                    return FieldReadResult::ObjectRejected;
-                if ( pOutListOrphan != nullptr )
-                    return FieldReadResult::Read;
-                return state._bFieldError ? FieldReadResult::FieldFailed : FieldReadResult::Read;
+                    pOutListRestored->insert( pOutListRestored->end(), listRestored.begin(), listRestored.end() );
+                return state._session.finish();
             }
 
             /** @brief 지금 원소에 프로퍼티 @p prop 의 속성이나 자식(지금 이름 또는 옛 이름)이 있으면 true 입니다. 읽는 위치는 그대로입니다. */
@@ -621,19 +550,7 @@ namespace sw
             static void appendUnknownNameOrphan( const utf8* pWrittenName, const utf8* pText, const utf8* pOwnerTypeName,
                                                  vector<SchemaOrphanValue>& outListOrphan )
             {
-                // 파일의 모르는 이름을 전역 이름 표에 넣지 않는다 — 아는 이름이면 그것을, 아니면 해시만 든다(`SchemaOrphanValue`).
-                SchemaOrphanValue orphan;
-                orphan._name     = hashed_string::findInterned( string_view{ pWrittenName } );
-                orphan._nameHash = hashed_string::computeHash( string_view{ pWrittenName } );
-                orphan._text     = pText != nullptr ? pText : "";
-                // 버렸다고 알릴 때 찍을 이름 — 위의 `_name` 은 intern 된 이름일 때만 찬다
-                if ( StringUtil::isNullOrEmpty( pOwnerTypeName ) == false )
-                {
-                    orphan._writtenName = pOwnerTypeName;
-                    orphan._writtenName += '.';
-                }
-                orphan._writtenName += pWrittenName;
-                outListOrphan.push_back( std::move( orphan ) );
+                outListOrphan.push_back( SchemaOrphanValue::makeUnknownName( string_view{ pWrittenName }, pOwnerTypeName, pText != nullptr ? pText : "" ) );
             }
 
             /**

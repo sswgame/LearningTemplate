@@ -13,8 +13,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
-#include "Engine/Serialization/Serializer/PropertyReadRollback.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -24,14 +24,6 @@ namespace sw
     {
         struct BinarySerializerInternal
         {
-            /**
-             * @brief 프로퍼티 중복 검사를 비트마스크로 할 수 있는 한계입니다. `uint64` 의 비트 수입니다.
-             * @details 이보다 많으면 해시 집합으로 넘어간다. 엄격 역직렬화와 소프트 역직렬화 경로가 **같은 값을
-             *          써야 한다.** 한쪽만 바꾸면 그 경로만 다른 자료구조로 중복을 세게 되고, 프로퍼티가
-             *          64개 언저리인 타입에서만 갈리는 재현하기 어려운 차이가 된다.
-             */
-            static constexpr size_t kFastPropBitmaskThreshold = 64;
-
             /**
              * @brief 태그 스트림 머리(uint32)의 구성입니다. 아래 24비트는 프로퍼티 수, 위 8비트는 값 인코딩의 버전(`BinaryWireVersion`)입니다.
              * @details 위 8비트가 현재 버전이 아니면 읽지 않는다(프로퍼티가 1600만 개인 타입은 없다). 머리는 스트림마다 있어
@@ -99,20 +91,6 @@ namespace sw
                 return reader.hasOverflowed() == false;
             }
 
-            static void pushOrphanVal( vector<SchemaOrphanValue>* pOutListOrphan, hashed_string name, uint32 nameHash, uint32 wireTypeHash, const FieldPayload& payload,
-                                       BinaryWireVersion wireVersion )
-            {
-                if ( pOutListOrphan == nullptr )
-                    return;
-                SchemaOrphanValue orphan;
-                orphan._name         = name;
-                orphan._nameHash     = nameHash != 0 ? nameHash : name.getHash();
-                orphan._wireTypeHash = wireTypeHash;
-                orphan._wireVersion  = wireVersion;
-                orphan._listBinary.assign( payload._pBytes, payload._pBytes + payload._byteCount );
-                pOutListOrphan->push_back( std::move( orphan ) );
-            }
-
             /**
              * @brief 태그 스트림의 머리(버전 + 프로퍼티 수)를 읽습니다. 머리가 버전을 말한다 — 이 스트림 안의 값(컨테이너 원소, 맵 키 포함)은 그 버전으로 읽는다. 현재 버전이 아니면 읽지 않는다.
              *        배치 스트림은 문맥이 받을 때만(`SerializeContext::setSchemaLayout`) 읽는다 — 신뢰할 수 없는 바이트(메시지 · 세이브 · 캐시)가 머리 비트 하나로 이름 · 형식 확인이 없는 꼴을
@@ -162,41 +140,19 @@ namespace sw
                 return tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, wireTypeName, wireVersion );
             }
 
-            /** @brief 스트림에 없던 프로퍼티는 기본값으로 채웁니다. 두 경로(엄격 · 소프트)가 같은 규칙이다. 이 목적이 다루지 않는 필드(Transient, 저작의 RuntimeState, 옵트인 세이브의 나머지)는 현재 값 그대로다. */
-            static void applyDefaultsToUnmatched( const TypeInfo& typeInfo, void* pInstance, const SerializeContext& context, uint64 matchedBitmask,
-                                                  const unordered_set<uint32>& uniqueMatchedPropHashes )
-            {
-                const PropertyListView listProp = typeInfo.getPropertiesWithBase();
-                const size_t           numProps = listProp.size();
-                for ( size_t propIdx = 0; propIdx < numProps; ++propIdx )
-                {
-                    bool bMatched = false;
-                    if ( numProps <= kFastPropBitmaskThreshold )
-                        bMatched = ( matchedBitmask & ( 1ULL << propIdx ) ) != 0;
-                    else
-                        bMatched = uniqueMatchedPropHashes.find( listProp[propIdx].getNameHash() ) != uniqueMatchedPropHashes.end();
-                    const bool bOutsidePurpose = PropertySerializer::shouldSerializeProperty( typeInfo, listProp[propIdx], context ) == false;
-                    if ( bMatched == false && bOutsidePurpose == false )
-                        PropertySerializer::applyPropertyDefault( listProp[propIdx], MutableObjectAddress{ pInstance } );
-                }
-            }
-
-            /** @brief `deserializeTagged` 가 필드마다 나눠 쓰는 읽기 상태입니다. */
+            /**
+             * @brief `deserializeTagged` 가 필드마다 나눠 쓰는 읽기 상태입니다. 칸 결과 처리 · 되돌리기 · 읽은 칸 기록은 세션(`ObjectReadSession`)이 하고, 여기는 태그 스트림의 정책만 든다.
+             * @details 읽지 못한 필드를 넘기고 이어 읽는 읽기(소프트, 오브젝트 상태의 엄격)는 그 필드를 읽기 전 값으로 남긴다. 실패하면 객체째 버리는 엄격 읽기는 담지 않는다.
+             */
             struct TaggedReadState
             {
-                void*                      _pInstance;
-                const TypeInfo&            _typeInfo;
-                const SerializeContext&    _context;
-                vector<SchemaOrphanValue>* _pOutListOrphan;
-                bool                       _bStrict;
-                /// 읽지 못한 필드를 넘기고 이어 읽는 읽기(소프트, 오브젝트 상태의 엄격)는 그 필드를 읽기 전 값으로 남긴다. 컨테이너 · 구조체는 원소와 필드를
-                /// 채운 뒤 끝에서 실패하므로 읽다 만 값이 남는다. 그래서 읽기 전에 값을 바이트로 담아 두고 실패하면 되돌린다. 실패하면 객체째 버리는 엄격 읽기는 담지 않는다.
-                bool                  _bContinuesAfterUnreadable;
-                BinaryWireVersion     _wireVersion;
-                uint64                _matchedBitmask{ 0 };
-                unordered_set<uint32> _uniqueMatchedPropHashes{};
-                PropertyReadRollback  _rollback{};
-                uint32                _expectedIndex{ 0 }; ///< 다음 태그가 가리킬 것으로 보는 프로퍼티 자리(직전에 맞은 자리 + 1) — 쓴 순서가 선언 순서다
+                ObjectReadSession       _session;
+                void*                   _pInstance;
+                const TypeInfo&         _typeInfo;
+                const SerializeContext& _context;
+                bool                    _bStrict;
+                BinaryWireVersion       _wireVersion;
+                uint32                  _expectedIndex{ 0 }; ///< 다음 태그가 가리킬 것으로 보는 프로퍼티 자리(직전에 맞은 자리 + 1) — 쓴 순서가 선언 순서다
             };
 
             /**
@@ -214,7 +170,6 @@ namespace sw
 
                 // 지금 이름을 먼저, 없을 때만 옛 이름(Alias)을 본다. Transient 칸을 가리키는 태그는 모르는 칸과 같다.
                 const PropertyListView listProp     = state._typeInfo.getPropertiesWithBase();
-                const size_t           numProps     = listProp.size();
                 const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, tagHash, state._expectedIndex );
                 if ( matchedIndex.has_value() )
                     state._expectedIndex = *matchedIndex + 1;
@@ -226,20 +181,15 @@ namespace sw
                     if ( state._bStrict && state._context.shouldSkipUnknownProperties() == false )
                         return FieldReadResult::FieldFailed;
                     if ( state._bStrict == false )
-                        pushOrphanVal( state._pOutListOrphan, {}, tagHash, wireTypeHash, payload, state._wireVersion );
+                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( {}, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
                     else
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
                     outStop = false;
                     return FieldReadResult::Read;
                 }
 
-                const PropertyInfo& prop = *pTargetProp;
-                if ( numProps <= kFastPropBitmaskThreshold )
-                    state._matchedBitmask |= ( 1ULL << *matchedIndex );
-                else
-                    state._uniqueMatchedPropHashes.insert( prop.getNameHash() );
-
-                return readMatchedField( state, prop, tagHash, wireTypeHash, payload, outStop );
+                state._session.markMatched( *matchedIndex );
+                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outStop );
             }
 
             /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outStop 은 `readTaggedField` 와 같다. */
@@ -248,9 +198,10 @@ namespace sw
             {
                 outStop = true;
                 // 저작 파일의 런타임 상태는 로드 오류다(XML · JSON 과 같다).
+                // 태그 스트림은 금지된 필드에서 바로 멈춘다(JSON · XML 은 나머지 칸을 끝까지 본다).
                 if ( PropertySerializer::isForbiddenInFile( prop, state._context ) )
                 {
-                    PropertySerializer::reportForbiddenProperty( state._typeInfo, prop );
+                    state._session.rejectForbidden( prop );
                     return FieldReadResult::ObjectRejected;
                 }
                 // 이 목적이 다루지 않는 필드(옵트인 세이브의 나머지)는 읽지 않는다. 현재 값을 덮지 않는다(쓰기도 적지 않는다).
@@ -261,38 +212,24 @@ namespace sw
                 }
 
                 // 값을 담지 못하면 실패해도 되돌릴 수 없다(코덱 결함). 기본값으로 넘어가지 않고 객체째 실패다.
-                if ( state._bContinuesAfterUnreadable && state._rollback.keepValueBeforeRead( state._typeInfo, prop, ObjectAddress{ state._pInstance }, state._context ) == false )
+                if ( state._session.beginField( prop ) == false )
                     return FieldReadResult::ObjectRejected;
 
-                const FieldReadResult fieldResult =
-                    readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion );
-                switch ( fieldResult )
+                // 엄격한 읽기도 읽지 못한 필드를 받는 컨텍스트(오브젝트 상태)이면 이 필드만 건너뛴다. 크기를 알아 다음 필드 위치는 맞다. 모르는 열거자 하나가
+                // 컴포넌트를, 그래서 그 뒤 컴포넌트까지 버리던 경로다. 혼합 빌드 사이의 메시지는 받지 않는다(그 필드가 읽기 전 값으로 남는다).
+                // 읽다 만 값은 세션이 읽기 전 값으로 되돌린다. 되돌릴 수 없거나(소유 포인터 목록, 코덱 결함) 안쪽에 금지된 필드가 있으면 객체째 실패다.
+                state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]()
                 {
-                    case FieldReadResult::Read:
-                    {
-                        break;
-                    }
-                    case FieldReadResult::FieldFailed:
-                    {
-                        // 엄격한 읽기도 읽지 못한 필드를 받는 컨텍스트(오브젝트 상태)이면 이 필드만 건너뛴다. 크기를 알아 다음 필드 위치는 맞다. 모르는 열거자 하나가
-                        // 컴포넌트를, 그래서 그 뒤 컴포넌트까지 버리던 경로다. 혼합 빌드 사이의 메시지는 받지 않는다(그 필드가 읽기 전 값으로 남는다).
-                        if ( state._bContinuesAfterUnreadable == false )
-                            return FieldReadResult::FieldFailed;
-                        // 읽다 만 값을 읽기 전 값으로 되돌린다. 되돌릴 수 없으면(소유 포인터 목록, 코덱 결함) 객체째 실패다.
-                        if ( state._rollback.restoreValueBeforeRead( MutableObjectAddress{ state._pInstance }, state._context ) == false )
-                            return FieldReadResult::ObjectRejected;
-                        if ( state._bStrict )
-                            warnUnreadableFieldOnce( state._typeInfo, prop );
-                        else
-                            pushOrphanVal( state._pOutListOrphan, prop._name, tagHash, wireTypeHash, payload, state._wireVersion );
-                        break;
-                    }
-                    case FieldReadResult::ObjectRejected:
-                    {
-                        // 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의 금지된 필드다. 이 필드만 넘기면 그것이 orphan 으로 넘어간다 — 객체째 실패다.
-                        return FieldReadResult::ObjectRejected;
-                    }
-                }
+                    if ( state._bStrict )
+                        warnUnreadableFieldOnce( state._typeInfo, prop );
+                    else
+                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    return true;
+                } );
+                if ( state._session.isRejected() )
+                    return FieldReadResult::ObjectRejected;
+                if ( state._session.hasFieldError() && state._session.shouldContinueAfterUnreadable() == false )
+                    return FieldReadResult::FieldFailed;
 
                 outStop = false;
                 return FieldReadResult::Read;
@@ -365,15 +302,18 @@ namespace sw
                 if ( readTaggedHeader( reader, typeInfo, context, wireVersion, propCount, bSchemaLayout ) == false )
                     return FieldReadResult::FieldFailed;
 
-                TaggedReadState state{ pInstance, typeInfo, context, pOutListOrphan, bStrict, bStrict == false || context.shouldSkipUnreadableProperties(), wireVersion };
+                const bool      bContinuesAfterUnreadable = bStrict == false || context.shouldSkipUnreadableProperties();
+                TaggedReadState state{
+                    ObjectReadSession{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutListOrphan, bContinuesAfterUnreadable },
+                    pInstance, typeInfo, context, bStrict,
+                    wireVersion
+                };
                 if ( bSchemaLayout )
                 {
                     const FieldReadResult result = readSchemaLayout( state, reader, propCount );
-                    outListRestored              = state._rollback.getRestoredValues();
+                    outListRestored              = state._session.getRestoredValues();
                     return result;
                 }
-                if ( typeInfo.getPropertiesWithBase().size() > kFastPropBitmaskThreshold )
-                    state._uniqueMatchedPropHashes.reserve( typeInfo.getPropertiesWithBase().size() );
 
                 for ( uint32 propIndex = 0; propIndex < propCount; ++propIndex )
                 {
@@ -381,16 +321,16 @@ namespace sw
                     const FieldReadResult result = readTaggedField( state, reader, bStop );
                     if ( bStop )
                     {
-                        outListRestored = state._rollback.getRestoredValues();
+                        outListRestored = state._session.getRestoredValues();
                         return result;
                     }
                 }
-                outListRestored = state._rollback.getRestoredValues(); // 범위 검사는 부르는 쪽이 한다 — 되돌린 칸을 넘긴다
+                outListRestored = state._session.getRestoredValues(); // 범위 검사는 부르는 쪽이 한다 — 되돌린 칸을 넘긴다
 
                 // 스트림에 없던 프로퍼티는 기본값으로 채운다.
-                applyDefaultsToUnmatched( typeInfo, pInstance, context, state._matchedBitmask, state._uniqueMatchedPropHashes );
+                state._session.applyDefaultsToUnmatched();
                 // 선언된 범위는 부르는 쪽(`deserializeNested` · `deserializeSoft`)이 읽기 공통 끝으로 본다 — 소프트 읽기가 "스트림이 깨짐"과 "범위 밖 값"을 가르게.
-                return FieldReadResult::Read;
+                return state._session.finish();
             }
 
             /**

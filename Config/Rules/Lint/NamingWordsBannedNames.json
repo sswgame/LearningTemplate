@@ -165,7 +165,7 @@
     "ResourceTagTiming": "AssetTagTiming — AssetTags 축이 풀리는 때(쿠킹 · 로드)(2026-11-27)",
     "sameTierCycle": "sameLayerCycle — EngineLayers.toml 표 이름 — 같은 층 순환 예외(2026-11-27)",
     "sendResourceDigest": "sendAssetDigest — AssetDigest 메시지 보내기(2026-11-27)",
-    "SerializerUtil": "ValueSerializer(값 하나) · PropertySerializer(프로퍼티 값 하나 · 저장 목적 판정) · PropertyConstraints(Min · Max · Required) · PropertyReadRollback · ScopedScratchInstance · SchemaMigrate 의 runVersionedDeserialize — 하는 일별 형식으로 나눴다(2026-11-27)",
+    "SerializerUtil": "ValueSerializer(값 하나) · PropertySerializer(프로퍼티 값 하나 · 저장 목적 판정) · PropertyConstraints(Min · Max · Required) · ObjectReadSession · ScopedScratchInstance · SchemaMigrate 의 runVersionedDeserialize — 하는 일별 형식으로 나눴다(2026-11-27)",
     "setResourceTagOverride": "setAssetTagOverride — AssetTagSet 덮기(2026-11-27)",
     "ShadowCopyName": "ModuleShadowCopy 의 makeCopyName · getCopyDirectory · removeCopies — 섀도 복사본의 쓰기 · 이름 · 치우기를 형식 하나로(2026-11-26)",
     "RHILiveCommandListUtil": "RHILiveCommandListSet — 네 백엔드의 살아 있는 리스트 잠금 · 목록 · 끊기를 형식 하나로(2026-11-26)",
@@ -4139,6 +4139,15 @@
     "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
     "SubsystemScopeTest": "SubsystemCollectionLookupTest(SubsystemScope 를 SubsystemCollection 에 합쳤다, 2026-11-28)",
     "SubsystemScope": "SubsystemCollection — 소유 목록과 조회 범위를 한 형식으로 합쳤다(언리얼 FSubsystemCollection 자리, 2026-11-28)",
-    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)"
+    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)",
+    "PropertyReadRollback": "ObjectReadSession — 세 형식의 객체 읽기 상태(되돌리기 · 칸 결과 · 읽은 칸 기록 · 끝 판정)를 한 형식으로 합쳤다(언리얼 FArchive + FLinkerLoad 읽기 세션 자리, 2026-11-28)",
+    "keepValueBeforeRead": "ObjectReadSession::beginField(2026-11-28)",
+    "matchProperty": "PropertySerializer::findPropertyIndexByKey — 인덱스를 돌려 읽은 칸 기록(ObjectReadSession::markMatched)이 형식마다 같은 비트 표를 쓴다(2026-11-28)",
+    "pushOrphanVal": "SchemaOrphanValue::makeBinary + ObjectReadSession::keepOrphan(orphan 만들기를 한 곳으로, 2026-11-28)",
+    "recordDroppedText": "SchemaOrphanValue::makeUnreadableText + ObjectReadSession::keepOrphan(2026-11-28)",
+    "pushUnknownKeyOrphan": "SchemaOrphanValue::makeUnknownName + ObjectReadSession::keepOrphan(2026-11-28)",
+    "pushUnreadableFieldOrphan": "SchemaOrphanValue::makeUnreadableText + ObjectReadSession::keepOrphan(2026-11-28)",
+    "restoreContainerField": "ObjectReadSession::finishField 가 되돌리고 XML 은 keepContainerFieldOrphan 으로 칸 원문만 남긴다(2026-11-28)",
+    "kFastPropBitmaskThreshold": "ObjectReadSession 의 읽은 칸 비트 표(해시 집합으로 넘어가는 문턱이 없다, 2026-11-28)"
   }
 }
