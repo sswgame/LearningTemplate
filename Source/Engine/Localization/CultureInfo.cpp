@@ -177,7 +177,7 @@ namespace sw
                 {
                     CultureNumberingSystemDef def;
                     const expected<void>      read = XMLFields::tryReadProperties( system, def, "<numberingSystems>" );
-                    if ( string_view{ system.getName() } != "numberingSystem" || read.has_value() == false || def._id.empty() )
+                    if ( system.isNamed( "numberingSystem" ) == false || read.has_value() == false || def._id.empty() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "<numberingSystems> holds only <numberingSystem id=\"…\" digits=\"…\"> elements", system.getName() }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
                     const string& id     = def._id;
                     const string& digits = def._digits;
@@ -209,7 +209,7 @@ namespace sw
                 {
                     CultureCurrencyDef   def;
                     const expected<void> read = XMLFields::tryReadProperties( entry, def, "<currencies>" );
-                    if ( string_view{ entry.getName() } != "currency" || read.has_value() == false || def._code.empty() || def._symbol.empty() )
+                    if ( entry.isNamed( "currency" ) == false || read.has_value() == false || def._code.empty() || def._symbol.empty() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "<currencies> holds only <currency code=\"…\" symbol=\"…\" digits=\"0..4\"> elements", def._code }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
                     CurrencyInfo currency;
                     currency._code   = def._code;
@@ -610,7 +610,7 @@ namespace sw
         }
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid() && unknownPart.empty(); attribute = attribute.getNext() )
         {
-            if ( string_view{ attribute.getName() } != AssetXMLFormat::kXMLAttrName )
+            if ( attribute.isNamed( AssetXMLFormat::kXMLAttrName ) == false )
                 unknownPart = attribute.getName();
         }
         if ( unknownPart.empty() == false )

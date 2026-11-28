@@ -64,7 +64,7 @@ namespace sw
             for ( XMLNode child = setNode.findChild(); child; child = child.findNextSibling() )
             {
                 const utf8* pName = child.getName();
-                if ( StringUtil::equals( pName, "Piece" ) )
+                if ( XMLNode::isSameName( pName, "Piece" ) )
                 {
                     EquipmentSetPieceDef piece;
                     if ( EquipmentSetCatalogInternal::readPiece( child, piece, context, sourceName, def._id ) == false )
@@ -74,7 +74,7 @@ namespace sw
                     else
                         def._listPiece.push_back( piece );
                 }
-                else if ( StringUtil::equals( pName, "Variant" ) )
+                else if ( XMLNode::isSameName( pName, "Variant" ) )
                 {
                     EquipmentSetVariantDef variant;
                     (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName );
@@ -90,7 +90,7 @@ namespace sw
                     }
                     def._listVariant.push_back( variant );
                 }
-                else if ( StringUtil::equals( pName, "Complete" ) )
+                else if ( XMLNode::isSameName( pName, "Complete" ) )
                 {
                     EquipmentSetCompleteParams complete;
                     (void)AppearanceXMLUtil::readProperties( child, complete, context, sourceName, { "slots" } );

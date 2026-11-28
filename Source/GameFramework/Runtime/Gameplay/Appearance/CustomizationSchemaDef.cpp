@@ -197,11 +197,11 @@ namespace sw
                 {
                     const utf8* pName      = child.getName();
                     const bool  bHasOption = kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment;
-                    if ( StringUtil::equals( pName, "Drive" ) && bHasOption == false )
+                    if ( XMLNode::isSameName( pName, "Drive" ) && bHasOption == false )
                         readDrive( child, param, context, sourceName, inoutSchema._id );
-                    else if ( StringUtil::equals( pName, "Option" ) && bHasOption )
+                    else if ( XMLNode::isSameName( pName, "Option" ) && bHasOption )
                         readOption( child, param, context, sourceName, inoutSchema._id );
-                    else if ( StringUtil::equals( pName, "Condition" ) )
+                    else if ( XMLNode::isSameName( pName, "Condition" ) )
                         readCondition( child, inoutSchema, param, context, sourceName );
                     else
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
@@ -278,10 +278,10 @@ namespace sw
                 {
                     CustomizationMigrationOp op;
                     const utf8*              pName = child.getName();
-                    if ( StringUtil::equals( pName, "Rename" ) || StringUtil::equals( pName, "Split" ) )
+                    if ( XMLNode::isSameName( pName, "Rename" ) || XMLNode::isSameName( pName, "Split" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationMoveAttribute, context, sourceName );
-                        op._kind = StringUtil::equals( pName, "Rename" ) ? CustomizationMigrationKind::Rename : CustomizationMigrationKind::Split;
+                        op._kind = XMLNode::isSameName( pName, "Rename" ) ? CustomizationMigrationKind::Rename : CustomizationMigrationKind::Split;
                         op._from = AppearanceXMLUtil::readRequiredName( child, "from", context, sourceName );
                         AppearanceXMLUtil::readNameList( child, "to", op._listTo, context );
                         const bool bCountFits = op._kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
@@ -292,14 +292,14 @@ namespace sw
                             continue;
                         }
                     }
-                    else if ( StringUtil::equals( pName, "PaletteIndexToColor" ) )
+                    else if ( XMLNode::isSameName( pName, "PaletteIndexToColor" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationPaletteAttribute, context, sourceName );
                         op._kind    = CustomizationMigrationKind::PaletteIndexToColor;
                         op._from    = AppearanceXMLUtil::readRequiredName( child, "parameter", context, sourceName );
                         op._palette = AppearanceXMLUtil::readRequiredName( child, "palette", context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "Remove" ) )
+                    else if ( XMLNode::isSameName( pName, "Remove" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationParamAttribute, context, sourceName );
                         op._kind = CustomizationMigrationKind::Remove;

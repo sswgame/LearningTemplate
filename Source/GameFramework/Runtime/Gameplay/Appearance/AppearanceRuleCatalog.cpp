@@ -151,7 +151,7 @@ namespace sw
                 outAction._target  = params._target; // 동작 종류마다 필수 여부가 달라 아래에서 확인한다
                 outAction._part    = params._part;
                 outAction._section = params._section; // SwapMaterial · MaterialValue 만 받는다(kArrActionField)
-                if ( StringUtil::equals( pName, "Hide" ) )
+                if ( XMLNode::isSameName( pName, "Hide" ) )
                 {
                     const bool  bItemTag  = node.findAttribute( "itemTag" ) != nullptr;
                     const bool  bRegion   = node.findAttribute( "region" ) != nullptr;
@@ -180,32 +180,32 @@ namespace sw
                     }
                     return true;
                 }
-                if ( StringUtil::equals( pName, "Variant" ) )
+                if ( XMLNode::isSameName( pName, "Variant" ) )
                 {
                     outAction._kind = AppearanceRuleActionKind::ChooseVariant;
                     outAction._name = params._name;
                     return outAction._name.empty() == false;
                 }
-                if ( StringUtil::equals( pName, "SwapMesh" ) )
+                if ( XMLNode::isSameName( pName, "SwapMesh" ) )
                 {
                     outAction._kind  = AppearanceRuleActionKind::SwapMesh;
                     outAction._value = params._mesh.key();
                     return outAction._value.empty() == false && outAction._target.empty() == false;
                 }
-                if ( StringUtil::equals( pName, "SwapMaterial" ) )
+                if ( XMLNode::isSameName( pName, "SwapMaterial" ) )
                 {
                     outAction._kind  = AppearanceRuleActionKind::SwapMaterial;
                     outAction._value = params._material.key();
                     return outAction._value.empty() == false && outAction._target.empty() == false;
                 }
-                if ( StringUtil::equals( pName, "Morph" ) )
+                if ( XMLNode::isSameName( pName, "Morph" ) )
                 {
                     outAction._kind   = AppearanceRuleActionKind::ApplyMorph;
                     outAction._name   = params._name;
                     outAction._weight = params._weight;
                     return outAction._name.empty() == false;
                 }
-                if ( StringUtil::equals( pName, "MaterialValue" ) )
+                if ( XMLNode::isSameName( pName, "MaterialValue" ) )
                 {
                     // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이다 — 빠지면 읽기가 보고서에 남긴다.
                     outAction._kind = AppearanceRuleActionKind::MaterialValue;

@@ -578,7 +578,7 @@ namespace sw
         if ( doc.parse( xmlText, sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
         const XMLNode root = doc.getRoot( nullptr );
-        if ( root.isValid() == false || string_view{ root.getName() } != "Scenario" )
+        if ( root.isValid() == false || root.isNamed( "Scenario" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
 
         // 루트 속성: 모르는 속성은 읽기 오류다(오타가 기본값으로 조용히 바뀌지 않게 한다).

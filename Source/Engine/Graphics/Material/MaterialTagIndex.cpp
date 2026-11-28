@@ -151,7 +151,7 @@ namespace sw
         MaterialTagIndex index;
         for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
         {
-            if ( string_view{ line.getName() } != Internal::kEntryName )
+            if ( line.isNamed( Internal::kEntryName ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
             MaterialTagEntry entry{ string{ line.getAttributeText( Internal::kAssetAttr ) }, string{ line.getAttributeText( Internal::kShaderAttr ) }, {} };
             for ( const string_view define : StringUtil::split( line.getAttributeText( Internal::kDefineAttr ), Internal::kDefineSeparator ) )

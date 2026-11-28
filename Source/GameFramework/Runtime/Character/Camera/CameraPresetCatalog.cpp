@@ -123,35 +123,35 @@ namespace sw
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
-                    if ( StringUtil::equals( pName, "View" ) )
+                    if ( XMLNode::isSameName( pName, "View" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._view, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Lens" ) )
+                    else if ( XMLNode::isSameName( pName, "Lens" ) )
                     {
                         bValid = readLens( child, inoutDef._lens, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Damping" ) )
+                    else if ( XMLNode::isSameName( pName, "Damping" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._damping, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "BlendIn" ) )
+                    else if ( XMLNode::isSameName( pName, "BlendIn" ) )
                     {
                         bValid = readBlend( child, inoutDef._blendIn, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Input" ) )
+                    else if ( XMLNode::isSameName( pName, "Input" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._input, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Confiner" ) )
+                    else if ( XMLNode::isSameName( pName, "Confiner" ) )
                     {
                         bValid = readConfiner( child, inoutDef._confiner, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Framing" ) )
+                    else if ( XMLNode::isSameName( pName, "Framing" ) )
                     {
                         bValid = readFraming( child, inoutDef._framing, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Collision" ) )
+                    else if ( XMLNode::isSameName( pName, "Collision" ) )
                     {
                         // 섹션이 있으면 켜진다 — `enabled` 를 따로 적지 않는다.
                         bValid                        = XMLFields::readProperties( child, inoutDef._collision, context ) && bValid;
@@ -164,23 +164,23 @@ namespace sw
                             bValid = false;
                         }
                     }
-                    else if ( StringUtil::equals( pName, "Noise" ) )
+                    else if ( XMLNode::isSameName( pName, "Noise" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._noise, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "HeadBob" ) )
+                    else if ( XMLNode::isSameName( pName, "HeadBob" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._headBob, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Sweep" ) )
+                    else if ( XMLNode::isSameName( pName, "Sweep" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._sweep, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "Dolly" ) )
+                    else if ( XMLNode::isSameName( pName, "Dolly" ) )
                     {
                         bValid = readDolly( child, inoutDef._dolly, context ) && bValid;
                     }
-                    else if ( StringUtil::equals( pName, "PostProcess" ) )
+                    else if ( XMLNode::isSameName( pName, "PostProcess" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._postProcess, context ) && bValid;
                     }

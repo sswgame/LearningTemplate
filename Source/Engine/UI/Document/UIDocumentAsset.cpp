@@ -514,7 +514,7 @@ namespace sw
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, Internal::kScreenDescElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kScreenDescElement ) )
             {
                 if ( bScreenDesc )
                     return context.fail( child, "UIDocument has more than one UIScreenDef" );
@@ -523,13 +523,13 @@ namespace sw
                     return parsed;
                 continue;
             }
-            if ( StringUtil::equals( pName, Internal::kStyleSheetListElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kStyleSheetListElement ) )
             {
                 if ( expected<void> parsed = context.parseStyleSheetList( child ); parsed.has_value() == false )
                     return parsed;
                 continue;
             }
-            if ( StringUtil::equals( pName, Internal::kAnimationListElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kAnimationListElement ) )
             {
                 if ( expected<void> parsed = context.parseAnimationList( child ); parsed.has_value() == false )
                     return parsed;

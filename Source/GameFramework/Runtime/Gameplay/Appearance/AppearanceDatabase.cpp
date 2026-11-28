@@ -214,21 +214,21 @@ namespace sw
     {
         const utf8* pName = root.getName();
         ++_revision;
-        if ( StringUtil::equals( pName, "SlotCatalog" ) )
+        if ( XMLNode::isSameName( pName, "SlotCatalog" ) )
             return _content._slotCatalog.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "EquipmentSetCatalog" ) )
+        if ( XMLNode::isSameName( pName, "EquipmentSetCatalog" ) )
             return _content._sets.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "ItemVisualCatalog" ) )
+        if ( XMLNode::isSameName( pName, "ItemVisualCatalog" ) )
             return _content._visuals.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "CustomizationSchemaCatalog" ) )
+        if ( XMLNode::isSameName( pName, "CustomizationSchemaCatalog" ) )
             return _content._schemas.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "AppearanceRuleCatalog" ) )
+        if ( XMLNode::isSameName( pName, "AppearanceRuleCatalog" ) )
             return _content._rules.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "CharacterAppearanceCatalog" ) )
+        if ( XMLNode::isSameName( pName, "CharacterAppearanceCatalog" ) )
             return _content._presets.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "BodyProfileCatalog" ) )
+        if ( XMLNode::isSameName( pName, "BodyProfileCatalog" ) )
             return _content._bodyProfiles.loadFromXML( root, _content._loadIssues, sourceName );
-        if ( StringUtil::equals( pName, "SkinLayerCatalog" ) )
+        if ( XMLNode::isSameName( pName, "SkinLayerCatalog" ) )
             return _content._skinLayers.loadFromXML( root, _content._loadIssues, sourceName );
         _content._loadIssues.addError( "Appearance.RootUnknown", "%#: unknown appearance data root <%#>", sourceName, pName );
         return false;

@@ -84,7 +84,7 @@ namespace sw
         AssetPackIndex index;
         for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
         {
-            if ( string_view{ line.getName() } == Internal::kRedirectName )
+            if ( line.isNamed( Internal::kRedirectName ) )
             {
                 const optional<AssetGUID> from = AssetGUID::tryParse( line.getAttributeText( Internal::kFromAttr ) );
                 const optional<AssetGUID> to   = AssetGUID::tryParse( line.getAttributeText( Internal::kToAttr ) );
@@ -94,7 +94,7 @@ namespace sw
                 continue;
             }
             const optional<AssetGUID> guid = AssetGUID::tryParse( line.getAttributeText( Internal::kGUIDAttr ) );
-            if ( string_view{ line.getName() } != Internal::kEntryName || guid.has_value() == false )
+            if ( line.isNamed( Internal::kEntryName ) == false || guid.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
             index._listEntry.push_back( AssetPackIndexEntry{ *guid, string{ line.getAttributeText( Internal::kPathAttr ) } } );
         }

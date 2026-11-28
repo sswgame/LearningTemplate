@@ -166,21 +166,21 @@ namespace sw
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
-                    if ( StringUtil::equals( pName, "Value" ) )
+                    if ( XMLNode::isSameName( pName, "Value" ) )
                     {
                         readValue( child, outDef, context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "Equip" ) )
+                    else if ( XMLNode::isSameName( pName, "Equip" ) )
                     {
                         readEquip( child, outDef, context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "SkinLayer" ) )
+                    else if ( XMLNode::isSameName( pName, "SkinLayer" ) )
                     {
                         SkinLayerValue layer;
                         if ( layer.readFromXML( child, context, sourceName ) )
                             outDef._listSkinLayer.push_back( layer );
                     }
-                    else if ( StringUtil::equals( pName, "SocketOverride" ) )
+                    else if ( XMLNode::isSameName( pName, "SocketOverride" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, context, sourceName );
                         AppearanceSocketOverride socketOverride;

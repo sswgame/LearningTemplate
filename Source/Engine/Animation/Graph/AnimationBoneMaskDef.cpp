@@ -34,7 +34,7 @@ namespace sw
                 size_t index{ 0 };
                 for ( XMLNode entryNode = listNode.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling(), ++index )
                 {
-                    if ( string_view{ entryNode.getName() } != kEntryTag )
+                    if ( entryNode.isNamed( kEntryTag ) == false )
                     {
                         context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", pListKey, index, kEntryTag );
                         bValid = false;

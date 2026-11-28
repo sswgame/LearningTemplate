@@ -94,13 +94,13 @@ namespace sw
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
-                    if ( StringUtil::equals( pName, "BodyChannel" ) )
+                    if ( XMLNode::isSameName( pName, "BodyChannel" ) )
                     {
                         BodyChannelLayerDef layer;
                         if ( AppearanceXMLUtil::readProperties( child, layer, context, sourceName ) )
                             outProfile._listChannel.push_back( layer );
                     }
-                    else if ( StringUtil::equals( pName, "Jiggle" ) )
+                    else if ( XMLNode::isSameName( pName, "Jiggle" ) )
                     {
                         RigJiggleGroupParams group;
                         const bool           bRead = AppearanceXMLUtil::readProperties( child, group, context, sourceName );
@@ -109,24 +109,24 @@ namespace sw
                         else if ( bRead )
                             outProfile._listJiggle.push_back( group );
                     }
-                    else if ( StringUtil::equals( pName, "ActionScale" ) )
+                    else if ( XMLNode::isSameName( pName, "ActionScale" ) )
                     {
                         BodyActionScaleDef scale;
                         if ( AppearanceXMLUtil::readProperties( child, scale, context, sourceName ) )
                             outProfile._listActionScale.push_back( scale );
                     }
-                    else if ( StringUtil::equals( pName, "Wrinkle" ) )
+                    else if ( XMLNode::isSameName( pName, "Wrinkle" ) )
                     {
                         readWrinkle( child, outProfile, context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "Pupil" ) )
+                    else if ( XMLNode::isSameName( pName, "Pupil" ) )
                     {
                         outProfile._bHasPupil    = AppearanceXMLUtil::readProperties( child, outProfile._pupil, context, sourceName ) ? SW_TRUE : SW_FALSE;
                         const bool bInvalidPupil = outProfile._pupil._minSize > outProfile._pupil._maxSize || outProfile._pupil._darkLuminance >= outProfile._pupil._brightLuminance;
                         if ( bInvalidPupil )
                             context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", sourceName, outProfile._id.c_str() );
                     }
-                    else if ( StringUtil::equals( pName, "Fluid" ) )
+                    else if ( XMLNode::isSameName( pName, "Fluid" ) )
                     {
                         readFluid( child, outProfile, context, sourceName );
                     }

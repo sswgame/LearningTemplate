@@ -64,7 +64,7 @@ namespace sw
         }
         for ( XMLNode clip = clips.findChild(); clip.isValid(); clip = clip.findNextSibling() )
         {
-            if ( string_view{ clip.getName() } != "item" )
+            if ( clip.isNamed( "item" ) == false )
             {
                 context.addError( "VertexAnimationCooker.VertexAnimationListClips", "<clips> must hold <item> names" );
                 return false;

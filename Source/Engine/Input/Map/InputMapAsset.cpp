@@ -118,7 +118,7 @@ namespace sw
         // `virtualCursor` 만 받는다. 시간 값과 달리 게임마다 다른 기능이고, 기본 맵을 둘로 두면 시간 값이 두 벌이 된다. 두 번 적으면 `readMapSettings` 가 거절한다.
         for ( XMLAttribute attribute = root.getFirstAttribute(); bAppend && attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( string_view{ attribute.getName() } == "virtualCursor" )
+            if ( attribute.isNamed( "virtualCursor" ) )
                 continue;
             SW_LOG_ERROR_ID( "InputMap.InputMapAppendedAnotherMap", "InputMap %# is appended to another map but sets map-wide attributes - only the base map sets them", absPath );
             return false;
@@ -196,7 +196,8 @@ namespace sw
         bool                bChildren   = true;
         for ( XMLNode child = layerNode.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( VectorUtil::contains( listChild, string_view{ child.getName() } ) )
+            if ( VectorUtil::containsIf( listChild, [&child]( string_view known )
+            { return hashed_string::matchesWrittenName( child.getName(), known ); } ) )
                 continue;
             context.addError( "InputMap.LayerUnknownElement", "<layer name=\"%#\"> has unknown element <%#>", params._name.c_str(), child.getName() );
             bChildren = false;
@@ -220,7 +221,7 @@ namespace sw
         for ( XMLNode layerNode = layersNode.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
         {
             hashed_string name;
-            if ( string_view{ layerNode.getName() } != "layer" )
+            if ( layerNode.isNamed( "layer" ) == false )
             {
                 context.addError( "InputMap.LayersHoldsOnlyLayer", "<layers> holds only <layer> elements (found <%#>)", layerNode.getName() );
                 inoutbValid = false;

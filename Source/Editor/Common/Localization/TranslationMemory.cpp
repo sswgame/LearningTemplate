@@ -61,7 +61,7 @@ namespace sw
         size_t              index{ 0 };
         for ( XMLNode entry = entries.findChild(); entry.isValid(); entry = entry.findNextSibling(), ++index )
         {
-            const bool bMalformedEntry = string_view{ entry.getName() } != "entry" || XMLReadUtil::hasOnlyKnownNames( entry, { "source", "text" }, {}, context ) == false ||
+            const bool bMalformedEntry = entry.isNamed( "entry" ) == false || XMLReadUtil::hasOnlyKnownNames( entry, { "source", "text" }, {}, context ) == false ||
                                          entry.findAttribute( "source" ) == nullptr || entry.findAttribute( "text" ) == nullptr;
             if ( bMalformedEntry )
             {

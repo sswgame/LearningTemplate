@@ -204,7 +204,7 @@ namespace sw
         outListValue.clear();
         for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
-            if ( string_view{ element.getName() } != kItemTag || string_view{ element.getText() }.empty() )
+            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false || string_view{ element.getText() }.empty() )
             {
                 fail( makeKeyMessage( key, "must hold only non-empty <item> names" ) );
                 return false;
@@ -225,7 +225,7 @@ namespace sw
         const XMLNode listNode = readChild( key, bRequired );
         for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
-            if ( string_view{ element.getName() } != kItemTag )
+            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false )
             {
                 fail( makeKeyMessage( key, "must hold only <item> elements" ) );
                 return RigXMLList{};
@@ -263,9 +263,12 @@ namespace sw
     {
         if ( _element.isValid() )
         {
+            const auto isUsedKey = [this]( const utf8* pWritten )
+            { return VectorUtil::containsIf( _listUsedKey, [pWritten]( const string& used )
+              { return hashed_string::matchesWrittenName( pWritten, used ); } ); };
             for ( XMLAttribute attribute = _element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
-                if ( VectorUtil::contains( _listUsedKey, string{ attribute.getName() } ) == false )
+                if ( isUsedKey( attribute.getName() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatstring( message.data(), message.capacity(), "unknown key '%#'", attribute.getName() );
@@ -274,7 +277,7 @@ namespace sw
             }
             for ( XMLNode child = _element.findChild(); child.isValid(); child = child.findNextSibling() )
             {
-                if ( VectorUtil::contains( _listUsedKey, string{ child.getName() } ) == false )
+                if ( isUsedKey( child.getName() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatstring( message.data(), message.capacity(), "unknown key '%#'", child.getName() );

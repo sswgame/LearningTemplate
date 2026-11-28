@@ -202,7 +202,7 @@ namespace sw
                     for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                     {
                         const utf8* pName = attribute.getName();
-                        if ( StringUtil::equals( pName, kSelectorKey ) )
+                        if ( XMLNode::isSameName( pName, kSelectorKey ) )
                             continue;
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
@@ -444,9 +444,9 @@ namespace sw
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, Internal::kVariableElement ) || StringUtil::equals( pName, Internal::kVariationElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kVariableElement ) || XMLNode::isSameName( pName, Internal::kVariationElement ) )
                 continue;
-            if ( StringUtil::equals( pName, Internal::kRuleElement ) == false )
+            if ( XMLNode::isSameName( pName, Internal::kRuleElement ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown element <%#>", pName );
