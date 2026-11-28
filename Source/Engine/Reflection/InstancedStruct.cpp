@@ -46,29 +46,7 @@ namespace sw
                 return text;
             }
 
-            /** @brief @p value 가 `"…"` 이면 따옴표를 떼고 `\` 이스케이프를 푼 글을 @p outText 에 씁니다. 아니면 그대로입니다. 닫는 따옴표가 없으면 false 입니다. */
-            [[nodiscard]] static bool unquote( string_view value, string& outText )
-            {
-                outText.clear();
-                if ( value.empty() || value.front() != InstancedStructText::kQuote )
-                {
-                    outText = string( value );
-                    return true;
-                }
-                if ( value.size() < 2 || value.back() != InstancedStructText::kQuote )
-                    return false;
-                const string_view inner = value.substr( 1, value.size() - 2 );
-                for ( size_t index = 0; index < inner.size(); ++index )
-                {
-                    const bool bEscape = inner[index] == '\\' && index + 1 < inner.size();
-                    if ( bEscape )
-                        ++index;
-                    outText.push_back( inner[index] );
-                }
-                return true;
-            }
-
-            /** @brief 인자 나눔과 부딪히는 글자(`,` `;` `=` 괄호 · 따옴표 · `\`)나 앞뒤 공백이 있으면 따옴표로 싸서 돌려줍니다(`unquote` 의 짝). */
+            /** @brief 인자 나눔과 부딪히는 글자(`,` `;` `=` 괄호 · 따옴표 · `\`)나 앞뒤 공백이 있으면 따옴표로 싸서 돌려줍니다(`InstancedStructText::unquote` 의 짝). */
             [[nodiscard]] static string quoteIfNeeded( const string& value )
             {
                 const bool bEdgeSpace = value.empty() == false && ( CharUtil::isSpace( value.front() ) || CharUtil::isSpace( value.back() ) );
@@ -126,14 +104,35 @@ namespace sw
 
 namespace sw
 {
-    void InstancedStructText::splitArguments( string_view text, vector<string_view>& outListToken )
+    vector<string_view> InstancedStructText::splitList( string_view text, utf8 separator )
     {
         StringSplitOptions options;
         options._bTrim        = true;
         options._bDropEmpty   = true;
         options._quote        = kQuote;
         options._bQuoteEscape = true;
-        outListToken          = StringUtil::split( text, ",", options );
+        return StringUtil::split( text, string_view( &separator, 1 ), options );
+    }
+
+    bool InstancedStructText::unquote( string_view value, string& outText )
+    {
+        outText.clear();
+        if ( value.empty() || value.front() != kQuote )
+        {
+            outText = string( value );
+            return true;
+        }
+        if ( value.size() < 2 || value.back() != kQuote )
+            return false;
+        const string_view inner = value.substr( 1, value.size() - 2 );
+        for ( size_t index = 0; index < inner.size(); ++index )
+        {
+            const bool bEscape = inner[index] == '\\' && index + 1 < inner.size();
+            if ( bEscape )
+                ++index;
+            outText.push_back( inner[index] );
+        }
+        return true;
     }
 
     expected<void> InstancedStructText::read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& listToken )
@@ -172,7 +171,7 @@ namespace sw
                 if ( PropertySerializer::findTextList( listProperty[propIndex], context ) == nullptr )
                     ++nextPositional;
             }
-            if ( Internal::unquote( value, unquoted ) == false )
+            if ( unquote( value, unquoted ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a quoted value has no closing quote", value } );
             if ( Internal::applyToken( listProperty[propIndex], pInstance, unquoted, context ) == false )
             {

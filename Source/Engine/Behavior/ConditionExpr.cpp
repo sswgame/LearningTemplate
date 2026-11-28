@@ -165,9 +165,7 @@ namespace sw
                 fail( textBuilder.view() );
                 return;
             }
-            vector<string_view> listToken;
-            InstancedStructText::splitArguments( argumentText, listToken );
-            emitCall( *pEntry, listToken );
+            emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
         }
 
         /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 지정한 조건에 이름을 넘깁니다. */

@@ -39,6 +39,27 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
 }
 
 /**
+ * @brief [UserSettingsSchemaXMLTest] enabledWhen 의 따옴표 값은 안의 `;` · `!=` 가 글자다(데이터 글 목록 나눔 `InstancedStructText::splitList` 의 규칙)
+ */
+SW_TEST_CASE( UserSettingsSchemaXMLTest, EnabledWhenQuotedValueKeepsSeparators )
+{
+    sw::UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"1\">"
+                                                  "<Category id=\"audio\"/>"
+                                                  "<Setting id=\"audio.master\" category=\"audio\" type=\"Float\" default=\"0.5\" min=\"0\" max=\"1\"/>"
+                                                  "<Setting id=\"audio.mode\" category=\"audio\" type=\"Enum\" default=\"stereo\"><Option value=\"stereo\"/><Option value=\"a;b!=c\"/></Setting>"
+                                                  "<Setting id=\"audio.extra\" category=\"audio\" type=\"Bool\" default=\"true\" enabledWhen=\"audio.mode=&quot;a;b!=c&quot;; audio.master!=0\"/>"
+                                                  "</UserSettingsSchema>",
+                                                  "test" ) );
+    const sw::UserSettingDef* pExtra = schema.findSetting( sw::hashed_string( "audio.extra" ) );
+    SW_REQUIRE_TRUE( pExtra != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pExtra->_listEnabledCondition.size() );
+    SW_EXPECT_EQUAL( sw::string( "a;b!=c" ), pExtra->_listEnabledCondition[0]._value );
+    SW_EXPECT_TRUE( pExtra->_listEnabledCondition[0]._bNotEqual == SW_FALSE );
+    SW_EXPECT_TRUE( pExtra->_listEnabledCondition[1]._bNotEqual == SW_TRUE );
+}
+
+/**
  * @brief [UserSettingsSchemaXMLTest] 모르는 속성 · 모르는 열거 이름 · 빠진 필수는 스키마를 받지 않는다
  */
 SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsFieldErrors )

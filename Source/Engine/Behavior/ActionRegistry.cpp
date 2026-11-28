@@ -58,12 +58,7 @@ namespace sw
 
     vector<string_view> GameActionCall::splitCallList( string_view text )
     {
-        StringSplitOptions options;
-        options._bTrim        = true;
-        options._bDropEmpty   = true;
-        options._quote        = InstancedStructText::kQuote;
-        options._bQuoteEscape = true;
-        return StringUtil::split( text, ";", options );
+        return InstancedStructText::splitList( text, ';' );
     }
 
     string_view GameActionCall::getCallName( string_view text )
@@ -85,10 +80,8 @@ namespace sw
         const ActionEntry* pEntry = ActionRegistry::find( name );
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown action", name }.appendDetail( " (registered: " ).appendDetail( ActionRegistry::joinNames() ).appendDetail( ")" ) );
-        InstancedStruct     params( *pEntry->_pParamsOps );
-        vector<string_view> listToken;
-        InstancedStructText::splitArguments( arguments, listToken );
-        if ( expected<void> read = InstancedStructText::read( params.getInstance(), *params.getType(), listToken ); read.has_value() == false )
+        InstancedStruct params( *pEntry->_pParamsOps );
+        if ( expected<void> read = InstancedStructText::read( params.getInstance(), *params.getType(), InstancedStructText::splitList( arguments, ',' ) ); read.has_value() == false )
             return read;
         outEntry  = pEntry;
         outParams = std::move( params );

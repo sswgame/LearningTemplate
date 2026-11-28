@@ -8,6 +8,7 @@
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -41,14 +42,14 @@ namespace sw
             /** @brief ";" 로 나뉜 "r g b a" 색 목록을 읽습니다. 정확히 네 실수가 아닌 색은 @p context 에 오류를 더하고 목록에 넣지 않습니다. */
             static void readColors( string_view text, vector<float4>& outListColor, ValidationContext& context, string_view sourceName )
             {
-                StringUtil::forEachToken( text, ";", [&]( string_view token )
+                for ( const string_view token : InstancedStructText::splitList( text, ';' ) )
                 {
                     float4 color{};
                     if ( XMLReadUtil::parseFloat4( token, color ) )
                         outListColor.push_back( color );
                     else
                         context.addError( "Appearance.ColorShape", "%#: color '%#' must be four numbers \"r g b a\"", sourceName, token );
-                } );
+                }
             }
 
             static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )

@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/IInputDevice.h"
+#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -92,26 +93,26 @@ namespace sw
             [[nodiscard]] static bool parseConditions( string_view text, UserSettingDef& inoutDef, ValidationContext& context )
             {
                 bool bOk = true;
-                for ( const string_view part : StringUtil::split( text, ";", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view part : InstancedStructText::splitList( text, ';' ) )
                 {
                     UserSettingCondition condition;
-                    size_t               operatorPos = part.find( "!=" );
+                    const string_view    head        = part.substr( 0, part.find( InstancedStructText::kQuote ) ); // 연산자는 따옴표 값 앞에서만 찾는다
+                    size_t               operatorPos = head.find( "!=" );
                     size_t               valuePos    = operatorPos + 2;
                     condition._bNotEqual             = SW_TRUE;
                     if ( operatorPos == string_view::npos )
                     {
-                        operatorPos          = part.find( '=' );
+                        operatorPos          = head.find( '=' );
                         valuePos             = operatorPos + 1;
                         condition._bNotEqual = SW_FALSE;
                     }
-                    if ( operatorPos == string_view::npos || operatorPos == 0 )
+                    if ( operatorPos == string_view::npos || operatorPos == 0 || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePos ) ), condition._value ) == false )
                     {
                         context.addError( "UserSettingsSchema.SettingEnabledWhenPartNot", "setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", inoutDef._id.c_str(), part );
                         bOk = false;
                         continue;
                     }
                     condition._settingID = hashed_string( StringUtil::trim( part.substr( 0, operatorPos ) ) );
-                    condition._value     = string( StringUtil::trim( part.substr( valuePos ) ) );
                     inoutDef._listEnabledCondition.push_back( condition );
                 }
                 return bOk;
