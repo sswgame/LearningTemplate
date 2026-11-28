@@ -3,7 +3,6 @@
 #include "Editor/Viewport/EditorViewportOverlays.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/array.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
@@ -43,9 +42,11 @@ namespace sw::editor
             static constexpr float32 kCameraSpeedMin       = 0.5f;
             static constexpr float32 kCameraSpeedMax       = 20.0f;
             // 트랜스폼 바의 스냅 간격 고르기 값(이동 · 회전 도 · 크기)이다.
-            static constexpr array<float32, 5> kGridSnapValue     = { 0.1f, 0.5f, 1.0f, 5.0f, 10.0f };
-            static constexpr array<float32, 4> kRotationSnapValue = { 5.0f, 15.0f, 45.0f, 90.0f };
-            static constexpr array<float32, 4> kScaleSnapValue    = { 0.1f, 0.25f, 0.5f, 1.0f };
+            template <size_t Count>
+            using SnapValueList                                  = float32[Count]; // 이름 붙은 배열 상수(sw::array 는 constexpr 로 만들 수 없다)
+            static constexpr SnapValueList<5> kGridSnapValue     = { 0.1f, 0.5f, 1.0f, 5.0f, 10.0f };
+            static constexpr SnapValueList<4> kRotationSnapValue = { 5.0f, 15.0f, 45.0f, 90.0f };
+            static constexpr SnapValueList<4> kScaleSnapValue    = { 0.1f, 0.25f, 0.5f, 1.0f };
 
             // 씬 뷰 오버레이 바들의 내용(보기 · 표시 · 도구 · 트랜스폼)이다. 바 창 · 위치는 위 클래스가 정하고, 바가 왼쪽 · 오른쪽에 붙으면 bVertical 이 참이라 항목을 세로로 쌓는다.
             /**
@@ -242,13 +243,13 @@ namespace sw::editor
 
                 nextItem( bVertical );
                 const utf8* arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
-                drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnapValue.data(), arrSnapLabel, 5, 2, bVertical,
+                drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnapValue, arrSnapLabel, 5, 2, bVertical,
                                      SW_LOCKEY( "EdCommon", "GridSnap" ),
                                      SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
 
                 nextItem( bVertical );
                 const utf8* arrRotLabel[] = { "5\xc2\xb0", "15\xc2\xb0", "45\xc2\xb0", "90\xc2\xb0" }; // 5° …(UTF-8 도 기호)
-                drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnapValue.data(), arrRotLabel,
+                drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnapValue, arrRotLabel,
                                      4, 1, bVertical,
                                      SW_LOCKEY( "EdCommon", "RotationSnap" ),
                                      SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
@@ -256,7 +257,7 @@ namespace sw::editor
                 // 크기 스냅 — 설정 · 기즈모는 이미 값을 읽는데 켤 단추가 없었다(언리얼 뷰포트 툴바 · Godot 스냅 설정은 이동 · 회전 · 크기 셋을 나란히 둔다).
                 nextItem( bVertical );
                 const utf8* arrScaleLabel[] = { "0.1", "0.25", "0.5", "1.0" };
-                drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnapValue.data(),
+                drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnapValue,
                                      arrScaleLabel, 4, 0, bVertical,
                                      SW_LOCKEY( "EdCommon", "ScaleSnap" ),
                                      SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );
