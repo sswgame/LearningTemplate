@@ -20,7 +20,6 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
@@ -1015,9 +1014,8 @@ namespace sw
         {
             context._pGlyphCache = &_pFontSubsystem->getGlyphCache();
             context._frameIndex  = context._pGlyphCache->getFrameIndex(); // 글리프 캐시의 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 예산이 되살아나지 않는다)
-            // 예산은 벽시계로 잰다. 결정적 실행은 예산 없이 그 프레임에 다 굽는다(셀 짓기와 같은 규칙) — 예산이 있으면 글리프가 나타나는 프레임이 실행마다 갈린다.
-            const bool bFinishEachFrame = engine::areEngineSubsystemsBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
-            context._pGlyphCache->setRasterBudgetNanoseconds( bFinishEachFrame ? 0 : static_cast<int64>( gv_uiGlyphRasterBudgetMicros ) * constant::time::kNanosecondsPerMicrosecond );
+            // 결정적 실행이면 글리프 캐시의 `FrameTimeBudget` 이 이 예산을 무제한으로 바꾼다.
+            context._pGlyphCache->setRasterBudgetNanoseconds( static_cast<int64>( gv_uiGlyphRasterBudgetMicros ) * constant::time::kNanosecondsPerMicrosecond );
             context._atlasGeneration = context._pGlyphCache->getAtlas().getGeneration();
         }
         return context;

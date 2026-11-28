@@ -9,12 +9,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -287,11 +287,11 @@ namespace sw
             _listSubLevel.erase( _listSubLevel.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
 
-        // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 예산 없이 그 프레임에 다 짓는다(도착이 프레임 시간에 달리지 않게).
-        const bool      bFinishEachFrame  = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
-        const int64     budgetNanoseconds = bFinishEachFrame ? 0 : static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) * constant::time::kNanosecondsPerMicrosecond;
-        const Stopwatch stopwatch;
-        bool            bProgressed{ false };
+        // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
+        const bool      bFinishEachFrame = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        FrameTimeBudget budget           = FrameTimeBudget::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) );
+        budget.start();
+        bool bProgressed{ false };
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             SubLevel& subLevel = *pSubLevel;
@@ -305,9 +305,9 @@ namespace sw
                 beginBuild( subLevel );
             if ( subLevel._state != SubLevelState::Building )
                 continue;
-            if ( bProgressed && budgetNanoseconds > 0 && stopwatch.getElapsedNanoseconds() >= budgetNanoseconds )
+            if ( bProgressed && budget.isExhausted() )
                 break;
-            const Scene::CellBuildResult result = _pScene->continueCellBuild( *subLevel._pBuild, stopwatch, budgetNanoseconds, bProgressed == false, subLevel._listObjectID );
+            const Scene::CellBuildResult result = _pScene->continueCellBuild( *subLevel._pBuild, budget, bProgressed == false, subLevel._listObjectID );
             bProgressed                         = true;
             if ( result == Scene::CellBuildResult::InProgress )
                 break;

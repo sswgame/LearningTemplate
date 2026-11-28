@@ -1,0 +1,67 @@
+// FrameTimeBudgetTest — 프레임 시간 예산은 쓴 구간만 세고, 결정적 실행이면 스스로 무제한이 된다. nogpu.
+#include "pch.h"
+
+#include "Core/TestFramework/TestCaseRegistration.h"
+
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 범위 동안 결정적 실행 정책의 "에셋 일을 프레임마다 끝낸다" 를 켭니다. */
+    class ScopedDeterministicRun
+    {
+    public:
+        ScopedDeterministicRun()
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
+        {
+            DeterministicRunPolicy policy     = _previous;
+            policy._bFinishAssetJobsEachFrame = SW_TRUE;
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+        }
+        ~ScopedDeterministicRun() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
+        ScopedDeterministicRun( const ScopedDeterministicRun& )            = delete;
+        ScopedDeterministicRun& operator=( const ScopedDeterministicRun& ) = delete;
+
+    private:
+        DeterministicRunPolicy _previous;
+    };
+} // namespace
+
+SW_TEST_CASE( FrameTimeBudgetTest, ZeroAndDefaultAreUnlimited )
+{
+    FrameTimeBudget unset;
+    unset.start();
+    unset.stop();
+    SW_EXPECT_TRUE( unset.isUnlimited() );
+    SW_EXPECT_FALSE( unset.isExhausted() );
+
+    FrameTimeBudget zero = FrameTimeBudget::fromMicroseconds( 0 );
+    zero.start();
+    zero.stop();
+    SW_EXPECT_TRUE( zero.isUnlimited() );
+    SW_EXPECT_FALSE( zero.isExhausted() );
+}
+
+SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
+{
+    FrameTimeBudget budget = FrameTimeBudget::fromNanoseconds( 1 );
+    SW_EXPECT_FALSE( budget.isUnlimited() );
+    SW_EXPECT_FALSE( budget.isExhausted() ); // 아직 쓴 구간이 없다
+    budget.start();
+    budget.stop(); // 시계 해상도보다 짧아도 1 ns 로 센다
+    SW_EXPECT_TRUE( budget.isExhausted() );
+}
+
+SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
+{
+    const ScopedDeterministicRun deterministic;
+    FrameTimeBudget              budget = FrameTimeBudget::fromNanoseconds( 1 );
+    budget.start();
+    budget.stop();
+    SW_EXPECT_TRUE( budget.isUnlimited() );
+    SW_EXPECT_FALSE( budget.isExhausted() );
+}

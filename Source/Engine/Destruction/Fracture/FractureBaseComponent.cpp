@@ -13,6 +13,7 @@
 #include "Engine/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"
 #include "Engine/Destruction/Fracture/FractureRenderUnits.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -90,8 +91,8 @@ namespace sw
         /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓴 시간이다. 창마다 다시 채워, 파괴물이 많아도 한 프레임에 예산만큼만 쓴다. */
         struct FractureLeafWarmBudget
         {
-            int64 _windowStartNanoseconds{ 0 };
-            int64 _spentNanoseconds{ 0 };
+            int64           _windowStartNanoseconds{ 0 };
+            FrameTimeBudget _budget{}; ///< 이 창의 예산과 쓴 시간(결정적 실행이면 무제한)
         };
 
         thread_local FractureLeafWarmBudget s_leafWarmBudget;
@@ -168,19 +169,21 @@ namespace sw
             {
                 if ( gv_fractureShapeWarmMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
+                // 창을 다시 여는 때만 벽시계다. 무엇을 지을지는 예산이 정하고, 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다.
                 const int64 now = MonotonicClock::nowNanoseconds();
                 if ( now - s_leafWarmBudget._windowStartNanoseconds >= kLeafWarmWindowNanoseconds )
                 {
                     s_leafWarmBudget._windowStartNanoseconds = now;
-                    s_leafWarmBudget._spentNanoseconds       = 0;
+                    s_leafWarmBudget._budget                 = FrameTimeBudget::fromMicroseconds( static_cast<int64>( gv_fractureShapeWarmMicroseconds ) );
                 }
-                const int64 remaining = static_cast<int64>( gv_fractureShapeWarmMicroseconds ) * constant::time::kNanosecondsPerMicrosecond - s_leafWarmBudget._spentNanoseconds;
-                if ( remaining <= 0 )
+                FrameTimeBudget& budget = s_leafWarmBudget._budget;
+                if ( budget.isExhausted() )
                     return;
                 SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureWarm" );
-                const uint32 createdCount = leafShapes.warm( now + remaining );
+                budget.start();
+                const uint32 createdCount = leafShapes.warm( budget );
+                budget.stop();
                 SW_PROFILE_COUNT( "GT.Scene.tick.physics.fractureWarmShapes", createdCount );
-                s_leafWarmBudget._spentNanoseconds += MonotonicClock::nowNanoseconds() - now;
             }
 
             static float32 getAngleZ( const quaternion& rotation )

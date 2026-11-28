@@ -38,7 +38,7 @@
  * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`writeSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
  * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 엔티티를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
  * 물리 · 내비 · AI 는 서로가 모두 선 뒤에 찾는다.
- * 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다 — 도착이 워커 순서에 달리지 않게.
+ * 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
  *
  * [데이터 레이어]
  * 한 좌표에 레이어 집합마다 셀 조각이 하나씩 있다(`SceneDocument::StreamingCell::_listDataLayer`, 언리얼 World Partition 의 런타임 셀과 같다). 조각은 범위 안이고 레이어가 모두 켜졌을 때 오른다.
@@ -87,6 +87,7 @@ namespace sw
 {
     struct DevSceneStreamingAccess;
 
+    class FrameTimeBudget;
     class GameObject;
     class GameObjectManager;
     class Scene;
@@ -318,14 +319,14 @@ namespace sw
         /** @brief 읽기가 끝났으면 거둡니다(`Loading` → `Ready` · `Failed`). 끝나지 않았으면 그대로입니다. */
         void collectCellContent( CellSlot& slot );
         /**
-         * @brief 셀을 이어 짓습니다(`Ready` → `Building` → `Loaded`). @p stopwatch 가 예산에 닿으면 멈추고 false 입니다(다음 프레임에 잇는다). @p bForceProgress 면 엔티티 하나는 짓습니다.
+         * @brief 셀을 이어 짓습니다(`Ready` → `Building` → `Loaded`). @p budget 이 다 차면 멈추고 false 입니다(다음 프레임에 잇는다). @p bForceProgress 면 엔티티 하나는 짓습니다.
          * @details 실패하면 오류를 남기고 지은 것을 내린 뒤 `Failed` 입니다(그때도 true — 이 셀은 끝났다).
          */
-        [[nodiscard]] bool buildCell( uint32 slotIndex, const Stopwatch& stopwatch, int64 budgetNanoseconds, bool bForceProgress );
+        [[nodiscard]] bool buildCell( uint32 slotIndex, const FrameTimeBudget& budget, bool bForceProgress );
         /** @brief 셀을 내립니다 — 읽기는 취소하고, 든 오브젝트는 @p bKeepState 면 상태를 떠 둔 뒤 지웁니다(`Unloaded`). */
         void unloadCell( CellSlot& slot, bool bKeepState );
         /** @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 엔티티 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
-        void buildQueuedCells( bool bFinishEachFrame );
+        void buildQueuedCells();
         /** @brief 단계가 바뀐 조각 · 레이어가 있는 조각의 HLOD 대리를 조각이 올라 있지 않을 때만 켭니다(바뀐 것만 `GameObject::setActive`). */
         void updateHLODVisibility();
         /**

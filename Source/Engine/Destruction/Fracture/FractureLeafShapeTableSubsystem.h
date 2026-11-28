@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class FrameTimeBudget;
     class GameObjectManager;
     struct FractureAsset;
 
@@ -56,10 +57,10 @@ namespace sw
         PhysicsShapeHandle getOrCreateShape( uint32 leaf );
         /**
          * @brief 아직 없는 잎 셰이프를 잎 순서대로 만듭니다. 이미 있는 잎(먼저 깨져 만든 것)은 건너뜁니다.
-         * @param deadlineNanoseconds 하나를 만든 뒤 이 시각(`MonotonicClock::nowNanoseconds`)이 지났으면 멈춥니다. 0 이면 끝까지 만듭니다.
+         * @param budget 하나를 만든 뒤 이 예산이 다 찼으면 멈춥니다. 무제한(결정적 실행 포함)이면 끝까지 만듭니다. 쓴 시간은 부르는 쪽이 잰다.
          * @return 이번에 만든 수입니다.
          */
-        uint32 warm( int64 deadlineNanoseconds );
+        uint32 warm( const FrameTimeBudget& budget );
 
         /** @brief 아직 만들지 않은 잎 셰이프 수입니다. */
         uint32 getPendingCount() const { return _pendingCount; }

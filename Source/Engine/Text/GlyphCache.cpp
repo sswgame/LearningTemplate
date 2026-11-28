@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -25,7 +25,7 @@ namespace sw
         , _retainBytes{}
         , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _rasterBudgetNanoseconds{ 0 }
-        , _spentNanoseconds{ 0 }
+        , _rasterBudget{}
         , _budgetFrameIndex{ constant::invalid_index::kUint64 }
         , _frameIndex{ 0 }
         , _bCompactRequested{ SW_FALSE }
@@ -62,15 +62,14 @@ namespace sw
         if ( frameIndex != _budgetFrameIndex )
         {
             _budgetFrameIndex = frameIndex;
-            _spentNanoseconds = 0;
+            _rasterBudget     = FrameTimeBudget::fromNanoseconds( _rasterBudgetNanoseconds );
         }
-        if ( _rasterBudgetNanoseconds > 0 && _spentNanoseconds >= _rasterBudgetNanoseconds )
+        if ( _rasterBudget.isExhausted() )
             return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
 
-        const Stopwatch   stopwatch;
-        const GlyphLookup lookup  = rasterizeAndAdd( face, glyphIndex, frameIndex );
-        const int64       elapsed = stopwatch.getElapsedNanoseconds();
-        _spentNanoseconds += elapsed > 0 ? elapsed : 1; // 시계 해상도보다 빨라도 센다 — 예산이 프레임 안에서 늘 닳는다
+        _rasterBudget.start();
+        const GlyphLookup lookup = rasterizeAndAdd( face, glyphIndex, frameIndex );
+        _rasterBudget.stop();
         return lookup;
     }
 
