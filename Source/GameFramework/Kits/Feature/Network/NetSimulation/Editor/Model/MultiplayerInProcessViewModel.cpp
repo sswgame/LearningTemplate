@@ -7,7 +7,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimEditorSubsystem.h"
+#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 
 namespace sw::editor

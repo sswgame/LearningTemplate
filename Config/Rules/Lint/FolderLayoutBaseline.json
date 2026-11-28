@@ -23,7 +23,7 @@
     "Source/Editor/Common/Commands/EditorCommandIDs.h": {"main-type": 1},
     "Source/Editor/Common/Config/EditorPreferences.h": {"main-type": 1},
     "Source/Editor/Common/Input/EditorImGuiInputGuard.h": {"main-type": 1},
-    "Source/Editor/Common/Input/EditorInputActionNames.h": {"main-type": 1},
+    "Source/Editor/Common/Input/Model/EditorInputActionNames.h": {"main-type": 1},
     "Source/Editor/Common/Workspace/EditorSubsystems.h": {"main-type": 1},
     "Source/Editor/Panels/Scene/Model/PropertyShapeViewModel.h": {"main-type": 1},
     "Source/Editor/SelfTest/EditorSelfTest.h": {"main-type": 1},

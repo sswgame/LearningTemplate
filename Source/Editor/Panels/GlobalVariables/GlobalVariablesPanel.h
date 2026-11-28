@@ -9,6 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Panels/GlobalVariables/Model/GlobalVariablesViewModel.h"
 

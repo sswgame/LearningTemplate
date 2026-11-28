@@ -1,20 +1,25 @@
 /**
  * @file EditorShortcutMap.h
  * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml` + 확장의 맵)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
+ *        떼어 낸 창의 키를 게임 입력에 넘기며 누른 키를 기억하는 `DetachedKeyForwarder` 도 여기 둔다(ImGui 키 읽기 `ImGuiKeyForward` 는 Backend 쪽).
  * @details 어댑터(`EditorInputActionSubsystem` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
  *          언리얼 `FInputBindingManager`(바인딩 · 사용자 재배치)와 `FUICommandList`(발화 → 명령)의 선이다. 단위 테스트는 지역 입력 매니저로 부른다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
 
+#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
@@ -34,6 +39,49 @@ namespace sw::editor
         SW_EDITOR_EXTENSION_KIND( "inputMap" );
 
         const utf8* _pAssetPath; ///< 에셋 경로(`editor/input/…` 또는 확장 팩의 경로)
+    };
+
+    /** @brief 포인터 단추입니다(ImGui 단추 번호와 같은 순서). */
+    enum class EditorMouseButton : uint8
+    {
+        Left = 0,
+        Right,
+        Middle,
+        Back,    ///< 뒤로 단추(X1)
+        Forward, ///< 앞으로 단추(X2)
+        Count
+    };
+
+    /**
+     * @struct EditorPointerState
+     * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 어댑터(`EditorInputGUI::readPointer`)가 한 곳에서 채워 패널이 `ImGuiIO` 를 직접 읽지 않는다.
+     * @details 클릭 · 끌기 구분(`_arrClickedWithoutDrag` · `_arrDragging`)은 입력 맵의 `dragThreshold` 하나로 판정한다(R1 · R7).
+     *          ImGui 없는 값이라 어댑터 헤더가 아니라 입력 Model 에 둔다. Game 창 ViewModel 이 떼어 낸 창의 포인터를 게임 입력으로 넘길 때 어댑터를 보지 않게 한다.
+     */
+    struct EditorPointerState
+    {
+        static constexpr size_t kButtonCount = static_cast<size_t>( EditorMouseButton::Count );
+
+        float2  _position{};              ///< 화면 좌표(ImGui 주 뷰포트 기준)
+        float2  _delta{};                 ///< 이번 프레임 이동
+        float32 _wheel{ 0.0f };           ///< 세로 휠(한 칸 = 1)
+        float32 _wheelHorizontal{ 0.0f }; ///< 가로 휠
+        uint8   _modifierMask{ 0 };       ///< `ModifierKey` 비트(Ctrl · Shift · Alt · Super)
+        bool    _arrDown[kButtonCount]{};
+        bool    _arrPressed[kButtonCount]{};            ///< 이번 프레임에 눌렸다
+        bool    _arrReleased[kButtonCount]{};           ///< 이번 프레임에 뗐다
+        bool    _arrDoubleClicked[kButtonCount]{};      ///< 이번 프레임의 누름이 더블클릭이다
+        bool    _arrDragging[kButtonCount]{};           ///< 누른 채 끌기 문턱을 넘었다
+        bool    _arrClickedWithoutDrag[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
+        float2  _arrDragDelta[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
+
+        bool isDown( EditorMouseButton button ) const { return _arrDown[static_cast<size_t>( button )]; }
+        bool wasPressed( EditorMouseButton button ) const { return _arrPressed[static_cast<size_t>( button )]; }
+        bool wasReleased( EditorMouseButton button ) const { return _arrReleased[static_cast<size_t>( button )]; }
+        bool wasDoubleClicked( EditorMouseButton button ) const { return _arrDoubleClicked[static_cast<size_t>( button )]; }
+        bool isDragging( EditorMouseButton button ) const { return _arrDragging[static_cast<size_t>( button )]; }
+        bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
+        bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
     };
 } // namespace sw::editor
 
@@ -127,6 +175,57 @@ namespace sw::editor
         InputMap      _map;
         hashed_string _focusedPanelLayer;   ///< 지금 켠 패널 레이어(없으면 빈 이름)
         uint32        _syncedMapGeneration; ///< 마지막으로 더한 확장 맵 등록 세대
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @class DetachedKeyForwarder
+     * @brief 떼어 낸 창의 키 사건을 게임 입력에 넣으면서 "누름을 넣고 아직 뗌을 넣지 않은 키" 를 기억해, 포커스를 잃어도 짝 뗌을 넣게 합니다.
+     * @details ImGui 와 `InputSubsystem` 를 모르는 순수 상태라 실제 OS 창 없이 시험한다(넣는 쪽은 @c post 콜백). 포커스가 OS 창을 따라 옮겨 가는 것 자체는 ImGui 백엔드의 일이다.
+     */
+    class DetachedKeyForwarder
+    {
+    public:
+        /**
+         * @brief 이번 프레임의 사건을 넣습니다. @p bForward 가 거짓(포커스를 잃었거나 패널을 주 창에 되돌림)이면 사건을 버리고 누른 채 남은 키를 모두 뗍니다.
+         * @param post `bool( const RawInputEvent& )` — 큐가 차서 못 넣으면 false. 못 넣은 누름은 기억하지 않고, 못 넣은 뗌은 다음 프레임에 다시 시도한다.
+         */
+        template <class Post>
+        void forward( bool bForward, const vector<RawInputEvent>& listEvent, Post&& post )
+        {
+            if ( bForward == false )
+            {
+                for ( size_t index = _listHeldKey.size(); index > 0; --index )
+                {
+                    if ( post( RawInputEvent::makeKeyUp( _listHeldKey[index - 1] ) ) )
+                        VectorUtil::removeAtSwap( _listHeldKey, index - 1 );
+                }
+                return;
+            }
+            for ( const RawInputEvent& event : listEvent )
+            {
+                if ( post( event ) == false )
+                    continue; // 큐가 차면 이 사건만 잃는다
+                // 누름은 먼저 지우고 넣어 중복 없이 한 번만 든다(자동 반복 누름이 여럿 와도 뗌은 한 번이다).
+                if ( event._type == RawInputEventKind::KeyDown )
+                {
+                    VectorUtil::removeValue( _listHeldKey, event._payload._keyData._key );
+                    _listHeldKey.push_back( event._payload._keyData._key );
+                }
+                else if ( event._type == RawInputEventKind::KeyUp )
+                {
+                    VectorUtil::removeValue( _listHeldKey, event._payload._keyData._key );
+                }
+            }
+        }
+
+        /** @brief 누름을 넣고 아직 뗌을 넣지 않은 키입니다. */
+        [[nodiscard]] const vector<Key>& getHeldKeys() const { return _listHeldKey; }
+
+    private:
+        vector<Key> _listHeldKey{};
     };
 } // namespace sw::editor
 

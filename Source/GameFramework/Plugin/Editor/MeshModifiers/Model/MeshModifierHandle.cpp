@@ -12,9 +12,9 @@
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/LatticeModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/ModifierGizmoLogic.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include <cmath>
 

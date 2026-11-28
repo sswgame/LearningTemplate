@@ -3,7 +3,7 @@
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Panels/Inspector/IComponentInspector.h"
+#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"

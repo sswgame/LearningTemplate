@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include "Engine/Input/RawInputEvent.h"
 
@@ -38,8 +39,8 @@ namespace sw::editor
         viewport.computeViewAndProjection( imageSize._x / MathUtil::max( 1.0f, imageSize._y ), view, projection, eye );
         float32 arrView[16];
         float32 arrProj[16];
-        EditorViewportProjectionUtil::storeGizmoMatrix( arrView, view );
-        EditorViewportProjectionUtil::storeGizmoMatrix( arrProj, projection );
+        EditorViewportProjection::storeGizmoMatrix( arrView, view );
+        EditorViewportProjection::storeGizmoMatrix( arrProj, projection );
         _gizmo.draw( _state, arrView, arrProj, viewport.getImagePosition(), imageSize, _overlayBars, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만
         applyCommands( panel );
 

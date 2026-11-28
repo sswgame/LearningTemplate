@@ -39,7 +39,7 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorModuleUnloadSubsystem.h"
-#include "Editor/Panels/Inspector/IComponentInspector.h"
+#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 

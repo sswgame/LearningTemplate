@@ -133,4 +133,25 @@ namespace sw::editor
     {
         return getSubsystem<EditorThemeSubsystem>();
     }
+
+    const Color& EditorThemeSubsystem::findColor( const hashed_string& key )
+    {
+        static constexpr Color kMissingColor{ 1.0f, 0.0f, 1.0f, 1.0f };
+        const Color*           pColor = _config.findColor( key );
+        if ( pColor != nullptr )
+            return *pColor;
+        if ( markMissingKey( key ) )
+            SW_LOG_ERROR_ID( "EditorThemeSubsystem.MissingKey", "Theme color '%#' is not in the '%#' token file (_color)", key.c_str(), _config._name.c_str() );
+        return kMissingColor;
+    }
+
+    float32 EditorThemeSubsystem::findMetric( const hashed_string& key )
+    {
+        const float32* pValue = _config.findMetric( key );
+        if ( pValue != nullptr )
+            return *pValue;
+        if ( markMissingKey( key ) )
+            SW_LOG_ERROR_ID( "EditorThemeSubsystem.MissingKey", "Theme metric '%#' is not in the '%#' token file (_metric)", key.c_str(), _config._name.c_str() );
+        return 0.0f;
+    }
 } // namespace sw::editor

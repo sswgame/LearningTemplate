@@ -203,22 +203,38 @@ namespace sw::editor
         return count;
     }
 
+    void* EditorRenderViewSubsystem::registerUITexture( RHITextureHandle texture )
+    {
+        return _pRenderer != nullptr ? _pRenderer->registerTexture( texture ) : nullptr;
+    }
+
+    void EditorRenderViewSubsystem::unregisterUITexture( void* pTextureID )
+    {
+        if ( pTextureID != nullptr && _pRenderer != nullptr )
+            _pRenderer->unregisterTexture( pTextureID );
+    }
+
+    void EditorRenderViewSubsystem::retireAfterDrawn( TextureHandle& texture )
+    {
+        // 마지막 참조가 사라지면 엔진이 GPU 자원을 놓는다. 그릴 쪽(렌더러 백엔드)이 없으면 지금 놓는다.
+        if ( texture.isValid() && _pRenderer != nullptr )
+        {
+            auto pHold = sw::make_shared<TextureHandle>( std::move( texture ) );
+            _pRenderer->getDrawReleaseQueue().enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
+            { *pHold = TextureHandle{}; } ) );
+        }
+        texture = TextureHandle{};
+    }
+
     void EditorRenderViewSubsystem::releaseCurrent( EditorViewTarget& view )
     {
         if ( view._pTextureID != nullptr && _pRenderer != nullptr )
         {
-            _pRenderer->unregisterTexture( view._pTextureID );
+            unregisterUITexture( view._pTextureID );
             view._pTextureID = nullptr;
         }
-        // 줄 서 있는 패킷이 이 렌더 타깃에 그리고, 이미 낸 draw 스냅샷이 그것을 샘플링한다 — 참조(로드 핸들)는 그리기 해제 큐에 맡겨 그 프레임들 뒤에 놓는다.
-        // 마지막 참조가 사라지면 엔진이 GPU 자원을 놓는다. 그릴 쪽(렌더러 백엔드)이 없으면 지금 놓는다.
-        if ( view._texture.isValid() && _pRenderer != nullptr )
-        {
-            auto pHold = sw::make_shared<TextureHandle>( std::move( view._texture ) );
-            _pRenderer->getDrawReleaseQueue().enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
-            { *pHold = TextureHandle{}; } ) );
-        }
-        view._texture      = TextureHandle{};
+        // 줄 서 있는 패킷이 이 렌더 타깃에 그리고, 이미 낸 draw 스냅샷이 그것을 샘플링한다 — 참조(로드 핸들)는 그 프레임들 뒤에 놓는다.
+        retireAfterDrawn( view._texture );
         view._texturePath  = string{};
         view._renderTarget = 0;
         view._width        = 0;
@@ -271,7 +287,6 @@ namespace sw::editor
         view._pendingTexture = TextureHandle{};
         view._pendingPath    = string{};
         view._renderTarget   = pTexture->getHandle();
-        if ( _pRenderer != nullptr )
-            view._pTextureID = _pRenderer->registerTexture( view._renderTarget );
+        view._pTextureID     = registerUITexture( view._renderTarget );
     }
 } // namespace sw::editor

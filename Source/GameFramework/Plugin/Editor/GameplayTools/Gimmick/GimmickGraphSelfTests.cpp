@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 

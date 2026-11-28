@@ -121,6 +121,15 @@ namespace sw::editor
             return bChanged;
         }
 
+        /**
+         * @brief 지금 테마의 색 토큰 @p key 입니다. 없으면 키마다 한 번 오류를 남기고 자홍색입니다.
+         * @details 값 조회라 Model(아이콘 줄 · 비주얼라이저)도 쓴다. 그리는 쪽은 `SW_THEME_COLOR`(`EditorThemeUtil::findColor`)가 여기로 온다(언리얼 FSlateStyleSet::GetColor 자리).
+         */
+        [[nodiscard]] const Color& findColor( const hashed_string& key );
+        /** @brief 지금 테마의 수치 토큰 @p key 입니다(96 DPI 픽셀 · 비율). 없으면 키마다 한 번 오류를 남기고 0 입니다. */
+        [[nodiscard]] float32 findMetric( const hashed_string& key );
+
+    private:
         /** @brief 표에 없는 키를 처음 물었으면 true 입니다(오류는 키마다 한 번 남긴다 — 매 프레임 같은 줄로 로그를 덮지 않게). */
         [[nodiscard]] bool markMissingKey( const hashed_string& key )
         {

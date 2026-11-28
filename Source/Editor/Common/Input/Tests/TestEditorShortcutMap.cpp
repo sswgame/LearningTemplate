@@ -10,7 +10,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Input/EditorInputActionNames.h"
+#include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
 #include "Engine/Input/InputSubsystem.h"

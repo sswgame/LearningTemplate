@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 
 namespace sw

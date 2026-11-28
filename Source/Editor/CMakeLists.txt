@@ -19,9 +19,8 @@ set(list_editor_all_source ${list_editor_source})
 include("${CMAKE_BINARY_DIR}/generated/sw/config/EditorLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EditorLayers.toml")
 
-# ImGui 를 모르는 층(모델: 에셋 · 커맨드 · 설정 · 로컬라이즈 · 버전 관리 · 에디터 작업 · 작업 공간)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
-# imgui 링크가 없는 부분(`*Model`)이 짓는다. 뷰 층 파일이 ImGui 를 쓰지 않게 되면 `Model` 폴더로 옮긴다(`git mv` + include 경로).
-set(list_editor_model_layer Common/Asset Common/Commands Common/Config Common/Localization Common/Job Common/SourceControl Common/Workspace)
+# ImGui 를 모르는 층(`EditorLayers.toml [modelLayer]` → SW_EDITOR_MODEL_LAYERS)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
+# imgui 링크가 없는 부분(`*Model`)이 짓는다.
 
 # EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
 # 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 두 파일만 이름을 적는다 -
@@ -59,7 +58,8 @@ endfunction()
 set(list_editor_root_source "")
 set(list_editor_part_source "")
 set(list_editor_view_model_regex "")   # 뷰 층 안 `Model` 폴더의 절대 경로 정규식(코어 리플렉션 입력 · EditorModule 훑기 제외에 같이 쓴다)
-set(editor_mvvm_view_count 0)       # MVVM View(`SW_EDITOR_MVVM_VIEW_PATHS` 의 Model 밖 파일) 수 — 아래 2-2) 의 층별 부분이 MVVM 가드와 함께 짓는다
+set(editor_mvvm_view_count 0)       # MVVM View(뷰 층의 Model 밖 파일에서 `[panelViewExempt]` 를 뺀 것) 수. 아래 2-2) 의 층별 부분이 MVVM 가드와 함께 짓는다
+set(list_editor_view_exempt_used "") # 파일 하나라도 뺀 빠짐 줄. 남은 줄은 낡은 줄로 멈춘다
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	set(editor_part_model_source_${layer_number} "")
 	set(editor_part_view_source_${layer_number} "")
@@ -69,30 +69,36 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 		sw_glob_editor_layer("${layer}" editor_layer_${layer_key})
 		if(layer STREQUAL "<root>")
 			list(APPEND list_editor_root_source ${editor_layer_${layer_key}Source})
-		elseif(layer IN_LIST list_editor_model_layer)
+		elseif(layer IN_LIST SW_EDITOR_MODEL_LAYERS)
 			list(APPEND editor_part_model_source_${layer_number} ${editor_layer_${layer_key}Source})
 		else()
 			# 뷰 층 안의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는 ImGui 를 모르는 헤드리스 파일이라 같은 층의 모델 부분이 짓는다.
 			set(layer_model_source ${editor_layer_${layer_key}Source})
 			set(layer_view_source ${editor_layer_${layer_key}Source})
 			set(layer_model_regex "/Source/Editor/${layer}/([^/]+/)*Model/")
-			if(NOT layer STREQUAL "Common")   # Common 은 바로 아래 파일만 가져(하위 폴더는 list_editor_model_layer 가 코어로 담는다) 여기 Model 폴더가 없다
+			if(NOT layer STREQUAL "Common")   # Common 은 바로 아래 파일만 가져(하위 폴더는 SW_EDITOR_MODEL_LAYERS 가 코어로 담는다) 여기 Model 폴더가 없다
 				list(APPEND list_editor_view_model_regex "${layer_model_regex}")
 			endif()
 			list(FILTER layer_model_source INCLUDE REGEX "${layer_model_regex}")
 			list(FILTER layer_view_source EXCLUDE REGEX "${layer_model_regex}")
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
-			# 표의 View 경로(층 · 폴더 · 파일)에 드는 파일은 MVVM View 부분이 짓는다(2-2) — 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다.
+			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
 				file(RELATIVE_PATH view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
-				set(is_mvvm_view FALSE)
-				foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_PATHS)
-					string(FIND "${view_relative}/" "${view_path}/" view_position)
-					if(view_relative STREQUAL view_path OR view_position EQUAL 0)
-						set(is_mvvm_view TRUE)
-						break()
-					endif()
-				endforeach()
+				set(is_mvvm_view TRUE)
+				if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
+					set(is_mvvm_view FALSE)
+					list(APPEND list_editor_view_exempt_used "${layer}")
+				else()
+					foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
+						string(FIND "${view_relative}/" "${view_path}/" view_position)
+						if(view_position EQUAL 0)
+							set(is_mvvm_view FALSE)
+							list(APPEND list_editor_view_exempt_used "${view_path}")
+							break()
+						endif()
+					endforeach()
+				endif()
 				if(is_mvvm_view)
 					list(APPEND editor_part_mvvm_view_source_${layer_number} "${view_source}")
 					math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + 1")
@@ -105,8 +111,14 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	list(APPEND list_editor_part_source ${editor_part_model_source_${layer_number}} ${editor_part_view_source_${layer_number}} ${editor_part_mvvm_view_source_${layer_number}})
 endforeach()
 if(editor_mvvm_view_count EQUAL 0)
-	message(FATAL_ERROR "[Editor] no MVVM view sources (EditorLayers.toml [panelViewGuard] views '${SW_EDITOR_MVVM_VIEW_PATHS}')")
+	message(FATAL_ERROR "[Editor] no MVVM view sources (every view layer file is in EditorLayers.toml [panelViewExempt])")
 endif()
+# 어느 View 파일에도 닿지 않은 빠짐 줄(모델 층 · Model 폴더만 남은 경로)은 낡은 줄이다.
+foreach(view_exempt IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
+	if(NOT view_exempt IN_LIST list_editor_view_exempt_used)
+		message(FATAL_ERROR "[Editor] EditorLayers.toml [panelViewExempt] '${view_exempt}' exempts no view file (model layer, Model folder only, or empty) - remove the row")
+	endif()
+endforeach()
 set(list_editor_unassigned_source ${list_editor_source})
 list(REMOVE_ITEM list_editor_unassigned_source ${list_editor_root_source} ${list_editor_part_source})
 if(list_editor_unassigned_source)
@@ -147,23 +159,23 @@ function(sw_add_editor_layer_guards PART LAYER)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 1-1) EditorCore: ImGui 를 모르는 층(`list_editor_model_layer`)의 오브젝트 — 모델 층이 ImGui 를 include 하면 컴파일이 멈춘다(위 `#error` 가드). 소비자는 EditorModule 이다.
+# 1-1) EditorCore: ImGui 를 모르는 층(`SW_EDITOR_MODEL_LAYERS`)의 오브젝트 — 모델 층이 ImGui 를 include 하면 컴파일이 멈춘다(위 `#error` 가드). 소비자는 EditorModule 이다.
 #      소스 목록은 위 층 표 한 곳(`editor_part_model_source_<N>`)에서 나오고, 테스트는 손으로 나열하지 않는다(폴더에 파일을 더하면 둘 다 받는다).
 #      - 층마다 부분(`EditorLayer<N>Model`)을 따로 짓는다 — 층 N 부분은 N 보다 위 층 헤더 자리에 `#error` 가드가 놓여 층 방향을 컴파일이 지킨다.
-#      - 리플렉션(`EditorCoreReflect`)은 `list_editor_model_layer` 폴더와 뷰 층 `Model` 폴더의 REFLECT · ENUM 헤더 전부(위 `list_editor_reflect_core` - 입력을 폴더 정규식으로 못 정해 같은 조건으로 구성 때 모은다)의 `.gen.cpp` 를 한 번만 짓는다. 소비자는 이 헤더를 자기 리플렉션 입력에 넣지 않는다. EditorModule 은 이 폴더들을 자기 리플렉션 입력에서
+#      - 리플렉션(`EditorCoreReflect`)은 `SW_EDITOR_MODEL_LAYERS` 폴더와 뷰 층 `Model` 폴더의 REFLECT · ENUM 헤더 전부(위 `list_editor_reflect_core` - 입력을 폴더 정규식으로 못 정해 같은 조건으로 구성 때 모은다)의 `.gen.cpp` 를 한 번만 짓는다. 소비자는 이 헤더를 자기 리플렉션 입력에 넣지 않는다. EditorModule 은 이 폴더들을 자기 리플렉션 입력에서
 #        뺀다(같은 `StaticType()` 이 두 곳에 정의되지 않게). FlagOps 우산과 gen 폴더는 `sw_link_editor_core` 가 소비자에게 같은 값으로 준다.
 #      - 오브젝트는 EditorModule(Dev 의 SHARED) 이미지에 들어간다(`SW_EDITOR_EXPORTS` 로 지어 내보낸다). 에디터 쪽 단위 테스트(`Tests/`)는
 #        `App --test-editor`(ctest `UnitTests.Editor`)가 창 · GPU 없이 돌린다. 배포 · 전용 서버에는 에디터가 없어 만들지 않는다.
 # ------------------------------------------------------------------------------
 set(editor_model_imgui_block "${CMAKE_BINARY_DIR}/generated/sw/EditorModelForbidsImGui.h")
 file(GENERATE OUTPUT "${editor_model_imgui_block}" CONTENT
-	"// EditorModel: generated - the editor model layer (Source/Editor/CMakeLists.txt list_editor_model_layer) must not include ImGui\n#error \"EditorModel (ImGui-free editor layer) includes an ImGui header. Move the ImGui code to a view file outside list_editor_model_layer.\"\n")
+	"// EditorModel: generated - the editor model layer (Config/Rules/Layers/EditorLayers.toml [modelLayer]) and Model folders must not include ImGui\n#error \"EditorModel (ImGui-free editor layer) includes an ImGui header. Move the ImGui code to a view file outside [modelLayer] and Model folders.\"\n")
 # 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)도 같은 헤더로 ImGui 를 막는다.
 set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK "${editor_model_imgui_block}")
 
-# EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `list_editor_model_layer` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
+# EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `SW_EDITOR_MODEL_LAYERS` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
-foreach(layer IN LISTS list_editor_model_layer)
+foreach(layer IN LISTS SW_EDITOR_MODEL_LAYERS)
 	list(APPEND list_editor_core_regex "/Source/Editor/${layer}/")
 endforeach()
 list(JOIN list_editor_core_regex "|" editor_core_regex)
@@ -232,7 +244,7 @@ function(sw_link_editor_core TARGET_NAME VISIBILITY)
 	sw_inherit_editor_core_reflection(${TARGET_NAME} ${VISIBILITY})
 endfunction()
 
-# Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewGuard]`): 표의 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
+# Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewExempt]`): 빠진 층 말고 모든 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
 # 같은 층 패널 헤더는 층 가드에 걸리지 않아 따로 막는다. 전이 include 도 멈춘다. 확장 모듈의 Model 부분도 받는다(아래 전역 속성).
 set(editor_model_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorModelViewGuards")
 set(list_model_view_guard "")
@@ -242,11 +254,12 @@ foreach(layer IN LISTS SW_EDITOR_MODEL_VIEW_GUARD_LAYERS)
 		if(header MATCHES "(^|/)Model/" OR "Editor/${header}" IN_LIST SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS)
 			continue()
 		endif()
-		sw_write_layer_guard(list_model_view_guard "${editor_model_view_guard_root}/Editor/${header}" "#error \"Editor model/view model (a Model folder file) cannot include the view header 'Editor/${header}' (Config/Rules/Layers/EditorLayers.toml [modelViewGuard]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
+		sw_write_layer_guard(list_model_view_guard "${editor_model_view_guard_root}/Editor/${header}" "#error \"Editor model/view model (a Model folder file) cannot include the view header 'Editor/${header}' (Config/Rules/Layers/EditorLayers.toml [modelViewExempt] · [modelViewAllowed]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
 	endforeach()
 endforeach()
-# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)이 같은 가드 자리를 받는다.
+# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)이 같은 가드 자리를 받고, 자기 모듈의 View 헤더 가드도 같은 자리에 쓴다(허용 표는 전역 속성으로 넘긴다).
 set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT "${editor_model_view_guard_root}")
+set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS "${SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS}")
 
 if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	set(list_editor_core_target "")
@@ -332,10 +345,10 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 endforeach()
 
 # ------------------------------------------------------------------------------
-# 2-2) MVVM View 의 경계(`docs/agents/EditorUI.md` 'MVVM' 절): View(표 `[panelViewGuard] views` 의 `Model` 폴더 밖)는 모델 · 씬 헤더를 include 하지 못한다.
+# 2-2) MVVM View 의 경계(`docs/agents/EditorUI.md` 'MVVM' 절): View(뷰 층의 `Model` 폴더 밖, 빠짐 표 `[panelViewExempt]` 제외)는 모델 · 씬 헤더를 include 하지 못한다.
 #      표 `EditorLayers.toml` 의 `[panelViewGuard]`(Source 기준 정규식)에 맞는 헤더마다 `#error` 가드를 놓는다 — 값 · 창구 헤더(`[panelViewAllowed]`)만 뺀다.
 #      층 가드와 같은 장치라 헤더를 거친 전이 include 도 멈춘다. View 는 층마다 부분(`EditorLayer<N>MVVMView`)이고 그 층 가드도 받는다(아직 옮기지 않은 같은 층 파일은 `EditorLayer<N>View`).
-#      확장 모듈의 View 는 `sw_add_editor_extension( … PANEL_VIEW_SOURCES … )` 가 같은 가드 자리(전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT)를 받는다.
+#      확장 모듈의 View(`Model` 밖 .cpp, 빠짐 표 `[extensionViewExempt]` 제외)는 `sw_add_editor_extension` 이 같은 가드 자리(전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT)를 받는다.
 #      언리얼 Slate 는 위젯이 모델을 바로 보지만, 유니티 UI Toolkit 바인딩처럼 View 는 ViewModel 값만 본다 — 목록 린트 대신 형식으로 막는다.
 # ------------------------------------------------------------------------------
 set(editor_panel_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorPanelViewGuards")
@@ -400,6 +413,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	list(APPEND list_editor_part EditorLayer${layer_number}MVVMView)
 endforeach()
 set_property(GLOBAL PROPERTY SW_EDITOR_PANEL_VIEW_GUARD_ROOT "${editor_panel_view_guard_root}")
+set_property(GLOBAL PROPERTY SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "${SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS}")
 
 # ------------------------------------------------------------------------------
 # 2-1) 에디터 코드의 ImGui 입력 함수 금지(`docs/agents/EditorUI.md` 입력 절 — 형식이 먼저, 린트는 형식이 못 막는 `ImGuiIO` 필드 읽기만)

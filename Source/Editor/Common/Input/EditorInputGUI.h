@@ -14,21 +14,11 @@
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h" // EditorMouseButton · EditorPointerState(ImGui 없는 값이라 Model 이 든다)
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 
 namespace sw::editor
 {
-    /** @brief 포인터 단추입니다(ImGui 단추 번호와 같은 순서). */
-    enum class EditorMouseButton : uint8
-    {
-        Left = 0,
-        Right,
-        Middle,
-        Back,    ///< 뒤로 단추(X1)
-        Forward, ///< 앞으로 단추(X2)
-        Count
-    };
-
     /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). */
     enum class EditorEditKey : uint8
     {
@@ -36,37 +26,6 @@ namespace sw::editor
         Down,
         Enter, ///< Enter 와 키패드 Enter
         Escape,
-    };
-
-    /**
-     * @struct EditorPointerState
-     * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 패널이 `ImGuiIO` 필드를 직접 읽지 않게 한 곳에서 채운다.
-     * @details 클릭 · 끌기 구분(`_arrClickedWithoutDrag` · `_arrDragging`)은 입력 맵의 `dragThreshold` 하나로 판정한다(R1 · R7).
-     */
-    struct EditorPointerState
-    {
-        static constexpr size_t kButtonCount = static_cast<size_t>( EditorMouseButton::Count );
-
-        float2  _position{};              ///< 화면 좌표(ImGui 주 뷰포트 기준)
-        float2  _delta{};                 ///< 이번 프레임 이동
-        float32 _wheel{ 0.0f };           ///< 세로 휠(한 칸 = 1)
-        float32 _wheelHorizontal{ 0.0f }; ///< 가로 휠
-        uint8   _modifierMask{ 0 };       ///< `ModifierKey` 비트(Ctrl · Shift · Alt · Super)
-        bool    _arrDown[kButtonCount]{};
-        bool    _arrPressed[kButtonCount]{};            ///< 이번 프레임에 눌렸다
-        bool    _arrReleased[kButtonCount]{};           ///< 이번 프레임에 뗐다
-        bool    _arrDoubleClicked[kButtonCount]{};      ///< 이번 프레임의 누름이 더블클릭이다
-        bool    _arrDragging[kButtonCount]{};           ///< 누른 채 끌기 문턱을 넘었다
-        bool    _arrClickedWithoutDrag[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭 — 메뉴 · 선택)
-        float2  _arrDragDelta[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
-
-        bool isDown( EditorMouseButton button ) const { return _arrDown[static_cast<size_t>( button )]; }
-        bool wasPressed( EditorMouseButton button ) const { return _arrPressed[static_cast<size_t>( button )]; }
-        bool wasReleased( EditorMouseButton button ) const { return _arrReleased[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( EditorMouseButton button ) const { return _arrDoubleClicked[static_cast<size_t>( button )]; }
-        bool isDragging( EditorMouseButton button ) const { return _arrDragging[static_cast<size_t>( button )]; }
-        bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
-        bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
     };
 } // namespace sw::editor
 

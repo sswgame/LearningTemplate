@@ -5,7 +5,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Memory/Memory.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -17,25 +16,6 @@
 
 namespace sw::editor
 {
-    void EditorViewportProjectionUtil::storeGizmoMatrix( float32* pOutMatrix, const float4x4& matrix )
-    {
-        Memory::copy( pOutMatrix, &matrix, sizeof( float32 ) * 16 );
-    }
-
-    void EditorViewportProjectionUtil::loadGizmoMatrix( float4x4& outMatrix, const float32* pMatrix )
-    {
-        Memory::copy( &outMatrix, pMatrix, sizeof( float32 ) * 16 );
-    }
-
-    void EditorViewportProjectionUtil::loadViewProjection( const float32* pView, const float32* pProj, float4x4& outViewProjection )
-    {
-        float4x4 viewMat{};
-        float4x4 projMat{};
-        loadGizmoMatrix( viewMat, pView );
-        loadGizmoMatrix( projMat, pProj );
-        outViewProjection = viewMat * projMat;
-    }
-
     bool EditorViewportProjectionUtil::makeMouseRay( const float4x4& invViewProj, const float2& canvasPos, const float2& canvasSize, Ray& outRay )
     {
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )

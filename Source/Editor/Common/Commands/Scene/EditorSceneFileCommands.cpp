@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Backend/FileDialog.h"
+#include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"

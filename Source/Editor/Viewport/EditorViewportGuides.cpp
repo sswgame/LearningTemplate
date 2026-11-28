@@ -12,11 +12,12 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include <imgui.h>
@@ -261,7 +262,7 @@ namespace sw::editor
             return;
 
         float4x4 viewProj{};
-        EditorViewportProjectionUtil::loadViewProjection( pView, pProj, viewProj );
+        EditorViewportProjection::loadViewProjection( pView, pProj, viewProj );
 
         // 격자 평면의 두 축(u, v)과 평면까지의 거리다. 2D 는 XY 평면(직교 뷰이며 보이는 반 높이로 단계를 고른다), 3D 는 XZ 바닥이다.
         const bool    b2D        = b2DMode;
@@ -298,7 +299,7 @@ namespace sw::editor
         }
 
         float4x4 viewProj{};
-        EditorViewportProjectionUtil::loadViewProjection( pView, pProj, viewProj );
+        EditorViewportProjection::loadViewProjection( pView, pProj, viewProj );
 
         // 마우스 아래 바닥(Y = 0)의 점이 자의 엔드포인트다.
         Ray    mouseRay{};

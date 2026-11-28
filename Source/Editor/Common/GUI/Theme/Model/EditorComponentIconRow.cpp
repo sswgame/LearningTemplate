@@ -9,7 +9,6 @@
 #include "Editor/Common/Config/EditorDefaultAssets.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
@@ -90,7 +89,7 @@ namespace sw::editor
                 if ( bIcon == false )
                     SW_LOG_ERROR_ID( "EditorComponentIcon.UnknownIcon", "%# names icon '%#' which the icon table does not have (%#)", pOwner, iconName, editor::getSubsystem<const EditorDefaultAssets>()._iconGlyphTable.get() );
                 const string colorKey = EditorComponentIconTable::makeColorKey( colorName );
-                const bool   bColor   = EditorThemeUtil::getActiveTheme().findColor( hashed_string{ string_view{ colorKey } } ) != nullptr;
+                const bool   bColor   = EditorThemeSubsystem::getActive().getConfig().findColor( hashed_string{ string_view{ colorKey } } ) != nullptr;
                 if ( bColor == false )
                     SW_LOG_ERROR_ID( "EditorComponentIcon.UnknownColor", "%# names color '%#' but the theme has no '%#'", pOwner, colorName, colorKey );
                 return bIcon && bColor;
@@ -98,7 +97,7 @@ namespace sw::editor
 
             static EditorComponentIconRow resolve( const NamedRow& row )
             {
-                return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), EditorThemeUtil::findColor( row._colorKey ), row._bBillboard };
+                return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), EditorThemeSubsystem::getActive().findColor( row._colorKey ), row._bBillboard };
             }
         };
     } // namespace

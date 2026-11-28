@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Backend/FileDialog.h"
+#include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 

@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/EditableAssetPath.h"
+#include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Map/InputMap.h"

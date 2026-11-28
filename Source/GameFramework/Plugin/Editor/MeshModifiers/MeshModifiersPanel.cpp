@@ -22,11 +22,11 @@
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Localization/LocalizedText.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/LatticeModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierParamEdit.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include <imgui.h>
 

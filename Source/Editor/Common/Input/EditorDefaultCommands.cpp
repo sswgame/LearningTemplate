@@ -11,7 +11,7 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Backend/FileDialog.h"
+#include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"

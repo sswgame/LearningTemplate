@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -40,9 +40,9 @@ namespace sw::editor
                 float32 arrView[kGizmoMatrixFloatCount];
                 float32 arrProj[kGizmoMatrixFloatCount];
                 float32 arrMatrix[kGizmoMatrixFloatCount];
-                EditorViewportProjectionUtil::storeGizmoMatrix( arrView, state._view );
-                EditorViewportProjectionUtil::storeGizmoMatrix( arrProj, state._projection );
-                EditorViewportProjectionUtil::storeGizmoMatrix( arrMatrix, state._world );
+                EditorViewportProjection::storeGizmoMatrix( arrView, state._view );
+                EditorViewportProjection::storeGizmoMatrix( arrProj, state._projection );
+                EditorViewportProjection::storeGizmoMatrix( arrMatrix, state._world );
                 ImGuizmo::SetDrawlist( args._pDrawList );
                 ImGuizmo::SetRect( args._canvasPos._x, args._canvasPos._y, args._canvasSize._x, args._canvasSize._y );
                 ImGuizmo::Enable( true );
@@ -50,7 +50,7 @@ namespace sw::editor
                 float4x4                  movedWorld{};
                 const bool                bMoved = ImGuizmo::Manipulate( arrView, arrProj, operation, ImGuizmo::LOCAL, arrMatrix, nullptr, nullptr );
                 if ( bMoved )
-                    EditorViewportProjectionUtil::loadGizmoMatrix( movedWorld, arrMatrix );
+                    EditorViewportProjection::loadGizmoMatrix( movedWorld, arrMatrix );
                 vector<RigTargetGizmoCommand> listCommand;
                 RigTargetGizmoCommand::step( state._bDragging, bMoved ? &movedWorld : nullptr, ImGuizmo::IsUsing(), listCommand );
                 if ( listCommand.empty() == false )

@@ -5,7 +5,7 @@
 #pragma once
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Viewport/EditorViewportGizmo.h"
-#include "Editor/Viewport/EditorViewportOverlayBars.h"
+#include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 namespace sw

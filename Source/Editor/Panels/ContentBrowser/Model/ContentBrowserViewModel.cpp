@@ -8,7 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Backend/FileDialog.h"
+#include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"

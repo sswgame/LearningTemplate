@@ -19,6 +19,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -717,6 +718,14 @@ namespace sw::editor
                                                 &EditorWidgetsInternal::resizeStringCallback, &text );
         ImGui::PopID();
         return bChanged;
+    }
+
+    bool EditorWidgets::drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, float32 width )
+    {
+        (void)drawTextField( pID, path._draft, width ); // 글자마다 바뀌는 글 — 확정은 칸을 떠날 때 한 번
+        if ( ImGui::IsItemDeactivatedAfterEdit() == false )
+            return false;
+        return path.commit( path._draft );
     }
 
     bool EditorWidgets::drawTextFieldMultiline( const utf8* pLabel, string& text, const uint32 lineCount, const utf8* pHint, const int32 flags )
