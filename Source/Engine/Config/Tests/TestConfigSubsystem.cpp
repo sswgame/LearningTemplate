@@ -119,6 +119,26 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 }
 
 /**
+ * @brief [ConfigManagerTest] 형식 있는 읽기가 틀린 칸에서 지면 대상은 읽기 전 값 그대로다
+ * @details 맞는 칸(창 크기)을 먼저 적고 모르는 키를 뒤에 둔 글이다. 대상에 바로 읽으면 창 크기만 바뀐 반쯤 찬 값이 남는다.
+ */
+SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
+{
+    EngineConfig config;
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, makeEngineConfigJSON( 1600, 900 ), "first" ) );
+
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( makeEngineConfigJSON( 800, 600 ), "second" ) );
+    document.getRoot().set( "_windw" ).setUint( 1 );
+    const string badJSON = document.dump().value_or( string() );
+
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, badJSON, "second" ) );
+    SW_EXPECT_EQUAL( 1600u, config._window._width );
+    SW_EXPECT_EQUAL( 900u, config._window._height );
+}
+
+/**
  * @brief [ConfigManagerTest] 파일에서 읽은 설정은 경로로 다시 읽히고, 객체는 그대로(포인터 유효) 값만 바뀌며 알림이 간다
  * @details 에디터가 `Config/` 를 감시해 바뀐 파일을 `reloadConfigFile` 로 넘긴다. 새 객체로 바꾸면 기동 때 받아 둔 포인터
  *          (`Engine::_pEngineConfig`)가 댕글링이 된다. 깨진 JSON 은 이전 값을 지키고, 모르는 경로는 아무것도 하지 않는다.

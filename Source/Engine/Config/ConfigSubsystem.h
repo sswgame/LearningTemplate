@@ -406,16 +406,22 @@ namespace sw
         /**
          * @brief `readConfigJSON` 의 타입 지정 버전입니다. 형식이 칸 사이 규칙을 가지면(`HasConfigValidate`) 읽은 뒤 그 검사도 돌려 결과를 로그로 냅니다.
          * @details 파일 읽기 · 구운 글 · 다시 읽기 · 층 합치기가 모두 이 길을 지나므로, 검사를 부르는 쪽마다 따로 적지 않는다(`EngineConfig::validate`).
+         *          새 값에 읽고 검사까지 통과해야 @p outConfig 에 옮긴다. 틀린 칸에서 지면 @p outConfig 는 그대로다(`ReflectedXMLFile::readStaged` 와 같은 꼴).
          */
         template <typename T>
         [[nodiscard]] static bool readConfigJSON( T& outConfig, string_view jsonStr, const utf8* pSourceLabel )
         {
-            if ( readConfigJSON( &outConfig, *T::StaticType(), jsonStr, pSourceLabel ) == false )
+            static_assert( std::is_default_constructible_v<T> && std::is_move_assignable_v<T>, "a config read stages into T{} and moves it into the target" );
+            T staged{};
+            if ( readConfigJSON( &staged, *T::StaticType(), jsonStr, pSourceLabel ) == false )
                 return false;
             if constexpr ( HasConfigValidate<T>::value )
-                return reportConfigValidation( &outConfig, &ConfigSubsystem::callValidate<T>, pSourceLabel );
-            else
-                return true;
+            {
+                if ( reportConfigValidation( &staged, &ConfigSubsystem::callValidate<T>, pSourceLabel ) == false )
+                    return false;
+            }
+            outConfig = std::move( staged );
+            return true;
         }
 
         /**

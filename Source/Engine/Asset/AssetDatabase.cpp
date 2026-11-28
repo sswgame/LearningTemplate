@@ -307,17 +307,21 @@ namespace sw
     optional<AssetGUID> AssetMeta::parseXML( string_view text, string_view sourceLabel )
     {
         // 설정 XML 과 같은 엄격한 읽기다 — 모르는 속성, 빠진 필수 칸, 읽지 못한 값이 모두 오류다.
+        // 새 값에 읽어 GUID · 원본 자리까지 맞아야 옮긴다. 지면 이 서술은 그대로다.
         const string label{ sourceLabel };
-        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), text, label.c_str() ) == false )
+        AssetMeta    staged;
+        if ( ConfigSubsystem::readConfigXMLDocument( &staged, *StaticType(), text, label.c_str() ) == false )
             return nullopt;
-        optional<AssetGUID> guid = AssetGUID::tryParse( _guid );
+        optional<AssetGUID> guid = AssetGUID::tryParse( staged._guid );
         if ( guid.has_value() == false )
-            SW_LOG_ERROR_ID( "AssetMeta.InvalidGUID", "%# has guid '%#' - a GUID is 32 lowercase hex digits", label, _guid );
-        if ( AssetSourceAddress::tryParse( _source ).has_value() == false )
+            SW_LOG_ERROR_ID( "AssetMeta.InvalidGUID", "%# has guid '%#' - a GUID is 32 lowercase hex digits", label, staged._guid );
+        if ( AssetSourceAddress::tryParse( staged._source ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetMeta.InvalidSource", "%# has source '%#' - a source is a file name or store:<SHA-256>/<file name>", label, _source );
+            SW_LOG_ERROR_ID( "AssetMeta.InvalidSource", "%# has source '%#' - a source is a file name or store:<SHA-256>/<file name>", label, staged._source );
             return nullopt;
         }
+        if ( guid.has_value() )
+            *this = std::move( staged );
         return guid;
     }
 

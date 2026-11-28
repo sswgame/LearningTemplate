@@ -14,8 +14,7 @@ namespace sw::editor
 
     ReadResult EditorPanelVisibility::loadFromFile( const AbsolutePath& absPath )
     {
-        _mapOpen.clear();
-        return ConfigSubsystem::readConfigFile( *this, absPath );
+        return ConfigSubsystem::readConfigFile( *this, absPath ); // 새 값에 읽어 옮긴다 — 지면 지금 표가 그대로다
     }
 
     bool EditorPanelVisibility::findOpen( string_view panelID, bool& outOpen ) const
