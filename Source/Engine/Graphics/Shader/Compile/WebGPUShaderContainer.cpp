@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -62,19 +63,15 @@ namespace sw
                 position = skipSpace( text, position + name.size() );
                 if ( position >= text.size() || text[position] != '(' )
                     return false;
-                position      = skipSpace( text, position + 1 );
-                uint32 value  = 0;
-                bool   bDigit = false;
-                while ( position < text.size() && text[position] >= '0' && text[position] <= '9' )
-                {
-                    value  = value * 10u + static_cast<uint32>( text[position] - '0' );
-                    bDigit = true;
-                    ++position;
-                }
-                position = skipSpace( text, position );
-                if ( bDigit == false || position >= text.size() || text[position] != ')' )
+                position = skipSpace( text, position + 1 );
+                uint64      value{ 0 };
+                string_view rest;
+                if ( StringUtil::parseDecimalPrefix( text.substr( position ), value, rest, std::numeric_limits<uint32>::max() ) == false )
                     return false;
-                outValue   = value;
+                position = skipSpace( text, text.size() - rest.size() );
+                if ( position >= text.size() || text[position] != ')' )
+                    return false;
+                outValue   = static_cast<uint32>( value );
                 ioPosition = position + 1;
                 return true;
             }

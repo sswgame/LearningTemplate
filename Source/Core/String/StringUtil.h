@@ -491,6 +491,16 @@ namespace sw
         [[nodiscard]] static bool parseUint64( string_view token, uint64& outValue, int32 base = 10 );
 
         /**
+         * @brief @p text 앞의 10 진 숫자 열(`[0-9]+`)을 읽고 그 뒤 글을 @p outRest 에 둡니다. 바깥 글 안의 숫자를 읽는 정본이라 손 `value * 10 + ( ch - '0' )` 루프를 따로 두지 않는다.
+         * @details 공백 · 부호 · `0x` 는 받지 않는다(그런 토큰은 `parseUint64`). 숫자가 없거나 숫자 열 전체 값이 @p maxValue 를 넘으면(uint64 넘침 포함) false 이고
+         *          두 출력은 그대로다. 자릿수에서 끊어 읽지 않으므로 긴 숫자가 감기거나 앞자리만 읽히는 일이 없다.
+         */
+        [[nodiscard]] static bool parseDecimalPrefix( string_view text, uint64& outValue, string_view& outRest, uint64 maxValue = std::numeric_limits<uint64>::max() );
+
+        /** @brief @p text 전체가 10 진 숫자 열이고 값이 @p maxValue 이하일 때만 true 입니다. 빈 글 · 공백 · 부호 · 남은 글자 · 넘침은 false(@p outValue 그대로). */
+        [[nodiscard]] static bool parseDecimalDigits( string_view text, uint64& outValue, uint64 maxValue = std::numeric_limits<uint64>::max() );
+
+        /**
          * @brief 정수 · 부동소수점 숫자를 할당 없이 버퍼에 포맷하고, 쓴 길이를 반환합니다.
          * @param precisionOrBase 정수면 진법(기본 10), 실수면 소수점 아래 자릿수(기본 -1: 가장 짧은 표현)
          */

@@ -11,20 +11,18 @@ namespace sw
     {
         struct HTTP1MessageHeadInternal
         {
-            static constexpr string_view kVersion10       = "HTTP/1.0";
-            static constexpr string_view kVersion11       = "HTTP/1.1";
-            static constexpr size_t      kStatusDigits    = 3;
-            static constexpr int32       kDecimalBase     = 10;
-            static constexpr int32       kHexBase         = 16;
-            static constexpr int32       kFirstStatus     = 100;
-            static constexpr int32       kFirstFinal      = 200;
-            static constexpr int32       kLastStatus      = 599;
-            static constexpr int32       kNoContent       = 204;
-            static constexpr int32       kNotModified     = 304;
-            static constexpr size_t      kMaxLengthDigits = 19; ///< Content-Length 십진 자리 상한(uint64 안)
-            static constexpr size_t      kMaxChunkDigits  = 15; ///< 구간 크기 16 진 자리 상한(넘침 없이 상한 비교)
-            static constexpr utf8        kFirstVisible    = 0x21;
-            static constexpr utf8        kLastVisible     = 0x7E;
+            static constexpr string_view kVersion10      = "HTTP/1.0";
+            static constexpr string_view kVersion11      = "HTTP/1.1";
+            static constexpr size_t      kStatusDigits   = 3;
+            static constexpr int32       kHexBase        = 16;
+            static constexpr int32       kFirstStatus    = 100;
+            static constexpr int32       kFirstFinal     = 200;
+            static constexpr int32       kLastStatus     = 599;
+            static constexpr int32       kNoContent      = 204;
+            static constexpr int32       kNotModified    = 304;
+            static constexpr size_t      kMaxChunkDigits = 15; ///< 구간 크기 16 진 자리 상한(넘침 없이 상한 비교)
+            static constexpr utf8        kFirstVisible   = 0x21;
+            static constexpr utf8        kLastVisible    = 0x7E;
 
             static bool reject( HTTP1MessageHead& out, const utf8* pReason )
             {
@@ -90,14 +88,10 @@ namespace sw
                 if ( line.size() < codeAt + kStatusDigits || isVersion( line.substr( 0, kVersion11.size() ) ) == false || line[kVersion11.size()] != ' ' ||
                      ( line.size() > codeAt + kStatusDigits && line[codeAt + kStatusDigits] != ' ' ) )
                     return reject( out, "malformed status line" );
-                int32 status = 0;
-                for ( size_t index = 0; index < kStatusDigits; ++index )
-                {
-                    const utf8 digit = line[codeAt + index];
-                    if ( CharUtil::isDigit( digit ) == false )
-                        return reject( out, "malformed status code" );
-                    status = status * kDecimalBase + ( digit - '0' );
-                }
+                uint64 statusValue = 0;
+                if ( StringUtil::parseDecimalDigits( line.substr( codeAt, kStatusDigits ), statusValue ) == false )
+                    return reject( out, "malformed status code" );
+                const int32 status = static_cast<int32>( statusValue ); // 세 자리라 int32 안이다
                 if ( status < kFirstStatus || status > kLastStatus )
                     return reject( out, "status code out of range" );
                 out._statusCode = status;
@@ -107,15 +101,8 @@ namespace sw
             /** @brief Content-Length 값 하나를 읽고 앞서 본 값과 맞춥니다(같은 값의 반복만 받는다 — RFC 9110 8.6). 목록(`1, 1`)은 숫자가 아니라 거절된다. */
             static bool readContentLength( string_view value, optional<uint64>& inOutLength, HTTP1MessageHead& out )
             {
-                if ( value.empty() || value.size() > kMaxLengthDigits )
-                    return reject( out, "malformed Content-Length" );
-                for ( const utf8 ch : value )
-                {
-                    if ( CharUtil::isDigit( ch ) == false )
-                        return reject( out, "malformed Content-Length" );
-                }
                 uint64 length = 0;
-                if ( StringUtil::parseUint64( value, length ) == false )
+                if ( StringUtil::parseDecimalDigits( value, length ) == false ) // RFC 9110 `1*DIGIT` — 부호 · 공백 · 넘침은 거절
                     return reject( out, "malformed Content-Length" );
                 if ( inOutLength.has_value() && *inOutLength != length )
                     return reject( out, "conflicting Content-Length" );

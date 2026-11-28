@@ -300,11 +300,10 @@ namespace sw
                         {
                             --digitBegin;
                         }
-                        input._semantic = name.substr( 0, digitBegin );
-                        for ( size_t digitIndex = digitBegin; digitIndex < name.size(); ++digitIndex )
-                        {
-                            input._semanticIndex = input._semanticIndex * 10 + static_cast<uint32>( name[digitIndex] - '0' );
-                        }
+                        input._semantic      = name.substr( 0, digitBegin );
+                        uint64 semanticIndex = 0;
+                        if ( StringUtil::parseDecimalDigits( name.substr( digitBegin ), semanticIndex, std::numeric_limits<uint32>::max() ) ) // 숫자 꼬리가 없으면 0
+                            input._semanticIndex = static_cast<uint32>( semanticIndex );
                         outData._listVertexInput.push_back( std::move( input ) );
                     }
                     VectorUtil::sort( outData._listVertexInput, []( const ShaderVertexInputInfo& lhs, const ShaderVertexInputInfo& rhs )

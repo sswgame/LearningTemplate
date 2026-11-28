@@ -589,3 +589,18 @@ SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
     SW_EXPECT_EQUAL( size_t{ 1 }, fromID._listSceneObjectNode.size() );
     SW_EXPECT_EQUAL( fromID._listSceneObjectNode.size(), fromDisk._listSceneObjectNode.size() );
 }
+
+/** @brief [SceneAssemblyTest] 부분 경로의 앵커가 uint64 를 넘으면 거절한다 — 감아 읽으면 18446744073709551617 이 앵커 1 이 되어 다른 인스턴스의 id 범위와 겹친다 */
+SW_TEST_CASE( SceneAssemblyTest, InstancePartPathRejectsOverflowingAnchor )
+{
+    uint64      anchorFileID{ 0 };
+    string_view relativePath;
+    SW_EXPECT_TRUE( SceneDocument::splitInstancePartPath( "18446744073709551615/7", anchorFileID, relativePath ) );
+    SW_EXPECT_EQUAL( ~uint64{ 0 }, anchorFileID );
+    SW_EXPECT_TRUE( relativePath == "7" );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "18446744073709551617/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "123456789012345678901/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "+5/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "0/7", anchorFileID, relativePath ) );
+}

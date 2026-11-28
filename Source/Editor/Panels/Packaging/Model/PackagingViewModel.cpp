@@ -191,30 +191,17 @@ namespace sw::editor
             static constexpr string_view kDoneWord   = "done ";
             static constexpr string_view kFailedWord = "FAILED ";
 
-            /** @brief 앞의 10 진수를 읽고 그 뒤를 @p outRest 에 둡니다. 숫자가 없으면 false 입니다. */
-            [[nodiscard]] static bool readUnsigned( string_view text, uint64& outValue, string_view& outRest )
-            {
-                size_t digitCount = 0;
-                outValue          = 0;
-                while ( digitCount < text.size() && StringUtil::isDigitChar( text[digitCount] ) )
-                {
-                    outValue = outValue * 10 + static_cast<uint64>( text[digitCount] - '0' );
-                    ++digitCount;
-                }
-                outRest = text.substr( digitCount );
-                return digitCount > 0;
-            }
-
             /** @brief `k/n <단계>` 를 읽습니다. */
             [[nodiscard]] static bool parseStep( string_view body, PackagingProgress& inoutProgress )
             {
-                uint64      stepIndex = 0;
-                uint64      stepCount = 0;
-                string_view rest;
-                const bool  bMalformedStepIndex = readUnsigned( body, stepIndex, rest ) == false || rest.empty() || rest.front() != '/';
+                uint64           stepIndex = 0;
+                uint64           stepCount = 0;
+                string_view      rest;
+                constexpr uint64 kMaxStep            = std::numeric_limits<uint32>::max();
+                const bool       bMalformedStepIndex = StringUtil::parseDecimalPrefix( body, stepIndex, rest, kMaxStep ) == false || rest.empty() || rest.front() != '/';
                 if ( bMalformedStepIndex )
                     return false;
-                const bool bMalformedStepCount = readUnsigned( rest.substr( 1 ), stepCount, rest ) == false || stepIndex == 0 || stepCount < stepIndex;
+                const bool bMalformedStepCount = StringUtil::parseDecimalPrefix( rest.substr( 1 ), stepCount, rest, kMaxStep ) == false || stepIndex == 0 || stepCount < stepIndex;
                 if ( bMalformedStepCount )
                     return false;
                 inoutProgress._stepIndex = static_cast<uint32>( stepIndex );
@@ -230,9 +217,8 @@ namespace sw::editor
                 const size_t lastSpace = body.find_last_of( ' ' );
                 if ( lastSpace == string_view::npos )
                     return false;
-                uint64      byteCount = 0;
-                string_view rest;
-                if ( readUnsigned( body.substr( lastSpace + 1 ), byteCount, rest ) == false || rest.empty() == false )
+                uint64 byteCount = 0;
+                if ( StringUtil::parseDecimalDigits( body.substr( lastSpace + 1 ), byteCount ) == false )
                     return false;
                 inoutProgress._outputFolder = string{ body.substr( 0, lastSpace ) };
                 inoutProgress._byteCount    = byteCount;

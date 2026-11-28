@@ -1399,6 +1399,38 @@ SW_TEST_CASE( StringTest, IntegerParsersShareSignPrefixAndRangeRules )
 }
 
 /**
+ * @brief [StringTest] 엄격한 10 진 파서(`parseDecimalPrefix` · `parseDecimalDigits`) — 넘침 · 상한 · 부호 · 공백 · 남은 글자
+ * @details 바깥 글 안의 숫자를 읽는 정본이다. 넘친 숫자를 감거나 앞자리만 읽지 않고 거절해야 하며, 실패하면 출력은 그대로다.
+ */
+SW_TEST_CASE( StringTest, DecimalParsersRejectOverflowSignAndTrailingText )
+{
+    uint64          value{ 7 };
+    sw::string_view rest = "unchanged";
+    SW_EXPECT_TRUE( sw::StringUtil::parseDecimalPrefix( "123:45", value, rest ) && value == 123 && rest == ":45" );
+    SW_EXPECT_TRUE( sw::StringUtil::parseDecimalPrefix( "18446744073709551615", value, rest ) && value == ~uint64{ 0 } && rest.empty() );
+
+    value = 7;
+    rest  = "unchanged";
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "18446744073709551616/x", value, rest ) ); // 감지 않고 거절한다
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "", value, rest ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "x1", value, rest ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "+1", value, rest ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "-1", value, rest ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( " 1", value, rest ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalPrefix( "1001", value, rest, 1000 ) ); // 상한은 숫자 열 전체 값에 건다
+    SW_EXPECT_TRUE( value == 7 && rest == "unchanged" );
+
+    SW_EXPECT_TRUE( sw::StringUtil::parseDecimalDigits( "65535", value, 65535 ) && value == 65535 );
+    SW_EXPECT_TRUE( sw::StringUtil::parseDecimalDigits( "007", value ) && value == 7 );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "65536", value, 65535 ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "12a", value ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "12 ", value ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "0x10", value ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "", value ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseDecimalDigits( "99999999999999999999999", value ) );
+}
+
+/**
  * @brief [StringTest] 정수 목록 파서 — 구분자 · 부호 · 빈 글 · 깨진 토큰
  */
 SW_TEST_CASE( StringTest, ParseIntListSplitsBySeparators )
