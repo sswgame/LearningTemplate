@@ -121,6 +121,17 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [row.kind for row in skipped_rows] == ["NotRun"], skipped_rows
         partial_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Passed"}, "gl": {"result": "Skipped", "reason": "no GL"}})
         assert partial_rows[0].kind == "" and "건너뜀: gl" in partial_rows[0].reason, partial_rows
+        # 보고를 낸 자식은 이름이 부모와 달라도 크래시가 아니다. 실제 산출물은 부모가 명령줄 이름(vk)과 자식 보고 경로를, 자식 보고가 RHI 이름(Vulkan)을 적는다.
+        # 자식 보고는 이름이 아니라 부모가 적은 report 경로로 찾는다(4d8e0bd4f0 — 이름을 견주면 통과한 백엔드까지 Crash 로 셌다).
+        with tempfile.TemporaryDirectory() as folder:
+            child_path = Path(folder) / "p.vk.json"
+            child_path.write_text(json.dumps({"name": "p", "backend": "Vulkan", "result": "Passed", "startedAtUnixMs": 80}), encoding="utf-8")
+            passed_parent = Path(folder) / "p.json"
+            passed_parent.write_text(json.dumps({"scenario": "p/p.scenario.xml", "exitCode": 0, "backends": [
+                {"backend": "vk", "result": "passed", "exitCode": 0, "log": "", "report": str(child_path), "startedAtUnixMs": 79,
+                 "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}]}), encoding="utf-8")
+            [passed_run] = read_parent_report(passed_parent)
+            assert passed_run.stages[0].report is not None and passed_run.stages[0].report["result"] == "Passed", passed_run
         # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(passvisibility · vfxgpumeshslots).
         # 백엔드 · 단계 목록은 부모 보고에서 읽는다(read_parent_report) — changed · 이력 쌓기 · 다시 돌기가 같은 함수다.
         with tempfile.TemporaryDirectory() as folder:
@@ -172,6 +183,11 @@ class VerifyHistoryTest(unittest.TestCase):
                               result=ProcessResult(return_code=1, stdout="TEST_RESULT=NO_TESTS run=0 failed=0 skipped=0\n"))
         [no_tests] = read_unit_rows(unit_run, {}, lambda path: "w-u")
         assert no_tests.kind == "NO_TESTS" and no_tests.change == "새것" and no_tests.branch == "w-u", no_tests
+        timeout_run = ChangedRun("UnitTests", [ChangedFile("A", "Source/Engine/Foo/Tests/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
+                                 result=ProcessResult(return_code=12, stdout="[ RUN      ] Foo.slow\n\n[ TIMEOUT  ] Foo.slow did not finish within 30000 ms - the run stops here\n"
+                                                                             "TEST_RESULT=TIMEOUT run=3 failed=1 skipped=0\n"))
+        [timed_out] = read_unit_rows(timeout_run, {}, lambda path: "w-u")
+        assert timed_out.kind == "TIMEOUT" and "Foo.slow did not finish" in timed_out.reason, "보고 없이 끊긴 실행도 멈춘 케이스를 적는다"
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
             report_path.write_text(json.dumps({"runCount": 2, "cases": [

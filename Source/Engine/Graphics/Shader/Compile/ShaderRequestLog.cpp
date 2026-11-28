@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 
+#include "Core/Container/set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -57,7 +58,7 @@ namespace sw
 namespace sw
 {
     ShaderRequestLog::ShaderRequestLog()
-        : _setLine{}
+        : _mapLine{}
     {
     }
 
@@ -100,22 +101,22 @@ namespace sw
 
     bool ShaderRequestLog::add( const ShaderCompileDesc& desc )
     {
-        return _setLine.insert( makeLine( desc ) ).second;
+        return _mapLine.try_emplace( makeLine( desc ), int64{ 0 } ).second;
     }
 
     string ShaderRequestLog::makeText() const
     {
         string text{ kHeaderLine };
         text += '\n';
-        for ( const string& line : _setLine )
+        for ( const auto& entry : _mapLine )
         {
-            text += line;
+            text += entry.first;
             text += '\n';
         }
         return text;
     }
 
-    expected<void> ShaderRequestLog::mergeText( string_view text )
+    expected<void> ShaderRequestLog::mergeText( string_view text, int64 recordTicks )
     {
         vector<string> listLine;
         bool           bHeaderSeen = false;
@@ -146,7 +147,9 @@ namespace sw
             return parsed;
         for ( string& line : listLine )
         {
-            _setLine.insert( std::move( line ) );
+            int64& lineTicks = _mapLine[std::move( line )];
+            if ( recordTicks > lineTicks )
+                lineTicks = recordTicks; // 늦은 기록 하나라도 지금 소스로 성공했으면 그 요청은 낡지 않았다
         }
         return {};
     }
@@ -154,10 +157,10 @@ namespace sw
     vector<ShaderCompileDesc> ShaderRequestLog::collectDescs() const
     {
         vector<ShaderCompileDesc> listDesc;
-        listDesc.reserve( _setLine.size() );
-        for ( const string& line : _setLine )
+        listDesc.reserve( _mapLine.size() );
+        for ( const auto& entry : _mapLine )
         {
-            listDesc.push_back( *parseLine( line ) ); // 이 기록이 적은 줄이라 늘 읽힌다
+            listDesc.push_back( *parseLine( entry.first ) ); // 이 기록이 적은 줄이라 늘 읽힌다
         }
         return listDesc;
     }
@@ -175,7 +178,10 @@ namespace sw
             string text;
             if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
-            expected<void> merged = requestLog.mergeText( text );
+            int64 writeTicks = 0;
+            if ( FileUtil::getFileWriteTime( path, writeTicks ) == false )
+                return unexpected( Error{ ErrorKind::ExternalFailure, "could not read the write time of a shader request log", path.str() } );
+            expected<void> merged = requestLog.mergeText( text, writeTicks );
             if ( merged.has_value() == false )
                 return unexpected( merged.error().prependDetail( ": " ).prependDetail( path.str() ) );
         }
@@ -198,11 +204,23 @@ namespace sw
         outListMissing.assign( setMissing.begin(), setMissing.end() );
     }
 
+    bool ShaderRequestLog::wasSourceChangedSinceRecord( const ShaderCompileDesc& desc, const ShaderSourceResolver& resolver ) const
+    {
+        const auto it = _mapLine.find( makeLine( desc ) );
+        if ( it == _mapLine.end() || it->second == 0 )
+            return false;
+        const expected<ShaderCompileInput> input       = resolver.resolve( desc._source );
+        int64                              sourceTicks = 0;
+        if ( input.has_value() == false || FileUtil::getFileWriteTime( input->_source, sourceTicks ) == false )
+            return false;
+        return sourceTicks > it->second;
+    }
+
     ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy ) const
     {
         using Internal = ShaderRequestLogInternal;
         ShaderWarmSummary summary{};
-        summary._requestCount                         = static_cast<uint32>( _setLine.size() );
+        summary._requestCount                         = static_cast<uint32>( _mapLine.size() );
         const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
         if ( resolver.has_value() == false )
         {
@@ -223,9 +241,22 @@ namespace sw
         }
 
         const vector<uint8> listFailed = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &Internal::isFailed ) );
-        for ( const uint8 bFailed : listFailed )
+        for ( size_t index = 0; index < listFailed.size(); ++index )
         {
-            summary._failedCount += bFailed;
+            if ( listFailed[index] == 0 )
+                continue;
+            const ShaderCompileDesc& desc       = listDesc[index];
+            const string_view        formatName = ShaderCooker::getSubfolderForFormat( desc._targetFormat );
+            if ( wasSourceChangedSinceRecord( desc, *resolver ) )
+            {
+                ++summary._staleCount;
+                SW_LOG_WARNING_ID( "ShaderRequestLog.SourceChanged", "A recorded shader request no longer compiles and its source changed after the record - skipped as stale: '%#' %# (%#)",
+                                   desc._source.str(), desc._entryPoint, formatName );
+                continue;
+            }
+            ++summary._failedCount;
+            SW_LOG_ERROR_ID( "ShaderRequestLog.RequestFailed", "A recorded shader request fails on a source unchanged since the record: '%#' %# (%#)", desc._source.str(), desc._entryPoint,
+                             formatName );
         }
         return summary;
     }
@@ -244,8 +275,8 @@ namespace sw
             return true;
         }
         const ShaderWarmSummary summary = requestLog->compileAll( ShaderEnginePolicy::capture() );
-        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# skipped (source gone), %# failed", folder.str(), summary._requestCount, summary._missingSourceCount,
-                        summary._failedCount );
+        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# skipped (source gone), %# stale (source changed), %# failed", folder.str(), summary._requestCount,
+                        summary._missingSourceCount, summary._staleCount, summary._failedCount );
         return summary._failedCount == 0;
     }
 } // namespace sw

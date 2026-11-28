@@ -66,13 +66,13 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
     const string text = first.makeText();
 
     ShaderRequestLog reread;
-    SW_REQUIRE_TRUE( reread.mergeText( text ).has_value() );
+    SW_REQUIRE_TRUE( reread.mergeText( text, 0 ).has_value() );
     SW_EXPECT_EQUAL( text, reread.makeText() );
 
     ShaderRequestLog other;
     (void)other.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ) );
     (void)other.add( makeRequestDesc( "engine/shaders/canvas.hlsl", ShaderTargetFormat::DXBC_D3D11 ) );
-    SW_REQUIRE_TRUE( other.mergeText( text ).has_value() );
+    SW_REQUIRE_TRUE( other.mergeText( text, 0 ).has_value() );
     SW_EXPECT_EQUAL( size_t( 3 ), other.size() );
 
     bool bFound = false;
@@ -103,9 +103,9 @@ SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd
 
     string badLine{ ShaderRequestLog::kHeaderLine };
     badLine += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\nnot-a-format\tps\tengine/shaders/canvas.hlsl\tPSMain\n";
-    SW_EXPECT_FALSE( requestLog.mergeText( badLine ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n" ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "" ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( badLine, 0 ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n", 0 ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( "", 0 ).has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), requestLog.size() );
 }
 
@@ -152,4 +152,40 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
     SW_EXPECT_EQUAL( string( "engine/shaders/gpu_nan_check.hlsl" ), listDesc[0]._source.str() );
     SW_REQUIRE_TRUE( listMissing.size() == 1 );
     SW_EXPECT_EQUAL( string( "engine/shaders/removed_since_last_run.hlsl" ), listMissing[0] );
+}
+
+/**
+ * @brief [ShaderRequestLogTest] 주 소스가 기록 파일보다 늦게 쓰였을 때만 그 요청은 기록 뒤에 소스가 바뀐 낡은 요청이다
+ * @details 같은 요청을 적은 파일이 여럿이면 가장 늦은 파일로 판정한다. 시각을 모르는 줄(실행 중 모은 기록)은 바뀌지 않았다고 본다(진 컴파일이 오류로 남는다).
+ */
+SW_TEST_CASE( ShaderRequestLogTest, SourceChangedOnlyWhenSourceIsNewerThanEveryRecord )
+{
+    const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+    SW_REQUIRE_TRUE( resolver.has_value() );
+    const ShaderCompileDesc            desc  = makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::DXIL_D3D12 );
+    const expected<ShaderCompileInput> input = resolver->resolve( desc._source );
+    SW_REQUIRE_TRUE( input.has_value() );
+    int64 sourceTicks = 0;
+    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( input->_source, sourceTicks ) );
+
+    ShaderRequestLog inMemory;
+    (void)inMemory.add( desc );
+    SW_EXPECT_FALSE( inMemory.wasSourceChangedSinceRecord( desc, *resolver ) );
+
+    const AbsolutePath folder = sw::test::makeScratchPath( "ShaderRequestsStale" );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    const AbsolutePath older = folder.join( "Scenario.older.dx12.shaderrequests" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( older, inMemory.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( older, sourceTicks - FileUtil::kFileTimeTicksPerSecond ).has_value() );
+    const expected<ShaderRequestLog> olderOnly = ShaderRequestLog::readFolder( folder );
+    SW_REQUIRE_TRUE( olderOnly.has_value() );
+    SW_EXPECT_TRUE( olderOnly->wasSourceChangedSinceRecord( desc, *resolver ) );
+    SW_EXPECT_FALSE( olderOnly->wasSourceChangedSinceRecord( makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), *resolver ) ); // 기록에 없는 요청
+
+    const AbsolutePath newer = folder.join( "Scenario.newer.dx12.shaderrequests" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newer, inMemory.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( newer, sourceTicks + FileUtil::kFileTimeTicksPerSecond ).has_value() );
+    const expected<ShaderRequestLog> withNewer = ShaderRequestLog::readFolder( folder );
+    SW_REQUIRE_TRUE( withNewer.has_value() );
+    SW_EXPECT_FALSE( withNewer->wasSourceChangedSinceRecord( desc, *resolver ) );
 }
