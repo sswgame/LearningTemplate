@@ -1,16 +1,12 @@
 #include "pch.h"
 
-#include "Editor/Common/Widgets/EditableAssetPath.h"
+#include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Widgets/EditorWidgets.h"
-
 #include "Engine/Serialization/Reference/DataPath.h"
-
-#include <imgui.h>
 
 namespace sw::editor
 {
@@ -18,14 +14,6 @@ namespace sw::editor
         : _committed{ initial.get() }
         , _draft{ initial.get() }
     {
-    }
-
-    bool EditableAssetPath::drawField( const utf8* pID, float32 width )
-    {
-        (void)EditorWidgets::drawTextField( pID, _draft, width ); // 글자마다 바뀌는 글 — 확정은 칸을 떠날 때 한 번
-        if ( ImGui::IsItemDeactivatedAfterEdit() == false )
-            return false;
-        return commit( _draft );
     }
 
     bool EditableAssetPath::commit( string_view text )

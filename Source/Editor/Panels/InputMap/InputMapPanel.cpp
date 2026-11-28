@@ -148,7 +148,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditableAssetPath& mapPath  = _document.editInputMapPath();
         const string       openPath = mapPath.get();
-        if ( mapPath.drawField( "##InputMapPath", 260.0f ) )
+        if ( EditorWidgets::drawEditableAssetPath( "##InputMapPath", mapPath, 260.0f ) )
         {
             // 확정 경로는 열린 문서를 따른다 — 칸의 경로는 문서 열기(포커스)로 넘기고, 받아들여 읽을 때(`loadDocument`) 확정 경로가 된다.
             // 칸에서 바로 확정하면 미저장 확인에서 취소했을 때 옛 문서가 새 경로로 저장된다.
@@ -859,7 +859,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "ReplayHint" ) );
         ImGui::Separator();
 
-        (void)_document.editReplayFilePath().drawField( "##ReplayFile", 260.0f ); // 확정한 경로만 Save · Load 가 쓴다
+        (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), 260.0f ); // 확정한 경로만 Save · Load 가 쓴다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReplayFileTip" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveReplay" ) ) );

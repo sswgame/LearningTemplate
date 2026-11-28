@@ -67,6 +67,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditableAssetPath;
+
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
     // ------------------------------------------------------------------------------
@@ -324,6 +326,12 @@ namespace sw::editor
         {
             return drawAssetPathField( pID, str.data(), str.capacity(), pHint, pExpectedExt, pMark );
         }
+        /**
+         * @brief @p path 의 고치는 글 칸을 그립니다. 사용자가 칸을 떠나거나 Enter 를 눌러 글이 확정 경로로 바뀌었을 때만 true 입니다.
+         * @details 확정을 거절하면(`EditableAssetPath::commit`) 글은 남겨 사용자가 고치게 하고 로그로 이유를 알린다. 칸을 고치지 않는 동안은 확정 경로를 보인다.
+         * @param width 0 이면 ImGui 기본 폭, 음수면 남은 폭 전부입니다(`drawTextField` 와 같다).
+         */
+        [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, float32 width );
 
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.

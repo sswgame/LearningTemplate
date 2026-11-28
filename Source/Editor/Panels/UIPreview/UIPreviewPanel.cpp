@@ -522,7 +522,7 @@ namespace sw::editor
     {
         EditableAssetPath& documentPath = _model.getDocumentPath();
         const string       openPath     = documentPath.get();
-        if ( documentPath.drawField( "##uipreviewdoc", 320.0f * EditorThemeUtil::getDPIScale() ) )
+        if ( EditorWidgets::drawEditableAssetPath( "##uipreviewdoc", documentPath, 320.0f * EditorThemeUtil::getDPIScale() ) )
         {
             // 칸의 경로는 문서 열기(포커스)로 넘기고, 받아들여 읽을 때(`loadDocument`) 미리볼 문서가 된다 — 미저장 확인에서 취소하면 칸이 열린 문서로 남는다.
             const string chosenPath = documentPath.get();

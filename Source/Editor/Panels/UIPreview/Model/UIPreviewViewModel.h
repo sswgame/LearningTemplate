@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/EditableAssetPath.h"
+#include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
