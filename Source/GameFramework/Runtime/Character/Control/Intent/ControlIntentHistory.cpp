@@ -3,7 +3,6 @@
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
@@ -132,25 +131,6 @@ namespace sw
             }
         }
         return {};
-    }
-
-    bool ControlIntentHistory::saveToFile( const AbsolutePath& absPath ) const
-    {
-        BitWriter writer;
-        if ( write( writer ) == false )
-            return false;
-        return FileUtil::writeFile( absPath, writer.getBytes().data(), static_cast<uint64>( writer.getByteCount() ) ).has_value();
-    }
-
-    expected<void> ControlIntentHistory::loadFromFile( const AbsolutePath& path )
-    {
-        vector<uint8> bytes;
-        if ( FileUtil::readFile( path, bytes ).has_value() == false )
-        {
-            reset();
-            return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", path.str() } );
-        }
-        return loadFromBytes( bytes, path.str() );
     }
 
     expected<void> ControlIntentHistory::loadFromAsset( const AssetID& assetID )
