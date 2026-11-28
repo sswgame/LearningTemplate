@@ -812,7 +812,7 @@ namespace sw::editor
                     for ( const TextureFormatFamily& family : listCookFamily )
                     {
                         const AbsolutePath variantPath = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( basePath.str(), family._suffix ) );
-                        if ( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, sourcePath, variantPath ) == false )
+                        if ( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
                         {
                             SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostorVariant", "Failed to write impostor atlas variant %#", variantPath.c_str() );
                             return false;

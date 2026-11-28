@@ -468,7 +468,7 @@ namespace sw::editor
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
             /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
-            static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
+            static constexpr uint64 kVariantEncoderVersion = 3; // 3: sRGB 규칙의 색 변형이 sRGB 번호(ASTC_4X4_UNORM_SRGB · ENGINE_ETC2_RGBA8_SRGB)를 적는다
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
             static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kRawFolder, path ); }
@@ -582,16 +582,6 @@ namespace sw::editor
             const string               _digestFileName;
         };
 
-        /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */
-        [[nodiscard]] uint32 variantDXGIFormatInternal( RHIFormat format )
-        {
-            if ( format == RHIFormat::ASTC_4x4_UNORM )
-                return DDSFormat::kDXGIASTC4x4Unorm;
-            if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                return DDSFormat::kEngineDXGIETC2RGBA8;
-            return format == RHIFormat::EAC_R11_UNORM ? DDSFormat::kEngineDXGIEACR11 : DDSFormat::kEngineDXGIEACRG11;
-        }
-
         /** @brief 채널 팩 입력 @p name 의 경로입니다(원본과 같은 폴더). 폴더를 건너는 이름(구분자 · `..`)이면 빈 경로이고 부른 쪽이 오류로 멈춘다. */
         [[nodiscard]] AbsolutePath channelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
         {
@@ -699,11 +689,11 @@ namespace sw::editor
                 return false;
             listMip.push_back( pImage->pixels );
         }
-        return writeVariantMipChain( listMip, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, sourcePath, outputPath, pTaskManager );
+        return writeVariantMipChain( listMip, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, rule._bSRGB == SW_TRUE, sourcePath, outputPath, pTaskManager );
     }
 
     bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& listMip, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
-                                                const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
+                                                const bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
         const RHIFormat format = family.getFormat( usage );
         if ( TextureBlockEncoder::isEncodable( format ) == false )
@@ -711,7 +701,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
             return false;
         }
-        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
+        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format, bSRGB );
         if ( dxgiFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );
