@@ -96,15 +96,11 @@ namespace sw
             if constexpr ( kEnabled )
                 recordBufferUploadInternal( buffer, pWhat );
         }
-        /**
-         * @brief 텍스처 쓰기 전송의 차례를 보고 내용이 올라갔다고 적습니다(`IRHIDevice::beginTextureUpload`).
-         * @param isRecordingPasses 렌더 스레드가 지금 렌더 그래프를 기록하는 중이고 부르는 스레드가 그 스레드인지 답하는 함수. 검사하는 구성에서만 부른다(배포는 장치 상태를 읽지 않는다)
-         */
-        template <typename TIsRecordingPasses>
-        void recordTextureUpload( RHITextureHandle texture, const utf8* pWhat, TIsRecordingPasses&& isRecordingPasses )
+        /** @brief 장치가 받은 텍스처 쓰기 전송의 차례를 보고 내용이 올라갔다고 적습니다(`IRHIDevice::acceptTextureUpload`). 그래프 기록 중의 다시 쓰기는 장치가 이미 거절했다. */
+        void recordTextureUpload( RHITextureHandle texture, const utf8* pWhat )
         {
             if constexpr ( kEnabled )
-                recordTextureUploadInternal( texture, pWhat, isRecordingPasses() );
+                recordTextureUploadInternal( texture, pWhat );
         }
         /** @brief 이번 프레임이 전이 · 렌더 타깃을 기록한 텍스처의 되읽기면 멈춥니다(`IRHIDevice::beginTextureReadback`). */
         void assertTextureReadbackOrder( RHITextureHandle texture, const utf8* pWhat )
@@ -120,7 +116,7 @@ namespace sw
     private:
         void recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
         void recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );
-        void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat, bool bRecordingPasses );
+        void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat );
         void assertTextureReadbackOrderInternal( RHITextureHandle texture, const utf8* pWhat );
 
     private:

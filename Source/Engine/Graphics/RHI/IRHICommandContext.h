@@ -194,7 +194,7 @@ namespace sw
 
         /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`RHIContractValidator::recordBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );
-        /** @brief (개발 구성) 이번 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록한다고 적습니다 — 전송 판정(`IRHIDevice::beginTextureUpload`)이 읽는다. */
+        /** @brief (개발 구성) 이번 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록한다고 적습니다 — 전송 판정(`IRHIDevice::acceptTextureUpload`)이 읽는다. */
         void recordTextureUse( RHITextureHandle texture );
 
         /** @brief (개발 구성) 컴퓨트 슬롯에 건 버퍼를 지금 PSO 와 함께 `RHIComputeBindingLog` 에 적습니다(버퍼 보기 — 기록이 켜져 있을 때만). */

@@ -654,7 +654,7 @@ namespace sw
         /**
          * @class PassRecordingScope
          * @brief 렌더 스레드가 렌더 그래프(패스 몸통)를 기록하는 구간입니다. 겹치지 않는다.
-         * @details 구간을 연 스레드를 적는다. 그 스레드의 버퍼 갱신은 배포 구성에서도 거절된다(`routeBufferUpload`).
+         * @details 구간을 연 스레드를 적는다. 그 스레드의 버퍼 갱신과 텍스처 다시 쓰기는 배포 구성에서도 거절된다(`routeBufferUpload` · `acceptTextureUpload`).
          */
         class PassRecordingScope
         {
@@ -692,15 +692,19 @@ namespace sw
          */
         [[nodiscard]] BufferUploadRoute routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
         /**
-         * @brief 텍스처 쓰기 전송 하나가 기록하는 프레임과 순서가 맞는 자리인지 봅니다(다섯 백엔드가 같다). 전송의 공통 입구(`IRHIResourceFactory::submitTextureUpload` · `submitTextureRegionUpload`)가 부릅니다.
-         * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 개발 구성에서 멈추는 자리:
-         *          - 이번 프레임이 그 텍스처의 전이 · 렌더 타깃을 기록했다 — 전송의 앞 상태(추적 값)가 실행 때의 상태와 다르다.
-         *          - 다른 스레드가 기록하는 프레임이 읽을 수 있는 텍스처다(첫 내용이 그 프레임보다 먼저 올라갔다). 새 텍스처의 첫 내용은 지나간다.
-         *          - 렌더 스레드가 렌더 그래프를 기록하는 동안(`PassRecordingScope`) 내용이 있던 텍스처를 고친다 — 그래프 앞(준비 단계)에서 올린다.
-         * @param texture 쓸 텍스처입니다.
-         * @param pWhat   로그에 남길 호출 지점 이름입니다.
+         * @brief 텍스처 쓰기 전송 하나를 받을지 정합니다(다섯 백엔드가 같다). 전송의 공통 입구(`IRHIResourceFactory::submitTextureUpload` · `submitTextureRegionUpload`)만 부릅니다.
+         * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 이미 내용이 있는 텍스처의 다시 쓰기(@p bRewrite)는 배포 구성에서도 두 자리에서 거절한다:
+         *          - 렌더 스레드가 떠 있는데 다른 스레드다(`RHI.TextureRewriteOffRenderThread`). 기록 중인 프레임이 그 텍스처를 읽을 수 있고, 전송은 그 프레임과 순서가 없다.
+         *          - 렌더 그래프를 기록하는 스레드다(`PassRecordingScope`, `RHI.UploadDuringPassRecording`). 전송이 이미 기록한 패스 리스트 앞에 실행된다.
+         *          첫 내용은 어느 스레드에서든 받는다(동기 로드 · 도구). 아직 어느 프레임도 읽지 않는 텍스처라 순서가 없어도 된다. 언리얼도 초기 데이터를 주는 생성은 어느 스레드에서든 되고
+         *          `RHIUpdateTexture2D` 는 렌더 스레드에서만 부른다. 렌더 스레드 밖의 다시 쓰기는 렌더 스레드로 보내는 큐가 맡는다(`TextureCache::requestRegionUpdate`).
+         *          개발 구성은 여기에 더해 이번 프레임이 그 텍스처의 전이 · 렌더 타깃을 기록한 뒤의 전송과, 다른 스레드가 기록하는 프레임이 쓰는 텍스처의 전송에서 멈춘다(`RHIContractValidator`).
+         * @param texture  쓸 텍스처입니다.
+         * @param bRewrite 이 텍스처에 받아들인 전송이 이미 있는지입니다(팩토리가 센다).
+         * @param pWhat    로그에 남길 호출 지점 이름입니다.
+         * @return 거절했으면 false 이고 아무것도 쓰지 않는다.
          */
-        void beginTextureUpload( RHITextureHandle texture, const utf8* pWhat );
+        [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, bool bRewrite, const utf8* pWhat );
         /**
          * @brief 이번 프레임에 올린 업로드 바이트에 @p bytes 를 더합니다. 텍스처 · 버퍼 업로드의 공통 입구(`IRHIResourceFactory`)가 부르고 어느 스레드에서든 된다.
          * @details 예산은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).

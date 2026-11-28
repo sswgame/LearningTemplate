@@ -222,3 +222,97 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     device.releaseHandle( kUploaded );
     SW_EXPECT_FALSE( log.isUsedByFrameOnOtherThread( kUploaded ) );
 }
+
+namespace
+{
+    /** @brief 가짜 팩토리 텍스처(64x64 RGBA8, 밉 하나) 전체를 채우는 업로드입니다. @p bytes 가 바이트를 쥔다. */
+    RHITextureUploadDesc makeWholeUpload( const vector<uint8>& bytes )
+    {
+        RHITextureUploadDesc upload{};
+        upload._pData     = bytes.data();
+        upload._sizeBytes = static_cast<uint32>( bytes.size() );
+        upload._mipLevels = 1;
+        return upload;
+    }
+    /** @brief 가짜 팩토리 텍스처의 왼쪽 위 2x2 구간 업로드입니다. */
+    RHITextureRegionUploadDesc makeRegionUpload( const vector<uint8>& bytes )
+    {
+        RHITextureRegionUploadDesc region{};
+        region._pData     = bytes.data();
+        region._sizeBytes = static_cast<uint32>( bytes.size() );
+        region._width     = 2;
+        region._height    = 2;
+        return region;
+    }
+} // namespace
+
+/**
+ * @brief [RHITextureUploadRouteTest] 렌더 그래프를 기록하는 스레드는 내용이 있는 텍스처를 다시 쓰지 못한다(배포 구성도). 첫 내용은 받는다
+ * @details 전송이 이미 기록한 패스 리스트 앞에 실행되는 모양을 입구에서 막는다(개발 구성의 멈춤이던 검사). 변이: 판정이 구간을 보지 않으면 다시 쓰기가 백엔드에 닿아,
+ *          첫 내용까지 거절하면 첫 단언이 진다.
+ */
+SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    factory._textureUploadResult = RHISubmitResult::Accepted;
+    constexpr RHITextureHandle kTexture{ 0x100000011ull };
+    const vector<uint8>        whole( 64 * 64 * 4, 1 );
+    const vector<uint8>        part( 2 * 2 * 4, 2 );
+    SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
+    {
+        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        SW_EXPECT_TRUE( factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) ).isAccepted() );
+        SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result == RHISubmitResult::Rejected );
+    }
+    SW_EXPECT_EQUAL( 1u, factory._textureUploadCount );
+    SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 구간이 끝났다
+    SW_EXPECT_EQUAL( 2u, factory._textureUploadCount );
+}
+
+/**
+ * @brief [RHITextureUploadRouteTest] 렌더 스레드가 떠 있으면 다른 스레드는 첫 내용만 올린다. `Busy` 는 내용으로 세지 않고, 놓은 핸들의 다음 업로드는 다시 첫 내용이다
+ * @details 다른 스레드의 다시 쓰기는 기록 중인 프레임과 순서가 없어 배포 구성에서도 거절한다(`RHI.TextureRewriteOffRenderThread`). 동기 로드의 첫 업로드 · 재시도는 그대로 된다.
+ *          변이: 다시 쓰기 판정을 빼면 둘째 단언이, `Busy` 를 내용으로 세면 첫 재시도가, 해제가 기록을 지우지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    constexpr RHITextureHandle kTexture{ 0x100000012ull };
+    const vector<uint8>        whole( 64 * 64 * 4, 1 );
+    const vector<uint8>        part( 2 * 2 * 4, 2 );
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+
+    RHISubmitResult arrResult[3]{ RHISubmitResult::Accepted, RHISubmitResult::Accepted, RHISubmitResult::Accepted };
+    factory._textureUploadResult = RHISubmitResult::Busy;
+    SW_EXPECT_LOG( "RHI.TextureRewriteOffRenderThread" );
+    std::thread loader{ [&]()
+    {
+        arrResult[0]                 = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
+        factory._textureUploadResult = RHISubmitResult::Accepted;
+        arrResult[1]                 = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; // 동기 로드의 재시도
+        arrResult[2]                 = factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result;
+    } };
+    loader.join();
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Busy );
+    SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[2] == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 2u, factory._textureUploadCount );
+
+    SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 렌더 스레드의 다시 쓰기
+    SW_EXPECT_EQUAL( 3u, factory._textureUploadCount );
+
+    device.releaseHandle( kTexture ); // 렌더 스레드의 해제는 바로 내린다
+    std::thread nextLoader{ [&]()
+    { arrResult[0] = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
+    nextLoader.join();
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
+    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+}

@@ -86,6 +86,7 @@ namespace sw
                 _pContractValidator->removeTexture( RHITextureHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = factory.destroyTextureNative( RHITextureHandle{ packed }, released );
+                factory.removeUploadedTexture( RHITextureHandle{ packed } );
                 if ( bLive )
                     retireResource( released, RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
                 break;
@@ -300,10 +301,30 @@ namespace sw
         return BufferUploadRoute::Record;
     }
 
-    void IRHIDevice::beginTextureUpload( RHITextureHandle texture, const utf8* pWhat )
+    bool IRHIDevice::acceptTextureUpload( RHITextureHandle texture, bool bRewrite, const utf8* pWhat )
     {
-        _pContractValidator->recordTextureUpload( texture, pWhat, [this]()
-        { return std::this_thread::get_id() == _passRecordingThreadID.load( std::memory_order_relaxed ); } );
+        if ( bRewrite )
+        {
+            const std::thread::id self = std::this_thread::get_id();
+            // 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다(`routeBufferUpload` 와 같은 판정).
+            const bool bRenderThreadUp = _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr;
+            if ( bRenderThreadUp && self != _renderThreadID.load( std::memory_order_relaxed ) )
+            {
+                SW_LOG_ERROR_ID( "RHI.TextureRewriteOffRenderThread", "%# of texture %# from a thread other than the render thread - the texture already has content a frame can read, and the transfer has no order "
+                                                                      "against that frame. Nothing was written. Queue the update for the render thread (TextureCache::requestRegionUpdate)",
+                                 pWhat, texture.getPacked() );
+                return false;
+            }
+            if ( self == _passRecordingThreadID.load( std::memory_order_relaxed ) )
+            {
+                SW_LOG_ERROR_ID( "RHI.UploadDuringPassRecording", "%# of texture %# on the thread that records the render graph - the transfer would run before the pass lists already recorded. "
+                                                                  "Nothing was written. Upload before the graph (a prepare step)",
+                                 pWhat, texture.getPacked() );
+                return false;
+            }
+        }
+        _pContractValidator->recordTextureUpload( texture, pWhat );
+        return true;
     }
 
     void IRHIDevice::beginTextureReadback( RHITextureHandle texture, const utf8* pWhat )

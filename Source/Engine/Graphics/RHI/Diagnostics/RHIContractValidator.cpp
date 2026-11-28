@@ -23,7 +23,7 @@ namespace sw
         _bufferUploads.recordContent( buffer );
     }
 
-    void RHIContractValidator::recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat, bool bRecordingPasses )
+    void RHIContractValidator::recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat )
     {
         if ( _textureUploads.hasRecordedUse( texture ) )
             reportFatalError( "%# of texture %# after this frame recorded a transition or a render pass of it - the transfer runs before those commands, against a state they have not set. "
@@ -32,9 +32,6 @@ namespace sw
         if ( _textureUploads.isUsedByFrameOnOtherThread( texture ) )
             reportFatalError( "%# of texture %# from another thread while the render thread records a frame that can read it - the transfer has no order against that frame. "
                               "Queue the update for the render thread (TextureCache::requestRegionUpdate)",
-                              pWhat, texture.getPacked() );
-        if ( bRecordingPasses && _textureUploads.hasEarlierContent( texture ) )
-            reportFatalError( "%# of texture %# on the render thread while it records the render graph - the transfer runs before the pass lists already recorded. Upload before the graph (a prepare step)",
                               pWhat, texture.getPacked() );
         _textureUploads.recordContent( texture );
     }
