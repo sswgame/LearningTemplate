@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    static_assert( NetSequenceMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
+
     SequencePlayerComponent* NetSequenceMessage::findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director )
     {
         GameObject* pDirector = manager.resolveGameObject( director );
@@ -25,9 +27,8 @@ namespace sw
     }
 
     SequenceReplicationServer::SequenceReplicationServer()
-        : _listPlay{}
+        : _livePlay{}
         , _listSeenTrigger{}
-        , _listJoiningConnection{}
         , _stats{}
         , _writer{}
         , _pHost{ nullptr }
@@ -40,9 +41,8 @@ namespace sw
     {
         _pHost    = pHost;
         _pManager = pManager;
-        _listPlay.clear();
+        _livePlay.reset();
         _listSeenTrigger.clear();
-        _listJoiningConnection.clear();
         _stats      = SequenceReplicationStats{};
         _nextPlayID = 1;
         if ( pManager == nullptr )
@@ -59,11 +59,22 @@ namespace sw
     {
         if ( _pHost == nullptr || _pManager == nullptr )
             return;
-        // 끝을 먼저 보낸다 — 같은 디렉터를 새 재생이 쓰면 클라이언트가 옛 재생을 먼저 놓아야 한다.
-        sendEnds();
-        sendToJoining();
-        sendNewPlays();
-        _listJoiningConnection.clear();
+        const NetLateJoinSendCount joined = _livePlay.update(
+            _writer, *_pHost,
+            [this]( const Play& play )
+        {
+            const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
+            return pPlayer != nullptr && pPlayer->isPlaying();
+        },
+            [this]( const Play& play )
+        { sendEnd( play ); },
+            // 그 플레이어만의 재생은 그 폰을 가진 연결 하나의 것이다. 새 연결은 그 폰을 갖지 않는다.
+            [this]( const Play& play )
+        { return play._audience == SequenceTriggerAudience::Everyone && writeStart( play ); },
+            [this]()
+        { sendNewPlays(); } );
+        _stats._startSentCount += joined._sentCount;
+        _stats._sendRejectedCount += joined._rejectedCount;
     }
 
     NetHandleResult SequenceReplicationServer::receive( NetSequenceMessage::SkipRequest, const NetMessageContext& context, const SequenceNetSkipRequestBody& body )
@@ -84,17 +95,17 @@ namespace sw
 
     void SequenceReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
-        _listJoiningConnection.push_back( connectionID );
+        _livePlay.onPeerEnteredWorld( connectionID );
     }
 
     void SequenceReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
-        VectorUtil::removeFirst( _listJoiningConnection, connectionID );
+        _livePlay.onPeerLeftWorld( connectionID );
     }
 
-    SequenceReplicationServer::Play* SequenceReplicationServer::findPlay( uint32 playID )
+    const SequenceReplicationServer::Play* SequenceReplicationServer::findPlay( uint32 playID ) const
     {
-        for ( Play& play : _listPlay )
+        for ( const Play& play : _livePlay.getItems() )
         {
             if ( play._playID == playID )
                 return &play;
@@ -159,39 +170,12 @@ namespace sw
         return 0;
     }
 
-    void SequenceReplicationServer::sendEnds()
+    void SequenceReplicationServer::sendEnd( const Play& play )
     {
-        for ( size_t index = _listPlay.size(); index > 0; --index )
-        {
-            const Play&                    play    = _listPlay[index - 1];
-            const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
-            if ( pPlayer != nullptr && pPlayer->isPlaying() )
-                continue;
-            SequenceNetEndBody body;
-            body._playID = play._playID;
-            if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::End>( body ) )
-                _stats._endSentCount += sendToAudience( play );
-            _listPlay.erase( _listPlay.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
-    }
-
-    void SequenceReplicationServer::sendToJoining()
-    {
-        if ( _listJoiningConnection.empty() )
-            return;
-        for ( const Play& play : _listPlay )
-        {
-            // 그 플레이어만의 재생은 그 폰을 가진 연결 하나의 것이다 — 새 연결은 그 폰을 갖지 않는다.
-            if ( play._audience != SequenceTriggerAudience::Everyone || writeStart( play ) == false )
-                continue;
-            for ( const int32 connectionID : _listJoiningConnection )
-            {
-                if ( _writer.sendMessage( *_pHost, connectionID ) )
-                    ++_stats._startSentCount;
-                else
-                    ++_stats._sendRejectedCount;
-            }
-        }
+        SequenceNetEndBody body;
+        body._playID = play._playID;
+        if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::End>( body ) )
+            _stats._endSentCount += sendToAudience( play );
     }
 
     void SequenceReplicationServer::startPlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay )
@@ -206,7 +190,7 @@ namespace sw
         if ( writeStart( play ) == false )
             return; // 같은 프레임에 끝났다(건너뛰기) — 보낼 재생이 없다
         _stats._startSentCount += sendToAudience( play );
-        _listPlay.push_back( play );
+        _livePlay.add( play );
     }
 
     void SequenceReplicationServer::sendNewPlays()

@@ -18,6 +18,9 @@
 
 namespace sw
 {
+    // 늦은 참가는 그 연결의 기준선을 비우는 것이다(`onPeerEnteredWorld`). 앞 월드의 메시지는 라우터가 세대 바이트로 버린다. 다섯 복제 서버가 같은 규칙을 쓴다(`NetLiveItemList` 머리말).
+    static_assert( NetClientServerMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
+
     ReplicationServer::ReplicationServer()
         : _listClient{}
         , _world{}

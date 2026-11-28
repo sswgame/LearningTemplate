@@ -72,10 +72,11 @@ namespace sw
 
 namespace sw
 {
+    static_assert( NetPairedAnimationMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
+
     PairedAnimationReplicationServer::PairedAnimationReplicationServer()
-        : _listAnnouncedID{}
+        : _liveSession{}
         , _listRefusedID{}
-        , _listJoiningConnection{}
         , _stats{}
         , _writer{}
         , _pHost{ nullptr }
@@ -87,9 +88,8 @@ namespace sw
     {
         _pHost    = pHost;
         _pManager = pManager;
-        _listAnnouncedID.clear();
+        _liveSession.reset();
         _listRefusedID.clear();
-        _listJoiningConnection.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
             pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
@@ -107,14 +107,25 @@ namespace sw
         if ( _pHost == nullptr || _pManager == nullptr )
             return;
         const PairedAnimationSystem* pSystem = PairedAnimationSystem::find( *_pManager );
-        // 끝을 먼저 보낸다 — 같은 갱신에 새 세션이 같은 참가자를 쓰면 클라이언트가 옛 세션을 먼저 놓아야 한다.
-        sendEnds( pSystem );
-        if ( pSystem != nullptr )
+        removeEndedRefused( pSystem );
+        const NetLateJoinSendCount joined = _liveSession.update(
+            _writer, *_pHost,
+            [pSystem]( uint32 sessionID )
         {
-            sendToJoining( *pSystem );
-            sendNewSessions( *pSystem );
-        }
-        _listJoiningConnection.clear();
+            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( sessionID ) : nullptr;
+            return pSession != nullptr && pSession->isPlaying();
+        },
+            [this]( uint32 sessionID )
+        { sendEnd( sessionID ); },
+            [this, pSystem]( uint32 sessionID )
+        { return writeJoinState( pSystem, sessionID ); },
+            [this, pSystem]()
+        {
+            if ( pSystem != nullptr )
+                sendNewSessions( *pSystem );
+        } );
+        _stats._stateSentCount += joined._sentCount;
+        _stats._sendRejectedCount += joined._rejectedCount;
     }
 
     NetHandleResult PairedAnimationReplicationServer::handleNetMessage( const NetMessageContext& context, BitReader& body )
@@ -126,12 +137,12 @@ namespace sw
 
     void PairedAnimationReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
-        _listJoiningConnection.push_back( connectionID );
+        _liveSession.onPeerEnteredWorld( connectionID );
     }
 
     void PairedAnimationReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
-        VectorUtil::removeFirst( _listJoiningConnection, connectionID );
+        _liveSession.onPeerLeftWorld( connectionID );
     }
 
     bool PairedAnimationReplicationServer::makeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const
@@ -179,24 +190,18 @@ namespace sw
         return false;
     }
 
-    void PairedAnimationReplicationServer::sendEnds( const PairedAnimationSystem* pSystem )
+    void PairedAnimationReplicationServer::sendEnd( uint32 sessionID )
     {
-        for ( size_t index = _listAnnouncedID.size(); index > 0; --index )
-        {
-            const uint32                  sessionID = _listAnnouncedID[index - 1];
-            const PairedAnimationSession* pSession  = pSystem != nullptr ? pSystem->findSession( sessionID ) : nullptr;
-            const bool                    bEnded    = pSession == nullptr || pSession->isPlaying() == false;
-            if ( bEnded == false )
-                continue;
-            PairedAnimationSessionEndBody body;
-            body._sessionID = sessionID;
-            if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
-                (void)_writer.broadcastMessage( *_pHost ); // 연결이 없으면 보낼 곳이 없다 — 늦게 들어온 쪽은 재생 중인 세션만 받는다
-            ++_stats._endSentCount;
-            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
-            _listAnnouncedID.erase( _listAnnouncedID.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
-        // 복제하지 못한 세션은 끝나면 잊는다.
+        PairedAnimationSessionEndBody body;
+        body._sessionID = sessionID;
+        if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
+            (void)_writer.broadcastMessage( *_pHost ); // 연결이 없으면 보낼 곳이 없다. 늦게 들어온 쪽은 재생 중인 세션만 받는다
+        ++_stats._endSentCount;
+        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
+    }
+
+    void PairedAnimationReplicationServer::removeEndedRefused( const PairedAnimationSystem* pSystem )
+    {
         for ( size_t index = _listRefusedID.size(); index > 0; --index )
         {
             const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( _listRefusedID[index - 1] ) : nullptr;
@@ -225,38 +230,25 @@ namespace sw
             (void)_writer.broadcastMessage( *_pHost ); // 연결이 없어도 기록한다 — 나중에 들어온 쪽은 늦은 참가로 받는다
             ++_stats._stateSentCount;
             SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", NetPairedAnimationMessage::formatEventLine( "server", "start", session.getID(), state._snapshot._anchorTime ).c_str() );
-            _listAnnouncedID.push_back( session.getID() );
+            _liveSession.add( session.getID() );
         }
     }
 
-    void PairedAnimationReplicationServer::sendToJoining( const PairedAnimationSystem& system )
+    bool PairedAnimationReplicationServer::writeJoinState( const PairedAnimationSystem* pSystem, uint32 sessionID )
     {
-        if ( _listJoiningConnection.empty() )
-            return;
-        for ( const uint32 sessionID : _listAnnouncedID )
-        {
-            const PairedAnimationSession* pSession = system.findSession( sessionID );
-            if ( pSession == nullptr || pSession->isPlaying() == false )
-                continue;
-            PairedAnimationNetState state{};
-            if ( makeSessionState( *pSession, state ) == false || writeStateMessage( state ) == false )
-                continue; // 처음에 복제한 세션이라 여기서 실패하지 않는다 — 실패하면 오류는 남겼다
-            for ( const int32 connectionID : _listJoiningConnection )
-            {
-                if ( _writer.sendMessage( *_pHost, connectionID ) )
-                {
-                    ++_stats._stateSentCount;
-                    SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
-                }
-                else
-                    ++_stats._sendRejectedCount;
-            }
-        }
+        const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( sessionID ) : nullptr;
+        if ( pSession == nullptr || pSession->isPlaying() == false )
+            return false;
+        PairedAnimationNetState state{};
+        if ( makeSessionState( *pSession, state ) == false || writeStateMessage( state ) == false )
+            return false; // 처음에 복제한 세션이라 여기서 실패하지 않는다. 실패하면 오류는 남겼다
+        SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
+        return true;
     }
 
     bool PairedAnimationReplicationServer::hasAnnounced( uint32 sessionID ) const
     {
-        return VectorUtil::contains( _listAnnouncedID, sessionID );
+        return VectorUtil::contains( _liveSession.getItems(), sessionID );
     }
 
     bool PairedAnimationReplicationServer::hasRefused( uint32 sessionID ) const

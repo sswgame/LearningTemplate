@@ -1,7 +1,7 @@
 /**
  * @file SequenceReplicationServer.h
  * @brief 서버의 시퀀스 트리거(`SequenceTriggerComponent`)가 튼 컷씬 재생을 클라이언트에 복제합니다.
- * @details 이 기능은 키트 `GF_NetSequence` 가 제공하며 자기 메시지 영역(`NetKitMessageRange::kSequence`)을 쓴다. 꼴은 `GF_NetPairedAnimation` 과 같다(시작 · 늦은 참가 · 끝).
+ * @details 이 기능은 키트 `GF_NetSequence` 가 제공하며 자기 메시지 영역(`NetKitMessageRange::kSequence`)을 쓴다. 시작 · 늦은 참가 · 끝의 차례는 `NetLiveItemList` 가 정한다(`GF_NetPairedAnimation` 과 같은 부품).
  *
  *          - 판정은 서버가 한다. 트리거 계약의 진입은 모든 월드가 내지만 시퀀스 트리거는 클라이언트 월드에서 틀지 않는다(`SequenceTriggerComponent` 머리말 — 언리얼 `HasAuthority`).
  *            서버는 갱신마다 트리거 등록 칸에서 발동 수가 오른 트리거를 찾아 시작 메시지(재생 번호, 디렉터 · 활성자 오브젝트 번호, 대상, 서버의 지금 프레임)를 보낸다.
@@ -25,6 +25,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetProtocol.h"
@@ -136,7 +137,7 @@ namespace sw
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표에 잡고, 지금 트리거들의 발동 수를 기준으로 시작합니다. 보낸 기록은 비웁니다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
-        /** @brief 끝난 재생의 끝, 들어온 연결의 시작, 새 재생의 시작 순서로 보냅니다(게임 스레드). */
+        /** @brief 끝난 재생의 끝, 들어온 연결의 시작, 새 재생의 시작 순서로 보냅니다(게임 스레드, `NetLiveItemList::update`). */
         void update();
 
         NetHandleResult receive( NetSequenceMessage::SkipRequest, const NetMessageContext& context, const SequenceNetSkipRequestBody& body );
@@ -145,7 +146,7 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) override;
 
         /** @brief 살아 있는(끝을 보내지 않은) 재생 수입니다. */
-        uint32                          getActivePlayCount() const { return static_cast<uint32>( _listPlay.size() ); }
+        uint32                          getActivePlayCount() const { return static_cast<uint32>( _livePlay.getItems().size() ); }
         const SequenceReplicationStats& getStats() const { return _stats; }
 
     private:
@@ -167,8 +168,8 @@ namespace sw
             uint32                                     _activationCount{ 0 };
         };
 
-        void sendEnds();
-        void sendToJoining();
+        /** @brief 디렉터가 멈춘 재생의 끝을 대상에게 보냅니다. */
+        void sendEnd( const Play& play );
         void sendNewPlays();
         /** @brief 트리거의 새 재생 @p triggerPlay 를 보낼 재생으로 만듭니다. 디렉터 · 활성자에 번호가 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool makePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay );
@@ -177,13 +178,12 @@ namespace sw
         /** @brief 재생의 시작 메시지를 씁니다(프레임은 서버 디렉터의 지금 프레임). 디렉터가 재생 중이 아니면 false 입니다. */
         [[nodiscard]] bool writeStart( const Play& play );
         /** @brief 쓴 메시지를 재생의 대상에게 보냅니다. 보낸 연결 수를 돌려줍니다. */
-        uint32 sendToAudience( const Play& play );
-        Play*  findPlay( uint32 playID );
+        uint32      sendToAudience( const Play& play );
+        const Play* findPlay( uint32 playID ) const;
 
     private:
-        vector<Play>             _listPlay;
+        NetLiveItemList<Play>    _livePlay; ///< 시작을 보냈고 끝을 보내지 않은 재생과 늦게 들어온 연결
         vector<SeenTrigger>      _listSeenTrigger;
-        vector<int32>            _listJoiningConnection;
         SequenceReplicationStats _stats;
         NetMessageWriter         _writer;
         INetPeers*               _pHost;
