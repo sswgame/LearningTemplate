@@ -47,7 +47,7 @@ namespace sw
         class VFXPhysicsCollisionScene final : public IVFXCollisionScene
         {
         public:
-            VFXPhysicsCollisionScene( const IPhysicsQueryScene3D& scene, const float4x4& world )
+            VFXPhysicsCollisionScene( const IPhysicsScene3D& scene, const float4x4& world )
                 : _scene{ scene }
                 , _world{ world }
                 , _inverseWorld{ world.invert() }
@@ -74,10 +74,10 @@ namespace sw
             }
 
         private:
-            const IPhysicsQueryScene3D& _scene;
-            float4x4                    _world;
-            float4x4                    _inverseWorld;
-            float4x4                    _normalToLocal;
+            const IPhysicsScene3D& _scene;
+            float4x4               _world;
+            float4x4               _inverseWorld;
+            float4x4               _normalToLocal;
         };
 
         struct VFXComponentInternal
@@ -195,7 +195,7 @@ namespace sw
             bAnyCollision                          = bAnyCollision || ( pCPUSimulation != nullptr && def._collision._mode != VFXCollisionMode::None );
             bAnyWorldSpace                         = bAnyWorldSpace || def._space == VFXSimulationSpace::World;
         }
-        const IPhysicsQueryScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
+        const IPhysicsScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
         const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.invert() : float4x4{};
 

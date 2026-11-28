@@ -1,6 +1,6 @@
 /**
  * @file BuoyancyVolumeComponent.h
- * @brief 물 부피 — 오브젝트 자리의 상자 안에 든 움직이는 바디를 고정 스텝마다 띄우고 끌림 · 흐름을 겁니다(3D, `IPhysicsBuoyancyScene`).
+ * @brief 물 부피 — 오브젝트 자리의 상자 안에 든 움직이는 바디를 고정 스텝마다 띄우고 끌림 · 흐름을 겁니다(3D, `IPhysicsScene::applyBuoyancy`).
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -9,7 +9,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/IPhysicsBuoyancyScene.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

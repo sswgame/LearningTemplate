@@ -29,7 +29,7 @@ namespace sw
             /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
             static bool castToStatic( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, CharacterRayHit& outSurface )
             {
-                const IPhysicsQueryScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+                const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pScene == nullptr )
                     return false;
                 PhysicsQueryFilter filter;

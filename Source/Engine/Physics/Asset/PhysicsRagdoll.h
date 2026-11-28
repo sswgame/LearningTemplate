@@ -19,8 +19,8 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
@@ -74,14 +74,14 @@ namespace sw
         [[nodiscard]] static bool create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
                                           const PhysicsRagdollOptions& options, PhysicsRagdoll& outRagdoll );
         /** @brief 바디와 관절을 지우고 래그돌을 비웁니다. */
-        static void destroy( IPhysicsBodyScene3D& scene, PhysicsRagdoll& inoutRagdoll );
+        static void destroy( IPhysicsScene3D& scene, PhysicsRagdoll& inoutRagdoll );
         /** @brief 모든 바디의 종류를 바꿉니다(히트박스 Kinematic ↔ 래그돌 Dynamic). */
-        static void setBodyType( IPhysicsBodyScene3D& scene, const PhysicsRagdoll& ragdoll, PhysicsBodyType type );
+        static void setBodyType( IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, PhysicsBodyType type );
         /**
          * @brief 바디를 포즈로 보냅니다. Kinematic 바디는 @p deltaTime 뒤에 닿도록 움직이고(밀린 것이 속도를 받습니다), 나머지는 순간이동합니다.
          * @param deltaTime 0 이하면 모두 순간이동합니다(처음 배치할 때, 리스폰).
          */
-        static void driveToPose( IPhysicsBodyScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
+        static void driveToPose( IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
                                  float32 deltaTime );
         /**
          * @brief 파워드 래그돌 — 움직이는(Dynamic) 바디는 그대로 두고, Cone 관절의 모터가 이웃 바디의 상대 자세를 애니메이션 포즈로 끕니다(`driveJointToRotation`).
@@ -96,7 +96,7 @@ namespace sw
          * @param skeleton 입력 포즈입니다(바디 없는 뼈의 로컬 변환을 여기서 가져옵니다).
          * @param outListModelSpaceBone 스켈레톤 뼈 수만큼의 버퍼입니다.
          */
-        static void readBoneTransforms( const IPhysicsBodyScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
+        static void readBoneTransforms( const IPhysicsScene3D& scene, const PhysicsRagdoll& ragdoll, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
                                         span<float4x4> outListModelSpaceBone );
     };
 } // namespace sw

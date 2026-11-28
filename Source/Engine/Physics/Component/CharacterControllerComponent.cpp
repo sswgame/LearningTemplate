@@ -683,7 +683,7 @@ namespace sw
     bool CharacterControllerComponent::isSpotFree( const float3& feet ) const
     {
         const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
-        const IPhysicsQueryScene3D* const  pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        const IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr )
             return true;
         const PhysicsShapeDesc3D capsule = getScaledCapsule();

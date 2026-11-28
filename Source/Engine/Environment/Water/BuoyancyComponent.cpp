@@ -64,7 +64,7 @@ namespace sw
         _submergedPontoonCount                = 0;
         if ( isSimulated() == false )
             return;
-        IPhysicsBodyScene3D*      pScene    = physics.findScene3D();
+        IPhysicsScene3D*          pScene    = physics.findScene3D();
         const GameObjectManager*  pManager  = getOwner()->getManager();
         const RigidBodyComponent* pRigid    = pManager != nullptr ? pManager->resolveComponent( _rigidBody ) : nullptr;
         const bool                bHasInput = pScene != nullptr && pRigid != nullptr && pManager != nullptr;

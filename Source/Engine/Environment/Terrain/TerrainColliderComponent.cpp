@@ -138,7 +138,7 @@ namespace sw
             releasePhysics( physics );
             return;
         }
-        IPhysicsBodyScene3D* pScene = physics.getScene3D();
+        IPhysicsScene3D* pScene = physics.getScene3D();
         if ( pScene == nullptr )
             return;
         if ( consumeRebuild() )
@@ -234,8 +234,8 @@ namespace sw
 
     void TerrainColliderComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
-        _triangleCount              = 0;
-        IPhysicsBodyScene3D* pScene = physics.findScene3D();
+        _triangleCount          = 0;
+        IPhysicsScene3D* pScene = physics.findScene3D();
         for ( PhysicsBodyHandle& body : _listBody )
         {
             if ( body.isValid() && pScene != nullptr )

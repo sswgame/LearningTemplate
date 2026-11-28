@@ -817,7 +817,7 @@ namespace sw
         const float32          fixedDeltaTime   = context.getFixedDeltaTime().count();
         const uint32           stepIndex        = context.getStepIndex();
         const uint32           stepCount        = context.getStepCount();
-        IPhysicsBodyScene3D*   pScene           = physics.findScene3D();
+        IPhysicsScene3D*       pScene           = physics.findScene3D();
         const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
         if ( bNoRagdollBodies )
             return;
@@ -854,7 +854,7 @@ namespace sw
     void RagdollComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics                 = context.getPhysics();
-        IPhysicsBodyScene3D*   pScene                  = physics.findScene3D();
+        IPhysicsScene3D*       pScene                  = physics.findScene3D();
         const bool             bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
         if ( bNoRagdollBodiesToBlend )
             return;
@@ -890,7 +890,7 @@ namespace sw
 
     void RagdollComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
-        IPhysicsBodyScene3D* pScene = physics.findScene3D();
+        IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _ragdoll.isEmpty() == false )
             PhysicsRagdoll::destroy( *pScene, _ragdoll );
         _ragdoll       = PhysicsRagdoll{};

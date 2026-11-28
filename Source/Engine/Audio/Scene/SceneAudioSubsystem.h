@@ -23,7 +23,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Physics/IPhysicsQueryScene.h"
+#include "Engine/Physics/IPhysicsScene.h"
 
 namespace sw
 {
@@ -62,7 +62,7 @@ namespace sw
          * @param pScene3D 가림 레이캐스트를 쏠 3D 물리 씬입니다.
          * @param pScene2D 3D 물리 씬이 없을 때 가림 레이캐스트를 쏠 2D 물리 씬입니다(월드 XY 평면). 둘 다 nullptr 이면 가림을 측정하지 않습니다 — 0 으로 둡니다.
          */
-        void update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsQueryScene3D* pScene3D, const IPhysicsQueryScene2D* pScene2D = nullptr );
+        void update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
         /**
          * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`getFrameCamera`),
          *        가림은 같은 씬의 물리 서비스로 잰다. 미리보기 정책이 끈 씬은 넣지 않는다.
@@ -132,7 +132,7 @@ namespace sw
          */
         void updateEmitters( AudioEngine& audioEngine, float32 deltaSeconds, bool bListenerMoved );
         /** @brief 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다). */
-        void updateOcclusion( AudioEngine& audioEngine, const IPhysicsQueryScene3D* pScene3D, const IPhysicsQueryScene2D* pScene2D );
+        void updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D );
         /** @brief 리버브 존 — 리스너 자리에서 존들을 우선순위 순으로 섞은 스냅샷 세기를 프레임마다 넣고, 이번에 거는 존이 없는 스냅샷은 0 으로 내린다. */
         void updateReverbZones( AudioEngine& audioEngine ) SW_REQUIRES_LOCK( _mutex );
 

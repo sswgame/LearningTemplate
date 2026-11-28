@@ -13,6 +13,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Physics/Scene/Tests/FakePhysicsScene.h"
 
 namespace sw
 {
@@ -43,7 +44,7 @@ namespace sw
          * @brief 물리 씬 — 높이 0 의 무한한 바닥(위를 향한다) 하나입니다. 베이크가 쓰는 질의(레이캐스트)만 답하고 나머지는 닿지 않습니다.
          * @details 실제 물리 백엔드 없이 가림 · 튕김의 식을 본다. 바닥보다 아래에서 쏘거나 위로 쏜 레이는 닿지 않는다.
          */
-        class FloorPhysicsScene final : public IPhysicsQueryScene3D
+        class FloorPhysicsScene final : public FakePhysicsScene3D
         {
         public:
             bool raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, CastHit& outHit ) const override
@@ -62,13 +63,6 @@ namespace sw
                 outHit._fraction = distance / maxDistance;
                 return true;
             }
-            bool   shapeCast( const ShapeDesc&, const float3&, const quaternion&, const float3&, float32, const PhysicsQueryFilter&, CastHit& ) const override { return false; }
-            uint32 raycastAll( const float3&, const float3&, float32, const PhysicsQueryFilter&, vector<CastHit>& ) const override { return 0; }
-            uint32 shapeCastAll( const ShapeDesc&, const float3&, const quaternion&, const float3&, float32, const PhysicsQueryFilter&, vector<CastHit>& ) const override
-            {
-                return 0;
-            }
-            uint32 overlapShape( const ShapeDesc&, const float3&, const quaternion&, const PhysicsQueryFilter&, vector<PhysicsBodyHandle>& ) const override { return 0; }
         };
 
         /** @brief 바닥 위 1 m 의 프로브 2 × 1 × 2, 빨간 방향광(위에서 아래로), 레이 512 개, 반사율 0.5 입니다. 하늘은 부르는 쪽이 정한다. */

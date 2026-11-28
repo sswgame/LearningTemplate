@@ -89,7 +89,7 @@ namespace sw
         return _poseSlot & PhysicsBodyPage2D::kSlotMask;
     }
 
-    IPhysicsBodyScene2D* RigidBody2DComponent::findScene() const
+    IPhysicsScene2D* RigidBody2DComponent::findScene() const
     {
         return getScenePhysics() != nullptr ? getScenePhysics()->findScene2D() : nullptr;
     }
@@ -199,13 +199,13 @@ namespace sw
 
     float32 RigidBody2DComponent::getBodyMass() const
     {
-        const IPhysicsBodyScene2D* pScene = findScene();
+        const IPhysicsScene2D* pScene = findScene();
         return pScene != nullptr ? pScene->getBodyMass( getBodyHandle() ) : 0.0f;
     }
 
     bool RigidBody2DComponent::isSleeping() const
     {
-        const IPhysicsBodyScene2D* pScene = findScene();
+        const IPhysicsScene2D* pScene = findScene();
         return pScene != nullptr && pScene->isBodySleeping( getBodyHandle() );
     }
 
@@ -237,7 +237,7 @@ namespace sw
         inoutBuilder.addFloat( getAngularVelocity() );
     }
 
-    void RigidBody2DComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene, const float2& position, float32 angle, const float3& scale )
+    void RigidBody2DComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene, const float2& position, float32 angle, const float3& scale )
     {
         PhysicsBodyDesc2D desc;
         desc._listShape.reserve( _listShape.size() );
@@ -274,7 +274,7 @@ namespace sw
         physics.bindBodyOwner( *this );
     }
 
-    PhysicsBodyHandle RigidBody2DComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene )
+    PhysicsBodyHandle RigidBody2DComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene )
     {
         // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
         const PhysicsBodyHandle    body = _pPosePage->_arrBody[getPoseIndex()];
@@ -318,7 +318,7 @@ namespace sw
             releasePhysics( physics );
             return;
         }
-        IPhysicsBodyScene2D* pScene = physics.getScene2D();
+        IPhysicsScene2D* pScene = physics.getScene2D();
         if ( pScene == nullptr )
             return;
         if ( consumeRebuild() )
@@ -416,7 +416,7 @@ namespace sw
         const float32           fixedDeltaTime = context.getFixedDeltaTime().count();
         const uint32            stepIndex      = context.getStepIndex();
         const uint32            stepCount      = context.getStepCount();
-        IPhysicsBodyScene2D*    pScene         = physics.findScene2D();
+        IPhysicsScene2D*        pScene         = physics.findScene2D();
         const uint32            index          = getPoseIndex();
         const PhysicsBodyHandle body           = _pPosePage->_arrBody[index];
         if ( pScene == nullptr || body.isValid() == false )
@@ -487,7 +487,7 @@ namespace sw
         if ( body.isValid() == false )
             return;
         physics.unbindBodyOwner( *this );
-        IPhysicsBodyScene2D* pScene = physics.findScene2D();
+        IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene != nullptr )
             pScene->destroyBody( body );
         body = PhysicsBodyHandle{};
