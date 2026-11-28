@@ -8,7 +8,6 @@
   실행: App -scenario=game/playground/automation/desktop/devicerecreate.scenario.xml -unattended (ctest -R Scenario.playground.desktop.devicerecreate)
 -->
 <Scenario name="game.playground.devicerecreate" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<AllowLog id="FrameRenderer.DecalsWithoutDecalPass" reason="기본 포워드 파이프라인은 탄흔 데칼을 그리지 않는다(DecalComponent 머리말). 데칼 그림은 shooter3d_hitdecals 가 프리패스 파이프라인으로 본다"/>
 	<Launch variable="gv_rhiBackend" value="DirectX12"/>
 	<Launch variable="gv_deviceLostPolicy" value="Recreate"/>
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
