@@ -35,7 +35,7 @@
 |---|---|
 | 무언가 끝나기(로드 · 정착 · 도크 · 애니메이션 끝 · 물리 잠듦 · 입력 반영) | `<WaitUntil watch=…>`. 시한은 넘으면 실패일 뿐 통과를 정하지 않는다. 필요한 감시 값이 없으면 엔진 · 게임에 더한다 |
 | 결정적 시뮬레이션의 사진 순간 | 가능하면 사건 조건(래그돌 잠듦 · N 번째 적중 · 파편 착지) |
-| 사진 앞 정착 | `<Screenshot stability>`: `render`(기본 — 에셋 · 화면 덮개 + 렌더 정착), `assets`(카메라가 움직이는 장면), `none`(그 프레임 그대로). 사진이 아닌 단계 앞은 `<WaitRenderStable/>` |
+| 사진 앞 정착 | `<Screenshot stability>`: `render`(기본 — 에셋 · 화면 덮개 + 렌더 정착), `assets`(카메라가 움직이는 장면), `none`(화면 덮개만 걷히면 그 프레임 그대로). 사진이 아닌 단계 앞은 `<WaitRenderStable/>`(화면 덮개 + 렌더 정착, `render` 사진과 같은 대기) |
 | 시간 자체가 내용(누른 채인 구간 · 이동 거리 · "다음 프레임에" 단언 · 프레임 경계) | `<AdvanceSimulation frames="N"/>`. 루트에 `fixedDelta` 가 있어야 한다. 그리지 않고 진행하되 마지막 `_advanceDrawnFrames`(`Config/Dev/DevConfig.json:_goldenImage`) 프레임은 그린다 |
 | 그린 프레임 자체가 내용(`<BeginFrameStats>` ~ `<EndFrameStats>` · `<Load>` 측정 창 · 에디터 UI 가 그려야 도는 입력) | `<AdvanceSimulation frames="N" render="true"/>` |
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
