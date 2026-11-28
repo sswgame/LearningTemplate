@@ -12,6 +12,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -32,6 +33,20 @@ namespace sw
 namespace sw::editor
 {
     class ImGuiRenderer;
+    class EditorDrawReleaseQueue;
+
+    /**
+     * @brief 렌더러 백엔드가 Model 에 여는 UI 텍스처 창구입니다 — 셸(View)이 렌더러의 함수로 채워 `setRenderer` 에 넘긴다.
+     * @details 이 서브시스템은 Model 층이라 ImGui 렌더러 형식을 부를 수 없다(EditorLayers 의 Model/View 가드). 언리얼 FSlateRenderer 의 텍스처 자원 창구 자리.
+     */
+    struct EditorUITextureSink
+    {
+        Delegate<void*( RHITextureHandle, RenderTargetColorSpace )> _registerTexture{};
+        Delegate<void( void* )>                                     _unregisterTexture{};
+        EditorDrawReleaseQueue*                                     _pDrawReleaseQueue{ nullptr };
+
+        bool isBound() const { return _registerTexture.isBound() && _unregisterTexture.isBound() && _pDrawReleaseQueue != nullptr; }
+    };
 
     /**
      * @brief 한 프레임에 받는 미리보기 뷰 수입니다 — 호스트가 받는 수(`kMaxPreviewSceneView`)와 같다(.cpp 의 static_assert).
@@ -187,7 +202,12 @@ namespace sw::editor
 
         void        setRHIDevice( IRHIDevice* pDevice ) { _pRHIDevice = pDevice; }
         IRHIDevice* getRHIDevice() const { return _pRHIDevice; }
-        void        setRenderer( ImGuiRenderer* pBackend ) { _pRenderer = pBackend; }
+        /** @brief 렌더러 백엔드와 그 텍스처 창구를 알립니다(셸이 한 번). 끊을 때는 nullptr 와 빈 창구를 준다. */
+        void setRenderer( ImGuiRenderer* pBackend, EditorUITextureSink sink )
+        {
+            _pRenderer     = pBackend;
+            _uiTextureSink = std::move( sink );
+        }
         /** @brief ImGui 렌더러 백엔드를 반환합니다. 텍스처를 ImGui 에 등록하려는 패널이 씁니다. 없으면 nullptr 입니다. */
         ImGuiRenderer* getRenderer() const { return _pRenderer; }
         /**
@@ -317,7 +337,8 @@ namespace sw::editor
     private:
         uint32                                      _nextTargetSerial{ 1 }; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
         IRHIDevice*                                 _pRHIDevice{ nullptr }; ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
-        ImGuiRenderer*                              _pRenderer{ nullptr };  ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다)
+        ImGuiRenderer*                              _pRenderer{ nullptr };  ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
+        EditorUITextureSink                         _uiTextureSink{};       ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
         EnumArray<EditorViewKind, EditorViewTarget> _arrViewTarget{};
         vector<EditorPreviewViewTarget>             _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
         atomic<uint32>                              _nextPreviewTargetID{ 1 };               ///< 다음 미리보기 타깃 id(`allocatePreviewTarget` — UI 가 받는다)

@@ -26,6 +26,7 @@
 #include "Engine/Input/Map/InputMapBundle.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Replay/ReplayRawInputTrack.h"
 
 namespace sw::editor
 {
@@ -39,7 +40,7 @@ namespace sw::editor
     InputMapViewModel::InputMapViewModel( const DocumentEditRecorder& recorder )
         : _pRecorder{ &recorder }
         , _inputMap{}
-        , _replay{}
+        , _pReplay{ std::make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
         , _inputMapPath{ getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap } // 처음 여는 맵은 디버그 키 맵이다 — 경로의 원본은 enginedefaultassets.xml
@@ -56,6 +57,30 @@ namespace sw::editor
     {
     }
 
+    InputMapViewModel::~InputMapViewModel() = default; // 재생 붙임(`_replayPlayback`)이 트랙보다 먼저 풀린다 — 선언 차례
+
+    void InputMapViewModel::stopRecording()
+    {
+        _pReplay->stopRecording();
+    }
+
+    InputMapViewModel::ReplayView InputMapViewModel::gatherReplayView() const
+    {
+        ReplayView view;
+        view._frameCount     = _pReplay->getFrameCount();
+        view._totalDuration  = _pReplay->getTotalDuration();
+        view._bRecording     = _pReplay->isRecording();
+        const uint32 current = getReplayCurrentFrame();
+        if ( current < view._frameCount )
+        {
+            const ReplayRawInputFrame& frame = _pReplay->getFrames()[current];
+            view._bHasCurrentFrame           = true;
+            view._currentDeltaTime           = frame._deltaTime;
+            view._currentEventCount          = static_cast<int32>( frame._listRawEvent.size() );
+        }
+        return view;
+    }
+
     void InputMapViewModel::update( float32 deltaTime )
     {
         InputSubsystem& input = getInputManager();
@@ -67,21 +92,21 @@ namespace sw::editor
             sampleInput( input );
 
         // 입력 녹화는 입력 프레임마다 한 번, 그 프레임에 장치에 적용된 이벤트를 기록한다.
-        const bool bNewRecordingFrame = _replay.isRecording() && input.getBeginFrameCount() != _recordedBeginFrameCount;
+        const bool bNewRecordingFrame = _pReplay->isRecording() && input.getBeginFrameCount() != _recordedBeginFrameCount;
         if ( bNewRecordingFrame )
         {
             _recordedBeginFrameCount = input.getBeginFrameCount();
-            _replay.recordFrame( deltaTime, input.getLastFrameEvents() );
+            _pReplay->recordFrame( deltaTime, input.getLastFrameEvents() );
         }
         // 재생(가상 입력으로 붙인 리플레이)이 끝나면 해제한다.
-        const bool bReplayFinished = input.getVirtualInput() == &_replay && _replay.isFinished( input.getVirtualFrameIndex( _replay ) );
+        const bool bReplayFinished = input.getVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );
         if ( bReplayFinished )
             _replayPlayback.reset();
     }
 
     void InputMapViewModel::releaseInput()
     {
-        _replay.stopRecording();
+        _pReplay->stopRecording();
         cancelKeyCapture();
         _replayPlayback.reset();
     }
@@ -598,12 +623,12 @@ namespace sw::editor
 
     uint32 InputMapViewModel::getReplayCurrentFrame() const
     {
-        return _replay.getStartFrameIndex() + getInputManager().getVirtualFrameIndex( _replay );
+        return _pReplay->getStartFrameIndex() + getInputManager().getVirtualFrameIndex( *_pReplay );
     }
 
     void InputMapViewModel::startRecording()
     {
-        _replay.startRecording();
+        _pReplay->startRecording();
         _recordedBeginFrameCount = getInputManager().getBeginFrameCount();
     }
 
@@ -611,22 +636,22 @@ namespace sw::editor
     {
         if ( isReplayPlaying() )
             return;
-        if ( getReplayCurrentFrame() >= _replay.getFrameCount() )
+        if ( getReplayCurrentFrame() >= _pReplay->getFrameCount() )
             seekReplay( 0 );
-        _replayPlayback = getInputManager().attachVirtualInput( _replay, VirtualInputMode::Exclusive, false );
+        _replayPlayback = getInputManager().attachVirtualInput( *_pReplay, VirtualInputMode::Exclusive, false );
     }
 
     void InputMapViewModel::seekReplay( uint32 frame )
     {
         _replayPlayback.reset();
-        _replay.seekTo( getInputManager(), frame );
+        _pReplay->seekTo( getInputManager(), frame );
     }
 
     void InputMapViewModel::saveReplay() const
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( _replayFilePath.get() );
         AssetWriter              writer;
-        const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, _replay ) : AssetWriteResult::Failed;
+        const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, *_pReplay ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotSaveInput", "Could not save input replay '%#'", _replayFilePath.c_str() );
     }
@@ -634,11 +659,11 @@ namespace sw::editor
     void InputMapViewModel::loadReplay()
     {
         _replayPlayback.reset();
-        _replay.stopRecording(); // 녹화 중이면 읽은 프레임 뒤에 이어 적는다
+        _pReplay->stopRecording(); // 녹화 중이면 읽은 프레임 뒤에 이어 적는다
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( _replayFilePath.get() );
         if ( diskPath.has_value() == false )
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput", "Could not load input replay '%#': no such file on disk", _replayFilePath.c_str() );
-        else if ( _replay.loadFromFile( *diskPath ) == false )
+        else if ( _pReplay->loadFromFile( *diskPath ) == false )
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput2", "Could not load input replay '%#' from '%#'", _replayFilePath.c_str(), diskPath->c_str() );
     }
 

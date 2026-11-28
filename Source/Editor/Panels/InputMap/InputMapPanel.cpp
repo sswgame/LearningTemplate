@@ -26,7 +26,6 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include <imgui.h>
 
@@ -874,23 +873,22 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const ReplayRawInputTrack& replay   = _document.getReplay();
-        const bool                 bPlaying = _document.isReplayPlaying();
+        const InputMapViewModel::ReplayView replay   = _document.gatherReplayView();
+        const bool                          bPlaying = _document.isReplayPlaying();
         drawRecordControls( bPlaying );
 
         ImGui::Separator();
 
         // 재생 제어. 재생은 리플레이를 붙이는 것이고, 일시정지는 그 프레임으로 seekTo 하는 것이다(상태를 재현한 뒤 분리한다). 탐색도 seekTo 다.
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "PlaybackControlsTotalFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay.getFrameCount() ) ).addDecimal( "totalDuration", static_cast<float64>( replay.getTotalDuration() ), 2 ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "PlaybackControlsTotalFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ).addDecimal( "totalDuration", static_cast<float64>( replay._totalDuration ), 2 ) ).c_str() );
         const uint32 currentFrame = _document.getReplayCurrentFrame();
         drawPlaybackControls( bPlaying, currentFrame );
 
-        if ( currentFrame < replay.getFrameCount() )
+        if ( replay._bHasCurrentFrame )
         {
-            const ReplayRawInputFrame&              frame = replay.getFrames()[currentFrame];
             fixed_string<constant::buffer::kMax128> frameBuf;
             formatstring( frameBuf.data(), frameBuf.capacity(), "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
-                          Fmt( static_cast<float64>( frame._deltaTime ), Format().precision( 4 ) ), static_cast<int32>( frame._listRawEvent.size() ) );
+                          Fmt( static_cast<float64>( replay._currentDeltaTime ), Format().precision( 4 ) ), replay._currentEventCount );
             EditorThemeUtil::textInfo( frameBuf.c_str() );
         }
     }
@@ -898,11 +896,11 @@ namespace sw::editor
     void InputMapPanel::drawRecordControls( bool bPlaying )
     {
         // 녹화 제어
-        const ReplayRawInputTrack& replay = _document.getReplay();
-        if ( replay.isRecording() )
+        const InputMapViewModel::ReplayView replay = _document.gatherReplayView();
+        if ( replay._bRecording )
         {
             EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Error" ) );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay.getFrameCount() ) ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ) ).c_str() );
             EditorThemeUtil::popTextColor();
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "■ Stop Recording" ) );
             if ( ImGui::Button( "■ Stop Recording" ) )
@@ -929,7 +927,7 @@ namespace sw::editor
                 _document.seekReplay( 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) );
         }
-        else if ( _document.getReplay().isRecording() == false && _document.getReplay().getFrameCount() > 0 )
+        else if ( const InputMapViewModel::ReplayView replay = _document.gatherReplayView(); replay._bRecording == false && replay._frameCount > 0 )
         {
             if ( ImGui::Button( "▶ Play Replay" ) )
                 _document.playReplay();
@@ -944,7 +942,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) );
 
             int32       frameIdx  = static_cast<int32>( currentFrame );
-            const int32 maxFrames = static_cast<int32>( _document.getReplay().getFrameCount() );
+            const int32 maxFrames = static_cast<int32>( replay._frameCount );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
             if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##TimelineFrame" ), &frameIdx, 0, maxFrames ) )
                 _document.seekReplay( static_cast<uint32>( frameIdx ) );

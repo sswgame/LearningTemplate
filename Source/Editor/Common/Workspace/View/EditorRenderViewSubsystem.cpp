@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -33,8 +32,9 @@ namespace sw::editor
     void EditorRenderViewSubsystem::shutdownSubsystem()
     {
         destroyViewTargets();
-        _pRenderer  = nullptr;
-        _pRHIDevice = nullptr;
+        _pRenderer     = nullptr;
+        _uiTextureSink = EditorUITextureSink{};
+        _pRHIDevice    = nullptr;
     }
 
     void EditorRenderViewSubsystem::resetToFreshEditor()
@@ -205,22 +205,22 @@ namespace sw::editor
 
     void* EditorRenderViewSubsystem::registerUITexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
-        return _pRenderer != nullptr ? _pRenderer->registerTexture( texture, renderTargetSpace ) : nullptr;
+        return _uiTextureSink.isBound() ? _uiTextureSink._registerTexture( texture, renderTargetSpace ) : nullptr;
     }
 
     void EditorRenderViewSubsystem::unregisterUITexture( void* pTextureID )
     {
-        if ( pTextureID != nullptr && _pRenderer != nullptr )
-            _pRenderer->unregisterTexture( pTextureID );
+        if ( pTextureID != nullptr && _uiTextureSink.isBound() )
+            _uiTextureSink._unregisterTexture( pTextureID );
     }
 
     void EditorRenderViewSubsystem::retireAfterDrawn( TextureHandle& texture )
     {
         // 마지막 참조가 사라지면 엔진이 GPU 자원을 놓는다. 그릴 쪽(렌더러 백엔드)이 없으면 지금 놓는다.
-        if ( texture.isValid() && _pRenderer != nullptr )
+        if ( texture.isValid() && _uiTextureSink.isBound() )
         {
             auto pHold = sw::make_shared<TextureHandle>( std::move( texture ) );
-            _pRenderer->getDrawReleaseQueue().enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
+            _uiTextureSink._pDrawReleaseQueue->enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
             { *pHold = TextureHandle{}; } ) );
         }
         texture = TextureHandle{};
@@ -228,7 +228,7 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::releaseCurrent( EditorViewTarget& view )
     {
-        if ( view._pTextureID != nullptr && _pRenderer != nullptr )
+        if ( view._pTextureID != nullptr && _uiTextureSink.isBound() )
         {
             unregisterUITexture( view._pTextureID );
             view._pTextureID = nullptr;

@@ -783,7 +783,11 @@ namespace sw::editor
             return SubsystemInitResult::Failed;
         }
         _editorScope->get<EditorRenderViewSubsystem>().setRHIDevice( _pRHIDevice );
-        _editorScope->get<EditorRenderViewSubsystem>().setRenderer( _renderer.get() );
+        EditorUITextureSink uiTextureSink;
+        uiTextureSink._registerTexture   = SW_DELEGATE_METHOD( Delegate<void*( RHITextureHandle, RenderTargetColorSpace )>, &ImGuiRenderer::registerTexture, _renderer.get() );
+        uiTextureSink._unregisterTexture = SW_DELEGATE_METHOD( Delegate<void( void* )>, &ImGuiRenderer::unregisterTexture, _renderer.get() );
+        uiTextureSink._pDrawReleaseQueue = &_renderer->getDrawReleaseQueue();
+        _editorScope->get<EditorRenderViewSubsystem>().setRenderer( _renderer.get(), std::move( uiTextureSink ) );
 
         _editorScope->get<EditorPanelRegistrySubsystem>().registerDefaultPanels();
         EditorCommandGUI::registerDefaults();

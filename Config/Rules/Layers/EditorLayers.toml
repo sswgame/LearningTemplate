@@ -112,6 +112,7 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/Widgets/EditorNodeGraph.cpp" = "노드 캔버스 입구(SW_EDITOR_NODE_GRAPH_ADAPTER)"
 "Common/Widgets/EditorNodeGraphID.cpp" = "노드 그래프 id 값. 아직 Model 폴더로 옮기지 않았다"
 "Common/Widgets/EditorVirtualList.cpp" = "가상 목록 위젯. 아직 ViewModel 로 나누지 않았다"
+"Common/Widgets/EditorWidgets.cpp" = "기즈모 조작 단추(drawGizmoOperationControls)가 작업 공간 값을 직접 읽고 쓴다. 값을 인자로 받게 나누는 갈래 w-gizmotoolbar"
 "Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 "Common/Widgets/Tests" = "위젯 단위 테스트"
 "Viewport/Tests" = "뷰포트 단위 테스트"
