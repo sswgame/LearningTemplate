@@ -4,6 +4,9 @@
  * @details std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::native` 에 들어가 std 짝이 없는 인라인 할당자 벡터(`small_vector`)의 저장으로만 쓰인다(Std/StdVector.h).
  */
 #pragma once
+#if !defined( SW_VECTOR_TRAITS_DEFINED )
+    #error "Core/Container/Native/NativeVector.h is the vector storage: include Core/Container/vector.h instead"
+#endif
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Foundation/StdHeaders.h"

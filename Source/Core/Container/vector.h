@@ -71,6 +71,7 @@ namespace sw
     inline constexpr bool is_bitwise_copyable_v = std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>;
 } // namespace sw
 
+#define SW_VECTOR_TRAITS_DEFINED 1 // 구현 헤더(Native/NativeVector.h)가 위 판정을 쓰므로 이 파일을 거쳐서만 읽힌다
 #if defined( SW_ENABLE_STL_CONTAINER )
     #include "Core/Container/Std/StdVector.h"
 #else
