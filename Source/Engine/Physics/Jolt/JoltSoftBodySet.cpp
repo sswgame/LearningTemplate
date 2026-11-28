@@ -120,7 +120,9 @@ namespace sw
         {
             record._listPinnedRestLocal.push_back( desc._listVertex[vertexIndex] );
         }
-        record._jointCount = desc._listSkinnedVertex.empty() ? 0u : static_cast<uint32>( desc._listInverseBind.size() );
+        record._jointCount  = desc._listSkinnedVertex.empty() ? 0u : static_cast<uint32>( desc._listInverseBind.size() );
+        record._vertexCount = static_cast<uint32>( desc._listVertex.size() );
+        _vertexCount += record._vertexCount;
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
     }
 
@@ -136,6 +138,7 @@ namespace sw
         Record record;
         if ( _softBodies.take( softBody.getSlot(), record ) == false )
             return;
+        _vertexCount -= record._vertexCount;
         remove( record );
     }
 
@@ -309,5 +312,6 @@ namespace sw
         _softBodies.forEach( [this]( Record& record )
         { remove( record ); } );
         _softBodies.clear();
+        _vertexCount = 0;
     }
 } // namespace sw

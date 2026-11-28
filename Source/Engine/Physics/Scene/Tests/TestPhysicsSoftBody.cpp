@@ -63,6 +63,35 @@ namespace
                 scene.step( kFrame );
             }
         }
+
+        /**
+         * @brief 천이 쉴 때까지 걸음을 돌리고(상한 @p maxStepCount) 마지막 정점을 @p outListVertex 에 담습니다.
+         * @details 모든 정점이 한 걸음에 1 mm(0.06 m/s) 덜 움직이는 걸음이 30 번(0.5 s) 이어지면 쉰다. 1 m 천 진자의 주기(약 2 s)의 4 분의 1 이라,
+         *          크게 흔들리는 동안에는 되돌이 점에서도 그만큼 이어 쉬지 못한다. 판정은 쉰 뒤의 자세라 걸음을 더 돌려도 같다.
+         *          걸음 수를 고정하면 병렬 ctest 가 코어를 나눠 쓰는 묶음 검증에서 걸음 하나가 늦어질 때 시한을 넘긴다.
+         */
+        static void stepUntilRest( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 maxStepCount, vector<float3>& outListVertex )
+        {
+            constexpr uint32  kRestStreak     = 30;
+            constexpr float32 kRestStepMeters = 1.0e-3f;
+            vector<float3>    listPrevious;
+            SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, listPrevious ) );
+            outListVertex     = listPrevious;
+            uint32 restStreak = 0;
+            for ( uint32 stepIndex = 0; stepIndex < maxStepCount && restStreak < kRestStreak; ++stepIndex )
+            {
+                scene.step( kFrame );
+                SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, outListVertex ) );
+                SW_REQUIRE_EQUAL( listPrevious.size(), outListVertex.size() );
+                bool bResting = true;
+                for ( size_t index = 0; index < outListVertex.size(); ++index )
+                {
+                    bResting = bResting && ( outListVertex[index] - listPrevious[index] ).getLength() < kRestStepMeters;
+                }
+                restStreak   = bResting ? restStreak + 1 : 0;
+                listPrevious = outListVertex;
+            }
+        }
     };
     using Internal = TestPhysicsSoftBodyInternal;
 } // namespace
@@ -107,10 +136,8 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedRowHoldsAndEdgesDoNotStretch )
     const PhysicsSoftBodyHandle softBody    = pScene->createSoftBody( desc );
     const float32               sheetLength = static_cast<float32>( Internal::kRowCount - 1 ) * Internal::kSpacing;
     SW_REQUIRE_TRUE( softBody.isValid() );
-    Internal::step( *pScene, 600 );
-
     vector<float3> listVertex;
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    Internal::stepUntilRest( *pScene, softBody, 600, listVertex );
     SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
     for ( uint32 column = 0; column < Internal::kColumnCount; ++column )
     {
@@ -131,7 +158,8 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedVerticesFollowTheTransform )
     desc._linearDamping                  = 1.0f;
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( desc );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    Internal::step( *pScene, 300 ); // 매달려 쉰다(잠들 수 있다)
+    vector<float3> listVertex;
+    Internal::stepUntilRest( *pScene, softBody, 300, listVertex ); // 매달려 쉰다(잠들 수 있다)
 
     // 걸음마다 조금씩 옮긴다(`ClothComponent` 와 같다) — 한 걸음에 몇 미터를 순간 이동시키면 천이 그 속도로 튕겨 올라 거꾸로 접힌다.
     constexpr uint32 kMoveStepCount = 120;
@@ -141,9 +169,8 @@ SW_TEST_CASE( PhysicsSoftBodyTest, PinnedVerticesFollowTheTransform )
         pScene->setSoftBodyPinnedTransform( softBody, float3{ 2.0f * alpha, 5.0f + 3.0f * alpha, 0.0f }, quaternion{} );
         Internal::step( *pScene, 1 );
     }
-    Internal::step( *pScene, 300 );
-    vector<float3> listVertex;
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    Internal::stepUntilRest( *pScene, softBody, 300, listVertex );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
     SW_EXPECT_NEAR( 2.0f, listVertex[0]._x, 1.0e-3f );
     SW_EXPECT_NEAR( 8.0f, listVertex[0]._y, 1.0e-3f );
     SW_EXPECT_NEAR( 7.0f, listVertex[Internal::kLastVertex]._y, 0.2f );
@@ -164,30 +191,9 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
     const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 2.0f, 0.0f }, false ) );
     SW_REQUIRE_TRUE( softBody.isValid() );
-    // 바닥에 닿아 멈출 때까지만 돈다(상한 300 걸음). 판정은 멈춘 뒤의 자세라 걸음 수를 더 늘려도 같다. 스텝마다 워커와 합류하므로
-    // 병렬 ctest 가 코어를 나눠 쓰는 묶음 검증에서는 걸음 하나가 수십 배 늦어진다(300 걸음 고정이 30 초 시한을 넘겼다).
-    constexpr uint32  kMaxStepCount   = 300;
-    constexpr float32 kRestStepMeters = 1.0e-3f; // 한 걸음에 이보다 덜 움직이면 쉰다(0.06 m/s)
-    vector<float3>    listVertex;
-    vector<float3>    listPrevious;
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listPrevious ) );
-    for ( uint32 stepIndex = 0; stepIndex < kMaxStepCount; ++stepIndex )
-    {
-        Internal::step( *pScene, 1 );
-        SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
-        SW_REQUIRE_EQUAL( listPrevious.size(), listVertex.size() );
-        bool bLanded  = true;
-        bool bResting = true;
-        for ( size_t index = 0; index < listVertex.size(); ++index )
-        {
-            bLanded  = bLanded && listVertex[index]._y < 1.5f;
-            bResting = bResting && ( listVertex[index] - listPrevious[index] ).getLength() < kRestStepMeters;
-        }
-        if ( bLanded && bResting )
-            break;
-        listPrevious = listVertex;
-    }
-
+    vector<float3> listVertex;
+    Internal::stepUntilRest( *pScene, softBody, 300, listVertex ); // 떨어지는 동안은 쉬지 않으니 쉰 자리는 바닥 위다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLastVertex + 1 ), listVertex.size() );
     for ( const float3& vertex : listVertex )
     {
         SW_EXPECT_TRUE( vertex._y > -0.02f );
