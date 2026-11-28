@@ -29,12 +29,17 @@ namespace sw
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
         uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
-         * @brief 워커 스레드에서 GPU 리소스를 만들어도 되는지입니다(그리기가 아니라 생성만).
+         * @brief 워커 스레드에서 GPU 리소스(텍스처 · PSO · 버퍼)를 만들어도 되는지입니다(그리기가 아니라 생성만).
          * @details DX12 · Vulkan 은 디바이스 레벨 생성이 스펙상 스레드 안전하고, DX11 도 ID3D11Device 는
-         *          (컨텍스트와 달리) 안전합니다. OpenGL 은 `glGen*` 이 현재 컨텍스트를 필요로 해 안 됩니다.
-         *          `GPUUploadQueue` 가 이 값으로 워커 병렬과 "받지 않음(렌더 스레드가 만든다)" 을 가릅니다.
+         *          (컨텍스트와 달리) 안전합니다. OpenGL 은 `glGen*` · 셰이더 링크가 현재 컨텍스트를 필요로 해 안 됩니다.
          */
         uint8 _bThreadSafeResourceCreation{ SW_FALSE };
+        /**
+         * @brief 워커 스레드에서 버퍼를 만들어도 되는지입니다. `_bThreadSafeResourceCreation` 이면 참이고, OpenGL 은 그것이 거짓이어도 참이다.
+         * @details OpenGL 은 컨텍스트가 없는 스레드에 핸들만 내주고 실제 생성을 컨텍스트를 쥔 스레드로 미룬다(`OpenGLRHIDevice::createGlBuffer`, 언리얼 OpenGLDrv 의 RHI 스레드 생성 자리).
+         *          WebGPU 는 장치를 만든 스레드에서만 쓴다. `GPUUploadQueue` 가 이 값으로 워커 병렬과 "받지 않음(렌더 스레드가 만든다)" 을 가릅니다.
+         */
+        uint8 _bThreadSafeBufferCreation{ SW_FALSE };
         /**
          * @brief 삼각형을 선으로 채우는 래스터(`FillMode::Wireframe`)를 쓸 수 있는지입니다.
          * @details Vulkan 은 디바이스 기능 `fillModeNonSolid` 가 있어야 한다. 없는 디바이스에서 와이어프레임 PSO 를 만들면 백엔드가 거절하고(솔리드로 바꾸지 않는다),
