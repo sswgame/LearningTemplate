@@ -16,7 +16,8 @@ from typing import Callable, Sequence
 
 from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.paths import get_bin_dir
-from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, PASSED_RESULTS, find_report_commits, ingest, open_database, read_parent_report, read_reports
+from common.stage_report import PASSED_RESULTS
+from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 

@@ -36,7 +36,8 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from verify.history_store import CRASH_RESULT, PASSED_RESULTS, QuarantineEntry, read_parent_report, read_quarantine
+from common.stage_report import CRASH_RESULT, PASSED_RESULTS
+from verify.history_store import QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
