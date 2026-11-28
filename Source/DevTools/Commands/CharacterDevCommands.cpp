@@ -28,13 +28,13 @@ namespace sw
 
             /**
              * @brief 이름 붙은 오브젝트의 래그돌에서 뼈 @p boneName 의 바디를 맞힙니다 — 때린 쪽 없이 맞음 길(래그돌 반응 · 체력 · 절단)을 그대로 지나게 한다(시나리오).
-             * @param bFatal 참이면 치명 사건만 낸다(때린 쪽이 정한 치명, 체력은 깎지 않는다). 거짓이면 맞음으로 보내 받는 쪽의 체력이 쓰러짐을 정한다.
+             * @param bFatal 참이면 치명 사건과 래그돌 충격만 낸다(때린 쪽이 정한 치명, 체력은 깎지 않는다). 거짓이면 맞음으로 보내 받는 쪽의 체력이 쓰러짐을 정한다.
              */
             static bool deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal, string& outReply )
             {
-                GameObject*             pObject  = engine::findActiveObject( hashed_string( objectName ) );
-                const RagdollComponent* pRagdoll = pObject != nullptr ? pObject->getComponent<RagdollComponent>() : nullptr;
-                const PhysicsAsset*     pAsset   = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
+                GameObject*         pObject  = engine::findActiveObject( hashed_string( objectName ) );
+                RagdollComponent*   pRagdoll = pObject != nullptr ? pObject->getComponent<RagdollComponent>() : nullptr;
+                const PhysicsAsset* pAsset   = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
                 if ( pAsset == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
@@ -53,7 +53,11 @@ namespace sw
                     hit._damage    = damage;
                     hit._impulse   = kHitImpulse;
                     if ( bFatal )
+                    {
+                        // 맞음 사건이 없으니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다).
                         CharacterRayHit::deliverFatalHit( *pObject, hit );
+                        pRagdoll->applyHitReaction( *hit._bodyIndex, hit._direction * hit._impulse, hit._point );
+                    }
                     else
                         CharacterRayHit::deliverHit( *pObject, hit );
                     StringBuilder<constant::buffer::kMax256> builder;

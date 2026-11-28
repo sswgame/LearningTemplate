@@ -61,7 +61,7 @@ namespace sw
         MulticastDelegate<void( const HitInfo& )> _hitReceived;
         /**
          * @brief 이 오브젝트가 쓰러졌다. 인자는 쓰러지게 한 맞음이다(주기 피해처럼 맞힌 자리가 없으면 바디 없는 맞음). 쓰러짐을 정한 쪽(체력 원천 · 개발 명령)이 `CharacterRayHit::deliverFatalHit` 로 낸다.
-         * @details 래그돌 전환 · 절단이 듣는다. 같은 맞음은 `_hitReceived` 로도 한 번 왔으므로 맞음 반응(데칼 · 몸 흔들림)은 이 칸을 듣지 않는다.
+         * @details 래그돌 전환 · 절단이 듣는다. 같은 맞음은 `_hitReceived` 로도 한 번 오므로(체력 원천이 피해를 미루면 이 칸보다 먼저) 맞음 반응(데칼 · 몸 흔들림 · 래그돌 충격)은 이 칸을 듣지 않는다.
          *          언리얼에서 `OnTakeAnyDamage` 와 체력 컴포넌트의 죽음 델리게이트(Lyra `OnDeathStarted`)가 따로인 것과 같다. 한 칸에 치명 표시를 단 사본을 다시 내면 듣는 곳마다 사본을 걸러야 했다.
          */
         MulticastDelegate<void( const HitInfo& )> _fatalHitReceived;

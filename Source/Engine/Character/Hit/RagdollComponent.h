@@ -114,7 +114,10 @@ namespace sw
          * @return 래그돌이 아니거나 기상 클립이 없으면 false 를 반환합니다.
          */
         bool getUp();
-        /** @brief 맞음 반응입니다. @p bodyIndex 바디 아래를 `_hitReactionSeconds` 동안 동적으로 바꾸고(가중치는 줄어듭니다), 충격량은 그 바디의 @p point 에 줍니다. */
+        /**
+         * @brief 맞음 반응입니다. @p bodyIndex 바디 아래를 `_hitReactionSeconds` 동안 동적으로 바꾸고(가중치는 줄어듭니다), 충격량은 그 바디의 @p point 에 줍니다.
+         * @details 쓰러진 몸(`Ragdoll`)에는 충격만 준다. 맞음 사건 없이 치명 사건만 내는 쪽(개발 명령 · 벤치)은 치명 사건 뒤에 이것으로 충격을 준다.
+         */
         void applyHitReaction( uint32 bodyIndex, const float3& impulse, const float3& point );
         /**
          * @brief 이 뼈들의 바디를 래그돌에서 분리합니다. 시뮬레이션에서 빼고, 그 바디에 걸린 관절(부모와 자식 쪽)을 지웁니다.
@@ -135,9 +138,11 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        /** @brief 맞음 사건을 받습니다. 맞은 바디 아래에 반응과 가산 움찔을 적용합니다. */
+        friend struct RagdollTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+
+        /** @brief 맞음 사건을 받습니다. 맞은 바디에 충격을 주고(쓰러진 몸에도), 그 아래에 반응과 가산 움찔을 적용합니다. 한 맞음의 충격은 이 자리에서만 준다. */
         void handleHit( const HitInfo& hit );
-        /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 맞은 바디에 충격을 주며 래그돌로 바꿉니다. */
+        /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 래그돌로 바꿉니다. 충격은 주지 않는다 — 죽인 맞음은 맞음 사건으로도 온다. */
         void handleFatalHit( const HitInfo& hit );
         /** @brief 충격 하나(물리 프레임 시작에 준다)입니다. */
         struct PendingImpulse

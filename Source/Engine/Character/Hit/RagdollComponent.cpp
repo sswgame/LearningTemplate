@@ -441,11 +441,10 @@ namespace sw
 
     void RagdollComponent::applyHitReaction( uint32 bodyIndex, const float3& impulse, const float3& point )
     {
-        if ( bodyIndex >= _ragdoll._listBody.size() )
-            return;
+        // 바디 번호는 줄 때(`onPhysicsFrameBegin`) 다시 본다. 바디를 세우기 전에 온 충격도 쌓아 둔다.
         if ( impulse.getLengthSquared() > 0.0f )
             _listPendingImpulse.push_back( PendingImpulse{ impulse, point, bodyIndex } );
-        if ( _state == RagdollState::Ragdoll )
+        if ( bodyIndex >= _ragdoll._listBody.size() || _state == RagdollState::Ragdoll )
             return;
         vector<uint8> listMask;
         markSubtree( bodyIndex, listMask );
@@ -469,11 +468,11 @@ namespace sw
         _fatalHitSubscription = GameObjectEvents::listen<&RagdollComponent::handleFatalHit>( *this, &GameObjectEvents::_fatalHitReceived );
     }
 
-    void RagdollComponent::handleFatalHit( const HitInfo& hit )
+    void RagdollComponent::handleFatalHit( const HitInfo& /*hit*/ )
     {
-        // 맞은 바디를 모르면 충격 없이 쓰러진다.
+        // 충격은 맞음 사건(`handleHit`)이 한 번 준다. 죽인 맞음은 두 사건으로 오고, 차례는 체력 원천이 피해를 틱 뒤로 미루는지에 따라 바뀐다.
         if ( _bRagdollOnFatalHit )
-            startRagdoll( hit._direction * hit._impulse, findHitBodyIndex( hit ) );
+            startRagdoll( float3{}, nullopt );
     }
 
     void RagdollComponent::handleHit( const HitInfo& hit )

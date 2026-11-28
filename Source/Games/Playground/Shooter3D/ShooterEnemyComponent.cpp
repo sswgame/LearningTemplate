@@ -245,7 +245,7 @@ namespace sw
         ShooterPlayerComponent* const pKiller = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<ShooterPlayerComponent>() : nullptr;
         if ( pKiller != nullptr )
             pKiller->recordKill();
-        // 쓰러졌다 — 같은 오브젝트에 치명 사건을 낸다. 래그돌(`_bRagdollOnFatalHit`)이 맞은 바디에 맞은 방향의 충격량을 주며 넘어가고,
+        // 쓰러졌다 — 같은 오브젝트에 치명 사건을 낸다. 래그돌(`_bRagdollOnFatalHit`)이 넘어가고(충격은 뒤이은 맞음 사건이 준다),
         // 절단이 있는 적(해골)은 맞은 영역을 잘라 낸다. 래그돌이 없는 프리팹은 데이터 오류다(쓰러짐 클립만 돈다).
         const GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
