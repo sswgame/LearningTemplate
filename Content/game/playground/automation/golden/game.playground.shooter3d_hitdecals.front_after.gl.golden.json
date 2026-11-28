@@ -1,0 +1,15 @@
+{
+    "backend": "gl",
+    "platform": "windows",
+    "commit": "bd6b2c40e44cf64bb2716ea3b2af4865cc47ef97",
+    "recordedUnixMs": 1795832149101,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}
