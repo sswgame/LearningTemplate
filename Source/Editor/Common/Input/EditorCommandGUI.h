@@ -1,6 +1,6 @@
 /**
  * @file EditorCommandGUI.h
- * @brief 커맨드 레지스트리를 ImGui 메뉴에 연결합니다(기본 커맨드 테이블 · 메뉴 항목). 단축키는 에디터 입력 맵(`EditorInputActionSubsystem`)이 판정합니다.
+ * @brief 커맨드 레지스트리를 ImGui 메뉴에 연결합니다(등록 줄로 다시 만들기 · 메뉴 항목). 단축키는 에디터 입력 맵(`EditorInputActionSubsystem`)이 판정합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -13,17 +13,17 @@ namespace sw::editor
     /**
      * @class EditorCommandGUI
      * @brief 에디터 커맨드를 등록하고 메뉴 항목을 그립니다.
-     * @details 정의는 `registerDefaults` 의 테이블 하나이고, 메뉴바 · 커맨드 팔레트는 그것을 읽기만 합니다. 커맨드를 하나 더하려면 테이블에 한 줄을 넣으면
+     * @details 정의는 등록 줄(`SW_EDITOR_COMMAND`) 하나이고, 메뉴바 · 커맨드 팔레트는 그것을 읽기만 합니다. 커맨드를 하나 더하려면 등록 줄 하나를 넣으면
      *          메뉴 · 팔레트에 함께 나타납니다. 단축키는 그 줄의 입력 액션 이름이 가리키는 `editor.input.xml` 의 액션이 정하고, 메뉴의 단축키 글자도 그 맵에서 만든다 —
      *          키를 두 곳에 적어 라벨과 실제 처리가 어긋나지 않게.
      */
     class SW_EDITOR_API EditorCommandGUI
     {
     public:
-        /** @brief 기본 커맨드 테이블을 레지스트리에 등록합니다. 중복 id · 같은 액션은 오류로 로그합니다. */
+        /** @brief 등록 줄을 모두 레지스트리에 다시 올립니다. 중복 id · 같은 액션은 오류로 로그합니다. */
         static void registerDefaults();
         /**
-         * @brief 커맨드 등록 줄(`SW_EDITOR_COMMAND`)의 세대가 바뀌었으면 표와 등록 줄로 레지스트리를 다시 만들고, 이번 UI 프레임이 읽을 명령 켜짐 값 묶음을 냅니다(`publishEnabledState`).
+         * @brief 커맨드 등록 줄(`SW_EDITOR_COMMAND`)의 세대가 바뀌었으면 등록 줄로 레지스트리를 다시 만들고, 이번 UI 프레임이 읽을 명령 켜짐 값 묶음을 냅니다(`publishEnabledState`).
          * @details 셸이 UI 프레임을 열기 직전에 부른다(`ImGuiEditor::prepareFrameState` → `EditorBuiltinSubsystems::syncExtensionRegistrations`). 스레드를 나누지 않으므로(사용자 결정)
          *          한 호스트 프레임은 이 준비 → UI 프레임(메뉴 · 패널) → 명령 적용 · 게임 단계 → 씬 틱 순서로 한 스레드에서 돈다 — UI 가 읽는 값을 UI 바로 앞에서 내므로
          *          첫 프레임 · 모듈 리로드로 다시 만든 뒤에도 그 프레임의 메뉴가 바로 켜진다. 계약 테스트 `EditorUIFrameOrderTest`.

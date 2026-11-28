@@ -1,6 +1,6 @@
 /**
  * @file EditorCommandGUI.cpp
- * @brief 커맨드 레지스트리를 ImGui 의 메뉴 항목 · 명령 단추로 드러냅니다(MVVM View — 레지스트리 · 입력 맵만 본다). 기본 커맨드 테이블은 `EditorDefaultCommands.cpp` 다.
+ * @brief 커맨드 레지스트리를 ImGui 의 메뉴 항목 · 명령 단추로 드러냅니다(MVVM View — 레지스트리 · 입력 맵만 본다). 기본 커맨드의 등록 줄은 `EditorDefaultCommands.cpp` 다.
  */
 #include "pch.h"
 
