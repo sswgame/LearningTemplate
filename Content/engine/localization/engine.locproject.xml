@@ -21,7 +21,7 @@
 		<item>engine/ui</item>
 	</assetRoots>
 	<assetRules>
-		<rule files=".settings.xml" attribute="text" kind="key">
+		<rule files=".settings.xml" attribute="text" kind="Key">
 			<elements>
 				<item>Category</item>
 				<item>Setting</item>

@@ -33,6 +33,14 @@ namespace sw
         uint32 _maxMaskChannelCount{ 0 }; ///< 마스크 텍스처(`_layerMask`)에서 쓸 수 있는 채널 수(R 부터)
     };
 
+    /** @brief 출력 노드의 셰이딩 모델(설정 `ShadingModel`, 언리얼 머티리얼 Shading Model 이름)입니다. 빛을 받는 식을 고른다. */
+    ENUM()
+    enum class MaterialGraphShadingModel : uint8
+    {
+        DefaultLit = 0, ///< 기본 PBR
+        Hair            ///< 머리카락(hair_shading.hlsli). G버퍼 칸이 없어 포워드 전용이다
+    };
+
     /** @brief 컴파일 문제 하나입니다. 어느 노드인지 늘 적습니다(하위 그래프 안이면 `바깥/안`). */
     struct MaterialGraphIssue
     {
@@ -69,7 +77,7 @@ namespace sw
         vector<MaterialGraphIssue> _listIssue;
         uint32                     _contentHash{ 0 }; ///< `_hlsl` 의 해시 — 셰이더 파일 이름에 든다. 새 내용은 새 경로라 옛 PSO · 리플렉션이 섞이지 않는다
         bool                       _bEmissive{ false };
-        bool                       _bHair{ false };
+        MaterialGraphShadingModel  _shadingModel{ MaterialGraphShadingModel::DefaultLit };
         bool                       _bPostProcess{ false };
 
         // 파일 머리말 참고.

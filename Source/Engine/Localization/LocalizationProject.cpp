@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -424,18 +425,17 @@ namespace sw
         for ( XMLNode ruleNode = root.findChild( "assetRules" ).findChild(); ruleNode.isValid(); ruleNode = ruleNode.findNextSibling(), ++ruleIndex )
         {
             LocalizationAssetRule       rule;
-            const optional<string_view> unknown = Internal::findUnknownName( ruleNode, { "files", "attribute", "kind", "context" }, { "elements" } );
-            const bool                  bShape  = string_view{ ruleNode.getName() } == "rule" && unknown.has_value() == false && Internal::readStringList( ruleNode.findChild( "elements" ), rule._listElement );
-            rule._fileSuffix                    = string{ ruleNode.getAttributeText( "files" ) };
-            rule._attribute                     = string{ ruleNode.getAttributeText( "attribute" ) };
-            rule._context                       = string{ ruleNode.getAttributeText( "context" ) };
-            const string kind{ ruleNode.getAttributeText( "kind" ) };
-            rule._bKeyReference          = kind == "key";
-            const bool bKnownKind        = kind == "key" || kind == "text";
-            const bool bInvalidAssetRule = bShape == false || bKnownKind == false || rule._fileSuffix.empty() || rule._attribute.empty() || rule._listElement.empty();
+            const optional<string_view> unknown             = Internal::findUnknownName( ruleNode, { "files", "attribute", "kind", "context" }, { "elements" } );
+            const bool                  bShape              = string_view{ ruleNode.getName() } == "rule" && unknown.has_value() == false && Internal::readStringList( ruleNode.findChild( "elements" ), rule._listElement );
+            rule._fileSuffix                                = string{ ruleNode.getAttributeText( "files" ) };
+            rule._attribute                                 = string{ ruleNode.getAttributeText( "attribute" ) };
+            rule._context                                   = string{ ruleNode.getAttributeText( "context" ) };
+            const optional<LocalizationAssetValueKind> kind = tryParseEnum<LocalizationAssetValueKind>( ruleNode.getAttributeText( "kind" ) );
+            rule._kind                                      = kind.value_or( LocalizationAssetValueKind::Text );
+            const bool bInvalidAssetRule                    = bShape == false || kind.has_value() == false || rule._fileSuffix.empty() || rule._attribute.empty() || rule._listElement.empty();
             if ( bInvalidAssetRule )
             {
-                Error error{ ErrorKind::InvalidArgument, "an asset rule needs files, elements, attribute and kind (text | key)", "assetRules[" };
+                Error error{ ErrorKind::InvalidArgument, "an asset rule needs files, elements, attribute and kind (Text | Key)", "assetRules[" };
                 error.appendDetail( to_string( static_cast<uint64>( ruleIndex ) ) ).appendDetail( "]" );
                 if ( unknown.has_value() )
                     error.appendDetail( " - unknown field " ).appendDetail( *unknown );

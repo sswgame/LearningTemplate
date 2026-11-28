@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
@@ -28,7 +29,8 @@ namespace sw
         Setting    ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
     };
 
-    /** @brief 값이 흐르는 방향입니다. */
+    /** @brief 값이 흐르는 방향입니다. 식의 `mode=` 값은 열거자 이름 그대로다. */
+    ENUM()
     enum class UIBindingMode : uint8
     {
         OneWay, ///< 소스에서 위젯으로만 흐릅니다.

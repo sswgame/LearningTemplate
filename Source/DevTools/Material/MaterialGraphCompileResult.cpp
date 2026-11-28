@@ -16,6 +16,7 @@
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -210,7 +211,7 @@ namespace sw
                 MaterialGraphLayerLimits   _layerLimits;
                 uint32                     _nextVariable{ 1 };
                 bool                       _bEmissive{ false };
-                bool                       _bHair{ false };
+                MaterialGraphShadingModel  _shadingModel{ MaterialGraphShadingModel::DefaultLit };
                 bool                       _bPostProcess{ false };
                 bool                       _bLayerPhase{ false };
                 bool                       _bLayerMaskSampled{ false };
@@ -553,12 +554,13 @@ namespace sw
                         return;
                     _bEmissive = node.findLink( "Emissive" ) != nullptr || node.findValue( "Emissive" ) != nullptr;
                     // 셰이딩 모델 — 빛을 받는 식을 고른다(언리얼 머티리얼의 Shading Model). Hair 는 hair_shading.hlsli 이고 G버퍼 칸이 없어 포워드 전용이다.
-                    const string shadingModel = readSettingText( kind, node, "ShadingModel" );
-                    _bHair                    = shadingModel == "Hair";
-                    if ( _bHair == false && shadingModel != "DefaultLit" )
+                    const string                              shadingModelText = readSettingText( kind, node, "ShadingModel" );
+                    const optional<MaterialGraphShadingModel> shadingModel     = tryParseEnum<MaterialGraphShadingModel>( shadingModelText );
+                    _shadingModel                                              = shadingModel.value_or( MaterialGraphShadingModel::DefaultLit );
+                    if ( shadingModel.has_value() == false )
                     {
                         string message{ "ShadingModel '" };
-                        message.append( shadingModel ).append( "' - must be DefaultLit or Hair" );
+                        message.append( shadingModelText ).append( "' - must be DefaultLit or Hair (case-sensitive)" );
                         report( scope, node._name, "BadValue", std::move( message ) );
                     }
                 }
@@ -994,7 +996,7 @@ namespace sw
         if ( bEmitted == false || outResult._listIssue.empty() == false )
             return false;
         // 셰이딩 모델 Hair 의 칸(hair_shading.hlsli 의 큐티클 이동 · 다중 산란, 가닥 축) — 그래프 핀이 아니라 머티리얼 칸이라 다른 그래프의 생성물이 바뀌지 않는다.
-        if ( session._bHair )
+        if ( session._shadingModel == MaterialGraphShadingModel::Hair )
             MaterialGraphCompilerInternal::appendHairProperties( outResult._listField );
 
         MaterialGraphCompilerInternal::Session fieldLines;
@@ -1004,7 +1006,7 @@ namespace sw
         hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( fieldLines.makeFieldLines() ).append( "}\nSW_MATERIAL_END\n\n" );
         if ( session._bEmissive )
             hlsl.append( "#define SW_MATERIAL_GRAPH_EMISSIVE\n" );
-        if ( session._bHair )
+        if ( session._shadingModel == MaterialGraphShadingModel::Hair )
             hlsl.append( "#define SW_MATERIAL_GRAPH_HAIR\n" );
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
         const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
@@ -1014,7 +1016,7 @@ namespace sw
         hlsl.append( "    return output;\n}\n\n#include \"" ).append( pSkeleton ).append( "_main.hlsli\"\n" );
 
         outResult._bEmissive    = session._bEmissive;
-        outResult._bHair        = session._bHair;
+        outResult._shadingModel = session._shadingModel;
         outResult._bPostProcess = session._bPostProcess;
         outResult._contentHash  = static_cast<uint32>( HashUtil::computeStringHash64( hlsl, false ) & 0xFFFFFFFFu );
         return true;
@@ -1050,7 +1052,7 @@ namespace sw
         string text;
         text.append( "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->\n" );
         // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli) — 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다.
-        const utf8* pSurfaceModel = result._bPostProcess ? "Unlit" : ( result._bHair ? "Hair" : ( result._bEmissive ? "Emissive" : "Lit" ) );
+        const utf8* pSurfaceModel = result._bPostProcess ? "Unlit" : ( result._shadingModel == MaterialGraphShadingModel::Hair ? "Hair" : ( result._bEmissive ? "Emissive" : "Lit" ) );
         text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetRegistry::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
         for ( const MaterialGraphField& field : result._listField )

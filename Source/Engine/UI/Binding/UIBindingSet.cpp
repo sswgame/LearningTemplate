@@ -555,7 +555,7 @@ namespace sw
     {
         struct UIBindingExpressionInternal
         {
-            /** @brief 종류 이름을 소스로 읽습니다. */
+            /** @brief 종류 이름을 소스로 읽습니다. 식 문법의 낱말(`{bind:…}`, WPF `{Binding}` 자리)이라 열거자 이름과 철자가 달라 이 표가 정본이다. */
             [[nodiscard]] static bool tryParseSource( string_view kind, UIBindingSource& outSource )
             {
                 if ( kind == "bind" )
@@ -580,12 +580,11 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a binding option has no value", key } );
                 if ( key == "mode" )
                 {
-                    if ( value == "OneWay" || value == "TwoWay" )
-                    {
-                        outExpression._mode = value == "OneWay" ? UIBindingMode::OneWay : UIBindingMode::TwoWay;
-                        return {};
-                    }
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown binding mode (OneWay, TwoWay)", value } );
+                    const optional<UIBindingMode> mode = tryParseEnum<UIBindingMode>( value );
+                    if ( mode.has_value() == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
+                    outExpression._mode = *mode;
+                    return {};
                 }
                 if ( key == "format" )
                 {
