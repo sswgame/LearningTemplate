@@ -41,6 +41,7 @@ namespace sw
             static constexpr uint32 kLowSurrogateBegin    = 0xDC00;
             static constexpr uint32 kSurrogatePayloadBits = 10;
             static constexpr uint32 kSurrogatePayloadMask = 0x3FF;
+            static constexpr int32  kDecimalBase          = 10;
 
             static SW_INLINE constexpr bool isWhitespace( utf8 c ) noexcept
             {
@@ -1244,6 +1245,28 @@ namespace sw
         if ( StringUtilInternal::splitIntegerToken( token, false, base, digits, bNegative ) == false )
             return false;
         return StringUtilInternal::parseDigitsExact( digits, base, outValue );
+    }
+
+    bool StringUtil::parseDecimalPrefix( string_view text, uint64& outValue, string_view& outRest, const uint64 maxValue )
+    {
+        // 부호 없는 from_chars 는 공백 · `+` · `-` 를 받지 않고, 넘치면 숫자 열 끝을 가리키며 out_of_range 를 준다.
+        uint64 value{ 0 };
+        const auto [ptr, ec] = std::from_chars( text.data(), text.data() + text.size(), value, StringUtilInternal::kDecimalBase );
+        if ( ec != std::errc{} || value > maxValue )
+            return false;
+        outValue = value;
+        outRest  = text.substr( static_cast<size_t>( ptr - text.data() ) );
+        return true;
+    }
+
+    bool StringUtil::parseDecimalDigits( string_view text, uint64& outValue, const uint64 maxValue )
+    {
+        uint64      value{ 0 };
+        string_view rest;
+        if ( parseDecimalPrefix( text, value, rest, maxValue ) == false || rest.empty() == false )
+            return false;
+        outValue = value;
+        return true;
     }
 
     bool StringUtil::isValidUTF8( const utf8* pInput )

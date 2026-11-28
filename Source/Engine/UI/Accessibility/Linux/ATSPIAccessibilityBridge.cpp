@@ -22,6 +22,7 @@
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
     #include "Core/Memory/Memory.h"
+    #include "Core/String/StringUtil.h"
 
     #include "Engine/UI/Accessibility/ATSPIMapping.h"
     #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
@@ -71,7 +72,6 @@ namespace sw
             constexpr const utf8* kIfaceEvent  = "org.a11y.atspi.Event.Object";
             constexpr int32       kTimeoutMs   = 1000;
             constexpr uint32      kRoleApp     = 75; // ATSPI_ROLE_APPLICATION
-            constexpr uint64      kDecimalBase = 10; // 객체 경로의 번호는 십진수다
             constexpr const utf8* kToolkitName = "SWEngine";
 
             /** @brief 객체 경로 → 대상. 루트는 `bRoot`, 그 밖은 접근성 트리 노드입니다. */
@@ -97,33 +97,17 @@ namespace sw
                 const string      path( pPath );
                 if ( path.size() <= prefix.size() || path.compare( 0, prefix.size(), prefix ) != 0 )
                     return false;
-                uint64 arrNumber[2]{ 0, 0 };
-                size_t part   = 0;
-                bool   bDigit = false;
-                for ( size_t index = prefix.size(); index < path.size(); ++index )
-                {
-                    const utf8 ch         = path[index];
-                    const bool bIsDigit   = ch >= '0' && ch <= '9';
-                    const bool bSeparator = ch == '_' && part == 0 && bDigit;
-                    if ( bIsDigit )
-                    {
-                        arrNumber[part] = arrNumber[part] * kDecimalBase + static_cast<uint64>( ch - '0' );
-                        bDigit          = true;
-                    }
-                    else if ( bSeparator )
-                    {
-                        part   = 1;
-                        bDigit = false;
-                    }
-                    else
-                    {
-                        return false;
-                    }
-                }
-                if ( part != 1 || bDigit == false )
+                const string_view numbers   = string_view( path ).substr( prefix.size() );
+                const size_t      separator = numbers.find( '_' );
+                if ( separator == string_view::npos )
                     return false;
-                outScreen    = static_cast<uint32>( arrNumber[0] );
-                outWidgetKey = arrNumber[1];
+                uint64 screen = 0;
+                uint64 key    = 0;
+                if ( StringUtil::parseDecimalDigits( numbers.substr( 0, separator ), screen, std::numeric_limits<uint32>::max() ) == false ||
+                     StringUtil::parseDecimalDigits( numbers.substr( separator + 1 ), key ) == false )
+                    return false;
+                outScreen    = static_cast<uint32>( screen );
+                outWidgetKey = key;
                 return true;
             }
 

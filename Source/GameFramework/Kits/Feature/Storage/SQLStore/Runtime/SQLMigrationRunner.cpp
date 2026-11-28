@@ -65,17 +65,12 @@ namespace sw
                 string_view stem = fileName.substr( 0, fileName.size() - suffix.size() );
                 if ( stem.size() <= static_cast<size_t>( kVersionDigitCount + 1 ) || stem[kVersionDigitCount] != '_' )
                     return false;
-                int32 version = 0;
-                for ( int32 digitIndex = 0; digitIndex < kVersionDigitCount; ++digitIndex )
-                {
-                    const utf8 ch = stem[static_cast<size_t>( digitIndex )];
-                    if ( ch < '0' || '9' < ch )
-                        return false;
-                    version = version * 10 + ( ch - '0' );
-                }
+                uint64 version = 0;
+                if ( StringUtil::parseDecimalDigits( stem.substr( 0, static_cast<size_t>( kVersionDigitCount ) ), version ) == false )
+                    return false;
                 stem                = stem.substr( static_cast<size_t>( kVersionDigitCount + 1 ) );
                 const size_t dot    = stem.find( '.' );
-                outFile._version    = version;
+                outFile._version    = static_cast<int32>( version ); // 고정 자릿수라 int32 안이다
                 outFile._name       = string( stem.substr( 0, dot ) );
                 outFile._driverName = dot == string_view::npos ? string{} : string( stem.substr( dot + 1 ) );
                 return outFile._name.empty() == false;

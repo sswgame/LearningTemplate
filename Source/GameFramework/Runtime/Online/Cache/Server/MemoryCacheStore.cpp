@@ -5,6 +5,7 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include <algorithm>
 #include <charconv>
@@ -24,27 +25,14 @@ namespace sw
             /** @brief 부호 있는 10 진 정수 글을 읽습니다(RESP `INCRBY` 와 같은 엄격함 — 공백 · `+` · 빈 글은 아니다). */
             [[nodiscard]] static bool parseInteger( const vector<uint8>& bytes, int64& outValue )
             {
-                if ( bytes.empty() || bytes.size() > 20 )
+                string_view text( reinterpret_cast<const char*>( bytes.data() ), bytes.size() );
+                const bool  bNegative = text.empty() == false && text.front() == '-';
+                if ( bNegative )
+                    text.remove_prefix( 1 );
+                const uint64 maxMagnitude = static_cast<uint64>( std::numeric_limits<int64>::max() ) + ( bNegative ? 1u : 0u );
+                uint64       magnitude    = 0;
+                if ( StringUtil::parseDecimalDigits( text, magnitude, maxMagnitude ) == false )
                     return false;
-                size_t index     = 0;
-                bool   bNegative = false;
-                if ( bytes[0] == '-' )
-                {
-                    bNegative = true;
-                    index     = 1;
-                }
-                if ( index == bytes.size() )
-                    return false;
-                uint64 magnitude = 0;
-                for ( ; index < bytes.size(); ++index )
-                {
-                    const uint8 ch = bytes[index];
-                    if ( ch < '0' || '9' < ch )
-                        return false;
-                    magnitude = magnitude * 10 + static_cast<uint64>( ch - '0' );
-                    if ( magnitude > static_cast<uint64>( std::numeric_limits<int64>::max() ) + ( bNegative ? 1u : 0u ) )
-                        return false;
-                }
                 outValue = bNegative ? static_cast<int64>( 0 - magnitude ) : static_cast<int64>( magnitude );
                 return true;
             }

@@ -8,23 +8,20 @@ namespace sw
 {
     namespace
     {
-        /** @brief @p text 의 @p inoutCursor 부터 다음 '.' 까지를 정수로 읽고 커서를 그 뒤로 옮깁니다. 숫자가 아닌 글자를 만나면 그 항목은 거기까지 읽은 값입니다. */
+        /**
+         * @brief @p text 의 @p inoutCursor 부터 다음 '.' 까지를 정수로 읽고 커서를 그 뒤로 옮깁니다. 숫자가 아닌 글자를 만나면 그 항목은 거기까지 읽은 값입니다.
+         * @details 앞 숫자 열이 uint64 를 넘으면 가장 큰 값으로 본다(감아 읽으면 더 높은 빌드가 낮게 비교된다).
+         */
         uint64 readBuildPart( string_view text, size_t& inoutCursor )
         {
-            uint64 value    = 0;
-            bool   bNumeric = true;
-            size_t cursor   = inoutCursor;
-            while ( cursor < text.size() && text[cursor] != '.' )
-            {
-                const utf8 ch           = text[cursor];
-                const bool bAppendDigit = bNumeric && '0' <= ch && ch <= '9' && value < 100000000ull;
-                if ( bAppendDigit )
-                    value = value * 10 + static_cast<uint64>( ch - '0' );
-                else
-                    bNumeric = false;
-                ++cursor;
-            }
-            inoutCursor = cursor < text.size() ? cursor + 1 : cursor;
+            const size_t      dot  = text.find( '.', inoutCursor );
+            const size_t      end  = dot == string_view::npos ? text.size() : dot;
+            const string_view part = text.substr( inoutCursor, end - inoutCursor );
+            uint64            value{ 0 };
+            string_view       rest;
+            if ( StringUtil::parseDecimalPrefix( part, value, rest ) == false )
+                value = part.empty() == false && StringUtil::isDigitChar( part.front() ) ? std::numeric_limits<uint64>::max() : 0;
+            inoutCursor = end < text.size() ? end + 1 : end;
             return value;
         }
     } // namespace

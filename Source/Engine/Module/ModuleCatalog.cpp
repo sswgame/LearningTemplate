@@ -362,30 +362,25 @@ namespace sw
 {
     bool ModuleVersion::parse( string_view text, ModuleVersion& outVersion )
     {
-        uint32 arrPart[3]{};
-        size_t partIndex = 0;
-        bool   bDigit    = false;
-        for ( const utf8 ch : text )
+        constexpr uint64 kMaxPart = 1000000;
+        uint64           arrPart[3]{};
+        string_view      rest = text;
+        for ( size_t partIndex = 0; partIndex < 3; ++partIndex )
         {
-            if ( '0' <= ch && ch <= '9' )
+            if ( partIndex > 0 )
             {
-                arrPart[partIndex] = arrPart[partIndex] * 10 + static_cast<uint32>( ch - '0' );
-                if ( arrPart[partIndex] > 1000000 )
+                if ( rest.empty() || rest.front() != '.' )
                     return false;
-                bDigit = true;
-                continue;
+                rest.remove_prefix( 1 );
             }
-            const bool bBadVersionSeparator = ch != '.' || bDigit == false || partIndex == 2;
-            if ( bBadVersionSeparator )
+            if ( StringUtil::parseDecimalPrefix( rest, arrPart[partIndex], rest, kMaxPart ) == false )
                 return false;
-            ++partIndex;
-            bDigit = false;
         }
-        if ( partIndex != 2 || bDigit == false )
+        if ( rest.empty() == false )
             return false;
-        outVersion._major = arrPart[0];
-        outVersion._minor = arrPart[1];
-        outVersion._patch = arrPart[2];
+        outVersion._major = static_cast<uint32>( arrPart[0] );
+        outVersion._minor = static_cast<uint32>( arrPart[1] );
+        outVersion._patch = static_cast<uint32>( arrPart[2] );
         return true;
     }
 

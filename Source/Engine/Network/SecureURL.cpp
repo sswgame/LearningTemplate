@@ -5,6 +5,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -12,22 +13,11 @@ namespace sw
     {
         struct SecureURLInternal
         {
-            static constexpr size_t kMaxPortDigits = 5;
-            static constexpr int32  kDecimalBase   = 10;
-
             /** @brief 10 진 포트 글(1~65535)을 읽습니다. 부호 · 공백 · 범위 밖은 false 입니다. */
             [[nodiscard]] static bool parsePort( string_view text, uint16& outPort )
             {
-                if ( text.empty() || text.size() > kMaxPortDigits )
-                    return false;
-                int32 value = 0;
-                for ( const utf8 ch : text )
-                {
-                    if ( ch < '0' || ch > '9' )
-                        return false;
-                    value = value * kDecimalBase + ( ch - '0' );
-                }
-                if ( value <= 0 || value > constant::network::kMaxPort )
+                uint64 value = 0;
+                if ( StringUtil::parseDecimalDigits( text, value, static_cast<uint64>( constant::network::kMaxPort ) ) == false || value == 0 )
                     return false;
                 outPort = static_cast<uint16>( value );
                 return true;

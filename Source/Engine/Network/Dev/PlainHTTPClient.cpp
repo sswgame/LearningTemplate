@@ -24,10 +24,8 @@ namespace sw
             static constexpr int32       kNoContent            = 204;
             static constexpr int32       kNotModified          = 304;
             static constexpr size_t      kStatusDigits         = 3;
-            static constexpr size_t      kMaxLengthDigits      = 19; ///< Content-Length 십진 자리 상한(uint64 안)
             static constexpr size_t      kMaxChunkDigits       = 15; ///< 구간 크기 16 진 자리 상한(넘침 없이 상한 비교)
             static constexpr int32       kHexBase              = 16;
-            static constexpr int32       kDecimalBase          = 10;
             static constexpr size_t      kMinorVersionAndSpace = 2; ///< `HTTP/1.` 뒤 부 판 한 자리 + 공백
             static constexpr int32       kRawBodyFactor        = 2; ///< 원시 바이트 상한 = 머리말 상한 + 본문 상한 × 이 값
             static constexpr int32       kReceiveBytes         = 64 * 1024;
@@ -193,14 +191,10 @@ namespace sw
              ( statusLine[kVersionPrefix.size()] != '0' && statusLine[kVersionPrefix.size()] != '1' ) || statusLine[kVersionPrefix.size() + 1] != ' ' ||
              ( statusLine.size() > codeAt + Internal::kStatusDigits && statusLine[codeAt + Internal::kStatusDigits] != ' ' ) )
             return Internal::reject( outResponse, "malformed status line" );
-        int32 status = 0;
-        for ( size_t index = 0; index < Internal::kStatusDigits; ++index )
-        {
-            const char digit = statusLine[codeAt + index];
-            if ( CharUtil::isDigit( digit ) == false )
-                return Internal::reject( outResponse, "malformed status code" );
-            status = status * Internal::kDecimalBase + ( digit - '0' );
-        }
+        uint64 statusValue = 0;
+        if ( StringUtil::parseDecimalDigits( statusLine.substr( codeAt, Internal::kStatusDigits ), statusValue ) == false )
+            return Internal::reject( outResponse, "malformed status code" );
+        const int32 status = static_cast<int32>( statusValue ); // 세 자리라 int32 안이다
         if ( status < Internal::kFirstStatus || status > Internal::kLastStatus )
             return Internal::reject( outResponse, "status code out of range" );
         if ( status < Internal::kFirstFinal )
@@ -230,15 +224,10 @@ namespace sw
             const string_view value = Internal::trimSpaces( line.substr( colon + 1 ) );
             if ( StringUtil::equals( name, "Content-Length", true ) )
             {
-                if ( value.empty() || value.size() > Internal::kMaxLengthDigits )
-                    return Internal::reject( outResponse, "malformed Content-Length" );
-                for ( const char character : value )
-                {
-                    if ( CharUtil::isDigit( character ) == false )
-                        return Internal::reject( outResponse, "malformed Content-Length" );
-                }
                 uint64 length = 0;
-                if ( StringUtil::parseUint64( value, length ) == false || ( contentLength.has_value() && *contentLength != length ) )
+                if ( StringUtil::parseDecimalDigits( value, length ) == false ) // RFC 9110 `1*DIGIT` — 부호 · 공백 · 넘침은 거절
+                    return Internal::reject( outResponse, "malformed Content-Length" );
+                if ( contentLength.has_value() && *contentLength != length )
                     return Internal::reject( outResponse, "malformed or conflicting Content-Length" );
                 contentLength = length;
             }

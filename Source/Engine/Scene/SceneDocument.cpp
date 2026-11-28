@@ -407,12 +407,9 @@ namespace sw
         if ( separator == string_view::npos )
             return false;
         outAnchorFileID = 0;
-        for ( const char digit : partPath.substr( 0, separator ) )
-        {
-            if ( digit < '0' || digit > '9' )
-                return false;
-            outAnchorFileID = outAnchorFileID * 10u + static_cast<uint64>( digit - '0' );
-        }
+        // 넘치는 앵커 글을 감아 읽으면 다른 인스턴스의 id 범위와 겹친다.
+        if ( StringUtil::parseDecimalDigits( partPath.substr( 0, separator ), outAnchorFileID ) == false )
+            return false;
         outRelativePath = partPath.substr( separator + 1 );
         return outAnchorFileID != 0 && outRelativePath.empty() == false;
     }

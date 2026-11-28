@@ -37,19 +37,15 @@ namespace sw
                         break;
                     }
                 }
-                uint64 value  = 0;
-                size_t digits = 0;
-                while ( true )
-                {
-                    const bool bReadingDigit = inOutCursor < size && pData[inOutCursor] >= '0' && pData[inOutCursor] <= '9' && digits < 9;
-                    if ( bReadingDigit == false )
-                        break;
-                    value = value * 10u + static_cast<uint64>( pData[inOutCursor] - '0' );
-                    ++inOutCursor;
-                    ++digits;
-                }
+                constexpr uint64  kMaxHeaderNumber = 999999999;
+                const string_view text( reinterpret_cast<const char*>( pData ) + inOutCursor, size - inOutCursor );
+                uint64            value{ 0 };
+                string_view       rest;
+                if ( StringUtil::parseDecimalPrefix( text, value, rest, kMaxHeaderNumber ) == false )
+                    return false;
+                inOutCursor += text.size() - rest.size();
                 outValue = static_cast<uint32>( value );
-                return digits > 0;
+                return true;
             }
         };
     } // namespace

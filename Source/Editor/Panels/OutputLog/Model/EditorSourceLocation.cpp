@@ -26,23 +26,16 @@ namespace sw::editor
                        ch == '(' || ch == '|' || ch == '=';
             }
 
-            /** @brief @p position 에서 시작하는 숫자를 읽습니다. 숫자가 없으면 false 입니다. */
+            /** @brief @p position 에서 시작하는 숫자를 읽습니다. 숫자가 없거나 아홉 자리 값을 넘으면 false 입니다. */
             [[nodiscard]] static bool readNumber( string_view text, size_t position, uint32& outValue, size_t& outEnd )
             {
-                uint64 value = 0;
-                size_t index = position;
-                while ( true )
-                {
-                    const bool bReadingDigit = index < text.size() && CharUtil::isDigit( text[index] ) && index - position < 9;
-                    if ( bReadingDigit == false )
-                        break;
-                    value = value * 10 + static_cast<uint64>( text[index] - '0' );
-                    ++index;
-                }
-                if ( index == position )
+                constexpr uint64 kMaxNumber = 999999999;
+                uint64           value      = 0;
+                string_view      rest;
+                if ( position > text.size() || StringUtil::parseDecimalPrefix( text.substr( position ), value, rest, kMaxNumber ) == false )
                     return false;
                 outValue = static_cast<uint32>( value );
-                outEnd   = index;
+                outEnd   = text.size() - rest.size();
                 return true;
             }
 
