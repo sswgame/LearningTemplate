@@ -452,7 +452,7 @@ namespace sw
         builder.addValue( _random.getState() );
         builder.addValue( _spawnDirector.getBudget() );
         builder.addValue( _spawnDirector.getTotalAliveCount() );
-        builder.addValue( _spawnDirector.getPendingEntry().getHash() );
+        builder.addName( _spawnDirector.getPendingEntry() );
         for ( const PoolState& state : _listPoolState )
         {
             builder.addValue( state._timer );

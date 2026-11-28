@@ -79,8 +79,7 @@ namespace
         uint64 computeHash() const
         {
             StateHashBuilder builder;
-            const uint64     sceneHash = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager );
-            builder.addBytes( &sceneHash, sizeof( sceneHash ) );
+            builder.addValue( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
             for ( const TickModeMoverTestComponent* pMover : _listMover )
             {
                 builder.addFloat( pMover->_value );

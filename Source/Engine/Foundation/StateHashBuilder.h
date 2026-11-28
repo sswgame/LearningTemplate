@@ -9,6 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include <type_traits>
 
@@ -18,9 +19,18 @@ namespace sw
     class StateHashBuilder
     {
     public:
-        /** @brief 직렬화한 상태 바이트처럼 이미 바이트열인 것을 접습니다. 이 길은 실수를 정규화하지 않으니 값 하나는 `addValue` 로 넣는다. */
-        void addBytes( const void* pData, size_t byteCount ) { _hash = HashUtil::appendBytes64( _hash, pData, byteCount ); }
-        void addString( string_view text ) { addBytes( text.data(), text.size() ); }
+        /**
+         * @brief 직렬화한 상태 바이트처럼 이미 바이트열인 것을 접습니다. 실수를 정규화하지 않으니 값 하나는 `addValue` 로 넣는다.
+         * @details `const uint8*` 만 받는다. `addBytes( &floatValue, 4 )` 나 구조체 주소는 `const uint8*` 로 바뀌지 않아 컴파일되지 않으므로 -0 · NaN 이 비트째 접히지 않는다.
+         */
+        void addBytes( const uint8* pData, size_t byteCount ) { _hash = HashUtil::appendBytes64( _hash, pData, byteCount ); }
+        void addString( string_view text ) { addBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
+        /**
+         * @brief 이름 하나를 접습니다. 글자 대신 이름 해시(`hashed_string::getHash`, 대소문자 무시 FNV-1a)를 접는다.
+         * @details 이름은 대소문자를 무시해 같다(2026-11-29 규칙). `c_str()` 은 먼저 intern 된 철자라서 실행 순서에 따라 같은 이름이 다른 글자로 접힌다.
+         *          getHash 는 글자에서 상수식으로 나와 실행 · 플랫폼마다 같다(intern 순서를 타는 언리얼 FName 비교 번호와 다르다).
+         */
+        void addName( const hashed_string& name ) { addValue( name.getHash() ); }
 
         /** @brief 정수 · 열거 · bool · 실수 값 하나를 접습니다. 구조체는 받지 않는다(패딩 바이트가 해시에 들어가므로 칸마다 넣는다). */
         template <typename T>

@@ -63,7 +63,7 @@ namespace sw
                     if ( layout == ReflectBuiltinLayout::Float32 )
                         inoutBuilder.addFloat( static_cast<const float32*>( pValue )[index] );
                     else
-                        inoutBuilder.addBytes( static_cast<const int32*>( pValue ) + index, sizeof( int32 ) );
+                        inoutBuilder.addValue( static_cast<const int32*>( pValue )[index] );
                 }
             }
 
@@ -109,13 +109,12 @@ namespace sw
                             foldText( inoutBuilder, *static_cast<const string*>( pValue ) );
                             return true;
                         case ReflectBuiltinIndex::khashed_string:
-                            foldText( inoutBuilder, static_cast<const hashed_string*>( pValue )->c_str() ); // 글자로 접는다 — 이름 해시 값은 실행마다 같다는 약속이 없다
+                            inoutBuilder.addName( *static_cast<const hashed_string*>( pValue ) );
                             return true;
                         case ReflectBuiltinIndex::kGameObjectHandle:
                         {
                             // objectID 는 매니저가 만든 순서로 매긴다 — 같은 입력 · 같은 순서의 실행에서 같은 값이라 결정적이다
-                            const uint64 objectID = static_cast<const GameObjectHandle*>( pValue )->objectID();
-                            inoutBuilder.addBytes( &objectID, sizeof( objectID ) );
+                            inoutBuilder.addValue( static_cast<const GameObjectHandle*>( pValue )->objectID() );
                             return true;
                         }
                         default:
@@ -124,8 +123,7 @@ namespace sw
                 }
                 if ( facts._pEnum != nullptr )
                 {
-                    const int64 value = facts._pEnum->readValueFromMemory( pValue );
-                    inoutBuilder.addBytes( &value, sizeof( value ) );
+                    inoutBuilder.addValue( facts._pEnum->readValueFromMemory( pValue ) );
                     return true;
                 }
                 return false;

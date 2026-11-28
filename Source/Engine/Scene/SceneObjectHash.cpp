@@ -34,10 +34,10 @@ namespace sw
         struct SceneStateHashInternal
         {
             /** @brief 오브젝트 하나의 해시입니다 — 이름 · 활성, 그리고 컴포넌트마다(소유 순서, 파생 컴포넌트 빼고) `Component::foldStateHash` 가 접은 상태. */
-            static uint64 hashObject( const GameObject& object, string_view name )
+            static uint64 hashObject( const GameObject& object )
             {
                 StateHashBuilder builder;
-                builder.addString( name );
+                builder.addName( object.getName() );
                 builder.addUint8( object.isActive() ? 1 : 0 );
                 object.forEachComponent( [&builder]( const Component* pComponent )
                 {
@@ -103,7 +103,7 @@ namespace sw
         StateHashBuilder builder;
         for ( const SceneObjectHash& object : listObject )
         {
-            builder.addString( object._name );
+            builder.addValue( hashed_string::computeHash( object._name ) ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
             builder.addValue( object._hash );
         }
         return builder.getHash();
@@ -120,7 +120,7 @@ namespace sw
                 return;
             SceneObjectHash& object = outListObject.emplace_back();
             object._name            = pObject->getName().c_str();
-            object._hash            = SceneStateHashInternal::hashObject( *pObject, object._name );
+            object._hash            = SceneStateHashInternal::hashObject( *pObject );
         } );
         SW_PROFILE_COUNT( "GT.StateHash.objects", static_cast<uint32>( outListObject.size() ) );
         VectorUtil::sort( outListObject, []( const SceneObjectHash& left, const SceneObjectHash& right )
