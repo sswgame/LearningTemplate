@@ -126,8 +126,6 @@ namespace sw
         // 첫 패킷 전에 파이프라인을 묶는 일(트랜지언트 나눔 · 비동기 큐 계획)이 읽을 설정 — 게임 스레드가 뜬 사본이다(화면 밖 렌더러는 주 렌더러의 사본).
         _state._settings        = settings;
         _state._occlusionConfig = occlusionConfig;
-        // 인스턴스 애니메이션 시계는 렌더러를 연 때부터 잰다.
-        _state._deform._animationTimer.restart();
         if ( pDevice == nullptr )
         {
             _status        = FrameRendererStatus::Failed;
@@ -322,6 +320,8 @@ namespace sw
         if ( GPUMessageChannel::isRequested() != _state._gpuMessages.isActive() )
             releasePassResources();
 
+        // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
+        _state._frameClock.advance( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta );
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
         _state.getMainView()._settings         = packet._mainView;

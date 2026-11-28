@@ -495,7 +495,7 @@
     "Source/Engine/Renderer/Capture/PortraitStudio.cpp": {"float": 6, "integer": 2},
     "Source/Engine/Renderer/Capture/RenderTargetImageFile.cpp": {"integer": 3},
     "Source/Engine/Renderer/EngineRenderDriver.cpp": {"integer": 5},
-    "Source/Engine/Renderer/Frame/Execute/FramePassRecorder.cpp": {"float": 3},
+    "Source/Engine/Renderer/Frame/Execute/FramePassRecorder.cpp": {"float": 2},
     "Source/Engine/Renderer/Frame/Execute/FrameRecorder.cpp": {"float": 4},
     "Source/Engine/Renderer/Frame/FrameRenderer.cpp": {"float": 1, "integer": 2},
     "Source/Engine/Renderer/Frame/FrameRendererUtil.h": {"integer": 2, "hex": 1},

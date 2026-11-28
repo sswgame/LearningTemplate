@@ -5,6 +5,7 @@
 
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 
@@ -138,4 +139,28 @@ SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
     SW_EXPECT_TRUE( provider._bEnabled == SW_FALSE );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameClockState::Off );
     SW_EXPECT_FALSE( clock.isWritingFrame() );
+}
+
+/** @brief [RenderFrameClockTest] 고정 프레임 시간이 있으면 벽시계와 무관하게 프레임마다 그만큼 나아간다(결정적 실행의 LOD 전환 · 인스턴스 회전 시각). */
+SW_TEST_CASE( RenderFrameClockTest, FixedFrameDeltaIgnoresWallClock )
+{
+    RenderFrameClock  clock;
+    constexpr float32 kFixed = 1.0f / 60.0f;
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        clock.advance( kFixed );
+        SW_EXPECT_EQUAL( clock.getFrameSeconds(), kFixed );
+    }
+    SW_EXPECT_NEAR( 120.0 * static_cast<float64>( kFixed ), clock.getElapsedSeconds(), 1e-9 );
+}
+
+/** @brief [RenderFrameClockTest] 벽시계 모드의 첫 간격은 0 이고 누적은 줄지 않는다. */
+SW_TEST_CASE( RenderFrameClockTest, WallClockFirstFrameIsZero )
+{
+    RenderFrameClock clock;
+    clock.advance( 0.0f );
+    SW_EXPECT_EQUAL( clock.getFrameSeconds(), 0.0f );
+    SW_EXPECT_EQUAL( clock.getElapsedSeconds(), 0.0 );
+    clock.advance( 0.0f );
+    SW_EXPECT_TRUE( clock.getElapsedSeconds() >= 0.0 );
 }

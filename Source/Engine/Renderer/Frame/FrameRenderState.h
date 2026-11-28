@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Config/OcclusionCullingConfig.h"
@@ -87,6 +88,37 @@ namespace sw
         float4 _cloudAmbient{};       ///< rgb 구름이 받는 하늘빛(위 반구 평균의 등방 산란 몫), w 층 바닥에서 가리는 비율
         float4 _cloudGround{};        ///< rgb 땅에서 반사해 올라오는 빛(등방 산란 몫), w 산란 옥타브마다 이어지는 몫
         float4 _skyLight{};           ///< 스카이 라이트의 프로브 버퍼 자리 — x 옥타헤드럴 한 변, y 거칠기 단계 수(0 이면 없음), z 첫 원소 번호(`LightProbeElementBuilder::getSkyLight`)
+    };
+
+    /**
+     * @class RenderFrameClock
+     * @brief 렌더러 시간의 유일한 원천입니다. LOD 전환 진행량과 시간으로 구동하는 컴퓨트(인스턴스 회전 · 모프)가 이 시계 하나를 본다.
+     * @details 결정적 실행(`DeterministicRunPolicy::_fixedFrameDelta` > 0)은 그린 프레임마다 그 시간만큼, 아니면 벽시계 간격만큼 나아간다(언리얼 FApp::UseFixedTimeStep 이
+     *          실시간도 묶는 자리). 렌더러가 벽시계를 따로 읽으면 고정 시간을 한쪽만 따라, 사진 프레임의 디더 단계 · 회전 각이 실행마다 달라진다.
+     *          누적 시간에서 각을 매번 새로 계산한다(각을 프레임마다 누적하면 간격의 흔들림이 쌓인다).
+     */
+    class RenderFrameClock
+    {
+    public:
+        /** @brief 그리는 프레임마다 한 번 부릅니다. @p fixedFrameSeconds 가 0 보다 크면 벽시계 대신 그 값이 이번 간격이다. 벽시계의 첫 간격은 0 이다. */
+        void advance( float32 fixedFrameSeconds )
+        {
+            const int64   nowNanoseconds = MonotonicClock::nowNanoseconds();
+            const float64 wallSeconds    = _previousNanoseconds == 0 ? 0.0 : static_cast<float64>( nowNanoseconds - _previousNanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond );
+            const float64 frameSeconds   = fixedFrameSeconds > 0.0f ? static_cast<float64>( fixedFrameSeconds ) : wallSeconds;
+            _previousNanoseconds         = nowNanoseconds;
+            _frameSeconds                = static_cast<float32>( frameSeconds );
+            _elapsedSeconds += frameSeconds;
+        }
+        /** @brief 이번 프레임의 간격(초)입니다. */
+        float32 getFrameSeconds() const { return _frameSeconds; }
+        /** @brief 첫 `advance` 부터 센 누적 시간(초)입니다. */
+        float64 getElapsedSeconds() const { return _elapsedSeconds; }
+
+    private:
+        int64   _previousNanoseconds{ 0 }; ///< 지난 `advance` 의 벽시계(0 이면 아직 없다)
+        float64 _elapsedSeconds{ 0.0 };
+        float32 _frameSeconds{ 0.0f };
     };
 
     /**
@@ -261,6 +293,8 @@ namespace sw
          * @details 읽은 프레임 한 벌을 `_gpuPassTimeline` 도 받는다(쿼리는 한 벌). 타임스탬프 슬롯은 디바이스에 하나라 주 렌더러만 읽는다.
          */
         GPUFrameClock _gpuFrameClock{};
+        /** @brief 렌더러 시간입니다(`executePacket` 이 그리는 프레임마다 한 번 나아가게 한다). */
+        RenderFrameClock _frameClock{};
         /**
          * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 컴퓨트 프리패스(`FramePrepass` — 컬링 · 모프 · 마커)와 그래프의 그래픽스 패스(`FrameRecorder::bindForDraw`)가 함께 u4 로 쓴다.
          * @details 프리패스가 프레임 앞에서 선택을 올리고(`updateControl`) 앞 프레임들의 기록을 로그로 내며(`poll`), 프리패스 끝에서 되읽기를 요청한다 — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
@@ -286,10 +320,10 @@ namespace sw
         FrameViewTarget&       getMainView() { return *_listView[kMainViewIndex]; }
         const FrameViewTarget& getMainView() const { return *_listView[kMainViewIndex]; }
         /**
-         * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`FrameMeshDeformState::_animationTimer`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
+         * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.
          */
-        float32 getAnimationTime() const { return TimeRolloverUtil::fold( _deform._animationTimer.getElapsedSeconds(), _gpuScene.getShaderTimeRolloverSeconds() ); }
+        float32 getAnimationTime() const { return TimeRolloverUtil::fold( _frameClock.getElapsedSeconds(), _gpuScene.getShaderTimeRolloverSeconds() ); }
 
     private:
         /** @brief 주 시점 하나만 든 뷰 목록입니다(처음 값). */
