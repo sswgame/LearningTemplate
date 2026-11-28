@@ -1,15 +1,15 @@
 {
     "backend": "dx11",
     "platform": "windows",
-    "commit": "fb2228f201ff257afc60b8fc1f6b2778b702729b",
-    "recordedUnixMs": 1795033469022,
+    "commit": "e6cb02388b8fe39fe23ae2bd9ff75359f6205065-dirty",
+    "recordedUnixMs": 1795867992209,
     "reason": "failed",
     "width": 160,
     "height": 90,
     "previousDifference": {
-        "differingFraction": 0.012569444444444444,
-        "meanDistance": 0.0011609477124183006,
-        "largestDeepRegionPixels": 41
+        "differingFraction": 0.07555555555555556,
+        "meanDistance": 0.006679920116194626,
+        "largestDeepRegionPixels": 43
     },
     "limits": {
         "maxDifferingFraction": 0.01,
