@@ -13,12 +13,11 @@
  */
 namespace sw
 {
+    SW_DEFINE_REGISTRATION_LIST( TypeEditorMetadataSource::getEntries, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( EnumEditorMetadataSource::getEntries, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion, true )
+
     namespace
     {
-        /** @brief FQN 을 이름으로 든 줄 목록입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. */
-        SW_DEFINE_REGISTRATION_LIST( getTypeEditorMetadataSources, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion, true )
-        SW_DEFINE_REGISTRATION_LIST( getEnumEditorMetadataSources, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion, true )
-
         struct ReflectionEditorMetadataInternal
         {
             static const string* findInMap( const unordered_map<hashed_string, string>& mapCustomMeta, const hashed_string& key ) noexcept
@@ -318,33 +317,4 @@ namespace sw
         }
     }
 
-    bool TypeEditorMetadataSource::add( const TypeEditorMetadataSource* pSource )
-    {
-        return getTypeEditorMetadataSources().addLogged( pSource, "Type editor metadata", pSource->_pFqn ) == RegistrationResult::Added;
-    }
-
-    void TypeEditorMetadataSource::remove( const TypeEditorMetadataSource* pSource )
-    {
-        (void)getTypeEditorMetadataSources().remove( pSource ); // 올라 있지 않은 줄을 빼는 것은 할 일이 없다
-    }
-
-    bool EnumEditorMetadataSource::add( const EnumEditorMetadataSource* pSource )
-    {
-        return getEnumEditorMetadataSources().addLogged( pSource, "Enum editor metadata", pSource->_pFqn ) == RegistrationResult::Added;
-    }
-
-    void EnumEditorMetadataSource::remove( const EnumEditorMetadataSource* pSource )
-    {
-        (void)getEnumEditorMetadataSources().remove( pSource );
-    }
-
-    const TypeEditorMetadataSource* TypeEditorMetadataSource::find( const string_view fqn )
-    {
-        return getTypeEditorMetadataSources().findByName( fqn );
-    }
-
-    const EnumEditorMetadataSource* EnumEditorMetadataSource::find( const string_view fqn )
-    {
-        return getEnumEditorMetadataSources().findByName( fqn );
-    }
 } // namespace sw

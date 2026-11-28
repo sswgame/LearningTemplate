@@ -14,6 +14,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
+#include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 
 namespace sw
 {
@@ -895,37 +896,29 @@ namespace sw
         return readBodyWithSchema( schema, reader, pObject );
     }
 
+    SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion, true )
+
     namespace
     {
-        /** @brief 등록된 스키마 결합형 마이그레이션(등록 순서)입니다. Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다(`FormatUpgradeStep` 과 같다). */
-        SW_DEFINE_REGISTRATION_LIST( getLayoutSchemaMigrations, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion, true )
+        struct LayoutSchemaMigrationInternal
+        {
+            static StringBuilder<constant::buffer::kMax256> makeName( const utf8* pTypeFqn, uint64 fromSchemaHash )
+            {
+                StringBuilder<constant::buffer::kMax256> name;
+                name.appendFormat( "%#:%#", pTypeFqn != nullptr ? pTypeFqn : "", fromSchemaHash );
+                return name;
+            }
+        };
     } // namespace
 
-    bool LayoutSchemaMigration::registerMigration( const LayoutSchemaMigration* pMigration )
+    string LayoutSchemaMigration::getEntryName() const
     {
-        if ( pMigration == nullptr || StringUtil::isNullOrEmpty( pMigration->_pTypeFqn ) || pMigration->_pFunction == nullptr )
-            return false;
-        // 같은 (타입, 해시) 두 번 등록은 이름 목록이 이름 중복으로 거절한다 — 여기서 `find` 로 미리 보지 않는다(등록은 정적 초기화라 이름 풀 앞이다, hashed_string 금지)
-        StringBuilder<constant::buffer::kMax256> name;
-        name.appendFormat( "%#:%#", pMigration->_pTypeFqn, pMigration->_fromSchemaHash );
-        return getLayoutSchemaMigrations().addLogged( pMigration, "Layout schema migration", name.view() ) == RegistrationResult::Added;
-    }
-
-    void LayoutSchemaMigration::unregisterMigration( const LayoutSchemaMigration* pMigration )
-    {
-        (void)getLayoutSchemaMigrations().remove( pMigration ); // 등록되어 있지 않은(거절된) 항목을 빼는 것은 할 일이 없다
+        return string( LayoutSchemaMigrationInternal::makeName( _pTypeFqn, _fromSchemaHash ).view() );
     }
 
     const LayoutSchemaMigration* LayoutSchemaMigration::find( const hashed_string& typeFqn, const uint64 fromSchemaHash )
     {
-        const RegistrationList<const LayoutSchemaMigration>& list = getLayoutSchemaMigrations();
-        for ( uint32 index = 0; index < list.getCount(); ++index )
-        {
-            const LayoutSchemaMigration* pMigration = list.getAt( index );
-            if ( pMigration->_fromSchemaHash == fromSchemaHash && string_view{ pMigration->_pTypeFqn } == string_view{ typeFqn.c_str() } )
-                return pMigration;
-        }
-        return nullptr;
+        return getEntries().findByName( LayoutSchemaMigrationInternal::makeName( typeFqn.c_str(), fromSchemaHash ).view() ); // 읽기 길에서 할당하지 않는다(스택 글)
     }
 
     bool LayoutSerializer::writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )

@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -24,20 +24,22 @@ namespace sw
      */
     struct SW_API AssetCookRoot
     {
+        static constexpr const utf8* kEntryKind = "Asset cook root";
+
         string_view _assetID;
 
-        /** @brief 뿌리를 올립니다. 빈 경로거나 같은 경로가 있으면 오류 로그를 남기고 false 입니다. */
-        [[nodiscard]] static bool add( const AssetCookRoot* pRoot );
-        static void               remove( const AssetCookRoot* pRoot );
+        string_view getEntryName() const { return _assetID; }
+        /** @brief 등록 목록입니다(등록 순서, 이름은 경로). 정적 초기화와 쿠킹에서만 만진다. */
+        static RegistrationList<const AssetCookRoot>& getEntries();
 
         /** @brief 등록된 뿌리를 @p outListAssetID 끝에 더합니다(등록 순서). */
         static void appendRoots( vector<string>& outListAssetID );
         /** @brief @p assetID 가 등록돼 있으면 true 입니다(테스트). */
-        static bool hasRoot( string_view assetID );
+        static bool hasRoot( string_view assetID ) { return NamedEntryRegistry<AssetCookRoot>::find( assetID ) != nullptr; }
     };
 
-    /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( AssetCookRootRegistrar, const AssetCookRoot*, &AssetCookRoot::add, &AssetCookRoot::remove );
+    /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AssetCookRootRegistrar, AssetCookRoot );
 } // namespace sw
 
 /**

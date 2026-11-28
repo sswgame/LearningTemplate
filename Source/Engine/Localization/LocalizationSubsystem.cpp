@@ -23,11 +23,10 @@
 
 namespace sw
 {
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalizationModuleProject::getEntries, const LocalizationModuleProject, "LocalizationModuleProjects", RegistrationOrder::Insertion, true )
+
     namespace
     {
-        /** @brief 키트 모듈이 올린 프로젝트 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
-        SW_DEFINE_LOCKED_REGISTRATION_LIST( getModuleProjects, const LocalizationModuleProject, "LocalizationModuleProjects", RegistrationOrder::Insertion, true )
-
         struct LocalizationManagerInternal
         {
             /**
@@ -340,19 +339,9 @@ namespace sw
         return bComplete;
     }
 
-    bool LocalizationModuleProject::add( const LocalizationModuleProject* pProject )
-    {
-        return getModuleProjects().addLogged( pProject, "Localization module project", pProject->_pProjectPath ) == RegistrationResult::Added;
-    }
-
-    void LocalizationModuleProject::remove( const LocalizationModuleProject* pProject )
-    {
-        (void)getModuleProjects().remove( pProject ); // 올라 있지 않은 줄을 빼는 것은 할 일이 없다
-    }
-
     vector<string> LocalizationModuleProject::collectProjectPaths()
     {
-        return getModuleProjects().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
+        return getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
         {
             vector<string> listPath;
             for ( const LocalizationModuleProject* pProject : list.getItems() )
@@ -365,7 +354,7 @@ namespace sw
 
     uint32 LocalizationModuleProject::getRegistrationGeneration()
     {
-        return getModuleProjects().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
+        return getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
         { return list.getGeneration(); } );
     }
 

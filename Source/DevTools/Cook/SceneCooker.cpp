@@ -484,7 +484,7 @@ namespace sw
 
         for ( const utf8* pTransformName : SceneCookerInternal::kArrRequiredTransform )
         {
-            if ( SceneCookTransform::findTransform( pTransformName ) != nullptr )
+            if ( SceneCookTransformRegistry::find( pTransformName ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookTransformMissing", "Scene cook: the cook transform '%#' is not registered (its development module or Dev folder was not linked) - nothing is cooked",
                              pTransformName );

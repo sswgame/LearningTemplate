@@ -400,7 +400,7 @@ namespace sw
 
     void TypeRegistry::attachEditorMetadata( TypeInfo& info )
     {
-        const TypeEditorMetadataSource* pSource = TypeEditorMetadataSource::find( info._fullyQualifiedName.view() );
+        const TypeEditorMetadataSource* pSource = TypeEditorMetadataRegistry::find( info._fullyQualifiedName.view() );
         if ( pSource == nullptr )
             return;
         unique_ptr<TypeEditorMetadataSet> pSet = make_unique<TypeEditorMetadataSet>();
@@ -432,7 +432,7 @@ namespace sw
 
     void TypeRegistry::attachEditorMetadata( EnumInfo& info )
     {
-        const EnumEditorMetadataSource* pSource = EnumEditorMetadataSource::find( info._fullyQualifiedName.view() );
+        const EnumEditorMetadataSource* pSource = EnumEditorMetadataRegistry::find( info._fullyQualifiedName.view() );
         if ( pSource == nullptr )
             return;
         unique_ptr<EnumEditorMetadata> pMetadata = make_unique<EnumEditorMetadata>();
