@@ -39,14 +39,6 @@ namespace sw
                 return CharUtil::tryParseHexDigit( ch, value ) ? optional<uint32>{ value } : nullopt;
             }
 
-            /** @brief @p base(10 · 16) 진 숫자 @p ch 의 값입니다. 숫자가 아니면 비어 있습니다. */
-            static optional<uint32> findDigitValue( utf8 ch, int32 base )
-            {
-                if ( base == 16 )
-                    return findHexValue( ch );
-                return '0' <= ch && ch <= '9' ? optional<uint32>{ static_cast<uint32>( ch - '0' ) } : nullopt;
-            }
-
             /** @brief @p bytes 에서 "\r\n" 의 위치입니다(없으면 npos). */
             static size_t findLineEnd( const SecretBuffer& bytes, size_t from )
             {
@@ -75,22 +67,6 @@ namespace sw
                 appendText( outBytes, ": " );
                 appendText( outBytes, value );
                 appendText( outBytes, "\r\n" );
-            }
-
-            [[nodiscard]] static bool parseUnsigned( string_view text, int32 base, int64& outValue )
-            {
-                if ( text.empty() || text.size() > 18 )
-                    return false;
-                int64 value = 0;
-                for ( const utf8 ch : text )
-                {
-                    const optional<uint32> digit = findDigitValue( ch, base );
-                    if ( digit.has_value() == false )
-                        return false;
-                    value = value * base + static_cast<int64>( *digit );
-                }
-                outValue = value;
-                return true;
             }
         };
     } // namespace
@@ -429,126 +405,82 @@ namespace sw
         return _state;
     }
 
-    bool HTTPMessageParser::parseHead( string_view head )
+    bool HTTPMessageParser::takeHead( const HTTP1MessageHead& head )
     {
-        const size_t      firstEnd  = head.find( "\r\n" );
-        const string_view firstLine = head.substr( 0, firstEnd );
-        string_view       rest      = firstEnd == string_view::npos ? string_view{} : head.substr( firstEnd + 2 );
-        const size_t      space     = firstLine.find( ' ' );
-        if ( space == string_view::npos )
-            return false;
         if ( _kind == HTTPMessageKind::Response )
-        {
-            if ( firstLine.substr( 0, 7 ) != "HTTP/1." || firstLine.size() < space + 4 )
-                return false;
-            int64 statusCode = 0;
-            if ( HTTPUtilInternal::parseUnsigned( firstLine.substr( space + 1, 3 ), 10, statusCode ) == false )
-                return false;
-            _statusCode = static_cast<int32>( statusCode );
-        }
+            _statusCode = head._statusCode;
         else
         {
-            const string_view method      = firstLine.substr( 0, space );
-            const size_t      secondSpace = firstLine.find( ' ', space + 1 );
-            if ( secondSpace == string_view::npos || firstLine.substr( secondSpace + 1, 7 ) != "HTTP/1." )
-                return false;
-            if ( method == "GET" )
+            if ( head._method == "GET" )
                 _method = HTTPMethod::Get;
-            else if ( method == "POST" )
+            else if ( head._method == "POST" )
                 _method = HTTPMethod::Post;
             else
+            {
+                fail( "unsupported method" );
                 return false;
-            _target                   = string( firstLine.substr( space + 1, secondSpace - space - 1 ) );
-            const bool bInvalidTarget = _target.empty() || _target.front() != '/' || static_cast<int32>( _target.size() ) > HTTPUtilInternal::kMaxTargetBytes;
-            if ( bInvalidTarget )
+            }
+            if ( static_cast<int32>( head._target.size() ) > HTTPUtilInternal::kMaxTargetBytes )
+            {
+                fail( "request target is too long" );
                 return false;
+            }
+            _target = string( head._target );
         }
-        while ( rest.empty() == false )
+        for ( const HTTP1Field& field : head._listField )
         {
-            const size_t      lineEnd = rest.find( "\r\n" );
-            const string_view line    = rest.substr( 0, lineEnd );
-            rest                      = lineEnd == string_view::npos ? string_view{} : rest.substr( lineEnd + 2 );
-            if ( line.empty() )
-                continue;
-            string_view name;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( line, name, value, ':' ) == false )
-                return false;
             HTTPHeader& header = _listHeader.emplace_back();
-            header._name       = string( name );
-            header._value      = string( value );
+            header._name       = string( field._name );
+            header._value      = string( field._value );
+        }
+        switch ( head._framing )
+        {
+            case HTTPBodyFraming::None:
+                _phase = Phase::Done;
+                break;
+            case HTTPBodyFraming::Chunked:
+                _phase = Phase::ChunkSize;
+                break;
+            case HTTPBodyFraming::UntilClose:
+                _phase = Phase::UntilClose;
+                break;
+            case HTTPBodyFraming::ContentLength:
+            {
+                if ( head._contentLength > static_cast<uint64>( MathUtil::max( _maxBodyBytes, 0 ) ) )
+                {
+                    fail( "body is too large" );
+                    return false;
+                }
+                _remainingBytes = static_cast<int64>( head._contentLength );
+                _phase          = Phase::FixedBody;
+                break;
+            }
         }
         return true;
     }
 
     bool HTTPMessageParser::advanceHead()
     {
-        size_t             headEnd = string::npos;
-        const uint8* const pBuffer = _buffer.data();
-        for ( size_t index = 0; index + 3 < _buffer.size(); ++index )
-        {
-            const bool bHeaderTerminator = pBuffer[index] == '\r' && pBuffer[index + 1] == '\n' && pBuffer[index + 2] == '\r' && pBuffer[index + 3] == '\n';
-            if ( bHeaderTerminator )
-            {
-                headEnd = index;
-                break;
-            }
-        }
-        // 머리 끝이 한 번에 들어와도 상한을 본다 — 끝을 아직 못 찾은 경우만 보면 큰 머리 하나를 통째로 보낸 상대가 지나간다.
-        const size_t headSize = headEnd == string::npos ? _buffer.size() : headEnd;
-        if ( headSize > static_cast<size_t>( HTTPConstant::kMaxHeaderBytes ) )
+        size_t             headEnd = 0;
+        const string_view  bytes   = _buffer.view();
+        const HTTPHeadScan scan    = HTTP1MessageHead::findEnd( bytes, static_cast<size_t>( HTTPConstant::kMaxHeaderBytes ), headEnd );
+        if ( scan == HTTPHeadScan::TooLarge )
         {
             fail( "header is too large" );
             return false;
         }
-        if ( headEnd == string::npos )
+        if ( scan == HTTPHeadScan::NeedMore )
             return false;
-        const string_view head( reinterpret_cast<const utf8*>( _buffer.data() ), headEnd );
-        if ( parseHead( head ) == false )
+        // 머리 줄 글은 _buffer 를 가리킨다. 칸으로 옮긴 뒤에 앞을 던다.
+        HTTP1MessageHead head;
+        if ( HTTP1MessageHead::parse( bytes.substr( 0, headEnd ), _kind, head ) == false )
         {
-            fail( "malformed head" );
-            return false;
-        }
-        _buffer.consumeFront( headEnd + 4 );
-        const HTTPHeader* pEncoding = HTTPHeader::find( _listHeader, "Transfer-Encoding" );
-        const HTTPHeader* pLength   = HTTPHeader::find( _listHeader, "Content-Length" );
-        if ( pEncoding != nullptr && HTTPUtil::isEqualIgnoreCase( pEncoding->_value, "chunked" ) )
-        {
-            _phase = Phase::ChunkSize;
-        }
-        else if ( pEncoding != nullptr )
-        {
-            fail( "unsupported transfer encoding" );
+            fail( head._pError );
             return false;
         }
-        else if ( pLength != nullptr )
-        {
-            if ( HTTPUtilInternal::parseUnsigned( pLength->_value, 10, _remainingBytes ) == false )
-            {
-                fail( "malformed Content-Length" );
-                return false;
-            }
-            // 값이 다른 Content-Length 가 둘이면 앞단과 길이를 다르게 고를 수 있다(요청 밀반입, RFC 9112 6.3) — 같은 값의 반복만 받는다.
-            for ( const HTTPHeader& header : _listHeader )
-            {
-                if ( HTTPUtil::isEqualIgnoreCase( header._name, "Content-Length" ) && header._value != pLength->_value )
-                {
-                    fail( "conflicting Content-Length" );
-                    return false;
-                }
-            }
-            if ( _remainingBytes > _maxBodyBytes )
-            {
-                fail( "body is too large" );
-                return false;
-            }
-            _phase = Phase::FixedBody;
-        }
-        else
-        {
-            // 요청은 길이가 없으면 몸이 없다. 응답은 닫힐 때까지가 몸이다(1xx, 204, 304 는 쓰지 않는다).
-            _phase = _kind == HTTPMessageKind::Request ? Phase::Done : Phase::UntilClose;
-        }
+        if ( takeHead( head ) == false )
+            return false;
+        _buffer.consumeFront( headEnd + HTTP1MessageHead::kHeadEnd.size() );
         return true;
     }
 
@@ -574,13 +506,13 @@ namespace sw
                 fail( "malformed chunk size" );
             return false;
         }
-        string_view sizeText( reinterpret_cast<const utf8*>( _buffer.data() ), lineEnd );
-        sizeText = sizeText.substr( 0, sizeText.find( ';' ) ); // 확장 무시
-        if ( Internal::parseUnsigned( StringUtil::trim( sizeText ), 16, _remainingBytes ) == false || _remainingBytes > Internal::kMaxChunkSize )
+        uint64 chunkSize = 0;
+        if ( HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize ) == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
         {
             fail( "malformed chunk size" );
             return false;
         }
+        _remainingBytes = static_cast<int64>( chunkSize );
         _buffer.consumeFront( lineEnd + 2 );
         if ( static_cast<int64>( _bodyBytes.size() ) + _remainingBytes > _maxBodyBytes )
         {

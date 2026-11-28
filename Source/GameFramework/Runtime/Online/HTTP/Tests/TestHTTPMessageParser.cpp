@@ -118,6 +118,17 @@ SW_TEST_CASE( HTTPMessageParserTest, RefusesAmbiguousLengths )
     badChunk.reset( sw::HTTPMessageKind::Response, 1024 );
     SW_EXPECT_TRUE( feed( badChunk, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n" ) == sw::HTTPParseState::Failed );
 
+    // 변이: 이 파서가 따로 읽던 때는 CL 과 TE 가 함께 오면 TE 를 골라 받았고, 접힌 줄을 이름 앞 공백째 머리로 받았다. 공용 파서(HTTP1MessageHead)가 거절한다.
+    for ( const utf8* pAmbiguous : { "POST / HTTP/1.1\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+                                     "POST / HTTP/1.1\r\nContent-Length: 1\r\n Transfer-Encoding: chunked\r\n\r\nx",
+                                     "POST / HTTP/1.1\r\nTransfer-Encoding: chunked, gzip\r\n\r\n" } )
+    {
+        sw::HTTPMessageParser ambiguous;
+        ambiguous.reset( sw::HTTPMessageKind::Request, 1024 );
+        SW_EXPECT_TRUE_MSG( feed( ambiguous, pAmbiguous ) == sw::HTTPParseState::Failed, pAmbiguous );
+        SW_EXPECT_TRUE_MSG( ambiguous.getFailureText().empty() == false, pAmbiguous );
+    }
+
     sw::HTTPMessageParser sameTwice; // 같은 값이 두 번이면 모순이 아니다
     sameTwice.reset( sw::HTTPMessageKind::Request, 1024 );
     SW_EXPECT_TRUE( feed( sameTwice, "POST / HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\nok" ) == sw::HTTPParseState::Complete );

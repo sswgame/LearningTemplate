@@ -135,7 +135,9 @@ SW_TEST_CASE( OpsHTTPEndpointTest, RoutesAndStatusCodes )
     SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "POST /metrics HTTP/1.1", &metrics, &health, 0, {}, response ), 405 );
     SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /nothing HTTP/1.1", &metrics, &health, 0, {}, response ), 404 );
     SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "garbage", &metrics, &health, 0, {}, response ), 400 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", nullptr, &health, 0, {}, response ), 404 ); // 레지스트리 없는 경로
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked", &metrics, &health, 0, {}, response ), 400 ); // 밀반입 꼴
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\n Authorization: Bearer x", &metrics, &health, 0, {}, response ), 400 );                        // 접힌 줄
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", nullptr, &health, 0, {}, response ), 404 );                                                     // 레지스트리 없는 경로
     const int32 store = health.registerCheck( "service_store", true );
     SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, 0, {}, response ), 503 ); // 필수 검사 미확인
     health.setCheck( store, HealthState::Ok, "" );
