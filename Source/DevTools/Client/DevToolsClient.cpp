@@ -26,6 +26,7 @@
 #include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -420,6 +421,12 @@ namespace sw
                 AbsolutePath portraitDir;
                 commandLine.getArgument( CommandLineArgument::PORTRAIT_SIZE, portraitSize );
                 commandLine.getArgument( CommandLineArgument::PORTRAIT_DIR, portraitDir );
+                // 굽기 판 · 스탬프가 없는 출력이라 버전 관리 트리에 쓰지 않는다(쓰면 원본처럼 커밋되고 원본이 바뀌어도 아무도 다시 굽지 않는다).
+                if ( portraitDir.empty() == false && AssetPaths::isUnderSourceControl( portraitDir.str() ) )
+                {
+                    SW_LOG_ERROR_ID( "HostDevLayer.PortraitDirInContent", "-portrait-dir '%#' is inside the versioned content tree - portraits have no import stamp, write them under Saved/ or a build folder", portraitDir.c_str() );
+                    return HostTaskResult::Failed;
+                }
                 // 굽는 동안 스플래시를 남기지 않는다. 렌더러 없는 구성은 스플래시 단계가 없다.
                 if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() )
                     pSplashHost->getSplash().dismiss();
