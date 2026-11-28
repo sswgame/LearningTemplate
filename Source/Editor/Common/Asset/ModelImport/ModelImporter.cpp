@@ -47,7 +47,6 @@
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/BakeStageList.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -96,12 +95,12 @@ namespace sw::editor
              */
             static optional<BakeStageList<PoseRetargeter>> mixRetargetStage( const AnimationSetEntry& entry )
             {
-                const shared_ptr<const RetargetProfile> pProfile = SharedAssetCache<RetargetProfile>::acquire( entry._retargetProfile ).snapshot();
-                if ( pProfile == nullptr )
+                RetargetProfile profile; // 굽기(`PoseRetargeter::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
+                if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
-                const string profileText = pProfile->toXML();
+                const string profileText = profile.toXML();
                 uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, HashUtil::kFNVOffset64 );
-                for ( const string* pInput : { &pProfile->getSourceSkeletonPath(), &pProfile->getTargetSkeletonPath(), &entry._retargetSourceClip } )
+                for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
                     if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )

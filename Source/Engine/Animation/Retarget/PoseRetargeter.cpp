@@ -9,7 +9,6 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 
 namespace sw
 {
@@ -390,22 +389,23 @@ namespace sw
     {
         const string_view sourceClipPath = sourceClipID.view();
         const string_view profilePath    = profileID.view();
-        // 프로필 · 스켈레톤 · 클립은 공유 캐시의 한 벌을 읽는다(같은 프로필로 클립 여럿을 구울 때 다시 읽지 않는다).
-        const shared_ptr<const RetargetProfile> pProfile        = SharedAssetCache<RetargetProfile>::acquire( profilePath ).snapshot();
-        const shared_ptr<const Skeleton>        pSourceSkeleton = pProfile != nullptr ? SharedAssetCache<Skeleton>::acquire( pProfile->getSourceSkeletonPath() ).snapshot() : nullptr;
-        const shared_ptr<const Skeleton>        pTargetSkeleton = pProfile != nullptr ? SharedAssetCache<Skeleton>::acquire( pProfile->getTargetSkeletonPath() ).snapshot() : nullptr;
-        const shared_ptr<const AnimationClip>   pSourceClip     = SharedAssetCache<AnimationClip>::acquire( sourceClipPath ).snapshot();
-        if ( pProfile == nullptr || pSourceSkeleton == nullptr || pTargetSkeleton == nullptr || pSourceClip == nullptr )
+        // 입력은 디스크에서 사본으로 읽는다. 공유 캐시의 한 벌은 같은 임포트가 방금 다시 쓴 스켈레톤 · 클립보다 낡을 수 있고, 스탬프는 디스크 바이트를 섞는다.
+        RetargetProfile profile;
+        Skeleton        sourceSkeleton;
+        Skeleton        targetSkeleton;
+        AnimationClip   sourceClip;
+        const bool      bLoaded = profile.loadCopyFromAsset( profileID ) && sourceSkeleton.loadCopyFromAsset( AssetID{ profile.getSourceSkeletonPath() } ) &&
+                             targetSkeleton.loadCopyFromAsset( AssetID{ profile.getTargetSkeletonPath() } ) && sourceClip.loadCopyFromAsset( sourceClipID );
+        if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeCouldNot", "Retarget bake: '%#' / '%#' could not be loaded", profilePath, sourceClipPath );
             return false;
         }
-        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodec( pSourceClip->getCodecID() );
+        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodec( sourceClip.getCodecID() );
         PoseRetargeter         retargeter;
         AnimationClip          baked;
-        const bool             bBaked = pCodec != nullptr && retargeter.initialize( *pProfile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) &&
-                            bakeClip( key, retargeter, *pSourceClip, *pSourceSkeleton, *pTargetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{},
-                                      baked );
+        const bool             bBaked = pCodec != nullptr && retargeter.initialize( profile, sourceSkeleton, targetSkeleton, nullptr ) &&
+                            bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
         const optional<AbsolutePath> clipFile = AbsolutePath::tryMake( outClipPath );
         if ( clipFile.has_value() == false || bBaked == false || baked.saveToFile( *clipFile ) == false )
         {
