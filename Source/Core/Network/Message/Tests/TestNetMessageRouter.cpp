@@ -80,6 +80,22 @@ namespace
             int32               _handledCount;
             int32               _lastConnectionID;
         };
+        /** @brief `onPollFinished` 를 세는 처리기입니다. 알림을 받으면 @p _pRelease 가 가리키는 구독을 풉니다. */
+        class PollFinishedHandler : public CountingHandler
+        {
+        public:
+            sw::Subscription* _pRelease{ nullptr };
+            int32             _pollFinishedCount{ 0 };
+
+            using CountingHandler::CountingHandler;
+
+            void onPollFinished() override
+            {
+                ++_pollFinishedCount;
+                if ( _pRelease != nullptr )
+                    _pRelease->reset();
+            }
+        };
         /** @brief 판 맞춤 한 번의 결과입니다. */
         struct RouterVersionRunResult
         {
@@ -1172,6 +1188,38 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
     SW_EXPECT_EQUAL( uint64{ 1 }, router.getOverLimitCount().get() );
     // 연결 0 은 상한까지, 연결 1 은 모두(비신뢰 + 신뢰 하나) 남는다.
     SW_EXPECT_EQUAL( static_cast<size_t>( NetMessageRouter::kMissingHandlerMaxPerPoll ) * 2 + 2, listUnhandled.size() );
+}
+
+/**
+ * @brief [NetMessageRouterTest] 알림 안에서 구독을 풀어도 남은 처리기는 한 번씩 받고, 풀린 처리기는 받지 않는다(`MulticastDelegate::broadcast` 와 같은 규칙)
+ * @details 인덱스로 돌던 때는 앞 처리기가 자기 구독을 풀면 한 칸씩 당겨져 바로 뒤 처리기를 건너뛰고, 그 뒤 처리기가 푼 처리기를 불렀다.
+ */
+SW_TEST_CASE( NetMessageRouterTest, HandlersReleasedDuringANoticeAreSkippedAndOthersAreNotified )
+{
+    test::FakeNetPeers                                peers( true );
+    NetMessageRouter                                  router;
+    NetMessageRouterTestInternal::PollFinishedHandler first( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind0 );
+    NetMessageRouterTestInternal::PollFinishedHandler second( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind1 );
+    NetMessageRouterTestInternal::PollFinishedHandler third( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind2 );
+    sw::Subscription                                  firstSubscription  = router.registerHandler( &first );
+    const sw::Subscription                            secondSubscription = router.registerHandler( &second );
+    sw::Subscription                                  thirdSubscription  = router.registerHandler( &third );
+    SW_REQUIRE_TRUE( thirdSubscription.isActive() );
+    first._pRelease  = &firstSubscription; // 자기 구독을 푼다
+    second._pRelease = &thirdSubscription; // 뒤 처리기의 구독을 푼다
+    (void)router.poll( peers );
+    SW_EXPECT_EQUAL( 1, first._pollFinishedCount );
+    SW_EXPECT_EQUAL( 1, second._pollFinishedCount );
+    SW_EXPECT_EQUAL( 0, third._pollFinishedCount );
+
+    // 순회가 끝나면 풀린 칸이 정리된다 — 다음 차례는 남은 처리기만 받고, 풀린 처리기가 맡던 종류는 다시 맡을 수 있다.
+    second._pRelease = nullptr;
+    (void)router.poll( peers );
+    SW_EXPECT_EQUAL( 1, first._pollFinishedCount );
+    SW_EXPECT_EQUAL( 2, second._pollFinishedCount );
+    NetMessageRouterTestInternal::CountingHandler replacement( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind0 );
+    const sw::Subscription                        replacementSubscription = router.registerHandler( &replacement );
+    SW_EXPECT_TRUE( replacementSubscription.isActive() );
 }
 
 /** @brief [NetMessageRouterTest] 처리기를 기다리는 보류는 연결마다 따로 서고, 처리기가 서면 연결마다 온 순서대로 전해진다 */

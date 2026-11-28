@@ -216,6 +216,13 @@ namespace sw
         static WorldOrder compareWorld( uint8 generation, uint8 localGeneration );
         /** @brief 월드 범위 메시지가 다른 월드의 것이면 true 입니다. 세대 바이트가 없으면(깨진 메시지 — 처리기 앞에서 거른다) 같은 것으로 봅니다. */
         bool isFromOtherWorld( const INetMessageHandler& handler, const uint8* pData, int32 size ) const;
+        /**
+         * @brief 처리기마다 @p visit( handler ) 를 등록 순서대로 부릅니다.
+         * @details 순회 중 해제 규칙은 `MulticastDelegate::broadcast` 와 같다. 알림 안에서 풀린 처리기는 그 자리에서 빠져 불리지 않고(칸만 nullptr),
+         *          칸 정리는 가장 바깥 순회가 끝난 뒤에 한다. 순회 중 단 처리기는 이번 차례에 부르지 않는다(언리얼 `TMulticastDelegate` 와 같은 자리).
+         */
+        template <typename Visitor>
+        void forEachHandler( Visitor&& visit );
         /** @brief 새로 단 처리기에 이미 월드에 들어와 있는 연결을 알립니다(서버). */
         void announceEnteredPeers( INetPeers& peers );
         /** @brief 연결 @p connectionID 가 월드를 나간 것으로 하고 처리기에 알립니다. 들어와 있지 않았으면 할 일이 없습니다. */
@@ -264,8 +271,9 @@ namespace sw
         static constexpr uint8 kDirectionToClientBit = 1u << 1;
 
     private:
-        vector<INetMessageHandler*>                   _listHandler;    ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
-        vector<INetMessageHandler*>                   _listNewHandler; ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
+        vector<INetMessageHandler*>                   _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
+        vector<INetMessageHandler*>                   _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
+        uint32                                        _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
         INetMessageHandler*                           _arrKindHandler[kKindCount];
         INetMessageHandler*                           _arrNotificationHandler[kKindCount]; ///< 종류마다 그 종류를 전달 통지로 보내는 처리기(`getNotifiedKindMask`).
         uint8                                         _arrKindDirection[kKindCount];       ///< 종류마다 맡은 처리기가 적은 방향 비트(`kDirectionToServerBit` · `kDirectionToClientBit`).
