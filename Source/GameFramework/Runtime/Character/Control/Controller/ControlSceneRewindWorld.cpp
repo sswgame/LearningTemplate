@@ -3,7 +3,6 @@
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -49,8 +48,12 @@ namespace sw
         _manager.update( _fixedDeltaSeconds );
     }
 
-    uint64 ControlSceneRewindWorld::computeStateHash() const
+    uint64 ControlSceneRewindWorld::stepReplayTick( float32 deltaSeconds )
     {
-        return SceneObjectHash::compute( SceneIterationKey{}, _manager );
+        // 키로 되돌리면 조종 시스템이 새로 붙어 깃발이 지워지므로 틱마다 켠다.
+        ControlSystem::getOrCreate( _manager ).setStateHashMeasured( true );
+        _manager.update( deltaSeconds );
+        const ControlSystem* const pControl = ControlSystem::find( _manager );
+        return pControl != nullptr ? pControl->getTickStateHash() : 0;
     }
 } // namespace sw

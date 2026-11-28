@@ -37,8 +37,7 @@ namespace sw
     class PairedAnimationReplicationClient; // 짝 애니 복제 시작 — 번호표 잡기
     class SequenceReplicationServer;        // 컷씬 복제 시작 — 번호표 잡기
     class SequenceReplicationClient;        // 컷씬 복제 시작 — 번호표 잡기
-    class ControlSystem;                    // 리플레이 기록 — 틱마다 상태 해시(기록기를 붙였을 때만, 게임 스레드 프레임 시스템)
-    class ControlSceneRewindWorld;          // 리플레이 재생 — 틱마다 상태 해시를 기록과 견준다(틱 밖)
+    class ControlSystem;                    // 리플레이 상태 해시 — 기록과 재생 모두 조종 단계 첫머리 한 곳에서만 잰다(게임 스레드 프레임 시스템)
     struct DevSceneIterationAccess;         // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
     struct SceneIterationTestAccess;        // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
     namespace editor
@@ -73,7 +72,6 @@ namespace sw
         friend class SequenceReplicationServer;
         friend class SequenceReplicationClient;
         friend class ControlSystem;
-        friend class ControlSceneRewindWorld;
         friend struct DevSceneIterationAccess;
         friend struct SceneIterationTestAccess;
         friend struct editor::EditorSceneIterationAccess;

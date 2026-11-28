@@ -149,6 +149,14 @@ namespace sw
          */
         void setReplayRecorder( ReplayRecorder* pRecorder );
         /**
+         * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
+         * @details 리플레이의 상태 해시는 기록과 재생 모두 이 자리 하나에서 잰다. 리플레이 쪽에서 장면 해시(`SceneIterationKey`)를 받는 것은 이 시스템뿐이다.
+         *          재생 세계(`ControlSceneRewindWorld::stepReplayTick`)가 틱마다 켜고 틱 뒤에 `getTickStateHash` 를 읽는다. 꺼 두면 해시 비용이 없다.
+         */
+        void setStateHashMeasured( bool bMeasured ) { _bMeasureStateHash = bMeasured ? SW_TRUE : SW_FALSE; }
+        /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
+        uint64 getTickStateHash() const { return _tickStateHash; }
+        /**
          * @brief 다음 틱 첫머리에 @p controller 가 @p pawn 을 쥐게 합니다. @p pawn 이 무효면 놓게 합니다.
          * @details 조종자가 의도를 내는 중(`produceIntent`)에 빙의를 옮길 때 쓴다.
          *          요청 즉시 옮기면 등록 순서에 따라 같은 틱에 두 조종자가 같은 폰을 몰거나 아무도 몰지 않게 된다.
@@ -179,8 +187,10 @@ namespace sw
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        uint64                                  _tickStateHash;    ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
-        uint8                                   _bRecording : 1;
-        [[maybe_unused]] uint8                  _reserved   : 7;
+        uint8                                   _bRecording        : 1;
+        uint8                                   _bMeasureStateHash : 1;
+        [[maybe_unused]] uint8                  _reserved          : 6;
     };
 } // namespace sw

@@ -40,8 +40,8 @@ namespace sw
         [[nodiscard]] bool captureKey( vector<uint8>& outBytes ) override;
         [[nodiscard]] bool restoreKey( uint32 keyTick, const vector<uint8>& bytes ) override;
         void               stepTick() override;
-        /** @brief 장면의 상태 해시(`SceneObjectHash::compute`)입니다. */
-        uint64 computeStateHash() const override;
+        /** @brief 장면의 `update` 를 @p deltaSeconds 로 한 번 부르고, 그 틱의 조종 단계 첫머리에서 잰 해시(`ControlSystem::getTickStateHash`)를 돌려줍니다. */
+        [[nodiscard]] uint64 stepReplayTick( float32 deltaSeconds ) override;
 
     private:
         GameInstance&               _instance;

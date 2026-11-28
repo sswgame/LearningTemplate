@@ -64,8 +64,10 @@ namespace sw
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
+        , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _bRecording{ SW_FALSE }
+        , _bMeasureStateHash{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -180,10 +182,15 @@ namespace sw
 
     void ControlSystem::runMain( GameObjectManager& manager, float32 deltaTime )
     {
-        // 해시는 이 틱의 판단 전 상태다. 재생기는 같은 틱을 돌기 전에 같은 자리를 잰다(`IIntentRewindWorld::computeStateHash`).
+        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
+        // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
         const bool bReplayTick = _pReplayRecorder != nullptr && deltaTime > 0.0f;
-        if ( bReplayTick )
-            _pReplayRecorder->recordStateHash( _tick, SceneObjectHash::compute( SceneIterationKey{}, manager ) );
+        if ( deltaTime > 0.0f && ( bReplayTick || _bMeasureStateHash == SW_TRUE ) )
+        {
+            _tickStateHash = SceneObjectHash::compute( SceneIterationKey{}, manager );
+            if ( bReplayTick )
+                _pReplayRecorder->recordStateHash( _tick, _tickStateHash );
+        }
         applyQueuedPossess( manager );
         autoPossess( manager );
 

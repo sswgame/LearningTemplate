@@ -5,8 +5,10 @@
  *          - 배속: 렌더 프레임 하나에 돌 기록 틱 수(`setTicksPerFrame`, 0 이면 멈춤). 시간 배율을 쓰지 않는다. 고정 틱이 그대로여야 같은 궤적이라서다
  *            (언리얼 `UDemoNetDriver` 는 월드 시간 배율로 배속을 내 물리 스텝이 바뀐다).
  *          - 탐색: 목표 이하의 가장 가까운 키 스냅샷으로 되돌린 뒤 목표까지 렌더 프레임마다 정한 틱 수만큼 나눠 다시 돈다. 앞으로 가는 탐색도 목표 앞의 키가 지금보다 뒤면 그 키로 건너뛴다.
- *          - 검증: 틱을 돌기 전마다 지금 상태의 해시를 그 틱의 `StateHash` 덩이와 견준다(키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다).
- *            다르면 `Replay.Diverged` 를 남기고 그 틱에 멈춘다. 갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
+ *          - 시간: 틱마다 기록한 dt(`FrameDelta` 덩이)로 돈다. 기록 구간 안에 dt 가 빠진 틱이 있으면 열지 않는다(고정 dt 로 메우면 궤적이 말없이 달라진다).
+ *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindWorld::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
+ *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에서 멈춘다.
+ *            갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
  *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
  */
 #pragma once
@@ -33,7 +35,7 @@ namespace sw
         /**
          * @brief @p file 을 @p pWorld 에 틀 준비를 합니다. 세계는 기록을 시작한 상태여야 합니다(같은 장면을 같은 틱에서 연 상태, 또는 뒤의 `seek` 가 키로 되돌린다).
          * @param maxSeekTicksPerFrame 탐색 중 렌더 프레임 하나에 돌 틱 수의 상한(0 이면 거절)
-         * @return 세계가 없거나 상한이 0 이면 오류를 남기고 false 이며 이전 상태 그대로입니다.
+         * @return 세계가 없거나, 상한이 0 이거나, dt 덩이가 없거나 · 틱이 빠지거나 겹치거나 · 값이 양의 유한수가 아니면 오류를 남기고 false 이며 이전 상태 그대로입니다.
          */
         [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame );
         /** @brief 렌더 프레임 하나에 돌 기록 틱 수입니다. 0 이면 멈춥니다. */
@@ -48,14 +50,17 @@ namespace sw
 
         bool isSeeking() const { return _bSeeking != SW_FALSE; }
         bool hasDiverged() const { return _bDiverged != SW_FALSE; }
-        /** @brief 갈라진 틱(그 틱을 돌기 전 상태의 해시가 달랐다)입니다. 갈라지지 않았으면 의미가 없습니다. */
+        /**
+         * @brief 갈라진 틱(그 틱의 해시 자리에서 잰 해시가 달랐거나, 세계가 기록 앞 틱에 서 있었다)입니다. 갈라지지 않았으면 의미가 없습니다.
+         * @details 해시가 달랐으면 세계는 그 틱을 돈 뒤(`getDivergedTick() + 1`)에 서 있다.
+         */
         uint32 getDivergedTick() const { return _divergedTick; }
-        /** @brief 기록이 끝나는 틱(마지막 덩이의 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
+        /** @brief 기록이 끝나는 틱(dt 가 있는 마지막 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
         uint32 getEndTick() const { return _endTick; }
         bool   isFinished() const;
 
     private:
-        /** @brief 지금 틱의 해시를 견주고 틱 하나를 돕니다. 갈라졌으면 돌지 않고 false 입니다. */
+        /** @brief 지금 틱을 기록 dt 로 돌고 그 틱의 해시를 견줍니다. 갈라졌으면(기록 앞 틱이면 돌지 않고) false 입니다. */
         bool stepVerified();
 
     private:
@@ -74,8 +79,10 @@ namespace sw
 
         const ReplayFile*   _pFile;
         IIntentRewindWorld* _pWorld;
-        vector<KeyEntry>    _listKey;  ///< 틱 오름차순
-        vector<HashEntry>   _listHash; ///< 틱 오름차순
+        vector<KeyEntry>    _listKey;   ///< 틱 오름차순
+        vector<HashEntry>   _listHash;  ///< 틱 오름차순
+        vector<float32>     _listDelta; ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
+        uint32              _firstTick; ///< dt 가 있는 첫 틱(기록을 시작한 틱)
         uint32              _endTick;
         uint32              _ticksPerFrame;
         uint32              _maxSeekTicksPerFrame;

@@ -19,6 +19,8 @@ namespace sw
         , _pWorld{ nullptr }
         , _listKey{}
         , _listHash{}
+        , _listDelta{}
+        , _firstTick{ 0 }
         , _endTick{ 0 }
         , _ticksPerFrame{ 1 }
         , _maxSeekTicksPerFrame{ 1 }
@@ -36,15 +38,31 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplayPlayer.OpenRefused", "Replay player: refused to open - %#", pWorld == nullptr ? "there is no world to play into" : "the seek step per frame is 0" );
             return false;
         }
+        /** @brief 틱 하나의 기록 dt 입니다(모은 뒤 틱 순으로 줄 세워 빈틈을 본다). */
+        struct DeltaEntry
+        {
+            uint32  _tick{ 0 };
+            float32 _seconds{ 0.0f };
+        };
         vector<KeyEntry>           listKey;
         vector<HashEntry>          listHash;
-        uint32                     endTick   = 0;
+        vector<DeltaEntry>         listDeltaEntry;
         const vector<ReplayChunk>& listChunk = file.getChunks();
         for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
         {
             const ReplayChunk& chunk = listChunk[chunkIndex];
-            endTick                  = MathUtil::max( endTick, chunk._tick + 1 );
-            if ( chunk._track == ReplayTrack::KeySnapshot )
+            if ( chunk._track == ReplayTrack::FrameDelta )
+            {
+                ByteReader    reader( chunk._bytes.data(), chunk._bytes.size() );
+                const float32 seconds = reader.readFloat32();
+                if ( reader.hasOverflowed() || reader.getRemainingByteCount() != 0 || ( seconds > 0.0f ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMalformed", "Replay player: refused to open - the frame delta chunk of tick %# is not one positive finite f32 (%# byte(s))", chunk._tick, chunk._bytes.size() );
+                    return false;
+                }
+                listDeltaEntry.push_back( DeltaEntry{ chunk._tick, seconds } );
+            }
+            else if ( chunk._track == ReplayTrack::KeySnapshot )
                 listKey.push_back( KeyEntry{ chunk._tick, chunkIndex } );
             else if ( chunk._track == ReplayTrack::StateHash )
             {
@@ -63,12 +81,36 @@ namespace sw
         { return lhs._tick < rhs._tick; } );
         std::stable_sort( listHash.begin(), listHash.end(), []( const HashEntry& lhs, const HashEntry& rhs )
         { return lhs._tick < rhs._tick; } );
+        std::stable_sort( listDeltaEntry.begin(), listDeltaEntry.end(), []( const DeltaEntry& lhs, const DeltaEntry& rhs )
+        { return lhs._tick < rhs._tick; } );
+        // 기록기는 dt 가 있는 틱(시뮬레이션이 돈 틱)마다 dt 를 하나 적는다. 빠지거나 겹친 틱은 돌 시간을 모르는 틱이다.
+        // shortcut: 기록 중 되감기(`Restore` 덩이)로 같은 틱을 두 번 적은 파일도 여기서 거절한다. 킬캠(P6)이 기록 안에서 되감을 때 Restore 뒤 구간을 따로 읽게 고친다.
+        if ( listDeltaEntry.empty() )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMissing", "Replay player: refused to open - the file has no frame delta chunk (an intent-only file plays through intent.play)" );
+            return false;
+        }
+        vector<float32> listDelta;
+        listDelta.reserve( listDeltaEntry.size() );
+        const uint32 firstTick = listDeltaEntry.front()._tick;
+        for ( const DeltaEntry& entry : listDeltaEntry )
+        {
+            if ( entry._tick != firstTick + static_cast<uint32>( listDelta.size() ) )
+            {
+                SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaGap", "Replay player: refused to open - the frame delta of tick %# follows tick %# (each recorded tick needs exactly one)", entry._tick,
+                                 firstTick + static_cast<uint32>( listDelta.size() ) - 1 );
+                return false;
+            }
+            listDelta.push_back( entry._seconds );
+        }
 
         _pFile                = &file;
         _pWorld               = pWorld;
         _listKey              = std::move( listKey );
         _listHash             = std::move( listHash );
-        _endTick              = endTick;
+        _listDelta            = std::move( listDelta );
+        _firstTick            = firstTick;
+        _endTick              = firstTick + static_cast<uint32>( _listDelta.size() );
         _maxSeekTicksPerFrame = maxSeekTicksPerFrame;
         _seekTarget           = 0;
         _divergedTick         = 0;
@@ -143,22 +185,27 @@ namespace sw
 
     bool ReplayPlayer::stepVerified()
     {
-        const uint32 tick  = _pWorld->getTick();
-        const auto   found = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
-          { return entry._tick < value; } );
-        if ( found != _listHash.end() && found->_tick == tick )
+        const uint32 tick = _pWorld->getTick();
+        if ( tick < _firstTick )
         {
-            const uint64 replayed = _pWorld->computeStateHash();
-            if ( replayed != found->_hash )
-            {
-                SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %# - playback stops here", tick, found->_hash, replayed );
-                _divergedTick = tick;
-                _bDiverged    = SW_TRUE;
-                _bSeeking     = SW_FALSE;
-                return false;
-            }
+            SW_LOG_ERROR_ID( "ReplayPlayer.TickBeforeRecording", "Replay player: the world stands at tick %#, before the recording starts at tick %# - seek to a key first", tick, _firstTick );
+            _divergedTick = tick;
+            _bDiverged    = SW_TRUE;
+            _bSeeking     = SW_FALSE;
+            return false;
         }
-        _pWorld->stepTick();
+        // 부르는 쪽이 `tick < _endTick` 을 지킨다.
+        const uint64 replayed = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
+        const auto   found    = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
+             { return entry._tick < value; } );
+        if ( found != _listHash.end() && found->_tick == tick && replayed != found->_hash )
+        {
+            SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %# - playback stops here", tick, found->_hash, replayed );
+            _divergedTick = tick;
+            _bDiverged    = SW_TRUE;
+            _bSeeking     = SW_FALSE;
+            return false;
+        }
         return true;
     }
 } // namespace sw
