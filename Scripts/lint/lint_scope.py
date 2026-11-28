@@ -135,8 +135,17 @@ def make_staged_scope(project_root: Path) -> LintScope:
     return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)
 
 
-def read_staged_renames(project_root: Path) -> dict[str, str]:
-    """staged 이름 바꾸기의 새 경로 → 옛 경로입니다(옮긴 파일은 옛 경로의 기준선을 이어받는다)."""
+def read_staged_renames(project_root: Path, scope: LintScope) -> dict[str, str]:
+    """
+    staged 이름 바꾸기의 새 경로 → 옛 경로입니다(옮긴 파일은 옛 경로의 기준선을 이어받는다). 저장소 전체 범위는 빈 표다(옛 경로의 기준선은 `list_missing` 이 낸다).
+    범위는 옮기기를 지우기 + 더하기로 담으므로(`make_staged_scope` 의 `--no-renames`) 지운 파일이 없으면 git 을 부르지 않는다. 기준선 규칙 셋이 커밋마다
+    이름 바꾸기 찾기(`-M`)를 따로 띄워 규칙마다 0.3~0.5 초를 썼다.
+    """
+    return _read_staged_renames(project_root) if scope.list_removed and not scope.whole_repo else {}
+
+
+@functools.cache
+def _read_staged_renames(project_root: Path) -> dict[str, str]:
     result = run_git_in_hook_repository(["diff", "--cached", "--name-status", "-M"], cwd=project_root)
     if result.return_code != 0:
         raise RuntimeError(f"git diff --cached --name-status 실패: {result.stderr.strip()}")

@@ -12,7 +12,6 @@ pch(`Engine/pch.h` · `Core/pch.h`)가 끄는 헤더는 TU 마다 이미 읽히�
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import Iterable, Mapping
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_TEXT_SUFFIXES
@@ -47,42 +46,32 @@ def resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
     return edges
 
 
-def compute_closures(edges: dict[str, list[str]]) -> dict[str, frozenset[str]]:
-    """파일마다 전이적으로 포함하는 파일 집합(순환은 끊는다)."""
-    closures: dict[str, frozenset[str]] = {}
-
-    def visit(node: str, stack: frozenset[str]) -> frozenset[str]:
-        if node in closures:
-            return closures[node]
-        result: set[str] = set()
-        for target in edges.get(node, []):
-            if target in stack:
-                continue
-            result.add(target)
-            result |= visit(target, stack | {node})
-        closures[node] = frozenset(result)
-        return closures[node]
-
-    sys.setrecursionlimit(max(10000, sys.getrecursionlimit()))
-    for node in edges:
-        visit(node, frozenset())
-    return closures
+def compute_closure(edges: dict[str, list[str]], start: str) -> set[str]:
+    """@p start 가 전이적으로 포함하는 파일 집합(자신은 뺀다). 묻는 헤더만 걷는다 — 저장소의 모든 파일을 걷던 닫힘이 커밋 훅의 이 규칙 시간 대부분이었다."""
+    result: set[str] = set()
+    list_pending = [start]
+    while list_pending:
+        for target in edges.get(list_pending.pop(), ()):
+            if target not in result:
+                result.add(target)
+                list_pending.append(target)
+    result.discard(start)
+    return result
 
 
-def collect_pch_closure(closures: dict[str, frozenset[str]]) -> set[str]:
+def collect_pch_closure(edges: dict[str, list[str]]) -> set[str]:
     """pch 가 끄는 헤더(pch 자신 포함) — TU 마다 이미 읽혀 세지 않는다."""
     pch_closure: set[str] = set()
     for pch in _PCH_HEADERS:
-        if pch in closures:
-            pch_closure |= closures[pch] | {pch}
+        if pch in edges:
+            pch_closure |= compute_closure(edges, pch) | {pch}
     return pch_closure
 
 
 def measure_non_pch(edges: dict[str, list[str]], headers: Iterable[str]) -> dict[str, int | None]:
     """헤더마다 pch 밖에서 끌어오는 헤더 수(`non_pch` 칸) — 없는 헤더는 None."""
-    closures = compute_closures(edges)
-    pch_closure = collect_pch_closure(closures)
-    return {header: (len(closures[header] - pch_closure) if header in closures else None) for header in headers}
+    pch_closure = collect_pch_closure(edges)
+    return {header: (len(compute_closure(edges, header) - pch_closure) if header in edges else None) for header in headers}
 
 
 def list_limits(table: ExceptionTable) -> dict[str, int]:
