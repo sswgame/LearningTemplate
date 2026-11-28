@@ -238,6 +238,7 @@ namespace sw
         /**
          * @brief 에셋 id 의 바이너리(SCN1)를 로드합니다(OS 경로는 받지 않습니다). 월드 설정 · 늘 올라 있는 엔티티 · 셀 색인(좌표 · 레이어 · 내용 구간)을 읽습니다.
          * @details 셀 내용은 풀지 않는다 — 스트리밍이 셀을 올릴 때 그 구간만 비동기로 읽어 워커에서 푼다(`readStreamingCellContent`, 언리얼 World Partition 의 셀 패키지 비동기 로드).
+         *          읽기 입구(`loadBinary` · `loadXML` · `loadXMLFromDiskFile`)는 새 문서에 읽고 다 읽었을 때만 옮긴다. 실패하면 문서는 부르기 전 그대로다.
          */
         [[nodiscard]] SW_API bool loadBinary( const AssetID& assetID );
         /** @brief 바이너리(SCN1)를 디스크 경로에 저장합니다. 월드 설정과 셀까지 씁니다. */
@@ -264,9 +265,11 @@ namespace sw
     private:
         /**
          * @brief XML 읽기 입구 둘(`loadXML` · `loadXMLFromDiskFile`)이 읽은 문서를 풉니다.
-         * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다.
+         * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다.
          */
         [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain );
+        /** @brief `loadBinary` 의 본문입니다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다. */
+        [[nodiscard]] bool readBinary( const AssetID& assetID );
         /** @brief 에셋 id 의 XML 을 읽습니다. @p inoutListChain 은 지금 펼치는 씬 사슬입니다(자기 포함 · 깊이 검사). */
         [[nodiscard]] bool loadXMLChained( const AssetID& assetID, vector<string>& inoutListChain );
         /** @brief 씬 인스턴스 앵커마다 넣은 씬의 엔티티를 앵커 뒤에 펼칩니다(런타임은 이 평평한 목록만 본다). 없는 씬 · 자기 포함 · 겹친 id 는 오류입니다. */

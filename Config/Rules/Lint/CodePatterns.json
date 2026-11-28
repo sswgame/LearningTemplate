@@ -22,7 +22,6 @@
         "Source/Engine/Localization/CultureInfo.cpp|CultureTable::loadFromAsset": "문화권 표는 locale 축 값을 정하는 쪽이다 — 그 표가 덮어쓰기 층 · 다시 읽기 기록에 들면 축이 자기를 다시 읽는 순환이 된다",
         "Source/Engine/Serialization/Compose/AssetRemap.cpp|AssetRemap::loadFromAsset": "경로 교체 표 자신이다 — 에셋 입구가 찾기 전에 쓰는 표라 그 표를 층 · 교체로 읽으면 순환이다(사슬은 오류인 것과 같은 까닭)",
         "Source/Engine/Animation/Scene/VertexAnimationCookList.cpp|VertexAnimationCookList::loadFromAsset": "쿠킹 작업 안에서만 읽는 목록이다 — 쿠킹 문맥에는 withAsset 을 쓰지 않는다(AssetComposeContext::withAsset 머리말, 층은 쿠킹본에 펼치지 않는다)",
-        "Source/Editor/Common/Config/EditorIconGlyphTable.cpp|EditorIconGlyphTable::loadFromAsset": "에디터 설정 표다 — 게임 팩의 덮어쓰기 층 · 접속 대조와 무관하다",
         "Source/Engine/Config/PackEngineSettings.cpp|PackEngineSettings::loadFromPack": "팩 설정이 덮어쓰기 층 목록 · 경로 교체 표를 정한다(PackEngineSettingsSubsystem 이 AssetComposition::setLayers) — 그 파일을 층으로 읽으면 층이 자기를 정하는 순환이다(CultureTable 과 같은 까닭)",
         "Source/Engine/Serialization/Inherit/DataCatalogReferenceRules.cpp|DataCatalogReferenceRules::loadFromAsset": "카탈로그 참조 검사의 규칙 표 자신이다 — 쿠커 · 에디터 · 런타임이 같은 표를 보아야 하고(쿠킹 문맥에는 withAsset 이 없다), 층으로 바뀌면 같은 데이터의 검사가 팩마다 달라진다",
         "Source/Engine/Serialization/JSON/JSONDocument.cpp|JSONDocument::loadAsset": "JSON 에셋 입구 자신이다(loadAsset… 는 싣는 길로 센다) — 합치기 · 덮어쓰기 층은 XML 형식(AssetComposer)만 다루어 JSON 에 실을 문맥이 없다",
@@ -75,6 +74,13 @@
     },
     "_savedText": {},
     "_statePair": {},
+    "_clearBeforeRead": {
+        "Source/Engine/Dialogue/DialogueGraphAsset.cpp|DialogueGraphAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '그래프 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",
+        "Source/Engine/Dialogue/DialogueGraphAsset.cpp|DialogueGraphAsset::loadFromDiskFile": "빈 경로는 '그래프 없음' 으로 비우라는 요청이다(loadFromAsset 과 같은 까닭)",
+        "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '시퀀스 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",
+        "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromDiskFile": "빈 경로는 '시퀀스 없음' 으로 비우라는 요청이다(loadFromAsset 과 같은 까닭)",
+        "Source/GameFramework/Runtime/Character/Control/Intent/ControlIntent.cpp|ControlIntent::read": "네트워크 입력 패킷이다. 깨진 패킷은 중립 입력(0)으로 돌린다고 헤더가 약속한다 — 앞 프레임의 버튼을 남기면 눌린 채로 간다"
+    },
     "_exemptions": {
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -89,7 +90,7 @@ namespace sw
             }
 
             // ------------------------------------------------------------------------------
-            // 읽기 단계 — `loadFromXML` 이 위에서 아래로 부른다. false 를 돌려주는 단계는 읽기 오류(로그를 남겼다)라 호출한 쪽이 데이터를 비운다.
+            // 읽기 단계 — `loadFromXML` 이 위에서 아래로 부른다. false 를 돌려주는 단계는 읽기 오류(로그를 남겼다)라 호출한 쪽이 읽던 새 맵을 버린다.
             // 깨진 속성값은 읽기를 이어 가며 @p inoutValid 만 내린다(한 번에 모든 오류를 로그로 보인다).
             // ------------------------------------------------------------------------------
 
@@ -472,10 +473,7 @@ namespace sw
     {
         XMLDocument doc;
         if ( doc.parse( xml ) == false )
-        {
-            *this = {};
             return false;
-        }
         return loadFromDocument( doc );
     }
 
@@ -483,10 +481,9 @@ namespace sw
     {
         // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
         ValidationContext context; // 출처 이름은 머리를 읽은 뒤 맵 이름으로 정한다
-        const bool        bRead = [&]
+        // 새 맵에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 되돌리기 · 핫 리로드)가 쓰던 맵을 지우지 않는다.
+        const bool bRead = StagedRead::into( *this, [&]( TileMapXMLData& staged )
         {
-            *this = {};
-
             const XMLNode root = doc.getRoot( "TileMap" );
             if ( root.isValid() == false )
             {
@@ -495,51 +492,38 @@ namespace sw
             }
 
             bool bValid = true;
-            if ( TileMapXMLInternal::readHeader( root, *this, bValid, context ) == false )
-            {
-                *this = {};
+            if ( TileMapXMLInternal::readHeader( root, staged, bValid, context ) == false )
                 return false;
-            }
-            context.setSource( 0, _name ); // 머리를 읽은 뒤의 결과는 맵 이름을 단다
+            context.setSource( 0, staged._name ); // 머리를 읽은 뒤의 결과는 맵 이름을 단다
             if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, context ) == false )
-            {
-                *this = {};
                 return false;
-            }
 
-            (void)resetTiles( _width, _height ); // 크기는 위에서 확인했다
-            const size_t count = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+            (void)staged.resetTiles( staged._width, staged._height ); // 크기는 위에서 확인했다
+            const size_t count = static_cast<size_t>( staged._width ) * static_cast<size_t>( staged._height );
 
             const XMLNode tiles = root.findChild( "tiles" );
             if ( tiles.isValid() )
-                TileMapXMLInternal::readTiles( tiles, *this, count, bValid, context );
+                TileMapXMLInternal::readTiles( tiles, staged, count, bValid, context );
 
             const XMLNode warps = root.findChild( "warps" );
             if ( warps.isValid() )
-                TileMapXMLInternal::readWarps( warps, *this, bValid, context );
+                TileMapXMLInternal::readWarps( warps, staged, bValid, context );
 
             const XMLNode tileLayer = root.findChild( "tileLayer" );
-            if ( tileLayer.isValid() && TileMapXMLInternal::readTileLayer( tileLayer, *this, count, context ) == false )
-            {
-                *this = {};
+            if ( tileLayer.isValid() && TileMapXMLInternal::readTileLayer( tileLayer, staged, count, context ) == false )
                 return false;
-            }
 
-            if ( TileMapXMLInternal::readDataLayers( root.findChild( "dataLayers" ), *this, count, context ) == false )
-            {
-                *this = {};
+            if ( TileMapXMLInternal::readDataLayers( root.findChild( "dataLayers" ), staged, count, context ) == false )
                 return false;
-            }
 
             if ( bValid == false )
             {
-                context.addError( "TileMap.InvalidAttributes", "'%#' has invalid attribute values (listed above)", _name );
-                *this = {};
+                context.addError( "TileMap.InvalidAttributes", "'%#' has invalid attribute values (listed above)", staged._name );
                 return false;
             }
-            SW_LOG_INFO_ID( "TileMapXML.LoadedSceneRole", "Loaded '%#' (%#×%#) scene=%# role=%#", _name, _width, _height, _scenePath, _role );
+            SW_LOG_INFO_ID( "TileMapXML.LoadedSceneRole", "Loaded '%#' (%#×%#) scene=%# role=%#", staged._name, staged._width, staged._height, staged._scenePath, staged._role );
             return true;
-        }();
+        } );
         (void)context.report();
         return bRead;
     }

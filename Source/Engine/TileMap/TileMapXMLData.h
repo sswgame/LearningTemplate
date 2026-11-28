@@ -289,7 +289,7 @@ namespace sw
         [[nodiscard]] SW_API bool loadFromDiskFile( const DiskPath& diskPath );
         /** @brief XML 본문에서 타일맵을 읽습니다(에셋이 아닌 글 — 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다). */
         [[nodiscard]] SW_API bool loadFromXML( string_view xml );
-        /** @brief 읽어 둔 문서(`load` 는 에셋 id 를 싣고 `parseAssetText` 로 읽는다)에서 타일맵을 읽습니다. */
+        /** @brief 읽어 둔 문서(`load` 는 에셋 id 를 싣고 `parseAssetText` 로 읽는다)에서 타일맵을 읽습니다. 실패하면 맵은 부르기 전 그대로입니다(읽기 입구 모두 같다). */
         [[nodiscard]] SW_API bool loadFromDocument( const XMLDocument& doc );
         /** @brief Resource 상대 또는 절대 경로로 타일맵 XML을 씁니다. */
         [[nodiscard]] SW_API bool save( const AbsolutePath& absPath ) const;

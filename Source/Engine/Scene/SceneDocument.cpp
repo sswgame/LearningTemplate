@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -293,28 +294,32 @@ namespace sw
 
     bool SceneDocument::loadXMLChained( const AssetID& assetID, vector<string>& inoutListChain )
     {
-        *this       = {};
-        _sourcePath = assetID.str();
-        AssetLoadScope  loadScope( "Scene", assetID.view() );
-        XMLDocument     doc;
-        AssetReadOrigin origin;
-        string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
-        const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
-        return readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
+        return StagedRead::into( *this, [&]( SceneDocument& staged )
+        {
+            staged._sourcePath = assetID.str();
+            AssetLoadScope  loadScope( "Scene", assetID.view() );
+            XMLDocument     doc;
+            AssetReadOrigin origin;
+            string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
+            const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
+            return staged.readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
+        } );
     }
 
     bool SceneDocument::loadXMLFromDiskFile( const AbsolutePath& diskPath )
     {
         // 디스크 파일은 부르는 쪽이 이름(`loadXMLFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
-        *this       = {};
-        _sourcePath = diskPath.str();
-        AssetLoadScope loadScope( "Scene", diskPath.str() );
-        XMLDocument    doc;
-        // 에셋 id 읽기와 같은 규칙으로 펼친다 — 날것으로 읽으면 쿠킹본에만 조건(`_when`)이 풀리지 않는다(개발 실행은 푼다).
-        string         baseID;
-        const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
-        vector<string> listChain;
-        return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
+        return StagedRead::into( *this, [&]( SceneDocument& staged )
+        {
+            staged._sourcePath = diskPath.str();
+            AssetLoadScope loadScope( "Scene", diskPath.str() );
+            XMLDocument    doc;
+            // 에셋 id 읽기와 같은 규칙으로 펼친다 — 날것으로 읽으면 쿠킹본에만 조건(`_when`)이 풀리지 않는다(개발 실행은 푼다).
+            string         baseID;
+            const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
+            vector<string> listChain;
+            return staged.readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
+        } );
     }
 
     bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain )
@@ -350,17 +355,11 @@ namespace sw
         // 씬 · 엔티티의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
         SceneRootParams rootParams;
         if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" } ) == false )
-        {
-            *this = {};
             return false;
-        }
         _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 
         if ( SceneDocumentInternal::readSceneSettings( root, _name, sourceName, _sceneSettings ) == false )
-        {
-            *this = {};
             return false;
-        }
 
         const XMLNode entities = root.findChild( SceneDocumentInternal::kEntities );
         if ( entities.isValid() )
@@ -370,19 +369,13 @@ namespace sw
             {
                 SceneObjectNode node{};
                 if ( SceneDocumentInternal::readEntityNode( sceneObjectNode, sourceName, node ) == false )
-                {
-                    *this = {};
                     return false;
-                }
                 _listSceneObjectNode.push_back( std::move( node ) );
             }
         }
 
         if ( expandSceneInstances( sourceName, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )
-        {
-            *this = {};
             return false;
-        }
 
         _bValid = true;
         loadScope.setSucceeded();
@@ -635,8 +628,13 @@ namespace sw
 
     bool SceneDocument::loadBinary( const AssetID& assetID )
     {
+        return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
+        { return staged.readBinary( assetID ); } );
+    }
+
+    bool SceneDocument::readBinary( const AssetID& assetID )
+    {
         const string_view path = assetID.view();
-        *this                  = {};
         _sourcePath            = path;
 
         // 낱개 파일 허용 정책(OS 절대 경로 · 작업 경로 포함)은 `AssetIO` 한 곳이 본다 — 실패 뒤 디스크를 다시 열지 않는다.
@@ -668,29 +666,23 @@ namespace sw
         if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneWorldSettings", "Binary scene world settings could not be read or are not usable: %#", absPath );
-            *this = {};
             return false;
         }
 
         if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false || SceneDocumentInternal::validateFileIDs( _listSceneObjectNode, absPath ) == false )
-        {
-            *this = {};
             return false;
-        }
 
         uint32 cellCount{ 0 };
         cellCount = arch.readCount( SceneDocumentInternal::kMinBytesPerCell );
         if ( arch.isError() )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneClaimsStreaming", "Binary scene claims more streaming cells than can fit in its %# remaining bytes: %#", arch.getRemainingBytes(), absPath );
-            *this = {};
             return false;
         }
         // 셀은 스트리밍하는 씬에만 있다 — 스트리밍하지 않는 씬에 셀이 있으면 그 엔티티는 아무도 올리지 않는다.
         if ( cellCount > 0 && _sceneSettings._bStreaming == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamingCells", "Binary scene has %# streaming cells but does not stream: %#", cellCount, absPath );
-            *this = {};
             return false;
         }
         _listStreamingCell.resize( cellCount );
@@ -704,7 +696,6 @@ namespace sw
             if ( bLayersRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
-                *this = {};
                 return false;
             }
         }
@@ -717,7 +708,6 @@ namespace sw
             if ( bRangeOutside )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellOutside", "Binary scene cell (%#, %#) content lies outside the file in %#", cell._cell._x, cell._cell._z, absPath );
-                *this = {};
                 return false;
             }
             cell._contentOffset += contentBase;
@@ -726,7 +716,6 @@ namespace sw
         if ( arch.isError() )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
-            *this = {};
             return false;
         }
 
