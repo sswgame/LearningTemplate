@@ -11,7 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -42,8 +42,15 @@ namespace sw
     /** @struct AnimationFrameObserverRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AnimationFrameObserverRegistration
     {
+        static constexpr const utf8* kEntryKind = "animation frame observer";
+
         const utf8*                          _pName; ///< 관찰자 이름(예: `AnimationRewind`)
         AnimationFrameObserverCreateFunction _pCreate;
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
+        SW_API static RegistrationList<const AnimationFrameObserverRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -53,18 +60,15 @@ namespace sw
      * @class AnimationFrameObserverRegistry
      * @brief 프레임 관찰자 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class SW_API AnimationFrameObserverRegistry
+    class AnimationFrameObserverRegistry : public NamedEntryRegistry<AnimationFrameObserverRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerObserver( const AnimationFrameObserverRegistration* pRegistration );
-        static void               unregisterObserver( const AnimationFrameObserverRegistration* pRegistration );
         /** @brief 등록마다 관찰자 하나를 만들어 @p outListObserver 에 붙입니다(이름 순). */
-        static void createAll( vector<unique_ptr<IAnimationFrameObserver>>& outListObserver );
+        SW_API static void createAll( vector<unique_ptr<IAnimationFrameObserver>>& outListObserver );
     };
 
-    /** @brief `SW_ANIMATION_FRAME_OBSERVER` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( AnimationFrameObserverRegistrar, const AnimationFrameObserverRegistration*, &AnimationFrameObserverRegistry::registerObserver, &AnimationFrameObserverRegistry::unregisterObserver );
+    /** @brief `SW_ANIMATION_FRAME_OBSERVER` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AnimationFrameObserverRegistrar, AnimationFrameObserverRegistration );
 } // namespace sw
 
 /** @brief 애니메이션 프레임 관찰자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */

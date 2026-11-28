@@ -280,30 +280,11 @@ namespace sw
         return sources;
     }
 
-    namespace
-    {
-        struct MemorySnapshotSourceInternal
-        {
-            /** @brief 등록된 원천 채우기(등록 순서). DevTools 이미지의 함수 정적이다. */
-            static SW_DEFINE_REGISTRATION_LIST( getRegistrations, const MemorySnapshotSourceRegistration, "MemorySnapshotSourceRegistry", RegistrationOrder::Insertion, true )
-        };
-    } // namespace
-
-    bool MemorySnapshotSourceRegistration::registerSource( const MemorySnapshotSourceRegistration* pRegistration )
-    {
-        if ( pRegistration == nullptr || pRegistration->_pName == nullptr || pRegistration->_pFunction == nullptr )
-            return false;
-        return MemorySnapshotSourceInternal::getRegistrations().addLogged( pRegistration, "Memory snapshot source", pRegistration->_pName ) == RegistrationResult::Added;
-    }
-
-    void MemorySnapshotSourceRegistration::unregisterSource( const MemorySnapshotSourceRegistration* pRegistration )
-    {
-        (void)MemorySnapshotSourceInternal::getRegistrations().remove( pRegistration ); // 등록되어 있지 않은 항목을 빼는 것은 할 일이 없다
-    }
+    SW_DEFINE_REGISTRATION_LIST( MemorySnapshotSourceRegistration::getEntries, const MemorySnapshotSourceRegistration, "MemorySnapshotSourceRegistry", RegistrationOrder::Insertion, true )
 
     void MemorySnapshotSourceRegistration::fillAll( MemorySnapshotSources& inoutSources )
     {
-        const RegistrationList<const MemorySnapshotSourceRegistration>& registrations = MemorySnapshotSourceInternal::getRegistrations();
+        const RegistrationList<const MemorySnapshotSourceRegistration>& registrations = getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
             registrations.getAt( index )->_pFunction( inoutSources );

@@ -10,6 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "DevTools/DevToolsAPI.h"
 
@@ -88,6 +89,12 @@ namespace sw
         MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
         MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
 
+        static constexpr const utf8* kEntryKind = "Material graph node kind";
+
+        const utf8* getEntryName() const { return _pName; }
+        /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 올리기 · 내리기는 만들 때 · 사라질 때 `NamedEntryRegistry` 로 한다. */
+        static RegistrationList<const MaterialGraphNodeKind>& getEntries();
+
         [[nodiscard]] const utf8*                 getName() const { return _pName; }
         [[nodiscard]] const utf8*                 getCategory() const { return _pCategory; }
         [[nodiscard]] MaterialGraphNodeRole       getRole() const { return _role; }
@@ -139,18 +146,16 @@ namespace sw
      * @struct MaterialGraphNodeRegistry
      * @brief 등록된 노드 종류의 표입니다.
      */
-    struct SW_DEVTOOLS_API MaterialGraphNodeRegistry
+    struct MaterialGraphNodeRegistry : public NamedEntryRegistry<MaterialGraphNodeKind>
     {
-        /** @brief 이름의 종류입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static const MaterialGraphNodeKind* find( string_view name );
         /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
-        static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
+        SW_DEVTOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
-        static void collectProblems( vector<string>& outListProblem );
+        SW_DEVTOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
-        [[nodiscard]] static MaterialGraphValueKind parseValueType( string_view name );
+        [[nodiscard]] SW_DEVTOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
         /** @brief 형식의 HLSL 이름입니다(`float3`). */
-        [[nodiscard]] static const utf8* getHLSLTypeName( MaterialGraphValueKind type );
+        [[nodiscard]] SW_DEVTOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueKind type );
     };
 } // namespace sw
 
