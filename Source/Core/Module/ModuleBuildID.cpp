@@ -7,10 +7,13 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Hash/HashUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include <algorithm>
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     #include <link.h>
@@ -174,5 +177,28 @@ namespace sw
     #error "Unsupported platform"
 #endif
         return result;
+    }
+
+    optional<uint64> ModuleBuildID::foldBuildID( const vector<const void*>& listImageAddress )
+    {
+        vector<string> listKey;
+        listKey.reserve( listImageAddress.size() + 2 );
+        listKey.push_back( find( nullptr )._id );
+        listKey.push_back( find( reinterpret_cast<const void*>( &ModuleBuildID::find ) )._id );
+        for ( const void* const pAddress : listImageAddress )
+        {
+            listKey.push_back( find( pAddress )._id );
+        }
+        // 모듈 표는 해시 맵이라 차례가 실행마다 다를 수 있다. 열쇠로 정렬하고 겹친 것을 지운다(빈 열쇠가 있으면 맨 앞에 온다).
+        std::sort( listKey.begin(), listKey.end() );
+        listKey.erase( std::unique( listKey.begin(), listKey.end() ), listKey.end() );
+        if ( listKey.front().empty() )
+            return nullopt;
+        uint64 hash = HashUtil::kFNVOffset64;
+        for ( const string& key : listKey )
+        {
+            hash = HashUtil::computeStringHash64( key, false, hash );
+        }
+        return hash;
     }
 } // namespace sw

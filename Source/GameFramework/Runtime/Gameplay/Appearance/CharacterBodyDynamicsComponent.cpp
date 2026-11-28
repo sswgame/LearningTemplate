@@ -47,6 +47,9 @@ namespace sw
             static constexpr float32    kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
             static constexpr float32    kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
         };
+
+        /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
+        const StatefulComponentRegistrar<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
     } // namespace
 } // namespace sw
 

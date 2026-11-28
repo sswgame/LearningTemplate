@@ -2,24 +2,87 @@
 
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
+#include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
 namespace sw
 {
-    ReplayRecorder::ReplayRecorder( uint64 buildID )
+    ReplayRecorder::ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
         : _file{ buildID }
+        , _pWorld{ &world }
+        , _keyIntervalTicks{ keyIntervalTicks }
+        , _startTick{ world.getTick() }
+        , _lastKeyTick{ world.getTick() }
         , _namedTrackCount{ 0 }
+        , _pControlSystem{ nullptr }
+        , _bLastKeyStale{ SW_FALSE }
     {
     }
 
-    bool ReplayRecorder::recordIntents( uint32 tick, const ControlIntentHistory& history )
+    ReplayRecorder::ReplayRecorder( ReplayRecorder&& other )
+        : _file{ std::move( other._file ) }
+        , _pWorld{ other._pWorld }
+        , _keyIntervalTicks{ other._keyIntervalTicks }
+        , _startTick{ other._startTick }
+        , _lastKeyTick{ other._lastKeyTick }
+        , _namedTrackCount{ other._namedTrackCount }
+        , _pControlSystem{ nullptr }
+        , _bLastKeyStale{ other._bLastKeyStale }
+    {
+        SW_ASSERT( other._pControlSystem == nullptr ); // 붙은 것을 옮기면 조종 시스템이 옛 주소에 넣는다
+    }
+
+    ReplayRecorder::~ReplayRecorder()
+    {
+        if ( _pControlSystem != nullptr )
+            _pControlSystem->detachReplayRecorder();
+    }
+
+    expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
+    {
+        if ( keyIntervalTicks == 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay key interval is 0 ticks" } );
+        ReplayRecorder recorder{ buildID, world, keyIntervalTicks };
+        if ( recorder.captureKey() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the world could not capture the first key snapshot - a replay without it cannot start" } );
+        return recorder;
+    }
+
+    bool ReplayRecorder::captureKey()
+    {
+        vector<uint8> bytes;
+        if ( _pWorld->captureKey( bytes ) == false )
+            return false;
+        _lastKeyTick   = _pWorld->getTick();
+        _bLastKeyStale = SW_FALSE;
+        _file.addChunk( ReplayTrack::KeySnapshot, _lastKeyTick, std::move( bytes ) );
+        return true;
+    }
+
+    bool ReplayRecorder::captureKeyIfDue( float32 frameDeltaSeconds )
+    {
+        const uint32 tick = _pWorld->getTick();
+        if ( ( frameDeltaSeconds > 0.0f ) == false )
+        {
+            if ( tick == _lastKeyTick )
+                _bLastKeyStale = SW_TRUE;
+            return true;
+        }
+        const bool bDue = tick == _lastKeyTick ? _bLastKeyStale != SW_FALSE : tick % _keyIntervalTicks == 0;
+        if ( bDue == false || captureKey() )
+            return true;
+        SW_LOG_ERROR_ID( "ReplayRecorder.KeyNotCaptured", "Replay recording: the key snapshot of tick %# could not be captured - seeking to it will not work", tick );
+        return false;
+    }
+
+    bool ReplayRecorder::appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history )
     {
         const int32 trackCount  = history.getTrackCount();
         uint64      intentCount = 0;
@@ -28,12 +91,12 @@ namespace sw
             if ( history.findIntent( trackIndex, tick ) != nullptr )
                 ++intentCount;
         }
-        if ( intentCount == 0 && trackCount == _namedTrackCount )
+        if ( intentCount == 0 && trackCount == inoutNamedTrackCount )
             return true;
 
         BitWriter writer;
-        writer.writeVarUint( static_cast<uint64>( trackCount - _namedTrackCount ) );
-        for ( int32 trackIndex = _namedTrackCount; trackIndex < trackCount; ++trackIndex )
+        writer.writeVarUint( static_cast<uint64>( trackCount - inoutNamedTrackCount ) );
+        for ( int32 trackIndex = inoutNamedTrackCount; trackIndex < trackCount; ++trackIndex )
         {
             const string_view name = history.getTrack( trackIndex )._pawnName.view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
@@ -49,12 +112,22 @@ namespace sw
                 return false;
         }
         const uint8* const pBytes = writer.getBytes().data();
-        _file.addChunk( ReplayTrack::Intent, tick, vector<uint8>( pBytes, pBytes + writer.getByteCount() ) );
-        _namedTrackCount = trackCount;
+        inoutFile.addChunk( ReplayTrack::Intent, tick, vector<uint8>( pBytes, pBytes + writer.getByteCount() ) );
+        inoutNamedTrackCount = trackCount;
         return true;
     }
 
-    bool ReplayRecorder::recordHistory( const ControlIntentHistory& history )
+    bool ReplayRecorder::recordIntents( const ControlIntentHistory& history )
+    {
+        return appendIntents( _file, _namedTrackCount, _pWorld->getTick(), history );
+    }
+
+    void ReplayRecorder::addChunkNow( ReplayTrack track, vector<uint8>&& bytes )
+    {
+        _file.addChunk( track, _pWorld->getTick(), std::move( bytes ) );
+    }
+
+    bool ReplayRecorder::appendIntentHistory( const ControlIntentHistory& history, ReplayFile& inoutFile )
     {
         uint32 firstTick = constant::invalid_index::kUint32;
         uint32 lastTick  = 0;
@@ -70,60 +143,49 @@ namespace sw
             firstTick = MathUtil::min( firstTick, oldestTick );
             lastTick  = MathUtil::max( lastTick, track._lastTick );
         }
+        int32 namedTrackCount = 0;
         if ( firstTick == constant::invalid_index::kUint32 )
-            return recordIntents( 0, history ); // 의도가 없어도 폰 이름은 싣는다
+            return appendIntents( inoutFile, namedTrackCount, 0, history ); // 의도가 없어도 폰 이름은 싣는다
         for ( uint32 tick = firstTick; tick <= lastTick; ++tick )
         {
-            if ( recordIntents( tick, history ) == false )
+            if ( appendIntents( inoutFile, namedTrackCount, tick, history ) == false )
                 return false;
         }
         return true;
     }
 
-    void ReplayRecorder::recordFrameDelta( uint32 tick, float32 deltaSeconds )
+    void ReplayRecorder::recordFrameDelta( float32 deltaSeconds )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendFloat32( bytes, deltaSeconds );
-        _file.addChunk( ReplayTrack::FrameDelta, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::FrameDelta, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordSeed( uint32 tick, uint64 seed )
+    void ReplayRecorder::recordSeed( uint64 seed )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, seed );
-        _file.addChunk( ReplayTrack::Seed, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Seed, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordArrival( uint32 tick, uint64 arrivalID )
+    void ReplayRecorder::recordArrival( uint64 arrivalID )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, arrivalID );
-        _file.addChunk( ReplayTrack::Arrival, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Arrival, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordRestore( uint32 tick, uint32 keyTick )
+    void ReplayRecorder::recordRestore( uint32 keyTick )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint32( bytes, keyTick );
-        _file.addChunk( ReplayTrack::Restore, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Restore, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordKeySnapshot( uint32 tick, vector<uint8> stateBytes )
-    {
-        _file.addChunk( ReplayTrack::KeySnapshot, tick, std::move( stateBytes ) );
-    }
-
-    void ReplayRecorder::recordStateHash( uint32 tick, uint64 stateHash )
+    void ReplayRecorder::recordStateHash( uint64 stateHash )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, stateHash );
-        _file.addChunk( ReplayTrack::StateHash, tick, std::move( bytes ) );
-    }
-
-    bool ReplayRecorder::saveToFile( const AbsolutePath& absPath ) const
-    {
-        vector<uint8> bytes;
-        _file.write( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
+        addChunkNow( ReplayTrack::StateHash, std::move( bytes ) );
     }
 } // namespace sw

@@ -26,6 +26,7 @@ namespace sw
     class InputSubsystem;
     class PawnComponent;
     class PlayerControllerComponent;
+    class ReplayRecorder;
 
     /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerKind` 가 이름을 읽는다. */
     ENUM()
@@ -55,7 +56,8 @@ namespace sw
         static constexpr const utf8* kFrameSystemKey = "ControlSystem";
 
         ControlSystem();
-        ~ControlSystem() override = default;
+        /** @brief 붙은 리플레이 기록기가 있으면 연결을 끊습니다(`detachReplayRecorder`). */
+        ~ControlSystem() override;
 
         /** @brief @p manager 의 조종 시스템을 반환합니다. 없으면 붙입니다. */
         static ControlSystem& getOrCreate( GameObjectManager& manager );
@@ -136,11 +138,29 @@ namespace sw
         /**
          * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.
          * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
-         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::recordHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
+         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::appendIntentHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
          */
         void                        setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
         bool                        isRecording() const { return _bRecording == SW_TRUE; }
         const ControlIntentHistory& getHistory() const { return _history; }
+        /**
+         * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다. 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
+         * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
+         *          연결은 두 쪽 수명에 묶인다. 이 시스템이 사라지면(장면을 내림 · 마지막 폰이 빠짐 · 키 복원) 소멸자가 끊고(`ReplayRecorder::isAttached` 가 거짓),
+         *          기록기가 먼저 사라지면 기록기의 소멸자가 끊는다. 어느 쪽에도 사라진 주소가 남지 않는다. 앞에 붙은 다른 기록기는 떼어진다.
+         * @return 이 시스템이 기록기의 시작 틱(첫 키 틱)에 서 있지 않거나 기록기가 이미 다른 시스템에 붙어 있으면 오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작할 수 있다.
+         */
+        [[nodiscard]] bool attachReplayRecorder( ReplayRecorder& recorder );
+        /** @brief 붙은 기록기를 뗍니다. 없으면 할 일이 없습니다. */
+        void detachReplayRecorder();
+        /**
+         * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
+         * @details 리플레이의 상태 해시는 기록과 재생 모두 이 자리 하나에서 잰다. 리플레이 쪽에서 장면 해시(`SceneIterationKey`)를 받는 것은 이 시스템뿐이다.
+         *          재생 세계(`ControlSceneRewindWorld::stepReplayTick`)가 틱마다 켜고 틱 뒤에 `getTickStateHash` 를 읽는다. 꺼 두면 해시 비용이 없다.
+         */
+        void setStateHashMeasured( bool bMeasured ) { _bMeasureStateHash = bMeasured ? SW_TRUE : SW_FALSE; }
+        /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
+        uint64 getTickStateHash() const { return _tickStateHash; }
         /**
          * @brief 다음 틱 첫머리에 @p controller 가 @p pawn 을 쥐게 합니다. @p pawn 이 무효면 놓게 합니다.
          * @details 조종자가 의도를 내는 중(`produceIntent`)에 빙의를 옮길 때 쓴다.
@@ -168,11 +188,14 @@ namespace sw
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
+        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        uint64                                  _tickStateHash;    ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
-        uint8                                   _bRecording : 1;
-        [[maybe_unused]] uint8                  _reserved   : 7;
+        uint8                                   _bRecording        : 1;
+        uint8                                   _bMeasureStateHash : 1;
+        [[maybe_unused]] uint8                  _reserved          : 6;
     };
 } // namespace sw

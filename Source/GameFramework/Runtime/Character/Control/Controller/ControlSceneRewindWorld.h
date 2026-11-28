@@ -5,6 +5,7 @@
  *            틱 번호(`ControlSystem::setTick`)를 키 틱으로 맞춘다.
  *          - 의도: 되돌린 뒤 기록(`ControlIntentHistory`)의 트랙을 키 틱 번째부터 다시 싣는다(`IntentPlayback::start` 의 `firstIndex`). 재생의 틱 번호는 재생을 시작한 틱을 0 으로
  *            센 값이라, 기록은 그 장면을 처음부터 같은 고정 프레임으로 돌릴 때만 같은 궤적이다(`ControlIntentHistory`).
+ *            기록은 이 세계가 값으로 들고 재생기가 파일을 열 때 채운다(`loadRecording`). 라이브 조종 시스템의 기록을 빌리면 키 복원이 그 시스템을 떼어 내 참조가 죽는다.
  *          - 한 틱: 장면의 `update` 를 고정 프레임 시간으로 한 번 부른다. 장면 하나를 이 세계가 돌리는 동안 호스트는 같은 장면을 돌리지 않는다(되감는 프레임의 화면은 멈춘 그림).
  *          리플레이 씬(플레이 씬을 건드리지 않고 스냅샷으로 띄운 별도 장면)은 그 장면의 관리자와 게임 인스턴스를 넘기면 같은 길로 돈다.
  */
@@ -13,11 +14,11 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
 namespace sw
 {
-    class ControlIntentHistory;
     class GameInstance;
     class GameObjectManager;
 
@@ -31,20 +32,23 @@ namespace sw
         /**
          * @param instance 스냅샷을 찍고 되돌릴 게임 인스턴스(활성 장면이 @p manager 의 것이어야 한다)
          * @param manager 돌릴 장면의 오브젝트 관리자
-         * @param history 다시 틀 의도 기록(재생 파일이거나 라이브 기록). 되돌린 뒤 이 기록의 트랙이 키 틱부터 다시 선다
          * @param fixedDeltaSeconds 한 틱의 시간(초). 기록과 같은 값이어야 한다
          */
-        ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, const ControlIntentHistory& history, float32 fixedDeltaSeconds );
+        ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, float32 fixedDeltaSeconds );
 
-        uint32             getTick() const override;
+        uint32 getTick() const override;
+        /** @brief @p file 의 `Intent` 덩이를 이 세계의 의도 기록으로 읽습니다. 되돌린 뒤 이 기록의 트랙이 키 틱부터 다시 선다. 깨진 덩이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool loadRecording( const ReplayFile& file ) override;
         [[nodiscard]] bool captureKey( vector<uint8>& outBytes ) override;
         [[nodiscard]] bool restoreKey( uint32 keyTick, const vector<uint8>& bytes ) override;
         void               stepTick() override;
+        /** @brief 장면의 `update` 를 @p deltaSeconds 로 한 번 부르고, 그 틱의 조종 단계 첫머리에서 잰 해시(`ControlSystem::getTickStateHash`)를 돌려줍니다. */
+        [[nodiscard]] uint64 stepReplayTick( float32 deltaSeconds ) override;
 
     private:
-        GameInstance&               _instance;
-        GameObjectManager&          _manager;
-        const ControlIntentHistory& _history;
-        float32                     _fixedDeltaSeconds;
+        GameInstance&        _instance;
+        GameObjectManager&   _manager;
+        ControlIntentHistory _history; ///< 다시 틀 의도(`loadRecording`). 비어 있으면 되돌린 뒤 폰을 몰지 않는다
+        float32              _fixedDeltaSeconds;
     };
 } // namespace sw

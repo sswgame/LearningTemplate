@@ -11,6 +11,7 @@
 #include "Engine/CoreSubsystems/CommandLineSubsystem.h"
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
 namespace sw
 {
@@ -44,13 +45,15 @@ namespace sw
         // 크래시 리포트에 함께 나갈 값들이다. 덤프만으로는 알 수 없는 것들이다. 게임은 콘텐츠 루트 단계가, 백엔드는 RHI 단계가 덧붙인다.
         _handler.setContextValue( "Build", build::kConfigName );
         _handler.setContextValue( "Platform", build::kPlatformName );
-        // 심볼과 짝짓는 열쇠 — 실행 파일과(다르면) 엔진 모듈의 빌드 id. 덤프의 모듈 목록에도 같은 값이 있다.
-        const ModuleBuildID executableID = ModuleBuildID::find( nullptr );
-        const ModuleBuildID engineID     = ModuleBuildID::find( reinterpret_cast<const void*>( &Logger::flushGlobalForCrash ) );
-        _handler.setContextValue( "BuildID", executableID._id );
-        if ( engineID._id != executableID._id )
-            _handler.setContextValue( "EngineBuildID", engineID._id );
+        // 실행 파일의 심볼 서버 열쇠. 덤프가 없는 리눅스 · 안드로이드 보고는 이것으로 심볼을 찾는다(덤프의 모듈 목록에도 같은 값이 있다).
+        _handler.setContextValue( "SymbolKey", ModuleBuildID::find( nullptr )._id );
+        refreshBuildID();
         return SubsystemInitResult::Succeeded;
+    }
+
+    void CrashHandlerSubsystem::refreshBuildID()
+    {
+        _handler.setContextValue( "BuildID", ModuleRegistrationHostSubsystem::findThisBuildIDText() );
     }
 
     span<const utf8* const> CrashHandlerSubsystem::getSubsystemDependencies() const

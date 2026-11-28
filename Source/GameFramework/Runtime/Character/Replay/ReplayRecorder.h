@@ -13,12 +13,17 @@
  *          | `StateHash` | 상태 해시 u64 |
  *          폰 번호는 그 파일에서 폰이 처음 보인 차례(`ControlIntentHistory` 의 트랙 번호)이고, 이름은 처음 보인 틱의 덩이에만 싣는다.
  *          읽기는 `ControlIntentHistory::readChunks` 다. 언리얼 `UDemoNetDriver` 가 틱마다 패킷 덩이를 스트리머에 넘기는 자리이고, 패킷 대신 의도를 싣는다.
+ *
+ *          기록은 `start` 로만 시작하고, `start` 가 세계의 지금 틱에서 첫 키를 찍는다. 첫 키를 찍지 못하면 기록기가 생기지 않는다. 재생은 그 키로 되돌린 자리에서
+ *          시작하므로(`ReplayPlayer::open`) 세계가 어느 틱에 서 있는지 가정하지 않는다. 언리얼 데모도 녹화를 시작할 때 첫 체크포인트를 남긴다.
+ *          키는 세계(`IIntentRewindWorld::captureKey`)에서만 받는다. 덩이의 틱도 모두 세계의 지금 틱(`IIntentRewindWorld::getTick`)이고 부르는 쪽은 틱을 넘기지 않는다.
+ *          틱을 받으면 씨앗 · 도착처럼 틱 밖에서 오는 값을 아무 틱에나 적을 수 있다. 기록과 재생이 같은 자리에서 같은 틱을 읽어야 같은 틱에 돌려준다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Path/AbsolutePath.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -27,41 +32,97 @@
 namespace sw
 {
     class ControlIntentHistory;
+    class ControlSystem;
+    class IIntentRewindWorld;
 
     /**
      * @class ReplayRecorder
-     * @brief 파일 하나에 덩이를 더하는 기록기입니다. 의도는 기록 하나(`ControlIntentHistory`)에서만 받습니다(폰 번호가 그 기록의 트랙 번호라서). 게임 스레드에서 씁니다.
+     * @brief 세계 하나를 기록해 파일 하나에 덩이를 더하는 기록기입니다. 의도는 기록 하나(`ControlIntentHistory`)에서만 받습니다(폰 번호가 그 기록의 트랙 번호라서). 게임 스레드에서 씁니다.
      */
     class SW_GF_API ReplayRecorder
     {
     public:
-        /** @brief @p buildID(보통 `ReplayFile::findThisBuildID`)를 찍을 빈 기록입니다. */
-        explicit ReplayRecorder( uint64 buildID );
+        /**
+         * @brief @p world 의 지금 틱에서 첫 키를 찍고, @p buildID(보통 `ModuleRegistrationHostSubsystem::findThisBuildID`)를 찍은 기록을 시작합니다. 세계는 기록기보다 오래 살아야 합니다.
+         * @param keyIntervalTicks 탐색용 키를 찍을 틱 간격(`captureKeyIfDue`). 0 이면 거절한다
+         * @return 간격이 0 이거나 첫 키를 찍지 못하면 실패입니다. 첫 키 없는 기록은 시작하지 않습니다.
+         */
+        [[nodiscard]] static expected<ReplayRecorder> start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
+        /**
+         * @brief @p history 고리에 남은 모든 틱의 의도를 이른 것부터 @p inoutFile 에 `Intent` 덩이로 더합니다(`intent.save`). 시간 · 키가 없는 파일이라 `ReplayPlayer` 는 열지 않고 `intent.play` 가 튼다.
+         * @details 고리가 돌아 앞을 잊은 트랙은 남은 틱부터 실리고 경고한다. 그 파일은 씬 처음부터 재생하면 맞지 않는다.
+         * @return 의도 하나라도 쓰지 못하면 false 입니다(그때까지의 덩이는 남는다).
+         */
+        [[nodiscard]] static bool appendIntentHistory( const ControlIntentHistory& history, ReplayFile& inoutFile );
+
+        /** @brief 붙지 않은 기록기만 옮깁니다(`start` 의 반환). 붙은 기록기는 조종 시스템이 주소를 들고 있다. */
+        ReplayRecorder( ReplayRecorder&& other );
+        ReplayRecorder( const ReplayRecorder& )            = delete;
+        ReplayRecorder& operator=( const ReplayRecorder& ) = delete;
+        ReplayRecorder& operator=( ReplayRecorder&& )      = delete;
+        /** @brief 조종 시스템에 붙어 있으면 뗍니다. 기록기가 먼저 사라져도 조종 시스템에 주소가 남지 않는다. */
+        ~ReplayRecorder();
 
         /**
-         * @brief @p history 에서 @p tick 의 의도를 트랙마다 찾아(`findIntent`) `Intent` 덩이 하나로 더합니다. 처음 보는 트랙의 이름도 함께 싣습니다.
+         * @brief 조종 시스템이 틱마다 이 기록기에 넣고 있으면 true 입니다(`ControlSystem::attachReplayRecorder`).
+         * @details 조종 시스템이 사라지면(장면을 내림 · 마지막 폰이 빠짐 · 키 복원) 그 소멸자가 연결을 끊어 false 가 된다. 기록 세션은 이것으로 끊김을 알고, 사라진 장면을 만지지 않는다.
+         */
+        bool isAttached() const { return _pControlSystem != nullptr; }
+
+        /**
+         * @brief 렌더 프레임 하나를 돌기 전에 부릅니다. 다음에 돌 틱이 간격의 배수이고 그 틱의 키가 아직 없으면 키를 찍습니다.
+         * @param frameDeltaSeconds 이번 프레임이 세계에 넘길 게임 dt. 0 이면 틱이 돌지 않는 프레임이라 찍지 않고 지금 틱의 키를 낡았다고 표시해,
+         *        그 틱이 실제로 도는 첫 프레임(dt > 0)에서 다시 찍는다. dt 0 프레임(정지 · 시나리오 시작 전 붙잡기)에 바뀐 상태가 키에 들어야 재생이 같은 자리에서 시작한다.
+         * @return 찍어야 했는데 찍지 못하면 오류를 남기고 false 입니다. 기록은 이어지지만 그 틱으로는 탐색하지 못합니다.
+         */
+        [[nodiscard]] bool captureKeyIfDue( float32 frameDeltaSeconds );
+        /**
+         * @brief @p history 에서 지금 틱의 의도를 트랙마다 찾아(`findIntent`) `Intent` 덩이 하나로 더합니다. 처음 보는 트랙의 이름도 함께 싣습니다.
          * @return 의도 하나라도 쓰지 못하면(`ControlIntent::write`) 덩이를 더하지 않고 false 입니다. 그 틱에 의도도 새 폰도 없으면 덩이 없이 true 입니다.
          */
-        [[nodiscard]] bool recordIntents( uint32 tick, const ControlIntentHistory& history );
+        [[nodiscard]] bool recordIntents( const ControlIntentHistory& history );
+        /** @brief 지금 틱을 돌 dt 입니다. 조종 시스템이 틱 번호를 올리기 전에 부른다. */
+        void recordFrameDelta( float32 deltaSeconds );
         /**
-         * @brief @p history 고리에 남은 모든 틱을 이른 것부터 `recordIntents` 합니다(`intent.save` 가 켜 두었던 기록을 한 번에 싣는다).
-         * @details 고리가 돌아 앞을 잊은 트랙은 남은 틱부터 실리고 경고한다. 그 파일은 씬 처음부터 재생하면 맞지 않는다.
+         * @brief 기록 안에서 새로 뽑힌 씨앗입니다. 원천은 `WorldSeed::makeForWorld` 의 운영체제 난수 갈래(서버 권위 월드) 하나이고 기록 세션의 받는 칸(`WorldSeedSink`)을 거쳐 온다.
+         *        정해진 씨앗(`makeFixed` · 혼자 하는 판)은 같은 빌드에서 같은 값이라 싣지 않는다. 재생은 같은 틱에 그 값을 돌려줘야 한다(언리얼 데모도 서버 난수를 패킷으로 받아 다시 뽑지 않는다).
          */
-        [[nodiscard]] bool recordHistory( const ControlIntentHistory& history );
-        void               recordFrameDelta( uint32 tick, float32 deltaSeconds );
-        void               recordSeed( uint32 tick, uint64 seed );
-        void               recordArrival( uint32 tick, uint64 arrivalID );
-        void               recordRestore( uint32 tick, uint32 keyTick );
-        void               recordKeySnapshot( uint32 tick, vector<uint8> stateBytes );
-        void               recordStateHash( uint32 tick, uint64 stateHash );
+        void recordSeed( uint64 seed );
+        /**
+         * @brief 비동기로 도착한 것(스트리밍 셀 · 에셋)입니다. 원천은 `SceneStreamingSubsystem` 의 조각이 `Loaded` 로 오른 것이고(`collectLoadedCellKeysSince`) id 는 셀 키다.
+         *        기록 세션(`ReplaySubsystem`)이 프레임 앞에서 거둬 다음에 돌 틱에 적는다. 재생은 그 틱까지 도착을 붙잡고 그 틱에 내놓는다(NEXT 0.5 P9).
+         */
+        void recordArrival( uint64 arrivalID );
+        /** @brief 지금 틱에서 키 틱 @p keyTick 으로 되돌아간다는 표시입니다. 되돌리기 전에 부른다. */
+        void recordRestore( uint32 keyTick );
+        /** @brief 지금 틱 첫머리의 상태 해시입니다(`ControlSystem` 이 그 틱의 조종 단계 첫머리에서 잰다). */
+        void recordStateHash( uint64 stateHash );
 
-        /** @brief 지금까지의 덩이를 @p absPath 에 씁니다. 쓰지 못하면 false 입니다. */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-
+        /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. 조종 시스템은 같은 틱에 서 있을 때만 이 기록기를 받는다(`ControlSystem::attachReplayRecorder`). */
+        uint32            getStartTick() const { return _startTick; }
         const ReplayFile& getFile() const { return _file; }
 
     private:
-        ReplayFile _file;
-        int32      _namedTrackCount; ///< 이름을 이미 실은 트랙 수(그 뒤 트랙은 다음 `Intent` 덩이가 이름을 싣는다)
+        // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.
+        friend class ControlSystem;
+
+        ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
+
+        /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
+        [[nodiscard]] bool captureKey();
+        /** @brief `recordIntents` 의 몸통입니다. @p inoutNamedTrackCount 는 이미 이름을 실은 트랙 수입니다. */
+        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history );
+        /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
+        void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
+
+    private:
+        ReplayFile          _file;
+        IIntentRewindWorld* _pWorld;           ///< 키를 찍을 세계(빌린 것)
+        uint32              _keyIntervalTicks; ///< 0 이 아니다(`start` 가 거절한다)
+        uint32              _startTick;
+        uint32              _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
+        int32               _namedTrackCount;   ///< 이름을 이미 실은 트랙 수(그 뒤 트랙은 다음 `Intent` 덩이가 이름을 싣는다)
+        ControlSystem*      _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
+        uint8               _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file Engine/CoreSubsystems/CrashHandlerSubsystem.h
- * @brief 크래시 핸들러를 설치하고 크래시 리포트에 함께 나갈 빌드 값(빌드 · 플랫폼 · 빌드 id)을 적습니다. 명령줄이 크래시 보고 프로세스인지도 판정합니다.
+ * @brief 크래시 핸들러를 설치하고 크래시 리포트에 함께 나갈 빌드 값(빌드 · 플랫폼 · 빌드 id · 실행 파일의 심볼 열쇠)을 적습니다. 명령줄이 크래시 보고 프로세스인지도 판정합니다.
  * @details 처리기(`CrashHandler`)를 이 서브시스템이 들고 설치한다 — 문맥 값 · 빵부스러기를 남기는 쪽은 `getHandler` 로 받는다. 보고 폴더는 로그 폴더다
  *          (사용자가 폴더 하나만 보내면 되도록 — 로거가 크래시 모듈을 부르지 않고 이 서브시스템이 로거에 묻는다).
  *          로거 다음에 서므로 이후 어디서 죽든 콜 스택이 남는다. 크래시 보고 프로세스(`-crash-reporter=<폴더>`)면 핸들러를 세우지 않고 그 사실만 적는다.
@@ -42,6 +42,12 @@ namespace sw
         bool isCrashReporterRun() const { return _bCrashReporterRun; }
         /** @brief 이 범위의 크래시 처리기입니다(크래시 보고 프로세스면 설치되지 않은 채다). */
         CrashHandler& getHandler() { return _handler; }
+        /**
+         * @brief 문맥의 `BuildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildID`)으로 다시 적습니다.
+         * @details 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 텔레메트리(`TelemetrySubsystem::refreshBuildID`)와 함께 부른다. 기동 때는 모듈이 아직 없어,
+         *          모듈을 DLL 로 올리는 개발 구성에서는 첫 모듈이 오르기 전의 값이 리플레이 머리와 다르다.
+         */
+        void refreshBuildID();
 
     private:
         const CommandLineSubsystem* _pCommandLine;

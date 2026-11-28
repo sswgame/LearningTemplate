@@ -11,6 +11,7 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
@@ -301,7 +302,16 @@ namespace sw
                     continue;
                 const auto inserted = mapHasCodec.try_emplace( pType, uint8{ SW_FALSE } );
                 if ( inserted.second )
-                    inserted.first->second = ComponentStateCodec::hasCodecFor( *pType ) ? SW_TRUE : SW_FALSE;
+                {
+                    const bool bHasCodec   = ComponentStateCodec::hasCodecFor( *pType );
+                    inserted.first->second = bHasCodec ? SW_TRUE : SW_FALSE;
+                    // 상태 함수가 있는데 코덱이 없으면 그 상태가 세이브 · 리플레이 키에서 조용히 빠진다(등록 줄을 빠뜨린 것).
+                    if ( bHasCodec == false && pType->_metadata->_bOverridesSerializeState == SW_TRUE )
+                        SW_LOG_ERROR_ID( "GameStateSnapshot.StateCodecMissing",
+                                         "Component type '%#' has serializeState but no state codec is registered - its state is left out of saves and replay keys "
+                                         "(register it with StatefulComponentRegistrar or GameStateSnapshot::registerStatefulComponent)",
+                                         pType->_name.c_str() );
+                }
                 bStateful = bStateful || inserted.first->second == SW_TRUE;
             }
             if ( bStateful )

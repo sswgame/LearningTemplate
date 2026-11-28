@@ -226,6 +226,11 @@ namespace sw
         uint64 getChangeSerial() const { return _changeSerial; }
         /** @brief 번호 @p serial 뒤에 오르내린 조각의 경계(절대)를 @p outListBounds 에 채웁니다(비우고 채운다, 조각마다 한 번). */
         void collectBoundsChangedSince( uint64 serial, vector<StreamingCellBounds>& outListBounds ) const;
+        /**
+         * @brief 번호 @p serial 뒤에 올라 지금도 올라 있는 조각의 셀 키(좌표 x · z 를 32 비트씩 묶은 값)를 @p outListCellKey 에 채웁니다(비우고 채운다, 조각 순서).
+         * @details 리플레이 기록(`ReplaySubsystem`)이 도착 트랙의 id 로 쓴다. 번호가 그대로면(`getChangeSerial`) 부르지 않아도 된다.
+         */
+        void collectLoadedCellKeysSince( uint64 serial, vector<uint64>& outListCellKey ) const;
         /** @brief 원점마다 (그 원점 반경 + 이 여유)보다 멀면 내립니다(`StreamingSource::_loadingRadius` 가 원점마다 다를 때). */
         float32 getUnloadMargin() const { return _settings._unloadMargin; }
 

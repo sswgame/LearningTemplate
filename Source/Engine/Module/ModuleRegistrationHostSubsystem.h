@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -60,6 +61,16 @@ namespace sw
         unordered_map<string, HeadRecord>& getHeadCache() { return _mapHead; }
         /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
         unordered_map<string, vector<ModuleObjectRegistrar*>>& getAttachedObjects() { return _mapAttachedObject; }
+
+        /**
+         * @brief 이 실행의 빌드 id 입니다. 실행 파일 · 엔진 이미지와 등록자를 올린 모든 모듈 이미지를 `ModuleBuildID::foldBuildID` 로 접습니다.
+         * @details 크래시 문맥(`CrashHandlerSubsystem`) · 텔레메트리 문맥 · 리플레이 머리가 이 값 하나를 쓴다. 모듈 표의 주인이 이 서브시스템이라 여기 둔다(언리얼 `FModuleManager` 가
+         *          BuildId 를 대조하는 자리). 엔진 서비스가 서기 전(크래시 처리기 기동 · 단위 테스트)에는 실행 파일 · 엔진 이미지만 접는다.
+         * @return 웹처럼 빌드 id 가 없는 이미지가 있으면 비어 있다. 리플레이는 기록을 거절하고, 보고(크래시 · 텔레메트리)는 빈 글로 적는다(`findThisBuildIDText`).
+         */
+        [[nodiscard]] static optional<uint64> findThisBuildID();
+        /** @brief `findThisBuildID` 의 16 자리 16진 글입니다. 없으면 빈 글입니다. */
+        static string findThisBuildIDText();
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }

@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
@@ -77,14 +78,14 @@ namespace sw
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 pControl->setRecording( false );
-                const optional<uint64> buildID = ReplayFile::findThisBuildID();
+                const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
                 if ( buildID.has_value() == false )
                 {
                     outReply = "intent: this build has no build id to stamp the replay with";
                     return true;
                 }
-                ReplayRecorder recorder{ *buildID };
-                if ( recorder.recordHistory( pControl->getHistory() ) == false || recorder.saveToFile( path ) == false )
+                ReplayFile file{ *buildID };
+                if ( ReplayRecorder::appendIntentHistory( pControl->getHistory(), file ) == false || file.saveToFile( path ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "intent: could not write '%#'", path.c_str() );

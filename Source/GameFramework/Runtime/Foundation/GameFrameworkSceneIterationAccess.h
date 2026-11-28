@@ -12,12 +12,14 @@
 namespace sw
 {
     class GameStateSnapshot;
+    class ControlSystem;
 
     /** @struct GameFrameworkSceneIterationAccess @brief 아래 GameFramework 주인에게만 씬 순회 열쇠를 냅니다. */
     struct GameFrameworkSceneIterationAccess
     {
     private:
         friend class GameStateSnapshot; // 저장 · 복원(씬 오브젝트 직렬화, 컴포넌트 상태 캡처)
+        friend class ControlSystem;     // 리플레이 상태 해시 — 기록과 재생 모두 조종 단계 첫머리 한 곳에서만 잰다(게임 스레드 프레임 시스템)
 
         static SceneIterationKey getKey() { return SceneIterationKey{}; }
     };

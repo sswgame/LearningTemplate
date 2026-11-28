@@ -14,11 +14,14 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/HasStaticType.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -58,13 +61,21 @@ namespace sw
         , _listQueuedPossess{}
         , _pInputOverride{ nullptr }
         , _pInputCaptureOverride{ nullptr }
+        , _pReplayRecorder{ nullptr }
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
+        , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _bRecording{ SW_FALSE }
+        , _bMeasureStateHash{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    ControlSystem::~ControlSystem()
+    {
+        detachReplayRecorder();
     }
 
     ControlSystem& ControlSystem::getOrCreate( GameObjectManager& manager )
@@ -151,6 +162,33 @@ namespace sw
         _bRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 
+    bool ControlSystem::attachReplayRecorder( ReplayRecorder& recorder )
+    {
+        if ( recorder.getStartTick() != _tick )
+        {
+            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderTickMismatch", "Replay recording: the recorder starts at tick %# but the control system stands at tick %# - not attached", recorder.getStartTick(), _tick );
+            return false;
+        }
+        if ( recorder._pControlSystem != nullptr && recorder._pControlSystem != this )
+        {
+            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderAlreadyAttached", "Replay recording: the recorder is already fed by another control system - not attached" );
+            return false;
+        }
+        detachReplayRecorder();
+        _pReplayRecorder         = &recorder;
+        recorder._pControlSystem = this;
+        setRecording( true );
+        return true;
+    }
+
+    void ControlSystem::detachReplayRecorder()
+    {
+        if ( _pReplayRecorder == nullptr )
+            return;
+        _pReplayRecorder->_pControlSystem = nullptr;
+        _pReplayRecorder                  = nullptr;
+    }
+
     void ControlSystem::queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn )
     {
         QueuedPossess& queued = _listQueuedPossess.emplace_back();
@@ -170,6 +208,15 @@ namespace sw
 
     void ControlSystem::runMain( GameObjectManager& manager, float32 deltaTime )
     {
+        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
+        // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
+        const bool bReplayTick = _pReplayRecorder != nullptr && deltaTime > 0.0f;
+        if ( deltaTime > 0.0f && ( bReplayTick || _bMeasureStateHash == SW_TRUE ) )
+        {
+            _tickStateHash = SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+            if ( bReplayTick )
+                _pReplayRecorder->recordStateHash( _tickStateHash );
+        }
         applyQueuedPossess( manager );
         autoPossess( manager );
 
@@ -215,6 +262,12 @@ namespace sw
         }
         if ( _bRecording == SW_TRUE )
             recordIntents( manager );
+        if ( bReplayTick )
+        {
+            _pReplayRecorder->recordFrameDelta( deltaTime );
+            if ( _pReplayRecorder->recordIntents( _history ) == false )
+                SW_LOG_ERROR_ID( "ControlSystem.ReplayIntentNotRecorded", "Replay recording: the intents of tick %# could not be written - the replay will not match from this tick", _tick );
+        }
         // 틱은 시뮬레이션 시간이다 — 게임 시간이 멈춘 프레임(정지 · 시나리오 시작 전 붙잡기, deltaTime 0)에는 세지 않는다. 물리 · 캐릭터는 멈춰 있는데
         // 틱만 오르면 틱의 함수로 자리를 내는 바닥(`InterpToMovementComponent`)이 혼자 앞서 가 위의 캐릭터가 가장자리에 내려앉았다(붙잡힌 프레임 수에 따라 갈렸다).
         // 언리얼 GameState 의 서버 월드 시각도 일시 정지 동안 흐르지 않는다.

@@ -11,6 +11,7 @@
 #include "Engine/Replay/ReplayFile.h"
 
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
+#include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 
@@ -19,6 +20,26 @@ using namespace sw;
 namespace
 {
     constexpr uint64 kBuildID = 0x5157'0001'0002'0003ull;
+
+    /** @brief 틱을 손으로 정하는 세계입니다(`setTick`, 처음은 0). 키는 바이트 하나다(덩이 쓰기만 본다). */
+    class StillWorld final : public IIntentRewindWorld
+    {
+    public:
+        void   setTick( uint32 tick ) { _tick = tick; }
+        uint32 getTick() const override { return _tick; }
+        bool   loadRecording( const ReplayFile& ) override { return true; }
+        bool   captureKey( vector<uint8>& outBytes ) override
+        {
+            outBytes.assign( 1, uint8{ 0x4b } );
+            return true;
+        }
+        bool   restoreKey( uint32, const vector<uint8>& ) override { return true; }
+        void   stepTick() override {}
+        uint64 stepReplayTick( float32 ) override { return 0; }
+
+    private:
+        uint32 _tick{ 0 };
+    };
 
     struct ReplayRecorderTestUtil
     {
@@ -30,11 +51,11 @@ namespace
             return intent;
         }
 
-        /** @brief @p recorder 의 파일을 바이트로 쓰고 다시 읽어 의도 기록을 만듭니다. */
-        static expected<void> reload( const ReplayRecorder& recorder, ControlIntentHistory& outHistory )
+        /** @brief @p source 를 바이트로 쓰고 다시 읽어 의도 기록을 만듭니다. */
+        static expected<void> reload( const ReplayFile& source, ControlIntentHistory& outHistory )
         {
             vector<uint8> bytes;
-            recorder.getFile().write( bytes );
+            source.write( bytes );
             ReplayFile file;
             if ( file.read( bytes.data(), bytes.size(), kBuildID, "test" ) == false )
                 return sw::unexpected( Error{ ErrorKind::InvalidArgument, "the recorded bytes are not a replay file" } );
@@ -56,9 +77,9 @@ SW_TEST_CASE( ReplayRecorderTest, IntentsRoundTripAndNamesAreWrittenOnce )
     history.record( 8, second, hashed_string( "Second" ), Util::makeMove( -1.0f ) );
     history.record( 9, second, hashed_string( "Second" ), Util::makeMove( 0.0f ) );
 
-    ReplayRecorder recorder{ kBuildID };
-    SW_REQUIRE_TRUE( recorder.recordHistory( history ) );
-    const vector<ReplayChunk>& listChunk = recorder.getFile().getChunks();
+    ReplayFile file{ kBuildID };
+    SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
+    const vector<ReplayChunk>& listChunk = file.getChunks();
     SW_REQUIRE_EQUAL( size_t{ 3 }, listChunk.size() );
     const uint64 arrExpectedNewNames[] = { 1, 1, 0 };
     for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
@@ -70,7 +91,7 @@ SW_TEST_CASE( ReplayRecorderTest, IntentsRoundTripAndNamesAreWrittenOnce )
     }
 
     ControlIntentHistory loaded;
-    SW_REQUIRE_TRUE( Util::reload( recorder, loaded ).has_value() );
+    SW_REQUIRE_TRUE( Util::reload( file, loaded ).has_value() );
     SW_REQUIRE_EQUAL( 2, loaded.getTrackCount() );
     SW_EXPECT_TRUE( loaded.getTrack( 0 )._pawnName == hashed_string( "Hero" ) );
     SW_EXPECT_TRUE( loaded.getTrack( 1 )._pawnName == hashed_string( "Second" ) );
@@ -91,14 +112,19 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     GameObjectManager                     manager;
     const TComponentHandle<PawnComponent> hero( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
     ControlIntentHistory                  history;
-    ReplayRecorder                        recorder{ kBuildID };
+    StillWorld                            world;
+    expected<ReplayRecorder>              started = ReplayRecorder::start( kBuildID, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
     history.record( 1, hero, hashed_string( "Hero" ), Util::makeMove( 0.5f ) );
-    SW_REQUIRE_TRUE( recorder.recordIntents( 1, history ) );
+    world.setTick( 1 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( history ) );
     history.record( 5, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
-    SW_REQUIRE_TRUE( recorder.recordIntents( 5, history ) );
+    world.setTick( 5 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( history ) );
 
     ControlIntentHistory loaded;
-    SW_REQUIRE_TRUE( Util::reload( recorder, loaded ).has_value() );
+    SW_REQUIRE_TRUE( Util::reload( recorder.getFile(), loaded ).has_value() );
     SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
     SW_EXPECT_EQUAL( uint32{ 5 }, loaded.getTrack( 0 )._firstTick );
     vector<ControlIntent> listIntent;
@@ -106,35 +132,46 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 }
 
-/** @brief [ReplayRecorderTest] 스칼라 트랙은 표의 바이트(리틀 엔디언)로 실린다 */
-SW_TEST_CASE( ReplayRecorderTest, ScalarTracksHoldTheirValues )
+/** @brief [ReplayRecorderTest] 시작이 세계의 지금 틱에서 첫 키를 찍고, 스칼라 트랙은 세계의 지금 틱에 표의 바이트(리틀 엔디언)로 실린다 */
+SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
 {
-    ReplayRecorder recorder{ kBuildID };
-    recorder.recordFrameDelta( 1, 0.0166667f );
-    recorder.recordSeed( 1, 0xABCD'EF01'2345'6789ull );
-    recorder.recordArrival( 2, 77 );
-    recorder.recordRestore( 3, 1 );
-    recorder.recordKeySnapshot( 1, vector<uint8>{ 9, 8, 7 } );
-    recorder.recordStateHash( 3, 0x1122'3344'5566'7788ull );
+    StillWorld               world;
+    expected<ReplayRecorder> started = ReplayRecorder::start( kBuildID, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    world.setTick( 1 );
+    recorder.recordFrameDelta( 0.0166667f );
+    recorder.recordSeed( 0xABCD'EF01'2345'6789ull );
+    world.setTick( 2 );
+    recorder.recordArrival( 77 );
+    world.setTick( 3 );
+    recorder.recordRestore( 1 );
+    recorder.recordStateHash( 0x1122'3344'5566'7788ull );
 
     const vector<ReplayChunk>& listChunk = recorder.getFile().getChunks();
     SW_REQUIRE_EQUAL( size_t{ 6 }, listChunk.size() );
-    ByteReader frameDelta{ listChunk[0]._bytes.data(), listChunk[0]._bytes.size() };
+    const uint32 arrExpectedTick[] = { 0, 1, 1, 2, 3, 3 };
+    for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
+    {
+        SW_EXPECT_EQUAL( arrExpectedTick[chunkIndex], listChunk[chunkIndex]._tick );
+    }
+    SW_EXPECT_TRUE( listChunk[0]._track == ReplayTrack::KeySnapshot );
+    SW_EXPECT_TRUE( listChunk[0]._bytes == ( vector<uint8>{ 0x4b } ) );
+    ByteReader frameDelta{ listChunk[1]._bytes.data(), listChunk[1]._bytes.size() };
     SW_EXPECT_EQUAL( 0.0166667f, frameDelta.readFloat32() );
-    ByteReader seed{ listChunk[1]._bytes.data(), listChunk[1]._bytes.size() };
+    ByteReader seed{ listChunk[2]._bytes.data(), listChunk[2]._bytes.size() };
     SW_EXPECT_EQUAL( 0xABCD'EF01'2345'6789ull, seed.readUint64() );
-    ByteReader arrival{ listChunk[2]._bytes.data(), listChunk[2]._bytes.size() };
+    ByteReader arrival{ listChunk[3]._bytes.data(), listChunk[3]._bytes.size() };
     SW_EXPECT_EQUAL( uint64{ 77 }, arrival.readUint64() );
-    ByteReader restore{ listChunk[3]._bytes.data(), listChunk[3]._bytes.size() };
+    ByteReader restore{ listChunk[4]._bytes.data(), listChunk[4]._bytes.size() };
     SW_EXPECT_EQUAL( uint32{ 1 }, restore.readUint32() );
-    SW_EXPECT_TRUE( listChunk[4]._bytes == ( vector<uint8>{ 9, 8, 7 } ) );
     ByteReader stateHash{ listChunk[5]._bytes.data(), listChunk[5]._bytes.size() };
     SW_EXPECT_EQUAL( 0x1122'3344'5566'7788ull, stateHash.readUint64() );
     SW_EXPECT_TRUE( listChunk[5]._track == ReplayTrack::StateHash );
 
     // 의도 트랙이 없는 파일을 읽으면 빈 기록이다.
     ControlIntentHistory loaded;
-    SW_REQUIRE_TRUE( ReplayRecorderTestUtil::reload( recorder, loaded ).has_value() );
+    SW_REQUIRE_TRUE( ReplayRecorderTestUtil::reload( recorder.getFile(), loaded ).has_value() );
     SW_EXPECT_EQUAL( 0, loaded.getTrackCount() );
 }
 
@@ -185,10 +222,10 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     const TComponentHandle<PawnComponent> hero( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
     ControlIntentHistory                  history;
     history.record( 0, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
-    ReplayRecorder recorder{ kBuildID + 1 };
-    SW_REQUIRE_TRUE( recorder.recordHistory( history ) );
+    ReplayFile file{ kBuildID + 1 };
+    SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
     const AbsolutePath path = test::makeScratchPath( "SwReplayRecorderAnyBuild.swreplay" );
-    SW_REQUIRE_TRUE( recorder.saveToFile( path ) );
+    SW_REQUIRE_TRUE( file.saveToFile( path ) );
 
     ControlIntentHistory loaded;
     SW_REQUIRE_TRUE( loaded.loadFromFile( path ).has_value() );

@@ -19,7 +19,9 @@
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
+#include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "GameFramework/Runtime/Foundation/GameMode/Tests/PrefabPoolComponentSpawner.h"
 
@@ -498,6 +500,81 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
     SW_EXPECT_EQUAL( 1.0f, listIntent[0]._move._y );
     SW_EXPECT_EQUAL( 16, system.getHistory().getCapacityTicks() );
+}
+
+/** @brief 리플레이 기록기를 붙이면 시뮬레이션이 돈 틱마다 상태 해시 · dt · 의도 덩이가 그 틱 번호로 하나씩 쌓이고, 떼면 멈춘다. 기록기의 시작 틱에 서 있지 않으면 붙지 않는다 */
+SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
+{
+    /** @brief 조종 시스템의 틱에 서 있는 세계입니다. 키는 바이트 하나다(기록기 시작만 쓴다). */
+    class ControlTickWorld final : public IIntentRewindWorld
+    {
+    public:
+        explicit ControlTickWorld( const ControlSystem& system )
+            : _system{ system }
+        {
+        }
+        uint32 getTick() const override { return _system.getTick(); }
+        bool   loadRecording( const ReplayFile& ) override { return true; }
+        bool   captureKey( vector<uint8>& outBytes ) override
+        {
+            outBytes.assign( 1, uint8{ 0 } );
+            return true;
+        }
+        bool   restoreKey( uint32, const vector<uint8>& ) override { return false; }
+        void   stepTick() override {}
+        uint64 stepReplayTick( float32 ) override { return 0; }
+
+    private:
+        const ControlSystem& _system;
+    };
+
+    SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
+    ControlRig     rig;
+    ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
+    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ) }, false );
+    ControlTickWorld         world{ system };
+    expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    system.setTick( 3 );
+    SW_EXPECT_FALSE( system.attachReplayRecorder( recorder ) );
+    system.setTick( 0 );
+    SW_REQUIRE_TRUE( system.attachReplayRecorder( recorder ) );
+    SW_EXPECT_TRUE( system.isRecording() );
+    rig.update();
+    rig.update();
+    system.detachReplayRecorder();
+    rig.update();
+    uint32 arrCount[static_cast<size_t>( ReplayTrack::Count )] = {};
+    for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
+    {
+        SW_EXPECT_TRUE( chunk._tick < 2 );
+        ++arrCount[static_cast<size_t>( chunk._track )];
+    }
+    SW_EXPECT_EQUAL( 1u, arrCount[static_cast<size_t>( ReplayTrack::KeySnapshot )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::StateHash )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::FrameDelta )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::Intent )] );
+    SW_EXPECT_FALSE( recorder.isAttached() );
+
+    // 연결은 두 쪽 수명에 묶인다. 기록기가 먼저 사라지면 다음 틱이 사라진 주소를 부르지 않는다(ASan).
+    {
+        expected<ReplayRecorder> replaced = ReplayRecorder::start( 1, world, 60 );
+        expected<ReplayRecorder> early    = ReplayRecorder::start( 1, world, 60 );
+        SW_REQUIRE_TRUE( replaced.has_value() && early.has_value() );
+        SW_REQUIRE_TRUE( system.attachReplayRecorder( *replaced ) );
+        SW_EXPECT_TRUE( replaced->isAttached() );
+        SW_REQUIRE_TRUE( system.attachReplayRecorder( *early ) ); // 다른 기록기를 붙이면 앞 것은 떼어진다
+        SW_EXPECT_FALSE( replaced->isAttached() );
+        SW_EXPECT_TRUE( early->isAttached() );
+    }
+    rig.update();
+    // 조종 시스템이 먼저 사라지면(장면을 내림) 기록기는 연결이 끊겼음을 안다.
+    expected<ReplayRecorder> late = ReplayRecorder::start( 1, world, 60 );
+    SW_REQUIRE_TRUE( late.has_value() );
+    SW_REQUIRE_TRUE( system.attachReplayRecorder( *late ) );
+    rig._manager.removeFrameSystem<ControlSystem>();
+    SW_EXPECT_FALSE( late->isAttached() );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

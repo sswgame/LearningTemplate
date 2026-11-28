@@ -11,10 +11,10 @@
 
 namespace sw
 {
-    ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, const ControlIntentHistory& history, float32 fixedDeltaSeconds )
+    ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
         : _instance{ instance }
         , _manager{ manager }
-        , _history{ history }
+        , _history{}
         , _fixedDeltaSeconds{ fixedDeltaSeconds }
     {
     }
@@ -23,6 +23,15 @@ namespace sw
     {
         const ControlSystem* pControl = ControlSystem::find( _manager );
         return pControl != nullptr ? pControl->getTick() : 0;
+    }
+
+    bool ControlSceneRewindWorld::loadRecording( const ReplayFile& file )
+    {
+        const expected<void> read = _history.readChunks( file, "replay" );
+        if ( read.has_value() )
+            return true;
+        SW_LOG_ERROR_ID( "ControlSceneRewindWorld.IntentsNotRead", "Replay: the intent track could not be read: %# (%#)", read.error().message(), read.error().detail() );
+        return false;
     }
 
     bool ControlSceneRewindWorld::captureKey( vector<uint8>& outBytes )
@@ -46,5 +55,14 @@ namespace sw
     void ControlSceneRewindWorld::stepTick()
     {
         _manager.update( _fixedDeltaSeconds );
+    }
+
+    uint64 ControlSceneRewindWorld::stepReplayTick( float32 deltaSeconds )
+    {
+        // 키로 되돌리면 조종 시스템이 새로 붙어 깃발이 지워지므로 틱마다 켠다.
+        ControlSystem::getOrCreate( _manager ).setStateHashMeasured( true );
+        _manager.update( deltaSeconds );
+        const ControlSystem* const pControl = ControlSystem::find( _manager );
+        return pControl != nullptr ? pControl->getTickStateHash() : 0;
     }
 } // namespace sw

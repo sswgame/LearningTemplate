@@ -1,8 +1,9 @@
 // IntentRewindTest: 되감기 세션의 키 찍기 · 되돌리기 왕복, 키 바이트 수와 메모리 상한, 나눠 다시 돌기. 앞의 케이스는 상태가 정수 하나인 가짜 세계로 순서만 보고,
-// 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복을 본다. 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
+// 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다. 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -12,9 +13,11 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Replay/ReplayFile.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -22,6 +25,9 @@
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
@@ -41,6 +47,7 @@ namespace
         }
 
         uint32 getTick() const override { return _tick; }
+        bool   loadRecording( const sw::ReplayFile& ) override { return true; } // 이 세계는 틀 트랙이 없다
         bool   captureKey( sw::vector<uint8>& outBytes ) override
         {
             outBytes.assign( _keyBytes, uint8{ 0 } );
@@ -65,6 +72,12 @@ namespace
         {
             _state = sw::HashUtil::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) );
             ++_tick;
+        }
+        uint64 stepReplayTick( float32 ) override
+        {
+            const uint64 headHash = _state;
+            stepTick();
+            return headHash;
         }
 
         uint64 getState() const { return _state; }
@@ -252,10 +265,9 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyRoundTrips )
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
     SW_REQUIRE_NOT_NULL( pManager );
 
-    MemoryLocalStoreBackend    database;
-    RewindTestGame             instance{ database };
-    const ControlIntentHistory history;
-    ControlSceneRewindWorld    world{ instance, *pManager, history, 1.0f / 60.0f };
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
     ControlSystem::getOrCreate( *pManager ).setTick( 7 );
     SW_EXPECT_EQUAL( 7u, world.getTick() );
 
@@ -269,6 +281,117 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyRoundTrips )
     SW_EXPECT_EQUAL( 7u, world.getTick() );
     SW_EXPECT_NULL( pManager->findGameObjectByName( hashed_string( "AfterKey" ) ) );
     SW_EXPECT_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
+}
+
+/**
+ * @brief [IntentRewindTest] 실제 장면을 기록기로 기록하고 재생기로 열면(첫 키로 되돌린다) 틱마다 같은 자리(조종 단계 첫머리)에서 잰 해시가 기록과 같고, 가운데 키로 탐색해도 같다.
+ * @details 장면이 움직이지 않아 dt 가 해시에 들지 않는다. 키 복원 뒤의 장면이 같은 해시를 내는지(오브젝트 번호 · 순서)와 두 자리가 하나인지를 본다.
+ *          첫 프레임 앞의 dt 0 프레임은 시작 키를 낡게 해 첫 틱이 도는 프레임에 다시 찍힌다.
+ */
+SW_TEST_CASE( IntentRewindTest, SceneReplayMatchesRecordedHashes )
+{
+    constexpr uint32    kTickCount   = 12;
+    constexpr uint32    kKeyInterval = 5;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindWorld  world{ instance, *pManager, 1.0f / 60.0f };
+    ControlSystem&           control = ControlSystem::getOrCreate( *pManager );
+    expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, kKeyInterval );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 0.0f ) );
+    pManager->update( 0.0f );
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        const float32 deltaSeconds = tick % 5 == 0 ? 1.0f / 30.0f : 1.0f / 60.0f;
+        SW_EXPECT_TRUE( recorder.captureKeyIfDue( deltaSeconds ) );
+        pManager->update( deltaSeconds );
+    }
+    control.detachReplayRecorder();
+    SW_REQUIRE_EQUAL( kTickCount, world.getTick() );
+
+    ReplayPlayer player;
+    SW_REQUIRE_TRUE( player.open( recorder.getFile(), &world, 16 ) );
+    SW_EXPECT_EQUAL( 0u, world.getTick() );
+    SW_EXPECT_EQUAL( kTickCount, player.getEndTick() );
+    player.setTicksPerFrame( kTickCount );
+    player.update();
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_TRUE( player.isFinished() );
+
+    SW_REQUIRE_TRUE( player.seek( 7 ) );
+    SW_EXPECT_EQUAL( kKeyInterval, world.getTick() );
+    player.update();
+    SW_EXPECT_EQUAL( 7u, world.getTick() );
+    SW_EXPECT_FALSE( player.hasDiverged() );
+}
+
+/**
+ * @brief [IntentRewindTest] 기록 세션(`ReplaySubsystem`)이 활성 장면을 기록해 파일로 쓰면, 씨앗은 지금 틱에 실리고 그 파일을 재생기로 끝까지 틀어도 갈라지지 않는다.
+ * @details 호스트 순서(게임 인스턴스 `update` 뒤에 같은 dt 로 씬 틱)를 손으로 돈다. 두 번째 시작은 거절, 저장하면 기록이 멈춘다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
+{
+    constexpr uint32    kTickCount   = 9;
+    constexpr uint32    kKeyInterval = 4;
+    constexpr uint32    kSeedTick    = 3;
+    constexpr uint32    kSeed        = 0x5eed'0001u;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+    SW_REQUIRE_TRUE( buildID.has_value() );
+
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ReplaySubsystem         replay{ instance };
+    SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
+    SW_EXPECT_FALSE( replay.startRecording( kKeyInterval ).has_value() );
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        if ( tick == kSeedTick )
+            replay.getWorldSeedSink().notifyDrawn( kSeed );
+        replay.update( 1.0f / 60.0f );
+        pManager->update( 1.0f / 60.0f );
+    }
+    const AbsolutePath path = test::makeScratchPath( "SwReplaySession.swreplay" );
+    SW_REQUIRE_TRUE( replay.saveRecording( path ).has_value() );
+    SW_EXPECT_FALSE( replay.isRecording() );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
+    ReplayFile file;
+    SW_REQUIRE_TRUE( file.read( bytes.data(), bytes.size(), *buildID, "test" ) );
+    uint32 seedChunkCount = 0;
+    for ( const ReplayChunk& chunk : file.getChunks() )
+    {
+        if ( chunk._track == ReplayTrack::Seed )
+        {
+            SW_EXPECT_EQUAL( kSeedTick, chunk._tick );
+            ++seedChunkCount;
+        }
+    }
+    SW_EXPECT_EQUAL( 1u, seedChunkCount );
+
+    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+    ReplayPlayer            player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 16 ) );
+    SW_EXPECT_EQUAL( kTickCount, player.getEndTick() );
+    player.setTicksPerFrame( kTickCount );
+    player.update();
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_TRUE( player.isFinished() );
 }
 
 /**
@@ -288,10 +411,9 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         GameObjectManager* const    pManager = openRewindScene( sceneManager, objectCount );
         SW_REQUIRE_NOT_NULL( pManager );
 
-        MemoryLocalStoreBackend    database;
-        RewindTestGame             instance{ database };
-        const ControlIntentHistory history;
-        ControlSceneRewindWorld    world{ instance, *pManager, history, 1.0f / 60.0f };
+        MemoryLocalStoreBackend database;
+        RewindTestGame          instance{ database };
+        ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
         vector<uint8>   key;

@@ -10,7 +10,6 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Module/ModuleBuildID.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -22,6 +21,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
@@ -208,6 +208,7 @@ namespace sw
         , _completedJob{ 0 }
         , _fileIndex{ 0 }
         , _currentFileEvents{ 0 }
+        , _buildID{}
         , _spoolWorker{}
     {
         // 스풀 쓰기 · 올리기는 디스크 · 망에서 막히므로 작업 풀이 아니라 전용 스레드다(docs/agents/CppStyle.md — 크래시 보고 올리기와 같은 자리).
@@ -301,6 +302,13 @@ namespace sw
         }
     }
 
+    void TelemetrySubsystem::refreshBuildID()
+    {
+        string            buildID = ModuleRegistrationHostSubsystem::findThisBuildIDText(); // 모듈 표를 걷는 일은 잠금 밖에서
+        ScopedLock<mutex> lock{ _spoolMutex };
+        _buildID = std::move( buildID );
+    }
+
     span<const utf8* const> TelemetrySubsystem::getSubsystemDependencies() const
     {
         static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
@@ -317,8 +325,8 @@ namespace sw
         context._sessionID   = Process::getSessionID();
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
-        context._buildID     = ModuleBuildID::find( nullptr )._id;
         context._game        = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        refreshBuildID(); // 뒤에 오르는 모듈은 모듈 등록이 다시 적는다
         // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 
@@ -750,7 +758,7 @@ namespace sw
         root.set( "session" ).setString( _context->_sessionID );
         root.set( "build" ).setString( _context->_buildConfig );
         root.set( "platform" ).setString( _context->_platform );
-        root.set( "buildID" ).setString( _context->_buildID );
+        root.set( "buildID" ).setString( _buildID );
         root.set( "game" ).setString( _context->_game );
         root.set( "file" ).setUint( _fileIndex );
         return root.describe(); // 이벤트 줄과 같은 규칙(U+FFFD)

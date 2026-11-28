@@ -11,7 +11,8 @@
  *
  *          거절(읽기는 실패하면 이전 내용 그대로이고 로그 하나를 남긴다):
  *          - 다른 표 · 다른 판: `Format.HeadRefused`(`FormatDesc`). 옛 판을 읽지 않는다 — 리플레이는 같은 빌드에서만 같은 궤적이라 올리기 단계가 뜻이 없다.
- *          - 기록한 빌드 id 가 읽는 쪽의 것과 다름: `Replay.BuildMismatch`(언리얼 `ReplayCompatibleChangeList` 대조 자리).
+ *          - 기록한 빌드 id 가 읽는 쪽의 것과 다름: `Replay.BuildMismatch`(언리얼 `ReplayCompatibleChangeList` 대조 자리). 빌드 id 는 `ModuleRegistrationHostSubsystem::findThisBuildID`
+ *            이고 링크마다 바뀐다(체인지리스트 번호는 같은 번호의 로컬 빌드끼리 못 가른다).
  *          - 잘림 · CRC 틀림 · 끝 표시 없음 · 끝 뒤 바이트 · 모르는 트랙 · 덩이 수 틀림: `Replay.Truncated`.
  */
 #pragma once
@@ -20,6 +21,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -49,13 +51,6 @@ namespace sw
         bool operator==( const ReplayChunk& other ) const { return _track == other._track && _tick == other._tick && _bytes == other._bytes; }
     };
 
-    /** @brief 빌드 id 에 접을 모듈 이미지 하나입니다(`ReplayFile::foldBuildID`). */
-    struct ReplayModuleImage
-    {
-        string      _moduleName{};
-        const void* _pAddressInside{ nullptr }; ///< 그 이미지 안의 주소(`ModuleBuildID::find`)
-    };
-
     /**
      * @class ReplayFile
      * @brief 머리의 빌드 id 와 더한 순서의 덩이 목록입니다. 게임 스레드 하나에서 씁니다.
@@ -75,6 +70,8 @@ namespace sw
         void addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes );
         /** @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀). */
         void write( vector<uint8>& outBytes ) const;
+        /** @brief `write` 의 바이트를 @p absPath 에 씁니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. 빌드 id 가 @p expectedBuildID 와 같아야 받습니다.
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.
@@ -86,20 +83,6 @@ namespace sw
          *          뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 `read` 로 읽는다.
          */
         [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
-
-        /**
-         * @brief 이 실행의 빌드 id 입니다. 실행 파일 · 엔진 이미지와 올린 모든 모듈 이미지(GameFramework · 키트 · 게임 · 편집기 DLL)의 `ModuleBuildID`(PE CodeView GUID · ELF build-id)를
-         *        `foldBuildID` 로 접은 값입니다. 모듈은 엔진에 타입 · 등록 줄을 올린 이름(`ModuleRegistrationHostSubsystem`)으로 셉니다.
-         * @details 링크마다 바뀌어 같은 바이너리인지 가른다(언리얼 `ReplayCompatibleChangeList` 는 체인지리스트 번호라 같은 번호의 로컬 빌드끼리는 못 가른다).
-         *          배포는 모듈을 정적으로 링크해 실행 파일 하나다. 엔진이 서지 않은 실행(단위 테스트)은 실행 파일 · 엔진 이미지만 접는다.
-         * @return 이미지 하나라도 빌드 id 가 없으면(웹 wasm 에는 ELF 노트가 없다) 비어 있고, 부르는 쪽은 기록을 거절한다. 폴백 값을 두면 다른 빌드를 같다고 보게 된다.
-         */
-        [[nodiscard]] static optional<uint64> findThisBuildID();
-        /**
-         * @brief 실행 파일 · 엔진 이미지의 빌드 id 다음에 @p listModuleImage 의 빌드 id 를 모듈 이름 순으로 FNV-1a 64 에 접습니다(받은 차례와 무관하다).
-         * @return 이미지 하나라도 빌드 id 가 없으면 비어 있습니다.
-         */
-        [[nodiscard]] static optional<uint64> foldBuildID( vector<ReplayModuleImage> listModuleImage );
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _listChunk; }
