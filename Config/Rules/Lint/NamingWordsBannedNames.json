@@ -1,6 +1,18 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "AssetImportRuleUtil": "AssetImportPathFilter 의 정적 멤버(select · findMisplacedCatchAllIndex · findRulesMatchingNothing · rejectSingleFilePatterns · readMetaOverrides · makeOverrideObject) — 규칙 고르기는 경로 조건 형식이 한다(2026-11-28)",
+    "EditorModuleOverrideUtil": "EditorModuleDetail 의 정적 멤버(setOverride · previewToggle · makeDetail) — 모듈 상세 값과 켜고 끄기 계산을 한 형식으로 합쳤다(2026-11-28)",
+    "EditorCommandTargetUtil": "EditorCommandSubsystem 의 정적 멤버(toAction · toEnabled · getActionFor · getSceneActionFor · isTransacted · isBlockedByEditLock · isRequested) — 등록 줄 도우미는 커맨드 레지스트리가 든다(2026-11-28)",
+    "EditorCommandTableUtil": "EditorCommandSubsystem::appendRegistrations — 등록 항목을 레지스트리에 옮기는 일은 레지스트리 멤버다(2026-11-28)",
+    "EditorDocumentOpenUtil": "EditorDocumentPanel 의 정적 멤버(collectCandidates · rememberRecent · isNewFocus · chooseDocumentToAccept · restoreFocusAfterCancel · applyAssetMove) — 어떤 문서를 열지 정하는 판정은 문서 패널 기반이 든다(2026-11-28)",
+    "EditorAssetReferenceUtil": "EditorWorkspaceSubsystem::remapComponentAssetPaths · remapSceneAssetPaths — 에셋 옮김 알림을 받는 작업 공간이 메모리 참조를 고친다(2026-11-28)",
+    "EditorWindowTitleUtil": "EditorWorkspaceSubsystem::makeWindowTitle · isDirtyWindowTitle — 창 제목은 작업 공간(씬 · 문서 상태)이 만든다(2026-11-28)",
+    "EditorViewTargetUtil": "EditorViewRect::needsResize · fit(헤더 EditorViewRect.h), 뷰 요청 판정은 EditorRenderViewSubsystem::isViewRequested(2026-11-28)",
+    "AudioEventBrowserUtil": "AudioEventEditModel 의 정적 멤버(readStats · filterEventNames · makeEventFieldRows 등) — 오디오 이벤트 창의 행 만들기는 그 창의 모델이 든다(2026-11-28)",
+    "AudioGraphEditUtil": "AudioGraphViewModel 의 정적 멤버(makeNodeID · makePinID · connect · addNode · duplicateNodes 등) — 캔버스 편집 판단은 소리 그래프 모델이 든다(2026-11-28)",
+    "EditorSceneViewUtil": "SceneViewPanel::focusOn — 씬 뷰 카메라를 옮기는 진입점은 씬 뷰 패널 멤버다(2026-11-28)",
+    "TileMapPaintUtil": "TileMapViewModel 의 정적 멤버(collectLineCells · collectRectCells · collectFloodFillCells · findCellAt · computeVisibleCells), 캔버스 보기는 TileMapCanvasView.h(2026-11-28)",
     "kRootSourceAlbedo": "TextureLayerBakeConstants::RootDword::SourceAlbedo · atTexture — 층 굽기 루트 상수 칸은 열거형(2026-11-28)",
     "kRootSourceSurface": "TextureLayerBakeConstants::RootDword::SourceSurface — 층 굽기 루트 상수 칸은 열거형(2026-11-28)",
     "kRootSmear": "TextureLayerBakeConstants::RootDword::Smear — 층 굽기 루트 상수 칸은 열거형(2026-11-28)",
