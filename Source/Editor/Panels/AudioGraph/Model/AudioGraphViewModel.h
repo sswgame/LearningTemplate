@@ -16,7 +16,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"

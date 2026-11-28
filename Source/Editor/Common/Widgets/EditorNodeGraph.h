@@ -15,7 +15,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
 

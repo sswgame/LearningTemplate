@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/Model/EditorInputActionNames.h"
 
 #include "Engine/Input/RawInputEvent.h"
 

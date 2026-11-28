@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"

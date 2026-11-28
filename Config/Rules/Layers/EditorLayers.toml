@@ -111,7 +111,6 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/Widgets/EditorNetModeCombo.cpp" = "넷 모드 콤보. 아직 ViewModel 로 나누지 않았다"
 "Common/Widgets/EditorNodeGraph.cpp" = "노드 캔버스 입구(SW_EDITOR_NODE_GRAPH_ADAPTER)"
 "Common/Widgets/EditorNodeGraphID.cpp" = "노드 그래프 id 값. 아직 Model 폴더로 옮기지 않았다"
-"Common/Widgets/EditorNodeGraphRules.cpp" = "노드 연결 규칙. 아직 Model 폴더로 옮기지 않았다"
 "Common/Widgets/EditorVirtualList.cpp" = "가상 목록 위젯. 아직 ViewModel 로 나누지 않았다"
 "Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 "Common/Widgets/Tests" = "위젯 단위 테스트"
@@ -178,7 +177,6 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 # 틀 층(Common/GUI · Viewport)의 줄은 대부분 나눈 클래스다: 헤더는 View 폴더에 두고 씬 · 파일을 만지는 .cpp 반쪽만 Model 폴더에 있다. 헤더는 옮기지 않는다(헤더 나누기 금지).
 # ImGui 형식은 이 헤더들이 품지 않고, 품게 되면 IMGUI_USER_CONFIG 가드가 Model 에서 멈춘다.
 [modelViewAllowed]
-"Editor/Panels/Inspector/IComponentInspector.h" = "컴포넌트 인스펙터 확장 인터페이스(언리얼 IDetailCustomization)이고 Core 만 include 한다. 확장 표(InspectorComponentSubsystem)가 등록된 구현을 쥔다"
 "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
 "Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 나눈 패널(도킹 레이아웃 저장 · 문서 수명 · 미리보기 씬)의 Model 반쪽이 기반 멤버를 쓴다"
 "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h" = "문서 패널 공통 기반. EditorDocumentPanel · EditorStateDocumentPanel 이 상속해 거쳐 온다"
@@ -190,15 +188,12 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/GUI/Panel/EditorPreviewViewport.h" = "나눈 클래스 EditorPreviewViewport — 미리보기 씬 · 카메라가 Panel/Model/EditorPreviewViewportScene.cpp 다"
 "Editor/Common/GUI/Theme/EditorComponentIconRow.h" = "나눈 클래스 EditorComponentIconRow — 컴포넌트 아이콘 고르기가 Theme/Model/EditorComponentIconRow.cpp 이고 계층 ViewModel · 비주얼라이저가 아이콘 값을 쓴다"
 "Editor/Common/GUI/Theme/EditorFontSetup.h" = "나눈 클래스 EditorFontSetup — 글꼴 파일 찾기가 Theme/Model/EditorFontSetupFiles.cpp 다"
-"Editor/Common/GUI/Theme/EditorThemeUtil.h" = "테마 색 값 변환(ImGui 형식은 앞 선언). 아이콘 줄 · 머티리얼 그래프 종류 동작이 테마 색을 값으로 읽는다"
 "Editor/Viewport/EditorViewportCamera.h" = "나눈 클래스 EditorViewportCamera — 씬 카메라 계산이 Viewport/Model/EditorViewportCameraScene.cpp 다"
 "Editor/Viewport/EditorViewportProjectionUtil.h" = "투영 계산 선언(Core 만 include). 카메라 Model 반쪽이 쓴다"
 "Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
 "Editor/Viewport/EditorPreviewGizmo.h" = "나눈 클래스 EditorPreviewGizmo — 씬 쪽이 Viewport/Model/EditorPreviewGizmoScene.cpp 다"
 "Editor/Viewport/EditorViewportGizmo.h" = "기즈모 클래스. EditorPreviewGizmo.h 가 include 해 거쳐 오고 상태는 Gizmo/EditorGizmoViewModel 이 든다"
-"Editor/Common/Widgets/EditorNodeGraphRules.h" = "노드 검색 · 핀 연결 규칙 · 도달 못 하는 노드 판정이고 Core 만 include 한다. 그래프 편집 모델(머티리얼 · 오디오 · 행동 트리 · 기믹)이 연결을 판정한다"
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyManager 로 등록 표를 찾는다"
-"Editor/Common/Input/EditorInputActionNames.h" = "에디터 입력 액션 이름 상수이고 Core 만 include 한다. 단축키 표(Input/Model)가 이름으로 묶는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 "Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
 "Editor/Common/Backend/FileDialog.h" = "네이티브 파일 대화상자(언리얼 DesktopPlatform 자리)이고 ImGui 가 없다. 콘텐츠 브라우저 가져오기 대기열이 연다"

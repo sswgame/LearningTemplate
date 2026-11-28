@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Inspector/IComponentInspector.h"
+#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 

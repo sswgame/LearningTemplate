@@ -13,7 +13,7 @@
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
 namespace sw

@@ -3,7 +3,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 using namespace sw;
 using namespace sw::editor;

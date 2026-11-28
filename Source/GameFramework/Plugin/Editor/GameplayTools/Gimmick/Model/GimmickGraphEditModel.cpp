@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"

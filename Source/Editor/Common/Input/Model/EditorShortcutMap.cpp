@@ -13,7 +13,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Input/EditorInputActionNames.h"
+#include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Input/DebugKeyActionsSubsystem.h"

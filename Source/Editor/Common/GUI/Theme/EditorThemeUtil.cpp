@@ -354,23 +354,12 @@ namespace sw::editor
 
     const Color& EditorThemeUtil::findColor( const hashed_string& key )
     {
-        static constexpr Color kMissingColor{ 1.0f, 0.0f, 1.0f, 1.0f };
-        const Color*           pColor = EditorThemeInternal::activeTheme().findColor( key );
-        if ( pColor != nullptr )
-            return *pColor;
-        if ( EditorThemeSubsystem::getActive().markMissingKey( key ) )
-            SW_LOG_ERROR_ID( "EditorThemeSubsystem.MissingKey", "Theme color '%#' is not in the '%#' token file (_color)", key.c_str(), EditorThemeInternal::activeTheme()._name.c_str() );
-        return kMissingColor;
+        return EditorThemeSubsystem::getActive().findColor( key );
     }
 
     float32 EditorThemeUtil::findMetric( const hashed_string& key )
     {
-        const float32* pValue = EditorThemeInternal::activeTheme().findMetric( key );
-        if ( pValue != nullptr )
-            return *pValue;
-        if ( EditorThemeSubsystem::getActive().markMissingKey( key ) )
-            SW_LOG_ERROR_ID( "EditorThemeSubsystem.MissingKey", "Theme metric '%#' is not in the '%#' token file (_metric)", key.c_str(), EditorThemeInternal::activeTheme()._name.c_str() );
-        return 0.0f;
+        return EditorThemeSubsystem::getActive().findMetric( key );
     }
 
     void EditorThemeUtil::textAccent( const utf8* pText )
