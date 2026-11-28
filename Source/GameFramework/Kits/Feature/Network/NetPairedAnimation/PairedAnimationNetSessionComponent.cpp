@@ -4,7 +4,6 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
@@ -13,6 +12,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
+#include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -24,7 +24,7 @@ namespace sw
      * @brief 씬 하나의 페어드 애니메이션 복제를 게임 네트워크 세션에 잇습니다. 자세한 계약은 파일 머리말을 보세요.
      */
     REFLECT( Category = "Network", DisplayName = "Paired Animation Net Session", Tooltip = "Replicates this scene's paired animation sessions over the game's network session" )
-    class PairedAnimationNetSessionComponent : public Component
+    class PairedAnimationNetSessionComponent : public NetSessionComponent
     {
     public:
         REFLECT_BODY();
@@ -34,12 +34,14 @@ namespace sw
         PairedAnimationNetSessionComponent();
         ~PairedAnimationNetSessionComponent() override = default;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
         const PairedAnimationReplicationServer& getServer() const { return _server; }
         const PairedAnimationReplicationClient& getClient() const { return _client; }
+
+    protected:
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         /** @brief 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
@@ -60,28 +62,18 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void PairedAnimationNetSessionComponent::onBeginPlay()
+    void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        Component::onBeginPlay();
-
-        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
-        GameObject*         pOwner   = getOwner();
-        GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
-        if ( pLink == nullptr )
-            return; // 혼자 하는 게임 - 복제할 상대가 없다
-        const NetLinkValue& link = *pLink;
-
         _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = nullptr;
         if ( _bServer == SW_TRUE )
         {
-            _server.initialize( link._pPeers, pManager );
+            _server.initialize( link._pPeers, &manager, key );
             pHandler = &_server;
         }
         else
         {
-            _client.initialize( pManager );
+            _client.initialize( &manager, key );
             pHandler = &_client;
         }
         _routerSubscription = link._pRouter->registerHandler( pHandler );

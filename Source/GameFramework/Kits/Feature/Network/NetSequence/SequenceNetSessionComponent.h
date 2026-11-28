@@ -10,12 +10,12 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
+#include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
 
 namespace sw
 {
@@ -24,7 +24,7 @@ namespace sw
      * @brief 씬 하나의 컷씬 재생 복제를 넷 링크에 잇습니다. 자세한 계약은 파일 머리말 · `SequenceReplicationServer.h` 를 보세요.
      */
     REFLECT( Category = "Network", DisplayName = "Sequence Net Session", Tooltip = "Replicates the cutscenes this scene's sequence triggers play on the server over the world's network link" )
-    class SW_KIT_API SequenceNetSessionComponent : public Component
+    class SW_KIT_API SequenceNetSessionComponent : public NetSessionComponent
     {
     public:
         REFLECT_BODY();
@@ -34,7 +34,6 @@ namespace sw
         SequenceNetSessionComponent();
         ~SequenceNetSessionComponent() override = default;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -42,6 +41,9 @@ namespace sw
         bool                             isStarted() const { return _routerSubscription.isActive(); }
         const SequenceReplicationServer& getServer() const { return _server; }
         const SequenceReplicationClient& getClient() const { return _client; }
+
+    protected:
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         SW_TRANSIENT SequenceReplicationServer _server;

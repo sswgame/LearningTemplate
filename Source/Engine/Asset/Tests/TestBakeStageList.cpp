@@ -34,7 +34,7 @@ namespace
     static_assert( std::is_default_constructible<BakeStageKey<FakeStageA>>::value == false, "a bake stage key is made only by its BakeStageList" );
     static_assert( std::is_default_constructible<BakeStageList<FakeStageA>>::value == false, "a bake stage list value is made only by mixVersions" );
     static_assert( std::is_constructible<BakeStageList<FakeStageA>, uint64>::value == false, "a bake stage list value is made only by mixVersions" );
-    static_assert( std::is_copy_constructible<BakeStageKey<FakeStageA>>::value, "a stage function takes its key by value" );
+    static_assert( std::is_copy_constructible<BakeStageKey<FakeStageA>>::value == false, "a stage function takes its key by const reference and cannot keep it" );
 
     /** @brief 단계 A(판은 @p TStageA) · B 를 차례로 섞은 원본 해시입니다. 빈 규칙 글은 그 단계를 쓰지 않는 원본입니다. */
     template <typename TStageA>

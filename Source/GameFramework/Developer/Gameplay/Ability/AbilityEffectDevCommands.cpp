@@ -22,7 +22,7 @@ namespace sw
         struct AbilityTestCommandsInternal
         {
             /** @brief `ability.apply <이펙트 id>` — `debug.target` 의 AbilitySystemComponent(없으면 첫 것)에 건다. 거부되면 까닭이 디버거 기록에 남는다. */
-            static bool runApply( SceneIterationKey key, const vector<string>& listArgument, string& outReply )
+            static bool runApply( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.size() != 1 )
                     return false;

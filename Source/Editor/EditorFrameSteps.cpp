@@ -147,7 +147,7 @@ namespace sw::editor
              * @brief 게임 단계 — 에셋 · 설정 파일 감시 사건을 꺼내고 임포트 결과를 반영합니다(캐시 리로드 · 씬 알림은 엔진 상태라 게임 스레드가 한다).
              * @details 예전에는 UI 프레임의 패널 앞에서 돌아 같은 프레임에 바뀐 머티리얼이 보였다. 이제 다음 UI 프레임이 그린다(한 프레임 늦다).
              */
-            static void runAssetReload( EditorPlaySessionWriteKey /*key*/ )
+            static void runAssetReload( const EditorPlaySessionWriteKey& /*key*/ )
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.assetReload" );
                 editor::getSubsystem<AssetHotReloadSubsystem>().update();

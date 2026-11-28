@@ -6,9 +6,9 @@
  *          (예전 린트 `tick-scene-walk` 자리). 틱이 쓸 것은 `docs/agents/Gameplay.md` — 찾기는 `ComponentRegistry`, 이름은 `findGameObjectsByBaseName`,
  *          자리는 씬 공간 색인(`SceneSpatialGridSubsystem`), 씬 전체 집계는 프레임 시스템이다.
  *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_SCENE_WATCH`), 개발 명령(`SW_DEV_SCENE_COMMAND`), 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
- *            저장(GameFramework 저장 틀의 캡처 · 복원 함수)이 받는다 — 그 틀만 열쇠를 만든다.
- *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 · 초상 스튜디오 · 넷 번호표 — 아래 친구 목록, 줄마다 까닭.
- *          - 위 층 주인은 그 층의 접근 형식이 친구 목록을 든다. GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏)는
+ *            저장(GameFramework 저장 틀의 캡처 · 복원 함수), 넷 세션 시작(GameFramework 넷 세션 컴포넌트의 시작 훅. 넷 번호표를 잡는다)이 받는다 — 그 틀만 열쇠를 만든다.
+ *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 · 초상 스튜디오 — 아래 친구 목록, 줄마다 까닭.
+ *          - 위 층 주인은 그 층의 접근 형식이 친구 목록을 든다. GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏 · 넷 세션 시작)는
  *            private `getKey` 와 친구로 가리고, 개발 도구는 아래 공용 공급자를 쓴다(쿡 포함). 이 헤더는 위 층 클래스 이름을 모른다.
  *          - 공용 공급자는 위층에 하나: 개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공급자다. 그보다 위 층(에디터)은 이 공급자를 include 해 쓰고,
  *            이 헤더는 그 위 층의 이름을 모른다. 게임 · 키트 · 런타임 타깃은 개발 도구 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
@@ -16,6 +16,7 @@
  *          유니티 `FindObjectsOfType` · 언리얼 `TActorIterator` 는 아무 데서나 부르지만, 우리는 병렬 틱이 기본이라 순회의 주인을 형식으로 둔다.
  */
 #pragma once
+#include "Core/Foundation/PassKey.h"
 
 namespace sw
 {
@@ -30,8 +31,8 @@ namespace sw
     class SceneNavigationSubsystem;           // 내비 메시 기하 모으기(굽기)
     class SceneStreamingSubsystem;            // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
     class NavTileRebaker;                     // 내비 타일 다시 굽기(더러운 영역)
-    class NetObjectTableSubsystem;            // 넷 번호표 잡기(넷 키트가 시작할 때 · 셀 재입장 뒤 부른다)
     struct SceneObjectReference;              // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
+    class DebugHUDSectionWriter;              // 디버그 HUD 섹션 본문에 넘긴다(글쓴이는 열쇠를 받아야 만들어진다)
     struct GameFrameworkSceneIterationAccess; // GameFramework 런타임의 주인 목록(`GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h`)
     struct DevSceneIterationAccess;           // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
     struct SceneIterationTestAccess;          // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
@@ -39,8 +40,10 @@ namespace sw
     /**
      * @class SceneIterationKey
      * @brief 씬 전체 순회의 열쇠입니다(빈 형식, 실행 비용 0). 파일 머리말의 친구만 만든다.
+     * @details 복사 · 이동 · 대입은 바탕(`PassKey`)이 막아 받은 열쇠를 멤버에 두고 틱에서 꺼내 쓸 수 없다. 함수는 `const SceneIterationKey&` 로 받고, 만드는 쪽은 임시로만 만든다
+     *          (참조 멤버로 붙잡으면 임시가 끝나 매달린다). 언리얼 · 유니티에는 순회 열쇠가 없다.
      */
-    class SceneIterationKey
+    class SceneIterationKey : public PassKey
     {
         friend class GameObjectManager;
         friend class AutomationWatchRegistry;
@@ -53,8 +56,8 @@ namespace sw
         friend class SceneNavigationSubsystem;
         friend class SceneStreamingSubsystem;
         friend class NavTileRebaker;
-        friend class NetObjectTableSubsystem;
         friend struct SceneObjectReference;
+        friend class DebugHUDSectionWriter;
         friend struct GameFrameworkSceneIterationAccess;
         friend struct DevSceneIterationAccess;
         friend struct SceneIterationTestAccess;

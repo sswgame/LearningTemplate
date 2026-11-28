@@ -115,7 +115,7 @@ namespace sw
         [[nodiscard]] static optional<SaveInfo> readSaveInfo( const void* pInBuffer, uint32 size );
 
     private:
-        using DespawnFunction = void ( * )( SceneIterationKey key, GameObjectManager& manager );
+        using DespawnFunction = void ( * )( const SceneIterationKey& key, GameObjectManager& manager );
 
         /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
         struct RestoredState
@@ -133,7 +133,7 @@ namespace sw
 
         // 매니저 타입은 템플릿 매개변수로 둔다 — 이 헤더는 오브젝트 매니저를 include 하지 않고, 등록하는 .cpp 에서 만들어진다.
         template <typename TComponent, typename TManager = GameObjectManager>
-        static void despawnComponentViews( SceneIterationKey key, TManager& manager )
+        static void despawnComponentViews( const SceneIterationKey& key, TManager& manager )
         {
             // 순회 콜백 안에서는 오브젝트를 지울 수 없다(매니저 잠금 안) — 핸들을 모은 뒤 걷는다.
             vector<TComponentHandle<TComponent>> listComponent;

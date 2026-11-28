@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -39,18 +40,15 @@ namespace sw::editor
      * @details 만들 수 있는 쪽은 게임 스레드의 입구뿐이다 — UI 명령 적용(`EditorUICommand::apply`), 호스트 훅(`ImGuiEditor` 의 `stopSimulation` · `onHostFrameEnd`),
      *          콘솔 명령(`EditorPlayConsoleCommands`), 자동화 단계 초기화(`EditorAutomationPlayReset`). ViewModel · 패널은 열쇠를 만들 수 없어 세션을 바로 바꾸지 못하고
      *          명령(`EditorUICommandQueueSubsystem`)을 보낸다 — 에디터 UI 스레드 분리의 출력 계약을 형식이 막는다(언리얼 Slate 가 게임 상태를 명령으로만 바꾸는 자리).
-     *          열쇠를 받은 함수는 그것을 넘겨 다른 쓰기 함수를 부를 수 있다(값 복사).
+     *          열쇠를 받은 함수는 그것을 `const EditorPlaySessionWriteKey&` 로 넘겨 다른 쓰기 함수를 부를 수 있고, 복사는 바탕(`PassKey`)이 막아 들고 나가지 못한다.
      */
-    class EditorPlaySessionWriteKey final
+    class EditorPlaySessionWriteKey final : public PassKey
     {
-    private:
-        // explicit 이 집합체 초기화(`EditorPlaySessionWriteKey{}` 가 비공개 생성자를 건너뛰는 C++17 구멍)를 막는다.
-        explicit EditorPlaySessionWriteKey() = default;
-
         friend class ImGuiEditor;
         friend struct EditorUICommand;
         friend struct EditorPlayConsoleCommands;
         friend struct EditorAutomationPlayReset;
+        EditorPlaySessionWriteKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 
     ENUM()
@@ -230,7 +228,7 @@ namespace sw::editor
          */
         SW_EDITOR_API static EditorPlayStateSnapshot getUIState();
         /** @brief 게임 스레드 쪽 — 지금 세션 상태를 UI 쪽으로 넘깁니다(셸이 UI 명령 적용 뒤와 호스트 프레임 끝에 부른다). */
-        static void publishState( EditorPlaySessionWriteKey key );
+        static void publishState( const EditorPlaySessionWriteKey& key );
         /** @brief UI 쪽 — UI 프레임 시작에 게임 스레드가 마지막으로 넘긴 상태를 이번 UI 프레임 값으로 받습니다. */
         static void beginUIFrame();
 
@@ -256,7 +254,7 @@ namespace sw::editor
          * @details 편집 경로는 모두 `areSceneEditsAllowed` 를 묻는다 — 막는 동안 그 답이 false 라 인스펙터 · 기즈모 · 붓이 잠긴다. 플레이 시작은 막지 않는다
          *          (작업이 정지 상태가 아니면 스스로 멈춘다). 에디터 범위가 없으면 아무것도 쥐지 않은 객체다.
          */
-        [[nodiscard]] static EditorSceneEditHold holdSceneEdits( EditorPlaySessionWriteKey key );
+        [[nodiscard]] static EditorSceneEditHold holdSceneEdits( const EditorPlaySessionWriteKey& key );
         /** @brief 씬 편집을 막고 있는 작업이 있으면 true 입니다. */
         static bool areSceneEditsHeld();
         /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneDirty` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
@@ -280,7 +278,7 @@ namespace sw::editor
         static bool isPlayQueued();
 
         /** @brief 플레이 세션 상태를 바꿉니다. 이때 스냅샷 캡처와 롤백 복구도 처리합니다. */
-        static void setState( EditorPlaySessionWriteKey key, PlaySessionState state );
+        static void setState( const EditorPlaySessionWriteKey& key, PlaySessionState state );
         /**
          * @brief `setState` 의 본체입니다. 상태를 인자로 받아 에디터 범위 없이도 테스트할 수 있습니다.
          * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneSubsystem::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
@@ -289,25 +287,25 @@ namespace sw::editor
          */
         static void setState( PlaySessionData& data, PlaySessionState state );
         /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
-        static void update( EditorPlaySessionWriteKey key );
+        static void update( const EditorPlaySessionWriteKey& key );
         /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
         static void update( PlaySessionData& data );
         /** @brief 플레이어가 조종하는 플레이를 시작합니다. Simulate 중이면 플레이어 모드로 바꿉니다. */
-        static void play( EditorPlaySessionWriteKey key );
+        static void play( const EditorPlaySessionWriteKey& key );
         /** @brief 월드만 실행하는 Simulate 를 시작합니다. 플레이 중이면 Simulate 로 바꿉니다. */
-        static void simulate( EditorPlaySessionWriteKey key );
+        static void simulate( const EditorPlaySessionWriteKey& key );
         /** @brief `play` 와 `simulate` 의 본체입니다. @p bSimulate 가 세션 종류를 정하고 상태를 플레이로 바꿉니다. */
         static void startSession( PlaySessionData& data, bool bSimulate );
         /** @brief 시뮬레이션을 일시정지합니다. */
-        static void pause( EditorPlaySessionWriteKey key ) { setState( key, PlaySessionState::Paused ); }
+        static void pause( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Paused ); }
         /** @brief 시뮬레이션을 정지하고 씬을 롤백합니다. */
-        static void stop( EditorPlaySessionWriteKey key ) { setState( key, PlaySessionState::Stopped ); }
+        static void stop( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Stopped ); }
         /** @brief @p frameCount 프레임을 진행한 뒤 일시정지합니다. 정지 상태이면 플레이를 시작합니다. */
-        static void stepFrames( EditorPlaySessionWriteKey key, uint32 frameCount );
+        static void stepFrames( const EditorPlaySessionWriteKey& key, uint32 frameCount );
         /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
         static void stepFrames( PlaySessionData& data, uint32 frameCount );
         /** @brief 예약된 Step 한 프레임을 소비하고, 다 소비하면 일시정지로 되돌립니다. */
-        static void consumePendingStep( EditorPlaySessionWriteKey key );
+        static void consumePendingStep( const EditorPlaySessionWriteKey& key );
         /** @brief `consumePendingStep` 의 본체입니다. */
         static void consumePendingStep( PlaySessionData& data );
 
@@ -320,7 +318,7 @@ namespace sw::editor
         /** @brief "카메라 위치에서 시작" 을 끕니다. */
         static void clearStartPosition( PlaySessionData& data );
         /** @brief 현재 세션의 상태를 고칠 수 있게 반환합니다(게임 스레드 — 시작 위치 · Eject · 남길 변경 · 플레이 옵션). 컨텍스트가 없으면 nullptr 입니다. */
-        static PlaySessionData* findData( EditorPlaySessionWriteKey key );
+        static PlaySessionData* findData( const EditorPlaySessionWriteKey& key );
         /**
          * @brief 시작 위치로 옮길 오브젝트를 고릅니다. `kPlayerStartTag` 태그를 가진 오브젝트를 먼저 찾고, 없으면 게임 카메라를 가진 오브젝트의 최상위 조상을 고릅니다.
          * @return 찾은 오브젝트입니다. 없으면 nullptr 입니다.

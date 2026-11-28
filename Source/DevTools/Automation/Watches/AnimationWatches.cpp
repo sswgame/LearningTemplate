@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
-            [[nodiscard]] static bool readBlendSpaceActiveSamples( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;

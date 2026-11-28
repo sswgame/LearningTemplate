@@ -390,7 +390,7 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( BakeStageKey<MeshImpostor> /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+    bool MeshImpostor::bake( const BakeStageKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                              MeshImpostorAtlas& outAtlas )
     {
         using Internal                    = MeshImpostorInternal;

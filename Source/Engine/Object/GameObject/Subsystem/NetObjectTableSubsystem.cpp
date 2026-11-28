@@ -6,7 +6,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Hash/HashUtil.h"
 
-#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -44,9 +43,8 @@ namespace sw
         return sceneID != 0 ? sceneID : NetObjectID{ 2 };
     }
 
-    void NetObjectTableSubsystem::captureSceneObjects()
+    void NetObjectTableSubsystem::captureSceneObjects( const SceneIterationKey& key )
     {
-        const SceneIterationKey key{};
         // 지워진 오브젝트의 씬 번호는 놓는다. 같은 이름으로 다시 선 오브젝트(하위 레벨 · 셀 재입장)가 그 번호를 받아야 하고, 남겨 두면 겹침으로 보고 둘 다 복제를 잃는다.
         // 지우는 길(셀 · 하위 레벨 내리기, destroyGameObject)마다 알리지 않고 잡는 자리 하나에서 거른다. 겹친 번호는 이름을 고칠 때까지 남긴다.
         (void)VectorUtil::removeIf( _listScene, [this]( const Entry& entry )

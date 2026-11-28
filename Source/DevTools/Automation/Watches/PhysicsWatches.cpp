@@ -49,7 +49,7 @@ namespace sw
         struct PhysicsWatchesInternal
         {
             /** @brief 감시 값 `Physics.AwakeBodies` 입니다. 씬의 동적 바디(3D · 2D) 가운데 잠들지 않은 수입니다. */
-            [[nodiscard]] static bool readAwakeBodies( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readAwakeBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -63,7 +63,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Physics.StreamingHeldBodies` 입니다. 바닥(스트리밍 셀)이 없어 시뮬레이션에서 뺀 동적 강체 · 캐릭터 컨트롤러 수입니다(`PhysicsComponent::isStreamingHeld`). */
-            [[nodiscard]] static bool readStreamingHeldBodies( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readStreamingHeldBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;

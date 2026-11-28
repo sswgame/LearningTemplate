@@ -128,7 +128,7 @@ namespace sw::editor
          * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
          * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 쓸 수 없으면 오류를 남기고 false 입니다(그때는 아무것도 쓰지 않습니다).
          */
-        [[nodiscard]] static bool bake( BakeStageKey<OutfitAtlasDef> key, const AssetPaths& assetPaths, const OutfitAtlasDef& def, const AbsolutePath& meshFile,
+        [[nodiscard]] static bool bake( const BakeStageKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const OutfitAtlasDef& def, const AbsolutePath& meshFile,
                                         OutfitAtlasBakeResult& outResult );
         /**
          * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 ImportStale 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.

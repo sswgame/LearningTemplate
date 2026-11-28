@@ -3,6 +3,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
@@ -25,10 +26,10 @@ namespace
     struct RequestFixture;
 
     /** @brief `RequestFixture::makeLog` 만 만든다 — 테스트 지역 변수로 둔 기록은 rig 보다 먼저 죽어, 연결 닫힘이 부르는 콜백이 죽은 기록에 썼다. */
-    class ResponseLogKey
+    class ResponseLogKey : public PassKey
     {
         friend struct RequestFixture;
-        ResponseLogKey() = default;
+        ResponseLogKey() {}
     };
 
     struct ResponseLog
@@ -36,7 +37,7 @@ namespace
         vector<NetRequestStatus> _listStatus{};
         vector<vector<uint8>>    _listBody{};
 
-        explicit ResponseLog( ResponseLogKey ) {}
+        explicit ResponseLog( const ResponseLogKey& ) {}
 
         void onResponse( const NetResponse& response )
         {

@@ -7,12 +7,16 @@
  *          유니티 잡 시스템의 안전 핸들(`AtomicSafetyHandle`)이 읽기 · 쓰기 겹침을 한 장치로 잡는 자리를 컴파일 시간 형식으로 둔다.
  */
 #pragma once
+#include "Core/Foundation/PassKey.h"
 
 namespace sw
 {
-    /** @class WorkerReadFence @brief 파일 머리말 참고. 복사는 자유롭다 — 증표가 있다는 사실만 뜻이 있고 값은 없다. */
+    /**
+     * @class WorkerReadFence @brief 파일 머리말 참고.
+     * @details 증표는 받은 그 순간에만 참이다. 그래서 복사를 바탕(`PassKey`)이 막아 멤버에 두었다가 워커가 다시 돈 뒤에 쓰지 못하게 한다. 함수는 `const WorkerReadFence&` 로 받는다.
+     */
     template <typename TOwner>
-    class WorkerReadFence
+    class WorkerReadFence : public PassKey
     {
         friend TOwner;
 

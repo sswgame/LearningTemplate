@@ -38,7 +38,7 @@ namespace sw
     public:
         SequenceReplicationClient();
 
-        void initialize( INetPeers* pHost, GameObjectManager* pManager );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /** @brief 로컬에서 먼저 끝난 `Activator` 재생마다 건너뛰기 요청을 한 번 보냅니다(게임 스레드, 틱 밖). */
         void update();
 

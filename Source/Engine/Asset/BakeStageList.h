@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 
@@ -25,13 +26,12 @@ namespace sw
      * @brief 굽기 단계 @p TStage 의 함수를 부를 자격입니다. 그 단계를 담은 `BakeStageList` 값의 `makeKey` 만 만듭니다.
      */
     template <typename TStage>
-    class BakeStageKey
+    class BakeStageKey : public PassKey
     {
         template <typename...>
         friend class BakeStageList;
 
-        // 사용자 정의 생성자다. `= default` 면 C++17 집합체라 밖에서 `{}` 로 만들 수 있다.
-        BakeStageKey() {}
+        BakeStageKey() {} // `= default` 면 C++17 집합체라 밖에서 `{}` 로 만들 수 있다(PassKey.h)
     };
 
     /**

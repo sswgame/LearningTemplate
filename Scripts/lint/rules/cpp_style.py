@@ -35,6 +35,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 12. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙인다(사용자 2026-11-20): 맨 `X::create<&f>()` · `X::create( 람다 )` 는
    종류마다 함수를 템플릿 인자로 주는지 생성자 인자로 주는지 달라 모양을 외워야 한다. 매크로가 그 공개 함수로 펼쳐지므로 접근 제어로 막지 못한다.
    `Core/Delegate/` (맨 API 의 정의 · 구현 · 그 테스트)만 뺀다.
+13. 패스키는 `PassKey` 를 물려받는다(2026-11-29): 칸 · 함수 없이 인자 없는 생성자를 숨기고 friend 가 있거나 이름이 …Key · …Token · …Fence 인 형식이 바탕을 빠뜨리면
+   값으로 복사돼 멤버에 들고 나갈 수 있다. 어느 빈 형식이 열쇠인지 C++ 이 모르므로 형식으로 못 막는다. 칸이 있는 증표(`RHIChecked*` — 복사가 계약)는 꼴에서 빠진다.
+   열쇠가 아닌 같은 꼴은 `Config/Rules/Lint/CppStyle.json` 의 `_passKey` 에 `경로|클래스` → 까닭으로 적는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -163,6 +166,7 @@ class ClassInfo:
         self.line = line
         self.bases = bases or []  # 기반 클래스 이름(꺾쇠 인자를 지운 것)
         self.items: list[tuple[str, str, int, str]] = []  # (종류, 접근, 줄, 문장)
+        self.has_friend = False  # 몸통에 friend 선언이 있다(패스키 꼴 판정)
 
 
 def parse_bases(after_name: str) -> list[str]:
@@ -230,6 +234,8 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
             kind = classify_statement(code[statement_start:index], info.name)
             if kind:
                 info.items.append((kind, access, get_line_of(code, index), code[statement_start:index]))
+            elif re.match(r"\s*friend\b", code[statement_start:index]):
+                info.has_friend = True
             statement_start = index + 1
         elif char == ":" and code[index + 1:index + 2] != ":" and code[index - 1:index] != ":":
             match = re.search(r"\b(public|private|protected)\s*$", code[statement_start:index])
@@ -562,6 +568,35 @@ def find_multiple_base_problems(info: ClassInfo, relative: str) -> list[Finding]
                         f"(`SubsystemScope::exposeMember` · `SW_MODULE_PART`). 불가피하면 {HINT.format('_multipleBase')} 적는다", "_multipleBase", f"{relative}|{info.name}")]
 
 
+PASS_KEY_BASE = "PassKey"
+PASS_KEY_NAME = re.compile(r"(?:Key|Token|Fence)$")
+
+
+def is_pass_key_shape(info: ClassInfo) -> bool:
+    """
+    빈 열쇠 꼴인가: 칸이 없고, 삭제한 연산 말고 함수가 없고, 인자 없는 생성자가 비공개 · protected 이며, friend 가 있거나 이름이 …Key · …Token · …Fence 다.
+    값을 담은 증표(`RHICheckedBufferWrite` · `AutomationWatchQuery` — 복사가 계약이다)는 칸이 있어 여기서 빠진다.
+    """
+    if info.name == PASS_KEY_BASE or any(kind == "var" for kind, _, _, _ in info.items):
+        return False
+    if any(kind == "func" and "= delete" not in re.sub(r"\s+", " ", statement) for kind, _, _, statement in info.items):
+        return False
+    hidden_ctor = any(kind == "ctor" and access != "public" and re.search(re.escape(info.name) + r"\s*\(\s*\)", statement)
+                      for kind, access, _, statement in info.items)
+    return hidden_ctor and (info.has_friend or PASS_KEY_NAME.search(info.name) is not None)
+
+
+def find_pass_key_base_problems(info: ClassInfo, relative: str) -> list[Finding]:
+    """
+    패스키는 `PassKey`(`Core/Foundation/PassKey.h`)를 물려받는다 — 바탕이 복사 · 이동 · 대입을 막아 받은 쪽이 열쇠를 멤버 · 람다 캡처에 들고 나가지 못한다.
+    새 열쇠가 바탕을 빠뜨리는 것은 형식으로 막을 수 없다(어느 빈 형식이 열쇠인지 C++ 이 모른다).
+    """
+    if not is_pass_key_shape(info) or any(re.sub(r"^(?:sw::)+", "", base) == PASS_KEY_BASE for base in info.bases):
+        return []
+    return [(info.line, f"`{info.name}` 는 패스키 꼴(비공개 인자 없는 생성자 · 빈 형식)인데 `PassKey` 를 물려받지 않는다 — `: public PassKey` 로 복사 · 보관을 막고"
+                        f" 함수는 `const {info.name}&` 로 받는다. 열쇠가 아니면 {HINT.format('_passKey')} 적는다", "_passKey", f"{relative}|{info.name}")]
+
+
 FIELD_MUTATION = (r"\s*(?:\.|->)\s*(?:{fields})\b\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%|&^]?=(?!=)|\+\+|--|"
                   r"\.\s*(?:push_back|emplace_back|pop_back|clear|erase|insert|emplace|resize|reserve|append|assign|reset|swap)\s*\()")
 
@@ -630,7 +665,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -648,6 +683,7 @@ class CppStyleRule(LintRule):
         list_finding: list[Finding] = []
         for info in collect_classes(code):
             list_finding += find_multiple_base_problems(info, file.path)
+            list_finding += find_pass_key_base_problems(info, file.path)
             list_plain += find_declaration_order_problems(info)
             list_plain += find_bool_flag_problems(info, file.lines)
             list_plain += find_bit_field_run_problems(info, file.lines)
@@ -665,10 +701,10 @@ class CppStyleRule(LintRule):
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner")
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding if not (section and table.allows(section, key))})]
-        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
+        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
 
     def self_check(self) -> None:
         helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
@@ -685,6 +721,18 @@ class CppStyleRule(LintRule):
         owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _listGroup;\n};\n"
                  "struct FooInternal\n{\n    static void a( CapState& s ) { s._listGroup.clear(); }\n    static void b( CapState& s ) { s._listGroup.clear(); }\n};\n")
         assert find_state_mutator_problems(owned, "Source/Engine/Foo.cpp", 2) == [], "private fields are not counted"
+        def pass_key_problems(source: str) -> list[Finding]:
+            return [finding for info in collect_classes(strip_code(source)) for finding in find_pass_key_base_problems(info, "Source/Engine/Foo.h")]
+        bare_key = "class FooKey\n{\n    friend class Foo;\n    FooKey() {}\n};\n"
+        assert len(pass_key_problems(bare_key)) == 1, "a passkey without the PassKey base is flagged"
+        assert pass_key_problems(bare_key.replace("class FooKey\n", "class FooKey : public PassKey\n")) == [], "a passkey on PassKey passes"
+        assert pass_key_problems(bare_key.replace("class FooKey\n", "class FooKey final : public sw::PassKey\n")) == [], "a qualified base passes"
+        assert len(pass_key_problems("struct Owner\n{\n    struct CreateKey\n    {\n    private:\n        CreateKey() = default;\n        friend class Owner;\n    };\n};\n")) == 1, "a nested key is flagged"
+        assert len(pass_key_problems("class GateToken\n{\n    GateToken() {}\n};\n")) == 1, "a friendless key named …Token is flagged"
+        proof = "class CheckedWrite\n{\npublic:\n    uint32 getSize() const { return _size; }\nprivate:\n    CheckedWrite() = default;\n    friend class Factory;\n    uint32 _size{ 0 };\n};\n"
+        assert pass_key_problems(proof) == [], "a proof value with fields (copy is its contract) is not a passkey"
+        assert pass_key_problems("struct PathKey\n{\n    PathKey() = default;\n    uint64 _hash{ 0 };\n};\n") == [], "a public data key is not a passkey"
+        assert pass_key_problems("class PassKey\n{\nprotected:\n    PassKey() = default;\n};\n") == [], "the base itself is not flagged"
         names = frozenset({"Delegate", "DoneDelegate"})
         bare = "void f()\n{\n    auto d = DoneDelegate::create<&Foo::bar>( this );\n    auto e = sw::Delegate<void( int32 )>::template create( []( int32 ) {} );\n}\n"
         assert len(find_bare_delegate_create_problems(strip_code(bare), "Source/Engine/Foo.cpp", names)) == 2, "a bare delegate create is flagged"

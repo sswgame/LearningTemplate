@@ -5,6 +5,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 
 using namespace sw;
 
@@ -25,7 +26,7 @@ SW_TEST_CASE( NetObjectTableTest, SceneIDsUseTheWideHashAndKeepTheSpawnedBitClea
     SW_EXPECT_TRUE( doorID > NetObjectID{ 0xFFFFFFFFull } || crateID > NetObjectID{ 0xFFFFFFFFull } );
 
     NetObjectTableSubsystem table{ manager };
-    table.captureSceneObjects();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_EQUAL( table.findID( *pDoor ), doorID );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pDoor );
     SW_EXPECT_TRUE( table.findObject( crateID ) == pCrate );
@@ -39,7 +40,7 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
     GameObject*             pDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
     const NetObjectID doorID = table.findID( *pDoor );
     SW_REQUIRE_TRUE( doorID != 0 );
 
@@ -48,7 +49,7 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
     GameObject* pNewDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pNewDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_EQUAL( table.findID( *pNewDoor ), doorID );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pNewDoor );
 
@@ -58,7 +59,7 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
     GameObject* pThirdDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pThirdDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pThirdDoor );
 }
 

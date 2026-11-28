@@ -9,6 +9,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
@@ -277,7 +278,7 @@ namespace sw
          * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
          * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( BakeStageKey<MeshImpostor> key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+        [[nodiscard]] static bool bake( const BakeStageKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                                         MeshImpostorAtlas& outAtlas );
         /**
          * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
@@ -379,14 +380,13 @@ namespace sw
          *          모든 Mesh 가 Engine 안에서 shared_ptr 로 만들어진다는 것을 컴파일러가 보장한다. 그래서 렌더 패킷이
          *          소유권을 가질 수 있고, 제어 블록이 모듈 DLL 에 있는 일이 없다. 린트가 아니라 타입이 지킨다.
          */
-        struct CreateKey
+        class CreateKey : public PassKey
         {
-        private:
-            CreateKey() = default;
             friend class Mesh;
+            CreateKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
         };
         /** @brief create() · createForAsset() 전용 생성자입니다. 빈 메시와 그 렌더 프록시(GPU 버퍼 없음)를 만듭니다. */
-        Mesh( CreateKey, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept;
+        Mesh( const CreateKey&, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept;
         /** @brief 렌더 프록시를 함께 놓습니다 — 프록시 소멸자가 정점 버퍼를 디바이스에 돌려준다(`MeshRenderData`). */
         ~Mesh();
 

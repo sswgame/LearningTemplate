@@ -21,12 +21,12 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamPeer.h"
-#include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
 
 namespace sw
 {
@@ -117,7 +117,8 @@ namespace sw
         bool     connectSessionLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 해석이 끝났거나 시한이 지난 연결을 이어 가거나 정리합니다. */
         void advanceResolvingLocked() SW_REQUIRES_LOCK( _mutex );
-        void resolveSession( uint64& sessionID, bool bStopping );
+        /** @brief 해석 스레드입니다. 푼 주소를 연결에 적습니다(`update` 가 연결한다). */
+        void onHostResolved( uint64 sessionID, const NetAddress& address, bool bResolved );
         /** @brief 잠금 안에서 부릅니다. 핸드셰이크가 끝난 연결에서 HTTP/2 를 세우고 기다리던 요청을 보냅니다. false 면 연결이 실패했다(부르는 쪽이 닫는다). */
         [[nodiscard]] bool establishLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 시한이 지난 요청을 실패로 끝냅니다. false 면 취소(RST_STREAM) 쓰기가 실패했다. */
@@ -145,7 +146,7 @@ namespace sw
         vector<HTTPClientResponse> _listDone                     SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
         OnceInit<HTTPClientConfig>                               _settings;
-        DedicatedWorker<uint64>                                  _resolver; ///< 이름 해석 스레드(연결 id 를 받는다). 처음 이름을 받을 때 띄운다
+        HostNameResolver                                         _resolver; ///< 이름 해석 스레드(연결 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
         IDAllocator<uint64> _requestIDAllocator                  SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _sessionIDAllocator                  SW_GUARDED_BY( _mutex );
         int32                                                    _ioThreadCount;

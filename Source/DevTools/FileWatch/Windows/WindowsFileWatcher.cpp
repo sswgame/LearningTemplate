@@ -40,12 +40,12 @@ namespace sw
         }
     } // namespace
 
-    unique_ptr<FileWatcher> FileWatcher::createNative( FileWatcherKey key )
+    unique_ptr<FileWatcher> FileWatcher::createNative( const FileWatcherKey& key )
     {
         return make_unique<WindowsFileWatcher>( key );
     }
 
-    WindowsFileWatcher::WindowsFileWatcher( FileWatcherKey /*key*/ )
+    WindowsFileWatcher::WindowsFileWatcher( const FileWatcherKey& /*key*/ )
         : _hDirectory{ nullptr }
         , _hCompletionPort{ nullptr }
         , _workerThread{}

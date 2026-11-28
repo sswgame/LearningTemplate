@@ -109,6 +109,6 @@ namespace sw
          * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 몸에 스킨이 없으면 오류를 남기고 장비를 바꾸지 않은 채 장비 정점 수를 돌려줍니다(아무것도 묶지 못했다).
          */
-        static uint32 transfer( BakeStageKey<BodySurfaceTransfer> key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
+        static uint32 transfer( const BakeStageKey<BodySurfaceTransfer>& key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
     };
 } // namespace sw

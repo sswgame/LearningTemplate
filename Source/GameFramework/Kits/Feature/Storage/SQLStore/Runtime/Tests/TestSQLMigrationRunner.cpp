@@ -7,10 +7,10 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/Tests/FakeSQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 namespace
 {

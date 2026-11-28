@@ -513,7 +513,7 @@ namespace sw::editor
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
-    bool OutfitAtlasDef::bake( BakeStageKey<OutfitAtlasDef> /*key*/, const AssetPaths& assetPaths, const OutfitAtlasDef& def, const AbsolutePath& meshFile,
+    bool OutfitAtlasDef::bake( const BakeStageKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const OutfitAtlasDef& def, const AbsolutePath& meshFile,
                                OutfitAtlasBakeResult& outResult )
     {
         using Internal       = OutfitAtlasBakerInternal;

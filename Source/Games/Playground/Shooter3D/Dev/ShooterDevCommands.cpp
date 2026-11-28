@@ -341,7 +341,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shooter.EffectsShowing` 입니다. 지금 보이는 탄착 · 섬광 구와 탄도선 수입니다(수명이 다해 숨은 풀 인스턴스는 빠진다). */
-            [[nodiscard]] static bool readEffectsShowing( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readEffectsShowing( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;

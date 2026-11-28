@@ -3,9 +3,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/Tests/FakeSQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 #include <algorithm>
 #include <limits>

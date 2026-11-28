@@ -68,7 +68,7 @@ namespace sw
      * @class SQLConnectionPool
      * @brief 연결 풀입니다. `submit` 은 어느 스레드에서나 부를 수 있고, `pollCompletions` 는 작업을 맡긴 서비스 스레드 하나에서만 부릅니다.
      */
-    class SW_KIT_API SQLConnectionPool
+    class SW_GF_API SQLConnectionPool
     {
     public:
         SQLConnectionPool();

@@ -30,12 +30,13 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
+#include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
 
 namespace sw
 {
@@ -63,7 +64,7 @@ namespace sw
      * @class DestructionNetSession
      * @brief 한 씬의 파괴 복제(서버 또는 클라이언트 한쪽)와 해시 기록입니다. 자세한 계약은 파일 머리말을 보세요.
      * @code
-     *     session.initialize( host, router, manager, NetPeerRole::Server, settings );
+     *     session.initialize( host, router, manager, NetPeerRole::Server, settings, key ); // key: 넷 세션 컴포넌트의 시작 훅이 넘긴 열쇠
      *     session.update(); // 서버는 월드 틱 뒤, 클라이언트는 받은 메시지를 나눈 뒤
      *     session.shutdown();
      * @endcode
@@ -82,7 +83,7 @@ namespace sw
          * @details 이미 시작했으면 먼저 `shutdown` 한다. @p host 는 `shutdown` 까지 살아 있어야 한다. 처리기 등록은 구독이 소유한다 — @p router 가 먼저 사라지면
          *          등록이 무효가 되어 세션이 멈춘다(`isActive` 가 false). 라우터가 처리기를 받지 않아도(겹치는 영역, 오류가 남는다) 멈춘 채로 둔다.
          */
-        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side, const DestructionReplicationConfig& settings );
+        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side, const DestructionReplicationConfig& settings, const SceneIterationKey& key );
         /** @brief 처리기를 떼고 클라이언트면 해시 대조 요약 한 줄을 남깁니다. 두 번 불러도 됩니다. */
         void shutdown();
         /**
@@ -149,7 +150,7 @@ namespace sw
      * @brief 씬 하나의 파괴 복제를 게임 네트워크 세션에 잇습니다. 자세한 계약은 파일 머리말을 보세요.
      */
     REFLECT( Category = "Network", DisplayName = "Destruction Net Session", Tooltip = "Replicates this scene's fracture objects over the game's network session and logs structure hashes" )
-    class SW_KIT_API DestructionNetSessionComponent : public Component
+    class SW_KIT_API DestructionNetSessionComponent : public NetSessionComponent
     {
     public:
         REFLECT_BODY();
@@ -159,11 +160,13 @@ namespace sw
         DestructionNetSessionComponent();
         ~DestructionNetSessionComponent() override = default;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
         const DestructionNetSession& getSession() const { return _session; }
+
+    protected:
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 셈을 올립니다. */

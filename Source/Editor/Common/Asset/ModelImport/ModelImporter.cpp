@@ -1130,7 +1130,7 @@ namespace sw::editor
         return Internal::readStaticModel( data, listRoot, listSectionMaterialName, rule, sourcePath, outResult );
     }
 
-    bool ModelImporter::transferBodySurface( BakeStageKey<BodySurfaceTransfer> key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
+    bool ModelImporter::transferBodySurface( const BakeStageKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
     {
         // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
         MeshAssetData    bodyData{};

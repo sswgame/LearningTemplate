@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 namespace sw
 {

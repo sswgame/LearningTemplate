@@ -319,7 +319,7 @@ namespace sw::editor
         return pSession != nullptr ? pSession->_uiState : EditorPlayStateSnapshot{};
     }
 
-    void EditorPlaySessionSubsystem::publishState( EditorPlaySessionWriteKey /*key*/ )
+    void EditorPlaySessionSubsystem::publishState( const EditorPlaySessionWriteKey& /*key*/ )
     {
         EditorPlaySessionSubsystem* const pSession = findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
@@ -409,7 +409,7 @@ namespace sw::editor
         EditorPlaySessionSubsystem::releaseSceneEditHold();
     }
 
-    EditorSceneEditHold EditorPlaySessionSubsystem::holdSceneEdits( EditorPlaySessionWriteKey /*key*/ )
+    EditorSceneEditHold EditorPlaySessionSubsystem::holdSceneEdits( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData == nullptr )
@@ -476,14 +476,14 @@ namespace sw::editor
         return data._pendingStepCount > 0 || data._state == PlaySessionState::Playing;
     }
 
-    void EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey /*key*/ )
+    void EditorPlaySessionSubsystem::play( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
             startSession( *pData, false );
     }
 
-    void EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey /*key*/ )
+    void EditorPlaySessionSubsystem::simulate( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
@@ -497,7 +497,7 @@ namespace sw::editor
         setState( data, PlaySessionState::Playing );
     }
 
-    PlaySessionData* EditorPlaySessionSubsystem::findData( EditorPlaySessionWriteKey /*key*/ )
+    PlaySessionData* EditorPlaySessionSubsystem::findData( const EditorPlaySessionWriteKey& /*key*/ )
     {
         return findDataInternal();
     }
@@ -549,7 +549,7 @@ namespace sw::editor
         return pData != nullptr && pData->_bStartQueued != SW_FALSE;
     }
 
-    void EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey /*key*/, uint32 frameCount )
+    void EditorPlaySessionSubsystem::stepFrames( const EditorPlaySessionWriteKey& /*key*/, uint32 frameCount )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
@@ -569,7 +569,7 @@ namespace sw::editor
         data._pendingStepCount = frameCount < kMaxStepFrameCount ? frameCount : kMaxStepFrameCount;
     }
 
-    void EditorPlaySessionSubsystem::consumePendingStep( EditorPlaySessionWriteKey /*key*/ )
+    void EditorPlaySessionSubsystem::consumePendingStep( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
@@ -585,14 +585,14 @@ namespace sw::editor
             data._state = PlaySessionState::Paused;
     }
 
-    void EditorPlaySessionSubsystem::setState( EditorPlaySessionWriteKey /*key*/, PlaySessionState state )
+    void EditorPlaySessionSubsystem::setState( const EditorPlaySessionWriteKey& /*key*/, PlaySessionState state )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
             setState( *pData, state );
     }
 
-    void EditorPlaySessionSubsystem::update( EditorPlaySessionWriteKey /*key*/ )
+    void EditorPlaySessionSubsystem::update( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )

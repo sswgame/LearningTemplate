@@ -119,7 +119,7 @@ namespace sw::editor
         struct EditorUndoHistoryStepInternal
         {
             /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
-            static void run( EditorPlaySessionWriteKey /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
         };
     } // namespace
 

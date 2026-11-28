@@ -13,7 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 namespace sw::test
 {

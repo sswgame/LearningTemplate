@@ -56,14 +56,13 @@ namespace sw
 
 namespace sw
 {
-    DebugHUDSectionWriter::DebugHUDSectionWriter( SceneIterationKey key )
+    DebugHUDSectionWriter::DebugHUDSectionWriter( const SceneIterationKey& /*key*/ )
         : _listLine{}
         , _listGraph{}
         , _arrFrameSecond{}
         , _graphMax{ 0.0f }
         , _lineCount{ 0 }
         , _frameHistoryCount{ 0 }
-        , _sceneIterationKey{ key }
     {
     }
 

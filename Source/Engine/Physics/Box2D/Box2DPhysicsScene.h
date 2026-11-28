@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         /** @brief @p threadKey 는 워커(`_workerCount2D` 가 2 이상)를 띄울 때 쓴다 — `PhysicsBackend::createScene2D` 만 만든다. */
-        Box2DPhysicsScene( const PhysicsSettings& settings, ThreadCreationKey threadKey );
+        Box2DPhysicsScene( const PhysicsSettings& settings, const ThreadCreationKey& threadKey );
         ~Box2DPhysicsScene() override;
 
         Box2DPhysicsScene( const Box2DPhysicsScene& )            = delete;

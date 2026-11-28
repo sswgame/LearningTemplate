@@ -124,7 +124,7 @@ namespace sw
         return sw::make_shared<MaterialInstance>( CreateKey{}, pParentMaterial );
     }
 
-    MaterialInstance::MaterialInstance( CreateKey, Material* pParentMaterial )
+    MaterialInstance::MaterialInstance( const CreateKey&, Material* pParentMaterial )
         : _pParentMaterial{ pParentMaterial }
         , _listValueOverride{}
         , _listTextureOverride{}

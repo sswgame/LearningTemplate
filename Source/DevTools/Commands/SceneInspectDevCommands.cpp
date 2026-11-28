@@ -31,7 +31,7 @@ namespace sw
         {
             static constexpr uint32 kDefaultTreeLimit = 200;
 
-            static bool runTree( SceneIterationKey key, const vector<string>& listArgument, string& outReply )
+            static bool runTree( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
             {
                 uint64 limit = kDefaultTreeLimit;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], limit ) == false ) )

@@ -127,7 +127,7 @@ namespace sw::editor
         struct EditorUICommandApplyInternal
         {
             /** @brief 재생을 시작합니다. 카메라에서 시작은 멈춤에서 시작할 때만 정한다(Simulate 는 옮길 플레이어가 없지만 시작 위치는 세션 값이라 같이 지운다). */
-            static void start( EditorPlaySessionWriteKey key, const EditorUICommand& command )
+            static void start( const EditorPlaySessionWriteKey& key, const EditorUICommand& command )
             {
                 PlaySessionData* pData = EditorPlaySessionSubsystem::findData( key );
                 if ( pData != nullptr && EditorPlaySessionSubsystem::isStopped() )
@@ -149,7 +149,7 @@ namespace sw::editor
              * @details 플레이어 조종 중이면 조종을 놓는다 — 월드는 계속 돌고(Simulate) 에디터 카메라로 둘러본다. Eject 한 세션이면 다시 조종한다(언리얼 F8 Eject/Possess).
              *          배치(최대화 되돌리기)와 패널 포커스는 UI 가 세션 전이를 보고 정한다(`EditorPlayCommands::update`) — 게임 스레드는 작업 공간을 고치지 않는다.
              */
-            static void toggleEject( EditorPlaySessionWriteKey key )
+            static void toggleEject( const EditorPlaySessionWriteKey& key )
             {
                 PlaySessionData* pData                = EditorPlaySessionSubsystem::findData( key );
                 const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;
@@ -169,7 +169,7 @@ namespace sw::editor
             }
 
             /** @brief Keep Simulation Changes — 플레이 세션은 메인 월드에서 돈다. 남길 변경은 메인 씬의 선택이다. 적었으면 알린다. */
-            static void keepSelectedChanges( EditorPlaySessionWriteKey key )
+            static void keepSelectedChanges( const EditorPlaySessionWriteKey& key )
             {
                 PlaySessionData* pData                = EditorPlaySessionSubsystem::findData( key );
                 const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;

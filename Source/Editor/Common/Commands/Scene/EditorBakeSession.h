@@ -43,7 +43,7 @@ namespace sw::editor
         EditorBakeSession& operator=( const EditorBakeSession& ) = delete;
 
         /** @brief 씬 세대 @p sceneGeneration 의 베이크를 시작합니다. 편집 잠금을 겁니다(게임 스레드 — 열쇠를 받는다). 돌고 있지 않을 때만 부릅니다. */
-        void begin( EditorPlaySessionWriteKey key, uint64 sceneGeneration );
+        void begin( const EditorPlaySessionWriteKey& key, uint64 sceneGeneration );
         /** @brief 돌던 베이크를 끝냅니다(취소 포함). 편집 잠금을 풀고 끝난 횟수를 셉니다. 돌고 있을 때만 부릅니다. */
         void end();
         /**

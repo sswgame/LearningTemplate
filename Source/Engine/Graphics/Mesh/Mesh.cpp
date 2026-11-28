@@ -165,7 +165,7 @@ namespace sw
         };
     } // namespace
 
-    Mesh::Mesh( CreateKey, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept
+    Mesh::Mesh( const CreateKey&, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept
         : _sourceAsset{ std::move( sourceAsset ) }
         , _cpuAccess{ cpuAccess }
         , _renderData{ make_unique<MeshRenderData>( *this ) }

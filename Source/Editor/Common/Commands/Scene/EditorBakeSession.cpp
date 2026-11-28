@@ -24,7 +24,7 @@ namespace sw::editor
 
     EditorBakeSession::~EditorBakeSession() = default; // 돌던 중이면 `_hold` 가 사라지며 막기를 푼다
 
-    void EditorBakeSession::begin( EditorPlaySessionWriteKey key, uint64 sceneGeneration )
+    void EditorBakeSession::begin( const EditorPlaySessionWriteKey& key, uint64 sceneGeneration )
     {
         _sceneGeneration = sceneGeneration;
         _heldEditCount   = EditorPlaySessionSubsystem::getHeldSceneEditCount();

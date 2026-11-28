@@ -25,7 +25,7 @@ namespace sw
 
 namespace sw
 {
-    Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, ThreadCreationKey key )
+    Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
         : _listThread{}
         , _stepThread{}
         , _listTask{}

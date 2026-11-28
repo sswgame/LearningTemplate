@@ -18,6 +18,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/PassKey.h" // 패스키 바탕 — 열쇠를 든 헤더(thread · RHI 생성 · 씬 순회)가 넓게 퍼져 pch 에 둔다
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/StdHeaders.h"

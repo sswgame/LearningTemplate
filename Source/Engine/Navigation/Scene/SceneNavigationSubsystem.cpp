@@ -1164,7 +1164,7 @@ namespace sw
         return NavGeometryCollector::computeBakeBounds( pSurface, geometry );
     }
 
-    void SceneNavigationSubsystem::collectGeometry( SceneIterationKey key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
+    void SceneNavigationSubsystem::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
                                                     const vector<INavGeometrySource*>& listSource, NavMeshGeometry& outGeometry )
     {
         // 쿠킹이 쓰는 길이다 — 런타임 베이크와 같은 기하(입력 해시)를 그 자리에서 내야 하므로 메시를 기다린다(`Wait` 는 늘 0 을 돌려준다).

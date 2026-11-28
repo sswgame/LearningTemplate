@@ -224,7 +224,7 @@ namespace sw::editor
          * @param key 모델 임포트의 굽기 단계 목록이 만든 키입니다(판 `BodySurfaceTransfer::kBakeVersion` 을 원본 해시에 섞는 목록).
          * @return 몸 메시를 읽지 못했거나 몸 표면에서 `body_surface_distance` 보다 먼 정점이 있으면 오류를 남기고 false 입니다(메시는 그대로).
          */
-        [[nodiscard]] static bool transferBodySurface( BakeStageKey<BodySurfaceTransfer> key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
+        [[nodiscard]] static bool transferBodySurface( const BakeStageKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
 
         /**
          * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. `models_raw/` 아래의 원본을 옆 `models/` 의 `.mesh` 로 만듭니다.

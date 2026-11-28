@@ -464,7 +464,7 @@ namespace sw
         return baked;
     }
 
-    uint32 BodySurfaceTransfer::transfer( BakeStageKey<BodySurfaceTransfer> /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
+    uint32 BodySurfaceTransfer::transfer( const BakeStageKey<BodySurfaceTransfer>& /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
     {
         using Internal                  = CharacterMeshUtilInternal;
         const uint32 garmentVertexCount = inoutGarment.getVertexCount();

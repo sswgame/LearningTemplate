@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLConnectionPool.h"
+#include "GameFramework/Runtime/Foundation/SQL/SQLConnectionPool.h"
 
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
@@ -8,8 +8,8 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/IClock.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 #include <algorithm>
 #include <chrono>

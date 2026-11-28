@@ -38,12 +38,12 @@ namespace sw
     {
     }
 
-    void PairedAnimationReplicationClient::initialize( GameObjectManager* pManager )
+    void PairedAnimationReplicationClient::initialize( GameObjectManager* pManager, const SceneIterationKey& key )
     {
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
     }
 
     PairedAnimationStartResult PairedAnimationReplicationClient::applyState( const PairedAnimationNetState& state )

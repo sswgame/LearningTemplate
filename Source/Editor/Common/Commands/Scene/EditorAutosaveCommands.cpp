@@ -393,7 +393,7 @@ namespace sw::editor
             }
 
             /** @brief 게임 단계 — 활성 씬 사본 쓰기 · 복원 마무리는 씬을 읽고 바꾸므로 게임 스레드가 한다. */
-            static void runGameStep( EditorPlaySessionWriteKey /*key*/ ) { EditorAutosaveCommands::update(); }
+            static void runGameStep( const EditorPlaySessionWriteKey& /*key*/ ) { EditorAutosaveCommands::update(); }
 
             static bool runNow( const vector<string>& listArgument, string& outReply )
             {

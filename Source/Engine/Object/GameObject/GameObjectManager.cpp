@@ -370,7 +370,7 @@ namespace sw
         return _pState->_store.createGameObject( name );
     }
 
-    vector<GameObject*> GameObjectManager::getAllGameObjects( SceneIterationKey /*key*/ ) const
+    vector<GameObject*> GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/ ) const
     {
         vector<GameObject*> listAllGameObject;
         _pState->_store.getAllGameObjects( listAllGameObject );
@@ -444,7 +444,7 @@ namespace sw
         return _pState->_store.getOverflowObjectCount();
     }
 
-    void GameObjectManager::getAllGameObjects( SceneIterationKey /*key*/, vector<GameObject*>& outListGameObject ) const
+    void GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/, vector<GameObject*>& outListGameObject ) const
     {
         _pState->_store.getAllGameObjects( outListGameObject );
     }

@@ -28,7 +28,7 @@ namespace sw
         struct ActionPlatformerGameModeComponentWatchesInternal
         {
             /** @brief 활성 씬의 플랫포머 디렉터입니다. 없으면 nullptr 입니다(개발 명령이 그 까닭으로 답한다). */
-            [[nodiscard]] static ActionPlatformerGameModeComponent* findGameMode( SceneIterationKey key )
+            [[nodiscard]] static ActionPlatformerGameModeComponent* findGameMode( const SceneIterationKey& key )
             {
                 const SceneSubsystem* const        pScenes   = game::findSubsystem<SceneSubsystem>();
                 const Scene* const                 pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
@@ -56,7 +56,7 @@ namespace sw
                 return true;
             }
 
-            static bool runKill( SceneIterationKey key, const vector<string>& listArgument, string& outReply )
+            static bool runKill( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.empty() == false )
                     return false;

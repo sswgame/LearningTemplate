@@ -54,7 +54,7 @@ namespace sw
         static constexpr uint32 kFrameHistoryCount = 120;
 
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
-        explicit DebugHUDSectionWriter( SceneIterationKey key );
+        explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
         /** @brief 줄 · 그래프를 비웁니다(칸은 남긴다). */
         void reset();
@@ -81,8 +81,11 @@ namespace sw
         bool                   hasGraph() const { return _listGraph.empty() == false; }
         const vector<float32>& getGraph() const { return _listGraph; }
         float32                getGraphMax() const { return _graphMax; }
-        /** @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`) — HUD 틀이 넘긴 것이다. */
-        SceneIterationKey getSceneIterationKey() const { return _sceneIterationKey; }
+        /**
+         * @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`).
+         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(`SceneIterationKey` 의 친구).
+         */
+        SceneIterationKey getSceneIterationKey() const { return SceneIterationKey{}; }
 
     private:
         vector<DebugHUDLine> _listLine;
@@ -91,7 +94,6 @@ namespace sw
         float32              _graphMax;
         uint32               _lineCount;
         uint32               _frameHistoryCount;
-        SceneIterationKey    _sceneIterationKey;
     };
 } // namespace sw
 

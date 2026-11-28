@@ -59,7 +59,7 @@ namespace sw
             }
 
             /** @brief 스튜디오 씬의 그릴 메시(로컬 경계 상자를 월드로 옮긴 것)를 모두 덮는 구(중심과 반지름)입니다. 메시가 없으면 false 입니다. */
-            static bool computeSubjectSphere( SceneIterationKey key, GameObjectManager& manager, float3& outCenter, float32& outRadius )
+            static bool computeSubjectSphere( const SceneIterationKey& key, GameObjectManager& manager, float3& outCenter, float32& outRadius )
             {
                 vector<GameObject*> listObject;
                 manager.getAllGameObjects( key, listObject );

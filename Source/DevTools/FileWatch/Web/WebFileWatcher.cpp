@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    unique_ptr<FileWatcher> FileWatcher::createNative( FileWatcherKey /*key*/ )
+    unique_ptr<FileWatcher> FileWatcher::createNative( const FileWatcherKey& /*key*/ )
     {
         return nullptr;
     }

@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -21,17 +22,11 @@ namespace sw
      *        준비 훅 밖(예: `onInitialize`)에서 부르는 코드는 컴파일되지 않는다(감사 K-9 — 넷 세션 · 첫 씬 · 선언한 데이터를 읽은 뒤에 구성이 바뀌던 길).
      * @details 복사 · 이동이 막혀 훅이 끝난 뒤로 들고 나가지 못한다. 테스트는 `Flow/Tests/ContentPreparationTestToken.h` 의 `getContentPreparationTokenForTest` 로 받는다(배포 헤더에는 friend 선언만 있어 부를 수 없다).
      */
-    class ContentPreparationToken
+    class ContentPreparationToken : public PassKey
     {
         friend class GameInstance;
         friend SW_GF_API const ContentPreparationToken& getContentPreparationTokenForTest(); // 내보낸 선언과 같아야 한다(-Winconsistent-dllimport)
-
-    public:
-        ContentPreparationToken( const ContentPreparationToken& )            = delete;
-        ContentPreparationToken& operator=( const ContentPreparationToken& ) = delete;
-
-    private:
-        ContentPreparationToken() = default;
+        ContentPreparationToken() {}                                                         // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 
     /** @class IContentConfiguration @brief 콘텐츠 구성 하나입니다. 게임 스레드에서 읽습니다. */
