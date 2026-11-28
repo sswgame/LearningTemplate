@@ -143,7 +143,7 @@ namespace sw
             TextureMipRequest               _request;
             uint64                          _byteSize{ 0 }; ///< `_bytesInFlight` 에 센 바이트
             shared_ptr<StreamingReadResult> _pResult;
-            AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`TextureStreamingBudget::_bFinishEachFrame`)
+            AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`FrameJobCompletion`)
         };
         struct RenderTargetSize
         {
@@ -710,7 +710,8 @@ namespace sw
         const uint32 maxCount = maxUpgrades.getMaxCount();
         if ( pDevice == nullptr )
             return 0;
-        uint32 upgradedCount = 0;
+        const bool bFinishThisFrame = FrameJobCompletion::current().shouldFinishThisFrame();
+        uint32     upgradedCount    = 0;
         // 항목의 올리는 중 표시를 내리고 결과를 반영한다 — 마지막 참조가 그사이 놓였으면 표에서 지우고 잠금 밖에서 내린다(`reload` 와 같다).
         const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const Texture2DRetiredResource& retired )
         {
@@ -760,7 +761,7 @@ namespace sw
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
             Texture2DRetiredResource retired{};
-            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, budget._bFinishEachFrame, retired );
+            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame, retired );
             if ( status == AsyncLoadState::Pending )
             {
                 listStillPending.push_back( key );
@@ -791,7 +792,7 @@ namespace sw
 
         // 2) 다 읽은 밉 구간을 제출한다 — 프레임당 상한은 제출 수다. 읽는 중인 것은 줄에 남는다(MR-2).
         // 결정적 실행은 앞 프레임에 낸 읽기를 모두 기다린다 — 잠금 밖에서 기다린다(완료 콜백은 결과만 쓴다).
-        if ( budget._bFinishEachFrame )
+        if ( bFinishThisFrame )
         {
             vector<AsyncReadHandle> listHandle;
             {
@@ -852,7 +853,7 @@ namespace sw
                 continue;
             }
             // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
-            const bool                bFrameFull = submitCount >= maxCount || ( budget._bFinishEachFrame == SW_FALSE && pDevice->isUploadBudgetSpent() );
+            const bool                bFrameFull = submitCount >= maxCount || ( bFinishThisFrame == false && pDevice->isUploadBudgetSpent() );
             const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->_bytes, _impl->_qualityMipDrop.load( std::memory_order_relaxed ), false );
             if ( step == Texture2DUploadStep::Submitted )
             {

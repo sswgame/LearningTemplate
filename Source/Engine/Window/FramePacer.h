@@ -46,12 +46,11 @@ namespace sw
     /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
     struct FramePacingInputs
     {
-        bool  _bAutomationRun{ false };  ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-gv_profileFrames` 는 개발 도구가 `gv_framePacing=FullSpeed` 로 고른다).
-        bool  _bListenHost{ false };     ///< 이 프로세스의 넷 세션이 서버다.
-        bool  _bMinimized{ false };      ///< `GenericWindow::isMinimized`
-        bool  _bFocused{ false };        ///< `GenericWindow::hasFocus`
-        int32 _automationFrameRate{ 0 }; ///< 벽시계로 도는 시나리오의 프레임 상한(`DeterministicRunPolicy::_realTimeFrameRate`). 0 이면 상한이 없다
-        bool  _bEditorQuiet{ false };    ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
+        bool _bAutomationRun{ false }; ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-gv_profileFrames` 는 개발 도구가 `gv_framePacing=FullSpeed` 로 고른다).
+        bool _bListenHost{ false };    ///< 이 프로세스의 넷 세션이 서버다.
+        bool _bMinimized{ false };     ///< `GenericWindow::isMinimized`
+        bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
+        bool _bEditorQuiet{ false };   ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
     };
 } // namespace sw
 

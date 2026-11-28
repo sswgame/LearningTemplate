@@ -322,7 +322,7 @@ namespace sw
             releasePassResources();
 
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
-        _state._frameClock.advance( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta );
+        _state._frameClock.advance( FrameTimeMode::current().getFixedFrameDelta() );
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
         _state.getMainView()._settings         = packet._mainView;
@@ -483,8 +483,7 @@ namespace sw
         // 그리지 않는 프레임도 같은 길이다 — 결정적 실행은 상한 없이 끝내므로 그리는 프레임이 따라잡을 몫이 남지 않는다.
         if ( engine::areEngineSubsystemsBound() == false )
             return;
-        // 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 업로드 끝남을 이 자리에서 기다린다. 프레임당 개수 상한은 `FrameCountLimit` 이 스스로 푼다.
-        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        // 결정적 실행(`FrameJobCompletion`)은 업로드 끝남을 이 자리에서 기다린다. 프레임당 개수 상한은 `FrameCountLimit` 이 스스로 푼다.
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`Engine::submitRenderPacket`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
         SW_PROFILE_SCOPE( "RT.TextureRegionUpdates" );
         TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
@@ -494,7 +493,7 @@ namespace sw
         // 결정적 실행이면 상한 없이 모두 올리고 업로드 끝남까지 이 자리에서 기다린다.
         // 프레임당 상한 · 스트리밍 풀 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다.
         const TextureStreamingConfig& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
-        if ( bFinishAssetJobs )
+        if ( FrameJobCompletion::current().shouldFinishThisFrame() )
             (void)textures.finishPendingLoads( pDevice );
         else
             (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
@@ -507,7 +506,6 @@ namespace sw
         streamingBudget._idleFramesBeforeRelease    = streamingConfig._idleFramesBeforeRelease;
         streamingBudget._minFramesBetweenChanges    = streamingConfig._minFramesBetweenChanges;
         streamingBudget._promoteBudgetMarginPercent = streamingConfig._promoteBudgetMarginPercent;
-        streamingBudget._bFinishEachFrame           = bFinishAssetJobs;
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 

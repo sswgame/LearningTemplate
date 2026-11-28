@@ -102,8 +102,8 @@ namespace
         explicit ScopedFinishJobsPolicy( uint8 bFinish )
             : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
-            DeterministicRunPolicy policy     = _previous;
-            policy._bFinishAssetJobsEachFrame = bFinish == SW_TRUE ? SW_TRUE : SW_FALSE;
+            DeterministicRunPolicy policy = _previous;
+            policy.setFinishAssetJobsEachFrame( bFinish == SW_TRUE );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
         ~ScopedFinishJobsPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }

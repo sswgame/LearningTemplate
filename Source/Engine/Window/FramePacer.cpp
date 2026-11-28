@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 
 namespace sw
@@ -61,7 +62,7 @@ namespace sw
         if ( _state == FramePacingState::Background )
             _frameRateLimit = gv_backgroundFrameRate;
         else if ( _state == FramePacingState::Automation )
-            _frameRateLimit = inputs._automationFrameRate;
+            _frameRateLimit = FrameTimeMode::current().getRealTimeFrameRate(); // 벽시계로 도는 시나리오의 상한(고정 시간 시나리오는 0 — 전속)
     }
 
     void FramePacer::endFrame( GenericWindow& window ) const

@@ -344,7 +344,7 @@ namespace sw
             loadGraphForBeginPlay();
         else
             loadGraph();
-        // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::_bWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
+        // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
         if ( _bClipsPending == SW_TRUE && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bWaitForAnimationClips == SW_TRUE )
         {
             _bStartPending = _bPlayOnBegin;
@@ -538,7 +538,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::waitForAnimationAssets()
     {
-        // 결정적 실행(`DeterministicRunPolicy::_bWaitForAnimationClips`)에서만 온다 — 평소에는 틱이 `finishClipLoadsIfComplete` 로 뒤 프레임에 받는다.
+        // 결정적 실행(`DeterministicRunPolicy::setWaitForAnimationClips`)에서만 온다 — 평소에는 틱이 `finishClipLoadsIfComplete` 로 뒤 프레임에 받는다.
         for ( const ClipLoad& load : _listClipLoad )
         {
             (void)load._load.wait();

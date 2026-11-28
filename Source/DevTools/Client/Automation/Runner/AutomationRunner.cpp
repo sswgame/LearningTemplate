@@ -671,7 +671,7 @@ namespace sw
         if ( frameCount <= policy->_advanceDrawnFrames )
             return; // 모두 그린다
         frameCount -= policy->_advanceDrawnFrames;
-        const float32                              fixedFrameDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        const float32                              fixedFrameDelta = FrameTimeMode::current().getFixedFrameDelta();
         SimulationOnlyFrameCounterSubsystem* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
         {

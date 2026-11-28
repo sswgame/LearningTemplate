@@ -11,7 +11,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
 {
     DeterministicRunSubsystem deterministicRun;
     DeterministicRunPolicy    policy = deterministicRun.getPolicy();
-    policy._fixedFrameDelta          = 1.0f / 60.0f;
+    policy.setFixedFrameDelta( 1.0f / 60.0f );
     deterministicRun.setPolicy( policy );
 
     deterministicRun.advanceFrameClock();
@@ -21,12 +21,12 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
         deterministicRun.advanceFrameClock();
-    const int64 frameNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( policy._fixedFrameDelta ) );
+    const int64 frameNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() ) );
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, deterministicRun.getClock().nowNanoseconds() - start );
 
     // 고정 시간을 끄면 운영 시계로 돌아간다
-    policy                  = deterministicRun.getPolicy();
-    policy._fixedFrameDelta = 0.0f;
+    policy = deterministicRun.getPolicy();
+    policy.setFixedFrameDelta( 0.0f );
     deterministicRun.setPolicy( policy );
     deterministicRun.advanceFrameClock();
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &SystemMonotonicClock::get() );
@@ -37,7 +37,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     DeterministicRunSubsystem deterministicRun;
     ManualClock               testClock{ MonotonicMilliseconds{ 5 } };
     DeterministicRunPolicy    policy = deterministicRun.getPolicy();
-    policy._fixedFrameDelta          = 0.25f;
+    policy.setFixedFrameDelta( 0.25f );
     policy.setClock( testClock );
     deterministicRun.setPolicy( policy );
 

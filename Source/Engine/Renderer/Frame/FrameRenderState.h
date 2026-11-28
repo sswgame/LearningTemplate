@@ -93,7 +93,7 @@ namespace sw
     /**
      * @class RenderFrameClock
      * @brief 렌더러 시간의 유일한 원천입니다. LOD 전환 진행량과 시간으로 구동하는 컴퓨트(인스턴스 회전 · 모프)가 이 시계 하나를 본다.
-     * @details 결정적 실행(`DeterministicRunPolicy::_fixedFrameDelta` > 0)은 그린 프레임마다 그 시간만큼, 아니면 벽시계 간격만큼 나아간다(언리얼 FApp::UseFixedTimeStep 이
+     * @details 결정적 실행(`FrameTimeMode::getFixedFrameDelta` > 0)은 그린 프레임마다 그 시간만큼, 아니면 벽시계 간격만큼 나아간다(언리얼 FApp::UseFixedTimeStep 이
      *          실시간도 묶는 자리). 렌더러가 벽시계를 따로 읽으면 고정 시간을 한쪽만 따라, 사진 프레임의 디더 단계 · 회전 각이 실행마다 달라진다.
      *          누적 시간에서 각을 매번 새로 계산한다(각을 프레임마다 누적하면 간격의 흔들림이 쌓인다).
      */

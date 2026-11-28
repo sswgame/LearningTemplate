@@ -12,7 +12,6 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetRegistry.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -288,7 +287,7 @@ namespace sw
         }
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
-        const bool      bFinishEachFrame = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool      bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
         FrameTimeBudget budget           = FrameTimeBudget::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) );
         budget.start();
         bool bProgressed{ false };

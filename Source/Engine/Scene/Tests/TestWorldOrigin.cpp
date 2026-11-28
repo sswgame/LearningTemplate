@@ -215,7 +215,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
     } ) );
     const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     DeterministicRunPolicy       finish   = previous;
-    finish._bFinishAssetJobsEachFrame     = SW_TRUE; // 갱신이 걸린 문서 읽기를 기다린다
+    finish.setFinishAssetJobsEachFrame( true ); // 갱신이 걸린 문서 읽기를 기다린다
     engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
     subLevels.update( 0.0f );
     engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );

@@ -1,8 +1,9 @@
 /**
  * @file Engine/Foundation/FrameTimeBudget.h
- * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(`FrameTimeBudget`)과 개수 상한(`FrameCountLimit`)입니다. 결정적 실행이면 둘 다 스스로 무제한이 됩니다.
+ * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(`FrameTimeBudget`) · 개수 상한(`FrameCountLimit`)과, 걸린 일을 프레임 경계에서 기다릴지(`FrameJobCompletion`)입니다.
+ *        결정적 실행이면 예산 · 상한은 스스로 무제한이 되고 걸린 일은 기다려 끝낸다.
  * @details 셀 짓기 · 글리프 래스터 · PSO 만들기 · 파편 셰이프 미리 짓기처럼 벽시계로 일을 끊으면 끊긴 자리가 실행마다 갈린다.
- *          그래서 예산은 만들 때 결정적 실행 정책(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)을 스스로 읽고, 예산을 쓰는 코드는 깃발을 모른다
+ *          그래서 예산은 만들 때 결정적 실행 정책(`FrameJobCompletion::current`)을 스스로 읽고, 예산을 쓰는 코드는 깃발을 모른다
  *          (언리얼 `FTimeLimit` 에 자동화의 `FlushAsyncLoading` 을 묶은 자리). 엔진 서비스가 묶이지 않은 테스트 · 도구에서는 정책이 없으니 적은 예산 그대로다.
  *          쓴 시간은 `start` 와 `stop` 사이만 센다. 구간 하나(만든 뒤 바로 시작)와 한 프레임에 여러 번 나눈 구간(글리프 · PSO)이 같은 형식을 쓴다.
  *          게임 스레드 · 렌더 스레드 어느 쪽이든 예산 하나는 한 스레드가 쓴다.
@@ -82,5 +83,34 @@ namespace sw
 
     private:
         uint32 _maxCount;
+    };
+
+    struct DeterministicRunPolicy;
+
+    /**
+     * @class FrameJobCompletion
+     * @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝낼지입니다. 결정적 실행이면 끝냅니다.
+     * @details 예산 · 상한 · 기다림이 모두 이 형식으로 정책 한 칸을 읽는다. 정책 칸은 private 이고 이 칸을 읽는 friend 는 이 형식뿐이라 쓰는 곳이 깃발 사본을 만들 수 없다.
+     *          언리얼 자동화가 프레임마다 `FlushAsyncLoading` 을 부르는 자리에 해당한다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 정책이 없어 기다리지 않는다.
+     */
+    class SW_API FrameJobCompletion
+    {
+    public:
+        /** @brief 기다리지 않습니다(배포본 · 평소 실행). */
+        constexpr FrameJobCompletion() noexcept
+            : _bFinishThisFrame{ SW_FALSE }
+        {
+        }
+
+        /** @brief 지금 엔진의 결정적 실행 정책을 읽습니다. 엔진 서비스가 묶이지 않았으면 기다리지 않습니다. */
+        [[nodiscard]] static FrameJobCompletion current() noexcept;
+        /** @brief @p policy 사본을 읽습니다. */
+        [[nodiscard]] static FrameJobCompletion fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
+
+        /** @brief 걸린 일을 이번 프레임에 기다려 끝내야 하면 true 입니다. */
+        [[nodiscard]] bool shouldFinishThisFrame() const noexcept { return _bFinishThisFrame == SW_TRUE; }
+
+    private:
+        uint8 _bFinishThisFrame : 1;
     };
 } // namespace sw

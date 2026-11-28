@@ -157,12 +157,9 @@ namespace sw
         snapshot._sceneCount        = scenes.getLoadedScenes().size() + scenes.getPreviewScenes().size();
         _listDomainScratch.clear();
         engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( _listDomainScratch );
-        snapshot._domainHash                 = Internal::hashTexts( _listDomainScratch );
-        snapshot._tagHash                    = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
-        const DeterministicRunPolicy& policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-        const uint64                  flags  = uint64{ policy._bFinishAssetJobsEachFrame } | ( uint64{ policy._bWaitForAnimationClips } << 1 ) | ( uint64{ policy._bFreezeEnvironmentTime } << 2 ) |
-                             ( uint64{ policy._bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( policy._realTimeFrameRate ) ) << 8 );
-        snapshot._policyHash   = HashUtil::combine( flags, HashUtil::makeHash( policy._fixedFrameDelta ) );
+        snapshot._domainHash   = Internal::hashTexts( _listDomainScratch );
+        snapshot._tagHash      = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
+        snapshot._policyHash   = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy().makeHash();
         snapshot._variableHash = hashVariables();
         snapshot._taskCount    = engine::getSubsystem<TaskSubsystem>().getActiveTaskCount();
         return snapshot;

@@ -134,8 +134,8 @@ namespace
         ScopedFreeRunningPolicy()
             : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
-            DeterministicRunPolicy policy     = _previous;
-            policy._bFinishAssetJobsEachFrame = SW_FALSE;
+            DeterministicRunPolicy policy = _previous;
+            policy.setFinishAssetJobsEachFrame( false );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
         ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
