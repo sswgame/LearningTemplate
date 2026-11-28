@@ -63,7 +63,7 @@ namespace sw::editor
                 return pObject != nullptr ? pObject->getComponent<LightProbeVolumeComponent>() : nullptr;
             }
 
-            static void runFrame( EditorPlaySessionWriteKey key )
+            static void runFrame( const EditorPlaySessionWriteKey& key )
             {
                 editor::getSubsystem<EditorLightProbeBakeSubsystem>().update( key ); // 필수 - 에디터 서브시스템이다
             }
@@ -122,7 +122,7 @@ namespace sw::editor
     {
     }
 
-    void EditorLightProbeBakeSubsystem::start( EditorPlaySessionWriteKey key )
+    void EditorLightProbeBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
     {
         Scene*             pScene       = editor::getActiveScene();
         GameObjectManager* pManager     = editor::getActiveObjectManager();
@@ -166,7 +166,7 @@ namespace sw::editor
         _lastError.clear();
     }
 
-    void EditorLightProbeBakeSubsystem::update( EditorPlaySessionWriteKey key )
+    void EditorLightProbeBakeSubsystem::update( const EditorPlaySessionWriteKey& key )
     {
         if ( _startRequested.exchange( false, std::memory_order_acq_rel ) )
             start( key ); // UI 명령이 남긴 시작 요청 — 씬을 읽고 편집을 막는 일은 게임 스레드가 한다

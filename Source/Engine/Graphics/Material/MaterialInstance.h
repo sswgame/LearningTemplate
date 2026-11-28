@@ -3,6 +3,7 @@
  * @brief 머티리얼 위에 드로우나 액터 단위로 런타임 값을 덮어쓰는 인스턴스(언리얼 MaterialInstanceDynamic 자리)를 정의합니다.
  */
 #pragma once
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
@@ -38,14 +39,13 @@ namespace sw
          *          모든 MaterialInstance 가 Engine 안에서 shared_ptr 로 만들어진다는 것을 컴파일러가 보장한다. 그래서 렌더 패킷이
          *          소유권을 가질 수 있고, 제어 블록이 모듈 DLL 에 있는 일이 없다. 린트가 아니라 타입이 지킨다.
          */
-        struct CreateKey
+        class CreateKey : public PassKey
         {
-        private:
-            CreateKey() = default;
             friend class MaterialInstance;
+            CreateKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
         };
         /** @brief create() 전용 생성자입니다. 부모 머티리얼에 연결됩니다 — 부모는 바꾸지 않는다(부모가 다르면 새 인스턴스다). */
-        MaterialInstance( CreateKey, Material* pParentMaterial );
+        MaterialInstance( const CreateKey&, Material* pParentMaterial );
         /**
          * @brief Engine.dll 안에서 shared_ptr 로 만듭니다.
          * @details 제어 블록(소멸 코드)은 make_shared 를 부른 DLL 에 있다. 렌더 패킷(GPUScene 스냅샷)이 소유권을 함께

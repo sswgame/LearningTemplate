@@ -182,29 +182,29 @@ namespace sw
         return texture;
     }
 
-    RHIBufferHandle IRHIResourceFactory::createBuffer( RHIResourceCreateKey, const RHIBufferDesc& desc )
+    RHIBufferHandle IRHIResourceFactory::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
     {
         return isValidBufferDesc( desc, "createBuffer" ) ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createConstantBuffer( RHIResourceCreateKey, uint32 size )
+    RHIBufferHandle IRHIResourceFactory::createConstantBuffer( const RHIResourceCreateKey&, uint32 size )
     {
         return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createConstantBufferPage( RHIResourceCreateKey, uint32 size )
+    RHIBufferHandle IRHIResourceFactory::createConstantBufferPage( const RHIResourceCreateKey&, uint32 size )
     {
         return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createStructuredBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle IRHIResourceFactory::createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
     {
         return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createStructuredBuffer" )
                  ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured )
                  : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createVertexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
+    RHIBufferHandle IRHIResourceFactory::createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
     {
         using Internal = RHIResourceFactoryInternal;
         if ( Internal::isValidContent( pData, sizeBytes, "createVertexBuffer" ) == false )
@@ -214,7 +214,7 @@ namespace sw
         return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), pData );
     }
 
-    RHIBufferHandle IRHIResourceFactory::createGPUVertexBuffer( RHIResourceCreateKey, uint32 sizeBytes )
+    RHIBufferHandle IRHIResourceFactory::createGPUVertexBuffer( const RHIResourceCreateKey&, uint32 sizeBytes )
     {
         using Internal = RHIResourceFactoryInternal;
         if ( Internal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) == false )
@@ -223,7 +223,7 @@ namespace sw
         return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createIndexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes )
+    RHIBufferHandle IRHIResourceFactory::createIndexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
     {
         using Internal = RHIResourceFactoryInternal;
         if ( Internal::isValidContent( pData, sizeBytes, "createIndexBuffer" ) == false )
@@ -233,7 +233,7 @@ namespace sw
         return recordContent( trackCreated( buffer, RHIBufferKind::Index ), pData );
     }
 
-    RHIBufferHandle IRHIResourceFactory::createReadbackBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle IRHIResourceFactory::createReadbackBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
     {
         return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" )
                  ? trackCreated( createReadbackBufferNative( elementSize, elementCount ), RHIBufferKind::Readback )
@@ -326,7 +326,7 @@ namespace sw
         return true;
     }
 
-    RHITextureHandle IRHIResourceFactory::createTexture2D( RHIResourceCreateKey, const RHITextureDesc& desc )
+    RHITextureHandle IRHIResourceFactory::createTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc )
     {
         return validateTextureDesc( desc, "createTexture2D" ) ? trackCreated( createTexture2DNative( desc ), desc ) : RHITextureHandle{ 0 };
     }
@@ -336,12 +336,12 @@ namespace sw
         return validateTextureDesc( desc, "getTextureAllocationInfo" ) ? getTextureAllocationInfoNative( desc ) : RHITextureAllocationInfo{};
     }
 
-    RHITransientHeapHandle IRHIResourceFactory::createTransientHeap( RHIResourceCreateKey, uint64 sizeBytes )
+    RHITransientHeapHandle IRHIResourceFactory::createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes )
     {
         return RHIResourceFactoryInternal::isValidBytes( sizeBytes, "createTransientHeap" ) ? createTransientHeapNative( sizeBytes ) : RHITransientHeapHandle{ 0 };
     }
 
-    RHITextureHandle IRHIResourceFactory::createPlacedTexture2D( RHIResourceCreateKey, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
+    RHITextureHandle IRHIResourceFactory::createPlacedTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
     {
         return validateTextureDesc( desc, "createPlacedTexture2D" ) ? trackCreated( createPlacedTexture2DNative( desc, heap, offsetBytes ), desc ) : RHITextureHandle{ 0 };
     }
@@ -514,7 +514,7 @@ namespace sw
         return buffer;
     }
 
-    void IRHIResourceFactory::writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size )
+    void IRHIResourceFactory::writeConstantBufferSlice( const RHIResourceCreateKey&, const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
         if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
@@ -679,7 +679,7 @@ namespace sw
         return submitTextureReadbackNative( readback );
     }
 
-    RHIPipelineStateHandle IRHIResourceFactory::createPipelineState( RHIResourceCreateKey, const RHIPipelineStateDesc& desc )
+    RHIPipelineStateHandle IRHIResourceFactory::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc )
     {
         if ( _pStartupCapabilities == nullptr )
         {
@@ -710,7 +710,7 @@ namespace sw
         return pso;
     }
 
-    RHIPipelineStateHandle IRHIResourceFactory::createComputePipelineState( RHIResourceCreateKey, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
+    RHIPipelineStateHandle IRHIResourceFactory::createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
     {
         if ( _pStartupCapabilities == nullptr )
         {

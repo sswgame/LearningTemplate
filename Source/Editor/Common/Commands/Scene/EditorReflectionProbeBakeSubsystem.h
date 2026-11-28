@@ -51,7 +51,7 @@ namespace sw::editor
         /** @brief 베이크를 멈춥니다. 다 구운 프로브는 남고 나머지는 버립니다. 알림에 @p pReason 을 적습니다. */
         void cancel( const utf8* pReason );
         /** @brief 게임 스레드 단계 — 시작 요청이 있으면 시작하고 이번 프레임의 몫을 베이크합니다(`SW_EDITOR_GAME_STEP`). */
-        void update( EditorPlaySessionWriteKey key );
+        void update( const EditorPlaySessionWriteKey& key );
 
         bool isRunning() const { return _run.isRunning(); }
         /** @brief 이번 베이크의 프로브 수입니다. */
@@ -63,7 +63,7 @@ namespace sw::editor
 
     private:
         /** @brief 활성 씬의 대상을 모아 베이크를 시작합니다(게임 스레드 — 편집 잠금을 건다). 대상이 없으면 바로 끝납니다. 베이크하는 중이면 아무것도 하지 않습니다. */
-        void start( EditorPlaySessionWriteKey key );
+        void start( const EditorPlaySessionWriteKey& key );
 
         /** @brief 다음 프로브 하나를 GPU 로 찍고 접기 · 쓰기 잡을 냅니다. 실패하면 이유를 남깁니다(베이크는 다음 프로브로 계속한다). */
         void captureNextProbe( Scene& scene );

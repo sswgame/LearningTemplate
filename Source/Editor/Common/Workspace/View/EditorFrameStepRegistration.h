@@ -65,7 +65,7 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "gameStep" );
 
-        void ( *_pfnRun )( EditorPlaySessionWriteKey key );
+        void ( *_pfnRun )( const EditorPlaySessionWriteKey& key );
     };
 
     /** @struct EditorGameStepOrder @brief 셸이 아는 게임 단계의 순서 값입니다. 작을수록 먼저 돕니다. */

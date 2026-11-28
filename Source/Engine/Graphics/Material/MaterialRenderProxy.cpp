@@ -13,7 +13,7 @@ namespace sw
         return sw::make_shared<MaterialRenderProxy>( CreateKey{} );
     }
 
-    MaterialRenderProxy::MaterialRenderProxy( CreateKey )
+    MaterialRenderProxy::MaterialRenderProxy( const CreateKey& )
         : _constant{}
         , _uploaded{}
     {

@@ -191,7 +191,7 @@ namespace sw::editor
              * @brief 등록된 프레임 단계를 `_order` 순서로 모두 부릅니다.
              * @details 개수와 항목을 매번 다시 읽는다. 단계가 모듈을 로드하거나 언로드해 목록이 바뀌어도 지난 배열을 읽지 않는다.
              */
-            static void runGameSteps( EditorPlaySessionWriteKey key )
+            static void runGameSteps( const EditorPlaySessionWriteKey& key )
             {
                 using Registry = EditorExtensionRegistry<EditorGameStepRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index ) // 개수를 매번 다시 읽는다(`runFrameSteps` 와 같다)

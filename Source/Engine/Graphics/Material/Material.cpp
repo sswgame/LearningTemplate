@@ -91,7 +91,7 @@ namespace sw
         return sw::make_shared<Material>( CreateKey{} );
     }
 
-    Material::Material( CreateKey )
+    Material::Material( const CreateKey& )
         : _assetPath{}
         , _desc{}
         , _data{}

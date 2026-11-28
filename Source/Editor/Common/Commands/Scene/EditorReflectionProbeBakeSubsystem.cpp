@@ -74,7 +74,7 @@ namespace sw::editor
                 return string{ arrMessage };
             }
 
-            static void runFrame( EditorPlaySessionWriteKey key )
+            static void runFrame( const EditorPlaySessionWriteKey& key )
             {
                 editor::getSubsystem<EditorReflectionProbeBakeSubsystem>().update( key ); // 필수 - 에디터 서브시스템이다
             }
@@ -203,7 +203,7 @@ namespace sw::editor
 
     EditorReflectionProbeBakeSubsystem::~EditorReflectionProbeBakeSubsystem() = default; // 잡의 상태는 shared_ptr 라 도는 워커가 있어도 이 객체보다 오래 산다
 
-    void EditorReflectionProbeBakeSubsystem::start( EditorPlaySessionWriteKey key )
+    void EditorReflectionProbeBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
     {
         Scene*             pScene       = editor::getActiveScene();
         GameObjectManager* pManager     = editor::getActiveObjectManager();
@@ -253,7 +253,7 @@ namespace sw::editor
         _lastError.clear();
     }
 
-    void EditorReflectionProbeBakeSubsystem::update( EditorPlaySessionWriteKey key )
+    void EditorReflectionProbeBakeSubsystem::update( const EditorPlaySessionWriteKey& key )
     {
         if ( _startRequested.exchange( false, std::memory_order_acq_rel ) )
             start( key ); // UI 명령이 남긴 시작 요청 — 씬을 읽고 편집을 막는 일은 게임 스레드가 한다

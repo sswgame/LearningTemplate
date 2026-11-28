@@ -16,6 +16,7 @@
  *          유니티 `FindObjectsOfType` · 언리얼 `TActorIterator` 는 아무 데서나 부르지만, 우리는 병렬 틱이 기본이라 순회의 주인을 형식으로 둔다.
  */
 #pragma once
+#include "Core/Foundation/PassKey.h"
 
 namespace sw
 {
@@ -39,16 +40,11 @@ namespace sw
     /**
      * @class SceneIterationKey
      * @brief 씬 전체 순회의 열쇠입니다(빈 형식, 실행 비용 0). 파일 머리말의 친구만 만든다.
-     * @details 복사 · 이동 · 대입을 막아 받은 열쇠를 멤버에 두고 틱에서 꺼내 쓸 수 없다. 함수는 `const SceneIterationKey&` 로 받고, 만드는 쪽은 임시로만 만든다
-     *          (참조 멤버로 붙잡으면 임시가 끝나 매달린다). 언리얼 · 유니티에는 순회 열쇠가 없고, 이것은 C++ passkey 관용구의 보관 막기다.
+     * @details 복사 · 이동 · 대입은 바탕(`PassKey`)이 막아 받은 열쇠를 멤버에 두고 틱에서 꺼내 쓸 수 없다. 함수는 `const SceneIterationKey&` 로 받고, 만드는 쪽은 임시로만 만든다
+     *          (참조 멤버로 붙잡으면 임시가 끝나 매달린다). 언리얼 · 유니티에는 순회 열쇠가 없다.
      */
-    class SceneIterationKey
+    class SceneIterationKey : public PassKey
     {
-    public:
-        SceneIterationKey( const SceneIterationKey& )            = delete;
-        SceneIterationKey& operator=( const SceneIterationKey& ) = delete;
-
-    private:
         friend class GameObjectManager;
         friend class AutomationWatchRegistry;
         friend class DevCommandRegistrySubsystem;

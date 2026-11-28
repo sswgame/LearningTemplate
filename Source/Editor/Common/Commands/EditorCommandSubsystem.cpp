@@ -458,7 +458,7 @@ namespace sw::editor
         struct EditorSceneCommandStepInternal
         {
             /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
-            static void run( EditorPlaySessionWriteKey /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
         };
     } // namespace
 

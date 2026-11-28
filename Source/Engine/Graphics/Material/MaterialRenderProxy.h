@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Material/MaterialRenderBinding.h"
@@ -51,14 +52,13 @@ namespace sw
     {
     public:
         /** @brief 생성 키입니다. create() 만 만들 수 있습니다(제어 블록이 Engine.dll 에 있어야 모듈이 만든 머티리얼을 엔진이 마지막에 놓아도 안전하다). */
-        struct CreateKey
+        class CreateKey : public PassKey
         {
-        private:
-            CreateKey() = default;
             friend class MaterialRenderProxy;
+            CreateKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
         };
         /** @brief create() 전용 생성자입니다. */
-        explicit MaterialRenderProxy( CreateKey );
+        explicit MaterialRenderProxy( const CreateKey& );
         /** @brief Engine.dll 안에서 shared_ptr 로 만듭니다. */
         static shared_ptr<MaterialRenderProxy> create();
         /** @brief 살아 있는 디바이스면 상수 버퍼 구간을 돌려줍니다(구간 핸들이 스스로 돌려준다). */

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -284,7 +285,7 @@ namespace sw
         DataPath _shaderProbeWaterWave; ///< 프로브: 거스트너 파도 셰이더 식이 CPU 와 같은가(RenderPassGPUTest)
 
         /** @brief 만드는 열쇠입니다 — 읽기(`load`)와 소유 서브시스템만 만든다. 그래서 `EngineDefaultAssets{}` 는 컴파일되지 않는다. */
-        class ConstructKey
+        class ConstructKey : public PassKey
         {
             friend struct EngineDefaultAssets;
             friend class EngineDefaultAssetsSubsystem;
@@ -292,7 +293,7 @@ namespace sw
         };
 
         /** @brief 읽지 않은 표입니다. 값은 `loadFromAsset` 만 넣는다. */
-        explicit EngineDefaultAssets( ConstructKey ) {}
+        explicit EngineDefaultAssets( const ConstructKey& ) {}
 
         /**
          * @brief 에셋(XML)에서 읽은 표를 만듭니다. 빈 경로면 constant::path::kEngineDefaultAssets 를 씁니다.
