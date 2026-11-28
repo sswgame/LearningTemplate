@@ -132,7 +132,7 @@ namespace sw
             *this = SequenceAsset{};
             return false;
         }
-        return ReflectedXMLFile::loadAsset( assetID, *this ) && finishLoad();
+        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
     bool SequenceAsset::loadFromDiskFile( const DiskPath& diskPath )
@@ -142,7 +142,7 @@ namespace sw
             *this = SequenceAsset{};
             return false;
         }
-        return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, *this ) && finishLoad();
+        return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, *this );
     }
 
     bool SequenceAsset::saveToFile( const AbsolutePath& absPath ) const
@@ -154,11 +154,12 @@ namespace sw
 
     bool SequenceAsset::loadFromDetachedText( string_view xml )
     {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sequence text>", *this ) && finishLoad();
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sequence text>", *this );
     }
 
-    bool SequenceAsset::finishLoad()
+    bool SequenceAsset::postLoad( const string_view sourceLabel )
     {
+        (void)sourceLabel;
         // 커브는 시각 순이어야 한다(`FloatCurve`). 손으로 고친 파일도 같은 순서 · 자동 접선이 되게 다시 센다.
         for ( SequenceKeyTrack& track : _listTrack )
         {

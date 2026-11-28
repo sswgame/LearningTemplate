@@ -25,19 +25,21 @@ namespace sw
 {
     bool RenderPipelineAsset::loadFromXMLFile( const AssetID& assetID )
     {
-        const string_view assetRelativePath = assetID.view();
-        _desc                               = {};
-        if ( ReflectedXMLFile::loadDesc( assetID, _desc ) == false )
+        // 합치기 · 검사가 서술을 고치므로 새 에셋에서 다 끝낸 뒤에만 옮긴다(`finishLoad`).
+        RenderPipelineAsset staged;
+        if ( ReflectedXMLFile::loadDesc( assetID, staged._desc ) == false || staged.finishLoad( assetID.view() ) == false )
             return false;
-        return finishLoad( assetRelativePath );
+        _desc = std::move( staged._desc );
+        return true;
     }
 
     bool RenderPipelineAsset::loadFromDiskFile( const AbsolutePath& diskPath )
     {
-        _desc = {};
-        if ( ReflectedXMLFile::loadDescFromDiskFile( diskPath, _desc ) == false )
+        RenderPipelineAsset staged;
+        if ( ReflectedXMLFile::loadDescFromDiskFile( diskPath, staged._desc ) == false || staged.finishLoad( diskPath.str() ) == false )
             return false;
-        return finishLoad( diskPath.str() );
+        _desc = std::move( staged._desc );
+        return true;
     }
 
     bool RenderPipelineAsset::finishLoad( string_view sourcePath )
@@ -1744,7 +1746,6 @@ namespace sw
 {
     bool RenderFeatureAsset::loadFromXMLFile( const AssetID& assetID )
     {
-        _desc = {};
         return ReflectedXMLFile::loadDesc( assetID, _desc );
     }
 } // namespace sw

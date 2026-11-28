@@ -78,7 +78,7 @@ namespace sw
         /**
          * @brief 리플렉션 desc 를 XML 에서 읽습니다.
          * @param assetID 에셋 id (`engine/pipeline/forwardpipeline.xml` 등).
-         * @param outDesc 읽어 채울 desc. 실패해도 부르는 쪽이 이미 비워 둔 상태를 그대로 둡니다.
+         * @param outDesc 읽어 채울 desc. 실패하면 부르기 전 값 그대로입니다(새 desc 에 읽고 다 읽었을 때만 옮긴다 — `readStaged`).
          * @return 성공 여부. TypeInfo 가 없거나(리플렉션 생성 누락) 파일을 못 읽으면 false.
          * @details 실패 로그는 이 함수가 남깁니다. 부르는 쪽마다 다른 문장을 적으면 무엇이 실패했는지
          *          로그만 보고는 알 수 없습니다. 타입 이름을 함께 찍으므로 어느 에셋인지 드러납니다.
@@ -89,7 +89,8 @@ namespace sw
         [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
-            return loadDescInternal( assetID, &outDesc, DescType::StaticType(), options );
+            return readStaged( outDesc, options, [&assetID]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescInternal( assetID, pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
@@ -103,7 +104,8 @@ namespace sw
         [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
-            return loadDescFromDiskFileInternal( diskPath, &outDesc, DescType::StaticType(), options );
+            return readStaged( outDesc, options, [&diskPath]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescFromDiskFileInternal( diskPath, pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
@@ -111,7 +113,8 @@ namespace sw
         [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
-            return parseDesc( sourceName, AssetID{}, string( text ), &outDesc, DescType::StaticType(), options );
+            return readStaged( outDesc, options, [text, sourceName]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return parseDesc( sourceName, AssetID{}, string( text ), pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
@@ -171,6 +174,26 @@ namespace sw
         }
 
     private:
+        /**
+         * @brief @p fnRead 로 새 desc 에 읽고, 다 읽었을 때만 @p outDesc 로 옮깁니다. 엄격 읽기는 틀린 칸에서 멈추므로 대상에 바로 읽으면 앞 칸만 찬 desc 가 남는다.
+         * @details 언리얼 재가져오기(reimport)가 실패하면 옛 에셋을 그대로 두는 것과 같은 꼴이다. `_pOutBaseID` 는 옮긴 뒤에 쓴다(@p outDesc 의 칸을 가리켜도 덮이지 않는다).
+         *          데이터 에셋(`loadAsset`)은 이 길이 아니다 — 실패하면 빈 에셋으로 되돌리는 계약이고(`finishAsset`), 그래서 반쯤 찬 상태가 남지 않는다.
+         */
+        template <typename DescType, typename TRead>
+        [[nodiscard]] static bool readStaged( DescType& outDesc, const ReflectedXMLReadOptions& options, const TRead& fnRead )
+        {
+            DescType                staged{};
+            string                  baseID;
+            ReflectedXMLReadOptions stagedOptions = options;
+            stagedOptions._pOutBaseID             = options._pOutBaseID != nullptr ? &baseID : nullptr;
+            const bool bRead                      = fnRead( &staged, stagedOptions );
+            if ( bRead )
+                outDesc = std::move( staged );
+            if ( options._pOutBaseID != nullptr )
+                *options._pOutBaseID = std::move( baseID );
+            return bRead;
+        }
+
         /**
          * @brief 읽었으면 검사하고 읽은 뒤 단계를 돌리고, 어느 쪽이든 틀리면 비웁니다. 검사는 const 로 부른다(검사가 값을 고치면 읽은 글과 에셋이 갈린다).
          * @details 읽은 값으로 다른 값을 채우는 종류(색인 · 정규화 · 모듈 에셋 펼치기)는 공개 멤버 `bool postLoad( string_view sourceLabel )` 을 둔다.
