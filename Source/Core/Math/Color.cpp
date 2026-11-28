@@ -211,4 +211,14 @@ namespace sw
     {
         return Color{ ColorInternal::linearToSRGB( _r ), ColorInternal::linearToSRGB( _g ), ColorInternal::linearToSRGB( _b ), _a };
     }
+
+    float3 Color::decodeSRGB( const float3& srgb ) noexcept
+    {
+        return float3{ ColorInternal::srgbToLinear( srgb._x ), ColorInternal::srgbToLinear( srgb._y ), ColorInternal::srgbToLinear( srgb._z ) };
+    }
+
+    float4 Color::decodeSRGB( const float4& srgb ) noexcept
+    {
+        return float4{ ColorInternal::srgbToLinear( srgb._x ), ColorInternal::srgbToLinear( srgb._y ), ColorInternal::srgbToLinear( srgb._z ), srgb._w };
+    }
 } // namespace sw

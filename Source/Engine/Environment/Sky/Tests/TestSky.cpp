@@ -197,7 +197,7 @@ SW_TEST_CASE( SkyTest, FindSkyTakesTheSunFromTheDirectionalLight )
     SW_EXPECT_NEAR( -travel._x, gradient._toSunDirection._x, 1.0e-5f );
     SW_EXPECT_NEAR( -travel._y, gradient._toSunDirection._y, 1.0e-5f );
     SW_EXPECT_NEAR( -travel._z, gradient._toSunDirection._z, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, gradient._sunColor._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.2140411f, gradient._sunColor._y, 1.0e-6f );   // 적은 sRGB 0.5 를 선형으로 푼 값(`LightComponent::getLinearColor`)
     SW_EXPECT_TRUE( gradient._clouds._mode == SkyCloudMode::None ); // 구름 기본은 끔
 }
 

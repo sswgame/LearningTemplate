@@ -2,10 +2,17 @@
 
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
+#include "Core/Math/Color.h"
+
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
 namespace sw
 {
+    RHIAttachmentOps RenderPassAttachment::getOps() const
+    {
+        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp };
+    }
+
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
     {
         if ( _listOutput.empty() )

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -107,6 +108,9 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
             Memory::copy( &value, binding._data->_bytes.data() + offset, sizeof( value ) );
         return value;
     };
+    // 색 칸은 sRGB 로 적어 선형으로 풀려 묶인다(MaterialPacking `isSRGBColor`).
+    const auto toPacked = []( float32 srgb )
+    { return Color::decodeSRGB( float3{ srgb, srgb, srgb } )._x; };
 
     instance->setVectorParameter( colorName, float4{ 0.25f, 0.5f, 0.75f, 1.0f } );
     instance->setScalarParameter( roughnessName, 0.125f );
@@ -116,7 +120,7 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
     instance->setScalarParameter( roughnessName, 0.5f );
     const MaterialRenderBinding second = instance->getRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( second._data != nullptr );
-    SW_EXPECT_NEAR( 0.25f, readFloat( second, pColor->_offset ), 1e-6f );
+    SW_EXPECT_NEAR( toPacked( 0.25f ), readFloat( second, pColor->_offset ), 1e-6f );
     SW_EXPECT_NEAR( 0.5f, readFloat( second, pRoughness->_offset ), 1e-6f );
     SW_EXPECT_NEAR( 0.125f, readFloat( first, pRoughness->_offset ), 1e-6f ); // 건넨 사본은 불변이다
 
@@ -126,7 +130,7 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
     SW_REQUIRE_TRUE( material->setParameter( colorName, "0.125 0.5 0.75 1" ) );
     const MaterialRenderBinding third = instance->getRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( third._data != nullptr );
-    SW_EXPECT_NEAR( 0.125f, readFloat( third, pColor->_offset ), 1e-6f );
+    SW_EXPECT_NEAR( toPacked( 0.125f ), readFloat( third, pColor->_offset ), 1e-6f );
     SW_EXPECT_NEAR( 0.5f, readFloat( third, pRoughness->_offset ), 1e-6f );
 
     // 모양이 어긋난 값은 알리고 버린다 — 칸은 앞 덮어쓰기가 아니라 부모 값이다.
@@ -136,7 +140,7 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
     instance->setScalarParameter( colorName, 0.5f );
     const MaterialRenderBinding dropped = instance->getRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( dropped._data != nullptr );
-    SW_EXPECT_NEAR( 0.125f, readFloat( dropped, pColor->_offset ), 1e-6f );
+    SW_EXPECT_NEAR( toPacked( 0.125f ), readFloat( dropped, pColor->_offset ), 1e-6f );
     SW_EXPECT_FALSE( instance->isParameterOverridden( colorName ) );
     SW_EXPECT_NEAR( 0.5f, readFloat( dropped, pRoughness->_offset ), 1e-6f );
 }
@@ -421,6 +425,6 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     float32 roughness{ 0.0f };
     Memory::copy( arrColor, after._data->_bytes.data() + pColor->_offset, sizeof( arrColor ) );
     Memory::copy( &roughness, after._data->_bytes.data() + pRoughness->_offset, sizeof( roughness ) );
-    SW_EXPECT_NEAR( 0.5f, arrColor[0], 1e-6f ); // 덮지 않은 칸은 새 부모 값
-    SW_EXPECT_NEAR( 0.25f, roughness, 1e-6f );  // 덮은 칸은 인스턴스 값
+    SW_EXPECT_NEAR( Color::decodeSRGB( float3{ 0.5f, 0.5f, 0.5f } )._x, arrColor[0], 1e-6f ); // 덮지 않은 칸은 새 부모 값(sRGB 색을 선형으로 푼 값)
+    SW_EXPECT_NEAR( 0.25f, roughness, 1e-6f );                                                // 덮은 칸은 인스턴스 값
 }

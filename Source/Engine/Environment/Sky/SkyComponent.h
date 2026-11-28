@@ -57,11 +57,11 @@ namespace sw
         [[nodiscard]] static bool findSky( const GameObjectManager& manager, SkyGradient& outGradient );
 
     private:
-        PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Meta = "Color", Tooltip = "Linear RGB straight up" )
+        PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Meta = "Color", Tooltip = "Color straight up (sRGB)" )
         float3 _zenithColor;
-        PROPERTY( Category = "Sky", DisplayName = "Horizon Color", Meta = "Color", Tooltip = "Linear RGB at the horizon" )
+        PROPERTY( Category = "Sky", DisplayName = "Horizon Color", Meta = "Color", Tooltip = "Color at the horizon (sRGB)" )
         float3 _horizonColor;
-        PROPERTY( Category = "Sky", DisplayName = "Ground Color", Meta = "Color", Tooltip = "Linear RGB straight down (below the horizon)" )
+        PROPERTY( Category = "Sky", DisplayName = "Ground Color", Meta = "Color", Tooltip = "Color straight down, below the horizon (sRGB)" )
         float3 _groundColor;
         PROPERTY( Category = "Sky", DisplayName = "Intensity", Min = 0.0, Tooltip = "Multiplies the three colors" )
         float32 _intensity;
@@ -109,7 +109,7 @@ namespace sw
         float32 _cloudWindSpeedKmPerSecond;
         PROPERTY( Category = "Clouds", DisplayName = "Softness", Min = 0.0, Max = 0.5, EditCondition = "_cloudMode != None", Tooltip = "Softness of the cloud edge" )
         float32 _cloudSoftness;
-        PROPERTY( Category = "Clouds", DisplayName = "Color", Meta = "Color", EditCondition = "_cloudMode != None", Tooltip = "Linear RGB multiplied onto the lit cloud" )
+        PROPERTY( Category = "Clouds", DisplayName = "Color", Meta = "Color", EditCondition = "_cloudMode != None", Tooltip = "Color multiplied onto the lit cloud (sRGB)" )
         float3 _cloudColor;
         PROPERTY( Category = "Clouds", DisplayName = "Thickness", Min = 0.1, Units = km, EditCondition = "_cloudMode == Volumetric", Tooltip = "Thickness of the volumetric layer in kilometres" )
         float32 _cloudThicknessKm;

@@ -415,7 +415,7 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDefaultsAlphaToOne )
     SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( prop, buffer ) );
     SW_EXPECT_EQUAL( MaterialPropertyKind::Float4, prop._shaderType );
     SW_REQUIRE_EQUAL( size_t{ 16 }, buffer.size() );
-    SW_EXPECT_NEAR( 0.25f, Util::readFloat( buffer, 8 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0508761f, Util::readFloat( buffer, 8 ), 1e-6f ); // sRGB 0.25 를 선형으로 푼 값(PackColorDecodesSRGB)
     SW_EXPECT_NEAR( 1.0f, Util::readFloat( buffer, 12 ), 1e-6f );
 
     MaterialProperty explicitProp = Util::makeProperty( MaterialPropertyKind::Color, "1 0 0 0.5" );
@@ -426,6 +426,41 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDefaultsAlphaToOne )
     SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( emptyProp, buffer ) );
     SW_EXPECT_NEAR( 0.0f, Util::readFloat( buffer, 0 ), 1e-6f );
     SW_EXPECT_NEAR( 1.0f, Util::readFloat( buffer, 12 ), 1e-6f );
+}
+
+/**
+ * @brief [MaterialPackingTest] sRGB 색은 RGB 를 선형으로 풀어 묶고 알파는 그대로다. HDR 색과 `bSrgb="0"` 색은 적은 값 그대로다(글 · float 두 길 모두)
+ */
+SW_TEST_CASE( MaterialPackingTest, PackColorDecodesSRGB )
+{
+    using Util                = MaterialPackingTestUtil;
+    const float32 arrValue[4] = { 0.5f, 1.0f, 0.0f, 0.5f };
+
+    MaterialProperty srgb = Util::makeProperty( MaterialPropertyKind::Color, "0.5 1 0 0.5" );
+    vector<uint8>    textBuffer;
+    vector<uint8>    floatBuffer;
+    SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( srgb, textBuffer ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( srgb, arrValue, 4, floatBuffer ) );
+    for ( const vector<uint8>* pBuffer : { &textBuffer, &floatBuffer } )
+    {
+        SW_EXPECT_NEAR( 0.2140411f, Util::readFloat( *pBuffer, 0 ), 1e-6f );
+        SW_EXPECT_NEAR( 1.0f, Util::readFloat( *pBuffer, 4 ), 1e-6f );
+        SW_EXPECT_NEAR( 0.0f, Util::readFloat( *pBuffer, 8 ), 1e-6f );
+        SW_EXPECT_NEAR( 0.5f, Util::readFloat( *pBuffer, 12 ), 1e-6f );
+    }
+
+    MaterialProperty hdr = Util::makeProperty( MaterialPropertyKind::Color, "0.5 4 0 1" );
+    hdr._bHDR            = SW_TRUE;
+    vector<uint8> hdrBuffer;
+    SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( hdr, hdrBuffer ) );
+    SW_EXPECT_NEAR( 0.5f, Util::readFloat( hdrBuffer, 0 ), 1e-6f );
+    SW_EXPECT_NEAR( 4.0f, Util::readFloat( hdrBuffer, 4 ), 1e-6f );
+
+    MaterialProperty data = Util::makeProperty( MaterialPropertyKind::Color, "0.5 0.5 0.5 1" );
+    data._bSRGB           = SW_FALSE;
+    vector<uint8> dataBuffer;
+    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( data, arrValue, 4, dataBuffer ) );
+    SW_EXPECT_NEAR( 0.5f, Util::readFloat( dataBuffer, 0 ), 1e-6f );
 }
 
 /**
