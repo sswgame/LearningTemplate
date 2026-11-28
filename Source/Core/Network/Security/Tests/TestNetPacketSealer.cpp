@@ -1,10 +1,10 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Security/NetPacketSealer.h"
+#include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
 #include "Core/Network/Transport/INetTransport.h"
@@ -17,192 +17,12 @@
 // NetPacketSealer — 봉인한 본문을 반대 방향 키로 열고, 재전송 · 변조 · 짧은 본문을 결과 종류로 가른다.
 // 키 유도는 양쪽이 같은 키를 만들고, 키 확인 태그와 증명 태그는 입력(슬롯 번호 · 솔트 · 토큰)이 하나라도 다르면 맞지 않는다.
 // 엔드포인트는 암호화 방식으로 붙어 메시지를 주고받고(복호는 잠금 밖 — 받는 키는 update 스레드 소유), 끊긴 슬롯에 다시 붙으면 새 키로 연다.
-// 암호 구현은 Engine 이라 바이트를 섞는 가짜 제공자로 본다. 가짜 X25519 는 공개 키 = 비밀 키, 공유 비밀 = 둘의 XOR 이라 양쪽이 같은 값을 얻는다.
+// 암호 구현(OpenSSL)은 GameFramework 라 바이트를 섞는 가짜 제공자(`FakeNetSecurityProvider`)로 본다. 가짜 X25519 는 공개 키 = 비밀 키, 공유 비밀 = 둘의 XOR 이라 양쪽이 같은 값을 얻는다.
 
 using namespace sw;
 
 namespace
 {
-    /** @brief 바이트를 FNV-1a 64 로 섞습니다. 가짜 AEAD 태그와 가짜 HKDF 출력에 씁니다. */
-    struct ByteMixer
-    {
-        static void mix( uint64& inoutHash, const uint8* pData, int32 size )
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                inoutHash = HashUtil::fnvStep64( inoutHash, pData[index] );
-            }
-        }
-
-        /** @brief @p hash 에서 바이트 @p size 개를 뽑습니다. */
-        static void spread( uint64 hash, uint8* pOut, int32 size )
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                hash        = HashUtil::fnvStep64( hash, static_cast<uint64>( index ) );
-                pOut[index] = static_cast<uint8>( hash >> 56 );
-            }
-        }
-    };
-
-    /** @brief 키 · nonce · AAD · 암호문을 섞은 값을 태그로 쓰는 가짜 AEAD 입니다. 평문은 키 첫 바이트와 XOR 합니다. */
-    class MixingAEAD final : public INetAEAD
-    {
-    public:
-        explicit MixingAEAD( const uint8* pKey ) { std::memcpy( _arrKey, pKey, sizeof( _arrKey ) ); }
-
-        [[nodiscard]] bool seal( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pPlain, int32 plainSize, uint8* pOut ) override
-        {
-            for ( int32 index = 0; index < plainSize; ++index )
-            {
-                pOut[index] = static_cast<uint8>( pPlain[index] ^ _arrKey[0] );
-            }
-            computeTag( pNonce, pAad, aadSize, pOut, plainSize, pOut + plainSize );
-            return true;
-        }
-
-        [[nodiscard]] bool open( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOut ) override
-        {
-            const int32 plainSize = cipherSize - NetSecurityConstant::kAEADTagSize;
-            if ( plainSize < 0 )
-                return false;
-            uint8 arrTag[NetSecurityConstant::kAEADTagSize];
-            computeTag( pNonce, pAad, aadSize, pCipher, plainSize, arrTag );
-            if ( std::memcmp( arrTag, pCipher + plainSize, sizeof( arrTag ) ) != 0 )
-                return false;
-            for ( int32 index = 0; index < plainSize; ++index )
-            {
-                pOut[index] = static_cast<uint8>( pCipher[index] ^ _arrKey[0] );
-            }
-            return true;
-        }
-
-    private:
-        void computeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
-        {
-            uint64 hash = HashUtil::kFNVOffset64;
-            ByteMixer::mix( hash, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
-            ByteMixer::mix( hash, pNonce, NetSecurityConstant::kAEADNonceSize );
-            ByteMixer::mix( hash, pAad, aadSize );
-            ByteMixer::mix( hash, pCipher, cipherSize );
-            ByteMixer::spread( hash, pOutTag, NetSecurityConstant::kAEADTagSize );
-        }
-
-    private:
-        uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
-    };
-
-    /** @brief 가짜 키 교환 · HKDF · AEAD 만 하는 제공자입니다. 나머지 연산은 쓰이지 않는다. */
-    class MixingSecurityProvider final : public INetSecurityProvider
-    {
-    public:
-        int32       _keyPairCount{ 0 };
-        const utf8* getName() const override { return "Mixing"; }
-
-        bool fillRandomBytes( uint8* pOut, int32 size ) override
-        {
-            (void)pOut;
-            (void)size;
-            return false;
-        }
-        bool makeX25519KeyPair( NetX25519KeyPair& outKeyPair ) override
-        {
-            ++_keyPairCount;
-            for ( int32 index = 0; index < NetSecurityConstant::kX25519KeySize; ++index )
-            {
-                outKeyPair._arrPrivateKey[index] = static_cast<uint8>( _keyPairCount * 37 + index );
-                outKeyPair._arrPublicKey[index]  = outKeyPair._arrPrivateKey[index];
-            }
-            return true;
-        }
-        bool computeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) override
-        {
-            for ( int32 index = 0; index < NetSecurityConstant::kX25519KeySize; ++index )
-            {
-                pOutSecret[index] = static_cast<uint8>( pPrivateKey[index] ^ pPeerPublicKey[index] );
-            }
-            return true;
-        }
-        bool computeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize, uint8* pOut,
-                                int32 outSize ) override
-        {
-            uint64 hash = HashUtil::kFNVOffset64;
-            ByteMixer::mix( hash, pSecret, secretSize );
-            ByteMixer::mix( hash, pSalt, saltSize );
-            ByteMixer::mix( hash, pInfo, infoSize );
-            ByteMixer::spread( hash, pOut, outSize );
-            return true;
-        }
-        bool computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
-                                  int32 outSize ) override
-        {
-            (void)pPassword;
-            (void)passwordSize;
-            (void)pSalt;
-            (void)saltSize;
-            (void)params;
-            (void)pOut;
-            (void)outSize;
-            return false;
-        }
-        unique_ptr<INetAEAD> createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) override
-        {
-            (void)algorithm;
-            return make_unique<MixingAEAD>( pKey );
-        }
-        expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextConfig& settings ) override
-        {
-            (void)settings;
-            return sw::unexpected( Error{ ErrorKind::Unsupported, "not supported" } );
-        }
-        [[nodiscard]] bool createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override
-        {
-            (void)commonName;
-            (void)validDays;
-            (void)outCertificatePem;
-            (void)outPrivateKeyPem;
-            return false;
-        }
-        bool computeCertificateSHA256( const string& certificatePem, string& outHex ) override
-        {
-            (void)certificatePem;
-            (void)outHex;
-            return false;
-        }
-        bool computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) override
-        {
-            (void)pData;
-            (void)dataSize;
-            (void)pOutDigest;
-            return false;
-        }
-        bool verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) override
-        {
-            (void)publicKey;
-            (void)pData;
-            (void)dataSize;
-            (void)pSignature;
-            (void)signatureSize;
-            return false;
-        }
-        [[nodiscard]] bool createSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) override
-        {
-            (void)algorithm;
-            (void)outPrivateKeyPem;
-            (void)outPublicKey;
-            return false;
-        }
-        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
-        {
-            (void)algorithm;
-            (void)privateKeyPem;
-            (void)pData;
-            (void)dataSize;
-            (void)outSignatureBytes;
-            return false;
-        }
-    };
-
     /** @brief 클라이언트의 전송입니다 — NAT 재매핑(`_pCurrent` 를 바꾼다)과 가로챈 패킷을 남의 주소로 다시 보내는 공격(`_pRelay`)을 흉내 낸다. */
     class ReboundTransport final : public INetTransport
     {
@@ -223,12 +43,20 @@ namespace
 
     struct NetPacketSealerTestInternal
     {
+        /** @brief 키 교환 · HKDF · AEAD 를 켭니다. 나머지 연산은 쓰이지 않는다. */
+        static void enableSessionCrypto( test::FakeNetSecurityProvider& provider )
+        {
+            provider._bKeyExchangeOk = SW_TRUE;
+            provider._bDeriveOk      = SW_TRUE;
+            provider._bAEADOk        = SW_TRUE;
+        }
+
         static constexpr uint64 kClientSalt = 0x1122334455667788ull;
         static constexpr uint64 kServerSalt = 0x0102030405060708ull;
         static constexpr uint32 kProtocolID = 0xAABBCCDDu;
 
         /** @brief 클라이언트와 서버의 암호 상태를 같은 키로 만듭니다. */
-        static bool makeKeyedPair( MixingSecurityProvider& provider, NetSlotSecurity& outClient, NetSlotSecurity& outServer )
+        static bool makeKeyedPair( test::FakeNetSecurityProvider& provider, NetSlotSecurity& outClient, NetSlotSecurity& outServer )
         {
             if ( provider.makeX25519KeyPair( outClient._keyPair ) == false )
                 return false;
@@ -243,9 +71,10 @@ namespace
 
 SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
 {
-    MixingSecurityProvider provider;
-    NetSlotSecurity        client;
-    NetSlotSecurity        server;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetSlotSecurity client;
+    NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     // 서버는 키를 만든 뒤 비밀 키를 지운다(공개 키는 수락을 다시 보낼 때 쓴다).
     SW_EXPECT_EQUAL( 0, static_cast<int32>( server._keyPair._arrPrivateKey[1] ) );
@@ -283,9 +112,10 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
 
 SW_TEST_CASE( NetPacketSealerTest, TamperedOrForeignBodyFailsWithoutBurningThePacketNumber )
 {
-    MixingSecurityProvider provider;
-    NetSlotSecurity        client;
-    NetSlotSecurity        server;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetSlotSecurity client;
+    NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
@@ -310,10 +140,11 @@ SW_TEST_CASE( NetPacketSealerTest, TamperedOrForeignBodyFailsWithoutBurningThePa
 // 재전송 방지 창의 `markReceived` 가 번호 감김으로 끝나지 않았다 — 세션 키를 가진 상대가 패킷 둘로 수신 스레드를 멈출 수 있었다.
 SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened )
 {
-    static constexpr uint64 kReserved = NetSessionKeys::kKeyConfirmPacketNumber;
-    MixingSecurityProvider  provider;
-    NetSlotSecurity         client;
-    NetSlotSecurity         server;
+    static constexpr uint64       kReserved = NetSessionKeys::kKeyConfirmPacketNumber;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetSlotSecurity client;
+    NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
@@ -350,9 +181,10 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
 
 SW_TEST_CASE( NetPacketSealerTest, KeyConfirmTagBindsSlotIndexAndServerSalt )
 {
-    MixingSecurityProvider provider;
-    NetSlotSecurity        client;
-    NetSlotSecurity        server;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetSlotSecurity client;
+    NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     SW_REQUIRE_TRUE( NetPacketSealer::sealKeyConfirmTag( server, 3, NetPacketSealerTestInternal::kServerSalt ) );
     SW_EXPECT_TRUE( NetPacketSealer::isKeyConfirmTagValid( client, 3, NetPacketSealerTestInternal::kServerSalt, server._arrKeyConfirmTag ) );
@@ -362,8 +194,9 @@ SW_TEST_CASE( NetPacketSealerTest, KeyConfirmTagBindsSlotIndexAndServerSalt )
 
 SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
 {
-    MixingSecurityProvider provider;
-    NetSessionSecret       secret;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetSessionSecret secret;
     for ( int32 index = 0; index < NetSecurityConstant::kSHA256Size; ++index )
     {
         secret._arrByte[index] = static_cast<uint8>( 0xF0 ^ index );
@@ -387,8 +220,9 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
 
 SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFreshReceiveKeys )
 {
-    MixingSecurityProvider provider;
-    NetEndpointConfig      settings;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetEndpointConfig settings;
     settings._maxConnections      = 1; // 다시 붙을 때 같은 슬롯(0)을 받는다 — 옛 연결의 받는 키를 지우고 새 키를 넣는 길
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
@@ -430,8 +264,9 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
 /** @brief [NetPacketSealerTest] 클라이언트의 주소가 바뀌면(이동망 · NAT 재매핑) 서버가 새 주소를 확인하고 연결을 이어 간다 — 주소로만 찾으면 5 초 뒤 끊긴다 */
 SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddress )
 {
-    MixingSecurityProvider provider;
-    NetEndpointConfig      settings;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetEndpointConfig settings;
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
@@ -498,8 +333,9 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
 {
     using PacketKind = NetEndpoint::PacketKind;
     using test::NetTestUtil;
-    MixingSecurityProvider provider;
-    NetEndpointConfig      settings;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    NetEndpointConfig settings;
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
