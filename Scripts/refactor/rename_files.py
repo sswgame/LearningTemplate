@@ -14,6 +14,7 @@ from typing import Callable
 from common.git import list_tracked_files
 from common.project_constants import CPP_TEXT_SUFFIXES
 from lint.rule_tables import get_table_path
+from lint.rules.naming_words import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
 BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다
@@ -43,10 +44,18 @@ def write_text(path: Path, text: str) -> None:
 
 
 def dump_naming_table(data: dict) -> str:
-    """금지 이름 표 글. 쓴 글을 다시 읽어 같은 표인지 본다 — 표가 깨지면 모든 린트가 서고, 작업자 프로세스 안에서는 까닭이 BrokenProcessPool 로만 보였다."""
+    """
+    금지 이름 표 글. 끝 표지(`BANNED_NAMES_END_KEY`)를 늘 맨 끝 줄로 옮겨 쓴다. dict 에 새 키를 넣으면 끝에 붙어 표지 뒤로 갔고(2026-11-29 두 번),
+    표를 쓰는 길은 모두 이 함수를 지나므로 여기서 한 번 맞춘다.
+    쓴 글을 다시 읽어 같은 표인지 본다. 표가 깨지면 모든 린트가 서고, 작업자 프로세스 안에서는 까닭이 BrokenProcessPool 로만 보였다.
+    """
+    banned = data.get("_bannedNames")
+    if not isinstance(banned, dict):
+        raise ValueError("금지 이름 표의 `_bannedNames` 가 객체여야 한다")
+    banned[BANNED_NAMES_END_KEY] = banned.pop(BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT)
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    if json.loads(text) != data or not isinstance(data.get("_bannedNames"), dict):
-        raise ValueError("금지 이름 표를 쓰기 전 되읽기가 맞지 않는다(`_bannedNames` 가 객체여야 한다)")
+    if json.loads(text) != data:
+        raise ValueError("금지 이름 표를 쓰기 전 되읽기가 맞지 않는다")
     return text
 
 

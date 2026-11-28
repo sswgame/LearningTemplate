@@ -71,6 +71,19 @@ CONFIG_PATH = get_table_path("naming-words")   # 안내 글이 가리키는 낱�
 NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "kind", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
 KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외 — 까닭은 형식이 보고, 낡은 줄은 세지 않는다
 RATCHET_COMMAND = "py -3 -m Scripts lint naming-words --ratchet"
+#: 이름 이력 표 맨 끝에 고정하는 표지 줄. 갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다(2026-11-28). 새 줄은 늘 이 위에 들어간다.
+BANNED_NAMES_END_KEY = "~"
+BANNED_NAMES_END_TEXT = "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
+
+
+def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[str]:
+    """이름 이력 표의 끝 표지가 맨 끝 줄이 아니면 실패 한 줄. 표지 뒤에 붙은 줄은 다음 병합에서 다시 쉼표 없이 이어 붙는다(빠진 쉼표는 JSON 읽기가 멈춘다)."""
+    names = list(banned)
+    if names and names[-1] == BANNED_NAMES_END_KEY:
+        return []
+    after = names[names.index(BANNED_NAMES_END_KEY) + 1:] if BANNED_NAMES_END_KEY in names else []
+    return [f"[banned-names-end] {get_table_path('naming-words', 'BannedNames')}: 끝 표지 \"{BANNED_NAMES_END_KEY}\" 가 맨 끝 줄이 아니다"
+            + (f" — 표지 뒤의 {', '.join(after)} 를 표지 위로 옮긴다" if after else " — 표지 줄이 없다")]
 BASELINE_COMMENT = ("naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. "
                     "줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 FUNCTION = re.compile(r"\b_?([a-z][a-z0-9]*)[A-Z]\w*\s*\(")
@@ -483,7 +496,8 @@ class NamingWordsRule(LintRule):
         list_over, list_lowered = compare_rows(list_row, baseline, scope.list_file, map_old)
         table = ExceptionTable(CONFIG_PATH, self.read_table(), KEEP_SECTIONS)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
-        return list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo, stale_sections=())
+        return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo, stale_sections=())
+                + find_banned_names_end_problem(self.names.banned_names))
 
     baseline_comment = BASELINE_COMMENT
 
@@ -530,6 +544,8 @@ class NamingWordsRule(LintRule):
         table_names = dict(table, _bannedNames={"CombatHealth": "HealthStateMachine"})
         assert find_code_problems("// CombatHealth\nconst char* s = \"CombatHealth\";", table_names)["banned"] == set(), "주석 · 문자열의 옛 이름은 본다고 하지 않는다"
         assert find_code_problems("CombatHealth health; int getCombatHealthRatio();", table_names)["banned"] == {"CombatHealth"}, "통째 이름만 막는다"
+        assert find_banned_names_end_problem({"A": "a", "~": "끝"}) == [] and len(find_banned_names_end_problem({"A": "a", "~": "끝", "B": "b"})) == 1   # 양성: 표지 뒤 줄. 음성: 표지가 끝
+        assert len(find_banned_names_end_problem({"A": "a"})) == 1   # 양성: 표지 없음
         overlap = dict(table, _bannedNames={"YawUtil": "a", "YawUtil::fromWorld": "b", "Gone": "c", "new-names": "d"})
         assert NameTable(overlap).find_banned_names("x = YawUtil::fromWorld( v ); new-names;") == ["YawUtil", "new-names"], "표 차례로 엮은 것과 같다 — 앞 이름(YawUtil)이 이기고, 글에 없는 이름은 엮지 않는다"
 
