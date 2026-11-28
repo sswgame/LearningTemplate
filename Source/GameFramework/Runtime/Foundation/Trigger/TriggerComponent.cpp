@@ -154,7 +154,7 @@ namespace sw
         _bEnterActionsBroken = false;
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "volume '%#'", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-        for ( const string_view token : StringUtil::split( _onEnter, ";", StringSplitOptions{ true, true } ) )
+        for ( const string_view token : GameActionCall::splitCallList( _onEnter ) )
         {
             GameActionCall call;
             if ( GameActionCall::compileText( token, sourceNameBuilder.view(), call ) == false )

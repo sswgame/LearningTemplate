@@ -66,6 +66,11 @@ namespace
             return ActionResult::Succeeded;
         }
 
+        static ActionResult runName( ActionContext& /*context*/, const ConditionNameArg& /*params*/ )
+        {
+            return ActionResult::Succeeded;
+        }
+
         static bool run( string_view text, const GameplayContext& context )
         {
             ConditionExpr expr;
@@ -79,6 +84,7 @@ namespace
     SW_CONDITION( testFixed, EmptyParams, &XTestUtil::readFixed );
     SW_CONDITION( testSeed, EmptyParams, &XTestUtil::readSeed );
     SW_GAME_ACTION( TestCount, "test.count", EmptyParams, &XTestUtil::runCount );
+    SW_GAME_ACTION( TestName, "test.name", ConditionNameArg, &XTestUtil::runName );
 } // namespace
 
 /** @brief [ConditionExprTest] 우선순위 · 괄호 · 부정 · 비교 · 음수 · 소수. 빈 식은 참이다 */
@@ -184,6 +190,22 @@ SW_TEST_CASE( ConditionExprTest, ActionCallsByName )
     InstancedStruct    properties;
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( "test.count()", pEntry, properties ).has_value() );
     SW_EXPECT_EQUAL( string( "test.count" ), GameActionCall::formatText( *pEntry, properties ) );
+}
+
+/** @brief [ConditionExprTest] 따옴표 글 안의 `,` · `;` · `=` · 괄호는 인자 · 동작 목록을 나누지 않고, 칸을 글로 되돌리면 다시 따옴표를 친다. 닫지 않은 따옴표는 읽기 오류다 */
+SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
+{
+    const vector<string_view> listCall = GameActionCall::splitCallList( R"(test.count; test.name(name="a, b; c=(d) \"e\""); )" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCall.size() );
+    const ActionEntry* pEntry = nullptr;
+    InstancedStruct    params;
+    SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( listCall[1], pEntry, params ).has_value() );
+    SW_EXPECT_TRUE( static_cast<const ConditionNameArg*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
+    SW_EXPECT_EQUAL( string( R"(test.name(name="a, b; c=(d) \"e\""))" ), GameActionCall::formatText( *pEntry, params ) );
+
+    SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( R"(test.name("x=y"))", pEntry, params ).has_value() ); // 따옴표 앞에 `=` 가 없으면 차례 인자다
+    SW_EXPECT_TRUE( static_cast<const ConditionNameArg*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
+    SW_EXPECT_FALSE( GameActionCall::tryReadProperties( R"(test.name("open))", pEntry, params ).has_value() );
 }
 
 /** @brief [ConditionExprTest] 식 안의 호출마다 굴림 씨앗이 다르다(첫 호출은 문맥 그대로). 같은 문맥이면 몇 번 평가해도 같은 답이다 */

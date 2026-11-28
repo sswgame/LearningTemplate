@@ -12,6 +12,8 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Behavior/ActionRegistry.h"
+#include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -21,6 +23,8 @@
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -705,6 +709,62 @@ namespace sw
                 return pSwitch != nullptr && StringUtil::tryParseBool( readPropertyValue( node, *pSwitch ), bLocalized ) && bLocalized == false;
             }
 
+            /** @brief 글 칸 값 하나를 `Localizable` 이면 모으고, 메타가 없는데 사람이 읽는 글로 보이면 경고합니다. @p bTurnedOff 는 `LocalizableIf` 가 끈 것이다. */
+            static void gatherValue( const PropertyInfo& property, string_view value, string_view context, bool bTurnedOff, string_view originName, TextGatherer& gatherer )
+            {
+                const PropertyEditorMetadata& editorMeta = property._metadata->getEditor();
+                if ( editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr )
+                {
+                    if ( bTurnedOff )
+                        return;
+                    const string* pMaxLength = editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaMaxLength ) );
+                    int32         maxLength{ 0 };
+                    if ( pMaxLength != nullptr && StringUtil::parseInt( *pMaxLength, maxLength ) == false )
+                        maxLength = 0;
+                    gatherer.addTextOrKey( value, context, originName, static_cast<uint32>( maxLength > 0 ? maxLength : 0 ) );
+                    return;
+                }
+                const bool bExempt = editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaNotLocalizable ) ) != nullptr;
+                if ( bExempt == false && isLikelyUserFacingText( value ) )
+                {
+                    fixed_string<constant::buffer::kMax512> issueText;
+                    formatstring( issueText.data(), issueText.capacity(), "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
+                    gatherer.addIssue( originName, issueText, false );
+                }
+            }
+
+            /**
+             * @brief 동작 목록 칸(`GameActionList`) 값의 호출마다 칸 구조체를 풀어 글 칸을 `gatherValue` 로 넘깁니다. 맥락은 `동작이름.칸이름` 이다.
+             * @details 읽지 못한 호출은 경고만 한다 — 오류는 그 칸을 읽는 런타임(`GameActionCall::compileText`)이 낸다.
+             */
+            static void gatherActionList( string_view value, string_view originName, TextGatherer& gatherer )
+            {
+                const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
+                for ( const string_view callText : GameActionCall::splitCallList( value ) )
+                {
+                    const ActionEntry* pEntry = nullptr;
+                    InstancedStruct    params;
+                    if ( const expected<void> read = GameActionCall::tryReadProperties( callText, pEntry, params ); read.has_value() == false )
+                    {
+                        fixed_string<constant::buffer::kMax512> issueText;
+                        formatstring( issueText.data(), issueText.capacity(), "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
+                        gatherer.addIssue( originName, issueText, false );
+                        continue;
+                    }
+                    params.getType()->forEachProperty( [&]( const PropertyInfo& param )
+                    {
+                        if ( isStringProperty( param ) == false )
+                            return;
+                        const string text = PropertySerializer::formatPropertyText( param, ObjectAddress{ params.getInstance() }, serializeContext );
+                        if ( text.empty() )
+                            return;
+                        fixed_string<constant::buffer::kMax256> context;
+                        formatstring( context.data(), context.capacity(), "%#.%#", pEntry->_pName, param._name.c_str() );
+                        gatherValue( param, text, context, false, originName, gatherer );
+                    }, true );
+                }
+            }
+
             static void gatherNode( const XMLNode& node, string_view originName, TextGatherer& gatherer, uint32 depth )
             {
                 if ( depth > 64 )
@@ -721,27 +781,14 @@ namespace sw
                         // `{` 로 시작하는 값은 UI 문서의 바인딩 식이다(`{bind:_health}`). 텍스트가 아니다.
                         if ( value.empty() || value.front() == '{' )
                             return;
-                        fixed_string<constant::buffer::kMax256> context;
-                        formatstring( context.data(), context.capacity(), "%#.%#", pType->_name.c_str(), property._name.c_str() );
-                        if ( property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr )
+                        if ( property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaGameActionList ) ) != nullptr )
                         {
-                            if ( isTurnedOff( node, *pType, property ) )
-                                return;
-                            const string* pMaxLength = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaMaxLength ) );
-                            int32         maxLength{ 0 };
-                            if ( pMaxLength != nullptr && StringUtil::parseInt( *pMaxLength, maxLength ) == false )
-                                maxLength = 0;
-                            gatherer.addTextOrKey( value, context, originName, static_cast<uint32>( maxLength > 0 ? maxLength : 0 ) );
+                            gatherActionList( value, originName, gatherer );
                             return;
                         }
-                        const bool bExempt = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaNotLocalizable ) ) != nullptr;
-                        if ( bExempt == false && isLikelyUserFacingText( value ) )
-                        {
-                            fixed_string<constant::buffer::kMax512> issueText;
-                            formatstring( issueText.data(), issueText.capacity(), "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context,
-                                          value );
-                            gatherer.addIssue( originName, issueText, false );
-                        }
+                        fixed_string<constant::buffer::kMax256> context;
+                        formatstring( context.data(), context.capacity(), "%#.%#", pType->_name.c_str(), property._name.c_str() );
+                        gatherValue( property, value, context, isTurnedOff( node, *pType, property ), originName, gatherer );
                     }, true );
                 }
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )

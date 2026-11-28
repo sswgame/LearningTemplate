@@ -89,10 +89,14 @@ namespace sw
      * @struct InstancedStructText
      * @brief 칸 구조체를 글 인자로 읽고 씁니다. `flag.set(hasKey, 1)` · `date(fromSeason=Spring, fromDay=20)` 처럼 차례로 또는 이름으로 적습니다.
      * @details 칸 이름 규칙은 XML 속성과 같다(`XMLFields::getAttributeName`). 차례는 칸을 선언한 순서이고, 목록 칸은 남은 글을 모두 받는다. 필수 칸 · `Min`/`Max` 는 `XMLFields::readProperties` 와 같이 본다.
+     *          값을 큰따옴표로 싸면 안의 `,` · `;` · `=` · 괄호는 글자다(`text="Hi, there"`). 따옴표 안의 `\"` · `\\` 는 글자 하나다. 언리얼 ImportText 의 따옴표 글 규칙과 같다.
      */
     struct SW_API InstancedStructText
     {
-        /** @brief "a, b=c" 를 맨 위 쉼표로 나눠 앞뒤 공백을 뗍니다. 빈 글이면 목록도 비어 있습니다. */
+        /** @brief 따옴표 글의 따옴표 글자입니다. 동작 목록을 `;` 로 나누는 쪽(`GameActionCall::splitCallList`)도 같은 글자를 건너뛴다. */
+        static constexpr utf8 kQuote = '"';
+
+        /** @brief "a, b=c" 를 맨 위 쉼표로 나눠 앞뒤 공백을 뗍니다. 따옴표 안의 쉼표에서는 나누지 않고 따옴표는 토큰에 남깁니다. 빈 글이면 목록도 비어 있습니다. */
         static void splitArguments( string_view text, vector<string_view>& outListToken );
         /**
          * @brief 글 인자를 칸에 읽습니다.

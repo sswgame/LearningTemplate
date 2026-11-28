@@ -101,7 +101,7 @@ namespace sw
             {
                 outListCall.clear();
                 bool bOk = true;
-                for ( const string_view token : StringUtil::split( text, ";", StringSplitOptions{ true, true } ) )
+                for ( const string_view token : GameActionCall::splitCallList( text ) )
                 {
                     GameActionCall call;
                     if ( GameActionCall::compileText( token, sourceName, call ) == false || AbilityActions::validateReferences( call, pCatalog, sourceName ) == false )

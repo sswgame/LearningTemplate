@@ -56,6 +56,16 @@ namespace sw
         return _pEntry != nullptr ? _pEntry->_pName : "";
     }
 
+    vector<string_view> GameActionCall::splitCallList( string_view text )
+    {
+        StringSplitOptions options;
+        options._bTrim        = true;
+        options._bDropEmpty   = true;
+        options._quote        = InstancedStructText::kQuote;
+        options._bQuoteEscape = true;
+        return StringUtil::split( text, ";", options );
+    }
+
     string_view GameActionCall::getCallName( string_view text )
     {
         string_view name;
