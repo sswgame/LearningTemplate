@@ -1,18 +1,19 @@
 /**
  * @file DevTools/Host/Client/EditorGameModuleManager.h
- * @brief 에디터를 켠 개발 실행(`-EnableEditor`)의 모듈 관리자입니다. 공통 `GameModuleManager`(게임 모듈 · 장치 교체 순서) 위에 호스트 모듈(에디터)의 인스턴스, 리로드,
+ * @brief 에디터를 켠 개발 실행(`-EnableEditor`)의 모듈 관리자입니다. 동적 구성의 `DynamicGameModuleManager`(게임 모듈 · 리로드) 위에 호스트 모듈(에디터)의 인스턴스, 리로드,
  *        UI · 렌더 훅, 창 최소 크기, 장치 교체 뒤 재생성(`recreateHostModule`)을 구현합니다.
- * @details 개발 계층(`IHostDevLayer::makeEditorModuleManager`)이 만든다 — DevTools 에만 있어 배포 App 은 에디터 코드를 컴파일하지 않고 공통 `GameModuleManager` 를 그대로 쓴다
+ * @details 개발 계층(`IHostDevLayer::makeModuleManager`)이 만든다 — DevTools 에만 있어 배포 App 은 에디터 코드를 컴파일하지 않고 공통 `GameModuleManager` 를 그대로 쓴다
  *          (언리얼이 `UEditorEngine` 을 배포 타깃에 넣지 않는 자리). 인스턴스 없이 에디터 모듈만 올려 부르는 헤드리스 작업은 `EditorModuleCommandlets` 다.
- * @note 의존은 이쪽에서 `GameModuleManager` 로 한 방향입니다. 개발 전용 함수(에디터 모듈 등록 — cpp 의 동적 모듈 구역)는 정적 모듈 구성이 짓지 않는다.
+ *          에디터 모듈은 동적 라이브러리뿐이라 정적 모듈 구성(웹 · Android 개발)은 이 폴더를 짓지 않는다(DevTools CMakeLists) — 그 구성의 `-EnableEditor` 는 개발 계층이 이유를 남기고 멈춘다.
+ * @note 의존은 이쪽에서 `DynamicGameModuleManager` → `GameModuleManager` 로 한 방향입니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
+#include "DevTools/ModuleReload/DynamicGameModuleManager.h"
 
-#include "ModuleManager/GameModuleManager.h"
+#include "ModuleAPI/ABI/EditorAPI.h"
 
 namespace sw
 {
@@ -23,27 +24,25 @@ namespace sw
     class CameraComponent;
     class Engine;
     class IRHIDevice;
+    class ModuleHotReloadManager;
     class RHIUploadPhase;
 
     /**
      * @class EditorGameModuleManager
      * @brief 호스트 모듈(에디터)의 수명 주기와 API 바인딩을 게임 모듈 호스트 위에 구현합니다. 부팅 열(`HostLaunch`)이 공통 형식으로 소유합니다.
      */
-    class EditorGameModuleManager final : public GameModuleManager
+    class EditorGameModuleManager final : public DynamicGameModuleManager
     {
     public:
-        /** @param engine 렌더 훅을 걸 렌더 스레드의 엔진입니다(호스트의 부팅 열 소유 — 이 관리자보다 오래 산다). */
-        explicit EditorGameModuleManager( Engine& engine );
+        /**
+         * @param engine 렌더 훅을 걸 렌더 스레드의 엔진입니다(호스트의 부팅 열 소유 — 이 관리자보다 오래 산다).
+         * @param reloadManager 리로드 구동기의 매니저입니다(`DynamicGameModuleManager`).
+         */
+        EditorGameModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager );
         ~EditorGameModuleManager() override;
 
-        /** @brief 매니페스트가 에디터 모듈을 켰는지 기억하고 공통 `GameModuleManager::loadModuleLibraries` 를 부릅니다. */
-        [[nodiscard]] bool loadModuleLibraries( IModuleHotReloadManager* pModuleHotReloadManager, const ModuleCatalog& catalog, const ModuleResolution& resolution ) override;
-        /**
-         * @brief 게임과 에디터 인스턴스를 만들고 에디터 렌더 훅 · 창 최소 크기를 겁니다(게임 모듈 라이브러리는 `loadModuleLibraries` 가 이미 로드했습니다).
-         * @details 게임이 먼저, 에디터가 나중입니다. 게임이 처음 여는 씬(실행 설정의 시작 씬, 타이틀, 시작 맵)을 요청한 뒤에 에디터가 자기 시작 씬
-         *          (`-gv_editorStartupScene`)을 요청해야, 마지막 요청을 남기는 씬 매니저에서 에디터의 씬이 열립니다.
-         */
-        [[nodiscard]] bool initializeClient( IModuleHotReloadManager* pModuleHotReloadManager, RHI* pRHI, GenericWindow* pWindow, IEngineRenderDriver* pRenderDriver ) override;
+        /** @brief 매니페스트가 에디터 모듈을 켰는지 기억하고 `DynamicGameModuleManager::loadModuleLibraries` 를 부릅니다. */
+        [[nodiscard]] bool loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution ) override;
 
         // 프레임 단위 처리
         /** @brief 메인 스레드에서 에디터 UI 와 플랫폼 창을 갱신하고, 그 결과(게임 뷰포트 RT, 씬 틱 여부)를 프레임 상태에 확정합니다. */
@@ -77,7 +76,7 @@ namespace sw
         /** @brief 에디터 DLL 에서 API 테이블을 받아 바인딩합니다. ABI 버전이나 스탬프가 다르면 실패합니다. */
         [[nodiscard]] bool bindEditorAPI( DynamicLibraryView library );
 
-        // 렌더 스레드 훅은 이 관리자가 사는 동안만 걸린다(`initializeClient` 가 걸고 소멸자가 `shutdown` 뒤에 뗀다. 떼는 세터가 렌더 스레드를 먼저 비운다).
+        // 렌더 스레드 훅은 이 관리자가 사는 동안만 걸린다(`startHostModule` 이 걸고 소멸자가 `shutdown` 뒤에 뗀다. 떼는 세터가 렌더 스레드를 먼저 비운다).
         /** @brief 에디터 렌더 훅 셋(준비 · 그리기 · Present 뒤)을 렌더 스레드에 걸거나(@p bBind) 뗍니다. 렌더 스레드가 없는 호스트는 할 일이 없다. */
         void bindRenderHooks( bool bBind );
         /** @brief 렌더 패스 밖에서 에디터 UI 의 업로드를 합니다(렌더 스레드가 백버퍼 패스를 열기 직전 — `IEditor::prepareRender`). */
@@ -96,6 +95,12 @@ namespace sw
         };
 
     protected:
+        /**
+         * @brief 게임 다음에 에디터 모듈 · 확장을 리로드 그래프에 올려 에디터 인스턴스를 세우고, 에디터 렌더 훅 · 창 최소 크기를 겁니다.
+         * @details 게임이 먼저, 에디터가 나중입니다(`GameModuleManager::initialize`). 게임이 처음 여는 씬(실행 설정의 시작 씬, 타이틀, 시작 맵)을 요청한 뒤에 에디터가 자기 시작 씬
+         *          (`-gv_editorStartupScene`)을 요청해야, 마지막 요청을 남기는 씬 매니저에서 에디터의 씬이 열립니다.
+         */
+        [[nodiscard]] bool startHostModule() override;
         /**
          * @brief 이번 프레임에 게임 로직을 돌려야 하는지 에디터에 묻습니다.
          * @details 에디터가 없으면 항상 돕니다. 에디터가 있으면 Play 중일 때만 돕니다. 편집 중에 게임 update 가 돌면 저장하지 않은
@@ -142,11 +147,10 @@ namespace sw
         [[nodiscard]] bool createEditorInstance();
 
         /**
-         * @brief `initializeClient` 의 끝 — 에디터 모듈과 확장 모듈(의존과 함께)을 리로드 그래프에 등록합니다. 확장 하나가 실패해도 에디터는 뜹니다(그 확장만 없습니다).
-         * @details 동적 모듈 구성에만 있다 — 정적 구성은 `initializeClient` 가 부르지 않고 오류로 멈춘다.
+         * @brief `startHostModule` 의 앞 — 에디터 모듈과 확장 모듈(의존과 함께)을 리로드 그래프에 등록합니다. 확장 하나가 실패해도 에디터는 뜹니다(그 확장만 없습니다).
          * @return 매니페스트가 에디터 모듈을 껐거나 등록이 실패하거나 리로드 그래프가 깨졌으면 false 입니다(기동 실패).
          */
-        [[nodiscard]] bool registerEditorModule( IModuleHotReloadManager* pModuleHotReloadManager );
+        [[nodiscard]] bool registerEditorModule();
 
         /** @brief 에디터 창의 최소 클라이언트 크기입니다. 메뉴바, 도크 다섯 개, 게임 뷰 툴바가 겹치지 않는 하한입니다(언리얼 메인 프레임과 유니티 에디터 창도 최소 크기를 둔다). */
         static constexpr uint32 kMinClientWidth  = 960;

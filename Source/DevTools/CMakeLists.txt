@@ -7,7 +7,8 @@
 # DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameHooks`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
 # 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `makeHostDevLayer` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), GameFramework 의 개발 감시.
 # 모듈 핫 리로드(`ModuleReload/` — ModuleHotReloadManager · 리로드 구동기)와 호스트 개발 계층(`Host/`)은 모듈 관리(ModuleManager.dll) 위에 서서 그 창구를 구현한다.
-# 의존은 DevTools → ModuleManager 한 방향이다 — 모듈 관리자는 `IModuleHotReloadManager` 만 안다(언리얼 HotReload 가 Core ModuleManager 위의 Developer 모듈인 자리).
+# 의존은 DevTools → ModuleManager 한 방향이다 — 동적 구성의 모듈 관리자(`ModuleReload/DynamicGameModuleManager`)가 ModuleManager 의 `GameModuleManager` 를 상속한다
+# (언리얼 HotReload 가 Core ModuleManager 위의 Developer 모듈인 자리).
 # 늘 정의하되 `EXCLUDE_FROM_ALL` 이다 — 배포 호스트는 링크하지 않으므로 짓지 않는다(배포에서도 지어지는 에디터 테스트만 링크한다).
 # 공유 라이브러리다 — 여러 이미지(App · EditorModule · GameFramework)가 링크하므로 정적이면 정적 등록이 이미지마다 돈다(언리얼 Developer 모듈도 DLL).
 # include 경로는 `DevTools/...` 다.
@@ -20,11 +21,12 @@ sw_glob_source_tree(DEVTOOLS_SOURCES RECURSE "*.cpp" "*.h")
 # 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 배포 구성에도 타깃은 서지만(EXCLUDE_FROM_ALL — 배포에서도 지어지는 에디터 테스트가 링크한다) 테스트 · 개발 전용 소스는 표가 뺀다.
 sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 
-# 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`ModuleReload/` — 모듈 DLL 을 갈아 끼운다)를 짓지 않는다.
-# 그 창구(`IHostDevLayer` 의 리로드 함수)는 그 구성에서 리로드가 없다고 답한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
+# 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`ModuleReload/` — 모듈 DLL 을 갈아 끼운다)와
+# 에디터 모듈 관리자(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)를 짓지 않는다. 그 창구(`IHostDevLayer` 의 리로드 함수 · `makeModuleManager`)는 그 구성에서
+# 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
 	set(devtools_lib_type STATIC)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/Source/DevTools/ModuleReload/")
+	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/Source/DevTools/ModuleReload/" "/Source/DevTools/Host/Client/")
 else()
 	set(devtools_lib_type SHARED)
 endif()

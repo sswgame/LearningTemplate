@@ -17,11 +17,11 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 
 #include "ModuleAPI/Service/IModuleCompiler.h"
 
 #include "ModuleManager/ModuleCatalogLoader.h"
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

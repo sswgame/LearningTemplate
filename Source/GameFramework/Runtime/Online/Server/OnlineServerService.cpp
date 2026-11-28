@@ -33,7 +33,7 @@ namespace sw
          * @brief 온라인 서비스 조립을 서버 서비스로 감쌉니다. 서버 설정과 온라인 설정을 런타임 설정으로 옮기고, 비밀은 환경 변수에서 읽어 넘긴 뒤 비웁니다.
          * @details 키트는 다른 모듈(`GF_Server_<X>` · 게임)에 있고 GameFramework 는 리로드하지 않는다. 그래서 어느 모듈이든 내려가기 직전에(`TypeRegistry::subscribeModuleUnloading`,
          *          그 모듈의 코드가 아직 있을 때) 런타임을 내리고, 리로드가 끝난 다음 `update` 에서 같은 문맥으로 다시 세운다. 다시 세우다 지면 다음 리로드 뒤에 또 해 본다.
-         *          게임 모듈 리로드에서는 게임이 배치 앞에서 먼저 내려간다(`GameModuleManager::onBeforeCommitBatch`). 게임의 마지막 저장은 아직 선 저장소에 닿고, 런타임 종료가 남은 일을 끝낸다.
+         *          게임 모듈 리로드에서는 게임이 배치 앞에서 먼저 내려간다(`DynamicGameModuleManager::onBeforeCommitBatch`). 게임의 마지막 저장은 아직 선 저장소에 닿고, 런타임 종료가 남은 일을 끝낸다.
          */
         class OnlineServerService final : public IServerService
         {

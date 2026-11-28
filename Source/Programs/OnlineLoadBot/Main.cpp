@@ -17,11 +17,11 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
 #include "ModuleManager/ModuleLibrary.h"
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
 

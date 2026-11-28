@@ -37,8 +37,8 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -57,7 +57,6 @@
 #include "ModuleManager/GameModuleManager.h"
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #if defined( SW_PLATFORM_WEB )
     #include <emscripten/emscripten.h>
@@ -120,7 +119,7 @@ namespace sw
         int32 getExitCode() const;
 
     private:
-        /** @brief 부팅 열이 소유한 모듈 관리자입니다(배포 · 에디터를 끈 실행은 `GameModuleManager`, `-EnableEditor` 는 개발 계층의 에디터 관리자). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
+        /** @brief 부팅 열이 소유한 모듈 관리자입니다(형식은 구성이 정한다 — `HostLaunch::loadModuleLibraries`). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
         GameModuleManager* getModuleManager() const;
         /** @brief 개발 계층에 기동 단계 하나를 적습니다(배포는 개발 계층이 없어 아무것도 하지 않는다). */
         void markStartupPhase( const utf8* pPhaseName ) const;
@@ -134,8 +133,7 @@ namespace sw
          *          명령줄을 처음 보는 호스트 자리라 여기서 `-EnableEditor` 를 읽고(에디터 관리자는 개발 계층이 만든다), 개발 계층이 없는 배포가 개발 전용 인자를 받았으면 오류로 멈춘다.
          */
         [[nodiscard]] bool loadModuleLibraries();
-        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`App.cpp`). 중첩 형식이라 App 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다.
-        class GameHostSubsystem;
+        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`App.cpp`). 중첩 형식이라 App 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
         class UserSettingsHostSubsystem;
         class RuntimeUIHooksHostSubsystem;
         /** @brief 창 콜백 · 개발 도구의 프레임 시작 훅을 연결합니다(호스트 서비스가 선 뒤). */
@@ -298,43 +296,6 @@ namespace sw
 
     App::~App() = default;
 
-    /** @brief 게임(과 에디터) 인스턴스 — 모듈 호스트입니다. 모듈 관리자가 게임(에디터 관리자면 에디터도) 인스턴스를 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다). */
-    class App::GameHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "Game";
-
-        explicit GameHostSubsystem( App& app )
-            : _app{ app }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            const bool bStarted = _app.getModuleManager()->initializeClient( _app._launch.getModuleHotReloadManager(), _app._launch.getEngine().getRHI(), _app._pWindow,
-                                                                             _app._launch.getEngine().getRenderDriver() );
-            if ( bStarted == false )
-            {
-                SW_LOG_ERROR_ID( "App.GameModuleManagerInitializationFailed", "GameModuleManager initialization failed." );
-                return SubsystemInitResult::Failed;
-            }
-            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
-            return _app._launch.getHostScope().bind<IGameRestarter>( _app._launch.getModuleManager() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
-        {
-            _app._launch.getHostScope().unbind<IGameRestarter>();
-            // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다 — 호스트 서비스는 엔진 종료 앞에서 내려간다.
-            // 에디터 렌더 훅은 에디터 관리자가 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 관리자를 부르지 않는다).
-            _app.getModuleManager()->shutdown();
-            _app._launch.releaseModuleManager();
-        }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-    private:
-        App& _app;
-    };
-
     /** @brief 사용자 설정의 화면 적용입니다. */
     class App::UserSettingsHostSubsystem final : public Subsystem
     {
@@ -466,11 +427,11 @@ namespace sw
 
         // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
         splash.updateStatus( "Loading Modules & Compiling Shaders...", 0.75f );
-        _launch.addHostSubsystem<GameHostSubsystem>( *this );
+        _launch.addGameHostSubsystem( _pWindow, {} );
         _launch.addHostSubsystem<UserSettingsHostSubsystem>( *this );
         _launch.addHostSubsystem<RuntimeUIHooksHostSubsystem>( *this );
         if ( pRunningDevLayer != nullptr )
-            pRunningDevLayer->addConsoleHostService( _launch, GameHostSubsystem::kSubsystemName, _bEnableEditor == SW_TRUE );
+            pRunningDevLayer->addConsoleHostService( _launch, HostLaunch::kGameHostSubsystemName, _bEnableEditor == SW_TRUE );
         if ( _launch.startHostSubsystems() == false )
         {
             splash.dismiss();
@@ -559,8 +520,7 @@ namespace sw
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).
-        unique_ptr<GameModuleManager> pModuleManager = _bEnableEditor == SW_TRUE ? pDevLayer->makeEditorModuleManager() : make_unique<GameModuleManager>();
-        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), std::move( pModuleManager ) );
+        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), _bEnableEditor == SW_TRUE );
     }
 
     void App::onAppLifecycle( const WindowLifecycleEvent event )
@@ -595,7 +555,7 @@ namespace sw
         // 나눌 필요가 없다.
         if ( _bEnableEditor == SW_TRUE )
         {
-            // 모듈 매니저는 루프가 도는 동안 산다(호스트 서비스 `GameHostSubsystem` 가 세우고 루프 뒤 `shutdown` 이 내린다) — App 이 중계하지 않고 바로 묶는다.
+            // 모듈 매니저는 루프가 도는 동안 산다(호스트 서비스 `Game` 이 세우고 루프 뒤 `shutdown` 이 내린다) — App 이 중계하지 않고 바로 묶는다.
             _sceneViewCameraProvider = SW_DELEGATE_METHOD( ViewCameraProviderDelegate, &GameModuleManager::getSceneViewCamera, static_cast<const GameModuleManager*>( getModuleManager() ) );
             // 창 최소 크기 · 에디터 렌더 훅은 에디터 관리자가, 단언 대화상자(`AssertDialog`)는 개발 도구가 스스로 건다 — 배포는 DevTools 를 링크하지 않는다.
         }

@@ -13,9 +13,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 namespace sw
 {
@@ -48,11 +47,13 @@ namespace sw
             /** @brief 엔진을 세웁니다. 엔진 인자는 프로그램 이름뿐이다 — libFuzzer 인자(`-runs=` …)가 엔진 인자로 풀리지 않게. 서지 못하면 false 입니다. */
             [[nodiscard]] bool initialize( utf8* pProgramName )
             {
-                ModuleLoaderSubsystem* pModuleLoader =
-                    ModuleLoaderSubsystem::initializeHostScope( _host, SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &FuzzEngineScope::loadModules, this ), "Fuzz" );
-                if ( pModuleLoader == nullptr )
+                ModuleLoaderSubsystem& moduleLoader = _host.emplaceSubsystem<ModuleLoaderSubsystem>( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &FuzzEngineScope::loadModules, this ) );
+                if ( _host.initializeAll( SubsystemHostMask::All ) == false )
+                {
+                    SW_LOW_LEVEL_ERROR( "[Fuzz] host scope failed: %s", _host.getError().c_str() );
                     return false;
-                _unloadSubscription = pModuleLoader->bindScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
+                }
+                _unloadSubscription = moduleLoader.bindScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
                 utf8* arrArgument[] = { pProgramName, nullptr };
                 _bEngineStarted     = SW_TRUE;
                 return _engine.initialize( 1, arrArgument, EngineHostRole::DedicatedServer, &_host );
@@ -94,7 +95,7 @@ namespace sw
             }
 
         private:
-            SubsystemCollection      _host;
+            SubsystemCollection _host;
             Engine              _engine;
             vector<const utf8*> _listLoadedModule;
             Subscription        _unloadSubscription;

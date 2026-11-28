@@ -24,6 +24,7 @@
 #include "ModuleManager/Host/IHostDevLayer.h"
 
 #if SW_WITH_DYNAMIC_MODULES
+    #include "DevTools/ModuleReload/DynamicGameModuleManager.h"
     #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
     #include "DevTools/ModuleReload/ModuleReloadDriver.h"
 #endif
@@ -103,16 +104,44 @@ namespace sw
                 return _moduleReload.initialize( targetMask, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
-            IModuleHotReloadManager* getModuleHotReloadManager() const override { return _moduleReload.getModuleHotReloadManager(); }
-            Subscription             addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
-            void                     requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
-            void                     updateModuleReload() override { _moduleReload.update(); }
+            unique_ptr<GameModuleManager> makeModuleManager( bool bEnableEditor ) override
+            {
+                ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
+                if ( pReloadManager == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "HostDevLayer.ModuleReloadNotStarted", "The module manager needs the module reload manager - initializeModuleReload has not run" );
+                    return nullptr;
+                }
+                if ( bEnableEditor == false )
+                    return make_unique<DynamicGameModuleManager>( *pReloadManager );
+                // 에디터 관리자는 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
+                IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
+                if ( pClientPart == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
+                    return nullptr;
+                }
+                return pClientPart->makeEditorModuleManager( *_pEngine, *pReloadManager );
+            }
+            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
+            void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
+            void         updateModuleReload() override { _moduleReload.update(); }
 #else
-            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 매니저 nullptr 로 정적 표를 쓴다.
-            bool                     initializeModuleReload( uint8, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
-            IModuleHotReloadManager* getModuleHotReloadManager() const override { return nullptr; }
-            Subscription             addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
-            void                     requestReload( const utf8* pModuleName ) override
+            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 공통 `GameModuleManager` 가 정적 표를 쓴다.
+            bool                          initializeModuleReload( uint8, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            unique_ptr<GameModuleManager> makeModuleManager( bool bEnableEditor ) override
+            {
+                // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.
+                if ( bEnableEditor )
+                {
+                    SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsEditorModule",
+                                     "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
+                    return nullptr;
+                }
+                return make_unique<GameModuleManager>();
+            }
+            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
+            void         requestReload( const utf8* pModuleName ) override
             {
                 SW_LOG_WARNING_ID( "HostDevLayer.ReloadStaticModules", "Module reload of %# is not available - this build links its modules statically", pModuleName != nullptr ? pModuleName : "" );
             }
@@ -130,12 +159,6 @@ namespace sw
                 // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임 · 호스트 범위에서 뗀다) — 빌린 포인터만 놓는다.
                 _pAutomation = nullptr;
                 _devTools.detach();
-            }
-
-            unique_ptr<GameModuleManager> makeEditorModuleManager() override
-            {
-                IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
-                return pClientPart != nullptr ? pClientPart->makeEditorModuleManager( *_pEngine ) : nullptr;
             }
 
             bool startAutomation( const CommandLine& commandLine ) override
