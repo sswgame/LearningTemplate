@@ -13,8 +13,8 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
-#include "Engine/Serialization/Serializer/PropertyReadRollback.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -38,40 +38,19 @@ namespace sw
             }
 
             /**
-             * @brief @p field 의 원문을 @p orphan 에 담아 목록에 넣습니다. 글로 못 쓰는 값(잘못된 UTF-8)은 경고를 남기고 버립니다.
+             * @brief orphan 에 담을 @p field 의 원문입니다. 글로 못 쓰는 값(잘못된 UTF-8)은 경고를 남기고 비어 있습니다(값을 버린다).
              * @details 파서는 잘못된 UTF-8 을 받지 않으므로 읽은 글에서는 생기지 않는다 — `setString` 으로 손으로 넣은 값만 닿는다.
              */
-            static void pushOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue orphan, const JSONValue& field, string_view name )
+            [[nodiscard]] static optional<string> dumpOrphanText( const JSONValue& field, string_view name )
             {
                 expected<string> text = field.dump();
                 if ( text.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "Serialization.OrphanNotWritable", "'%#' could not be kept as JSON text: %# (%#) - value dropped", name, text.error().message(),
                                        text.error().detail() );
-                    return;
+                    return nullopt;
                 }
-                orphan._text = std::move( *text );
-                outListOrphan.push_back( std::move( orphan ) );
-            }
-
-            /** @brief 파일의 모르는 키를 orphan 으로 담습니다. 전역 이름 표에 넣지 않는다(XML 과 같다 — 아는 이름이면 그것을, 아니면 해시만). */
-            static void pushUnknownKeyOrphan( vector<SchemaOrphanValue>& outListOrphan, const string& keyRaw, const JSONValue& field )
-            {
-                SchemaOrphanValue orphan;
-                orphan._name     = hashed_string::findInterned( string_view{ keyRaw.c_str(), keyRaw.size() } );
-                orphan._nameHash = hashed_string::computeHash( string_view{ keyRaw.c_str(), keyRaw.size() } );
-                // 버렸다고 알릴 때 찍을 이름 — 위의 `_name` 은 intern 된 이름일 때만 찬다
-                orphan._writtenName = keyRaw;
-                pushOrphan( outListOrphan, std::move( orphan ), field, keyRaw );
-            }
-
-            /** @brief 읽지 못한 알려진 필드를 orphan 으로 담습니다. */
-            static void pushUnreadableFieldOrphan( vector<SchemaOrphanValue>& outListOrphan, const PropertyInfo& prop, const JSONValue& field )
-            {
-                SchemaOrphanValue orphan;
-                orphan._name     = prop._name;
-                orphan._nameHash = prop.getNameHash();
-                pushOrphan( outListOrphan, std::move( orphan ), field, prop._name.c_str() );
+                return std::move( *text );
             }
 
             /** @brief 문서를 글로 씁니다. 못 쓰면(잘못된 UTF-8 문자열 칸) 타입 이름을 앞에 붙인 오류입니다. */
@@ -81,19 +60,6 @@ namespace sw
                 if ( text.has_value() == false )
                     text.error().prependDetail( ": " ).prependDetail( typeInfo._name.c_str() );
                 return text;
-            }
-
-            /** @brief 읽은 필드가 아닌 프로퍼티는 기본값으로 채웁니다. 이 목적이 다루지 않는 필드는 지금 값 그대로다. */
-            static void applyDefaultsToUnmatched( const TypeInfo& typeInfo, void* pInstance, const SerializeContext& context, const unordered_set<uint32>& uniqueMatched )
-            {
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-                {
-                    const bool bKeepCurrent = uniqueMatched.find( prop.getNameHash() ) != uniqueMatched.end() ||
-                                              PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false;
-                    if ( bKeepCurrent )
-                        continue;
-                    PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
-                }
             }
 
             // 주소는 값 자체다(프로퍼티 오프셋을 더한 뒤). 객체 주소는 `writeProperty` 가 받는다.
@@ -372,11 +338,9 @@ namespace sw
                     SW_LOG_WARNING_ID( "Serialization.MalformedOwnedPointerElement", "'%#' has an owned-pointer element that is not a single-key type object - element dropped", _propForOrphan._name.c_str() );
                     if ( _pOutListOrphan == nullptr )
                         return ContainerReadResult::FieldFailed;
-                    SchemaOrphanValue orphan;
-                    orphan._name         = _propForOrphan._name;
-                    orphan._nameHash     = _propForOrphan.getNameHash();
-                    orphan._wireTypeHash = 0;
-                    JSONSerializerInternal::pushOrphan( *_pOutListOrphan, std::move( orphan ), element, _propForOrphan._name.c_str() );
+                    optional<string> text = JSONSerializerInternal::dumpOrphanText( element, _propForOrphan._name.c_str() );
+                    if ( text.has_value() )
+                        _pOutListOrphan->push_back( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( *text ) ) );
                     return ContainerReadResult::Read;
                 }
 
@@ -644,12 +608,8 @@ namespace sw
             return FieldReadResult::FieldFailed;
 
         const PropertyListView listProp = typeInfo.getPropertiesWithBase();
-        unordered_set<uint32>  uniqueMatched;
-        bool                   bFieldError{ false };
-        bool                   bForbiddenField{ false };
         // 소프트 읽기(orphan 목록이 있음)는 읽지 못한 필드를 orphan 으로 넘기고 이어 읽는다. 그 필드는 읽기 전 값이다(바이너리 · XML 과 같다).
-        const bool           bContinuesAfterUnreadable = pOutListOrphan != nullptr;
-        PropertyReadRollback rollback;
+        ObjectReadSession session{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutListOrphan, pOutListOrphan != nullptr };
 
         if ( pOutVersion != nullptr )
             *pOutVersion = 0;
@@ -669,69 +629,52 @@ namespace sw
                 continue;
             }
             // 키는 철자 그대로 맞춘다 — 대소문자만 다른 키(`_Width`)도 모르는 키라 아래에서 알린다(조용히 묶거나 버리지 않는다).
-            const PropertyInfo* pMatched = PropertySerializer::matchProperty( listProp, keyRaw );
+            const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( listProp, keyRaw );
+            const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &listProp[*matchedIndex] : nullptr;
 
             if ( pMatched == nullptr || pMatched->_metadata->_bTransient == SW_TRUE )
             {
-                if ( pOutListOrphan != nullptr )
-                    JSONSerializerInternal::pushUnknownKeyOrphan( *pOutListOrphan, keyRaw, field );
-                else
-                    bFieldError = true;
+                if ( pOutListOrphan == nullptr )
+                {
+                    session.markFieldError();
+                    continue;
+                }
+                optional<string> text = JSONSerializerInternal::dumpOrphanText( field, keyRaw );
+                if ( text.has_value() )
+                    session.keepOrphan( SchemaOrphanValue::makeUnknownName( keyRaw, nullptr, std::move( *text ) ) );
                 continue;
             }
             // 저작 파일의 런타임 상태는 로드 오류다. 이 목적이 다루지 않는 그 밖의 필드(옵트인 세이브의 나머지)는 지금 값 그대로 둔다.
             if ( PropertySerializer::isForbiddenInFile( *pMatched, context ) )
             {
-                PropertySerializer::reportForbiddenProperty( typeInfo, *pMatched );
-                bForbiddenField = true;
+                session.rejectForbidden( *pMatched );
                 continue;
             }
             if ( PropertySerializer::shouldSerializeProperty( typeInfo, *pMatched, context ) == false )
                 continue;
 
-            uniqueMatched.insert( pMatched->getNameHash() );
-            if ( bContinuesAfterUnreadable && rollback.keepValueBeforeRead( typeInfo, *pMatched, ObjectAddress{ pInstance }, context ) == false )
+            session.markMatched( *matchedIndex );
+            if ( session.beginField( *pMatched ) == false )
                 return FieldReadResult::ObjectRejected;
-            const FieldReadResult fieldResult = JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan );
-            switch ( fieldResult )
+            // 읽다 만 값(원소를 채우다 만 컨테이너, 필드를 채우다 만 구조체)은 세션이 읽기 전 값으로 되돌린다. 안쪽의 금지된 필드 · 되돌리지 못한 필드는 객체째 실패다.
+            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]()
             {
-                case FieldReadResult::Read:
-                {
-                    break;
-                }
-                case FieldReadResult::FieldFailed:
-                {
-                    if ( pOutListOrphan != nullptr )
-                    {
-                        // 읽다 만 값(원소를 채우다 만 컨테이너, 필드를 채우다 만 구조체)을 읽기 전 값으로 되돌린다. 되돌릴 수 없으면 객체째 실패다.
-                        if ( rollback.restoreValueBeforeRead( MutableObjectAddress{ pInstance }, context ) == false )
-                            return FieldReadResult::ObjectRejected;
-                        JSONSerializerInternal::pushUnreadableFieldOrphan( *pOutListOrphan, *pMatched, field );
-                    }
-                    else
-                    {
-                        bFieldError = true;
-                    }
-                    break;
-                }
-                case FieldReadResult::ObjectRejected:
-                {
-                    // 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의 금지된 필드 · 되돌리지 못한 필드다. 이 필드를 orphan 으로 넘기지 않고 객체째 실패한다.
-                    return FieldReadResult::ObjectRejected;
-                }
-            }
+                optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
+                if ( text.has_value() )
+                    session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, std::move( *text ) ) );
+                return true;
+            } );
+            if ( session.isRejected() )
+                return FieldReadResult::ObjectRejected;
         }
 
-        JSONSerializerInternal::applyDefaultsToUnmatched( typeInfo, pInstance, context, uniqueMatched );
+        session.applyDefaultsToUnmatched();
 
-        // 금지된 필드는 소프트 읽기에서도 실패다(XML · 바이너리와 같다). 바깥 칸도 이것을 칸 실패로 낮추지 않는다.
-        if ( bForbiddenField )
-            return FieldReadResult::ObjectRejected;
-        // 소프트 읽기(orphan 목록이 있음)는 읽지 못한 칸을 목록으로 넘기고 계속한다. 선언된 범위는 어느 쪽이든 읽기 공통 끝에서 본다(바이너리 · XML 과 같다).
-        const bool bStrictFieldError = pOutListOrphan == nullptr && bFieldError;
-        if ( bStrictFieldError )
-            return FieldReadResult::FieldFailed;
-        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, rollback.getRestoredValues() ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
+        // 선언된 범위는 어느 쪽이든 읽기 공통 끝에서 본다(바이너리 · XML 과 같다).
+        const FieldReadResult result = session.finish();
+        if ( result != FieldReadResult::Read )
+            return result;
+        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, session.getRestoredValues() ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
     }
 
     FieldReadResult JSONSerializer::readField( const JSONValue& field, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )

@@ -33,7 +33,7 @@ namespace sw
         [[nodiscard]] SW_API static bool applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context );
         /**
          * @brief 프로퍼티 값 하나(그 프로퍼티 값 전부)를 바이너리 페이로드로 @p outBytes 끝에 덧붙입니다. 짝은 `applyPropertyBinary` 입니다. 비트필드는 `bool` 로 씁니다.
-         * @details 태그 스트림 쓰기, 값 복사, 읽기 실패 되돌리기(`PropertyReadRollback`)가 함께 쓴다. 비트필드 · 컨테이너 · 값 세 분기를 한 벌로 둔다.
+         * @details 태그 스트림 쓰기, 값 복사, 읽기 실패 되돌리기(`ObjectReadSession`)가 함께 쓴다. 비트필드 · 컨테이너 · 값 세 분기를 한 벌로 둔다.
          * @return 그 값이나 안의 값에 바이너리 · 열거형 · 구조체 · 텍스트 처리기가 없으면 false 이고, 그때 @p outBytes 는 쓰면 안 됩니다.
          */
         [[nodiscard]] SW_API static bool writePropertyBinary( const PropertyInfo& prop, ObjectAddress instance, vector<uint8>& outBytes, const SerializeContext& context );
@@ -42,7 +42,7 @@ namespace sw
          * @details 바이트가 남으면 스트림이 이 필드를 다른 형태로 적은 것이다(`int32` 0 을 `vector<int32>` 로 읽으면 원소 수 0 으로 성공한다). 그래서 오프셋을
          *          부른 쪽에 돌려주지 않고 여기서 끝을 본다 — 태그 스트림, diff, 값 복사가 "읽힌 만큼" 받는 사본을 따로 두지 않게.
          *          실패하면 그 필드는 읽다 만 값일 수 있다(컨테이너 · 구조체는 원소와 필드를 채운 뒤 끝에서 실패한다). 실패한 뒤에도 이어 읽는 쪽은
-         *          `PropertyReadRollback` 으로 읽기 전 값을 담아 두고 실패하면 되돌린다.
+         *          `ObjectReadSession` 으로 읽기 전 값을 담아 두고 실패하면 되돌린다.
          * @return `FieldFailed` 는 이 필드만의 실패이고, `ObjectRejected` 는 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)에 객체째 실패여야 할 것이 있었다는 뜻입니다.
          *         받는 쪽은 `default` 없는 `switch` 로 세 값을 다 다룹니다(`FieldReadResult`).
          */
@@ -75,8 +75,8 @@ namespace sw
         /** @brief 키 문자열이 철자 그대로 같은지 비교합니다(대소문자가 다르면 다른 키 — 별칭 없음). */
         static bool isKeyEqual( string_view left, string_view right );
 
-        /** @brief 프로퍼티 목록에서 키(철자 그대로)에 맞는 프로퍼티 메타데이터를 찾습니다. 지금 이름을 모두 본 뒤에 옛 이름(Alias)을 봅니다. */
-        static const PropertyInfo* matchProperty( PropertyListView listProp, string_view keyRaw );
+        /** @brief 키(JSON 멤버 이름, 철자 그대로)에 맞는 프로퍼티의 인덱스입니다. 없으면 비어 있습니다. 지금 이름을 모두 본 뒤에 옛 이름(Alias)을 봅니다. */
+        [[nodiscard]] static optional<uint32> findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw );
 
         /**
          * @brief 이름 해시(바이너리 태그 · diff 항목)에 맞는 프로퍼티의 인덱스입니다. 없으면 비어 있습니다.

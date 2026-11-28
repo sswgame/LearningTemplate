@@ -294,23 +294,23 @@ namespace sw
         return left == right;
     }
 
-    const PropertyInfo* PropertySerializer::matchProperty( PropertyListView listProp, string_view keyRaw )
+    optional<uint32> PropertySerializer::findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw )
     {
         // 지금 이름을 모두 본 뒤에만 옛 이름(Alias)을 본다. 앞 프로퍼티의 옛 이름이 뒤 프로퍼티의 지금 이름을 가로채지 않는다.
-        for ( const PropertyInfo& prop : listProp )
+        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
         {
-            if ( PropertySerializer::isKeyEqual( keyRaw, prop._name.view() ) )
-                return &prop;
+            if ( PropertySerializer::isKeyEqual( keyRaw, listProp[propIndex]._name.view() ) )
+                return static_cast<uint32>( propIndex );
         }
-        for ( const PropertyInfo& prop : listProp )
+        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
         {
-            for ( const hashed_string& alias : prop._listAlias )
+            for ( const hashed_string& alias : listProp[propIndex]._listAlias )
             {
                 if ( alias.empty() == false && PropertySerializer::isKeyEqual( keyRaw, alias.view() ) )
-                    return &prop;
+                    return static_cast<uint32>( propIndex );
             }
         }
-        return nullptr;
+        return nullopt;
     }
 
     optional<uint32> PropertySerializer::findPropertyIndexByNameHash( PropertyListView listProp, const uint32 nameHash, const uint32 expectedIndex )

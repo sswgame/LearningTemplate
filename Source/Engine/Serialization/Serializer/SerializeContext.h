@@ -122,7 +122,7 @@ namespace sw
         }
 
         /**
-         * @brief 읽기 실패 되돌리기(`PropertyReadRollback::restoreValueBeforeRead`) 전용 문맥으로 만듭니다 — 구조체 칸의 읽기 공통 끝이 `Min` · `Max` 를 보지 않는다.
+         * @brief 읽기 실패 되돌리기(`ObjectReadSession::finishField`) 전용 문맥으로 만듭니다 — 구조체 칸의 읽기 공통 끝이 `Min` · `Max` 를 보지 않는다.
          * @details 되돌리는 바이트는 방금 같은 객체에서 쓴 읽기 전 값이다. 파일 값이 아니라 검사한 적이 없고, 기본값 없이 파일에만 값이 있는 형식(`EngineConfig::_render`)의
          *          새 객체는 0 이라 범위 밖이다 — 검사하면 되돌리기가 실패해 모르는 키 하나가 "범위 밖 · 되돌리지 못함" 으로 바뀌어 알려졌다.
          */

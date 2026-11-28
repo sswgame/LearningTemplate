@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
@@ -570,5 +571,45 @@ namespace sw
 
         // 포맷마다 갈리는 한 줄은 orphan 정책이다. 텍스트는 orphan 을 버리고 통과시키고, 바이너리는 거절한다(`SchemaOrphanPolicy` 의 계약).
         return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
+    }
+} // namespace sw
+
+namespace sw
+{
+    SchemaOrphanValue SchemaOrphanValue::makeUnknownName( const string_view writtenName, const utf8* pOwnerTypeName, string text )
+    {
+        SchemaOrphanValue orphan;
+        orphan._name     = hashed_string::findInterned( writtenName );
+        orphan._nameHash = hashed_string::computeHash( writtenName );
+        orphan._text     = std::move( text );
+        // 버렸다고 알릴 때 찍을 이름 — 위의 `_name` 은 intern 된 이름일 때만 찬다
+        if ( StringUtil::isNullOrEmpty( pOwnerTypeName ) == false )
+        {
+            orphan._writtenName = pOwnerTypeName;
+            orphan._writtenName += '.';
+        }
+        orphan._writtenName += writtenName;
+        return orphan;
+    }
+
+    SchemaOrphanValue SchemaOrphanValue::makeUnreadableText( const PropertyInfo& prop, string text )
+    {
+        SchemaOrphanValue orphan;
+        orphan._name     = prop._name;
+        orphan._nameHash = prop.getNameHash();
+        orphan._text     = std::move( text );
+        return orphan;
+    }
+
+    SchemaOrphanValue SchemaOrphanValue::makeBinary( const hashed_string name, const uint32 nameHash, const uint32 wireTypeHash, const uint8* pBytes, const uint32 byteCount,
+                                                     const BinaryWireVersion wireVersion )
+    {
+        SchemaOrphanValue orphan;
+        orphan._name         = name;
+        orphan._nameHash     = nameHash != 0 ? nameHash : name.getHash();
+        orphan._wireTypeHash = wireTypeHash;
+        orphan._wireVersion  = wireVersion;
+        orphan._listBinary.assign( pBytes, pBytes + byteCount );
+        return orphan;
     }
 } // namespace sw

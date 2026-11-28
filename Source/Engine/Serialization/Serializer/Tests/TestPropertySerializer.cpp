@@ -129,11 +129,11 @@ SW_TEST_CASE( PropertySerializerTest, KeysMatchExactlyAndUnknownNamesAreNotFound
     SW_EXPECT_TRUE( PropertySerializer::isKeyEqual( "_count", "_count" ) );
     SW_EXPECT_FALSE( PropertySerializer::isKeyEqual( "_count", "_Count" ) );
     const vector<PropertyInfo>& listProp = getSampleType()._listProperty;
-    const PropertyInfo*         pCount   = PropertySerializer::matchProperty( listProp, "_count" );
-    SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pCount->_name == hashed_string( "_count" ) );
-    SW_EXPECT_NULL( PropertySerializer::matchProperty( listProp, "_Count" ) );
-    SW_EXPECT_NULL( PropertySerializer::matchProperty( listProp, "_missing" ) );
+    const optional<uint32>      keyIndex = PropertySerializer::findPropertyIndexByKey( listProp, "_count" );
+    SW_REQUIRE_TRUE( keyIndex.has_value() );
+    SW_EXPECT_TRUE( listProp[*keyIndex]._name == hashed_string( "_count" ) );
+    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( listProp, "_Count" ).has_value() );
+    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( listProp, "_missing" ).has_value() );
     const uint32 unknownHash = static_cast<uint32>( hashed_string::computeHash( string_view{ "_notAField" } ) );
     SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( listProp, unknownHash ).has_value() );
     const optional<uint32> countIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, hashed_string( "_count" ).getHash() );
