@@ -129,12 +129,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="2"
 					                            _blendWeight="1"
-					                            _priority="1"
-					                            _shape="Box">
+					                            _priority="1">
+						<_volume _kind="Box" _halfExtents="1,1,1" _radius="1" />
 						<_values _saturation="0" />
 						<_overrides _bSaturation="true" />
 					</PostProcessVolumeComponent>
@@ -149,12 +147,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _saturation="2" _vignetteIntensity="0.6" />
 						<_overrides _bSaturation="true" _bVignetteIntensity="true" />
 					</PostProcessVolumeComponent>
@@ -169,12 +165,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _whiteTemperature="4000"
 						         _shadowsGain="0.8,0.9,1.3,1"
 						         _highlightsGain="1.3,1.05,0.8,1"
@@ -197,12 +191,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _lensDistortion="0.4" />
 						<_overrides _bLensDistortion="true" />
 					</PostProcessVolumeComponent>
@@ -217,12 +209,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _chromaticAberrationIntensity="4" _chromaticAberrationStart="0.2" />
 						<_overrides _bChromaticAberrationIntensity="true" _bChromaticAberrationStart="true" />
 					</PostProcessVolumeComponent>
@@ -237,12 +227,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _sharpen="1.5" />
 						<_overrides _bSharpen="true" />
 					</PostProcessVolumeComponent>
@@ -257,12 +245,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _filmGrainIntensity="0.6" _filmGrainSize="2" />
 						<_overrides _bFilmGrainIntensity="true" _bFilmGrainSize="true" />
 					</PostProcessVolumeComponent>
@@ -291,12 +277,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _bloomScale="2" _bloomDirtMask="guid:15d8c349a3828d7ef149b8d00fef0a42" _bloomDirtMaskIntensity="6" />
 						<_overrides _bBloomScale="true" _bBloomDirtMask="true" _bBloomDirtMaskIntensity="true" />
 					</PostProcessVolumeComponent>
@@ -311,12 +295,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _bloomScale="2" _lensFlareIntensity="2" _lensFlareTint="1,0.8,0.6,1" />
 						<_overrides _bBloomScale="true" _bLensFlareIntensity="true" _bLensFlareTint="true" />
 					</PostProcessVolumeComponent>
@@ -331,12 +313,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _screenSpaceReflectionIntensity="1" _screenSpaceReflectionMaxDistance="15" _screenSpaceReflectionMaxRoughness="1" />
 						<_overrides _bScreenSpaceReflectionIntensity="true" _bScreenSpaceReflectionMaxDistance="true" _bScreenSpaceReflectionMaxRoughness="true" />
 					</PostProcessVolumeComponent>
@@ -351,12 +331,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:8c975948d48915faf995f3277a049149" _weight="1" _location="BeforeTonemap" />
@@ -375,12 +353,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:8c975948d48915faf995f3277a049149" _weight="0.5" _location="AfterTonemap" />
@@ -399,12 +375,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:8c975948d48915faf995f3277a049149" _weight="1" _location="ReplacingTonemap" />
@@ -423,12 +397,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _toneCurve="ACES" />
 						<_overrides _bToneCurve="true" />
 					</PostProcessVolumeComponent>
@@ -443,12 +415,10 @@
 					                            _localScale="1,1,1"
 					                            _attachOwner="None"
 					                            _attachComponent="None"
-					                            _halfExtents="1,1,1"
-					                            _radius="1"
 					                            _blendRadius="0"
 					                            _blendWeight="1"
-					                            _priority="0"
-					                            _shape="Unbound">
+					                            _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _toneCurve="Agx" />
 						<_overrides _bToneCurve="true" />
 					</PostProcessVolumeComponent>

@@ -865,15 +865,6 @@ namespace sw
         return pAttr.set_name( pNewName );
     }
 
-    bool XMLNode::removeAttribute( const utf8* pName ) const
-    {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pName == nullptr )
-            return false;
-        const pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pName );
-        return pAttr.empty() == false && pNode.remove_attribute( pAttr );
-    }
-
     void XMLNode::setValue( const utf8* pValue ) const
     {
         pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
