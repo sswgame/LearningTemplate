@@ -22,6 +22,9 @@ from common.exit_code import ExitCode  # noqa: E402
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # 출력은 늘 UTF-8 — Windows 콘솔 기본(cp949)으로는 `—` · 일부 글자에서 UnicodeEncodeError 로 명령이 죽는다. 읽는 쪽(run_process · 로그)도 UTF-8 이다.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     list_argument = list(sys.argv[1:] if argv is None else argv)
     entry = find_command(list_argument[0]) if list_argument and not list_argument[0].startswith("-") else None
     if entry is not None:

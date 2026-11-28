@@ -38,6 +38,12 @@ def is_stage_report(document: dict) -> bool:
     return {"name", "result", "startedAtUnixMs"} <= document.keys()
 
 
+def read_stage_report(path: Path) -> dict | None:
+    """단계 보고 하나. 없거나 단계 보고 꼴이 아니면(측정 파일 · 부모 보고) None."""
+    document = read_json_object(path)
+    return document if document is not None and is_stage_report(document) else None
+
+
 def make_stage_report_path(report_path: Path, stage_index: int, stage_count: int) -> Path:
     """`AutomationScenarioChain::makeStageReportPath` 와 같은 규칙. 단계가 여럿이면 확장자 앞에 1 부터 센 번호를 넣는다."""
     return report_path if stage_count <= 1 else report_path.with_name(f"{report_path.stem}.{stage_index + 1}{report_path.suffix}")

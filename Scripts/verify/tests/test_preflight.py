@@ -25,6 +25,7 @@ from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_stages,
 )
+from verify.verify_record import read_failures  # noqa: E402
 
 SHA = "a" * 40
 Fails = Callable[[str], bool]
@@ -39,15 +40,22 @@ class FakeShell(StageContext):
         self.skipped = skipped
         self.list_call: list[str] = []
         self.list_line: list[str] = []
+        self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
+        self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
+        self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
 
-    def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None) -> int:
+    def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None) -> int:
         line = " ".join(command)
         self.list_call.append(line)
         if "verify-history skip" in line:
             return 0 if command[-2] in self.skipped else 1
+        self.on_spawn()
         if log is not None:
             log.parent.mkdir(parents=True, exist_ok=True)
-            log.write_text("", encoding="utf-8")
+            log.write_text("".join(f"{text}\n" for text in self.output), encoding="utf-8")
+        for text in self.output if on_line is not None else ():
+            on_line(text)
+        self.after_output()
         return 1 if self.fails(line) else 0
 
     def run_script(self, arguments: Sequence[str]) -> int:
@@ -223,6 +231,18 @@ class StageTest(PreflightTest):
         self.assertIsNone(SanitizeStage().make_skip_note(shell.options))
         self.assertIsNotNone(SanitizeStage().make_skip_note(self.shell(record=True).options))
 
+    def test_real_child_streams_lines_and_lines_carry_time_and_stage(self) -> None:
+        shell = StageContext(self.root, SHA, PreflightOptions("build", 1), "")
+        seen: list[str] = []
+        code = shell.run([sys.executable, "-c", "print('a'); print('한글 —')"], "out.log", utf8=True, on_line=seen.append)
+        self.assertEqual((code, seen), (0, ["a", "한글 —"]))
+        self.assertEqual((self.root / "out.log").read_text(encoding="utf-8").splitlines(), ["a", "한글 —"])
+        shell.enter_stage("cpu", "단계 2/5 cpu")
+        stream = io.StringIO()
+        with contextlib.redirect_stdout(stream):
+            shell.write_line("x")
+        self.assertRegex(stream.getvalue(), r"^\[\d\d:\d\d:\d\d\] \[단계 2/5 cpu\] x\n$")
+
     def test_results_keep_failed_lines_only(self) -> None:
         (self.root / "a.log").write_text("[2026-11-18 10:00:00] [Info] [Scenario] per-backend failure: game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs\n"
                                          "[2026-11-18 10:00:01] [Info] [Scenario] SCENARIO_RESULT=FAILED stages=8 failed=4 notRun=0\n", encoding="utf-8")
@@ -286,7 +306,11 @@ class RunTest(PreflightTest):
         shell = self.shell(lambda line: "lint --all" in line or "--build --preset Ninja-Shipping " in line)
         self.assertEqual(self.run_all(shell), 1)
         self.assertIn(f"WINDOWS_FAILED (Ninja-Shipping build) - Linux 를 돌리지 않는다 sha={SHA}", shell.list_line, "갈래 안의 까닭")
-        self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA}", shell.list_line, "뒤에서 돌던 tidy 는 끝 줄 뒤에 끝날 수 있다")
+        self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/verify.failures.md", shell.list_line,
+                      "뒤에서 돌던 tidy 는 끝 줄 뒤에 끝날 수 있다")
+        self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)],
+                         [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
+        self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
         self.assertFalse(any("verify-history pass build" in line or "verify-history changed" in line for line in shell.list_call))
         self.assertTrue(any("stage build" in line and "--result failed" in line for line in shell.list_call))
 
@@ -295,13 +319,15 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertTrue(any(line.startswith(f"CHANGED_FAILED sha={SHA}") for line in shell.list_line))
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release"], "좁은 명령이 없는 줄은 단계 재실행 명령")
 
     def test_gpu_runs_after_failed_tidy_and_stops_before_windows_ok(self) -> None:
         shell = self.shell("Scripts tidy")
         self.assertEqual(self.run_all(shell), 1)
         self.assertTrue(any("-LE" in line for line in shell.list_call))
         self.assertFalse(any("flaky" in line or "verify-history ok" in line or "verify-history pass tidy" in line for line in shell.list_call))
-        self.assertEqual(shell.list_line[-1], f"WINDOWS_FAILED (clang-tidy - {TidyStage.log}) + clang-tidy - Linux 를 돌리지 않는다 sha={SHA}")
+        self.assertEqual(shell.list_line[-1], f"WINDOWS_FAILED (clang-tidy - {TidyStage.log}) + clang-tidy - Linux 를 돌리지 않는다 sha={SHA} · 실패 1 건 build/verify.failures.md")
+        self.assertIn("  tidy         failed           0초", shell.list_line, "끝의 단계 시간 표")
 
     def test_tidy_overlaps_changed_and_cpu_and_ends_before_gpu(self) -> None:
         released = threading.Event()
@@ -339,7 +365,34 @@ class RunTest(PreflightTest):
         for failing, reason in (("verify-history pass build", "build 통과 기록"), ("verify-history pass changed", "changed 통과 기록"), ("verify-history ok", "build/verify.ok 쓰기")):
             shell = self.shell(failing)
             self.assertEqual(self.run_all(shell), 1)
-            self.assertIn(f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={SHA}", shell.list_line)
+            self.assertIn(f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={SHA} · 실패 1 건 build/verify.failures.md", shell.list_line)
+            self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"], "단계 밖에서 멈춘 것도 한 줄")
+
+    def test_ctest_failures_are_recorded_before_exit(self) -> None:
+        """진 ctest 항목 줄이 오면 그 항목과 그 사이 진 시나리오 보고를 곧바로 적는다 — 끝난 뒤가 아니라 자식이 도는 동안."""
+        automation = self.root / "build/P/Bin/Saved/Automation"
+        automation.mkdir(parents=True)
+        shell = self.shell("ctest -j")
+        shell.enter_stage("gpu-release", "단계 1/1 gpu-release")
+
+        def write_reports() -> None:   # 표지(.start) 뒤에 쓰인 보고만 이번 실행의 것이다
+            (automation / "s.vk.json").write_text(json.dumps({"name": "game.s", "result": "Failed", "startedAtUnixMs": 1, "backend": "Vulkan",
+                                                              "failure": {"kind": "GoldenMismatch", "reason": "1.2% differing"},
+                                                              "reproduce": "App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended"}), encoding="utf-8")
+            (automation / "t.vk.json").write_text(json.dumps({"name": "game.t", "result": "Passed", "startedAtUnixMs": 1, "backend": "Vulkan"}), encoding="utf-8")
+
+        seen_before_exit: list[str] = []
+        shell.on_spawn = write_reports
+        shell.after_output = lambda: seen_before_exit or seen_before_exit.extend(failure.item for failure in read_failures(self.root))   # ctest 의 것만(뒤의 ingest 는 뺀다)
+        shell.output = ["  1/2 Test  #1: UnitTests.0 .......................   Passed    4.74 sec",
+                        "  2/2 Test  #2: Scenario.game ......................***Failed   13.02 sec"]
+        self.assertFalse(shell.run_tests("P", "all"))
+        self.assertEqual([(failure.stage, failure.item, failure.backend, failure.kind, failure.log) for failure in read_failures(self.root)],
+                         [("gpu-release", "game.s", "Vulkan", "GoldenMismatch", "D:/b/s.vk.log"), ("gpu-release", "Scenario.game", "", "Failed", "build/P/Testing/Logs/verify.ctest.all.log")])
+        self.assertEqual(seen_before_exit, ["game.s", "Scenario.game"], "자식이 끝나기 전에 적었다")
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
+                                                                                 'ctest --test-dir build/P -R "^Scenario\\.game$" --output-on-failure'], "항목 하나만 다시 돌리는 명령")
+        self.assertIn("| gpu-release | game.s | Vulkan | GoldenMismatch | 1.2% differing | D:/b/s.vk.log | - |", (self.root / "build/verify.failures.md").read_text(encoding="utf-8"))
 
 
 class CommandTest(unittest.TestCase):

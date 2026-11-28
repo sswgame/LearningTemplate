@@ -35,6 +35,7 @@ from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, list_stages
+from verify.verify_record import VerifyFailure, reset_failures
 from common.verify_config import read_verify_number
 from setup.git_hooks import install_pre_commit_hook
 
@@ -123,6 +124,9 @@ class PreflightCommand(Command):
         if list_problem:
             for problem in list_problem:
                 shell.write_line(f"  - {problem}")
+            if not args.dry_run:   # 실행기(PreflightRun)가 요약을 비우기 전에 멈추므로 여기서 비우고 적는다
+                reset_failures(root)
+                shell.record_failures(VerifyFailure.from_quarantine_problems("quarantine", list_problem))
             shell.write_line(make_windows_failure("quarantine table", sha))
             return ExitCode.FAILURE
         shell.quarantine_exclude = make_ctest_exclude(list_quarantine)

@@ -19,6 +19,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/verify.stages.json)
   py -3 -m Scripts verify-history ok <sha>                                 # Windows 통과를 적는다(build/verify.ok)
   py -3 -m Scripts verify-history pre-push                                 # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
+  py -3 -m Scripts verify-history failures [--new]                         # 이번 검증의 실패 요약(build/verify.failures.jsonl). --new 는 지난 --new 뒤에 덧붙은 줄만
 
 묶음 검증(`Scripts/verify/preflight.sh`)이 ctest 마다 보고 폴더를 ingest 하고, ctest 에 격리 표를 `-E` 로 넘긴다.
 
@@ -50,12 +51,12 @@ from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, SCENARIO_COSTS_PATH, STAGE_RESULTS, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, open_database, read_quarantine, read_reports, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
-from verify.verify_record import run_pre_push, run_skip, write_ok, write_stage  # noqa: E402
+from verify.verify_record import run_failures, run_pre_push, run_skip, write_ok, write_stage  # noqa: E402
 
 
 class VerifyHistoryCommand(Command):
     name = "verify-history"
-    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed · skip · pass · ok(build/verify.ok) · pre-push(git 게이트)"
+    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed · skip · pass · ok(build/verify.ok) · pre-push(git 게이트) · failures(실패 요약)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="command", required=True)
@@ -86,6 +87,8 @@ class VerifyHistoryCommand(Command):
             record_parser.add_argument("sha")
         sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
         sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/verify.ok 인지 본다")
+        sub.add_parser("failures", help="이번 검증의 실패만(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프) — 검증이 도는 동안에도 읽는다").add_argument(
+            "--new", action="store_true", help="지난 --new 뒤에 덧붙은 줄만 찍고 본 데까지 적는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
@@ -97,6 +100,8 @@ class VerifyHistoryCommand(Command):
             return write_ok(project_root, args.sha)
         if args.command == "pre-push":
             return run_pre_push(project_root, sys.stdin.read().splitlines())
+        if args.command == "failures":
+            return run_failures(project_root, args.new)
         if args.command == "quarantine":
             list_entry, list_problem = read_quarantine(project_root, datetime.date.today())
             for problem in list_problem:

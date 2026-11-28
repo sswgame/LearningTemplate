@@ -11,7 +11,8 @@
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
-  출력은 표 하나(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래)이고, 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
+  실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
+  끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
 """
 
@@ -19,9 +20,12 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime
+import itertools
 import json
 import re
 import shutil
+import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
@@ -37,13 +41,15 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from common.stage_report import CRASH_RESULT, PASSED_RESULTS, is_stage_report, make_stage_report_path, read_json_object
+from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
+from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
+CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
@@ -59,6 +65,7 @@ DETERMINISM_BACKEND = "dx12"
 SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCtestSeconds"))
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
+ROW_BACKEND = re.compile(r"^\[(?:백엔드 )?([^\]]+)\]")   # 시나리오 줄 까닭의 머리 — `[백엔드 vk]` · `[전제]` · `[dx11,vk]`
 
 
 @dataclass(frozen=True)
@@ -276,11 +283,6 @@ def read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
     """묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다)."""
     parent_path = batch.folder / "report.json"
     return read_parent_report(parent_path) if parent_path.is_file() else []
-
-
-def read_stage_report(path: Path) -> dict | None:
-    report = read_json_object(path)
-    return report if report is not None and is_stage_report(report) else None
 
 
 def list_batch_backends(batch: ScenarioBatch, list_parent: Sequence[BackendRun]) -> list[str]:
@@ -561,6 +563,24 @@ def format_changed_table(list_row: Sequence[ChangedRow]) -> list[str]:
     return list_line
 
 
+def format_changed_summary(list_row: Sequence[ChangedRow]) -> list[str]:
+    """진 줄만 표로, 통과 · 돌지 않은 줄(격리 · 손으로 돈다)은 수만 한 줄로 — 시나리오 수백 개의 통과 줄이 표를 덮지 않게."""
+    list_failed = [row for row in list_row if row.kind]
+    passed = sum(1 for row in list_row if not row.kind and row.reason.startswith("통과"))
+    summary = f"[Changed] 진 것 {len(list_failed)} · 통과 {passed} · 돌지 않음 {len(list_row) - len(list_failed) - passed}"
+    return [*(format_changed_table(list_failed) if list_failed else []), summary + (f" - 실패 요약 {FAILURES_TABLE.as_posix()}" if list_failed else "")]
+
+
+def make_row_failures(list_row: Sequence[ChangedRow], log: str, rerun: str) -> list[VerifyFailure]:
+    """표의 진 줄 → 실패 요약 줄. 백엔드는 까닭 머리의 묶음, 덤프는 까닭에 적힌 경로(크래시 줄), @p rerun 은 그 줄을 낸 실행 하나를 다시 띄우는 명령."""
+    list_failure: list[VerifyFailure] = []
+    for row in list_row:
+        if row.kind:
+            backend, dump = ROW_BACKEND.match(row.reason), DUMP_PATH.search(row.reason)
+            list_failure.append(VerifyFailure(CHANGED_STAGE, row.item, row.kind, row.reason, backend.group(1) if backend else "", log, dump.group() if dump else "", rerun=rerun))
+    return list_failure
+
+
 def list_new_references(status_text: str) -> list[str]:
     """`git status --porcelain --untracked-files=all` 의 추적 안 된 골든 · 스냅숏 — 이 단계가 처음 쓴 기준 파일이다(앞 실행이 남긴 것도 아직 사람이 보지 않았다)."""
     return sorted(line[3:].strip() for line in status_text.splitlines()
@@ -645,28 +665,55 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     if list_quarantine_problem:
         for problem in list_quarantine_problem:
             print(f"[Changed] {problem}")
+        append_failures(project_root, VerifyFailure.from_quarantine_problems(CHANGED_STAGE, list_quarantine_problem))
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
+    rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                                  read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)))
+    append_failures(project_root, make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
 
+    map_changed = {changed.path: changed for changed in list_changed}
+    map_run_row: dict[int, list[ChangedRow]] = {}
+    total, counter, started_at = len(list_unit_run) + len(list_batch) + len(list_scenario_run), itertools.count(1), time.monotonic()
+
+    def print_run_line(name: str, command: Sequence[str]) -> None:
+        index = next(counter)
+        remaining = format_remaining(index - 1, total, time.monotonic() - started_at)
+        # `run ` 머리 — 묶음 검증이 이 줄을 빼고 찍는다(preflight_stages.CHANGED_SHOWN_LINE)
+        print(format_progress_line(f"Changed {index}/{total}{f' · 남은 {remaining}' if remaining else ''}", f"run {name}: {' '.join(command)}"), flush=True)
+
+    def record_rows(key: object, list_run_row: list[ChangedRow], log: Path, command: Sequence[str]) -> None:
+        """실행 하나가 끝나면 곧바로 진 줄을 실패 요약에 덧붙인다(단계 끝의 표를 기다리지 않게)."""
+        map_run_row[id(key)] = list_run_row
+        append_failures(project_root, make_row_failures(list_run_row, str(log), subprocess.list2cmdline([str(part) for part in command])))
+
     def execute(run: ChangedRun) -> None:
-        print(f"[Changed] run {run.item}: {' '.join(run.command)}", flush=True)   # `run ` 머리 — preflight.sh 가 이 줄을 빼고 표만 찍는다
+        print_run_line(run.item, run.command)
         working = Path(run.working_directory) if run.working_directory else build_dir
         run.result = run_process(run.command, cwd=working, timeout_seconds=run.timeout_seconds)
+        if any(run is unit for unit in list_unit_run):
+            record_rows(run, read_unit_rows(run, map_changed, find_branch), run.output.with_suffix(".log"), run.command)
+        else:
+            record_rows(run, read_ctest_rows(run, find_branch), run.output, run.command)
 
-    def execute_batch(batch: ScenarioBatch) -> None:
-        print(f"[Changed] run {batch.folder.name} ({len(batch.list_stage)} 시나리오): {' '.join(batch.command)}", flush=True)
+    def run_batch(batch: ScenarioBatch) -> None:
         working = Path(batch.item.working_directory) if batch.item.working_directory else build_dir
         batch.result = run_process(batch.command, cwd=working, timeout_seconds=batch.timeout_seconds)
         batch.list_retry = make_retry_batches(batch)
         for retry in batch.list_retry:
-            execute_batch(retry)
+            print(format_progress_line("Changed 다시 돌기", f"run {retry.folder.name} ({len(retry.list_stage)} 시나리오): {' '.join(retry.command)}"), flush=True)
+            run_batch(retry)
+
+    def execute_batch(batch: ScenarioBatch) -> None:
+        print_run_line(f"{batch.folder.name} ({len(batch.list_stage)} 시나리오)", batch.command)
+        run_batch(batch)
+        record_rows(batch, read_batch_rows(batch, find_branch), batch.folder / "parent.log", batch.command)
 
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 하나씩(묶음 검증의 gpu 단계를 혼자 도는 것과 같은 까닭).
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(list_unit_run))) as pool:
@@ -675,15 +722,12 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         execute_batch(batch)
     for run in list_scenario_run:
         execute(run)
-    list_row += run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
-    map_changed = {changed.path: changed for changed in list_changed}
-    for run in list_unit_run:
-        list_row += read_unit_rows(run, map_changed, find_branch)
-    for batch in list_batch:
-        list_row += read_batch_rows(batch, find_branch)
-    for run in list_scenario_run:
-        list_row += read_ctest_rows(run, find_branch)
-    for line in format_changed_table(list_row):
+    list_determinism_row = run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
+    append_failures(project_root, make_row_failures(list_determinism_row, "", rerun_changed))
+    list_row += list_determinism_row
+    for key in [*list_unit_run, *list_batch, *list_scenario_run]:
+        list_row += map_run_row[id(key)]
+    for line in format_changed_summary(list_row):
         print(line)
     list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Content", "Source"], cwd=project_root))
     if list_recorded:

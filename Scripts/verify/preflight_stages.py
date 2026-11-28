@@ -16,6 +16,7 @@ from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, Pr
 from common.git import read_head_commit
 
 MAX_TREE_LINES = 20
+CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 STL_TEST_GLOBS = ("Source/Core/Container/Tests/*.cpp", "Source/Core/String/Tests/*.cpp")
 
 
@@ -225,12 +226,15 @@ class ChangedStage(Stage):
     def run(self, shell: StageContext) -> None:
         shell.announce("changed")
         code = shell.run([*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset], self.log)
-        shell.show_matches(self.log, r"^(?!\[Changed\] run )")
+        shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
             raise StageFailedError("changed")
 
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
+
+    def make_rerun(self) -> str:
+        return f"py -3 -m Scripts verify-history changed --preset {RELEASE.preset}"
 
 
 class CpuStage(Stage):
@@ -261,10 +265,11 @@ class FlakyStage(Stage):
 
     name = "flaky"
     last_start = "linux"
+    log = "build/verify.flaky.log"
 
     def run(self, shell: StageContext) -> None:
-        if shell.run_logged("flaky", [*SCRIPTS, "verify-history", "flaky"], "build/verify.flaky.log", 20) != 0:
-            raise StageFailedError("흔들림이 문턱을 넘었다 - build/verify.flaky.log")
+        if shell.run_logged("flaky", [*SCRIPTS, "verify-history", "flaky"], self.log, 20) != 0:
+            raise StageFailedError(f"흔들림이 문턱을 넘었다 - {self.log}")
 
 
 class TreeStage(Stage):
@@ -293,13 +298,14 @@ class LoadStage(Stage):
     last_start = "linux"
     runs_with = "linux"
     blocks_push = False
+    log = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log"
 
     def run(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
             raise StageFailedError("load")
 
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
-        return f"LOAD_FAILED sha={sha} - build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log"
+        return f"LOAD_FAILED sha={sha} - {self.log}"
 
 
 class LinuxStage(Stage):
@@ -309,16 +315,20 @@ class LinuxStage(Stage):
     last_start = "linux"
     record = "linux"
     blocks_push = False
+    log = "build/verify.linux.log"
 
     def run(self, shell: StageContext) -> None:
         shell.announce("linux 시작")
-        code = shell.run([*SCRIPTS, "linux-verify", "all", *(["--record"] if shell.options.record else [])], "build/verify.linux.log", utf8=True)
-        shell.show_tail("build/verify.linux.log", 40)
+        code = shell.run([*SCRIPTS, "linux-verify", "all", *(["--record"] if shell.options.record else [])], self.log, utf8=True)
+        shell.show_tail(self.log, 40)
         if code != 0:
             raise StageFailedError("linux")
 
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         return f"LINUX_FAILED sha={sha}"
+
+    def make_rerun(self) -> str:
+        return "py -3 -m Scripts linux-verify all"
 
 
 class SanitizeStage(Stage):
@@ -333,15 +343,20 @@ class SanitizeStage(Stage):
         # sanitize 도 클론을 HEAD 로 되돌려(reset --hard · clean) 아직 옮기지 않은 기록 골든을 지운다.
         return "--record — goldens 로 옮긴 뒤 linux_verify.py sanitize 를 따로 돌린다" if options.record else None
 
+    log = "build/verify.sanitize.log"
+
     def run(self, shell: StageContext) -> None:
         shell.announce("sanitize address")
-        code = shell.run([*SCRIPTS, "linux-verify", "sanitize", "address"], "build/verify.sanitize.log", utf8=True)
-        shell.show_tail("build/verify.sanitize.log", 20)
+        code = shell.run([*SCRIPTS, "linux-verify", "sanitize", "address"], self.log, utf8=True)
+        shell.show_tail(self.log, 20)
         if code != 0:
             raise StageFailedError("address")
 
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
-        return f"SANITIZE_FAILED ({reason}) sha={sha} - build/verify.sanitize.log"
+        return f"SANITIZE_FAILED ({reason}) sha={sha} - {self.log}"
+
+    def make_rerun(self) -> str:
+        return "py -3 -m Scripts linux-verify sanitize address"
 
 
 def list_stages() -> list[Stage]:

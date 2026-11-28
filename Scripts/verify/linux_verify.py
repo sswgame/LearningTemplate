@@ -2,6 +2,7 @@
 
 Windows 에서 부르면 자기를 WSL 에서 다시 띄운다. 창 관리자 없는 Xvfb 안에서 돌아 사용자 화면을 건드리지 않고,
 Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저마다 자기 Xvfb 에서 동시에 돈다. 이 명령은 클론당 하나만 돌린다.
+진 것(빌드 · 단위 케이스 · 체인 단계 · 새니타이저 · 퍼저)은 생기는 대로 메인 작업 폴더의 실패 요약(build/verify.failures.*, `verify_record`)에 다시 돌릴 명령과 함께 한 줄씩 적는다.
 
 명령:
   setup                  Xvfb · 글꼴을 sudo 없이 ~/lt-deps 에 푼다(한 번)
@@ -23,6 +24,7 @@ import argparse
 import concurrent.futures
 import contextlib
 import io
+import json
 import os
 import pathlib
 import re
@@ -38,7 +40,9 @@ from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
+from common.stage_report import PASSED_RESULTS  # noqa: E402
 from verify import history_store, scenario_reports  # noqa: E402
+from verify.verify_record import VerifyFailure, append_failures  # noqa: E402
 
 DISTRO = 'Ubuntu-26.04'
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -67,6 +71,58 @@ PATH_LINUX = f'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{XVF
 GIT_SOURCE_ENV = 'LT_LINUX_GIT_SOURCE'  # 클론이 받아 올 git 폴더(WSL 경로) — Windows 에서 띄울 때 run_in_wsl 이 적는다
 HEAD_ENV = 'LT_LINUX_HEAD'  # 부른 작업 폴더의 HEAD — 워크트리의 .git 은 WSL 의 git 이 열지 못해 Windows 쪽이 적는다
 BUILT_COMMIT = f'{RELEASE}/built-commit.txt'  # Release 를 끝까지 지은 커밋(build 가 쓴다) — 모듈 빌드 스탬프(ModuleBuild.stamp)는 시각만 담아 커밋을 모른다
+
+# 실패 요약(verify_record)에 적는 단계 이름. 묶음 검증이 부르는 명령은 그 단계 이름(preflight_stages 의 LinuxStage · SanitizeStage)으로 적어야
+# 실행기가 단계 한 줄을 겹쳐 적지 않는다(test_linux_verify 가 이름이 같은지 본다).
+PREFLIGHT_STAGE_BY_ACTION = {'all': 'linux', 'sanitize': 'sanitize'}
+FAILURE_STAGE = 'linux-verify'  # run() 이 명령마다 정한다
+RUN_COMMAND = 'py -3 -m Scripts linux-verify'  # 이 실행을 그대로 다시 띄우는 명령 — run() 이 정한다
+UNIT_PROBLEM = re.compile(r'\[  FAILED  \]|ERROR: \w+Sanitizer|runtime error|WARNING: ThreadSanitizer')
+
+
+def make_linux_command(*words):
+    """Windows 저장소 루트에서 그대로 돌리는 linux-verify 명령(실패 요약의 다시 돌릴 명령)."""
+    return ' '.join(['py -3 -m Scripts linux-verify', *(['--gpu', GPU] if GPU != 'dzn' else []), *words])
+
+
+def make_wsl_command(command):
+    """WSL 클론에서 돌 셸 명령을 Windows 에서 띄우는 꼴."""
+    return f"wsl -d {DISTRO} -- bash -c '{command}'"
+
+
+def record_failures(list_failure):
+    """
+    실패를 묶음 검증의 실패 요약(build/verify.failures.*)에 곧바로 덧붙인다. 파일은 메인 작업 폴더의 것이다 — Windows 에서 띄웠으면 공통 git 폴더(.git)의 부모,
+    WSL 에서 바로 불렀으면 이 체크아웃. 묶음 검증 밖의 단독 실행도 같은 파일에 덧붙는다(changed 단독 실행과 같다).
+    """
+    source = pathlib.Path(os.environ.get(GIT_SOURCE_ENV) or REPO / '.git')
+    append_failures(source.parent if source.name == '.git' else REPO, list_failure)
+
+
+def record_failure(item, kind, reason, log='', rerun=''):
+    record_failures([VerifyFailure(FAILURE_STAGE, item, kind, reason, log=log, rerun=rerun or RUN_COMMAND)])
+
+
+def read_log(path):
+    return pathlib.Path(path).read_text(errors='replace') if os.path.exists(path) else ''
+
+
+def record_unit_failures(title, log, rerun_case):
+    """
+    진 단위 실행 하나를 적는다. 보고(`--test-report`, 로그 옆의 .json)의 진 케이스마다 한 줄이고 그 케이스 하나만 도는 명령을 붙인다. 보고가 없으면
+    (새니타이저 halt_on_error · 크래시로 끝까지 못 감) 로그의 첫 문제 줄로 한 줄이다.
+    """
+    try:
+        report = json.loads(pathlib.Path(log).with_suffix('.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        report = {}
+    list_failure = [VerifyFailure(FAILURE_STAGE, str(case.get('name', '?')), case.get('failureKind') or 'Assertion', (case.get('failures') or [title])[0], log=log,
+                                  rerun=make_wsl_command(f'{rerun_case} --test-filter={case.get("name", "")}'))
+                    for case in report.get('cases', []) if not case.get('passed') and not case.get('skipped')]
+    if not list_failure:
+        first = next((line for line in read_log(log).splitlines() if UNIT_PROBLEM.search(line)), f'보고 · 문제 줄 없이 졌다 - {log}')
+        list_failure = [VerifyFailure(FAILURE_STAGE, title, 'Exit', first, log=log, rerun=RUN_COMMAND)]
+    record_failures(list_failure)
 
 
 def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
@@ -230,12 +286,15 @@ def make_configure_command(preset, build_dir, definitions='', installed_dir=None
 
 def build_clone():
     sync_clone()
+    rerun = make_linux_command('build')
     if ensure_vcpkg_manifest(read_debug_cache('VCPKG_INSTALLED_DIR')) is False:
+        record_failure('Linux vcpkg', 'Build', 'vcpkg 설치 실패', f'{CLONE}/build/Linux-Debug.vcpkg.log', rerun)
         return 1
     # 유니티 빌드는 끈다 - TU 하나씩 지어 빠진 include 를 잡는다(유니티 Release 는 Windows 가 짓는다).
     configure = make_configure_command('Linux-Release', RELEASE, '-DSW_ENABLE_UNITY_BUILD=OFF')
     if run_in_shell(f'cd {CLONE} && {configure} > {RELEASE}.configure.log 2>&1').returncode != 0:
         print(f'구성 실패 - {RELEASE}.configure.log')
+        record_failure('Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
         return 1
     pathlib.Path(BUILT_COMMIT).unlink(missing_ok=True)  # 지다 만 빌드는 어느 커밋의 바이너리도 아니다
     built = run_in_shell(f'ninja -C {RELEASE} -k 0 > {RELEASE}.build.log 2>&1').returncode
@@ -244,6 +303,7 @@ def build_clone():
         print(line[:240])
     print('경고', sum('warning:' in l for l in log), '빌드', built)
     if built != 0:
+        record_failure('Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
         return built
     pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n')
     # Windows 에서 이미 임포트한 결과를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
@@ -251,6 +311,7 @@ def build_clone():
             f"-not -path '*/textures_raw/*.png' -not -path '*/models_raw/*' -printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/")
     if run_in_shell(copy).returncode != 0:
         print('임포트 결과 복사 실패')
+        record_failure('Linux import copy', 'Build', '임포트 결과 복사 실패(rsync)', '', rerun)
         return 1
     return run_in_shell(f"cd {RELEASE} && ctest -R '^Import\\.' 2>&1 | tail -n 1").returncode
 
@@ -329,11 +390,31 @@ def run_chain(name, record, display):
         with contextlib.redirect_stdout(output):
             reported = print_failure_report(name)
         tail = ''
+        lines = []
         if result.returncode != 0:
             with open(console_path, encoding='utf-8', errors='replace') as console:
                 lines = [line for line in console.read().splitlines() if line.strip()]
             tail = f'  콘솔 끝 ({console_path}):\n' + ''.join(f'    {line[:240]}\n' for line in lines[-8:])
+        if result.returncode or reported:
+            record_failures(collect_chain_failures(name, chain_command, f'rc={result.returncode}{f" · {lines[-1]}" if lines else ""}', console_path))
         return name, result.returncode or reported, f'{name} rc={result.returncode} {int(time.time() - started)}초\n{output.getvalue()}{tail}'
+
+
+def collect_chain_failures(name, chain_command, exit_text, console_path):
+    """
+    진 체인 하나의 실패 줄 — 마지막 백엔드 보고 폴더(rerun 과 같은 함수)의 부모 보고(`read_parent_report`)에서 진 단계마다 한 줄이다. 보고 없이 끝난 단계는
+    부모 보고가 지은 `Crash` 보고로 한 줄이다. 보고 폴더를 못 찾으면 체인을 종료 코드 · 콘솔 끝 줄로 한 줄. 다시 돌릴 명령은 진 단계를 혼자 → 앞을 붙여 → 이분 탐색으로
+    다시 도는 `rerun <체인>` 이다.
+    """
+    rerun = make_linux_command('rerun', name)
+    names = [scenario_reports.read_scenario_name(path) for path in app_arguments.read_chain_stages(chain_command)]
+    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Saved/Automation'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
+    list_failure = []
+    if folder is not None:
+        list_failure = [VerifyFailure.from_report(FAILURE_STAGE, stage.report, rerun)
+                        for run in history_store.read_parent_report(folder / history_store.PARENT_REPORT_NAME) if not run.is_skipped()
+                        for stage in run.stages if stage.report is not None and stage.report.get('result') not in PASSED_RESULTS]
+    return list_failure or [VerifyFailure(FAILURE_STAGE, f'Scenario.{name}', 'Exit', exit_text, log=console_path, rerun=rerun)]
 
 
 def run_chain_action(arguments):
@@ -484,18 +565,21 @@ def goldens():
 
 def run_job(steps):
     """
-    (제목, 셸 명령, 끝 줄을 읽을 로그 — 없으면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
-    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다.
+    (제목, 셸 명령, 로그, 단위 케이스 재실행 앞부분 — 단위 실행이 아니면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
+    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
     """
-    for title, command, result_log in steps:
+    for title, command, log, unit_rerun in steps:
         result = run_in_shell(command, capture_output=True, text=True)
         print(f'{title} {result.returncode}', flush=True)
         if result.stdout.strip():
             print(result.stdout.rstrip(), flush=True)
-        if result_log:
-            text = pathlib.Path(result_log).read_text(errors='replace') if os.path.exists(result_log) else ''
-            print(read_last_result_line(text) or f'끝 줄 없음 - {result_log}', flush=True)
+        if unit_rerun:
+            print(read_last_result_line(read_log(log)) or f'끝 줄 없음 - {log}', flush=True)
         if result.returncode != 0:
+            if unit_rerun:
+                record_unit_failures(title, log, unit_rerun)
+            else:
+                record_failure(title, 'Exit', next((line for line in result.stdout.splitlines() if line.strip()), f'exit={result.returncode}'), log)
             return result.returncode
     return 0
 
@@ -504,8 +588,9 @@ def finish_with_result_line(failure, action, arguments):
     """끝 줄이 있는 명령을 돌린다 — action 은 (종료 코드, 끝 줄)을 돌려주므로 끝 줄 없이 지는 길이 없다. 예외(클론 동기화 실패 · sys.exit)로 끝나면 failure 를 찍는다."""
     try:
         code, line = action(arguments)
-    except BaseException:
+    except BaseException as error:
         print(failure, flush=True)
+        record_failure(failure, type(error).__name__, str(error) or type(error).__name__)
         raise
     print(line, flush=True)
     return code
@@ -520,13 +605,19 @@ def verify_all(arguments):
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
     # 체인(시간 · 그림 판정)은 이것들이 끝난 뒤 혼자 돈다.
-    jobs = [[('Release 단위', f'cd {RELEASE} && ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.unit.log 2>&1; rc=$?; grep -E "case run|FAILED" {VERIFY_LOGS}/lt.unit.log | tail -n 6 | cut -c1-160; exit $rc',
-              f'{VERIFY_LOGS}/lt.unit.log')],
-             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1', ''),
-              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc', ''),
-              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', ''),
-              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc',
-               f'{VERIFY_LOGS}/srv.unit.log')]]
+    # 단위 실행은 보고(--test-report, 로그 옆 .json)를 남긴다 — 진 케이스를 실패 요약에 한 줄씩 적는다. 앞 실행의 보고를 읽지 않게 먼저 지운다.
+    unit, server_unit = f'{VERIFY_LOGS}/lt.unit', f'{VERIFY_LOGS}/srv.unit'
+    jobs = [[('Release 단위', f'rm -f {unit}.json; cd {RELEASE} && ./Bin/App --test -unattended --test-report={unit}.json > {unit}.log 2>&1; rc=$?; '
+                             f'grep -E "case run|FAILED" {unit}.log | tail -n 6 | cut -c1-160; exit $rc',
+              f'{unit}.log', f'cd {RELEASE} && ./Bin/App --test -unattended')],
+             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1',
+               f'{VERIFY_LOGS}/srv.configure.log', ''),
+              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc',
+               f'{VERIFY_LOGS}/srv.build.log', ''),
+              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', f'{VERIFY_LOGS}/srv.run.log', ''),
+              ('서버 단위', f'rm -f {server_unit}.json; cd {server_dir} && timeout 1800 ./Bin/Server --test --test-report={server_unit}.json > {server_unit}.log 2>&1; rc=$?; '
+                         f'grep -E "case run|FAILED|NO TESTS" {server_unit}.log | cut -c1-140; exit $rc',
+               f'{server_unit}.log', f'cd {server_dir} && ./Bin/Server --test')]]
     with concurrent.futures.ThreadPoolExecutor(len(jobs)) as pool:
         list_code = list(pool.map(run_job, jobs))
     code = next((rc for rc in list_code if rc != 0), 0)
@@ -552,10 +643,12 @@ def sanitize(arguments):
     # 누수는 처음에는 끈다 — 기준선을 만든 뒤 켠다(감사 P-8 "detect_leaks=0 으로 시작"). 첫 오류에서 멈춰 보고를 읽게 한다.
     options = ('ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1' if kind == 'address'
                else f'TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1:suppressions={CLONE}/Config/Build/TsanSuppressions.txt')
-    rc = run_in_shell(f'cd {build_dir} && {options} ./Bin/App --test -unattended > {VERIFY_LOGS}/lt.sanitize.log 2>&1; rc=$?; '
-               f'grep -E "case run|FAILED|ERROR: (Address|Thread)Sanitizer|runtime error|WARNING: ThreadSanitizer" {VERIFY_LOGS}/lt.sanitize.log | head -n 20 | cut -c1-200; exit $rc').returncode
+    log = f'{VERIFY_LOGS}/lt.sanitize'
+    rc = run_in_shell(f'rm -f {log}.json; cd {build_dir} && {options} ./Bin/App --test -unattended --test-report={log}.json > {log}.log 2>&1; rc=$?; '
+               f'grep -E "case run|FAILED|ERROR: (Address|Thread)Sanitizer|runtime error|WARNING: ThreadSanitizer" {log}.log | head -n 20 | cut -c1-200; exit $rc').returncode
     if rc != 0:
-        return rc, f'SANITIZE_FAILED={kind} - {VERIFY_LOGS}/lt.sanitize.log'
+        record_unit_failures(f'sanitize {kind}', f'{log}.log', f'cd {build_dir} && {options} ./Bin/App --test -unattended')
+        return rc, f'SANITIZE_FAILED={kind} - {log}.log'
     # 퍼저는 ASan 묶음 끝에 타깃마다 30 초 — 클론은 위에서 이미 옮겼다.
     if kind == 'address' and finish_with_result_line('FUZZ_FAILED', lambda names: run_fuzz(names, FUZZ_SMOKE_SECONDS, sync=False), []) != 0:
         return 1, 'SANITIZE_FAILED=fuzz'
@@ -572,9 +665,12 @@ def configure_and_build(preset, targets, tsan=False):
         configure = make_configure_command(preset, build_dir)
     if run_in_shell(f'cd {CLONE} && {configure} > {build_dir}.configure.log 2>&1').returncode != 0:
         print(f'구성 실패 - {build_dir}.configure.log')
+        record_failure(f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
         return 1
     if run_in_shell(f'ninja -C {build_dir} -k 0 {" ".join(targets)} > {build_dir}.build.log 2>&1').returncode != 0:
         print(f'빌드 실패 - {build_dir}.build.log')
+        first = next((line for line in read_log(f'{build_dir}.build.log').splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
+        record_failure(f'{preset} build', 'Build', first, f'{build_dir}.build.log')
         return 1
     return 0
 
@@ -617,6 +713,7 @@ def run_fuzz(names, seconds, sync=True):
         print(f'fuzz {name}: {"ok" if reason is None else reason} - {log}')
         if reason is not None:
             failed.append(name)
+            record_failure(f'Fuzz_{name}', 'Fuzz', reason, log, make_linux_command('fuzz', name))
     if failed:
         return 1, 'FUZZ_FAILED=' + ','.join(failed)
     return 0, 'FUZZ_OK'
@@ -711,7 +808,7 @@ class LinuxVerifyCommand(Command):
         parser.add_argument('arguments', nargs=argparse.REMAINDER, help='그 명령의 인자')
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        global GPU
+        global GPU, FAILURE_STAGE, RUN_COMMAND
         if args.action in ('stages', 'bisect') and not args.arguments:
             self.parser.error(f'{args.action} 는 단계 이름을 받는다')
         if is_windows_host():
@@ -719,5 +816,7 @@ class LinuxVerifyCommand(Command):
         os.makedirs(VERIFY_LOGS, exist_ok=True)
         os.environ['PATH'] = PATH_LINUX  # git(common.git)도 run_in_shell() 과 같은 도구를 본다 — 물려받은 PATH 에는 git-lfs 가 없어 클론 reset 이 졌다
         GPU = args.gpu
+        FAILURE_STAGE = PREFLIGHT_STAGE_BY_ACTION.get(args.action, f'linux-verify {args.action}')
+        RUN_COMMAND = make_linux_command(args.action, *args.arguments)
         return ACTIONS[args.action](args.arguments)
 
