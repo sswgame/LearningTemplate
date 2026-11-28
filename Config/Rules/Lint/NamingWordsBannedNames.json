@@ -4271,6 +4271,7 @@
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
     "CacheValueUtil": "CacheValue — 값 만들기 · 읽기는 값 형식 CacheValue 의 정적 멤버(makeID · readID · makeMarker · readCounter)(2026-11-28)",
     "AdminToolUtil": "AdminToolSubsystem — 입력 칸 해석 · 표시 글 · 기간 계산은 모델인 AdminToolSubsystem 의 정적 멤버(2026-11-28)",
-    "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
+    "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)",
+    "ServerKitDependenciesInternal": "ServerKitInterfaceList — 형식 목록 도우미(kIsListed · ProviderKitList)는 ModuleAPI 한 곳에 두고 OnlineServerKit 도 같이 쓴다. 두 모듈이 쓰므로 Internal 이 아니다(2026-11-28)"
   }
 }

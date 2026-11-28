@@ -58,7 +58,7 @@ namespace sw
     {
     };
 
-    namespace ServerKitDependenciesInternal
+    namespace ServerKitInterfaceList
     {
         template <class T, class... TList>
         inline constexpr bool kIsListed = ( std::is_same_v<T, TList> || ... );
@@ -71,7 +71,7 @@ namespace sw
 
             static span<const utf8* const> get() { return { kArrName, sizeof...( TInterface ) }; }
         };
-    } // namespace ServerKitDependenciesInternal
+    } // namespace ServerKitInterfaceList
 
     /**
      * @class ServerKitDependencies
@@ -83,9 +83,9 @@ namespace sw
     {
     public:
         /** @brief 필수 형식 목록의 제공 키트 이름입니다. 같은 이름이 거듭될 수 있습니다. */
-        static span<const utf8* const> getRequiredKits() { return ServerKitDependenciesInternal::ProviderKitList<TRequired...>::get(); }
+        static span<const utf8* const> getRequiredKits() { return ServerKitInterfaceList::ProviderKitList<TRequired...>::get(); }
         /** @brief 선택 형식 목록의 제공 키트 이름입니다. */
-        static span<const utf8* const> getOptionalKits() { return ServerKitDependenciesInternal::ProviderKitList<TOptional...>::get(); }
+        static span<const utf8* const> getOptionalKits() { return ServerKitInterfaceList::ProviderKitList<TOptional...>::get(); }
 
         /**
          * @brief 기동 확인입니다. 조립이 섰는데 필수 인터페이스가 없으면 대상이 그 제공 키트 이름인 오류입니다(게임 서버를 세우지 않는다).
@@ -118,7 +118,7 @@ namespace sw
         template <class T>
         T& get() const
         {
-            static_assert( ServerKitDependenciesInternal::kIsListed<T, TRequired...>, "ServerKitDependencies::get needs T in the ServerKitRequired list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TRequired...>, "ServerKitDependencies::get needs T in the ServerKitRequired list" );
             return *std::get<T*>( _required );
         }
 
@@ -126,7 +126,7 @@ namespace sw
         template <class T>
         T* find() const
         {
-            static_assert( ServerKitDependenciesInternal::kIsListed<T, TOptional...>, "ServerKitDependencies::find needs T in the ServerKitOptional list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TOptional...>, "ServerKitDependencies::find needs T in the ServerKitOptional list" );
             return std::get<T*>( _optional );
         }
 
