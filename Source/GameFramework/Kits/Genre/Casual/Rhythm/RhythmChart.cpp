@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 
@@ -109,12 +110,15 @@ namespace sw
 
     bool RhythmChart::loadFromAsset( const AssetID& assetID )
     {
-        return GameDataXML::loadFromAsset( *this, &RhythmChart::loadRoot, assetID, "Chart" );
+        // 새 차트에 읽고 통과해야 옮긴다 — 진 다시 읽기가 치던 차트를 반쪽으로 만들지 않는다.
+        return StagedRead::into( *this, [&]( RhythmChart& staged )
+        { return GameDataXML::loadFromAsset( staged, &RhythmChart::loadRoot, assetID, "Chart" ); } );
     }
 
     bool RhythmChart::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return GameDataXML::loadFromDetachedText( *this, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" );
+        return StagedRead::into( *this, [&]( RhythmChart& staged )
+        { return GameDataXML::loadFromDetachedText( staged, &RhythmChart::loadRoot, xmlText, sourceName, "Chart" ); } );
     }
 
     float32 RhythmChart::convertBeatToSeconds( float32 beat ) const
@@ -195,8 +199,7 @@ namespace sw
         _laneCount                = rootDef._laneCount;
         _offset                   = rootDef._offset;
 
-        _listMeasureChange.clear();
-        _listNote.clear();
+        // 빈 차트에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다).
         /** 빠르기와 멈춤은 다 읽은 뒤 박자표로 바뀌므로 칸으로 두지 않는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct RhythmElementReader
         {

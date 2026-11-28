@@ -94,30 +94,25 @@ namespace sw
 
     expected<void> ControlIntentHistory::read( BitReader& reader )
     {
-        reset();
+        // 트랙은 지역 목록에 읽고 다 읽었을 때만 옮긴다. 용량(`_capacityTicks`)은 읽기와 무관한 설정이라 새 객체(`StagedRead`)에 읽지 않는다.
         if ( expected<void> head = kFormat.check( reader ); head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         const uint64 trackCount = reader.readVarUint();
         if ( reader.hasOverflowed() || trackCount > static_cast<uint64>( kMaxTrackCount ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken track count" } );
-        vector<uint8> nameBytes;
+        vector<ControlIntentTrack> listTrack;
+        vector<uint8>              nameBytes;
         for ( uint64 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
-            {
-                reset();
                 return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken pawn name" } );
-            }
             const uint64 firstTick = reader.readVarUint();
             const uint64 tickCount = reader.readVarUint();
             // 의도 하나는 적어도 한 바이트 — 남은 바이트보다 많은 틱 수는 깨진 머리다(큰 고리를 잡기 전에 거른다).
             const bool bCountFits = tickCount <= static_cast<uint64>( reader.getBitsRemaining() / 8 ) && firstTick <= constant::invalid_index::kUint32 - tickCount;
             if ( reader.hasOverflowed() || bCountFits == false )
-            {
-                reset();
                 return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken tick count" } );
-            }
-            ControlIntentTrack& track = _listTrack.emplace_back();
+            ControlIntentTrack& track = listTrack.emplace_back();
             track._pawnName           = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
             track._firstTick          = static_cast<uint32>( firstTick );
             track._lastTick           = tickCount > 0 ? static_cast<uint32>( firstTick + tickCount - 1 ) : track._firstTick;
@@ -125,12 +120,11 @@ namespace sw
             for ( uint64 tickOffset = 0; tickOffset < tickCount; ++tickOffset )
             {
                 if ( track._ring.acquire( static_cast<uint32>( firstTick + tickOffset ) ).read( reader ) == false )
-                {
-                    reset();
                     return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording ends inside track", string( track._pawnName.c_str() ) } );
-                }
             }
         }
+        _listTrack = std::move( listTrack );
+        _mapComponentIDToTrack.clear(); // 읽은 트랙은 녹화 중인 폰과 이어지지 않는다
         return {};
     }
 
@@ -146,10 +140,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes ).has_value() == false )
-        {
-            reset();
             return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", path.str() } );
-        }
         return loadFromBytes( bytes, path.str() );
     }
 
@@ -157,10 +148,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
-        {
-            reset();
             return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", assetID.view() } );
-        }
         return loadFromBytes( bytes, assetID.view() );
     }
 

@@ -95,8 +95,7 @@ namespace sw
 
     uint32 ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        clear();
-        // 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
+        // 빈 표에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<ElementChart>;
         static constexpr Element kArrElement[] = {
             Element::of<&ElementChart::loadElement>( "Element" ),

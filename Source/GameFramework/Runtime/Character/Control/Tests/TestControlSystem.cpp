@@ -263,6 +263,27 @@ SW_TEST_CASE( ControlIntentHistoryTest, TicksRoundTripThroughBytes )
     SW_EXPECT_TRUE( listIntent[1] == expected );
 }
 
+/**
+ * @brief [ControlIntentHistoryTest] 진 다시 읽기는 앞에서 읽은 트랙을 지우지 않는다(언리얼 재가져오기 실패가 옛 에셋을 남기는 것과 같다)
+ */
+SW_TEST_CASE( ControlIntentHistoryTest, FailedReadKeepsThePreviousTracks )
+{
+    ControlIntentHistory                  history;
+    const TComponentHandle<PawnComponent> pawn{};
+    history.record( 3, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
+    BitWriter writer;
+    SW_REQUIRE_TRUE( history.write( writer ) );
+    ControlIntentHistory loaded;
+    BitReader            reader( writer.getBytes().data(), static_cast<int32>( writer.getByteCount() ) );
+    SW_REQUIRE_TRUE( loaded.read( reader ) );
+
+    const uint8 arrGarbage[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    BitReader   garbage( arrGarbage, 8 );
+    SW_REQUIRE_FALSE( loaded.read( garbage ).has_value() );
+    SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
+    SW_EXPECT_TRUE( loaded.getTrack( 0 )._pawnName == hashed_string( "Hero" ) );
+}
+
 SW_TEST_CASE( ControlIntentHistoryTest, BrokenBytesAreRefusedWithAReason )
 {
     ControlIntentHistory history;

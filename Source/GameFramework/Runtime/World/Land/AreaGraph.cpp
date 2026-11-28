@@ -44,8 +44,7 @@ namespace sw
 
     uint32 AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        clear();
-        // 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
+        // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<AreaGraph>;
         static constexpr Element kArrElement[] = {
             Element::of<&AreaGraph::loadArea>( "Area" ),

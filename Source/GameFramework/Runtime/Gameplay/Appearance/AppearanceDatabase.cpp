@@ -98,9 +98,17 @@ namespace sw
 
     bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
     {
-        clear();
-        const bool bRead = readFolder( folder );
-        return finishFolderLoad( pItemCatalog ) && bRead;
+        // 새 데이터에 읽고 검사를 통과해야 옮긴다(`reloadFromFolder` 와 같은 길). 지면 쓰던 데이터는 그대로 두고 보고만 이번 읽기의 것으로 바꾼다. 부르는 쪽이 그 오류를 보인다.
+        AppearanceDatabase fresh;
+        const bool         bRead = fresh.readFolder( folder );
+        if ( fresh.finishFolderLoad( pItemCatalog ) == false || bRead == false )
+        {
+            _content._loadIssues = std::move( fresh._content._loadIssues );
+            return false;
+        }
+        _content = std::move( fresh._content );
+        ++_revision;
+        return true;
     }
 
     bool AppearanceDatabase::finishFolderLoad( const ItemCatalog* pItemCatalog )

@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -59,27 +60,34 @@ namespace sw
         XMLNode           root;
         ValidationContext context;
         const bool        bFound = XMLReadUtil::loadRootOrWarn( doc, assetID, GimmickDefInternal::kRootName, root, context );
-        _sourceName              = context.getSourceLabel();
-        const bool bLoaded       = bFound && loadRoot( XMLCatalogRoot{ root }, context );
+        // 새 회로에 읽고 통과해야 옮긴다 — 진 다시 읽기가 돌던 회로 정의를 지우지 않는다(출처 이름도 함께 옮긴다).
+        const bool bLoaded = bFound && StagedRead::into( *this, [&]( GimmickDef& staged )
+        {
+            staged._sourceName = context.getSourceLabel();
+            return staged.loadRoot( XMLCatalogRoot{ root }, context );
+        } );
         (void)context.report();
         return bLoaded;
     }
 
     bool GimmickDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        _sourceName = string( sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName );
-        ValidationContext context( _sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, GimmickDefInternal::kRootName, root ) && loadRoot( XMLCatalogRoot{ root }, context );
+        XMLDocument       doc;
+        XMLNode           root;
+        const string      label( sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName );
+        ValidationContext context( label );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, GimmickDefInternal::kRootName, root ) && StagedRead::into( *this, [&]( GimmickDef& staged )
+               {
+            staged._sourceName = label;
+            return staged.loadRoot( XMLCatalogRoot{ root }, context );
+        } );
         (void)context.report();
         return bLoaded;
     }
 
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        clear();
-        // 적지 않으면 clear() 가 둔 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
+        // 빈 회로에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다). 적지 않으면 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
         GimmickRootParams rootParams{ _stepTime };
         const bool        bRoot                = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                              = bRoot ? rootParams._stepTime : _stepTime;
