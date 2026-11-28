@@ -110,8 +110,11 @@ namespace sw
 
         /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureKey();
-        /** @brief `recordIntents` 의 몸통입니다. @p inoutNamedTrackCount 는 이미 이름을 실은 트랙 수입니다. */
-        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history );
+        /**
+         * @brief `recordIntents` · `appendIntentHistory` 의 몸통입니다. @p inoutNamedTrackCount 는 이미 이름을 실은 트랙 수입니다.
+         * @param nameThroughTrackCount 이 덩이가 적어도 이름을 실을 트랙 수. 이 틱에 의도가 있는 트랙까지는 이 값과 상관없이 싣는다
+         */
+        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
         /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
 

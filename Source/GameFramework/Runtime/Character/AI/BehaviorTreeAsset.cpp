@@ -419,10 +419,15 @@ namespace sw
 
     bool BehaviorTreeAsset::readFlatText( string_view flatText, string_view sourceName, DataInheritanceSource& source )
     {
-        _pSource           = &source;
-        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromDetachedText( flatText, sourceName );
-        _pSource           = nullptr;
-        return bLoaded;
+        // 새 값에 읽고 통과해야 옮긴다(`StagedRead`). 베이스 `loadFromDetachedText` 는 빈 `T{}` 에 읽어 `_pSource` 를 잃으므로, 읽는 곳을 그 새 값에 적고 몸통을 바로 부른다.
+        return StagedRead::into( *this, [&]( BehaviorTreeAsset& staged )
+        {
+            staged._pSource    = &source;
+            const bool bLoaded = XMLCatalogLoader::loadFromDetachedText( &staged, []( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context )
+            { return XMLCatalogLoader::isLoaded( static_cast<BehaviorTreeAsset*>( pCatalog )->loadRoot( root, context ) ); }, flatText, sourceName, kXMLRootName );
+            staged._pSource    = nullptr; // 옮긴 값에 지역 원천의 주소가 남지 않게
+            return bLoaded;
+        } );
     }
 
     uint32 BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
