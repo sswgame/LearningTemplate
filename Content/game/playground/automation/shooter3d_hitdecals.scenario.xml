@@ -15,7 +15,7 @@
 	<Launch variable="gv_shooterNoEnemies" value="1"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Decal.HitSpawned" equals="0"/>
 
