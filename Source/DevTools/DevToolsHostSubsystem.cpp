@@ -37,6 +37,7 @@
 #include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -134,7 +135,29 @@ namespace sw
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
         , _leakBaselineDetailQuery{ MemoryProfiler::bindLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}
+        , _sessionInput{}
+        , _sessionInputPlayback{}
+        , _sessionInputBeginFrame{ 0 }
     {
+    }
+
+    bool DevToolsHostSubsystem::playSessionInput( InputSubsystem& input, const AbsolutePath& filePath )
+    {
+        if ( _sessionInput.loadFromFile( filePath ) == false )
+            return false;
+        _sessionInputPlayback.reset(); // 앞 재생이 아직 붙어 있으면 처음부터 다시. 붙이기보다 먼저 푼다(풀면 위 붙임도 함께 떨어진다)
+        _sessionInputPlayback = input.attachVirtualInput( _sessionInput, VirtualInputMode::Exclusive );
+        return true;
+    }
+
+    void DevToolsHostSubsystem::updateSessionInput( InputSubsystem& input, float32 deltaSeconds )
+    {
+        if ( _sessionInput.isRecording() && input.getBeginFrameCount() != _sessionInputBeginFrame )
+            _sessionInput.recordFrame( deltaSeconds, input.getLastFrameEvents() );
+        _sessionInputBeginFrame = input.getBeginFrameCount();
+        // 재생은 끝 프레임이 맵까지 흐른 프레임의 끝에서 뗀다(떼면 장치 상태를 지운다).
+        if ( input.getVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
+            _sessionInputPlayback.reset();
     }
 
     DevToolsHostSubsystem::~DevToolsHostSubsystem() = default; // 질의 토큰이 걷혀 기본 `TagTotals` 로 돌아간다
@@ -251,6 +274,9 @@ namespace sw
         // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
         // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
         ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
+        if ( context._pInput != nullptr )
+            updateSessionInput( *context._pInput, context._deltaSeconds );
         // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
         EngineFrameExit exitCode = kEngineFrameRunning;
         if ( FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>() )

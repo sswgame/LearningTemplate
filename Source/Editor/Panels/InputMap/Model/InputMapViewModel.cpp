@@ -603,7 +603,7 @@ namespace sw::editor
 
     void InputMapViewModel::startRecording()
     {
-        _replay.startRecording( "GameplaySession" );
+        _replay.startRecording();
         _recordedBeginFrameCount = getInputManager().getBeginFrameCount();
     }
 

@@ -18,6 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -71,9 +72,27 @@ namespace sw
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.
          */
         [[nodiscard]] bool read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName );
+        /**
+         * @brief `read` 와 같되 빌드 id 를 대조하지 않습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
+         * @details 원시 입력(QA 선택 트랙)만 쓴다. 장치 이벤트는 시뮬레이션 코드가 바뀐 빌드에서도 뜻이 같아서, 고친 빌드에서 버그 리포트 입력을 다시 트는 데 쓴다.
+         *          의도 · 상태 해시 트랙은 같은 빌드에서만 같은 궤적이라 `read` 로 읽는다.
+         */
+        [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
+
+        /**
+         * @brief 이 실행의 빌드 id 입니다. 실행 파일과 엔진 이미지의 `ModuleBuildID`(PE CodeView GUID · ELF build-id)를 FNV-1a 64 로 접은 값입니다.
+         * @details 링크마다 바뀌어 같은 바이너리인지 가른다(언리얼 `ReplayCompatibleChangeList` 는 체인지리스트 번호라 같은 번호의 로컬 빌드끼리는 못 가른다).
+         *          shortcut: Windows 의 GameFramework · 게임 모듈 DLL 은 섞지 않아 게임 코드만 다시 링크한 빌드를 같다고 본다, 모듈을 따로 배포하게 되면 섞는다.
+         * @return 실행 파일에 빌드 id 가 없으면(웹 wasm 에는 ELF 노트가 없다) 비어 있고, 부르는 쪽은 기록을 거절한다. 폴백 값을 두면 다른 빌드를 같다고 보게 된다.
+         */
+        [[nodiscard]] static optional<uint64> findThisBuildID();
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _listChunk; }
+
+    private:
+        /** @brief 두 읽기의 몸통입니다. @p pExpectedBuildID 가 nullptr 이면 빌드 id 를 대조하지 않습니다. */
+        [[nodiscard]] bool readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName );
 
     private:
         vector<ReplayChunk> _listChunk;

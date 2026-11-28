@@ -4,7 +4,7 @@
   에디터 시나리오 — Input Map Editor 저장 왕복: 엔진 기본 입력 맵(engine/input/default.input.xml)의 실행마다 새 사본(scratch/saveroundtripinputmap — <Scratch>)을 연다.
   입력 맵 편집기는 문서 기반(EditorDocumentPanel)이라 열면 데이터의 디버그 키 맵을 읽고, asset.openScratch 가 경로 칸 · 콘텐츠 브라우저와 같은 길(워크스페이스 포커스)로 사본으로 바꾼다.
   Confirm 액션을 고르면 바인딩이 둘이다(inputmapedit 와 같은 맵). 고치지 않고 저장 → 글 붙잡기 → 디스크에서 다시 읽기(고른 액션과 바인딩 수가 남는다) → 다시 저장 → 같은 바이트.
-  녹화 파일(.swreplay)의 저장 · 읽기 왕복은 패널 상태 없는 형식이라 단위 테스트(InputReplayTest.SaveLoadSaveKeepsBytes)가 본다. 원본은 건드리지 않는다.
+  녹화 파일(.swreplay)의 저장 · 읽기 왕복은 패널 상태 없는 형식이라 단위 테스트(ReplayRawInputTrackTest.SaveLoadSaveKeepsBytes)가 본다. 원본은 건드리지 않는다.
   실행: App -EnableEditor -scenario=engine/automation/editor/saveroundtripinputmap.scenario.xml -unattended
 -->
 <Scenario name="editor.saveroundtripinputmap" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">

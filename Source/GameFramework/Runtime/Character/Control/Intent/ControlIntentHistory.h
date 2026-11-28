@@ -48,7 +48,7 @@ namespace sw
      *          시작 상태(씬과 난수 씨앗)는 싣지 않는다. 같은 씬을 처음부터 같은 고정 프레임 시간으로 재생할 때만 같은 궤적이 나온다.
      *          자동화 시나리오의 `fixedDelta` 와 같은 조건이다.
      *          이름이 같은 폰이 둘이면 재생은 앞의 것을 찾으므로, 기록할 폰은 이름을 다르게 둔다.
-     *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`InputReplay`)와 달리 키 바인딩과 무관하다.
+     *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`ReplayRawInputTrack`)와 달리 키 바인딩과 무관하다.
      *          게임 스레드에서만 써야 한다.
      */
     class SW_GF_API ControlIntentHistory

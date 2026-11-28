@@ -18,7 +18,7 @@
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Virtual/InputReplay.h"
+#include "Engine/Replay/ReplayRawInputTrack.h"
 
 // Input Map Editor 의 바인딩 충돌 찾기입니다 — 같은 레이어에서 한 입력이 두 액션을 함께 발화시키는 곳(ImGui 없음, EditorTest 가 본다).
 namespace sw
@@ -281,7 +281,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 4) 입력 녹화 · 재생 — 재생은 리플레이를 가상 입력으로 붙이는 것이고, 일시정지 · 탐색은 그 프레임으로 seekTo 하는 것이다
         // ------------------------------------------------------------------------------
-        const InputReplay& getReplay() const { return _replay; }
+        const ReplayRawInputTrack& getReplay() const { return _replay; }
         /** @brief 리플레이를 호스트 입력에 붙여 재생 중이면 true 입니다. */
         bool isReplayPlaying() const;
         /** @brief 지금 보이는 리플레이 프레임입니다(재생 중이면 진행한 프레임까지 더한다). */
@@ -322,7 +322,7 @@ namespace sw::editor
     private:
         const DocumentEditRecorder* _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
         InputMap                    _inputMap;
-        InputReplay                 _replay;
+        ReplayRawInputTrack         _replay;
         Subscription                _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
         vector<InputMapConflict>    _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
         EditableAssetPath           _inputMapPath;   ///< 편집하는 InputMap 에셋. 처음 값은 enginedefaultassets 의 디버그 키 맵, 칸에서 고친 글은 확정해야 읽기 · 쓰기에 쓰인다

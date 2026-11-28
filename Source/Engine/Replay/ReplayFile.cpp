@@ -4,6 +4,7 @@
 
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Module/ModuleBuildID.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -74,7 +75,28 @@ namespace sw
         ReplayFileInternal::appendCRC( outBytes, endStart );
     }
 
+    optional<uint64> ReplayFile::findThisBuildID()
+    {
+        const ModuleBuildID executableID = ModuleBuildID::find( nullptr );
+        if ( executableID.isValid() == false )
+            return nullopt;
+        // 엔진이 실행 파일에 정적으로 들어간 구성이면 둘이 같은 id 다. 같은 값을 두 번 섞어도 실행마다 같은 결과라 상관없다.
+        const ModuleBuildID engineID = ModuleBuildID::find( reinterpret_cast<const void*>( &ReplayFile::findThisBuildID ) );
+        const uint64        hash     = HashUtil::computeStringHash64( executableID._id, false );
+        return HashUtil::computeStringHash64( engineID._id, false, hash );
+    }
+
     bool ReplayFile::read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName )
+    {
+        return readChecked( pData, byteCount, &expectedBuildID, sourceName );
+    }
+
+    bool ReplayFile::readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName )
+    {
+        return readChecked( pData, byteCount, nullptr, sourceName );
+    }
+
+    bool ReplayFile::readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName )
     {
         if ( pData == nullptr || byteCount < kHeadBytes )
             return ReplayFileInternal::refuseTruncated( sourceName, "the bytes are shorter than the head" );
@@ -85,10 +107,10 @@ namespace sw
         const uint64 buildID = reader.readUint64();
         if ( ReplayFileInternal::readCRC( reader, pData, 0 ) == false )
             return ReplayFileInternal::refuseTruncated( sourceName, "the head CRC does not match" );
-        if ( buildID != expectedBuildID )
+        if ( pExpectedBuildID != nullptr && buildID != *pExpectedBuildID )
         {
             SW_LOG_ERROR_ID( "Replay.BuildMismatch", "Replay '%#' is not read: recorded by build %# and this build is %# - a replay only plays on the build that recorded it", sourceName, buildID,
-                             expectedBuildID );
+                             *pExpectedBuildID );
             return false;
         }
 

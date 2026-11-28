@@ -21,7 +21,7 @@ namespace sw
     struct BugReportInputs;
 
     class FrameProfilerSubsystem;
-    class InputReplay;
+    class ReplayRawInputTrack;
     class SceneSubsystem;
 
     /**
@@ -97,7 +97,7 @@ namespace sw
          * @brief 지금 엔진 상태에서 bugreport 입력을 모읍니다. 전역 엔진 서비스를 읽는 곳은 이 함수 하나입니다.
          * @details 카메라는 보이는 시점입니다. 뷰포트 카메라(`CameraRole::Viewport`)가 있으면 그것, 없으면 활성 게임 카메라를 씁니다.
          *          로거를 여기서 비웁니다(비동기라 비우지 않으면 bugreport 직전 줄이 사본에 없습니다).
-         *          입력은 `InputSubsystem` 의 세션 입력 기록(`bugreport.input.start` · `stop`)이 프레임을 가졌을 때만 담습니다 — 늘 도는 녹화가 아닙니다.
+         *          입력은 `DevToolsHostSubsystem` 의 세션 입력 기록(`bugreport.input.start` · `stop`)이 프레임을 가졌을 때만 담습니다 — 늘 도는 녹화가 아닙니다.
          *          재현 환경(플랫폼 · 타깃 · 씬 원본 해시 · 설정 폴더 해시)을 같이 적어, 재생 전에 같은 빌드 · 콘텐츠인지 대조할 수 있게 합니다.
          */
         [[nodiscard]] static BugReportInputs makeInputs( string_view note );
@@ -136,7 +136,7 @@ namespace sw
         string                        _backendFlag;                 ///< 재현 명령의 백엔드 플래그(쿠킹 표의 명령줄 이름 `dx12` · `wgpu`, `RHIBackendInfoTable::findCommandLineName`). 장치가 없으면 빔
         SceneSubsystem*               _pSceneManager{ nullptr };    ///< 활성 씬 사본을 저장할 씬 관리자. 활성 씬이 없으면 null
         const FrameProfilerSubsystem* _pFrameProfiler{ nullptr };   ///< 최근 프레임 trace 를 담을 프로파일러. null 이면 건너뛴다
-        const InputReplay*            _pInputRecording{ nullptr };  ///< 세션 입력 기록(`InputSubsystem::getSessionRecording`). null 이거나 프레임이 없으면 input.swreplay 를 건너뛴다
+        const ReplayRawInputTrack*    _pInputRecording{ nullptr };  ///< 세션 입력 기록(`DevToolsHostSubsystem::getSessionInput`). null 이거나 프레임이 없으면 input.swreplay 를 건너뛴다
         bool                          _bEditor{ false };            ///< 재현 명령에 `-EnableEditor` 를 붙인다
         bool                          _bRequestScreenshot{ false }; ///< 다음 프레임 스크린샷을 렌더 스레드에 요청한다
     };
