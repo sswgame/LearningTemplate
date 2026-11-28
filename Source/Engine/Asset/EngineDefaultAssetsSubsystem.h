@@ -33,13 +33,16 @@ namespace sw
         using LoadFunction = shared_ptr<const void> ( * )( const EngineDefaultAssets& defaultAssets );
         /** @brief 칸에서 @p pLoaded 를 뗍니다(종료 · 다시 읽기 앞). */
         using ResetFunction = void ( * )( const void* pLoaded );
+        /** @brief 칸에 걸린 값입니다(없으면 nullptr). 테스트가 기동이 모두 읽었는지 본다. 배포 빌드는 nullptr 이다(`SW_DEV_ONLY_FUNCTION`). */
+        using FindFunction = const void* (*)();
 
         const utf8*                           _pName;
         LoadFunction                          _pLoad;
         ResetFunction                         _pReset;
+        FindFunction                          _pFind;
         const EngineDefaultSettingsRegistrar* _pNext;
 
-        EngineDefaultSettingsRegistrar( const utf8* pName, LoadFunction pLoad, ResetFunction pReset );
+        EngineDefaultSettingsRegistrar( const utf8* pName, LoadFunction pLoad, ResetFunction pReset, FindFunction pFind );
         /** @brief 이어 붙은 등록자 목록의 머리입니다. */
         static const EngineDefaultSettingsRegistrar* getHead();
 
@@ -114,26 +117,31 @@ namespace sw
  * @details 그 형식의 .cpp 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 쓴다. 헤더는 `static const Type& getDefault();` 를 선언한다.
  *          기동(게임 스레드)이 읽어 둔 값을 돌려주므로 렌더 · 오디오 스레드에서 처음 불러도 디스크를 읽지 않는다.
  */
-#define SW_ENGINE_DEFAULT_SETTINGS( Type, pathMember )                                                                                                                  \
-    namespace                                                                                                                                                           \
-    {                                                                                                                                                                   \
-        struct Type##DefaultSettingsInternal                                                                                                                            \
-        {                                                                                                                                                               \
-            static SW_DEFINE_REGISTRATION_SLOT( getSlot, const Type, #Type ) static ::sw::shared_ptr<const void> load( const ::sw::EngineDefaultAssets& defaultAssets ) \
-            {                                                                                                                                                           \
-                return ::sw::EngineDefaultSettingsRegistrar::loadInto<Type>( getSlot(), defaultAssets.pathMember, #Type );                                              \
-            }                                                                                                                                                           \
-            static void reset( const void* pLoaded )                                                                                                                    \
-            {                                                                                                                                                           \
-                (void)getSlot().reset( static_cast<const Type*>( pLoaded ) );                                                                                           \
-            }                                                                                                                                                           \
-        };                                                                                                                                                              \
-    }                                                                                                                                                                   \
-    const Type& Type::getDefault()                                                                                                                                      \
-    {                                                                                                                                                                   \
-        return ::sw::EngineDefaultSettingsRegistrar::require( Type##DefaultSettingsInternal::getSlot(), #Type );                                                        \
-    }                                                                                                                                                                   \
-    const ::sw::EngineDefaultSettingsRegistrar s_engineDefaultSettingsRegistrar##Type                                                                                   \
-    {                                                                                                                                                                   \
-        #Type, &Type##DefaultSettingsInternal::load, &Type##DefaultSettingsInternal::reset                                                                              \
+#define SW_ENGINE_DEFAULT_SETTINGS( Type, pathMember )                                                                                                   \
+    namespace                                                                                                                                            \
+    {                                                                                                                                                    \
+        struct Type##DefaultSettingsInternal                                                                                                             \
+        {                                                                                                                                                \
+            static ::sw::shared_ptr<const void> load( const ::sw::EngineDefaultAssets& defaultAssets )                                                   \
+            {                                                                                                                                            \
+                return ::sw::EngineDefaultSettingsRegistrar::loadInto<Type>( getSlot(), defaultAssets.pathMember, #Type );                               \
+            }                                                                                                                                            \
+            static void reset( const void* pLoaded )                                                                                                     \
+            {                                                                                                                                            \
+                (void)getSlot().reset( static_cast<const Type*>( pLoaded ) );                                                                            \
+            }                                                                                                                                            \
+            static const void* find()                                                                                                                    \
+            {                                                                                                                                            \
+                return getSlot().get();                                                                                                                  \
+            }                                                                                                                                            \
+            static SW_DEFINE_REGISTRATION_SLOT( getSlot, const Type, #Type )                                                                             \
+        };                                                                                                                                               \
+    }                                                                                                                                                    \
+    const Type& Type::getDefault()                                                                                                                       \
+    {                                                                                                                                                    \
+        return ::sw::EngineDefaultSettingsRegistrar::require( Type##DefaultSettingsInternal::getSlot(), #Type );                                         \
+    }                                                                                                                                                    \
+    const ::sw::EngineDefaultSettingsRegistrar s_engineDefaultSettingsRegistrar##Type                                                                    \
+    {                                                                                                                                                    \
+        #Type, &Type##DefaultSettingsInternal::load, &Type##DefaultSettingsInternal::reset, SW_DEV_ONLY_FUNCTION( &Type##DefaultSettingsInternal::find ) \
     }

@@ -24,10 +24,11 @@ namespace sw
         };
     } // namespace
 
-    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( const utf8* pName, LoadFunction pLoad, ResetFunction pReset )
+    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( const utf8* pName, LoadFunction pLoad, ResetFunction pReset, FindFunction pFind )
         : _pName{ pName }
         , _pLoad{ pLoad }
         , _pReset{ pReset }
+        , _pFind{ pFind }
         , _pNext{ EngineDefaultAssetsSubsystemInternal::getRegistrarChain().pushFront( this ) }
     {
     }

@@ -1,9 +1,11 @@
 #include "pch.h"
 
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -154,6 +156,21 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
         uniqueSetLOD.insert( listComponent[meshIndex]->getLODIndex() );
     }
     SW_EXPECT_TRUE( uniqueSetLOD.size() >= 2u );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 디스크 IO 를 막은 구간(렌더 스레드 패킷)에서 기본 정책을 읽어도 단언이 없다
+ * @details GPU 컬링(`FramePassRecorder::fillCullParams`)이 렌더 스레드에서 처음 읽을 수 있다. 변이: `getDefault` 를 처음 부를 때 파일을 읽는 꼴로 되돌리면
+ *          이 테스트가 먼저 불렀을 때 구간 안 파일 읽기가 단언한다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
+{
+    const test::ScopedAssertCapture capture;
+    {
+        const DiskIOForbiddenScope forbidden;
+        SW_EXPECT_TRUE( MeshLODSettings::getDefault()._referenceViewHeight >= 1.0f );
+    }
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
 
 /**
