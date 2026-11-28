@@ -125,7 +125,7 @@ namespace sw
         httpRequest._method    = HTTPMethod::Post;
         httpRequest._url       = _credentials._tokenURL;
         httpRequest._timeoutMs = _requestTimeoutMs;
-        HTTPUtil::encodeForm( listForm, httpRequest._bodyBytes );
+        HTTPHeader::encodeForm( listForm, httpRequest._bodyBytes );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );
         // 한 시간 유효한 서명 어서션의 사본을 지운다. 폼 · 요청은 사라질 때 형식이 지운다

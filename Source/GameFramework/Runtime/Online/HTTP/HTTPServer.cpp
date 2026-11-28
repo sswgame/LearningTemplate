@@ -142,7 +142,7 @@ namespace sw
         ready._request._path       = target.substr( 0, question );
         ready._request._listHeader = peer._parser.getHeaders();
         ready._request._bodyBytes  = std::move( peer._parser.getBody() );
-        const bool bQueryOk        = question == string::npos || HTTPUtil::decodeForm( string_view( target ).substr( question + 1 ), ready._request._listQuery );
+        const bool bQueryOk        = question == string::npos || HTTPHeader::decodeForm( string_view( target ).substr( question + 1 ), ready._request._listQuery );
         ready._bMalformed          = bQueryOk ? SW_FALSE : SW_TRUE;
     }
 

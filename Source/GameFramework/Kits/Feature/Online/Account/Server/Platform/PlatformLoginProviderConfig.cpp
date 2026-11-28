@@ -11,7 +11,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

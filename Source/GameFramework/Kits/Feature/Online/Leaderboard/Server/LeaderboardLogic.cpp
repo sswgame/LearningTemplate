@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -372,7 +373,7 @@ namespace sw
                     return false;
                 const string_view boardID  = key.substr( 0, key.size() - tailSize );
                 uint64            periodID = 0;
-                if ( parseHex( key.substr( key.size() - tailSize + 1, periodWidth ), periodID ) == false )
+                if ( CharUtil::tryParseHexFixed( key.substr( key.size() - tailSize + 1, periodWidth ), periodID ) == false )
                     return false;
                 const LeaderboardDef* pBoard = nullptr;
                 for ( const LeaderboardDef& board : _listBoard )
@@ -400,25 +401,7 @@ namespace sw
             }
 
         private:
-            static constexpr size_t kSeasonHexWidth  = 8;  ///< `makeSeasonHex` 의 자릿수
-            static constexpr uint64 kHexLetterValue  = 10; ///< 'a' · 'A' 의 값
-            static constexpr int32  kBitsPerHexDigit = 4;
-
-            [[nodiscard]] static bool parseHex( string_view text, uint64& outValue )
-            {
-                outValue = 0;
-                for ( const utf8 letter : text )
-                {
-                    const bool bDigit = letter >= '0' && letter <= '9';
-                    const bool bLower = letter >= 'a' && letter <= 'f';
-                    const bool bUpper = letter >= 'A' && letter <= 'F';
-                    if ( bDigit == false && bLower == false && bUpper == false )
-                        return false;
-                    const uint64 digit = bDigit ? static_cast<uint64>( letter - '0' ) : static_cast<uint64>( ( bLower ? letter - 'a' : letter - 'A' ) + kHexLetterValue );
-                    outValue           = ( outValue << kBitsPerHexDigit ) | digit;
-                }
-                return text.empty() == false;
-            }
+            static constexpr size_t kSeasonHexWidth = 8; ///< `makeSeasonHex` 의 자릿수
 
             vector<LeaderboardDef> _listBoard;
             Kind                   _kind;
@@ -1757,7 +1740,7 @@ namespace sw
         const size_t      lastDot  = jobID.rfind( '.' );
         uint64            seasonID = 0;
         const bool        bParsed  = StringUtil::startsWith( jobID, prefix ) && lastDot != string_view::npos && lastDot > prefix.size() &&
-                             StringUtil::parseUint64( jobID.substr( lastDot + 1 ), seasonID, 16 );
+                             CharUtil::tryParseHexFixed( jobID.substr( lastDot + 1 ), seasonID );
         const LeaderboardDef*    pBoard  = bParsed ? findBoard( jobID.substr( prefix.size(), lastDot - prefix.size() ) ) : nullptr;
         const LeaderboardSeason* pSeason = nullptr;
         if ( pBoard != nullptr )

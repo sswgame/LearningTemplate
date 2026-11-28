@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

@@ -111,7 +111,7 @@ namespace sw
         listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
         const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
         SecretBuffer query;
-        HTTPUtil::encodeForm( listQuery, query );
+        HTTPHeader::encodeForm( listQuery, query );
         StringBuilder<constant::buffer::kMax2048> url; // 브라우저에 넘기는 주소다 — 값(state · nonce · 챌린지)은 이미 주소창에 보인다
         url.appendFormat( "%#%#%#", pSettings->_authorizationURL, bHasQuery ? "&" : "?", query.view() );
         if ( _pBrowser->openURL( url.view() ) == false )
@@ -204,7 +204,7 @@ namespace sw
         HTTPClientRequest tokenRequest;
         tokenRequest._method = HTTPMethod::Post;
         tokenRequest._url    = pSettings->_tokenURL;
-        HTTPUtil::encodeForm( listForm, tokenRequest._bodyBytes );
+        HTTPHeader::encodeForm( listForm, tokenRequest._bodyBytes );
         tokenRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         tokenRequest._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         (void)_exchangeTable.track( _httpClient.submitRequest( tokenRequest ), 0, [this, login]( const HTTPClientResponse& response, PendingRequestEnd end )

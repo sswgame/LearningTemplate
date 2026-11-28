@@ -24,7 +24,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

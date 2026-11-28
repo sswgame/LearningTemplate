@@ -26,7 +26,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 
 namespace sw

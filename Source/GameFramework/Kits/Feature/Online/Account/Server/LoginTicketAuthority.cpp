@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
@@ -131,49 +132,13 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct LoginTicketMasterKeyInternal
-        {
-            static constexpr int32  kNotHexDigit      = -1;
-            static constexpr int32  kHexLetterValue   = 10; ///< 'a' · 'A' 의 값
-            static constexpr int32  kBitsPerHexDigit  = 4;
-            static constexpr size_t kHexDigitsPerByte = 2;
-
-            /** @brief 16 진 숫자 하나(대소문자 무시)의 값이거나 `kNotHexDigit` 입니다. 키 글을 소문자 사본으로 바꾸지 않으려고 글자마다 읽는다. */
-            static int32 parseHexDigit( utf8 character )
-            {
-                if ( character >= '0' && character <= '9' )
-                    return character - '0';
-                if ( character >= 'a' && character <= 'f' )
-                    return character - 'a' + kHexLetterValue;
-                if ( character >= 'A' && character <= 'F' )
-                    return character - 'A' + kHexLetterValue;
-                return kNotHexDigit;
-            }
-        };
-    } // namespace
-
     bool LoginTicketAuthority::parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] )
     {
-        using Internal            = LoginTicketMasterKeyInternal;
-        const string_view trimmed = StringUtil::trim( text );
-        if ( trimmed.size() != static_cast<size_t>( LoginTicketAuthority::kMasterKeySize ) * Internal::kHexDigitsPerByte )
-            return false;
-        // 사본 없이 글자에서 바로 바이트로 옮긴다 — 실패하면 반쯤 채운 키를 지운다.
-        for ( int32 byteIndex = 0; byteIndex < LoginTicketAuthority::kMasterKeySize; ++byteIndex )
-        {
-            const size_t offset = static_cast<size_t>( byteIndex ) * Internal::kHexDigitsPerByte;
-            const int32  high   = Internal::parseHexDigit( trimmed[offset] );
-            const int32  low    = Internal::parseHexDigit( trimmed[offset + 1] );
-            if ( high == Internal::kNotHexDigit || low == Internal::kNotHexDigit )
-            {
-                Memory::wipe( outArrKey, sizeof( outArrKey ) );
-                return false;
-            }
-            outArrKey[byteIndex] = static_cast<uint8>( ( high << Internal::kBitsPerHexDigit ) | low );
-        }
-        return true;
+        // 사본 없이 글자에서 바로 키 칸으로 옮긴다(대소문자 무관). 뒤에서 실패하면 앞 바이트가 이미 써 있으므로 반쯤 채운 키를 지운다.
+        if ( CharUtil::tryParseHexBytes( StringUtil::trim( text ), outArrKey, static_cast<uint32>( kMasterKeySize ) ) )
+            return true;
+        Memory::wipe( outArrKey, sizeof( outArrKey ) );
+        return false;
     }
 
     expected<void> LoginTicketAuthority::readMasterKey( const string& environment, uint8 ( &outArrKey )[kMasterKeySize] )

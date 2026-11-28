@@ -51,7 +51,7 @@ namespace
             vector<HTTPHeader> listPair;
             const size_t       question = url.find( '?' );
             if ( question != string_view::npos )
-                SW_EXPECT_TRUE( HTTPUtil::decodeForm( url.substr( question + 1 ), listPair ) );
+                SW_EXPECT_TRUE( HTTPHeader::decodeForm( url.substr( question + 1 ), listPair ) );
             return listPair;
         }
 
@@ -199,7 +199,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_REQUIRE_TRUE( pContentType != nullptr );
     SW_EXPECT_EQUAL( string( "application/x-www-form-urlencoded" ), pContentType->_value );
     vector<HTTPHeader> listForm;
-    SW_REQUIRE_TRUE( HTTPUtil::decodeForm( token.getBodyText(), listForm ) );
+    SW_REQUIRE_TRUE( HTTPHeader::decodeForm( token.getBodyText(), listForm ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), PkceTestUtil::find( listForm, "grant_type" ) );
     SW_EXPECT_EQUAL( string( "AUTH-CODE" ), PkceTestUtil::find( listForm, "code" ) );
     SW_EXPECT_EQUAL( PkceTestUtil::find( listQuery, "redirect_uri" ), PkceTestUtil::find( listForm, "redirect_uri" ) );

@@ -128,7 +128,7 @@ namespace sw
         request._method    = HTTPMethod::Post;
         request._url       = url;
         request._timeoutMs = _settings._requestTimeoutMs;
-        HTTPUtil::encodeForm( listForm, request._bodyBytes );
+        HTTPHeader::encodeForm( listForm, request._bodyBytes );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return _pAppleHTTPClient->submitRequest( request );

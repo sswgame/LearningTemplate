@@ -1,9 +1,10 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/NetAddress.h"
@@ -17,27 +18,11 @@ namespace sw
 {
     namespace
     {
-        struct HTTPUtilInternal
+        struct HTTPMessageParserInternal
         {
             static constexpr int32 kMaxChunkLine   = 64;
             static constexpr int64 kMaxChunkSize   = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );
             static constexpr int32 kMaxTargetBytes = 8192;
-            static constexpr uint8 kNibbleBits     = 4;
-            static constexpr uint8 kLowNibbleMask  = 0x0Fu;
-
-            static bool isUnreserved( utf8 ch )
-            {
-                const bool bLetter = ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' );
-                const bool bDigit  = '0' <= ch && ch <= '9';
-                return bLetter || bDigit || ch == '-' || ch == '.' || ch == '_' || ch == '~';
-            }
-
-            /** @brief 16 진 숫자 @p ch 의 값입니다. 16 진 숫자가 아니면 비어 있습니다. */
-            static optional<uint32> findHexValue( utf8 ch )
-            {
-                uint32 value = 0;
-                return CharUtil::tryParseHexDigit( ch, value ) ? optional<uint32>{ value } : nullopt;
-            }
 
             /** @brief @p bytes 에서 "\r\n" 의 위치입니다(없으면 npos). */
             static size_t findLineEnd( const SecretBuffer& bytes, size_t from )
@@ -191,82 +176,20 @@ namespace sw
         return VectorUtil::findBy<&HTTPHeader::_name>( _listQuery, name );
     }
 
-    string HTTPUtil::encodePercent( string_view text )
+    void HTTPHeader::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
     {
-        string encoded;
-        encoded.reserve( text.size() );
-        for ( const utf8 ch : text )
-        {
-            if ( HTTPUtilInternal::isUnreserved( ch ) )
-            {
-                encoded.push_back( ch );
-                continue;
-            }
-            encoded.push_back( '%' );
-            HexUtil::appendUint64( encoded, static_cast<uint8>( ch ), 2, HexCase::Upper );
-        }
-        return encoded;
-    }
-
-    bool HTTPUtil::decodePercent( string_view text, bool bForm, string& outText )
-    {
-        outText.clear();
-        outText.reserve( text.size() );
-        for ( size_t index = 0; index < text.size(); ++index )
-        {
-            const utf8 ch = text[index];
-            if ( ch == '+' && bForm )
-            {
-                outText.push_back( ' ' );
-                continue;
-            }
-            if ( ch != '%' )
-            {
-                outText.push_back( ch );
-                continue;
-            }
-            if ( index + 2 >= text.size() )
-                return false;
-            const optional<uint32> high = HTTPUtilInternal::findHexValue( text[index + 1] );
-            const optional<uint32> low  = HTTPUtilInternal::findHexValue( text[index + 2] );
-            if ( high.has_value() == false || low.has_value() == false )
-                return false;
-            outText.push_back( static_cast<utf8>( *high * 16 + *low ) );
-            index += 2;
-        }
-        return true;
-    }
-
-    void HTTPUtil::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
-    {
-        constexpr string_view kHexDigits    = "0123456789ABCDEF";
-        const auto            appendEncoded = [&outBytes, kHexDigits]( string_view text )
-        {
-            for ( const utf8 ch : text )
-            {
-                if ( HTTPUtilInternal::isUnreserved( ch ) )
-                {
-                    outBytes.appendByte( static_cast<uint8>( ch ) );
-                    continue;
-                }
-                const uint8 byte = static_cast<uint8>( ch );
-                outBytes.appendByte( '%' );
-                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte >> HTTPUtilInternal::kNibbleBits] ) );
-                outBytes.appendByte( static_cast<uint8>( kHexDigits[byte & HTTPUtilInternal::kLowNibbleMask] ) );
-            }
-        };
         outBytes.wipe();
         for ( const HTTPHeader& pair : listPair )
         {
             if ( outBytes.empty() == false )
                 outBytes.appendByte( '&' );
-            appendEncoded( pair._name );
+            PercentUtil::appendEncoded( outBytes, pair._name );
             outBytes.appendByte( '=' );
-            appendEncoded( pair._value );
+            PercentUtil::appendEncoded( outBytes, pair._value );
         }
     }
 
-    bool HTTPUtil::decodeForm( string_view text, vector<HTTPHeader>& outListPair )
+    bool HTTPHeader::decodeForm( string_view text, vector<HTTPHeader>& outListPair )
     {
         outListPair.clear();
         while ( text.empty() == false )
@@ -278,9 +201,9 @@ namespace sw
                 continue;
             const size_t equal = part.find( '=' );
             HTTPHeader&  pair  = outListPair.emplace_back();
-            if ( decodePercent( part.substr( 0, equal ), true, pair._name ) == false )
+            if ( PercentUtil::decode( part.substr( 0, equal ), pair._name, PercentPlus::Space ) == false )
                 return false;
-            if ( equal != string_view::npos && decodePercent( part.substr( equal + 1 ), true, pair._value ) == false )
+            if ( equal != string_view::npos && PercentUtil::decode( part.substr( equal + 1 ), pair._value, PercentPlus::Space ) == false )
                 return false;
         }
         return true;
@@ -329,19 +252,7 @@ namespace sw
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
     {
         return VectorUtil::findIf( listHeader, [&]( const HTTPHeader& header )
-        { return HTTPUtil::isEqualIgnoreCase( header._name, name ); } );
-    }
-
-    bool HTTPUtil::isEqualIgnoreCase( string_view left, string_view right )
-    {
-        if ( left.size() != right.size() )
-            return false;
-        for ( size_t index = 0; index < left.size(); ++index )
-        {
-            if ( StringUtil::toLowerChar( left[index] ) != StringUtil::toLowerChar( right[index] ) )
-                return false;
-        }
-        return true;
+        { return StringUtil::equals( header._name, name, true ); } );
     }
 
     HTTPMessageParser::HTTPMessageParser()
@@ -420,7 +331,7 @@ namespace sw
                 fail( "unsupported method" );
                 return false;
             }
-            if ( static_cast<int32>( head._target.size() ) > HTTPUtilInternal::kMaxTargetBytes )
+            if ( static_cast<int32>( head._target.size() ) > HTTPMessageParserInternal::kMaxTargetBytes )
             {
                 fail( "request target is too long" );
                 return false;
@@ -498,7 +409,7 @@ namespace sw
 
     bool HTTPMessageParser::advanceChunkSize()
     {
-        using Internal       = HTTPUtilInternal;
+        using Internal       = HTTPMessageParserInternal;
         const size_t lineEnd = Internal::findLineEnd( _buffer, 0 );
         if ( lineEnd == string::npos )
         {
@@ -565,7 +476,7 @@ namespace sw
                 }
                 case Phase::Trailer:
                 {
-                    const size_t lineEnd = HTTPUtilInternal::findLineEnd( _buffer, 0 );
+                    const size_t lineEnd = HTTPMessageParserInternal::findLineEnd( _buffer, 0 );
                     if ( lineEnd == string::npos )
                     {
                         if ( static_cast<int32>( _buffer.size() ) > HTTPConstant::kMaxHeaderBytes )
@@ -600,7 +511,7 @@ namespace sw
 
     void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
-        using Internal = HTTPUtilInternal;
+        using Internal = HTTPMessageParserInternal;
         outBytes.wipe();
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
@@ -612,8 +523,8 @@ namespace sw
             Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( request._bodyBytes.size() ) ) );
         for ( const HTTPHeader& header : request._listHeader )
         {
-            const bool bOwned = HTTPUtil::isEqualIgnoreCase( header._name, "Host" ) || HTTPUtil::isEqualIgnoreCase( header._name, "Connection" ) ||
-                                HTTPUtil::isEqualIgnoreCase( header._name, "Content-Length" );
+            const bool bOwned = StringUtil::equals( header._name, "Host", true ) || StringUtil::equals( header._name, "Connection", true ) ||
+                                StringUtil::equals( header._name, "Content-Length", true );
             if ( bOwned == false )
                 Internal::appendHeader( outBytes, header._name, header._value );
         }
@@ -623,7 +534,7 @@ namespace sw
 
     void HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )
     {
-        using Internal = HTTPUtilInternal;
+        using Internal = HTTPMessageParserInternal;
         outBytes.clear();
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );

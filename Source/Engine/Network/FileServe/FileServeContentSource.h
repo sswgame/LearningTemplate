@@ -50,9 +50,6 @@ namespace sw
          */
         FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot );
 
-        /** @brief 질의 값 글자를 퍼센트 인코딩합니다(RFC 3986 의 예약하지 않은 글자와 `/` 는 그대로). */
-        static string encodeQueryValue( string_view text );
-
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;

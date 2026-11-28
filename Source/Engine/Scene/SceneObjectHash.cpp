@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -54,37 +55,10 @@ namespace sw
                 float3 _position{};
             };
 
-            /** @brief 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 씁니다. */
-            static bool needsEscape( utf8 ch )
+            /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
+            static bool isKeptNameChar( utf8 ch )
             {
-                return ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= 0x20 || static_cast<uint8>( ch ) == 0x7F;
-            }
-
-            static int32 hexValue( utf8 ch )
-            {
-                uint32 value = 0;
-                return CharUtil::tryParseHexDigit( ch, value ) ? static_cast<int32>( value ) : -1;
-            }
-
-            /** @brief `%XX` 를 푼 이름입니다. 잘못된 `%` 이면 false 입니다. */
-            static bool unescapeName( string_view escaped, string& outName )
-            {
-                outName.clear();
-                for ( size_t index = 0; index < escaped.size(); ++index )
-                {
-                    if ( escaped[index] != '%' )
-                    {
-                        outName += escaped[index];
-                        continue;
-                    }
-                    const int32 high = index + 2 < escaped.size() ? hexValue( escaped[index + 1] ) : -1;
-                    const int32 low  = index + 2 < escaped.size() ? hexValue( escaped[index + 2] ) : -1;
-                    if ( high < 0 || low < 0 )
-                        return false;
-                    outName += static_cast<utf8>( high * 16 + low );
-                    index += 2;
-                }
-                return true;
+                return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= 0x20 || static_cast<uint8>( ch ) == 0x7F ) == false;
             }
         };
     } // namespace
@@ -216,19 +190,7 @@ namespace sw
                 outLine += ',';
             HexUtil::appendUint64( outLine, listObject[index]._hash );
             outLine += ':';
-            for ( const utf8 ch : listObject[index]._name )
-            {
-                if ( SceneStateHashInternal::needsEscape( ch ) )
-                {
-                    const uint8 code = static_cast<uint8>( ch );
-                    outLine += '%';
-                    HexUtil::appendBytes( outLine, &code, 1, HexCase::Upper );
-                }
-                else
-                {
-                    outLine += ch;
-                }
-            }
+            PercentUtil::appendEncoded( outLine, listObject[index]._name, &SceneStateHashInternal::isKeptNameChar );
         }
         if ( DebugReplyLine::canFit( outLine.size() ) == false )
         {
@@ -261,7 +223,7 @@ namespace sw
                 const size_t    colon = item.find( ':' );
                 SceneObjectHash object;
                 const bool      bHasHash = colon == 16 && StringUtil::parseUint64( item.substr( 0, colon ), object._hash, 16 );
-                const bool      bHasName = bHasHash && colon + 1 < item.size() && SceneStateHashInternal::unescapeName( item.substr( colon + 1 ), object._name );
+                const bool      bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {
                     outListObject.clear();

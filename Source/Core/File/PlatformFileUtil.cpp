@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -66,28 +67,6 @@ namespace sw
                     (void)::mkdir( folder.substr( 0, slash ).c_str(), 0700 ); // 이미 있으면 실패한다. 마지막 칸의 결과로 판단한다
                 }
                 return ::mkdir( folder.c_str(), 0700 ) == 0 || errno == EEXIST;
-            }
-
-            /** @brief `.trashinfo` 의 Path 형식(URL 퍼센트 인코딩)입니다. */
-            static string encodeTrashPath( const string& path )
-            {
-                static constexpr utf8 kArrHex[] = "0123456789ABCDEF";
-                string                encoded;
-                for ( const utf8 character : path )
-                {
-                    const uint8 byte       = static_cast<uint8>( character );
-                    const bool  bLetter    = ( 'a' <= byte && byte <= 'z' ) || ( 'A' <= byte && byte <= 'Z' ) || ( '0' <= byte && byte <= '9' );
-                    const bool  bUnchanged = bLetter || byte == '/' || byte == '-' || byte == '_' || byte == '.' || byte == '~';
-                    if ( bUnchanged )
-                    {
-                        encoded.push_back( character );
-                        continue;
-                    }
-                    encoded.push_back( '%' );
-                    encoded.push_back( kArrHex[byte >> 4] );
-                    encoded.push_back( kArrHex[byte & 0x0F] );
-                }
-                return encoded;
             }
 
             /** @brief 휴지통 폴더의 `files` · `info` 를 만듭니다. */
@@ -180,7 +159,7 @@ namespace sw
                         return false;
                     }
                     StringBuilder<constant::buffer::kMax4096> text;
-                    text.appendFormat( "[Trash Info]\nPath=%#\nDeletionDate=%#\n", encodeTrashPath( path ), arrDate );
+                    text.appendFormat( "[Trash Info]\nPath=%#\nDeletionDate=%#\n", PercentUtil::encode( path, &PercentUtil::isUnreservedOrSlash ), arrDate ); // freedesktop `.trashinfo` 의 Path 는 URL 퍼센트 인코딩이다
                     const bool bWritten = ::write( file, text.c_str(), text.size() ) == static_cast<ssize_t>( text.size() );
                     ::close( file );
                     const bool bNameTaken = ::access( destPath.c_str(), F_OK ) == 0; // rename 은 있는 파일을 덮어쓴다

@@ -26,7 +26,7 @@
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
 
 namespace sw

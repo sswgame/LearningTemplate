@@ -280,12 +280,3 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_EXPECT_FALSE( source.collectFiles( mount, listPath ) );
     SW_EXPECT_TRUE( listPath.empty() );
 }
-
-/**
- * @brief [FileServeContentSourceTest] 질의 값 인코딩 — 예약하지 않은 글자와 `/` 는 그대로, 나머지는 `%XX`. 결함이면 빈칸 · `&` 가 든 이름이 다른 질의 칸으로 읽힌다
- */
-SW_TEST_CASE( FileServeContentSourceTest, EncodesQueryValues )
-{
-    SW_EXPECT_EQUAL( string( "maps/a-b_c.d~e" ), FileServeContentSource::encodeQueryValue( "maps/a-b_c.d~e" ) );
-    SW_EXPECT_EQUAL( string( "a%20b%26c%25" ), FileServeContentSource::encodeQueryValue( "a b&c%" ) );
-}
