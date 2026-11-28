@@ -36,7 +36,8 @@ namespace sw::editor
     } // namespace
 
     PreferencesViewModel::PreferencesViewModel()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack ) }
         , _listVisibleSection{}
         , _sectionFilterText{}
         , _sectionListGeneration{ 0 }

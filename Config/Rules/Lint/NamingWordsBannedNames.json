@@ -4236,6 +4236,10 @@
     "EnumEditorMetadataSource::find": "EnumEditorMetadataRegistry::find — 열거형 메타데이터 줄 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
     "SharedAssetTable": "AssetLoadTable<SharedAssetLoadPolicy<에셋>>(Engine/Asset/Cache/AssetLoadTable.h) — 공유 에셋과 메시가 진행 중 로드 표 하나를 정책으로 쓴다(2026-11-28)",
     "getSharedAssetCacheStats": "AssetCacheBase::getCacheStats — 캐시 인스턴스의 계측 칸 하나를 쓴다(2026-11-28)",
+    "shouldClearDocumentDirtyOnRestore": "EditorDocumentPanelBase::isDocumentDirty — 미저장은 문서 스택의 판 번호가 저장 지점과 다른 것 하나로 본다(2026-11-28)",
+    "acknowledgePreviewEdits": "clearDocumentDirty — 저장 지점은 문서(EditorDocument)가 든다(2026-11-28)",
+    "getLocalizationStack": "getDocumentCommandStack — 데이터 테이블의 번역 단계도 문서 스택 하나에 쌓인다(2026-11-28)",
+    "_sidecarWriter": "MeshModifierEditorSubsystem::getDocument — 세션 문서(EditorDocument)가 쓰기 문을 든다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -276,7 +276,8 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
 /** @brief [CharacterEditorViewModelTest] 몸 데이터 편집도 문서의 미저장이다 — 패널의 미저장 표시 · 닫기 확인이 보는 `isDirty` 에 빠져 있으면 창을 닫을 때 편집이 사라진다(감사 G-12) */
 SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 {
-    CharacterEditorViewModel model;
+    AssetWriter              writer;
+    CharacterEditorViewModel model{ writer };
     SW_EXPECT_FALSE( model.isDirty() );
     BodyDataEditModel& shapes = model.getBodyShapesModel();
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );

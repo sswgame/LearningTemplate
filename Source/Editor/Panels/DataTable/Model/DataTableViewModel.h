@@ -58,8 +58,11 @@ namespace sw::editor
     class DataTableViewModel
     {
     public:
-        /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13). */
-        explicit DataTableViewModel( const DocumentEditRecorder& recorder );
+        /**
+         * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
+         * @param stack 현지화 레코드 단계가 쌓일 스택입니다(문서 패널의 스택). 한 번의 저장이 두 표를 함께 쓰므로 문서 하나 · 스택 하나다. 모델보다 오래 산다.
+         */
+        DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack );
         ~DataTableViewModel();
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
@@ -97,10 +100,8 @@ namespace sw::editor
          */
         bool acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet );
         // ------------------------------------------------------------------------------
-        // 현지화 되돌리기 — 레코드 하나의 전 · 후가 한 단계다(연 문서가 아니라 문서 스택에 들지 않는다). 프로젝트를 바꾸거나 다시 읽으면 비운다.
+        // 현지화 되돌리기 — 레코드 하나의 전 · 후가 문서 스택의 한 단계다. 프로젝트를 바꾸거나 다시 읽으면 이 기록의 단계를 뺀다.
         // ------------------------------------------------------------------------------
-        /** @brief 현지화 탭의 Ctrl+Z 가 갈 스택입니다. */
-        CommandStack& getLocalizationStack();
         /** @brief 칸이 활성이 됐습니다 — 이 레코드의 지금 값을 편집 전 값으로 쥔다(칸을 고치기 전에 부른다). */
         void beginRecordEdit( const LocalizationRecord& record );
         /** @brief 위젯이 풀렸으면 쥔 레코드 편집을 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */

@@ -145,7 +145,8 @@ namespace sw::editor
             Ready,   ///< 경로 칸을 채웠다
         };
 
-        CharacterEditorViewModel();
+        /** @brief @p writer 는 패널 문서의 쓰기 문이다(`EditorDocumentPanelBase::getAssetWriter`). 모델보다 오래 산다. */
+        explicit CharacterEditorViewModel( AssetWriter& writer );
         ~CharacterEditorViewModel();
         CharacterEditorViewModel( const CharacterEditorViewModel& )            = delete;
         CharacterEditorViewModel& operator=( const CharacterEditorViewModel& ) = delete;
@@ -189,8 +190,6 @@ namespace sw::editor
          * @details 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 칸을 바꾸고 저장해 다른 소켓 · 포즈 파일을 덮던 자리다.
          */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
-        /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`EditorDocumentPanelBase::getAssetWriter`). */
-        AssetWriter& getAssetWriter() { return _writer; }
         /** @brief `saveFiles` 가 쓸 파일입니다(소켓 · 포즈는 에셋 id, 몸 데이터는 디스크 경로). */
         void collectFilesToSave( vector<string>& outListAssetID ) const;
         /** @brief 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
@@ -344,7 +343,7 @@ namespace sw::editor
         AppearanceSelection                     _stagedSelection;     ///< 쓰는 중인 저장의 선택(`_bStagedSelection` 일 때) - 끝나면 "저장된 상태"
         string                                  _thumbnailPresetName; ///< 썸네일을 쓰는 중인 프리셋
         string                                  _thumbnailSlot;       ///< 그 썸네일 슬롯
-        AssetWriter                             _writer;              ///< 소켓 · 포즈 · 몸 데이터 파일을 읽은(쓴) 때의 내용
+        AssetWriter&                            _writer;              ///< 소켓 · 포즈 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
         Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;

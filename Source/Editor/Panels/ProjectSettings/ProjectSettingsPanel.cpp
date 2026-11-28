@@ -75,7 +75,6 @@ namespace sw::editor
         static uint32 getDirtyPageCount();
 
         /** @brief 페이지 편집(형식 페이지의 그리드 · 기본값 되돌리기, 표 페이지)의 되돌리기 스택입니다 — 창에 포커스가 오면 Ctrl+Z 가 이리 간다(감사 E-13). */
-        CommandStack* findPanelCommandStack() override { return &_history.getStack(); }
 
     protected:
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -112,7 +111,7 @@ namespace sw::editor
         ProjectSettingsTableView _tableView;
         Page*                    _pSelected;
         string                   _statusText;
-        ProjectSettingsHistory   _history; ///< 페이지 편집 단계(`findPanelCommandStack`)
+        ProjectSettingsHistory   _history; ///< 페이지 편집 단계(패널 문서의 스택에 쌓인다)
         uint8                    _bCatalogLoaded : 1;
     };
 
@@ -150,7 +149,7 @@ namespace sw::editor
         , _tableView{}
         , _pSelected{ nullptr }
         , _statusText{}
-        , _history{}
+        , _history{ getDocumentCommandStack() }
         , _bCatalogLoaded{ SW_FALSE }
     {
     }

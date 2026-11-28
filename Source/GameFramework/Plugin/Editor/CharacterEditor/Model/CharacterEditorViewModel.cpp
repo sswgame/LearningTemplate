@@ -50,7 +50,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    CharacterEditorViewModel::CharacterEditorViewModel()
+    CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer )
         : _sockets{}
         , _pose{}
         , _appearance{}
@@ -66,7 +66,7 @@ namespace sw::editor
         , _stagedSelection{}
         , _thumbnailPresetName{}
         , _thumbnailSlot{}
-        , _writer{}
+        , _writer{ writer }
         , _presetRequest{}
         , _thumbnailRequest{}
         , _paths{}

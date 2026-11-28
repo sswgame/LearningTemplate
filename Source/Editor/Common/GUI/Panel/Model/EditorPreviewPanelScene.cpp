@@ -202,18 +202,6 @@ namespace sw::editor
         EditorDocumentPanel::prepareDocumentForSave();
     }
 
-    void EditorPreviewPanel::acknowledgePreviewEdits()
-    {
-        getDocumentCommandStack().markSavePoint();
-    }
-
-    void EditorPreviewPanel::syncDocumentDirty()
-    {
-        // 명령 수로 보면 저장 → Ctrl+Z → 새 편집이 같은 수라 미저장을 놓친다. 판 번호가 저장 지점과 다르면 미저장이다.
-        if ( getDocumentCommandStack().isAtSavePoint() == false )
-            markDocumentDirty();
-    }
-
     ScenePreviewPolicy EditorPreviewPanel::getPreviewPolicy() const
     {
         // 틱은 창이 이번 프레임에 그려질 때만이다(`ScenePreviewTick::WhenDrawn`) — 뒤 탭 · 접힌 창의 씬은 시간이 멈춘다.

@@ -45,8 +45,6 @@ namespace sw::editor
         const utf8*     getPanelTitle() const override;
         EditorDockSlot  getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         EditorAssetType getDocumentKind() const override { return _kind; }
-        /** @brief 이 문서의 되돌리기 스택이다 — 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`). */
-        CommandStack* findPanelCommandStack() override { return _pDocumentStack.get(); }
         /** @brief 지금 문서 글을 되돌리기와 같은 길(`restoreDocumentFromUndo`)로 적용하고 다시 직렬화한 글이 같은지 봅니다. 읽은 문서가 없거나 문서 글이 비면(글 되돌리기가 없다) 실패입니다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final;
         /**
@@ -162,14 +160,9 @@ namespace sw::editor
          */
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
-        static void appendFileToSave( string_view path, vector<DiskPath>& outListPath ); /**
-                                                                                          * @brief 이 문서의 되돌리기 스택입니다 — 문서 패널마다 하나(감사 E-3). 문서 글 편집 · 미리보기 씬 편집 · 패널 모델의 명령이 모두 여기 간다.
-                                                                                          * @details 예전에는 미리보기 없는 문서 패널(시퀀서 · 타일맵 · 대화 · UI 미리보기 …)이 씬과 전역 스택 하나를 써서, 플레이 경계(`suspendHistory`)가 그 기록을
-                                                                                          *          함께 버렸다 — 플레이 중 고친 뒤 Stop 하면 문서는 dirty 인데 되돌릴 수 없었다. 이제 플레이 경계는 메인(씬) 스택만 맡는다.
-                                                                                          *          언리얼은 전역 트랜잭션 버퍼 하나(에셋 편집도 같은 버퍼), 유니티 Undo 도 전역 하나, Godot 은 씬 · 리소스마다 history 를 두고 편집한 대상이 고른다 —
-                                                                                          *          에셋 문서를 씬과 따로 되돌리는 Godot 쪽을 따르고, 포커스 창이 스택을 고른다(`findPanelCommandStack`).
-                                                                                          */
-        CommandStack& getDocumentCommandStack() { return *_pDocumentStack; }
+        static void appendFileToSave( string_view path, vector<DiskPath>& outListPath );
+        /** @brief 끌기 · 글 칸 구간을 쥐고 있으면(아직 단계로 올리지 않았다) true 입니다(`DocumentEditSpan::isHolding`). */
+        bool hasUnsavedEditsOutsideStack() const override;
         /**
          * @brief 이 문서의 편집 알림 창구입니다 — 패널이 만들 때 자기 Model 에 넘기고, Model 이 문서를 바꾼 뒤 알린다(`DocumentEditRecorder::notifyEdited`, 감사 E-16).
          * @details View 는 창구 형식을 앞 선언만 본다(작업 공간 헤더) — 받아서 넘길 수만 있고 알릴 수는 없다. 패널이 쥐어 패널보다 먼저 사라지지 않는다.
@@ -240,8 +233,7 @@ namespace sw::editor
         unique_ptr<DocumentEditRecorder>         _pEditRecorder;           ///< Model 이 편집을 알리는 창구(`getDocumentEditRecorder`) — 숨은 `notifyDocumentEdited` 로 간다
         unique_ptr<DocumentEditSpan>             _pEditSpan;               ///< 되돌리기 기준 글과 쥔 상호작용 구간. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
         unique_ptr<UndoStepOwner>                _pUndoOwner;              ///< 이 패널이 남긴 문서 되돌리기 단계의 주인(패널이 사라지면 그 명령이 빠진다). 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
-        unique_ptr<CommandStack>                 _pDocumentStack;          ///< 이 문서의 되돌리기 스택(`getDocumentCommandStack`). 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
-        unique_ptr<CommandStackInteractionScope> _pStackInteraction;       ///< 쥔 구간 동안 문서 스택에 연 상호작용(`syncStackInteraction`) — 스택 뒤에 두어 먼저 사라진다
+        unique_ptr<CommandStackInteractionScope> _pStackInteraction;       ///< 쥔 구간 동안 문서 스택에 연 상호작용(`syncStackInteraction`). 기반의 문서보다 먼저 사라진다
         vector<string>                           _listRecentPath;
         vector<string>                           _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         fixed_string<constant::buffer::kMax128>  _openFilter;

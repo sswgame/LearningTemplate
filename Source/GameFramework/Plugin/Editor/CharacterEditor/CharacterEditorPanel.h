@@ -94,8 +94,6 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 파일마다 여는 때가 달라 모델이 읽을 때 기준을 적는다 — 저장도 모델의 문을 지난다. */
-        AssetWriter& getAssetWriter() override { return _document.getAssetWriter(); }
         /** @brief 다시 읽기는 소켓 경로 칸에서 읽는다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override;
         bool canSaveDocument() const override { return isDocumentLoadFailed() == false && _document.isDirty(); }
@@ -113,11 +111,8 @@ namespace sw::editor
         [[nodiscard]] bool isThumbnailCapturePending() const { return _thumbnailCaptureTicket != 0; }
 
     private:
-        /**
-         * @brief 소켓 · 포즈 모델의 미저장 상태를 패널의 dirty 로 옮깁니다(닫기 확인 · 종료 확인 · 제목 표시가 이 값을 본다).
-         * @details 편집 기록이 모델 안에 있어 패널이 편집마다 알리지 않는다 — 그리기마다 모델을 기준으로 다시 맞춘다(`DataTablePanel` 과 같은 모양).
-         */
-        void syncDocumentDirty() override;
+        /** @brief 소켓 · 포즈 · 몸 데이터 모델이 미저장이면 true 입니다. 모델의 편집 기록은 아직 창 스택 밖에 있다(닫기 확인 · 종료 확인 · 제목 표시가 이 값까지 본다). */
+        bool hasUnsavedEditsOutsideStack() const override;
         /** @brief "Don't Save" — 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라(프리셋 저장은 따로 누른다) 건드리지 않습니다. */
         void revertDocument() override;
         /** @brief 소켓 파일(`*.sockets.xml`)만 문서로 받습니다. */
@@ -243,7 +238,6 @@ namespace sw::editor
         uint32                                  _previewBodyRevision;      ///< 몸에 마지막으로 입힌 외형 선택의 세대(`AppearanceEditModel::getRevision`)
         uint32                                  _previewDatabaseRevision;  ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
         uint8                                   _bPreviewBodyDressed  : 1; ///< 몸에 한 번이라도 입혔다 — 세대가 같아도 첫 입히기는 한다
-        uint8                                   _bModelsWereDirty     : 1; ///< 지난 그리기에 소켓 · 포즈 모델이 미저장이었다(되돌리기로 저장 상태에 돌아오면 dirty 를 내린다)
         uint8                                   _bCustomizationOpen   : 1; ///< 꾸미기 머리글이 펼쳐져 있다 — 뷰포트가 슬라이더 몇 줄 자리를 남긴다
         uint8                                   _bCustomizationActive : 1; ///< 꾸미기 슬라이더를 끄는 중이다(`drawCustomizationSliders`) — 미리보기 몸 다시 입히기를 놓을 때까지 미룬다
         uint8                                   _bGizmoPlaced         : 1; ///< `_placedGizmoWorld` 가 유효하다

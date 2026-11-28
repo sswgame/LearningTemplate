@@ -6,11 +6,54 @@
 
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/EditorDocument.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include <imgui.h>
 
 namespace sw::editor
 {
+    EditorDocumentPanelBase::EditorDocumentPanelBase( bool bOpenByDefault )
+        : EditorPanel{ bOpenByDefault }
+        , _bConfirmClose{ SW_FALSE }
+        , _lastCaptureMicroseconds{ 0 }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+    {
+    }
+
+    EditorDocumentPanelBase::~EditorDocumentPanelBase() = default;
+
+    bool EditorDocumentPanelBase::isDocumentDirty() const
+    {
+        return getEditorDocument().isUnsaved() || hasUnsavedEditsOutsideStack();
+    }
+
+    CommandStack* EditorDocumentPanelBase::findPanelCommandStack()
+    {
+        return &getEditorDocument().getStack();
+    }
+
+    CommandStack& EditorDocumentPanelBase::getDocumentCommandStack()
+    {
+        return getEditorDocument().getStack();
+    }
+
+    AssetWriter& EditorDocumentPanelBase::getAssetWriter()
+    {
+        return getEditorDocument().getWriter();
+    }
+
+    void EditorDocumentPanelBase::markDocumentDirty()
+    {
+        getEditorDocument().markUnsaved();
+    }
+
+    void EditorDocumentPanelBase::clearDocumentDirty()
+    {
+        getEditorDocument().markSaved();
+    }
+
     bool EditorDocumentPanelBase::saveDocumentAndClearDirty()
     {
         prepareDocumentForSave();
@@ -52,7 +95,7 @@ namespace sw::editor
 
     bool EditorDocumentPanelBase::beginCloseConfirmIfNeeded()
     {
-        if ( _bDocumentDirty == false || shouldAskBeforeClose() == false )
+        if ( isDocumentDirty() == false || shouldAskBeforeClose() == false )
             return false;
         _bConfirmClose = SW_TRUE;
         return true;

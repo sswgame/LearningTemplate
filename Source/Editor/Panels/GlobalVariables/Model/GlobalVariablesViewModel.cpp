@@ -15,7 +15,6 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -43,8 +42,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    GlobalVariablesViewModel::GlobalVariablesViewModel()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+    GlobalVariablesViewModel::GlobalVariablesViewModel( CommandStack& stack )
+        : _pHistory{ make_unique<EditorStateTextHistory>( stack ) }
         , _editName{}
         , _uniquePinnedVar{}
         , _pendingPinToggle{}

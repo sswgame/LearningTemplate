@@ -14,12 +14,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -57,7 +55,6 @@ namespace sw::editor
         , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_METHOD( DocumentEditRecorder::RecordDelegate, &EditorDocumentPanel::notifyDocumentEdited, this ) ) }
         , _pEditSpan{ make_unique<DocumentEditSpan>() }
         , _pUndoOwner{ make_unique<UndoStepOwner>() }
-        , _pDocumentStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pStackInteraction{ make_unique<CommandStackInteractionScope>() }
         , _listRecentPath{}
         , _listOpenCandidate{}
@@ -152,8 +149,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::onDocumentSaved()
     {
-        syncDocumentUndoBaseline();       // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
-        _pDocumentStack->markSavePoint(); // 스택으로 미저장을 읽는 파생(미리보기)이 저장 뒤 되돌리기 · 새 편집을 놓치지 않는다
+        syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
         _lastCopyTextHash        = 0;
@@ -239,6 +235,9 @@ namespace sw::editor
         // 옮기기만 한 문서는 글이 그대로라 되돌리기 기록을 잇는다. 글이 달라졌으면(사본 · 옮기며 고친 참조) 쥔 단계는 앞 글의 구간이라 버린다.
         if ( movedText.empty() == false && ( bRestored || captureDocumentText() != movedText ) )
             resetDocumentHistory();
+        // 사본 · 옮기기 앞 편집은 단계 없이 얹었다. 디스크 글과 다르면 저장할 때까지 미저장이다(비우기가 저장 지점을 되살리므로 그 뒤에 둔다).
+        if ( ( bRestored || bMovedUnsaved ) && captureDocumentText() != _lastSavedDocumentText )
+            markDocumentDirty();
     }
 
     void EditorDocumentPanel::applyPendingAutosaveRestore()
@@ -305,7 +304,12 @@ namespace sw::editor
 
     void EditorDocumentPanel::resetDocumentHistory()
     {
-        _pDocumentStack->clear();
+        getDocumentCommandStack().clear();
+    }
+
+    bool EditorDocumentPanel::hasUnsavedEditsOutsideStack() const
+    {
+        return _pEditSpan->isHolding();
     }
 
     void EditorDocumentPanel::flushDocumentInteraction()
@@ -324,7 +328,7 @@ namespace sw::editor
         if ( bHolding == _pStackInteraction->isOpen() )
             return;
         if ( bHolding )
-            *_pStackInteraction = _pDocumentStack->openInteraction();
+            *_pStackInteraction = getDocumentCommandStack().openInteraction();
         else
             _pStackInteraction->reset();
     }
@@ -340,11 +344,7 @@ namespace sw::editor
     {
         applyDocumentText( text );
         _pEditSpan->resetBaseline( string{ text } );
-        syncStackInteraction();
-        if ( EditorSessionPolicy::shouldClearDocumentDirtyOnRestore( text == _lastSavedDocumentText ) )
-            clearDocumentDirty();
-        else
-            markDocumentDirty();
+        syncStackInteraction(); // 미저장은 스택의 판이 정한다 — 되돌리기로 저장한 판에 오면 깨끗하다
     }
 
     expected<void> EditorDocumentPanel::validateUndoRoundTrip()
@@ -376,9 +376,7 @@ namespace sw::editor
         } );
         syncStackInteraction();
         if ( edit.has_value() )
-            recordDocumentEdit( *edit );
-        else if ( _pEditSpan->isHolding() )
-            markDocumentDirty();
+            recordDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
     }
 
     void EditorDocumentPanel::recordDocumentEdit( const DocumentEdit& edit )
@@ -407,7 +405,6 @@ namespace sw::editor
             EditorDocumentPanel* pPanel = *pTarget;
             return pPanel != nullptr ? pPanel->captureDocumentText() : string{};
         } ),
-            getDocumentCommandStack() );
-        markDocumentDirty();
+            getDocumentCommandStack() ); // 새 판이 올라 저장 지점과 달라진다(미저장)
     }
 } // namespace sw::editor

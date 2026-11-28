@@ -1,6 +1,6 @@
 /**
  * @file EditorDocumentPanelBase.h
- * @brief 문서를 가진 에디터 패널의 기반입니다 — 미저장 비트, 저장 · 되돌리기, 닫기 확인을 여기만 가집니다.
+ * @brief 문서를 가진 에디터 패널의 기반입니다. 문서(`EditorDocument` — 되돌리기 스택 · 디스크 기준 · 미저장 판정), 저장 · 되돌리기, 닫기 확인을 여기만 가집니다.
  * @details 언리얼 `SDockTab`(패널 UI)과 `FAssetEditorToolkit`(문서) 을 나눈 자리다. 예전에는 `EditorPanel` 이 문서 함수 여섯을 기본 구현과 함께 가져,
  *          패널이 `markDocumentDirty` 만 부르고 `saveDocument` 를 빠뜨려도 컴파일됐다(Ctrl+S 가 조용히 실패하고 미저장이 영영 남는다).
  *          이제 문서 없는 패널은 미저장을 표시할 수 없고(`EditorPanel` 에 없다), 문서 패널은 저장 · 되돌리기를 반드시 구현한다(순수 가상).
@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -16,6 +17,7 @@
 namespace sw::editor
 {
     struct EditorDocumentAutosaveEntry;
+    class EditorDocument;
 
     /** @brief 문서 자동 저장 사본을 꺼낸 결과입니다(`EditorDocumentPanelBase::takeAutosaveCopies`). */
     enum class DocumentAutosaveResult : uint8
@@ -27,20 +29,24 @@ namespace sw::editor
 
     /**
      * @class EditorDocumentPanelBase
-     * @brief 저장할 문서를 가진 패널입니다. 파생은 `saveDocument` · `revertDocument` 를 구현하고 편집을 `markDocumentDirty` 로 알립니다.
+     * @brief 저장할 문서를 가진 패널입니다. 파생은 `saveDocument` · `revertDocument` 를 구현하고 편집을 문서 스택(`getDocumentCommandStack`)의 단계로 올립니다.
      */
     class SW_EDITOR_API EditorDocumentPanelBase : public EditorPanel
     {
     public:
+        ~EditorDocumentPanelBase() override;
+
         EditorDocumentPanelBase*       asDocumentPanel() final { return this; }
         const EditorDocumentPanelBase* asDocumentPanel() const final { return this; }
 
         /**
-         * @brief 저장되지 않은 편집이 있으면 true 입니다.
-         * @details 가상 함수가 아니다. 비트를 기반 클래스가 보관하므로, 패널이 "* Unsaved changes" 를 화면에 띄우면서 Ctrl+S 와
+         * @brief 저장되지 않은 편집이 있으면 true 입니다. 문서(`getEditorDocument`)의 판 번호가 저장 지점과 다르거나, 아직 단계로 올리지 않은 편집이 있다(`hasUnsavedEditsOutsideStack`).
+         * @details 가상 함수가 아니다. 판정을 기반 클래스가 문서 스택 하나로 하므로, 패널이 "* Unsaved changes" 를 화면에 띄우면서 Ctrl+S 와
          *          종료 확인에는 나타나지 않는 반쪽짜리 구현이 불가능하다.
          */
-        bool isDocumentDirty() const { return _bDocumentDirty; }
+        bool isDocumentDirty() const;
+        /** @brief 이 문서의 되돌리기 스택이다(`getEditorDocument`). 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`). */
+        CommandStack* findPanelCommandStack() final;
         /**
          * @brief 마지막 편집 알림이 문서 전체 글을 만든 시간(us)입니다(감시 값 `Editor.DocumentCaptureUs`). 만든 적이 없으면 0 입니다.
          * @details 되돌리기의 차이 저장(편집당 1 ms 초과 또는 기록 16 MB 초과 때)을 판정할 재는 장치다 — 단계는 이미 바뀐 구간만 들고 글은 한 벌만 든다.
@@ -56,7 +62,7 @@ namespace sw::editor
         /** @brief dirty 이면 저장합니다. 이미 깨끗하거나 저장에 실패하면 false 입니다. */
         [[nodiscard]] bool trySaveDirtyDocument()
         {
-            if ( _bDocumentDirty == false )
+            if ( isDocumentDirty() == false )
                 return false;
             return saveDocumentAndClearDirty();
         }
@@ -72,7 +78,7 @@ namespace sw::editor
         /** @brief dirty 이면 revertDocument() 를 호출하고 dirty 를 지웁니다. */
         void discardDirtyDocument()
         {
-            if ( _bDocumentDirty == false )
+            if ( isDocumentDirty() == false )
                 return;
             revertDocument();
             clearDocumentDirty();
@@ -118,16 +124,22 @@ namespace sw::editor
         friend class EditorStateDocumentPanel; // 연 문서 경로가 없는 상태 · 설정 묶음
 
         /** @brief 기본 열림 상태로 문서 패널을 만듭니다. 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
-        explicit EditorDocumentPanelBase( bool bOpenByDefault )
-            : EditorPanel{ bOpenByDefault }
-            , _bDocumentDirty{ SW_FALSE }
-            , _bConfirmClose{ SW_FALSE }
-            , _lastCaptureMicroseconds{ 0 }
-            , _writer{}
-        {
-        }
+        explicit EditorDocumentPanelBase( bool bOpenByDefault );
 
     protected:
+        /**
+         * @brief 이 패널의 문서입니다(되돌리기 스택 · 디스크 기준 · 미저장 판정). 기본은 패널이 든 것이다.
+         * @details 패널보다 오래 사는 세션이 문서를 드는 패널(메시 모디파이어)만 재정의한다. 스택 · 쓰기 문 · 미저장을 따로 재정의하던 세 길을 이 하나로 모았다.
+         */
+        virtual EditorDocument& getEditorDocument() const { return *_pDocument; }
+        /** @brief 이 문서의 되돌리기 스택입니다. 문서 글 편집 · 미리보기 씬 편집 · 패널 모델의 명령이 모두 여기 간다. */
+        CommandStack& getDocumentCommandStack();
+        /**
+         * @brief 문서 스택에 아직 단계로 올리지 않은 미저장 편집이 있으면 true 입니다. 그동안은 판 번호가 저장 지점이어도 미저장이다. 기본은 false 다.
+         * @details 쥔 끌기 · 글 칸 구간(`EditorDocumentPanel`)과 자기 기록을 따로 든 편집 모델(캐릭터 편집 창)이 답한다. 그동안 저장 지점을 잃게 하면(`markDocumentDirty`)
+         *          되돌려 저장한 상태로 돌아와도 미저장으로 남고, 스택의 다른 편집과 섞여 판정이 하나가 아니게 된다. 그래서 판정에 더한다.
+         */
+        virtual bool hasUnsavedEditsOutsideStack() const { return false; }
         /**
          * @brief 닫을 때 미저장 편집을 확인해야 하면 true 입니다. 기본은 true 입니다.
          * @details 편집이 패널 밖(전역 변수 관리자처럼 바로 적용되는 곳)에 살아 있어서 패널을 닫아도 아무것도 잃지 않는 패널만 false 로 재정의한다.
@@ -135,7 +147,7 @@ namespace sw::editor
         virtual bool shouldAskBeforeClose() const { return true; }
         /**
          * @brief 닫기 확인과 제목의 미저장 표시보다 먼저 부릅니다. 패널이 접혀 있어도 `draw()` 마다 부릅니다.
-         * @details 미리보기 씬의 Undo 스택처럼 패널 바깥의 기록에서 편집을 읽는 패널은 여기서 `markDocumentDirty` 를 부른다. 기본은 아무 일도 하지 않는다.
+         * @details 문서 스택 밖의 값 비교로 미저장을 아는 모델을 든 패널이 여기서 `markDocumentDirty` · `clearDocumentDirty` 를 부른다. 기본은 아무 일도 하지 않는다.
          */
         virtual void syncDocumentDirty() {}
         /**
@@ -143,16 +155,16 @@ namespace sw::editor
          * @details 기본은 아무 일도 하지 않는다(`EditorDocumentPanel` 이 구간을 쥔다).
          */
         virtual void flushDocumentInteraction() {}
-        /** @brief 편집이 생겼음을 알립니다. 제목의 미저장 표시와 종료 확인이 이 값을 봅니다. */
-        void markDocumentDirty() { _bDocumentDirty = SW_TRUE; }
-        /** @brief 저장이나 되돌리기 직후 dirty 를 지웁니다. */
-        void clearDocumentDirty() { _bDocumentDirty = SW_FALSE; }
+        /** @brief 되돌리기 단계 없이 문서가 바뀌었음을 알립니다. 다음 저장까지 미저장이다(`EditorDocument::markUnsaved`). 스택에 단계를 올린 편집은 부르지 않아도 된다. */
+        void markDocumentDirty();
+        /** @brief 지금 상태가 디스크와 같습니다(읽은 직후 · 저장 직후). 지금 판을 저장 지점으로 삼는다(`EditorDocument::markSaved`). */
+        void clearDocumentDirty();
         /** @brief 저장 앞에 부릅니다. 기본은 아무 일도 하지 않습니다(`EditorDocumentPanel` 이 옮긴 문서를 다시 읽는다). */
         virtual void prepareDocumentForSave() {}
         /** @brief 문서를 @p writer 로 디스크에 씁니다(다른 쓰는 길은 컴파일되지 않는다 — `DiskPath`). 성공하면 true 입니다. 부르는 곳은 `saveDocumentAndClearDirty` 하나다. */
         [[nodiscard]] virtual bool saveDocument( AssetWriter& writer ) = 0;
-        /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다. 여는 때가 파일마다 다른 모델이 자기 것을 들면 재정의한다. */
-        virtual AssetWriter& getAssetWriter() { return _writer; }
+        /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`getEditorDocument`). */
+        AssetWriter& getAssetWriter();
         /** @brief 문서가 디스크와 같아졌을 때(읽은 직후) 저장이 쓸 파일의 지금 내용을 기준으로 적습니다(`AssetWriter::capture`). */
         void captureDiskBaseline();
         /**
@@ -175,9 +187,8 @@ namespace sw::editor
         void drawCloseConfirm();
 
     private:
-        uint8       _bDocumentDirty : 1;
-        uint8       _bConfirmClose  : 1;      ///< 닫으려다 미저장 확인을 기다리는 중
-        uint64      _lastCaptureMicroseconds; ///< `getLastCaptureMicroseconds` — 문서 패널 기반(`EditorDocumentPanel`)이 편집 알림의 글 만들기를 잰다
-        AssetWriter _writer;                  ///< 읽은(쓴) 때의 디스크 내용과 쓰는 문(`getAssetWriter`)
+        uint8                      _bConfirmClose : 1;       ///< 닫으려다 미저장 확인을 기다리는 중
+        uint64                     _lastCaptureMicroseconds; ///< `getLastCaptureMicroseconds` — 문서 패널 기반(`EditorDocumentPanel`)이 편집 알림의 글 만들기를 잰다
+        unique_ptr<EditorDocument> _pDocument;               ///< 이 패널의 문서(`getEditorDocument`). 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
     };
 } // namespace sw::editor

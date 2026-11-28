@@ -4,13 +4,19 @@
 
 namespace sw::editor
 {
-    EditorStateTextHistory::EditorStateTextHistory( const UndoBufferLimit& limit )
-        : _owner{}
-        , _stack{ limit }
+    EditorStateTextHistory::EditorStateTextHistory( CommandStack& stack )
+        : _stack{ stack }
+        , _pOwner{ make_unique<UndoStepOwner>() }
         , _interaction{}
         , _span{}
         , _source{}
     {
+    }
+
+    EditorStateTextHistory::~EditorStateTextHistory()
+    {
+        _interaction.reset();
+        _pOwner.reset(); // 주인이 사라지며 이 기록의 단계가 빌린 스택에서 빠진다
     }
 
     void EditorStateTextHistory::selectSource( const EditorStateTextSource& source )
@@ -51,8 +57,8 @@ namespace sw::editor
     {
         CommandStack::Command command;
         command._label = string{ label };
-        command._undo  = UndoStep::makeTransient( undo, _owner, heldBytes );
-        command._redo  = UndoStep::makeTransient( redo, _owner, heldBytes );
+        command._undo  = UndoStep::makeTransient( undo, *_pOwner, heldBytes );
+        command._redo  = UndoStep::makeTransient( redo, *_pOwner, heldBytes );
         _stack.push( std::move( command ) );
     }
 
@@ -60,7 +66,9 @@ namespace sw::editor
     {
         _source = {};
         resetBaseline();
-        _stack.clear();
+        unique_ptr<UndoStepOwner> pReleased = std::move( _pOwner );
+        _pOwner                             = make_unique<UndoStepOwner>();
+        pReleased.reset(); // 앞 주인이 사라지며 그 단계가 스택에서 빠진다(같은 스택의 문서 글 단계는 남는다)
     }
 
     void EditorStateTextHistory::record( const DocumentEdit& edit )
@@ -80,7 +88,7 @@ namespace sw::editor
             restore( *pText );
             resetBaseline(); // 되돌린 뒤의 글이 다음 편집의 "전" 이다
         } ),
-                                        _owner, static_cast<uint64>( pText->size() ) );
+                                        *_pOwner, static_cast<uint64>( pText->size() ) );
     }
 
     void EditorStateTextHistory::syncInteraction()

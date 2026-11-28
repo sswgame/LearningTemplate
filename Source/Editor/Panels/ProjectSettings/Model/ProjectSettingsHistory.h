@@ -29,14 +29,12 @@ namespace sw::editor
     class ProjectSettingsHistory
     {
     public:
-        ProjectSettingsHistory();
-        /** @brief 사라질 스택을 Ctrl+Z 가 겨누지 않게 놓는다. */
+        /** @brief 단계를 @p stack(패널 문서의 스택)에 올립니다. 스택은 이 기록보다 오래 산다. */
+        explicit ProjectSettingsHistory( CommandStack& stack );
         ~ProjectSettingsHistory();
         ProjectSettingsHistory( const ProjectSettingsHistory& )            = delete;
         ProjectSettingsHistory& operator=( const ProjectSettingsHistory& ) = delete;
 
-        /** @brief Ctrl+Z 가 갈 스택입니다(`EditorPanel::findPanelCommandStack`). */
-        CommandStack& getStack();
         /** @brief 형식 페이지 @p page 의 편집을 기록합니다(고른 페이지가 바뀔 때 부른다 — 지금 글이 기준이다). 표 페이지 · 열지 못한 페이지는 글 기록이 없다. */
         void selectPage( ProjectSettingsPage& page, const ProjectSettingsMovedDelegate& onMoved );
         /** @brief 고른 형식 페이지를 고쳤습니다. @p bInteracting 이면 놓을 때(`flush`) 한 단계다. */
@@ -45,7 +43,7 @@ namespace sw::editor
         void flush( bool bInteracting );
         /** @brief @p page 의 표 문서가 만든 되돌리기 단계 하나를 올립니다. 단계가 문서를 움직이면 @p onMoved 를 부른다. */
         void pushTableStep( ProjectSettingsPage& page, const ProjectSettingsMovedDelegate& onMoved );
-        /** @brief 단계를 모두 버립니다. 글 기록의 대상도 놓는다 — 이어 고칠 페이지는 다시 `selectPage` 한다. */
+        /** @brief 이 기록이 올린 단계를 모두 뺍니다. 글 기록의 대상도 놓는다 — 이어 고칠 페이지는 다시 `selectPage` 한다. */
         void clear();
 
     private:

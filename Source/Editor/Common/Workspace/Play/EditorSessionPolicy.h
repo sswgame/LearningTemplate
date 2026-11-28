@@ -86,10 +86,5 @@ namespace sw::editor
         {
             return bLayoutReady == true && bPositionChanged == true;
         }
-        /** @brief Undo 로 복원한 텍스트가 마지막 저장본과 같으면 dirty 를 지웁니다. */
-        static bool shouldClearDocumentDirtyOnRestore( bool bMatchesLastSaved )
-        {
-            return bMatchesLastSaved == true;
-        }
     };
 } // namespace sw::editor

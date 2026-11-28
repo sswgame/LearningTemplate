@@ -15,6 +15,8 @@
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorDocument.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
@@ -312,8 +314,6 @@ namespace sw::editor
         , _bInputBoundsDirty{ SW_TRUE }
         , _bMirrorEditing{ SW_FALSE }
         , _bPreviewPlaying{ SW_FALSE }
-        , _bUnsavedStale{ SW_TRUE }
-        , _bUnsavedCached{ SW_FALSE }
         , _cpuPreviewMesh{}
         , _originalMesh{}
         , _listGPUProgram{}
@@ -329,9 +329,9 @@ namespace sw::editor
         , _prefixEnd{ -1 }
         , _sourceData{}
         , _listSourcePosition{}
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _history{}
         , _savedStackText{ string{} }
-        , _sidecarWriter{}
         , _meshPath{}
         , _sourceBounds{}
         , _target{}
@@ -348,6 +348,19 @@ namespace sw::editor
         { return _stack.makeJSONText( -1 ).value_or( string{} ); } ),
                        SW_DELEGATE_LAMBDA( Delegate<void( const string& )>, [this]( const string& text )
         { applyStackText( text ); } ) );
+        _history.bindStack( _pDocument->getStack() );
+    }
+
+    MeshModifierEditorSubsystem::~MeshModifierEditorSubsystem() = default;
+
+    CommandStack& MeshModifierEditorSubsystem::getUndoStack()
+    {
+        return _pDocument->getStack();
+    }
+
+    AssetWriter& MeshModifierEditorSubsystem::getSidecarWriter()
+    {
+        return _pDocument->getWriter();
     }
 
     expected<void> MeshModifierEditorSubsystem::setTarget( GameObject* pObject )
@@ -392,22 +405,18 @@ namespace sw::editor
         _sourceBounds = MeshModifierBounds::makeFromPoints( _listSourcePosition );
         (void)loadSidecar();                         // 사이드카가 없으면 빈 스택으로 시작한다
         _savedStackText = _stack.makeJSONText( -1 ); // 사이드카가 없으면 빈 스택이 저장된 상태다(못 만들면 오류 값 - 저장되지 않은 것으로 본다)
+        if ( _savedStackText.has_value() )
+            _pDocument->markSaved();
+        else
+            _pDocument->markUnsaved();
         markDirty();
         return {};
     }
 
     bool MeshModifierEditorSubsystem::isStackUnsaved() const
     {
-        if ( hasTarget() == false )
-            return false;
-        if ( _bUnsavedStale )
-        {
-            // 지금 글이나 저장 글을 못 만들면(잘못된 UTF-8) 저장되지 않은 것으로 본다 - 저장을 시도하면 이유가 남는다.
-            const expected<string> current = _stack.makeJSONText( -1 );
-            _bUnsavedCached                = current.has_value() == false || _savedStackText.has_value() == false || *current != *_savedStackText;
-            _bUnsavedStale                 = SW_FALSE;
-        }
-        return _bUnsavedCached;
+        // 저장 글을 못 만들었으면(잘못된 UTF-8) 저장되지 않은 것으로 본다 - 저장을 시도하면 이유가 남는다.
+        return hasTarget() && ( _pDocument->isUnsaved() || _savedStackText.has_value() == false );
     }
 
     expected<string> MeshModifierEditorSubsystem::tryMakeSidecarText() const
@@ -437,6 +446,8 @@ namespace sw::editor
         recordUndo();
         if ( _savedStackText.has_value() == false || _stack.readJSONText( *_savedStackText ) == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
+        else
+            _pDocument->markSaved(); // 되돌리기 단계를 남겼지만 내용은 저장한 사이드카와 같다
         _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
         markDirty();
     }
@@ -477,6 +488,7 @@ namespace sw::editor
         _selectedControlPoint = -1;
         _history.clear();
         _savedStackText = string{};
+        _pDocument->markSaved();
         markDirty();
         _bStagePreviewDirty = SW_TRUE;
         _bInputBoundsDirty  = SW_TRUE;
@@ -757,7 +769,7 @@ namespace sw::editor
             return false;
         }
         _savedStackText = _stack.makeJSONText( -1 );
-        _bUnsavedStale  = SW_TRUE;
+        _pDocument->markSaved();
         SW_LOG_INFO_ID( "MeshModifierEditorSubsystem.MeshModifierStackSaved", "Mesh modifier stack saved to %#", path->c_str() );
         return true;
     }
@@ -769,14 +781,15 @@ namespace sw::editor
         const auto path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
-        _sidecarWriter.capture( *path );
+        _pDocument->getWriter().capture( *path );
         if ( _stack.loadFromFile( *path ) == false )
         {
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", path->c_str() );
             return false;
         }
         _savedStackText = _stack.makeJSONText( -1 );
-        _selectedIndex  = _stack.getModifierCount() > 0 ? 0 : -1;
+        _pDocument->markSaved();
+        _selectedIndex = _stack.getModifierCount() > 0 ? 0 : -1;
         markDirty();
         return true;
     }
