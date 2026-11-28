@@ -8,8 +8,7 @@
     },
     "_multipleBase": {
         "Source/Core/Container/pair.h|CompressedPair": "빈 기반 최적화(EBO) — 빈 타입 칸이 바이트를 먹지 않게 하는 표준 기법이다. 멤버로 들면 [[no_unique_address]] 가 MSVC 에서 듣지 않는다",
-        "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp|Element": "UI Automation COM 요소 — 한 객체가 QueryInterface 로 여러 제공자 인터페이스를 내야 하는 플랫폼 형식이다",
-        "Source/Engine/Physics/IPhysicsScene.h|IPhysicsScene": "역할 인터페이스(바디 · 캐릭터 · 질의 · 차 · 소프트 바디 · 부력)를 묶은 순수 인터페이스 — 차원 트레이트가 없는 역할은 빈 타입으로 갈린다"
+        "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp|Element": "UI Automation COM 요소 — 한 객체가 QueryInterface 로 여러 제공자 인터페이스를 내야 하는 플랫폼 형식이다"
     },
     "_staticOwner": {
         "Source/Engine/Animation/Rig/RigIKSolver.h|RigIKSolver": "IK 알고리즘 모음 — 입력은 포즈 버퍼(RigPoseBuffer, 저장소) 위의 사슬 · 목표이고 풀이 공간(RigSolveSpace)은 인자 하나일 뿐이다. 풀이기를 포즈 버퍼나 풀이 공간 멤버로 합치지 않는다(언리얼 FABRIK · TwoBoneIK 도 애니메이션 노드 쪽 알고리즘 함수다)",

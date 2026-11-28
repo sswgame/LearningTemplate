@@ -8,6 +8,7 @@
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 

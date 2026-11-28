@@ -251,7 +251,7 @@ elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발
 
 	# 고르지 않은 백엔드는 이 구성에서 아무도 짓지 않는다 — 소스 검사 게이트가 알도록 적는다.
 	set(list_excluded_rhi_source ${list_rhi_backend_source})
-	list(REMOVE_ITEM list_excluded_rhi_source ${list_shipping_rhi_source})
+	list(REMOVE_ITEM list_excluded_rhi_source ${list_shipping_rhi_source} "${shipping_rhi_entry}")
 	sw_declare_excluded_sources(${list_excluded_rhi_source})
 endif()
 
