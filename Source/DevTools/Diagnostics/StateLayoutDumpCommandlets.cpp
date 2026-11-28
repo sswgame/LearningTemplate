@@ -58,11 +58,10 @@ namespace sw
                 (void)context._commandLine.getArgument( CommandLineArgument::WRITE_STATE_LAYOUTS, outputPath );
                 JSONDocument        document;
                 const JSONValue     root     = document.makeObject();
-                const JSONValue     states   = root.set( "states" );
-                const JSONValue     records  = root.set( "records" );
                 const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                // 칸 핸들은 부모의 다음 칸을 더하면 무효가 된다(ordered_map 은 vector 라 옮긴다) — 한 칸을 다 채운 뒤 다음 칸을 만든다
+                const JSONValue states = root.set( "states" );
                 states.setObject();
-                records.setObject();
                 registry.forEachType( [&registry, &states]( const TypeInfo& type )
                 {
                     string layout;
@@ -74,6 +73,8 @@ namespace sw
                     entry.set( "version" ).setUint( type._metadata->getVersion() );
                     entry.set( "layout" ).setString( layout );
                 } );
+                const JSONValue records = root.set( "records" );
+                records.setObject();
                 DurableRecordType::forEach( [&registry, &records]( const TypeInfo& type )
                 {
                     string layout;
