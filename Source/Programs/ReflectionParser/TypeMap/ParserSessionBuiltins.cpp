@@ -307,7 +307,7 @@ namespace sw
                 for ( const string& alias : getAliases( listArgument ) )
                 {
                     listAlias.push_back( alias );
-                    const bool bQualifiable = nameSpace.empty() == false && alias.find( "::" ) == string::npos && alias.find( ' ' ) == string::npos;
+                    const bool bQualifiable = nameSpace.empty() == false && TypeSpelling::isQualified( alias ) == false && alias.find( ' ' ) == string::npos;
                     if ( bQualifiable )
                         listAlias.push_back( makeQualifiedName( nameSpace, alias ) );
                 }

@@ -144,10 +144,8 @@ namespace sw
          */
         void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
         {
-            const string_view fqn           = enumInfo._fullyQualifiedName;
-            const size_t      lastSeparator = fqn.rfind( "::" );
-            const string_view enumName      = ( lastSeparator == string_view::npos ) ? fqn : fqn.substr( lastSeparator + 2 );
-            const string_view namespacePath = ( lastSeparator == string_view::npos ) ? string_view{} : fqn.substr( 0, lastSeparator );
+            string_view       namespacePath;
+            const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
 
             if ( namespacePath.empty() )
             {
@@ -791,12 +789,13 @@ namespace sw
 
     string CodeGenerator::sanitizeIdentifier( string_view fqn )
     {
-        string result( fqn );
-        size_t pos = 0;
-        while ( ( pos = result.find( "::", pos ) ) != string::npos )
+        const vector<string_view> listPart = TypeSpelling::splitScopes( fqn );
+        string                    result;
+        for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
         {
-            result.replace( pos, 2, "_" );
-            pos += 1;
+            if ( partIndex > 0 )
+                result.push_back( '_' ); // `::` 하나가 `_` 하나다
+            result.append( listPart[partIndex].data(), listPart[partIndex].size() );
         }
         for ( utf8& c : result )
         {

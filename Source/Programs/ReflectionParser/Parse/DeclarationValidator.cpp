@@ -13,6 +13,7 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
+#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
@@ -65,12 +66,10 @@ namespace sw
                     const string_view name = ( trimmed.empty() == false && trimmed.front() == '!' ) ? StringUtil::trim( trimmed.substr( 1 ) ) : trimmed;
                     return StringUtil::isIdentifier( name );
                 }
-                const string_view name  = StringUtil::trim( trimmed.substr( 0, opPos ) );
-                string_view       value = StringUtil::trim( trimmed.substr( opPos + 2 ) );
-                const size_t      scope = value.rfind( "::" );
-                if ( scope != string_view::npos )
-                    value = value.substr( scope + 2 );
-                int64 number{ 0 };
+                const string_view name = StringUtil::trim( trimmed.substr( 0, opPos ) );
+                string_view       enumName;
+                const string_view value = TypeSpelling::splitLastScope( StringUtil::trim( trimmed.substr( opPos + 2 ) ), enumName );
+                int64             number{ 0 };
                 return StringUtil::isIdentifier( name ) && ( StringUtil::isIdentifier( value ) || StringUtil::parseInt64( value, number ) );
             }
 
