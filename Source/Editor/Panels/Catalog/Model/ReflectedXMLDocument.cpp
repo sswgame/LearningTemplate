@@ -183,37 +183,42 @@ namespace sw::editor
 
     expected<void> ReflectedXMLDocument::load( const TypeInfo& type, string_view text, string_view sourceID )
     {
-        clear();
-        _pType    = &type;
-        _text     = string( text );
-        _sourceID = string( sourceID );
-        _state.reset( _text );
-        if ( const expected<void> parsed = _parsed.parse( _text ); parsed.has_value() == false )
-        {
-            const Error error = parsed.error();
-            clear();
-            return unexpected( error );
-        }
-        _baseID = DataInheritance::findBasePath( _text );
-        if ( isInherited() )
+        // 새 칸에 읽고 다 읽었을 때만 바꾼다. 문서 상태(`_state`)는 되돌리기 기록을 쥐어 옮길 수 없고 편집 알림 창구는 패널 것이라, 기본값 문서(`StagedRead`) 대신 칸마다 옮긴다.
+        string         newText( text );
+        CatalogXMLText parsed;
+        if ( const expected<void> parseResult = parsed.parse( newText ); parseResult.has_value() == false )
+            return unexpected( parseResult.error() );
+        string         baseID     = DataInheritance::findBasePath( newText );
+        const bool     bInherited = baseID.empty() == false;
+        string         parentText;
+        CatalogXMLText parentParsed;
+        if ( bInherited )
         {
             string                     parentSource;
             string                     parentFlat;
             DataInheritanceAssetSource source;
-            const ReflectedInstance    parent = source.readText( _baseID, parentSource ) ? readFlattened( parentSource, _baseID, parentFlat ) : ReflectedInstance{};
-            _parentText                       = parent.isValid() ? XMLSerializer::serialize( parent.get(), type ) : string{};
-            if ( _parentParsed.parse( _parentText ).has_value() == false )
-            {
-                const string baseID = _baseID;
-                clear();
+            const ReflectedInstance    parent = source.readText( baseID, parentSource ) ? readFlattened( type, parentSource, baseID, parentFlat ) : ReflectedInstance{};
+            parentText                        = parent.isValid() ? XMLSerializer::serialize( parent.get(), type ) : string{};
+            if ( parentParsed.parse( parentText ).has_value() == false )
                 return unexpected( Error{ ErrorKind::NotFound, "the parent document could not be read - see the log", baseID } );
-            }
         }
-        _instance = readInstance( _text, _flatText );
-        if ( _instance.isValid() && ( isInherited() == false || _flatParsed.parse( _flatText ).has_value() ) )
-            return {};
-        clear();
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
+        string            flatText;
+        CatalogXMLText    flatParsed;
+        ReflectedInstance instance = readInstance( type, bInherited, newText, sourceID, flatText );
+        if ( instance.isValid() == false || ( bInherited && flatParsed.parse( flatText ).has_value() == false ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
+        _pType    = &type;
+        _instance = std::move( instance );
+        _text     = std::move( newText );
+        _state.reset( _text );
+        _parsed       = std::move( parsed );
+        _sourceID     = string( sourceID );
+        _baseID       = std::move( baseID );
+        _parentText   = std::move( parentText );
+        _parentParsed = std::move( parentParsed );
+        _flatParsed   = std::move( flatParsed );
+        _flatText     = std::move( flatText );
+        return {};
     }
 
     void ReflectedXMLDocument::clear()
@@ -231,23 +236,23 @@ namespace sw::editor
         _flatText.clear();
     }
 
-    ReflectedInstance ReflectedXMLDocument::readInstance( string_view text, string& outFlat ) const
+    ReflectedInstance ReflectedXMLDocument::readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat )
     {
-        if ( isInherited() )
-            return readFlattened( text, _sourceID, outFlat );
+        if ( bInherited )
+            return readFlattened( type, text, sourceID, outFlat );
         outFlat.clear();
-        ReflectedInstance fresh = ReflectedInstance::create( *_pType );
-        if ( fresh.isValid() && XMLSerializer::deserialize( fresh.get(), *_pType, text ) == false )
+        ReflectedInstance fresh = ReflectedInstance::create( type );
+        if ( fresh.isValid() && XMLSerializer::deserialize( fresh.get(), type, text ) == false )
             fresh.reset();
         return fresh;
     }
 
-    ReflectedInstance ReflectedXMLDocument::readFlattened( string_view text, string_view sourceID, string& outFlat ) const
+    ReflectedInstance ReflectedXMLDocument::readFlattened( const TypeInfo& type, string_view text, string_view sourceID, string& outFlat )
     {
         DataInheritanceAssetSource source;
-        ReflectedInstance          fresh = ReflectedInstance::create( *_pType );
-        if ( fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( *_pType ), source, outFlat ) == false ||
-                                  XMLSerializer::deserialize( fresh.get(), *_pType, outFlat ) == false ) )
+        ReflectedInstance          fresh = ReflectedInstance::create( type );
+        if ( fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
+                                  XMLSerializer::deserialize( fresh.get(), type, outFlat ) == false ) )
             fresh.reset();
         return fresh;
     }
@@ -263,7 +268,7 @@ namespace sw::editor
             _instance.reset();
             return;
         }
-        _instance = readInstance( _text, _flatText );
+        _instance = readInstance( *_pType, isInherited(), _text, _sourceID, _flatText );
         if ( isInherited() && _flatParsed.parse( _flatText ).has_value() == false )
         {
             _flatParsed = CatalogXMLText{};
@@ -280,7 +285,7 @@ namespace sw::editor
         {
             string            flatText;
             CatalogXMLText    flatParsed;
-            ReflectedInstance fresh = readInstance( text, flatText );
+            ReflectedInstance fresh = readInstance( *_pType, isInherited(), text, _sourceID, flatText );
             if ( fresh.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false ) )
                 return false;
             if ( bReload )

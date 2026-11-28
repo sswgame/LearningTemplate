@@ -238,7 +238,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
 }
 
 /**
- * @brief [MeshVertexAnimationTest] 매직이 틀리거나 머리보다 짧거나 널이면 오류이고, 전에 들고 있던 표는 비운다
+ * @brief [MeshVertexAnimationTest] 매직이 틀리거나 머리보다 짧거나 널이면 오류이고, 전에 들고 있던 표는 그대로다(진 다시 읽기가 쓰던 표를 지우지 않는다)
  */
 SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsNonVertexAnimationBytes )
 {
@@ -247,10 +247,11 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsNonVertexAnimationBytes )
     MeshVertexAnimation animation = Util::makeRamp( SW_TRUE );
     vector<uint8>       bytes;
     animation.makeBytes( bytes );
+    const size_t elementCount = animation._listFrameVertex.size();
 
     SW_EXPECT_FALSE( animation.readFromBytes( nullptr, 0, "null" ) );
-    SW_EXPECT_TRUE( animation.isEmpty() );
-    SW_EXPECT_TRUE( animation._listFrameVertex.empty() );
+    SW_EXPECT_FALSE( animation.isEmpty() );
+    SW_EXPECT_EQUAL( elementCount, animation._listFrameVertex.size() );
 
     MeshVertexAnimation read;
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), Util::kHeaderSize - 1, "short" ) );

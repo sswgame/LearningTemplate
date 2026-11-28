@@ -502,20 +502,21 @@ namespace sw
 
     bool CommandStack::load( Archive& archive )
     {
-        clear();
-        _listSuspendedCommand.clear();
-        _suspendedIndex    = 0;
-        _bHistorySuspended = SW_FALSE;
-        bool       bSuspended{ false };
-        const bool bLoaded = CommandStackInternal::kSaveFormat.check( archive ).has_value() && CommandStackInternal::readList( archive, _listCommand, _index ) &&
-                             ( archive >> bSuspended ).isOk() && CommandStackInternal::readList( archive, _listSuspendedCommand, _suspendedIndex );
+        // 새 목록에 읽고 다 읽었을 때만 바꾼다. 스택은 생존 표지 · 처리기 · 한도를 쥐어 기본값 스택(`StagedRead`)에서 옮길 수 없다.
+        vector<Command> listCommand;
+        vector<Command> listSuspendedCommand;
+        size_t          index{ 0 };
+        size_t          suspendedIndex{ 0 };
+        bool            bSuspended{ false };
+        const bool      bLoaded = CommandStackInternal::kSaveFormat.check( archive ).has_value() && CommandStackInternal::readList( archive, listCommand, index ) &&
+                             ( archive >> bSuspended ).isOk() && CommandStackInternal::readList( archive, listSuspendedCommand, suspendedIndex );
         if ( bLoaded == false )
-        {
-            clear();
-            _listSuspendedCommand.clear();
-            _suspendedIndex = 0;
             return false;
-        }
+        clear();
+        _listCommand          = std::move( listCommand );
+        _index                = index;
+        _listSuspendedCommand = std::move( listSuspendedCommand );
+        _suspendedIndex       = suspendedIndex;
         // 판 번호는 쓰지 않는다(이 인스턴스의 것이다). 읽은 명령에 새로 매기고, 저장 지점은 잇지 않는다.
         for ( vector<Command>* pList : { &_listCommand, &_listSuspendedCommand } )
         {

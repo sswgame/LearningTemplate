@@ -3,6 +3,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
@@ -23,20 +24,21 @@ namespace sw::editor
 
     bool EditorIconGlyphTable::loadFromAsset( const AssetID& assetID )
     {
-        if ( ReflectedXMLAsset<EditorIconGlyphTable>::loadFromAsset( assetID ) == false )
-            return false;
-        // 코드가 쓰는 이름은 컴파일 때 목록으로 막았다 — 목록과 표가 어긋나면 그리기 전에(기동에서) 멈춘다.
-        bool bComplete = true;
-        for ( const utf8* pName : EditorIconName::List::kArrName )
+        return StagedRead::into( *this, [&assetID]( EditorIconGlyphTable& staged )
         {
-            if ( findGlyph( hashed_string{ pName } ) != nullptr )
-                continue;
-            SW_LOG_ERROR_ID( "EditorIcon.CodeNameNotInTable", "Editor icon '%#' (EditorIconNameList) is not in %#", pName, assetID.view() );
-            bComplete = false;
-        }
-        if ( bComplete == false )
-            *this = EditorIconGlyphTable{};
-        return bComplete;
+            if ( staged.ReflectedXMLAsset<EditorIconGlyphTable>::loadFromAsset( assetID ) == false )
+                return false;
+            // 코드가 쓰는 이름은 컴파일 때 목록으로 막았다. 목록과 표가 어긋나면 그리기 전에(기동에서) 멈춘다.
+            bool bComplete = true;
+            for ( const utf8* pName : EditorIconName::List::kArrName )
+            {
+                if ( staged.findGlyph( hashed_string{ pName } ) != nullptr )
+                    continue;
+                SW_LOG_ERROR_ID( "EditorIcon.CodeNameNotInTable", "Editor icon '%#' (EditorIconNameList) is not in %#", pName, assetID.view() );
+                bComplete = false;
+            }
+            return bComplete;
+        } );
     }
 
     bool EditorIconGlyphTable::postLoad( string_view sourceLabel )
@@ -69,7 +71,7 @@ namespace sw::editor
             bValid = false;
         }
         if ( bValid == false )
-            return false; // 읽기가 표를 비운다
+            return false; // 읽기가 이 새 표를 버린다
 
         // 이어지는 코드포인트는 한 구간으로 묶는다(ImGui 범위 표 — 짝마다 처음 · 끝, 0 으로 끝남).
         VectorUtil::sort( listCodepoint );

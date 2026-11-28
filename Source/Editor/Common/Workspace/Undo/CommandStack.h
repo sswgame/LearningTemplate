@@ -228,7 +228,7 @@ namespace sw
          * @details 편집기 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateStore`)에 맡긴다 — 리로드 · 백엔드 교체 뒤의 새 인스턴스가 `load` 로 되찾는다.
          */
         void save( Archive& outArchive ) const;
-        /** @brief `save` 가 쓴 기록으로 바꿉니다. 읽지 못하면 빈 스택으로 두고 false 입니다. 알림 처리기는 그대로입니다. */
+        /** @brief `save` 가 쓴 기록으로 바꿉니다. 읽지 못하면 false 이고 스택은 부르기 전 그대로입니다. 알림 처리기는 그대로입니다. */
         [[nodiscard]] bool load( Archive& archive );
 
     private:

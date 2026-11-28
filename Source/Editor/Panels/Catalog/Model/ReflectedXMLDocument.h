@@ -37,7 +37,7 @@ namespace sw::editor
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다. */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
-        /** @brief 원문 @p text 를 형식 @p type 의 문서로 엽니다(저장한 원문이 된다). 실패하면 이유이고 문서는 비어 있습니다. @p sourceID 는 펼치기 오류에 적는 이름입니다(대개 에셋 id). */
+        /** @brief 원문 @p text 를 형식 @p type 의 문서로 엽니다(저장한 원문이 된다). 실패하면 이유이고 문서는 부르기 전 그대로입니다. @p sourceID 는 펼치기 오류에 적는 이름입니다(대개 에셋 id). */
         [[nodiscard]] expected<void> load( const TypeInfo& type, string_view text, string_view sourceID );
         /** @brief 비웁니다. */
         void clear();
@@ -81,11 +81,14 @@ namespace sw::editor
         bool commitInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType, const PropertyInfo& property );
         /** @brief 새 원문이 훑어지면 원문을 바꾸고 true 입니다. @p bReload 이면 인스턴스도 다시 읽는다 — 읽지 못하는 글은 받지 않는다. */
         [[nodiscard]] bool acceptText( string text, bool bReload );
-        /** @brief 원문을 새 인스턴스로 읽습니다(물려받은 문서는 펼쳐서). 읽지 못하면 무효 인스턴스입니다. 펼친 글을 @p outFlat 에 둡니다(부모가 없으면 빈 글). */
-        [[nodiscard]] ReflectedInstance readInstance( string_view text, string& outFlat ) const;
-        /** @brief 글 @p text 의 부모 사슬을 펼쳐 인스턴스로 읽습니다. 조건(`_when`)은 풀지 않는다 — 원문에 남는 것이 편집 대상이다. */
-        [[nodiscard]] ReflectedInstance readFlattened( string_view text, string_view sourceID, string& outFlat ) const;
-        void                            notifyEdited( string_view label ) const;
+        /**
+         * @brief 원문을 형식 @p type 의 새 인스턴스로 읽습니다(@p bInherited 이면 펼쳐서). 읽지 못하면 무효 인스턴스입니다. 펼친 글을 @p outFlat 에 둡니다(부모가 없으면 빈 글).
+         * @details 문서 칸을 보지 않는다. `load` 가 칸을 바꾸기 전에 새 값으로 부른다.
+         */
+        [[nodiscard]] static ReflectedInstance readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat );
+        /** @brief 글 @p text 의 부모 사슬을 펼쳐 형식 @p type 의 인스턴스로 읽습니다. 조건(`_when`)은 풀지 않는다 — 원문에 남는 것이 편집 대상이다. */
+        [[nodiscard]] static ReflectedInstance readFlattened( const TypeInfo& type, string_view text, string_view sourceID, string& outFlat );
+        void                                   notifyEdited( string_view label ) const;
 
     private:
         const TypeInfo*             _pType;

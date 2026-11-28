@@ -45,6 +45,7 @@ SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResol
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
     SW_EXPECT_FALSE( read.loadFromMemory( longer, "longer" ) );
+    SW_EXPECT_TRUE( read._listHeight == source._listHeight ); // 진 다시 읽기는 쓰던 높이장을 남긴다
 }
 
 /** @brief [TerrainAssetBytesTest] 레이어 무게 맵은 왕복하고, 어느 길이로 잘려도 · 크기를 꾸며도 거절한다 */
@@ -77,6 +78,7 @@ SW_TEST_CASE( TerrainAssetBytesTest, LayerWeightsRefuseTruncationAndCraftedSize 
     constexpr uint32 kHuge   = 0xFFFFFFFFu;
     Memory::copy( crafted.data() + 8, &kHuge, sizeof( kHuge ) );
     SW_EXPECT_FALSE( read.loadFromMemory( crafted, "forged" ) );
+    SW_EXPECT_TRUE( read._bytes == source._bytes ); // 진 다시 읽기는 쓰던 무게 맵을 남긴다
 }
 
 /**

@@ -203,7 +203,7 @@ namespace sw
 
         /** @brief 에셋 경로 또는 절대 경로에서 읽습니다. 못 읽거나 형식이 틀리면 그 이유(문장 머리 `[read]` · `[xml]` 이 막힌 단계)입니다. */
         [[nodiscard]] expected<void> loadFromPath( const AssetID& assetID );
-        /** @brief XML 글에서 읽습니다. 형식이 틀리면 그 이유입니다. */
+        /** @brief XML 글에서 읽습니다. 형식이 틀리면 그 이유이고 시나리오는 부르기 전 그대로입니다. */
         [[nodiscard]] expected<void> parse( string_view xmlText, string_view sourceName );
 
         const string& getName() const { return _name; }
@@ -239,6 +239,8 @@ namespace sw
         void bindOutputDirectory( string_view outputDirectory );
 
     private:
+        /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */
+        [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName );
         /** @brief `<Load>` 요소를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다. */
         [[nodiscard]] expected<void> parseLoad( const XMLNode& node );
         /** @brief `<Scenario>` 의 속성 하나를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
