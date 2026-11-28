@@ -30,3 +30,16 @@ SW_TEST_CASE( FacialRigTest, BadBlinkIntervalLeavesEmptyRig )
     SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
     SW_EXPECT_TRUE( rig.getExpressions().empty() );
 }
+
+/**
+ * @brief [FacialRigTest] 읽은 리그를 다시 읽다 읽은 뒤 단계에서 지면 앞 리그가 남는다(핫 리로드가 쓰던 값을 잃지 않는다)
+ */
+SW_TEST_CASE( FacialRigTest, FailedReloadKeepsPreviousRig )
+{
+    FacialRig rig;
+    SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression></FacialRig>)", "FacialRigTest" ) );
+    SW_EXPECT_LOG( "FacialRig.FacialRigBlinkIntervals" );
+    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Sad"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig.getExpressions().size() );
+    SW_EXPECT_TRUE( rig.getExpressions()[0]._name == hashed_string( "Happy" ) );
+}
