@@ -445,12 +445,7 @@ namespace sw::editor
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
-                    for ( const TextureFormatFamily& family : _listCookFamily )
-                    {
-                        // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
-                        hash = HashUtil::computeStringHash64( family._suffix.c_str(), family._suffix.size(), false, TextureImporter::mixVariantHash( hash, family ) );
-                    }
-                    return mixBakeStage( defText, hash ).getHash();
+                    return mixBakeStage( defText, TextureImporter::mixCookFamiliesHash( hash, _listCookFamily ) ).getHash();
                 }
 
                 void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override

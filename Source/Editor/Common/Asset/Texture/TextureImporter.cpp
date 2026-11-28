@@ -673,13 +673,6 @@ namespace sw::editor
             TextureImportRule hdrRule;
             return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTextureImage( rawImage, sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
         }
-        const RHIFormat format = family.getFormat( usage );
-        if ( TextureBlockEncoder::isEncodable( format ) == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
-            return false;
-        }
-
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
         if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
@@ -698,22 +691,52 @@ namespace sw::editor
             return false;
 
         const DirectX::TexMetadata& metadata = mipChain.GetMetadata();
-        vector<uint8>               payload;
+        vector<const uint8*>        listMip;
         for ( size_t mip = 0; mip < metadata.mipLevels; ++mip )
         {
             const DirectX::Image* pImage = mipChain.GetImage( mip, 0, 0 );
-            if ( pImage == nullptr || TextureBlockEncoder::encodeMip( format, pImage->pixels, static_cast<uint32>( pImage->width ), static_cast<uint32>( pImage->height ), payload, pTaskManager ) == false )
+            if ( pImage == nullptr )
                 return false;
+            listMip.push_back( pImage->pixels );
         }
-        const uint32           width      = static_cast<uint32>( metadata.width );
-        const uint32           rowBytes   = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
+        return writeVariantMipChain( listMip, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, sourcePath, outputPath, pTaskManager );
+    }
+
+    bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& listMip, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
+                                                const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
+    {
+        const RHIFormat format = family.getFormat( usage );
+        if ( TextureBlockEncoder::isEncodable( format ) == false )
+        {
+            SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
+            return false;
+        }
         const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
         if ( dxgiFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );
             return false;
         }
-        return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), *dxgiFormat, rowBytes );
+        vector<uint8> payload;
+        for ( size_t mip = 0; mip < listMip.size(); ++mip )
+        {
+            const uint32 mipWidth  = MathUtil::max( 1u, width >> mip );
+            const uint32 mipHeight = MathUtil::max( 1u, height >> mip );
+            if ( TextureBlockEncoder::encodeMip( format, listMip[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
+                return false;
+        }
+        const uint32 rowBytes = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
+        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( listMip.size() ), *dxgiFormat, rowBytes );
+    }
+
+    uint64 TextureImporter::mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily )
+    {
+        for ( const TextureFormatFamily& family : listCookFamily )
+        {
+            // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
+            hash = HashUtil::computeStringHash64( family._suffix.c_str(), family._suffix.size(), false, mixVariantHash( hash, family ) );
+        }
+        return hash;
     }
 
     uint64 TextureImporter::mixVariantHash( const uint64 sourceHash, const TextureFormatFamily& family )

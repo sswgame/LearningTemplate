@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
+#include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -309,5 +310,50 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
     SW_EXPECT_EQUAL( 8u, loaded._width );
     SW_EXPECT_EQUAL( 8u, loaded._height );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [TextureBlockEncoderTest] 임포스터 아틀라스의 변형은 BC 본과 같은 밉 수(프레임 한 변 4 에서 멈춤)로 나오고, 인코더가 없는 용도(HDR)는 거절한다
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain )
+{
+    MeshImpostor impostor{};
+    impostor._framesPerAxis   = 4;
+    impostor._frameResolution = 16;
+    impostor._radius          = 1.0f;
+    MeshImpostorAtlas atlas{};
+    atlas._size = impostor.getAtlasSize();
+    atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
+    atlas._listNormalDepth = atlas._listAlbedo;
+
+    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, true );
+    SW_REQUIRE_EQUAL( impostor.getMipCount(), static_cast<uint32>( listMipBytes.size() ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
+    vector<const uint8*> listMip;
+    for ( const vector<uint8>& level : listMipBytes )
+        listMip.push_back( level.data() );
+
+    const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
+    const AbsolutePath outputPath = root.join( "models/tree/tree.impostor_albedo.etc2.dds" );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+    TextureFormatFamily family;
+    family._name   = "ETC2";
+    family._suffix = ".etc2";
+    family._color  = RHIFormat::ETC2_RGBA8_UNORM;
+    family._normal = RHIFormat::EAC_RG11_UNORM;
+    family._mask   = RHIFormat::EAC_R11_UNORM;
+    family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+
+    const AbsolutePath sourcePath = root.join( "models_raw/tree.glb" );
+    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, sourcePath, outputPath ) );
+    vector<uint8> output;
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
+    DDSImageData loaded;
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM );
+    SW_EXPECT_EQUAL( 64u, loaded._width );
+    SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
+    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, sourcePath, outputPath ) );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

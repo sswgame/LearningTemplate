@@ -7,6 +7,8 @@
 
 namespace sw
 {
+    enum class TextureFormatUsage : uint8;
+
     struct TextureFormatFamily;
 
     class TaskSubsystem;
@@ -131,8 +133,17 @@ namespace sw::editor
          */
         [[nodiscard]] static bool cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
                                                            const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 만든 RGBA8 밉 사슬 @p listMip(밉 0 부터, 밉 n 의 한 변은 max(1, 한 변 >> n))을 묶음 @p family 의 @p usage 형식으로 인코딩해 DDS 로 씁니다(`cookTextureVariantImage` 의 밉 뒤 단계).
+         * @details 밉을 스스로 만드는 에셋(임포스터 아틀라스는 프레임 안에서만 줄인다)이 BC 본과 같은 밉으로 변형을 굽는 길이다.
+         * @return 인코더가 없는 형식(비압축 · HDR 용도 포함)이면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& listMip, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
+                                                        const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
         /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
         [[nodiscard]] static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family );
+        /** @brief 쿠킹 묶음 @p listCookFamily 마다 `mixVariantHash` 와 접미사(결과 파일 이름)를 섞습니다. 한 임포트가 BC 본과 변형을 함께 굽는 에셋(옷차림 아틀라스 · 임포스터)의 스탬프다. */
+        [[nodiscard]] static uint64 mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily );
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
