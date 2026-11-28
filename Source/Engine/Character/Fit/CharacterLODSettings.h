@@ -60,7 +60,7 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 엔진 기본 표(`EngineDefaultAssets::_characterLODSettings`)를 한 번 읽어 돌려줍니다. 읽지 못하면 오류를 한 번 남기고 빈 표입니다(LOD 0 만 그린다). 부품별 차이는 `CharacterLODSectionRule` 이다. */
+        /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_characterLODSettings`)입니다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). 부품별 차이는 `CharacterLODSectionRule` 이다. */
         static const CharacterLODSettings& getDefault();
 
     private:

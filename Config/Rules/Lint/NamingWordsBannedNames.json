@@ -4279,6 +4279,7 @@
     "LRUMap": "LRUCache — 상한을 넘으면 오래 안 쓴 것부터 버리는 캐시다(낱말 결정, 2026-11-28)",
     "frame_vector": "vector<T, FrameAllocator<T>> — 아레나 할당자는 LinearAllocator.h 에 두고 별칭을 없앴다(2026-11-28)",
     "ModuleDependencyGraph": "ModuleHotReloadManager::collectDependentClosure · sortByDependency — 의존 목록을 모듈 기록(ModuleRecord)에 합쳤다(2026-11-28)",
+    "SW_ENGINE_DEFAULT_SETTINGS": "EngineDefaultSettings<T, &EngineDefaultAssets::_x>::get() — 등록 매크로를 템플릿 창구로 바꿨다(형식의 getDefault 가 부른다, 2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

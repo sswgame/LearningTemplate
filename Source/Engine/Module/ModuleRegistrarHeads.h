@@ -8,6 +8,7 @@
 
 namespace sw
 {
+    struct EngineDefaultSettingsRegistrar;
     struct EnumRegistrar;
     struct GlobalVariableRegistrar;
     class ModuleObjectRegistrar;
@@ -28,6 +29,8 @@ namespace sw
             GlobalVariableRegistrar*  _pVariable{ nullptr };  ///< 타입과 달리 캐시해 두었다 다시 쓰지 않는다 — 같은 이름을 두 번 올리면 매니저가 경고하고 무시하므로, 새로 뗀 것만 올린다.
             ModuleObjectRegistrar*    _pObject{ nullptr };    ///< 변수와 같다 — 새로 뗀 것만 붙이고(`attach`), 모듈을 내리기 전에 뗀다(`detach`).
             ModuleSubsystemRegistrar* _pSubsystem{ nullptr }; ///< 변수와 같다 — 새로 뗀 것만 모듈 이름의 자식 범위에 세우고(`ModuleRegistrationHostSubsystem::mountModule`), 모듈을 내리기 전에 걷는다.
+            /// 변수와 같다. 새로 뗀 것만 모듈 이름으로 읽어 칸에 걸고(`EngineDefaultAssetsSubsystem::loadDefaultSettings`), 모듈을 내리기 전에 뗀다. 호스트 몫은 기동이 엔진 기본 에셋을 읽은 뒤 걷는다.
+            const EngineDefaultSettingsRegistrar* _pDefaultSettings{ nullptr };
         };
 
         /** @brief 전역 머리들을 그대로 읽습니다(비우지 않습니다). */

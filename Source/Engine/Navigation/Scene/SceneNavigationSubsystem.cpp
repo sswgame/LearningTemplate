@@ -9,7 +9,6 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -146,9 +145,7 @@ namespace sw
         if ( _bSettingsLoaded == false )
         {
             _bSettingsLoaded = SW_TRUE;
-            const AssetID settingsID{ engine::getSubsystem<EngineDefaultAssets>()._navMeshSettings.get() };
-            if ( AssetIO::hasAsset( settingsID ) == false || _settings.loadFromAsset( settingsID ) == false )
-                _settings = NavMeshSettings{}; // 코드가 표를 채우지 않는다 - 빈 표는 굽기 전에 validate 가 거절한다(DataDriven)
+            _settings        = NavMeshSettings::getDefault(); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
         }
         return _settings;
     }

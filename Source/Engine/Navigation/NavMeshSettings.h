@@ -102,7 +102,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 내비게이션 테이블 하나입니다. 씬의 내비게이션(`SceneNavigationSubsystem`)이 처음 쓸 때 읽습니다.
+     * @brief 내비게이션 테이블 하나입니다. 엔진 기본 표는 기동이 읽고(`getDefault`), 씬의 내비게이션(`SceneNavigationSubsystem`)이 덮지 않으면 그것을 쓴다.
      * @details 쿠킹본(`.navmesh`)은 베이크에 들어간 값의 해시(`computeAgentTypeHash`)를 함께 적어 두고, 테이블이 바뀌면 런타임이 다시 베이크한다.
      */
     REFLECT()
@@ -135,5 +135,7 @@ namespace sw
         NavQueryFilter makeDefaultFilter() const;
         /** @brief 에이전트 종류 하나를 베이크하는 값의 해시입니다(쿠킹본이 낡았는지 본다). */
         static uint64 computeAgentTypeHash( const NavAgentTypeDef& agentType );
+        /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_navMeshSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). */
+        static const NavMeshSettings& getDefault();
     };
 } // namespace sw

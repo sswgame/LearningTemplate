@@ -7,6 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -34,6 +36,11 @@ namespace sw
 
 namespace sw
 {
+    const NavMeshSettings& NavMeshSettings::getDefault()
+    {
+        return EngineDefaultSettings<NavMeshSettings, &EngineDefaultAssets::_navMeshSettings>::get();
+    }
+
     void NavMeshSettings::validate( ValidationContext& context ) const
     {
         using Internal = NavMeshSettingsInternal;
