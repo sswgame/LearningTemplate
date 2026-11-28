@@ -51,7 +51,7 @@ namespace sw::editor
         return true;
     }
 
-    void EditorSceneSettingsCommands::restoreActiveSceneSettings( string sceneSettingsXML )
+    void EditorSceneSettingsCommands::restoreActiveSceneSettings( const string& sceneSettingsXML )
     {
         Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr )

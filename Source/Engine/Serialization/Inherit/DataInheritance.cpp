@@ -26,6 +26,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace sw
 {
@@ -714,7 +715,7 @@ namespace sw
     }
 
     DataInheritanceDiskSource::DataInheritanceDiskSource( const AbsolutePath& contentRoot, optional<uint32> maxDepth )
-        : DataInheritanceSource{ maxDepth }
+        : DataInheritanceSource{ std::move( maxDepth ) }
         , _contentRoot{ contentRoot }
     {
     }

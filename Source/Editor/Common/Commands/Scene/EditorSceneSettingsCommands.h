@@ -38,6 +38,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool restoreSceneSettingsXML( Scene& scene, string_view sceneSettingsXML );
         /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p sceneSettingsXML 을 두고 씬을 dirty 로 표시합니다. */
-        static void restoreActiveSceneSettings( string sceneSettingsXML );
+        static void restoreActiveSceneSettings( const string& sceneSettingsXML );
     };
 } // namespace sw::editor

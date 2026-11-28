@@ -305,7 +305,7 @@ namespace sw
         _bPoseDirty = SW_FALSE;
     }
 
-    void SkeletalMeshComponent::assignSkeleton( shared_ptr<const Skeleton> skeleton )
+    void SkeletalMeshComponent::assignSkeleton( const shared_ptr<const Skeleton>& skeleton )
     {
         _skeleton = SharedAssetRef<Skeleton>{ ( skeleton != nullptr ) ? std::move( skeleton ) : SkeletalMeshComponentInternal::getImplicitSkeleton() };
         resetPoseBuffers();

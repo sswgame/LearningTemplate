@@ -640,7 +640,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsButtonPress )
     tree.setRoot( std::move( button ) );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 20.0f } );
     uint32             clickCount{ 0 };
-    const Subscription clicked = pButton->getOnClicked().add( [&clickCount]( WidgetID )
+    const Subscription clicked = pButton->getOnClicked().add( [&clickCount]( const WidgetID& )
     { ++clickCount; } );
 
     UIPointerState pointer;
@@ -708,7 +708,7 @@ SW_TEST_CASE( UIFocusAndEventsTest, ButtonMayClearItsParentOnClick )
     (void)canvas.addChild( std::move( button ) );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     bool               bAliveInListener{ false };
-    const Subscription clicked = pButton->getOnClicked().add( [&canvas, &bDestroyed, &bAliveInListener]( WidgetID )
+    const Subscription clicked = pButton->getOnClicked().add( [&canvas, &bDestroyed, &bAliveInListener]( const WidgetID& )
     {
         canvas.clearChildren();
         bAliveInListener = bDestroyed == false;

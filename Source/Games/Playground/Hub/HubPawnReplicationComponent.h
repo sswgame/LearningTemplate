@@ -230,7 +230,7 @@ namespace sw
          * @param fromFloorTick 바닥을 실어 오는 앞 명령의 바닥 틱입니다(서버). 없으면 이 명령의 바닥 틱 − 1 입니다.
          */
         HubPawnState simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const HubPawnInput& input, uint32 avatarID,
-                                   CharacterMotionPass pass, optional<int64> fromFloorTick = nullopt ) const;
+                                   CharacterMotionPass pass, const optional<int64>& fromFloorTick = nullopt ) const;
         HubPawnState captureState( GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 상태를 몸(걷는 몸 또는 탄 말)에 옮깁니다. */
         void        applyState( GameObjectManager& manager, GameObject& pawnObject, const HubPawnState& state ) const;

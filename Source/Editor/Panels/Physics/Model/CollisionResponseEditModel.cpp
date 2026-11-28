@@ -18,7 +18,7 @@ namespace sw::editor
         struct CollisionResponseEditModelInternal
         {
             /** @brief 이름이 @p elementName 이고 속성 @p attribute 가 @p value 인 원소 번호입니다. @p parent 가 있으면 그 자식만 봅니다. 없으면 비어 있습니다. */
-            static optional<int32> findElement( const CatalogXMLText& xml, optional<int32> parent, string_view elementName, string_view attribute, string_view value )
+            static optional<int32> findElement( const CatalogXMLText& xml, const optional<int32>& parent, string_view elementName, string_view attribute, string_view value )
             {
                 const vector<CatalogXMLElement>& listElement = xml.getElements();
                 for ( size_t index = 0; index < listElement.size(); ++index )

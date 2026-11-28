@@ -12,6 +12,8 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -415,7 +417,7 @@ namespace sw
     {
         JRPGPartyEvent event;
         event._kind        = kind;
-        event._memberIndex = memberIndex;
+        event._memberIndex = std::move( memberIndex );
         event._value       = value;
         event._id          = id;
         _eventBuffer.push( event );

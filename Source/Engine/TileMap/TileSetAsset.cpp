@@ -105,7 +105,7 @@ namespace sw
             }
 
             /** @brief 규칙 위반 하나를 그 자리(브러시 · 규칙) 경로와 함께 적습니다. */
-            static void addIssue( ValidationContext& context, const optional<int32> brushIndex, const optional<int32> ruleIndex, const string_view message )
+            static void addIssue( ValidationContext& context, const optional<int32>& brushIndex, const optional<int32>& ruleIndex, const string_view message )
             {
                 context.setScope( hashed_string( "TileSetContent" ), hashed_string( TileSetContent::makeIssuePath( brushIndex, ruleIndex ) ) );
                 context.addError( "TileSet.Invalid", "%#", message );
@@ -263,7 +263,7 @@ namespace sw
         return VectorUtil::findIndexBy<&TileBrush::_name, uint32>( _listBrush, name );
     }
 
-    string TileSetContent::makeIssuePath( const optional<int32> brushIndex, const optional<int32> ruleIndex )
+    string TileSetContent::makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex )
     {
         StringBuilder<constant::buffer::kMax64> builder;
         if ( brushIndex.has_value() )

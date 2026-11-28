@@ -60,7 +60,7 @@ namespace
             return request;
         }
 
-        static void startServer( LoopbackHTTP& http, HTTPRequestFunction onRequest )
+        static void startServer( LoopbackHTTP& http, const HTTPRequestFunction& onRequest )
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;

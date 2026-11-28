@@ -261,7 +261,7 @@ namespace sw::editor
         return target;
     }
 
-    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, uint32 sceneKey, string propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
+    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, uint32 sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
                                                 vector<uint32> listTextIndex )
     {
         if ( listTarget.size() != listTextIndex.size() )

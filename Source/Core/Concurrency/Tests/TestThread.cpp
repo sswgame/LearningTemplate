@@ -204,7 +204,7 @@ SW_TEST_CASE( ThreadTest, DestructorRequestsStopAndJoins )
     atomic<bool>  bFinished{ false };
     atomic<int32> loopCount{ 0 };
     {
-        thread worker{ ThreadTestAccess::getKey(), [&bStarted, &bFinished, &loopCount]( StopToken stopToken )
+        thread worker{ ThreadTestAccess::getKey(), [&bStarted, &bFinished, &loopCount]( const StopToken& stopToken )
         {
             while ( stopToken.isStopRequested() == false )
             {
@@ -230,7 +230,7 @@ SW_TEST_CASE( ThreadTest, MoveAssignJoinsTheCurrentThreadFirst )
     atomic<int32> finishedCount{ 0 };
     thread        worker{ ThreadTestAccess::getKey(), [&finishedCount]()
     { finishedCount.fetch_add( 1 ); } };
-    thread        next{ ThreadTestAccess::getKey(), [&finishedCount]( StopToken stopToken )
+    thread        next{ ThreadTestAccess::getKey(), [&finishedCount]( const StopToken& stopToken )
     {
         while ( stopToken.isStopRequested() == false )
             ThreadUtil::yield();

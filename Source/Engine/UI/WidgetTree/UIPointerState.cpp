@@ -81,7 +81,7 @@ namespace sw
             (void)setCapture( nullptr, kInvalidWidgetID );
     }
 
-    Widget* UIPointerState::setCapture( WidgetTree* pTree, WidgetID widget )
+    Widget* UIPointerState::setCapture( WidgetTree* pTree, const WidgetID& widget )
     {
         const bool bSame     = _pCaptureTree == pTree && _captured == widget;
         Widget*    pReleased = bSame == false && _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;

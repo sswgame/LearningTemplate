@@ -289,7 +289,7 @@ namespace sw
         /** @brief 스켈레톤을 경로에서 다시 읽습니다. 경로가 비어 있고 코드가 정한 스켈레톤이 있으면 그대로 둡니다. */
         void resolveSkeleton();
         /** @brief 스켈레톤을 바꾸고 포즈 버퍼를 맞춥니다(nullptr 이면 암묵 스켈레톤). */
-        void assignSkeleton( shared_ptr<const Skeleton> skeleton );
+        void assignSkeleton( const shared_ptr<const Skeleton>& skeleton );
         /** @brief 공유 메시가 스킨을 가지면 컴포넌트 전용 복사본을 만듭니다. */
         void resolveSkinInstanceMesh();
         /** @brief 그릴 메시를 다시 정했다고 알립니다(`GameObjectEvents::_skinnedMeshResolved`). */

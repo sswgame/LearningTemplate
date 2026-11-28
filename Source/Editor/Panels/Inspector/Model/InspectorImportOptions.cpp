@@ -259,7 +259,7 @@ namespace sw::editor
         return writeOverrides( listOverride, "Revert Import Setting" );
     }
 
-    void InspectorImportOptions::restoreMetaText( UndoAssetRef source, string expectedText, string metaText )
+    void InspectorImportOptions::restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText )
     {
         // 원본은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리의 서술을 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
         const optional<string> assetID = source.resolve();

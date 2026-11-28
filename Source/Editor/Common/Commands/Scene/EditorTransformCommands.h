@@ -77,6 +77,6 @@ namespace sw::editor
         /** @brief 오브젝트들의 월드 위치를 축 하나에서 맞춥니다. 기준은 최솟값, 최댓값, 가운데 중 하나입니다. 둘보다 적으면 아무것도 하지 않습니다. */
         static void alignObjects( const vector<GameObject*>& listObject, CoordinateAxis axis, AlignKind type );
         /** @brief 오브젝트들을 월드 축 하나를 따라 양 끝 사이에 같은 간격으로 배치합니다. 셋보다 적으면 아무것도 하지 않습니다. */
-        static void distributeObjects( vector<GameObject*> listObject, CoordinateAxis axis );
+        static void distributeObjects( const vector<GameObject*>& listObject, CoordinateAxis axis );
     };
 } // namespace sw::editor

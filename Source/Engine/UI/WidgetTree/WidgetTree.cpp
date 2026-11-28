@@ -113,7 +113,7 @@ namespace sw
         return iter != _mapNameToWidget.end() ? iter->second : nullptr;
     }
 
-    Widget* WidgetTree::findWidgetByID( WidgetID id ) const
+    Widget* WidgetTree::findWidgetByID( const WidgetID& id ) const
     {
         const auto iter = _mapIDToWidget.find( id );
         return iter != _mapIDToWidget.end() ? iter->second : nullptr;

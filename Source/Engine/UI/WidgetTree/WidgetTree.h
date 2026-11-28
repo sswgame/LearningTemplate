@@ -73,7 +73,7 @@ namespace sw
             return pWidget != nullptr ? castTo<WidgetType>( pWidget ) : nullptr;
         }
         /** @brief 번호로 찾습니다. 떨어졌거나 지워졌으면 nullptr 입니다. */
-        Widget* findWidgetByID( WidgetID id ) const;
+        Widget* findWidgetByID( const WidgetID& id ) const;
         uint32  getWidgetCount() const { return static_cast<uint32>( _mapIDToWidget.size() ); }
 
         /** @brief 위젯이 무효화를 알립니다(`Widget::invalidate` 만 부릅니다). */

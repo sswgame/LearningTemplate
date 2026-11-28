@@ -18,6 +18,8 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -308,7 +310,7 @@ namespace sw
     void UINotificationSubsystem::removeEntryWidget( WidgetID widget )
     {
         UIScreen*    pScreen = _screen.find();
-        Widget*      pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( widget ) : nullptr;
+        Widget*      pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
         PanelWidget* pParent = pWidget != nullptr ? pWidget->getParent() : nullptr;
         if ( pParent != nullptr )
             (void)pParent->removeChild( pWidget ); // 부모에서 찾은 위젯이라 항상 제거된다

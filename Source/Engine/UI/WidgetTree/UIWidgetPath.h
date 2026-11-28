@@ -25,7 +25,7 @@ namespace sw
 
         bool     isEmpty() const { return _listWidget.empty(); }
         WidgetID getLeaf() const { return _listWidget.empty() ? kInvalidWidgetID : _listWidget.back(); }
-        bool     contains( WidgetID id ) const;
+        bool     contains( const WidgetID& id ) const;
 
         // 히트 테스트, 경로 만들기, 경로로 이벤트 보내기를 담당합니다(언리얼 FSlateApplication 의 widget path 와 FReply, 유니티의 TrickleDown/BubbleUp 에 해당).
         // 꺼진 위젯(자기나 조상이 `setEnabled( false )`)은 히트 테스트에는 걸려 아래로 클릭이 새지 않게 막지만 이벤트는 받지 않는다.

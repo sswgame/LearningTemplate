@@ -160,14 +160,14 @@ namespace sw
          * @details 나중에 더한 것이 먼저 불린다 — 바깥 층(서버 서비스, 모듈 호스트 뒤에 선다)이 안쪽 층(게임 언로드)보다 먼저 내려간다.
          *          하나라도 false 면 거기서 멈추고 이번 연쇄를 취소해 옛 라이브러리를 모두 유지한다(앞에서 멈춘 것은 다음 틱에 스스로 다시 선다).
          */
-        [[nodiscard]] Subscription addOnBeforeCommitBatch( OnBeforeCommitBatchDelegate delegate );
+        [[nodiscard]] Subscription addOnBeforeCommitBatch( const OnBeforeCommitBatchDelegate& delegate );
 
         /**
          * @brief 리로드를 잡아 둘 조건을 목록에 더합니다. 하나라도 true 인 동안 바뀐 모듈은 대기열에 남고 잡음이 풀린 첫 갱신에서 리로드된다(버리지 않는다).
          * @details 모듈 코드가 다른 스레드에서 아직 돌고 있어 지금 내리면 그 스레드가 내려간 코드로 돌아오는 때에 쓴다(편집기의 네이티브 파일 대화상자 —
          *          닫힐 때까지 돌아오지 않는다). 거절(`addOnBeforeCommitBatch`)과 달리 이번 변경을 잃지 않는다. 구독이 사라지면 그 항목만 빠집니다.
          */
-        [[nodiscard]] Subscription addReloadHold( ReloadHoldDelegate delegate );
+        [[nodiscard]] Subscription addReloadHold( const ReloadHoldDelegate& delegate );
 
         /**
          * @brief 모듈을 언로드하기 직전에 불려 워커 스레드를 비울 콜백을 겁니다. 구독이 사라지면 풀립니다.

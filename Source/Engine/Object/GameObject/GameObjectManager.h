@@ -453,7 +453,7 @@ namespace sw
          * @details const 매니저에서도 부르는 명령 버퍼다(`executeOrDeferPostTickOnComponent` 와 같은 까닭). 핸들은 돌 때 다시 찾는다.
          */
         template <typename TFunc>
-        void executeOrDeferPostTickOnScene( TFunc func ) const
+        void executeOrDeferPostTickOnScene( const TFunc& func ) const
         {
             GameObjectManager* pManager = const_cast<GameObjectManager*>( this ); // 명령 버퍼 — 쓰기 가능한 매니저는 일이 도는 때(틱 밖 · 틱 뒤)에만 @p func 로 나간다
             _structuralChangeBuffer.executeOrDeferPostTick( [pManager, func]()

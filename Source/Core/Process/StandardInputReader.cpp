@@ -50,7 +50,7 @@ namespace sw
         _listLine.clear();
     }
 
-    void StandardInputReader::readLoop( StopToken stopToken )
+    void StandardInputReader::readLoop( const StopToken& stopToken )
     {
         ThreadName::setCurrentThreadName( "StandardInput" );
         string line;

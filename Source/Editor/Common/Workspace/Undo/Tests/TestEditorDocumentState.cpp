@@ -5,6 +5,8 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
+#include <utility>
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -20,7 +22,7 @@ namespace
         T                         _current;
         EditorDocumentState<T, T> _state;
 
-        StateProbe( CommandStack& stack, T initial )
+        StateProbe( CommandStack& stack, const T& initial )
             : _current{ initial }
             , _state{ stack, initial }
         {
@@ -32,7 +34,7 @@ namespace
         void edit( T value, string_view key = {} )
         {
             _state.record( _current, key );
-            _current = value;
+            _current = std::move( value );
         }
     };
 } // namespace

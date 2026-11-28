@@ -58,7 +58,7 @@ namespace sw::editor
         _pLiveOutput->_listLine.clear();
     }
 
-    void EditorExternalToolJob::runJob( shared_ptr<State> pState, shared_ptr<Process> pProcess, shared_ptr<EditorExternalToolLiveOutput> pLiveOutput, uint32 generation )
+    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation )
     {
         EditorExternalToolInput input;
         if ( readInput( pState, generation, input ) == false )

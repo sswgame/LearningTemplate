@@ -12,6 +12,8 @@
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
+#include <utility>
+
 namespace sw
 {
     WheeledVehicleDriveComponent::WheeledVehicleDriveComponent()
@@ -37,7 +39,7 @@ namespace sw
         const float32            pedal     = localMove._y;
         WheeledVehicleDriveInput input{};
         input._right     = localMove._x;
-        input._handBrake = intent.isDown( handBrakeIndex ) ? 1.0f : 0.0f;
+        input._handBrake = intent.isDown( std::move( handBrakeIndex ) ) ? 1.0f : 0.0f;
         if ( pedal < 0.0f && forwardSpeed > reverseSpeed )
             input._brake = -pedal; // 앞으로 가는 중이므로 먼저 멈춘다
         else

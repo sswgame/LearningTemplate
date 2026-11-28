@@ -12,6 +12,8 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -694,7 +696,7 @@ namespace sw
         TrampolineEvent event;
         event._kind   = kind;
         event._player = player;
-        event._other  = other;
+        event._other  = std::move( other );
         event._value  = value;
         _eventBuffer.push( event );
     }

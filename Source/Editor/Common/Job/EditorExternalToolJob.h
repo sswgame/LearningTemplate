@@ -93,7 +93,7 @@ namespace sw::editor
         }
 
     private:
-        static void runJob( shared_ptr<State> pState, shared_ptr<Process> pProcess, shared_ptr<EditorExternalToolLiveOutput> pLiveOutput, uint32 generation );
+        static void runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation );
 
         sw::thread                               _thread;
         shared_ptr<Process>                      _pProcess;

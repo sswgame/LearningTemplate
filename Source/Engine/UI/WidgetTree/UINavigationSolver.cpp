@@ -10,6 +10,8 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -231,7 +233,7 @@ namespace sw
 
     WidgetID UINavigationSolver::findNextWidget( const WidgetTree& tree, WidgetID from, UINavigationDirection direction )
     {
-        const Widget* pFrom = tree.findWidgetByID( from );
+        const Widget* pFrom = tree.findWidgetByID( std::move( from ) );
         if ( pFrom == nullptr || tree.getRoot() == nullptr )
             return kInvalidWidgetID;
 

@@ -54,6 +54,8 @@
 #include "Engine/Window/SplashSubsystem.h"
 #include "Engine/Window/SplashWindow.h"
 
+#include <utility>
+
 // 에디터 모듈 관리자는 동적 모듈 구성에만 있다(정적 구성은 `DevTools/Host/Client` 를 짓지 않는다 — DevTools CMakeLists).
 #if SW_WITH_DYNAMIC_MODULES
     #include "DevTools/Host/Client/EditorGameModuleManager.h"
@@ -106,7 +108,7 @@ namespace sw
         public:
             DevConsoleScreen( const UIScreenDef& desc, unique_ptr<Widget> root, WidgetID column )
                 : UIScreen{ desc, std::move( root ) }
-                , _column{ column }
+                , _column{ std::move( column ) }
             {
             }
 

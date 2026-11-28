@@ -83,7 +83,7 @@ namespace sw
          * @brief @p channel 을 구독하고 그 구독을 돌려줍니다. 구독이 사라지면 빠지고, 채널의 마지막 구독자면 앞의 구독도 닫습니다.
          * @details 초기화 전이거나 델리게이트가 비었으면 오류를 남기고 빈 구독을 돌려줍니다(예전에는 0 을 조용히 돌려줬다).
          */
-        [[nodiscard]] Subscription subscribe( string_view channel, MessageDelegate onMessage );
+        [[nodiscard]] Subscription subscribe( string_view channel, const MessageDelegate& onMessage );
 
         int32 getPendingCount() const { return _replies.getOpenCount(); }
         /** @brief 주인 몫 @p owner 로 맡겨 답을 기다리는 요청 수입니다. */

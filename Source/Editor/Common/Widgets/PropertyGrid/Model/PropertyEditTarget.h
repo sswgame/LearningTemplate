@@ -43,7 +43,7 @@ namespace sw::editor
          *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
          * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
          */
-        static void applyPropertyText( UndoStepContext& context, uint32 sceneKey, string propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
+        static void applyPropertyText( UndoStepContext& context, uint32 sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
                                        vector<uint32> listTextIndex );
         /** @brief @p object 가 사는 씬의 키입니다(활성 씬이면 0, 미리보기 씬이면 그 키 — `ObjectSnapshot` 과 같은 규칙). 씬 관리자가 없으면 0 입니다. */
         static uint32 findSceneKey( const GameObject& object );

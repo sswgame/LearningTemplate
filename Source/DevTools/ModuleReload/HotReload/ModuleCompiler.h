@@ -82,7 +82,7 @@ namespace sw
         string getTargetName() const override;
 
     private:
-        void         runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, StopToken stopToken );
+        void         runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken );
         AbsolutePath findBuildDirectory() const;
         /** @brief 빌드를 시작하지 못한 끝 경로입니다(빌드 폴더 없음 · 프로세스 시작 실패). 실패로 두고 리로드 관리자에 알리고 컴파일 중 표시를 내립니다. */
         void failBeforeBuild( const string& moduleName );

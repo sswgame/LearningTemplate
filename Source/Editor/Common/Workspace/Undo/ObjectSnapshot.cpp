@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
-            static void restore( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, ObjectSnapshot snapshot )
+            static void restore( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, const ObjectSnapshot& snapshot )
             {
                 GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
                 if ( pTarget == nullptr )
@@ -164,8 +164,8 @@ namespace sw
             }
 
             /** @brief 스냅샷으로 오브젝트를 원래 id 로 복원합니다. 그래야 그 오브젝트 · 컴포넌트를 가리키던 핸들이 이어진다(데이터 단계). */
-            static void recreate( editor::UndoStepContext& context, uint32 sceneKey, string name, ObjectSnapshot snapshot, editor::UndoAssetRef prefab, bool bNestedPart,
-                                  PrefabNestedPart nestedPart, editor::UndoAssetRef nestedPrefab )
+            static void recreate( editor::UndoStepContext& context, uint32 sceneKey, const string& name, const ObjectSnapshot& snapshot, const editor::UndoAssetRef& prefab, bool bNestedPart,
+                                  PrefabNestedPart nestedPart, const editor::UndoAssetRef& nestedPrefab )
             {
                 const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
                 if ( target._pManager == nullptr )

@@ -272,14 +272,14 @@ namespace sw
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
 
-    Subscription InputMap::bindActionCallback( const hashed_string& action, ActionCallbackDelegate callback )
+    Subscription InputMap::bindActionCallback( const hashed_string& action, const ActionCallbackDelegate& callback )
     {
         if ( action.empty() || callback.isBound() == false )
             return {};
         return getOrCreateAction( action )._onTriggered.add( callback );
     }
 
-    Subscription InputMap::bindPhaseCallback( const hashed_string& action, ActionPhase phase, ActionCallbackDelegate callback )
+    Subscription InputMap::bindPhaseCallback( const hashed_string& action, ActionPhase phase, const ActionCallbackDelegate& callback )
     {
         if ( action.empty() || callback.isBound() == false )
             return {};
@@ -290,7 +290,7 @@ namespace sw
         } ) );
     }
 
-    Subscription InputMap::bindVector2DCallback( const hashed_string& action, Vector2DCallbackDelegate callback )
+    Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )
     {
         if ( action.empty() || callback.isBound() == false )
             return {};

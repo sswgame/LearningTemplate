@@ -118,7 +118,7 @@ namespace sw
         return true;
     }
 
-    void Win32SplashWindow::runMessageLoop( wstring title )
+    void Win32SplashWindow::runMessageLoop( const wstring& title )
     {
         HINSTANCE hInstance = GetModuleHandleW( nullptr );
 

@@ -53,7 +53,7 @@ namespace sw
 
         /** @brief 루프백 주소와 토큰이 올바르면 받기를 시작합니다. 아니면 false(이유는 로그). */
         [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamTransportConfig& transportSettings, const DebugChannelConfig& settings,
-                                       DebugChannelExecuteDelegate execute );
+                                       const DebugChannelExecuteDelegate& execute );
         /** @brief 전송을 내립니다. 두 번 불러도 됩니다. */
         void   shutdown();
         uint16 getListenPort() const;

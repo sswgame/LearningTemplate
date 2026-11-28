@@ -165,7 +165,7 @@ namespace sw
          * @brief 피해를 줍니다. @p amount 는 실드 → 체력 순서, @p poiseDamage 는 경직 게이지에 갑니다.
          * @param instigatorID 때린 쪽이다. 게임이 정한 번호이며 알림과 죽음 귀속에 실린다. 없으면 환경이다.
          */
-        HealthDamageResult applyDamage( float32 amount, float32 poiseDamage = 0.0f, optional<int32> instigatorID = nullopt );
+        HealthDamageResult applyDamage( float32 amount, float32 poiseDamage = 0.0f, const optional<int32>& instigatorID = nullopt );
         /** @brief 체력을 최대까지 채웁니다. 살아 있을 때만 채우며, 실제로 찬 양을 반환합니다. */
         float32 heal( float32 amount );
         /** @brief 실드를 최대까지 채웁니다(실드 전지). 살아 있을 때만 채우며, 실제로 찬 양을 반환합니다. */

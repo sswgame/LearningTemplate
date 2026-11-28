@@ -325,7 +325,7 @@ namespace sw::editor
         outListCode.push_back( string( UIPreviewLogicInternal::kPseudoMirrored ) );
     }
 
-    optional<uint32> UIPreviewLogic::findWidgetOrdinal( const WidgetTree& tree, WidgetID id )
+    optional<uint32> UIPreviewLogic::findWidgetOrdinal( const WidgetTree& tree, const WidgetID& id )
     {
         vector<Widget*> listWidget;
         tree.collectWidgetsInDocumentOrder( listWidget );

@@ -24,6 +24,7 @@
 #include <objbase.h> // WIN32_LEAN_AND_MEAN 이면 `interface` 매크로가 없다 — UIAutomation.h 가 쓴다
 #include <UIAutomation.h>
 #include <oleauto.h>
+#include <utility>
 
 namespace sw
 {
@@ -101,7 +102,7 @@ namespace sw
             };
 
             /** @brief 노드 @p parent 의 자식 중 첫째(@p bFirst)나 마지막입니다. 없으면 비어 있다. 루트 아래는 @p parent 가 비어 있습니다. */
-            static optional<uint32> findChild( const UIAccessibilitySnapshot& snapshot, optional<uint32> parent, bool bFirst )
+            static optional<uint32> findChild( const UIAccessibilitySnapshot& snapshot, const optional<uint32>& parent, bool bFirst )
             {
                 optional<uint32> found;
                 for ( size_t index = 0; index < snapshot._listNode.size(); ++index )
@@ -157,7 +158,7 @@ namespace sw
                 Element( Core& core, uint32 screen, WidgetID widget, bool bRoot )
                     : _pCore{ &core }
                     , _screen{ screen }
-                    , _widget{ widget }
+                    , _widget{ std::move( widget ) }
                     , _refCount{ 1 }
                     , _bRoot{ bRoot }
                 {

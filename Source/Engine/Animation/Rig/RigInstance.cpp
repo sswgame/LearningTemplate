@@ -61,7 +61,7 @@ namespace sw
 
     RigInstance::~RigInstance() = default;
 
-    bool RigInstance::initialize( shared_ptr<const RigAsset> asset, const Skeleton& skeleton, const IRigSocketResolver* pOwnSockets, string_view label )
+    bool RigInstance::initialize( const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, const IRigSocketResolver* pOwnSockets, string_view label )
     {
         shutdown();
         if ( asset == nullptr )

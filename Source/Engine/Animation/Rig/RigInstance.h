@@ -74,7 +74,7 @@ namespace sw
          * @brief 에셋의 노드를 복제해 스켈레톤에 바인딩합니다. 모르는 본, 대상, 소켓은 오류이며 false 를 반환합니다(인스턴스는 빈 채로 남습니다).
          * @param pOwnSockets 자기 유닛의 소켓을 찾아 주는 인터페이스입니다(소켓 대상이 없으면 nullptr 이어도 됩니다).
          */
-        [[nodiscard]] bool initialize( shared_ptr<const RigAsset> asset, const Skeleton& skeleton, const IRigSocketResolver* pOwnSockets, string_view label );
+        [[nodiscard]] bool initialize( const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, const IRigSocketResolver* pOwnSockets, string_view label );
         /** @brief 비웁니다. */
         void                            shutdown();
         bool                            isInitialized() const { return _asset != nullptr; }

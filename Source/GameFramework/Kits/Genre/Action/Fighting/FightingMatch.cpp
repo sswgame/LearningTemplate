@@ -17,6 +17,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -1109,7 +1111,7 @@ namespace sw
     {
         FightingEvent event;
         event._kind   = kind;
-        event._player = player;
+        event._player = std::move( player );
         event._value  = value;
         event._moveID = moveID;
         _eventBuffer.push( event );

@@ -9,6 +9,8 @@
 #include "GameFramework/Kits/Feature/World/Overworld/TileMap.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include <utility>
+
 namespace sw
 {
     StepEncounterRule OverworldTileMover::makeEncounterRule( const OverworldTileMoverSettings& settings )
@@ -54,7 +56,7 @@ namespace sw
         if ( _loco.canAcceptMoveInput() == false )
             return;
 
-        if ( intent.wasTriggered( interactButton ) )
+        if ( intent.wasTriggered( std::move( interactButton ) ) )
         {
             _loco.beginInteract();
             _bInteractPending = SW_TRUE;

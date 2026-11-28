@@ -23,6 +23,8 @@
 #include "GameFramework/Runtime/Foundation/Save/SaveGameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -257,7 +259,7 @@ namespace sw
         if ( pScreen != nullptr )
         {
             _shownSeconds += deltaSeconds;
-            _viewModel.setProgress( loadProgress );
+            _viewModel.setProgress( std::move( loadProgress ) );
             const bool bSkipMinimum = LoadingScreenMinimumTime::current().shouldSkip();
             if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds ) )
             {

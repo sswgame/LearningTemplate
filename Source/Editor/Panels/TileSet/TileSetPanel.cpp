@@ -24,6 +24,7 @@
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
+#include <utility>
 
 namespace sw::editor
 {
@@ -502,7 +503,7 @@ namespace sw::editor
     void TileSetPanel::drawIssues( optional<int32> brushIndex, optional<int32> ruleIndex )
     {
         vector<string> listMessage;
-        _model.collectIssueMessages( brushIndex, ruleIndex, listMessage );
+        _model.collectIssueMessages( std::move( brushIndex ), std::move( ruleIndex ), listMessage );
         for ( const string& message : listMessage )
         {
             ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );

@@ -89,7 +89,7 @@ namespace sw
         [[nodiscard]] static shared_ptr<MaterialParameterCollection> acquire( const AssetID& assetID );
 
         /** @brief @p desc 의 값으로 만듭니다(`acquire` · 테스트). */
-        explicit MaterialParameterCollection( MaterialParameterCollectionDef desc );
+        explicit MaterialParameterCollection( const MaterialParameterCollectionDef& desc );
 
         /** @brief 파일을 읽어 검사한 묶음입니다(캐시 `AssetCache<MaterialParameterCollectionCachePolicy>` 의 읽기). 틀리면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<MaterialParameterCollection> loadFromAsset( const AssetID& assetID );
@@ -107,7 +107,7 @@ namespace sw
          * @brief 값 전체를 @p desc(다시 읽은 파일)로 바꾸고 세대를 올립니다. 런타임에 바꾼 값은 파일 값으로 돌아갑니다(파일이 정본이다 — 언리얼에서 묶음 에셋의 기본값을 고친 것과 같다).
          * @details 같은 객체를 고치므로 쥔 머티리얼이 새 객체를 찾지 않는다. 없어진 이름을 묶은 머티리얼은 다음 동기화에서 오류를 남긴다.
          */
-        void replaceValues( MaterialParameterCollectionDef desc );
+        void replaceValues( const MaterialParameterCollectionDef& desc );
         /** @brief 묶은 머티리얼이 읽는 값이 바뀔 때마다 오르는 세대입니다. */
         [[nodiscard]] uint32 getGeneration() const { return _generation.get(); }
         /** @brief @p name 이 셰이더 전역 값이면 true 입니다 — 머티리얼 프로퍼티는 묶지 못한다. */

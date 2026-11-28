@@ -276,7 +276,7 @@ namespace sw
          * @details 구독이 사라지면 뗍니다 — 뗀 뒤에는 다른 스레드의 알림도 그 콜백을 부르지 않습니다(`LockedMulticastDelegate`). 어느 스레드에서나 부를 수 있습니다.
          *          등록 순서대로 부릅니다. 빈 콜백은 오류 없이 빈 구독입니다.
          */
-        [[nodiscard]] Subscription registerLanguageChangedCallback( LanguageChangedCallback callback );
+        [[nodiscard]] Subscription registerLanguageChangedCallback( const LanguageChangedCallback& callback );
 
     private:
         /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. */

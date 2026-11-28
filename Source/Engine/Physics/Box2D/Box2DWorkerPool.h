@@ -76,7 +76,7 @@ namespace sw
         void  finish( Task* pTask ) SW_REQUIRES_LOCK( _stepThread );
         /** @brief 대기열의 조각 하나를 꺼내 @p workerIndex 로 실행합니다. 꺼낼 것이 없으면 false 입니다. */
         [[nodiscard]] bool tryRunOne( uint32 workerIndex );
-        void               runWorker( uint32 workerIndex, StopToken stopToken );
+        void               runWorker( uint32 workerIndex, const StopToken& stopToken );
 
     private:
         vector<sw::thread>                 _listThread;
