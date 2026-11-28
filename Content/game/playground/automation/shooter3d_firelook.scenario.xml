@@ -7,6 +7,7 @@
 -->
 <Scenario name="game.playground.shooter3d_firelook" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<AllowLog id="FrameRenderer.DecalsWithoutDecalPass" reason="기본 포워드 파이프라인은 탄흔 데칼을 그리지 않는다(DecalComponent 머리말). 데칼 그림은 shooter3d_hitdecals 가 프리패스 파이프라인으로 본다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Shooter.ShotCount" equals="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/> <!-- 자동 플레이를 끄고 플레이어 조종자가 쥐었다 -->

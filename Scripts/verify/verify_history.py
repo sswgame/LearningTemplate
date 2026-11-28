@@ -18,6 +18,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history skip <단계> <sha>                         # 단계 통과 기록으로 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1(`verify_record.py`)
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/verify.stages.json)
   py -3 -m Scripts verify-history ok <sha>                                 # Windows 통과를 적는다(build/verify.ok)
+  py -3 -m Scripts verify-history failed <단계> <sha> [ctest 이름 …]         # 진 ctest 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 지운다)
   py -3 -m Scripts verify-history pre-push                                 # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
   py -3 -m Scripts verify-history failures [--new]                         # 이번 검증의 실패 요약(build/verify.failures.jsonl). --new 는 지난 --new 뒤에 덧붙은 줄만
 
@@ -51,12 +52,12 @@ from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, SCENARIO_COSTS_PATH, STAGE_RESULTS, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, open_database, read_quarantine, read_reports, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
-from verify.verify_record import run_failures, run_pre_push, run_skip, write_ok, write_stage  # noqa: E402
+from verify.verify_record import run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 
 
 class VerifyHistoryCommand(Command):
     name = "verify-history"
-    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed · skip · pass · ok(build/verify.ok) · pre-push(git 게이트) · failures(실패 요약)"
+    help = "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · quarantine · costs · changed · skip · pass · ok(build/verify.ok) · failed(진 ctest 이름) · pre-push(git 게이트) · failures(실패 요약)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="command", required=True)
@@ -86,6 +87,10 @@ class VerifyHistoryCommand(Command):
             record_parser.add_argument("stage")
             record_parser.add_argument("sha")
         sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
+        failed_parser = sub.add_parser("failed", help="단계의 진 ctest 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — preflight --rerun-failed 가 읽는다)")
+        failed_parser.add_argument("stage")
+        failed_parser.add_argument("sha")
+        failed_parser.add_argument("tests", nargs="*")
         sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/verify.ok 인지 본다")
         sub.add_parser("failures", help="이번 검증의 실패만(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프) — 검증이 도는 동안에도 읽는다").add_argument(
             "--new", action="store_true", help="지난 --new 뒤에 덧붙은 줄만 찍고 본 데까지 적는다")
@@ -98,6 +103,8 @@ class VerifyHistoryCommand(Command):
             return write_stage(project_root, args.stage, args.sha)
         if args.command == "ok":
             return write_ok(project_root, args.sha)
+        if args.command == "failed":
+            return write_failed_tests(project_root, args.stage, args.sha, args.tests)
         if args.command == "pre-push":
             return run_pre_push(project_root, sys.stdin.read().splitlines())
         if args.command == "failures":

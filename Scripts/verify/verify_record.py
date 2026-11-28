@@ -10,17 +10,21 @@ Scripts/verify/verify_record.py
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
+- `build/verify.failed_tests.json`: 단계 → {진 커밋 sha, 진 ctest 이름}. `preflight.sh --rerun-failed` 가 읽는다. 그 sha 에서 앞 단계가 모두 통과했고 그 뒤 바뀐 파일이
+  모두 진 테스트에만 닿는 경로(`_nonInputPaths` 또는 `_rerunFailedPaths` 글롭)일 때만 진 이름만 다시 돈다. 아니면 거절한다. Bazel 의 테스트 결과 캐시처럼 입력이
+  같은 테스트만 결과를 잇는 자리라, 빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 해서 단계 전체를 돈다.
 
 - `build/verify.failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
   생기는 대로 `append_failures` 로 덧붙인다(`changed` 자식 프로세스도 같은 함수). 덧붙이기만 하는 JSON Lines 라 두 프로세스가 함께 써도 앞 줄을 덮지 않고, 죽은 실행도
   쓴 데까지 읽힌다(Buildkite annotation · GitHub Actions 의 job summary 자리). 읽기는 `verify-history failures [--new]`.
 - 진행 줄 `[HH:MM:SS] [이름 n/전체] …`(`format_progress_line`) — 묶음 검증 출력과 `changed` 로그가 같은 꼴을 쓴다.
 
-명령은 `verify-history` 의 skip · pass · ok · pre-push · failures 다(검증 기록과 테스트 이력을 한 명령에 둔다).
+명령은 `verify-history` 의 skip · pass · ok · failed · pre-push · failures 다(검증 기록과 테스트 이력을 한 명령에 둔다).
 """
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import sys
@@ -38,6 +42,7 @@ from verify.history_store import QUARANTINE_PATH  # noqa: E402
 
 STAGES_FILE = Path("build") / "verify.stages.json"
 OK_FILE = Path("build") / "verify.ok"
+FAILED_TESTS_FILE = Path("build") / "verify.failed_tests.json"   # 단계 → 진 커밋 · 진 ctest 이름(--rerun-failed). 실패 요약(FAILURES_*)은 실행마다 비우고 이것은 다음 실행까지 남긴다
 FAILURES_FILE = Path("build") / "verify.failures.jsonl"
 FAILURES_TABLE = Path("build") / "verify.failures.md"
 FAILURES_SEEN = Path("build") / "verify.failures.seen"   # `failures --new` 가 마지막으로 보여 준 줄 수
@@ -180,6 +185,61 @@ def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: S
     if list_input:
         return False, f"{stage}: {recorded[:10]} 뒤 입력이 바뀌었다({len(list_input)} 개 — 예: {list_input[0]})"
     return True, f"{stage}: {recorded[:10]} 에서 통과했고 그 뒤 입력이 아닌 경로만 바뀌었다({len(list_changed)} 개)"
+
+
+def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], list_before: Sequence[str], list_changed: Sequence[str] | None,
+                 list_prefix: Sequence[str], list_pattern: Sequence[str]) -> tuple[list[str], str, str]:
+    """
+    (다시 돌 ctest 이름, 진 커밋, 까닭). 이름이 비면 거절이다. `failure` 는 `verify.failed_tests.json` 의 그 단계 칸, `list_before` 는 앞 단계 기록 이름,
+    `list_changed` 는 진 커밋 뒤 바뀐 파일(None 이면 견주지 못했다).
+    """
+    if not failure or not failure.get("tests"):
+        return [], "", f"{stage}: 진 테스트 기록이 없다({FAILED_TESTS_FILE.as_posix()}) - 단계 전체를 돈다"
+    base = failure["sha"]
+    list_behind = [record for record in list_before if map_stage.get(record) != base]
+    if list_behind:
+        return [], base, f"{stage}: 앞 단계({', '.join(list_behind)})가 진 커밋 {base[:10]} 에서 통과한 기록이 없다 - 단계 전체를 돈다"
+    if list_changed is None:
+        return [], base, f"{stage}: 진 커밋 {base[:10]} 과 견주지 못했다 - 단계 전체를 돈다"
+    list_outside = [path for path in list_changed if not is_non_input(path, list_prefix) and not any(fnmatch.fnmatchcase(path, pattern) for pattern in list_pattern)]
+    if list_outside:
+        return [], base, (f"{stage}: {base[:10]} 뒤 진 테스트 밖에도 닿는 파일이 바뀌었다({len(list_outside)} 개, 예: {list_outside[0]}) - "
+                          "빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 하니 단계 전체를 돈다")
+    list_test = list(failure["tests"])
+    return list_test, base, f"{stage}: {base[:10]} 에서 진 {len(list_test)} 개만 다시 돈다(그 뒤 바뀐 {len(list_changed)} 개는 모두 테스트 · 스크립트 범위)"
+
+
+def read_failed_tests(main_tree: Path) -> dict[str, dict]:
+    path = main_tree / FAILED_TESTS_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def plan_rerun(project_root: Path, stage: str, sha: str, list_before: Sequence[str]) -> tuple[list[str], str, str]:
+    """`decide_rerun` 을 기록 파일 · git · `Config/Dev/Verify.json` 으로 부른다."""
+    main_tree = get_main_working_tree(project_root)
+    failure = read_failed_tests(main_tree).get(stage)
+    list_changed: list[str] | None = []
+    if failure and failure.get("sha") and failure["sha"] != sha:
+        try:
+            list_changed = list_changed_files(project_root, failure["sha"], sha)
+        except RuntimeError:
+            list_changed = None
+    return decide_rerun(stage, failure, read_stages(main_tree), list_before, list_changed,
+                        read_verify_list("_nonInputPaths", project_root), read_verify_list("_rerunFailedPaths", project_root))
+
+
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str]) -> int:
+    """단계의 진 ctest 이름을 적는다. 이름이 비면 그 칸을 지운다(통과)."""
+    main_tree = get_main_working_tree(project_root)
+    map_failure = read_failed_tests(main_tree)
+    if list_test:
+        map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test))}
+    else:
+        map_failure.pop(stage, None)
+    path = main_tree / FAILED_TESTS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(map_failure, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return ExitCode.PASSED
 
 
 def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_protected: Sequence[str]) -> list[str]:

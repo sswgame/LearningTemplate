@@ -25,7 +25,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.
 4. **push:** Windows 단계가 모두 통과하면 끝 줄 `WINDOWS_OK=<sha>` 의 sha 를 Linux 를 기다리지 않고 `git push origin <sha>:main`. pre-push 훅(preflight 가 시작에서 다시 깐다, 손으로는 `py -3 -m Scripts git-hooks`)이 `build/verify.ok` 와 다른 sha 를 막는다 — 막히면 검증하지 않은 커밋이다. Linux 가 지면 고친 커밋을 다음 검증에서 push 한다.
 
-실패하면 `scenario-debug` 로 고치고 **진 테스트만** 다시 돌린다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>`(Linux `py -3 -m Scripts linux-verify rerun <체인>`)이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 다음 단계부터 `--from` 으로 잇는다(ASan nogpu 에서 졌으면 그 테스트만 ASan 으로 돌리고 `--from gpu-release`, Release 체인이면 그 체인만 돌리고 `--from linux`). 시나리오 · 테스트 한 곳만 고쳤고 남은 단계가 없으면 그 체인만 통과해도 push 한다.
+실패하면 `scenario-debug` 로 고치고 **진 테스트만** 다시 돌린다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>`(Linux `py -3 -m Scripts linux-verify rerun <체인>`)이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 다음 단계부터 `--from` 으로 잇는다(ASan nogpu 에서 졌으면 그 테스트만 ASan 으로 돌리고 `--from gpu-release`). gpu-release 에서 졌고 고친 것이 시나리오 · 골든 · 테스트 폴더 · 세션 스크립트뿐이면 `bash Scripts/verify/preflight.sh --rerun-failed --no-linux` 를 백그라운드로 한 번 돌린다. 진 ctest(`build/verify.failed_tests.json`)만 다시 돌고, 통과하면 남은 단계를 이어 `WINDOWS_OK=HEAD` 를 찍는다. 진 커밋 뒤 바뀐 파일이 `Config/Dev/Verify.json` 의 `_rerunFailedPaths` · `_nonInputPaths` 밖이거나 앞 단계(build · changed · cpu)가 그 커밋에서 통과하지 않았으면 까닭을 찍고 거절한다. 그때는 `--from gpu-release` 로 단계 전체를 돈다.
 
 ## 파이썬 도구
 

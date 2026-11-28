@@ -7,6 +7,7 @@
   ③ 이번에는 이 사람이 쏜다 — 서버가 센 처치 수(Shooter.ServerKillCount)가 오른다. 스스로 나가 허브로 돌아온다.
 -->
 <Scenario name="game.playground.netpair.match_respawn_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="FrameRenderer.DecalsWithoutDecalPass" reason="기본 포워드 파이프라인은 탄흔 데칼을 그리지 않는다(DecalComponent 머리말). 데칼 그림은 shooter3d_hitdecals 가 프리패스 파이프라인으로 본다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- ① -->
 	<DevCommand line="online.connect"/>

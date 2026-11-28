@@ -11,7 +11,7 @@
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
 판정: 값은 클라이언트 시나리오(`game/playground/automation/netpair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
-여기는 종료 코드, 서버 사건의 수(로그 id), 모든 로그에 Error · Warning 이 없는지(종료 코드 0 이어도 경고는 실패)를 본다.
+여기는 종료 코드, 서버 사건의 수(로그 id), 서버 로그에 Error · Warning 이 없는지(종료 코드 0 이어도 경고는 실패)를 본다. 클라이언트 로그는 시나리오가 판정한다.
 """
 
 from __future__ import annotations
@@ -148,8 +148,9 @@ def _finish(list_server: list[ChildProcess], list_client: list[ChildProcess], pr
     for server in list_server:
         if server.return_code != 0:
             problems.append(f"the {server.name} server exited with code {server.return_code} (log: {server.log})")
-    for process in (*list_server, *list_client):
-        problems += problem_lines(process.name, process.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
+    # 클라이언트 로그는 시나리오가 판정한다(선언하지 않은 경고는 UnhandledLog, `AllowLog` 는 허용) — 여기서 다시 훑으면 선언한 허용을 모른 채 진다.
+    for server in list_server:
+        problems += problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
     return report("login-connect-session", problems, [process.log for process in (*list_server, *list_client)], ok_message)
 
 

@@ -42,6 +42,8 @@ PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 CTEST_DONE_LINE = re.compile(r"^\s*(\d+)/(\d+) Test\s+#\d+: (\S+) [ .]*(?:\*\*\*(.+?)|Passed)\s+[\d.]+ sec\s*$")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
+CTEST_FAILED_HEADER = "The following tests FAILED:"
+CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
 
 
 class StageFailedError(Exception):
@@ -79,6 +81,22 @@ def count_out_of_memory(list_path: Iterable[Path]) -> int:
     return sum(bool(OUT_OF_MEMORY_PATTERN.search(line)) for path in list_path for line in read_lines(path))
 
 
+def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
+    """ctest 끝 요약(`The following tests FAILED:` 아래 `<번호> - <이름> (<까닭>)` 줄)의 이름. 시한 · Not Run 도 든다. 요약이 여럿이면 마지막 것."""
+    list_name: list[str] = []
+    inside = False
+    for line in list_line:
+        if line.strip() == CTEST_FAILED_HEADER:
+            list_name, inside = [], True
+            continue
+        match = CTEST_FAILED_LINE.match(line) if inside else None
+        if match:
+            list_name.append(match.group(1))
+        else:
+            inside = False
+    return list_name
+
+
 @dataclass(frozen=True)
 class PreflightOptions:
     start: str           # --from
@@ -86,6 +104,8 @@ class PreflightOptions:
     dry_run: bool = False
     no_linux: bool = False
     record: bool = False   # --record
+    rerun_tests: tuple[str, ...] = ()   # --rerun-failed 가 고른 ctest 이름(비면 단계 전체)
+    rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
 
 
 class StageContext:
@@ -468,7 +488,8 @@ class PreflightRun:
             return
         if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/verify.ok 쓰기")
-        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start})")
+        rerun = f", {self.shell.options.rerun_base[:10]} 에서 진 {len(self.shell.options.rerun_tests)} 개만 다시" if self.shell.options.rerun_tests else ""
+        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun})")
 
     def _run_after_push(self) -> int:
         """WINDOWS_OK 뒤 단계 — 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다."""

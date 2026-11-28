@@ -1,16 +1,12 @@
 {
     "backend": "gl",
     "platform": "windows",
-    "commit": "9317dfcd7772b506903850f2510c0cb2a4ac3932-dirty",
-    "recordedUnixMs": 1795004704767,
-    "reason": "failed",
+    "commit": "a9cda9c6c58ad3ec1422280b9048132214a24e98-dirty",
+    "recordedUnixMs": 1795892857682,
+    "reason": "missing",
     "width": 160,
     "height": 90,
-    "previousDifference": {
-        "differingFraction": 0.070625,
-        "meanDistance": 0.005789669571532317,
-        "largestDeepRegionPixels": 0
-    },
+    "previousDifference": null,
     "limits": {
         "maxDifferingFraction": 0.01,
         "maxMeanDistance": 0.005,

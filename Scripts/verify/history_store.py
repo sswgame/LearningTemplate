@@ -293,6 +293,11 @@ def read_quarantine(project_root: Path, today: datetime.date) -> tuple[list[Quar
     return list_entry, list_problem
 
 
+def make_ctest_name_regex(list_name: Iterable[str]) -> str:
+    """ctest `-R` · `-E` 정규식(테스트 이름 그대로, 정규식 글자는 이스케이프). 비면 빈 글."""
+    return "|".join(f"^{re.escape(name)}$" for name in list_name)
+
+
 def make_ctest_exclude(list_entry: Sequence[QuarantineEntry]) -> str:
-    """ctest `-E` 정규식(테스트 이름 그대로 — 정규식 글자는 이스케이프). 비면 빈 글."""
-    return "|".join(f"^{re.escape(entry.test)}$" for entry in list_entry)
+    """격리 표의 ctest `-E` 정규식."""
+    return make_ctest_name_regex(entry.test for entry in list_entry)
