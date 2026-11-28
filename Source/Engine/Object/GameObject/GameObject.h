@@ -39,7 +39,7 @@ namespace sw
      * @brief 오브젝트의 컴포넌트 목록입니다(인라인 슬롯 4개). 보통의 오브젝트(씬 컴포넌트, 메시, 로직 한두 개)는 힙을 쓰지 않습니다.
      * @details 총알처럼 스폰이 잦은 게임에서 스폰마다 할당이 하나씩 붙지 않게 한다. 다섯 번째 컴포넌트부터 힙을 쓴다.
      */
-    using ComponentList = vector<Component*, InlineAllocator<Component*, 4>>;
+    using ComponentList = small_vector<Component*, 4>;
 
     /**
      * @class GameObject
@@ -398,7 +398,7 @@ namespace sw
 
         /**
          * @brief 리플렉션 인터페이스 I 를 내보내는 모든 컴포넌트의 포트를 컴포넌트 차례로 @p outListInterface 뒤에 더합니다. @p outListInterface 는 `push_back( I* )` 이 되는 목록입니다
-         *        (힙 없이 모으려면 `vector<I*, InlineAllocator<I*, N>>`).
+         *        (힙 없이 모으려면 `small_vector<I*, N>`).
          */
         template <typename I, typename TList>
         void findInterfaces( TList& outListInterface ) const
@@ -583,7 +583,7 @@ namespace sw
         uint32                 _managerIndex;         ///< 저장소(`GameObjectStore`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
         /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
         PROPERTY()
-        vector<Component*, InlineAllocator<Component*, 4>> _listComponent;
+        small_vector<Component*, 4> _listComponent;
         /**
          * @brief primary SceneComponent 캐시입니다(`getPrimarySceneComponent`). 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
          * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).

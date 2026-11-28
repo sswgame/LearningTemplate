@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -54,7 +55,7 @@ namespace sw::editor
             if ( handle.isValid() == false )
                 continue;
 
-            const bool bSelected = _uniqueSelectedObject.contains( handle );
+            const bool bSelected = ContainerUtil::contains( _uniqueSelectedObject, handle );
             const bool bRemove   = mode == SelectionMode::Remove || ( mode == SelectionMode::Toggle && bSelected );
             if ( bRemove )
             {
@@ -74,7 +75,7 @@ namespace sw::editor
         if ( uniqueRemoved.empty() == false )
         {
             VectorUtil::removeIf( _listSelectedObject, [&uniqueRemoved]( GameObjectHandle handle )
-            { return uniqueRemoved.contains( handle ); } );
+            { return ContainerUtil::contains( uniqueRemoved, handle ); } );
         }
 
         notifyChanged();
@@ -84,7 +85,7 @@ namespace sw::editor
     {
         if ( pObj == nullptr )
             return false;
-        return _uniqueSelectedObject.contains( pObj->getHandle() );
+        return ContainerUtil::contains( _uniqueSelectedObject, pObj->getHandle() );
     }
 
     GameObject* EditorSelectionSubsystem::getPrimaryObject() const
@@ -138,7 +139,7 @@ namespace sw::editor
             bool bAncestorPicked = false;
             for ( const GameObject* pParent = pObj->getParent(); pParent != nullptr && bAncestorPicked == false; pParent = pParent->getParent() )
             {
-                bAncestorPicked = uniquePicked.contains( pParent );
+                bAncestorPicked = ContainerUtil::contains( uniquePicked, pParent );
             }
             if ( bAncestorPicked == false )
                 listRoot.push_back( pObj );
@@ -170,7 +171,7 @@ namespace sw::editor
             if ( path.empty() )
                 continue;
 
-            const bool bSelected = _uniqueSelectedAsset.contains( path );
+            const bool bSelected = ContainerUtil::contains( _uniqueSelectedAsset, path );
             const bool bRemove   = mode == SelectionMode::Remove || ( mode == SelectionMode::Toggle && bSelected );
             if ( bRemove )
             {
@@ -190,7 +191,7 @@ namespace sw::editor
         if ( uniqueRemoved.empty() == false )
         {
             VectorUtil::removeIf( _listSelectedAsset, [&uniqueRemoved]( const string& path )
-            { return uniqueRemoved.contains( path ); } );
+            { return ContainerUtil::contains( uniqueRemoved, path ); } );
         }
 
         notifyChanged();
@@ -227,7 +228,7 @@ namespace sw::editor
 
     bool EditorSelectionSubsystem::hasAsset( string_view assetPath ) const
     {
-        return _uniqueSelectedAsset.contains( assetPath );
+        return ContainerUtil::contains( _uniqueSelectedAsset, assetPath );
     }
 
     string_view EditorSelectionSubsystem::getPrimaryAsset() const

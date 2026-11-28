@@ -79,6 +79,7 @@ SW_TEST_CASE( DequeTest, WrapsAndGrowsKeepingOrder )
         SW_EXPECT_EQUAL( 100 + index, queue[static_cast<size_t>( 20 + index )] );
     }
 
+#if !defined( SW_ENABLE_STL_CONTAINER ) // 용량(`reserve` · `capacity`)은 자체 링에만 있다(std::deque 는 용량이 없다)
     // FIFO 줄: 용량이 찬 뒤로는 키우지 않는다.
     sw::deque<int32> slidingQueue;
     slidingQueue.reserve( 64 );
@@ -92,8 +93,8 @@ SW_TEST_CASE( DequeTest, WrapsAndGrowsKeepingOrder )
             slidingQueue.pop_front();
         }
     }
-    if constexpr ( sw::kUsesStdContainers == false ) // std::deque 는 용량이 없다
-        SW_EXPECT_EQUAL( capacity, slidingQueue.capacity() );
+    SW_EXPECT_EQUAL( capacity, slidingQueue.capacity() );
+#endif
 }
 
 /**
@@ -202,7 +203,9 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     sw::deque<string> full;
     for ( int32 index = 0; index < 8; ++index )
         full.push_back( "x" );
+#if !defined( SW_ENABLE_STL_CONTAINER )
     SW_REQUIRE_EQUAL( full.size(), full.capacity() );
+#endif
     full.front() = "first";
     full.push_back( full.front() );
     SW_EXPECT_TRUE( full.back() == "first" );

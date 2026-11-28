@@ -2,6 +2,7 @@
 
 #include "DevTools/Cook/CookStore.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/Constants.h"
@@ -177,7 +178,7 @@ namespace sw
             if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
                 continue;
             const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
-            if ( _setRequestedID.contains( outputID ) )
+            if ( ContainerUtil::contains( _setRequestedID, outputID ) )
                 continue;
             const AbsolutePath outputPath = cookedDir.join( outputID );
             if ( FileUtil::isRegularFile( outputPath ) == false ) // 팩 기록처럼 쿠킹 폴더에 출력이 없는 것은 이 정리의 몫이 아니다

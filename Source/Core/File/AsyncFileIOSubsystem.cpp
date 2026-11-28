@@ -2,6 +2,7 @@
 
 #include "Core/File/AsyncFileIOSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
@@ -403,7 +404,7 @@ namespace sw
         const ScopedMemoryTag memoryTag{ request._memoryTag };
         try
         {
-            request._result._bytes.resizeForOverwrite( static_cast<size_t>( request._size ) );
+            VectorUtil::resizeForOverwrite( request._result._bytes, static_cast<size_t>( request._size ) );
         }
         catch ( const std::bad_alloc& )
         {

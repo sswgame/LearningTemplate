@@ -2,6 +2,7 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -551,7 +552,7 @@ namespace sw
                     AssetMeta                          meta;
                     const optional<AssetGUID>          guid    = meta.parseXML( pFile->_text, assetID );
                     const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
-                    const bool                         bBeside = setSourceID.contains( AssetIDKey( sourceID ) );
+                    const bool                         bBeside = ContainerUtil::contains( setSourceID, AssetIDKey( sourceID ) );
                     if ( guid.has_value() && address->isStored() == false && bBeside == false )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::OrphanMeta, assetID, {} } );
@@ -593,7 +594,7 @@ namespace sw
                     break;
                 }
                 case AssetIdentityKind::Source:
-                    if ( setSidecarID.contains( AssetIDKey( AssetMeta::makePath( assetID ) ) ) )
+                    if ( ContainerUtil::contains( setSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) )
                         break;
                     if ( rules.isUnderDerivedFolder( assetID ) )
                         listOutputID.push_back( &assetID );

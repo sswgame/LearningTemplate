@@ -2,6 +2,7 @@
 
 #include "Engine/Reflection/TypeRegistry.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -515,13 +516,13 @@ namespace sw
                 continue;
             // 부모 이름을 따라 올라가며 바뀐 타입을 만나는지 본다. 묘비도 따라간다(해제가 내려가는 타입의 자손을 찾는다). 순환은 깊이 상한에서 끊긴다.
             const TypeInfo* pCurrent  = pInfo.get();
-            bool            bAffected = uniqueRoot.contains( pCurrent );
+            bool            bAffected = ContainerUtil::contains( uniqueRoot, pCurrent );
             for ( uint32 depth = 0; bAffected == false && depth < constant::reflection::kMaxParentChainDepth && pCurrent->_parentFQN.empty() == false; ++depth )
             {
                 pCurrent = findTypeLocked( pCurrent->_parentFQN, true );
                 if ( pCurrent == nullptr )
                     break;
-                bAffected = uniqueRoot.contains( pCurrent );
+                bAffected = ContainerUtil::contains( uniqueRoot, pCurrent );
             }
             if ( bAffected )
                 outListType.push_back( pInfo.get() );
@@ -815,7 +816,7 @@ namespace sw
         vector<TypeInfo*> listAffected;
         collectAffectedLocked( uniqueUnloading, listAffected );
         (void)VectorUtil::removeIf( listAffected, [&]( const TypeInfo* pType )
-        { return uniqueUnloading.contains( pType ); } );
+        { return ContainerUtil::contains( uniqueUnloading, pType ); } );
 
         // 지우지 않고 묘비를 남긴다. 밖에서 가진 포인터(`TypeLookupCache` 의 정적 슬롯, 다른 모듈 타입의 부모 포인터)가
         // 허공을 가리키지 않도록 객체는 그 자리에 둔다. `findType` 은 해제된 타입을 nullptr 로 답하고, 같은 FQN 이

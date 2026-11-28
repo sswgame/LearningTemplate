@@ -1,6 +1,7 @@
 // 미리보기 창 바탕의 미리보기 씬 · 선택 · 창 스택 · 시간 배율입니다(ImGui 없음). 그리기는 `EditorPreviewPanel.cpp`(MVVM View)다.
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -153,7 +154,7 @@ namespace sw::editor
         pObjects->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
-            if ( pObject == nullptr || pObject->isPendingDestroy() || uniqueHeldID.contains( pObject->getObjectID() ) )
+            if ( pObject == nullptr || pObject->isPendingDestroy() || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
                 continue;
             const bool bOwned = VectorUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
             { return pComponent != nullptr && pComponent->getTypeInfo() != nullptr && pComponent->getTypeInfo()->_moduleName == hashModule; } );

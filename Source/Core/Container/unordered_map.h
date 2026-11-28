@@ -5,19 +5,19 @@
  *          여기에는 이터레이터와 키 → 값 접근 · 삽입(`operator[]` · `insert` · `try_emplace` · `emplace` · `insert_or_assign`)만 있습니다.
  *
  * 1. 레이스 탐지: 디버그 빌드에서 ScopedRaceRead / ScopedRaceWrite 로 동시 쓰기와 읽기/쓰기 충돌을 바로 잡아냅니다.
- * 2. 이종 키 조회: `string_view` 같은 이종 키로 찾을 때 키를 새로 만들지 않습니다(할당 없음).
+ * 2. 이종 키 조회: `string_view` 같은 이종 키로 찾을 때 키를 새로 만들지 않습니다(할당 없음, `ContainerUtil::find`).
  *    성립 조건은 해시가 transparent 라는 것 하나입니다. 기본 해시 `DefaultHash<sw::string>`(`Core/Container/string.h` 의 특수화)에
  *    `string_view` 오버로드가 있어서 같은 바이트에서 같은 해시가 나옵니다. 비교자의 기본값을 `std::equal_to<>` 로 둔 이유도 여기에 있습니다.
  * 3. 기본 해시: `DefaultHash<Key>`(`Core/Hash/HashUtil.h`)입니다. 키에 `computeHash() const` 가 있으면 그것을 부르므로 키마다 해시 구조체를
  *    따로 두지 않습니다.
  * 4. 원소 주소: 삽입이 밀집 배열을 키우면 모든 원소가, `erase` 가 마지막 원소를 옮기면 그 원소가 다른 주소로 갑니다. `&it->second` 를 다른 삽입 · 삭제를 거쳐
  *    쥐어야 하면 값을 `unique_ptr<T>` 로 듭니다(`unordered_map<Key, unique_ptr<T>>` — 원소가 옮겨져도 가리키는 객체는 제자리다. 언리얼 `TMap<K, TUniquePtr<V>>`).
- * 5. 구성: `SW_ENABLE_STL_CONTAINER` 를 켜면 안쪽 `vector` 와 태그 색인이 std 저장으로 바뀝니다(`Core/Container/DenseHashTable.h` 한 자리).
- *          순회 순서(넣은 순서, `erase` 는 마지막 원소를 빈 슬롯으로 옮긴다)와 무효화 규칙은 두 구성에서 같습니다.
+ * 5. 구성: `SW_ENABLE_STL_CONTAINER` 를 켜면 `sw::unordered_map` 이 std::unordered_map 의 형식 별칭입니다(vector.h 머리말과 같은 까닭).
+ *    넣은 순서 순회 · 이종 키 조회 · 레이스 · 세대 검사는 자체 구현에만 있고, 두 구성에 공통인 계약은 표준의 것입니다(순회 순서를 기대하지 않는다).
+ *    C++17 std 에 없는 연산(`contains` · 키로 바뀌지 않는 이종 키 조회)은 공개 멤버로 두지 않고 `ContainerUtil`(`Core/Algorithm/ContainerUtil.h`)에 둡니다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/DenseHashTable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -25,6 +25,16 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
+    /** @brief std::unordered_map 그 자체입니다(파일 머리말). */
+    template <typename Key, typename T, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
+    using unordered_map = std::unordered_map<Key, T, Hash, KeyEqual, Allocator>;
+} // namespace sw
+#else
+    #include "Core/Container/DenseHashTable.h"
 
 namespace sw
 {
@@ -69,16 +79,16 @@ namespace sw
 
             unordered_map* _pMap;
             size_t         _index;
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
             uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
-#endif
+    #endif
 
             iterator( unordered_map* pMap, size_t index )
                 : _pMap{ pMap }
                 , _index{ index }
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 , _generation{ pMap != nullptr ? pMap->getIteratorGeneration() : 0u }
-#endif
+    #endif
             {
             }
 
@@ -105,9 +115,9 @@ namespace sw
         private:
             void assertGeneration() const noexcept
             {
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 _pMap->assertIteratorGeneration( _generation );
-#endif
+    #endif
             }
         };
 
@@ -123,25 +133,25 @@ namespace sw
 
             const unordered_map* _pMap;
             size_t               _index;
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
             uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
-#endif
+    #endif
 
             const_iterator( const unordered_map* pMap, size_t index )
                 : _pMap{ pMap }
                 , _index{ index }
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 , _generation{ pMap != nullptr ? pMap->getIteratorGeneration() : 0u }
-#endif
+    #endif
             {
             }
 
             const_iterator( const iterator& other )
                 : _pMap{ other._pMap }
                 , _index{ other._index }
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 , _generation{ other._generation }
-#endif
+    #endif
             {
             }
 
@@ -168,9 +178,9 @@ namespace sw
         private:
             void assertGeneration() const noexcept
             {
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 _pMap->assertIteratorGeneration( _generation );
-#endif
+    #endif
             }
         };
 
@@ -241,22 +251,38 @@ namespace sw
             return const_iterator( this, this->findDenseIndex( key ) );
         }
 
-        /** @brief 이종 키(heterogeneous key, 예: string_view)로 찾습니다. */
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
+        /** @brief 키로 바뀌는 인자(`const char*`)로 키를 만들지 않고 찾습니다. 키로 바뀌지 않는 이종 키(`string_view`)는 `ContainerUtil::find` 로 찾습니다. */
+        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
         iterator find( const K& key )
+        {
+            return findTransparent( key );
+        }
+
+        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
+        const_iterator find( const K& key ) const
+        {
+            return findTransparent( key );
+        }
+
+    private:
+        friend struct ::sw::ContainerUtil;
+
+        /** @brief 이종 키(예: string_view)로 키를 만들지 않고 찾습니다. C++17 std::unordered_map 에 없는 조회라 `ContainerUtil::find` 로만 엽니다. */
+        template <typename K>
+        iterator findTransparent( const K& key )
         {
             SW_SCOPED_RACE_READ();
             return iterator( this, this->findDenseIndex( key ) );
         }
 
-        /** @brief 이종 키(heterogeneous key, 예: string_view)로 찾습니다. */
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
-        const_iterator find( const K& key ) const
+        template <typename K>
+        const_iterator findTransparent( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
             return const_iterator( this, this->findDenseIndex( key ) );
         }
 
+    public:
         // ------------------------------------------------------------------------------
         // 3) 변경 — insert/erase. erase 뒤 이터레이터가 무효화될 수 있다
         // ------------------------------------------------------------------------------
@@ -368,9 +394,10 @@ namespace sw
         }
     };
 
-    /** @brief 색인 · 밀집 배열과 함수 객체뿐이다(std 구성의 색인은 노드 컨테이너라 옮길 수 없다). */
+    /** @brief 색인 · 밀집 배열과 함수 객체뿐이다. */
     template <typename Key, typename T, typename Hash, typename KeyEqual, typename Allocator>
-    struct is_bitwise_relocatable<unordered_map<Key, T, Hash, KeyEqual, Allocator>> : std::bool_constant<kUsesStdContainers == false && std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
+    struct is_bitwise_relocatable<unordered_map<Key, T, Hash, KeyEqual, Allocator>> : std::bool_constant<std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
     {
     };
 } // namespace sw
+#endif

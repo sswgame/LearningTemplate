@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -49,7 +50,7 @@ namespace sw::editor
                 for ( const string& key : source.getMemberNames() )
                 {
                     const string path = makePath( prefix, key );
-                    if ( uniqueEqual.contains( path ) )
+                    if ( ContainerUtil::contains( uniqueEqual, path ) )
                         continue;
                     const JSONValue child = source.get( key );
                     keptCount += isNestedObject( child ) ? countKept( child, path, uniqueEqual ) : 1u;
@@ -66,7 +67,7 @@ namespace sw::editor
                 for ( const string& key : source.getMemberNames() )
                 {
                     const string path = makePath( prefix, key );
-                    if ( uniqueEqual.contains( path ) )
+                    if ( ContainerUtil::contains( uniqueEqual, path ) )
                         continue;
                     const JSONValue child = source.get( key );
                     if ( isNestedObject( child ) )

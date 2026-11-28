@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
@@ -358,7 +359,7 @@ namespace sw::editor
 
     bool EditorWorkspaceSubsystem::isObjectLocked( uint64 objectID ) const
     {
-        return _uniqueLockedObjectID.contains( objectID );
+        return ContainerUtil::contains( _uniqueLockedObjectID, objectID );
     }
 
     void EditorWorkspaceSubsystem::setObjectLocked( uint64 objectID, bool bLocked )

@@ -250,8 +250,10 @@ namespace sw
          * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
          *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
          *          이미 완료된 future 를 반환합니다.
+         *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
          */
-        [[nodiscard]] static TaskFuture<vector<T>> whenAll( const vector<TaskFuture<T>>& listFuture );
+        template <typename U = T>
+        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& listFuture );
 
         /**
          * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
@@ -463,8 +465,10 @@ namespace sw
 
     // 정적 함수 몸통은 TaskPromise 가 완전해진 뒤에 둔다.
     template <typename T>
-    TaskFuture<vector<T>> TaskFuture<T>::whenAll( const vector<TaskFuture<T>>& listFuture )
+    template <typename U>
+    TaskFuture<vector<U>> TaskFuture<T>::whenAll( const vector<TaskFuture<U>>& listFuture )
     {
+        static_assert( std::is_same_v<U, T>, "whenAll takes futures of this TaskFuture's value type" );
         // 유효하지 않은 future 는 세지 않는다. `then` 은 상태가 없으면 콜백을 걸지 않고 그냥 돌아간다. 그런 것을
         // 카운트다운에 넣으면 0 에 닿지 못해 결과 future 가 영원히 끝나지 않는다. 기본 생성된 future 하나가 섞이는 것만으로
         // 대기가 멈춘다.

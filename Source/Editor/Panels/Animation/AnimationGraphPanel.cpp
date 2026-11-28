@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/AnimationGraphPanel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
@@ -300,7 +301,7 @@ namespace sw::editor
                 EditorSelfTestMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), true );
-            _nodeGraph.drawPinIcon( 0, uniqueLinkedIn.contains( node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedIn, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
@@ -308,7 +309,7 @@ namespace sw::editor
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), false );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
-            _nodeGraph.drawPinIcon( 0, uniqueLinkedOut.contains( node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedOut, node._id ) );
             _nodeGraph.endPin();
             _nodeGraph.endNode();
 

@@ -2,6 +2,7 @@
 
 #include "DevTools/Cook/PackCooker.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -313,7 +314,7 @@ namespace sw
                         uint64 size = 0;
                         (void)FileUtil::tryGetFileSize( file._absolutePath, size ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
                         bytes += size;
-                        if ( reach._setIncluded.contains( file._assetID ) == false )
+                        if ( ContainerUtil::contains( reach._setIncluded, file._assetID ) == false )
                             continue;
                         ++includedCount;
                         includedBytes += size;
@@ -536,7 +537,7 @@ namespace sw
                 vector<string> listScene;
                 for ( const string& sceneID : setDeferredRoot )
                 {
-                    if ( startupReach._setIncluded.contains( sceneID ) == false )
+                    if ( ContainerUtil::contains( startupReach._setIncluded, sceneID ) == false )
                         listScene.push_back( sceneID );
                 }
                 VectorUtil::sort( listScene );
@@ -1020,7 +1021,7 @@ namespace sw
                     string relativePath;
                     if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
                         return false;
-                    if ( selection._setReferencedExcluded.contains( makeAssetID( domain, relativePath ) ) )
+                    if ( ContainerUtil::contains( selection._setReferencedExcluded, makeAssetID( domain, relativePath ) ) )
                         outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, PackItemSource::Source, {} } );
                     if ( PackCooker::shouldIncludeFile( relativePath, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
@@ -1030,7 +1031,7 @@ namespace sw
                         outListing._listStale.push_back( relativePath );
                         continue;
                     }
-                    if ( selection._setIncluded.contains( makeAssetID( domain, relativePath ) ) == false )
+                    if ( ContainerUtil::contains( selection._setIncluded, makeAssetID( domain, relativePath ) ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
                     addItem( relativePath, absPath, PackItemSource::Source );
                 }
@@ -1188,7 +1189,7 @@ namespace sw
                     const bool   bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
                     if ( bSibling == false || VectorUtil::contains( listWrittenName, name ) )
                         continue;
-                    if ( inoutSetLedger.contains( name ) == false )
+                    if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
                     {
                         SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
                                            packPath.str(), domain, kCookedPackLedgerName );
@@ -1315,7 +1316,7 @@ namespace sw
         for ( const string& name : inoutSetLedger )
         {
             const string_view stem = string_view( name ).substr( 0, name.find( '.' ) ); // `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
-            if ( setAliveStem.contains( string( stem ) ) == false )
+            if ( ContainerUtil::contains( setAliveStem, string( stem ) ) == false )
                 listOrphan.push_back( name );
         }
         std::sort( listOrphan.begin(), listOrphan.end() );
@@ -1747,7 +1748,7 @@ namespace sw
                     if ( part.contains( item._pathHash ) )
                     {
                         chunkKey.clear();
-                        if ( setStartupChunk.contains( part._chunk ) == false )
+                        if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
                             chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
                         mapPlacedChunk.emplace( PackCookerInternal::makeAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
                     }
@@ -1756,7 +1757,7 @@ namespace sw
             for ( const PackPart& part : *split )
             {
                 const string packName = makePackFileName( domain, part._chunk, part._number );
-                if ( setStartupChunk.contains( part._chunk ) == false )
+                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
                 {
                     chunkKey.clear();
                     chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );

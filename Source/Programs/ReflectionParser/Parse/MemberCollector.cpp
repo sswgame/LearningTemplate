@@ -177,7 +177,7 @@ namespace sw
             reason.appendFormat( "packed type '%#' has no layout encoding", result->_typeName );
             return makeIneligibleLayoutType( result, reason.view() );
         }
-        // `sw::vector` 는 두 구성(`SW_ENABLE_STL_CONTAINER`) 모두 sw 의 클래스입니다(안의 저장만 다르다).
+        // `sw::vector` 는 std 구성(`SW_ENABLE_STL_CONTAINER`)에서 std::vector 의 별칭이라 정규 형식이 `std::vector` 다. 표에 둘 다 있다.
         const bool bVector = CursorReader::isAnyIdentity( identity, typeidentity::kArrVectorTemplate );
         const bool bArray  = CursorReader::isAnyIdentity( identity, typeidentity::kArrArrayTemplate );
         if ( bVector || bArray )

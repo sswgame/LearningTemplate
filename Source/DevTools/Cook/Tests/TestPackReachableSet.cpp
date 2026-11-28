@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -169,12 +170,12 @@ SW_TEST_CASE( PackReachabilityTest, FollowsReferencesFromTheRoots )
     for ( const utf8* pIncluded : { "game/x/data/gamesettings.xml", "game/x/maps/a.scene.xml", "common/models/a.mesh", "common/materials/a.material", "engine/materials/base.material",
                                     "common/textures/a.dds", "engine/textures/white.dds" } )
     {
-        SW_EXPECT_TRUE( result._setIncluded.contains( string( pIncluded ) ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( pIncluded ) ) );
     }
     SW_EXPECT_TRUE( AssetCompanionRule::hasRule( "MeshFracture" ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/a.fracture" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/textures/unused.dds" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/models/unused.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/a.fracture" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/textures/unused.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/unused.mesh" ) ) );
     SW_EXPECT_EQUAL( 1u, result._rootCount ); // 맵 하나 — 게임 설정은 필수 데이터의 출발점이라 담지만 뿌리 수는 그 줄(여기는 없다)로 센다
 }
 
@@ -198,16 +199,16 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     SW_REQUIRE_TRUE( PackReachableSet::collectFromRoots( graph, { "game/x/maps/a.scene.xml" }, sceneA ) );
     SW_REQUIRE_TRUE( PackReachableSet::collectFromRoots( graph, { "game/x/maps/b.scene.xml" }, sceneB ) );
     SW_REQUIRE_TRUE( PackReachableSet::collectFromRoots( graph, { "game/x/maps/a.scene.xml" }, sceneAAgain ) );
-    SW_EXPECT_TRUE( sceneA._setIncluded.contains( string( "game/x/maps/a.scene.xml" ) ) );
-    SW_EXPECT_FALSE( sceneA._setIncluded.contains( string( "game/x/maps/b.scene.xml" ) ) );
-    SW_EXPECT_FALSE( sceneB._setIncluded.contains( string( "game/x/maps/a.scene.xml" ) ) );
-    SW_EXPECT_TRUE( sceneA._setIncluded.contains( string( "common/models/farmer.mesh" ) ) && sceneA._setIncluded.contains( string( "common/models/base.mesh" ) ) );
-    SW_EXPECT_FALSE( sceneA._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_TRUE( sceneB._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( sceneB._setIncluded.contains( string( "common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( sceneA._setIncluded, string( "game/x/maps/a.scene.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneA._setIncluded, string( "game/x/maps/b.scene.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneB._setIncluded, string( "game/x/maps/a.scene.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( sceneA._setIncluded, string( "common/models/farmer.mesh" ) ) && ContainerUtil::contains( sceneA._setIncluded, string( "common/models/base.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneA._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( sceneB._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneB._setIncluded, string( "common/models/farmer.mesh" ) ) );
     for ( const string& assetID : sceneA._setIncluded )
     {
-        SW_EXPECT_TRUE( sceneAAgain._setIncluded.contains( assetID ) && all._setIncluded.contains( assetID ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( sceneAAgain._setIncluded, assetID ) && ContainerUtil::contains( all._setIncluded, assetID ) );
     }
     SW_EXPECT_EQUAL( sceneA._setIncluded.size(), sceneAAgain._setIncluded.size() );
     for ( const auto& [assetID, readCount] : source._mapReadCount )
@@ -250,9 +251,9 @@ SW_TEST_CASE( PackReachabilityTest, RedirectTablesAreRootsAndNotFollowed )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/redirects.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/redirects.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/data/redirects.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/redirects.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/redirects.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/redirects.xml" ) ) );
     SW_EXPECT_EQUAL( 3u, result._rootCount ); // 맵 하나 + 표 둘
 }
 
@@ -270,8 +271,8 @@ SW_TEST_CASE( PackReachabilityTest, ExcludedSourceIsNotMissing )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/materials/a.material" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "engine/shaders/lit.hlsl" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/materials/a.material" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "engine/shaders/lit.hlsl" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 항상 담기 묶음은 참조가 없어도 담고 그 참조도 따라간다. 묶음 밖에서 아무도 가리키지 않는 같은 폴더의 파일은 담지 않는다 */
@@ -292,9 +293,9 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookRulesAreRoots )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "engine/data/defaults.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/materials/default.material" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/materials/other.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "engine/data/defaults.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/materials/default.material" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/materials/other.material" ) ) );
     SW_EXPECT_EQUAL( 1u, result._rootCount );
 }
 
@@ -314,10 +315,10 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/data/appearance/itemvisuals.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/data/appearance/slots.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/data/items.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/slots.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/items.xml" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 표에 없는 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
@@ -354,8 +355,8 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/data/x.locproject.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/props/crate.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/data/x.locproject.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/props/crate.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있다 */
@@ -375,8 +376,8 @@ SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "engine/materials/default.material" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "engine/materials/unused.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "engine/materials/default.material" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "engine/materials/unused.material" ) ) );
 
     files._listCodeRoot.push_back( "engine/data/gone.xml" );
     SW_EXPECT_LOG( "PackReachability.MissingReference" );
@@ -403,13 +404,13 @@ SW_TEST_CASE( PackReachabilityTest, AutomationRulesNeedTheAutomationRuntime )
     PackReachableSet result;
     files._automation = PackAutomationContent::Excluded;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/automation/a.scenario.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/maps/test.scene.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/maps/test.scene.xml" ) ) );
 
     files._automation = PackAutomationContent::Included;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/automation/a.scenario.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/maps/test.scene.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/maps/test.scene.xml" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 항상 담기 묶음의 제외 패턴에 맞는 파일은 뿌리가 아니다 — 에디터 시나리오가 쿠킹 도메인 밖 에디터 원본을 가리켜도 쿠킹이 멈추지 않는다 */
@@ -433,8 +434,8 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookExcludePatternSkipsEditorScenarios
     PackReachableSet result;
     files._automation = PackAutomationContent::Included;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/automation/a.scenario.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/automation/editor/b.scenario.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/editor/b.scenario.xml" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 필수 데이터로 닿은 카탈로그는 불린 항목(씬의 프리셋 → 외형 → `_base` 부모)의 에셋만 담고, 안 불린 항목의 에셋은 뺀다. 파일 자체는 담긴다 */
@@ -448,10 +449,10 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFollowsNamedEntriesOnly )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/data/appearance/itemvisuals.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/farmer.mesh" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/base.mesh" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/base.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 폴더 참조로 닿은 카탈로그(표 전체를 보여 주는 화면)는 모든 항목의 에셋을 담는다 */
@@ -465,8 +466,8 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogReachedByFolderIsWhole )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] `파일#id` 참조는 그 항목만 부른다 */
@@ -480,8 +481,8 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFileHashIDNamesOneEntry )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 스테이징 산출물은 원본이 쓰일 때만 담는다 — 같은 줄기의 원본, 셰이더는 가장 긴 줄기. 원본을 가릴 수 없는 것(스탬프 · 원본 없는 산출물)은 담는다 */
@@ -583,9 +584,9 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/levels/l.scene.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/maps/unused.scene.xml" ) ) ); // 이 게임 팩에서는 게임의 "Maps" 가 이긴다
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/y/maps/unused.scene.xml" ) ) );  // 다른 게임 팩에는 엔진 "Maps" 가 그대로다
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/levels/l.scene.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/maps/unused.scene.xml" ) ) ); // 이 게임 팩에서는 게임의 "Maps" 가 이긴다
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/y/maps/unused.scene.xml" ) ) );  // 다른 게임 팩에는 엔진 "Maps" 가 그대로다
 }
 
 /** @brief [PackReachabilityTest] 한 게임의 항상 담기 규칙은 다른 게임 팩의 같은 자리 파일을 담지 않는다(모든 게임을 한 번에 구워도 새지 않는다) */
@@ -612,8 +613,8 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/models/unit.mesh" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/y/models/unit.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/models/unit.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/y/models/unit.mesh" ) ) );
 }
 
 /**
@@ -653,9 +654,9 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/layers/zones/engine/environment/default.surfacekinds.xml" ) ) );
-    SW_EXPECT_TRUE( result._setIncluded.contains( string( "game/x/zones/ice.zone.xml" ) ) );
-    SW_EXPECT_FALSE( result._setIncluded.contains( string( "game/x/zones/unused.zone.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/layers/zones/engine/environment/default.surfacekinds.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/zones/ice.zone.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/zones/unused.zone.xml" ) ) );
     SW_EXPECT_EQUAL( 2u, result._rootCount ); // 맵 하나 + 층 뿌리 하나
 
     files._listGameLayerRoot.back().push_back( "game/x/layers/gone" );

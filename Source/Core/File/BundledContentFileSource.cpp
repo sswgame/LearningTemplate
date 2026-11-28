@@ -2,6 +2,7 @@
 
 #include "Core/File/BundledContentFileSource.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -78,7 +79,7 @@ namespace sw
         if ( handle.isValid() == false )
             return false;
         // 곧 전부 읽어 덮으니 0 으로 채우지 않는다. 다 읽지 못하면 초기화하지 않은 바이트를 남기지 않게 비운다.
-        outBytes.resizeForOverwrite( static_cast<size_t>( handle.getSize() ) );
+        VectorUtil::resizeForOverwrite( outBytes, static_cast<size_t>( handle.getSize() ) );
         if ( handle.readAt( 0, outBytes.data(), outBytes.size() ) )
             return true;
         outBytes.clear();

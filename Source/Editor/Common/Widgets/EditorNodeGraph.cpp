@@ -3,6 +3,7 @@
 
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -332,7 +333,7 @@ namespace sw::editor
         vector<EditorGraphNodeRect> listRect;
         for ( const EditorGraphNodeRect& rect : _listMinimapRect ) // 앞 프레임에 모은 노드 중 고른 것 — 정렬 메뉴도 그 목록으로 켜고 껐다
         {
-            if ( _uniqueSelectedNode.contains( rect._nodeID ) == false )
+            if ( ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID ) == false )
                 continue;
             const ImVec2        position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( rect._nodeID ) );
             const ImVec2        size     = ed::GetNodeSize( EditorNodeGraphID::toNodeID( rect._nodeID ) );
@@ -366,7 +367,7 @@ namespace sw::editor
         for ( const GraphCommentBox& comment : listComment )
         {
             const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
-            if ( _uniqueSeededComment.contains( comment._id ) == false )
+            if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
             {
                 ed::SetNodePosition( nodeID, ImVec2{ comment._position._x, comment._position._y } );
                 ed::SetGroupSize( nodeID, ImVec2{ comment._size._x, comment._size._y } );
@@ -422,7 +423,7 @@ namespace sw::editor
         bool bChanged = false;
         for ( GraphCommentBox& comment : listComment )
         {
-            if ( _uniqueSeededComment.contains( comment._id ) == false )
+            if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
                 continue; // 아직 캔버스에 넣지 않았다 — 데이터가 원본이다
             const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
             const ImVec2     position = ed::GetNodePosition( nodeID );
@@ -472,7 +473,7 @@ namespace sw::editor
             uniqueRemoved.insert( commentID );
         }
         VectorUtil::removeIf( listComment, [&uniqueRemoved]( const GraphCommentBox& comment )
-        { return uniqueRemoved.contains( comment._id ); } );
+        { return ContainerUtil::contains( uniqueRemoved, comment._id ); } );
         return listComment.size() != countBefore;
     }
 
@@ -519,7 +520,7 @@ namespace sw::editor
 
     bool EditorNodeGraph::findDrawnNodePosition( const int32 nodeID, float2& outPosition ) const
     {
-        if ( _uniqueFrameNode.contains( nodeID ) == false )
+        if ( ContainerUtil::contains( _uniqueFrameNode, nodeID ) == false )
             return false;
         const ImVec2 position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( nodeID ) );
         outPosition           = float2{ position.x, position.y };
@@ -558,7 +559,7 @@ namespace sw::editor
         float2 boundsMax = _viewMax;
         for ( const EditorGraphNodeRect& rect : _listMinimapRect )
         {
-            if ( isCommentNode( rect._nodeID ) || _uniqueSelectedNode.contains( rect._nodeID ) == false )
+            if ( isCommentNode( rect._nodeID ) || ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID ) == false )
                 continue;
             boundsMin = bAny ? float2{ MathUtil::min( boundsMin._x, rect._position._x ), MathUtil::min( boundsMin._y, rect._position._y ) } : rect._position;
             boundsMax = bAny ? float2{ MathUtil::max( boundsMax._x, rect._position._x + rect._size._x ), MathUtil::max( boundsMax._y, rect._position._y + rect._size._y ) }
@@ -715,9 +716,9 @@ namespace sw::editor
                 {
                     const float2 cornerA = EditorNodeGraphRules::canvasToMinimap( transform, rect._position ) + innerMin;
                     const float2 cornerB = EditorNodeGraphRules::canvasToMinimap( transform, rect._position + rect._size ) + innerMin;
-                    const bool   bIssue  = uniqueIssueNode.contains( rect._nodeID );
+                    const bool   bIssue  = ContainerUtil::contains( uniqueIssueNode, rect._nodeID );
                     // 강조색은 고른 노드에만, 검증 오류는 캔버스의 노드 테두리와 같은 빨강이다.
-                    const bool  bSelected = _uniqueSelectedNode.contains( rect._nodeID );
+                    const bool  bSelected = ContainerUtil::contains( _uniqueSelectedNode, rect._nodeID );
                     const ImU32 color     = bIssue ? failColor : ( bSelected ? pickColor : nodeColor );
                     pDrawList->AddRectFilled( ImVec2{ cornerA._x, cornerA._y }, ImVec2{ cornerB._x, cornerB._y }, color );
                 }
@@ -895,7 +896,7 @@ namespace sw::editor
         const bool         bSourceKnown = findPin.isBound() && findPin( _autoLinkPin, sourceInfo );
         for ( const FramePin& pin : _listFramePin )
         {
-            const bool bNewNode = _uniqueAutoLinkBefore.contains( pin._nodeID ) == false;
+            const bool bNewNode = ContainerUtil::contains( _uniqueAutoLinkBefore, pin._nodeID ) == false;
             if ( bSourceKnown == false || bNewNode == false )
                 continue;
             EditorGraphPinInfo candidate{};

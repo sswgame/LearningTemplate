@@ -4,6 +4,7 @@
  *        `NameRegistry` 는 이름 → 값을 소유하는 테이블(중복 거절 또는 주인 있는 덮기 · 이름 찾기 · 등록 순서 훑기 · 조건 제거)입니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -531,7 +532,7 @@ namespace sw
         {
             if ( name.empty() )
                 return nullptr;
-            const auto found = _mapNameToItem.find( makeNameQuery( name ) );
+            const auto found = ContainerUtil::find( _mapNameToItem, makeNameQuery( name ) );
             return found != _mapNameToItem.end() ? found->second : nullptr;
         }
 

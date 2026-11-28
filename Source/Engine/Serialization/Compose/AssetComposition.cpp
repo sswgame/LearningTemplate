@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
@@ -317,7 +318,7 @@ namespace sw
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        const auto        it = state._mapRecord.find( assetID );
+        const auto        it = ContainerUtil::find( state._mapRecord, assetID );
         return it != state._mapRecord.end() && it->second._bLayered == SW_TRUE;
     }
 

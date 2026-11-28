@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
@@ -841,12 +842,12 @@ namespace sw::editor
             static bool isInFootprint( const string& path, const unordered_set<string>& uniqueFootprint )
             {
                 const bool bMeshFile = MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
-                if ( bMeshFile && uniqueFootprint.contains( makeFootprint( path ) ) )
+                if ( bMeshFile && ContainerUtil::contains( uniqueFootprint, makeFootprint( path ) ) )
                     return true;
                 const string key = StringUtil::toLower( path.c_str() );
                 for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
                 {
-                    if ( uniqueFootprint.contains( key.substr( 0, slash ) ) )
+                    if ( ContainerUtil::contains( uniqueFootprint, key.substr( 0, slash ) ) )
                         return true;
                 }
                 return false;

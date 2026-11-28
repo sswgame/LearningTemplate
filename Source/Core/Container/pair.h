@@ -177,7 +177,13 @@ namespace sw
             swap( second, other.second );
         }
 
-        constexpr operator std::pair<T1, T2>() const { return std::pair<T1, T2>( first, second ); }
+        /** @brief std::pair 로 바뀝니다. 원소 형식이 달라도 된다 — std 구성의 std::map 원소(`std::pair<const K, V>`)를 이 쌍에서 바로 만든다. */
+        template <typename U1, typename U2,
+                  std::enable_if_t<std::is_constructible_v<U1, const T1&> && std::is_constructible_v<U2, const T2&>, int32> = 0>
+        constexpr operator std::pair<U1, U2>() const
+        {
+            return std::pair<U1, U2>( first, second );
+        }
 
     private:
         template <typename... Args1, typename... Args2, size_t... Index1, size_t... Index2>

@@ -351,7 +351,7 @@ namespace sw
             return PairKey{ bSwap ? bodyB.packed() : bodyA.packed(), bSwap ? bodyA.packed() : bodyB.packed() };
         }
 
-        bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.contains( body._userData ); }
+        bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.find( body._userData ) != _setStayUserData.end(); }
 
         static Event makeEvent( const PairState& state, PhysicsContactPhase phase )
         {

@@ -11,7 +11,7 @@ namespace sw
 {
     void IHealthListener::broadcast( const GameObject& owner, const HealthChangedEvent& event )
     {
-        vector<IHealthListener*, InlineAllocator<IHealthListener*, 4>> listListener;
+        small_vector<IHealthListener*, 4> listListener;
         owner.findInterfaces<IHealthListener>( listListener );
         for ( IHealthListener* pListener : listListener )
         {

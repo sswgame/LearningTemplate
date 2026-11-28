@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/LogOnce.h"
@@ -114,7 +115,7 @@ namespace sw
         if ( isChunkInside( chunkX, chunkZ ) == false )
             return false;
         const uint64 key = makeChunkKey( chunkX, chunkZ );
-        if ( _mapChunk.contains( key ) )
+        if ( ContainerUtil::contains( _mapChunk, key ) )
             return true;
         VoxelChunk chunk;
         const auto storedIt = _mapStoredChunk.find( key );
@@ -180,7 +181,7 @@ namespace sw
                 for ( int32 chunkX = centerChunkX - ring; chunkX <= centerChunkX + ring && loadedCount < maxLoads; ++chunkX )
                 {
                     const bool bOnRing = MathUtil::max( MathUtil::abs( chunkX - centerChunkX ), MathUtil::abs( chunkZ - centerChunkZ ) ) == ring;
-                    if ( bOnRing == false || isChunkInside( chunkX, chunkZ ) == false || _mapChunk.contains( makeChunkKey( chunkX, chunkZ ) ) )
+                    if ( bOnRing == false || isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
                         continue;
                     if ( loadChunk( chunkX, chunkZ ) == false )
                         continue;
@@ -297,7 +298,7 @@ namespace sw
             }
             for ( const auto& entry : _mapChunk )
             {
-                if ( entry.second._bModified != SW_FALSE && _mapStoredChunk.contains( entry.first ) == false )
+                if ( entry.second._bModified != SW_FALSE && ContainerUtil::contains( _mapStoredChunk, entry.first ) == false )
                     listKey.push_back( entry.first );
             }
             VectorUtil::sort( listKey );
@@ -351,7 +352,7 @@ namespace sw
             if ( io.check( 0 <= chunkX && chunkX < savedCountX && 0 <= chunkZ && chunkZ < savedCountZ ) == false )
                 return;
             const uint64 key = makeChunkKey( chunkX, chunkZ );
-            if ( io.check( mapStored.contains( key ) == false ) == false )
+            if ( io.check( ContainerUtil::contains( mapStored, key ) == false ) == false )
                 return; // 같은 청크가 두 번 실렸다
             vector<VoxelBlockRun> listRun;
             uint32                blockTotal = 0;

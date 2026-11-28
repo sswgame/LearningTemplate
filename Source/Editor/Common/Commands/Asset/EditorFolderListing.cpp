@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
@@ -90,7 +91,7 @@ namespace sw::editor
             uniqueCompanion.insert( PathText::normalizePath( companion ).str() );
         }
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
-        { return entry._bIsDirectory == false && uniqueCompanion.contains( PathText::normalizePath( entry._relativePath ).str() ); } );
+        { return entry._bIsDirectory == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
     }
 
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )

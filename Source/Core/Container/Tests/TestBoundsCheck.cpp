@@ -150,7 +150,7 @@ SW_TEST_CASE( BoundsCheckTest, Vector )
         SW_EXPECT_EQUAL( 2, listValue[1] );
         SW_EXPECT_EQUAL( 2, listValue.back() );
     } ) );
-    if constexpr ( kAssertsAreActive )
+    if constexpr ( kAssertsAreActive && kUsesStdContainers == false ) // std::vector 의 범위 검사는 표준 라이브러리 몫이다
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)&listValue[2]; } ) );
@@ -173,7 +173,7 @@ SW_TEST_CASE( BoundsCheckTest, Deque )
         SW_EXPECT_EQUAL( 1, *listValue.begin() );
         SW_EXPECT_EQUAL( 2, listValue.begin()[1] );
     } ) );
-    if constexpr ( kAssertsAreActive )
+    if constexpr ( kAssertsAreActive && kUsesStdContainers == false ) // std::deque 의 범위 검사는 표준 라이브러리 몫이다
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)&listValue[2]; } ) );

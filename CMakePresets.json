@@ -137,7 +137,7 @@
     {
       "name": "Ninja-Release-STL",
       "displayName": "Windows Ninja Release + std containers (Clang-cl)",
-      "description": "컨테이너 저장을 std 구현으로 바꾼 구성(SW_ENABLE_STL_CONTAINER) — 자체 컨테이너와 같은 단위 테스트(`ctest -L nogpu`)를 돌려 계약이 같은지 본다. 게임 · 키트 범위는 Ninja-Debug 와 같다. 묶음 검증은 이 구성을 짓지 않고 구문만 본다(preflight 의 std 컨테이너 갈래)",
+      "description": "컨테이너를 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER, std 짝이 있는 sw 컨테이너는 std 형식 그 자체) — 자체 컨테이너와 같은 단위 테스트(`ctest -L nogpu`)를 돌려 엔진 코드가 표준 계약 위에서도 도는지 본다(자체 구현만의 계약 테스트는 이 구성에서 빠진다). 게임 · 키트 범위는 Ninja-Debug 와 같다. 묶음 검증은 이 구성을 짓지 않고 구문만 본다(preflight 의 std 컨테이너 갈래)",
       "inherits": "Ninja-Release",
       "cacheVariables": {
         "SW_BUILD_UNUSED_KITS": "OFF",

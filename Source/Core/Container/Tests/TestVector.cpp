@@ -83,6 +83,8 @@ namespace
  */
 SW_TEST_CASE( VectorTest, SmallVectorStorageTransition )
 {
+    if constexpr ( sw::kUsesStdContainers )
+        return; // std 구성의 small_vector 는 인라인 버퍼 없는 std::vector 다
     sw::small_vector<int32, 2> listValues{};
     const int32* const         pInlineData = listValues.data();
 
@@ -133,7 +135,8 @@ SW_TEST_CASE( VectorTest, SmallVectorOperations )
     sw::small_vector<int32, 4> listSmall;
     SW_EXPECT_TRUE( listSmall.empty() );
     SW_EXPECT_EQUAL( 0u, listSmall.size() );
-    SW_EXPECT_EQUAL( 4u, listSmall.capacity() );
+    if constexpr ( sw::kUsesStdContainers == false )
+        SW_EXPECT_EQUAL( 4u, listSmall.capacity() );
 
     listSmall.push_back( 10 );
     listSmall.push_back( 20 );
@@ -410,6 +413,8 @@ SW_TEST_CASE( VectorTest, InsertMoveAcceptsAnElementOfItself )
  */
 SW_TEST_CASE( VectorTest, PopBackOnAnEmptyVectorIsSafe )
 {
+    if constexpr ( sw::kUsesStdContainers )
+        SW_TEST_SKIP( "자체 구현만의 계약이다(std::vector 에서는 미정의 동작)" );
     // Debug 에서는 `SW_ASSERT( _size > 0 )` 가 먼저 울린다 — 단언 가로채기 안에서 불러 그 뒤의 가드까지 지나가게 한다.
     test::ScopedAssertCapture assertCapture;
     sw::vector<sw::string>    list;
@@ -434,6 +439,8 @@ SW_TEST_CASE( VectorTest, PopBackOnAnEmptyVectorIsSafe )
  */
 SW_TEST_CASE( VectorTest, ReversedRangeAndHugeCountDoNotWrap )
 {
+    if constexpr ( sw::kUsesStdContainers )
+        SW_TEST_SKIP( "자체 구현만의 계약이다(std::vector 에서는 미정의 동작)" );
     // erase — last 가 first 보다 앞이면 아무것도 하지 않는다
     {
         sw::vector<sw::string> list;
@@ -492,7 +499,7 @@ SW_TEST_CASE( VectorTest, ReversedRangeAndHugeCountDoNotWrap )
  */
 SW_TEST_CASE( VectorTest, InlineStorageMoveKeepsElements )
 {
-    using InlineVector = sw::vector<sw::string, sw::InlineAllocator<sw::string, 4>>;
+    using InlineVector = sw::small_vector<sw::string, 4>;
     InlineVector source;
     source.emplace_back( "alpha-long-enough-to-leave-sso-behind" );
     source.emplace_back( "beta" );
@@ -713,14 +720,14 @@ SW_TEST_CASE( VectorTest, DestroyAndValueInitializeMatchPerElementLoop )
 SW_TEST_CASE( VectorTest, ResizeForOverwriteKeepsExistingValues )
 {
     sw::vector<uint8> bytes{};
-    bytes.resizeForOverwrite( 4 );
+    VectorUtil::resizeForOverwrite( bytes, 4 );
     SW_REQUIRE_EQUAL( bytes.size(), size_t{ 4 } );
     for ( uint8 index = 0; index < 4; ++index )
     {
         bytes[index] = static_cast<uint8>( index + 10 );
     }
 
-    bytes.resizeForOverwrite( 4096 ); // 재할당을 지난다
+    VectorUtil::resizeForOverwrite( bytes, 4096 ); // 재할당을 지난다
     SW_REQUIRE_EQUAL( bytes.size(), size_t{ 4096 } );
     SW_EXPECT_TRUE( bytes.capacity() >= size_t{ 4096 } );
     for ( uint8 index = 0; index < 4; ++index )
@@ -729,7 +736,7 @@ SW_TEST_CASE( VectorTest, ResizeForOverwriteKeepsExistingValues )
     }
 
     const size_t capacity = bytes.capacity();
-    bytes.resizeForOverwrite( 2 );
+    VectorUtil::resizeForOverwrite( bytes, 2 );
     SW_EXPECT_EQUAL( bytes.size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( bytes.capacity(), capacity );
     SW_EXPECT_EQUAL( bytes[1], uint8{ 11 } );

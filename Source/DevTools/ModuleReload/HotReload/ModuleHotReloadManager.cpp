@@ -2,6 +2,7 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_set.h"
@@ -688,9 +689,8 @@ namespace sw
 
     void ModuleHotReloadManager::clearRecords()
     {
-        // `clear()` 는 용량을 남긴다. 이 관리자는 엔진의 종료 누수 보고 뒤에 사라지므로, 기준선 뒤 모듈 등록이 키운 표를 여기서 놓는다.
-        _mapModule.clear();
-        _mapModule.shrink_to_fit();
+        // `clear()` 는 용량을 남긴다. 이 관리자는 엔진의 종료 누수 보고 뒤에 사라지므로, 기준선 뒤 모듈 등록이 키운 표를 빈 표로 바꿔 놓는다(두 구성 모두 버퍼를 놓는다).
+        _mapModule = decltype( _mapModule )(); // `= {}` 는 std 구성에서 initializer_list 대입을 골라 복사할 수 없는 값(unique_ptr)에서 막힌다
     }
 
     ModuleHotReloadManager::DependsOnMap ModuleHotReloadManager::makeDependsOnMap() const
@@ -742,7 +742,7 @@ namespace sw
         listSubgraph.reserve( listModuleName.size() );
         for ( const string& name : listModuleName )
         {
-            if ( mapDependsOn.contains( name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
+            if ( ContainerUtil::contains( mapDependsOn, name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
                 listSubgraph.push_back( name );
         }
         if ( listSubgraph.empty() )

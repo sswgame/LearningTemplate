@@ -3,6 +3,7 @@
  * @brief HLSL 소스를 타깃 백엔드(DXIL, SPIR-V, DXBC) 바이트코드로 미리 컴파일(쿠킹)하는 유틸리티입니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -55,7 +56,7 @@ namespace sw
             {
                 bool bAllReached = true;
                 for ( const string& originAsset : listOriginAsset )
-                    bAllReached = bAllReached && setReachedAsset.contains( originAsset );
+                    bAllReached = bAllReached && ContainerUtil::contains( setReachedAsset, originAsset );
                 if ( bAllReached )
                     return true;
             }

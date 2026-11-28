@@ -1,12 +1,9 @@
 /**
  * @file DenseHashTable.h
- * @brief 밀집 배열 해시 컨테이너(`unordered_map` · `unordered_set`)의 공통 몸통입니다 — 밀집 노드 배열 · 찾기 · 삽입 · 지우기. 태그 → 번호 색인은 저장(`internal::DenseHashIndex`)이 든다.
+ * @brief 밀집 배열 해시 컨테이너(`unordered_map` · `unordered_set`)의 자체 구현 몸통입니다(기본 구성). 밀집 노드 배열 · 찾기 · 삽입 · 지우기를 두고, 태그 → 번호 색인은 같은 파일의 `internal::DenseHashIndex` 가 든다.
  * @details 두 컨테이너는 노드가 값을 드는 모양만 다르다(키 · 값 쌍 / 키). 노드 형식이 `getKey()` 로 키를 내주고 나머지를 여기 한 벌로 둔다
- *          (MSVC `_Hash` · Abseil `raw_hash_set` 이 map · set 을 한 표 위에 두는 것과 같다). 예전에는 두 헤더가 체인 검색 · 지우기의 다시 잇기 · 버킷 다시 만들기 ·
- *          버킷 번호 식을 따로 들어, 한쪽에만 생긴 기능(`shrink_to_fit`)과 "저쪽과 같음" 주석으로 맞춰야 했다.
- *          색인만 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 버킷 표 + 노드 안 체인(`Native/NativeHashIndex.h`), 켜면 std::unordered_multimap 을 멤버로 든
- *          `Std/StdHashIndex.h`. std::unordered_map 을 통째로 들지 않는 까닭: C++17 에는 이종 키 조회가 없어 `string_view` 로 찾을 때마다 키를 만들고, 순회 순서(넣은 순서)와
- *          무효화 규칙이 구성마다 달라진다 — 밀집 배열을 두고 색인만 바꾸면 계약이 하나다.
+ *          (MSVC `_Hash` · Abseil `raw_hash_set` 이 map · set 을 한 표 위에 두는 것과 같다).
+ *          std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::unordered_map` · `sw::unordered_set` 이 std 형식의 별칭이라 이 헤더를 읽지 않는다(unordered_map.h).
  *
  * [구조와 메모리 배치]
  * 1. 밀집 저장소: 모든 노드가 연속된 `vector<Node>` 에 들어 있어, 순회할 때 L1/L2 캐시 적중률이 높습니다.
@@ -30,10 +27,164 @@
 #include "Core/Hash/HashUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/DenseHashIndex.h"
-#else
-    #include "Core/Container/Native/DenseHashIndex.h"
+    #error "DenseHashTable is the native hash table: include Core/Container/unordered_map.h or unordered_set.h (std aliases under SW_ENABLE_STL_CONTAINER)"
 #endif
+namespace sw::internal
+{
+    /** @brief 해시 태그로 밀집 배열 번호를 찾는 색인입니다. 노드 배열은 표가 들고 호출마다 넘깁니다(체인이 노드 안에 있다). */
+    template <typename Node>
+    class DenseHashIndex
+    {
+    public:
+        static constexpr bool kBitwiseRelocatable = true;
+
+        void clear() noexcept
+        {
+            for ( uint32& bucket : _listBucket )
+            {
+                bucket = kEmptySlot;
+            }
+        }
+
+        /** @brief 태그가 같고 @p isMatch( node, index ) 인 노드의 번호입니다. 없으면 빈 자리 값입니다. */
+        template <typename TMatch>
+        SW_INLINE uint32 find( const vector<Node>& listNode, uint32 tag, TMatch&& isMatch ) const
+        {
+            if ( _listBucket.empty() )
+                return kEmptySlot;
+            // 무검사 접근: 버킷 번호는 표 크기로 접은 값이고 체인 번호는 이 표가 쓴 값이다 — 조회 핫 루프에 범위 검사를 두지 않는다
+            const uint32* pBucketData  = std::as_const( _listBucket ).data();
+            const Node*   pDenseData   = listNode.data();
+            uint32        currentIndex = pBucketData[computeBucketIndex( tag, _listBucket.size() )];
+            while ( currentIndex != kEmptySlot )
+            {
+                if ( pDenseData[currentIndex]._tag == tag && isMatch( pDenseData[currentIndex], currentIndex ) )
+                    return currentIndex;
+                currentIndex = pDenseData[currentIndex]._next;
+            }
+            return kEmptySlot;
+        }
+
+        /** @brief 원소 수가 버킷 수에 닿으면(부하율 1) 버킷을 두 배로 늘립니다. 버킷이 없으면 최소 개수로 만듭니다. */
+        SW_INLINE void reserveForInsert( vector<Node>& listNode )
+        {
+            if ( _listBucket.empty() || listNode.size() >= _listBucket.size() )
+                rehash( listNode, _listBucket.empty() ? kMinBucketCount : _listBucket.size() * 2 );
+        }
+
+        /** @brief 태그를 든 노드 @p index 를 체인 머리에 겁니다. */
+        SW_INLINE void link( vector<Node>& listNode, uint32 index )
+        {
+            const size_t bucketIndex = computeBucketIndex( listNode[index]._tag, _listBucket.size() );
+            listNode[index]._next    = _listBucket[bucketIndex];
+            _listBucket[bucketIndex] = index;
+        }
+
+        /** @brief 태그가 같고 @p isMatch( node, index ) 인 노드를 체인에서 떼고 번호를 돌려줍니다. 없으면 빈 자리 값입니다. */
+        template <typename TMatch>
+        uint32 unlink( vector<Node>& listNode, uint32 tag, TMatch&& isMatch )
+        {
+            if ( _listBucket.empty() )
+                return kEmptySlot;
+            const size_t bucketIndex   = computeBucketIndex( tag, _listBucket.size() );
+            uint32       previousIndex = kEmptySlot;
+            for ( uint32 currentIndex = _listBucket[bucketIndex]; currentIndex != kEmptySlot; currentIndex = listNode[currentIndex]._next )
+            {
+                if ( listNode[currentIndex]._tag == tag && isMatch( std::as_const( listNode[currentIndex] ), currentIndex ) )
+                {
+                    if ( previousIndex == kEmptySlot )
+                        _listBucket[bucketIndex] = listNode[currentIndex]._next;
+                    else
+                        listNode[previousIndex]._next = listNode[currentIndex]._next;
+                    return currentIndex;
+                }
+                previousIndex = currentIndex;
+            }
+            return kEmptySlot;
+        }
+
+        /** @brief 태그 @p tag 의 체인에서 @p oldIndex 를 가리키던 자리를 @p newIndex 로 바꿉니다(노드가 자리를 옮겼다). */
+        void relocate( vector<Node>& listNode, uint32 tag, uint32 oldIndex, uint32 newIndex )
+        {
+            uint32* pLink = &_listBucket[computeBucketIndex( tag, _listBucket.size() )];
+            while ( *pLink != oldIndex )
+            {
+                pLink = &listNode[*pLink]._next;
+            }
+            *pLink = newIndex;
+        }
+
+        /** @brief 버킷 수를 count 이상인 2의 거듭제곱으로 늘립니다(`reserve( 3000 )` 이면 4096). `computeBucketIndex` 가 마스크로 자르는 전제다. */
+        void rehash( vector<Node>& listNode, size_t count )
+        {
+            if ( count <= _listBucket.size() )
+                return;
+            size_t bucketCount = _listBucket.empty() ? kMinBucketCount : _listBucket.size();
+            while ( bucketCount < count )
+            {
+                bucketCount *= 2;
+            }
+            rebuild( listNode, bucketCount );
+        }
+
+        /** @brief 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱(최소 `kMinBucketCount`)으로 줄입니다. 원소가 없으면 버퍼를 놓습니다. */
+        void shrink( vector<Node>& listNode )
+        {
+            if ( listNode.empty() )
+            {
+                _listBucket.clear();
+                _listBucket.shrink_to_fit();
+                return;
+            }
+            size_t bucketCount = kMinBucketCount;
+            while ( bucketCount < listNode.size() )
+            {
+                bucketCount *= 2;
+            }
+            if ( bucketCount < _listBucket.size() )
+            {
+                rebuild( listNode, bucketCount );
+                _listBucket.shrink_to_fit();
+            }
+        }
+
+    private:
+        static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
+
+        /** @brief 버킷 수의 최솟값입니다. 버킷 수는 항상 2의 거듭제곱입니다(`computeBucketIndex` 가 마스크로 자르기 때문입니다). */
+        static constexpr size_t kMinBucketCount = 16;
+
+        /**
+         * @brief 해시 태그를 버킷 번호로 바꿉니다. 곱셈 한 번 · 접기 한 번 · 마스크 한 번입니다. 버킷 수는 항상 2의 거듭제곱입니다(`rehash`).
+         * @details `hash % 버킷 수` 를 쓰지 않습니다. 64비트 나눗셈은 이 CPU 에서 수십 사이클이라 캐시에 든 조회 하나와 맞먹습니다.
+         *          피보나치 상수를 곱하고 위쪽 절반을 아래쪽 절반에 접어 넣으므로, 아래 비트가 고르지 않은
+         *          해시도 고르게 퍼집니다. libstdc++ · libc++ 의 std::hash 는 정수 · 포인터에 대해 항등 함수라서, 2의 거듭제곱 크기에
+         *          `%` 만 쓰면 아래 비트만 남아 8바이트 정렬 포인터가 버킷 여덟 개 중 하나에 몰립니다.
+         *          순회는 밀집 배열을 따라가므로 버킷 배치가 바뀌어도 순서는 그대로입니다.
+         */
+        static size_t computeBucketIndex( uint32 tag, size_t bucketCount ) noexcept
+        {
+            const uint64 product = static_cast<uint64>( tag ) * HashUtil::kGoldenRatio64;
+            return static_cast<size_t>( product ^ ( product >> 32 ) ) & ( bucketCount - 1 );
+        }
+
+        /** @brief 버킷 표를 bucketCount(2의 거듭제곱) 개로 다시 만들고 체인을 다시 잇습니다. */
+        void rebuild( vector<Node>& listNode, size_t bucketCount )
+        {
+            _listBucket.assign( bucketCount, kEmptySlot );
+            for ( uint32 denseIndex = 0; denseIndex < static_cast<uint32>( listNode.size() ); ++denseIndex )
+                link( listNode, denseIndex ); // 태그가 해시를 들고 있다 — 키를 다시 해시하지 않는다
+        }
+
+    private:
+        vector<uint32> _listBucket; ///< 버킷마다 체인 첫 노드의 인덱스
+    };
+} // namespace sw::internal
+
+namespace sw
+{
+    struct ContainerUtil; // 이종 키 조회(`findTransparent`)를 여는 곳(C++17 std 해시 컨테이너에 없는 연산은 멤버로 공개하지 않는다)
+} // namespace sw
 
 namespace sw::internal
 {
@@ -173,18 +324,16 @@ namespace sw::internal
             return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
         }
 
-        /** @brief 이종 키(heterogeneous key, 예: string_view)와 같은 원소의 개수(0 또는 1)를 반환합니다. */
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
+        /**
+         * @brief 키로 바뀌는 인자(`const char*`)와 같은 원소의 개수(0 또는 1)를 키를 만들지 않고 반환합니다.
+         * @details 키로 바뀌지 않는 이종 키(`string_view`)는 C++17 std 컨테이너에 없는 조회라 `ContainerUtil::contains` 로 부른다. `contains` 멤버도 같은 까닭으로 없다.
+         */
+        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
         size_type count( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
             return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
         }
-
-        bool contains( const Key& key ) const { return count( key ) != 0; }
-
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
-        bool contains( const K& key ) const { return count( key ) != 0; }
 
         // ------------------------------------------------------------------------------
         // 3) 변경 — 비우기 · 지우기 · 용량. erase 뒤 이터레이터가 무효화될 수 있다

@@ -3,11 +3,10 @@
  * @brief 밀집 배열 해시 집합(sw::unordered_set)입니다.
  * @details 순회는 밀집 배열 순서입니다. 버킷 표 · 밀집 노드 배열 · 체인 검색 · 지우기 · 다시 해시는 `unordered_map` 과 함께 쓰는 몸통(`internal::DenseHashTable`)에 있고,
  *          여기에는 이터레이터와 삽입(`insert` · `emplace`)만 있습니다.
- *          `SW_ENABLE_STL_CONTAINER` 를 켜면 안쪽 `vector` 와 태그 색인이 std 저장으로 바뀌고 순서 · 무효화 규칙은 같습니다(`Core/Container/DenseHashTable.h`).
+ *          `SW_ENABLE_STL_CONTAINER` 를 켜면 std::unordered_set 의 형식 별칭입니다. 두 구성의 차이와 std 에 없는 연산은 unordered_map.h 머리말과 같습니다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/DenseHashTable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -15,6 +14,16 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
+    /** @brief std::unordered_set 그 자체입니다(파일 머리말). */
+    template <typename Key, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<Key>>
+    using unordered_set = std::unordered_set<Key, Hash, KeyEqual, Allocator>;
+} // namespace sw
+#else
+    #include "Core/Container/DenseHashTable.h"
 
 namespace sw
 {
@@ -51,16 +60,16 @@ namespace sw
 
             const unordered_set* _pSet;
             size_t               _index;
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
             uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
-#endif
+    #endif
 
             iterator( const unordered_set* pSet, size_t index )
                 : _pSet{ pSet }
                 , _index{ index }
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 , _generation{ pSet != nullptr ? pSet->getIteratorGeneration() : 0u }
-#endif
+    #endif
             {
             }
 
@@ -87,9 +96,9 @@ namespace sw
         private:
             void assertGeneration() const noexcept
             {
-#if defined( SW_DO_CHECKS )
+    #if defined( SW_DO_CHECKS )
                 _pSet->assertIteratorGeneration( _generation );
-#endif
+    #endif
             }
         };
 
@@ -144,18 +153,28 @@ namespace sw
             return iterator( this, this->findDenseIndex( key ) );
         }
 
-        /**
-         * @brief 이종 키(heterogeneous key, 예: string_view)로 찾습니다.
-         * @details `unordered_map` 과 같은 계약입니다 — `unordered_set<string>` 을 `string_view` 로 찾아도 키를 새로 만들지 않습니다
-         *          (비교자의 기본값이 `std::equal_to<>` 인 이유입니다).
-         */
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
+        /** @brief 키로 바뀌는 인자(`const char*`)로 키를 만들지 않고 찾습니다. 키로 바뀌지 않는 이종 키(`string_view`)는 `ContainerUtil::find` 로 찾습니다. */
+        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
         iterator find( const K& key ) const
+        {
+            return findTransparent( key );
+        }
+
+    private:
+        friend struct ::sw::ContainerUtil;
+
+        /**
+         * @brief 이종 키(예: string_view)로 찾습니다. `unordered_set<string>` 을 `string_view` 로 찾아도 키를 새로 만들지 않습니다(비교자의 기본값이 `std::equal_to<>` 인 이유).
+         * @details C++17 std::unordered_set 에 없는 조회라 `ContainerUtil::find` 로만 엽니다.
+         */
+        template <typename K>
+        iterator findTransparent( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
             return iterator( this, this->findDenseIndex( key ) );
         }
 
+    public:
         // ------------------------------------------------------------------------------
         // 3) 변경 — insert/erase. erase 뒤 이터레이터가 무효화될 수 있다
         // ------------------------------------------------------------------------------
@@ -191,9 +210,10 @@ namespace sw
         }
     };
 
-    /** @brief 색인 · 밀집 배열과 함수 객체뿐이다(std 구성의 색인은 노드 컨테이너라 옮길 수 없다). */
+    /** @brief 색인 · 밀집 배열과 함수 객체뿐이다. */
     template <typename Key, typename Hash, typename KeyEqual, typename Allocator>
-    struct is_bitwise_relocatable<unordered_set<Key, Hash, KeyEqual, Allocator>> : std::bool_constant<kUsesStdContainers == false && std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
+    struct is_bitwise_relocatable<unordered_set<Key, Hash, KeyEqual, Allocator>> : std::bool_constant<std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
     {
     };
 } // namespace sw
+#endif

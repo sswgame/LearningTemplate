@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -730,7 +731,7 @@ namespace sw::editor
 
         // 같은 원본을 지금 임포트하는 중이면 그 잡이 읽은 내용은 낡았다 — 다음 원본 전에 멈추게 하고 이 원본은 아래에서 다시 올린다.
         // (진행 중인 원본 하나는 끝까지 간다. 그 결과 파일은 임포트가 모두 끝날 때까지 읽히지 않는다 — `onAssetFileChanged` 의 미룸.)
-        if ( _bImportInFlight && _uniqueSetRunningImportKey.contains( key ) )
+        if ( _bImportInFlight && ContainerUtil::contains( _uniqueSetRunningImportKey, key ) )
             _pImportJob->cancel();
         if ( _uniqueSetQueuedImportKey.insert( key ).second )
             _listQueuedImport.push_back( ImportRequest{ path, pfnImport } );

@@ -1,12 +1,25 @@
 /**
  * @file set.h
- * @brief 키 순서로 도는 집합 sw::set 입니다(std::set 과 인터페이스 호환). 기본은 정렬 벡터이고 `SW_ENABLE_STL_CONTAINER` 면 std::set 을 멤버로 듭니다.
- * @details 공통 계약은 두 저장 가운데 약한 쪽이다 — 원소 주소 · 반복자는 삽입 · 삭제마다 무효가 될 수 있고, 삽입은 O(n) 으로 본다.
- *          조회 · 삽입 · 삭제 · 무효화 검사 · 저장 고르기는 `map` 과 함께 쓰는 몸통(`internal::SortedContainerBase`)에 있습니다.
+ * @brief 키 순서로 도는 집합 sw::set 입니다(std::set 과 인터페이스 호환). 기본은 정렬 벡터이고 `SW_ENABLE_STL_CONTAINER` 면 std::set 의 형식 별칭입니다.
+ * @details 공통 계약은 두 구현 가운데 약한 쪽이다 — 원소 주소 · 반복자는 삽입 · 삭제마다 무효가 될 수 있고, 삽입은 O(n) 으로 본다.
+ *          자체 구현의 조회 · 삽입 · 삭제 · 무효화 검사는 `map` 과 함께 쓰는 몸통(`internal::SortedContainerBase`)에 있습니다. std 에 없는 연산은 map.h 머리말과 같다.
  */
 #pragma once
-#include "Core/Container/SortedContainerBase.h"
+#include "Core/Concurrency/RaceDetectContext.h"
+#include "Core/Container/pair.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Memory/Memory.h"
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
+    /** @brief std::set 그 자체입니다(파일 머리말). */
+    template <typename Key, typename Compare = std::less<void>, typename Allocator = ContainerAllocator<Key>>
+    using set = std::set<Key, Compare, Allocator>;
+} // namespace sw
+#else
+    #include "Core/Container/SortedContainerBase.h"
 
 namespace sw
 {
@@ -36,3 +49,4 @@ namespace sw
     {
     };
 } // namespace sw
+#endif

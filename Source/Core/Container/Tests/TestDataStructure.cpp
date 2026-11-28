@@ -2,6 +2,7 @@
 // unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · shrink_to_fit · try_emplace) · deque · list, SpinLock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/ScopedLock.h"
@@ -510,9 +511,9 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     mapA["Charlie"] = 30;
 
     SW_EXPECT_EQUAL( 3u, mapA.size() );
-    SW_EXPECT_TRUE( mapA.contains( "Alpha" ) );
-    SW_EXPECT_TRUE( mapA.contains( "Bravo" ) );
-    SW_EXPECT_FALSE( mapA.contains( "Delta" ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( mapA, "Alpha" ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( mapA, "Bravo" ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( mapA, "Delta" ) );
 
     auto itBravo = mapA.find( "Bravo" );
     SW_EXPECT_TRUE( itBravo != mapA.end() );
@@ -521,7 +522,7 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
 
     mapA.erase( "Alpha" );
     SW_EXPECT_EQUAL( 2u, mapA.size() );
-    SW_EXPECT_FALSE( mapA.contains( "Alpha" ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( mapA, "Alpha" ) );
 
     // 2) sw::set
     sw::set<int32> setA;
@@ -531,10 +532,10 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     setA.insert( 10 ); // 중복 무시
 
     SW_EXPECT_EQUAL( 3u, setA.size() );
-    SW_EXPECT_TRUE( setA.contains( 10 ) );
-    SW_EXPECT_TRUE( setA.contains( 20 ) );
-    SW_EXPECT_TRUE( setA.contains( 30 ) );
-    SW_EXPECT_FALSE( setA.contains( 40 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 10 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 20 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 30 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( setA, 40 ) );
 
     // 정렬 순회 검증
     sw::vector<int32> listSorted;
@@ -549,7 +550,7 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
 
     setA.erase( 20 );
     SW_EXPECT_EQUAL( 2u, setA.size() );
-    SW_EXPECT_FALSE( setA.contains( 20 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( setA, 20 ) );
 }
 
 #if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성은 std::map 그대로라 겹침을 보지 않는다
@@ -1249,9 +1250,8 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetBlockOperationsMatchBitModel )
 
 /**
  * @brief [DataStructureTest] 네 연관 컨테이너 모두 키를 만들지 않고 찾는다
- * @details 0-Alloc 이종 검색은 `unordered_map.h` 가 계약으로 적어 둔 것이다. 이종 `find` 가 빠진 컨테이너는
- *          `string_view` 로 찾을 때 키를 하나 만들어서 찾는다.
- *          std 저장(`SW_ENABLE_STL_CONTAINER`)도 같은 계약을 지킨다.
+ * @details 0-Alloc 이종 검색은 `unordered_map.h` 가 계약으로 적어 둔 것이다. 해시 컨테이너는 C++17 std 멤버에 없는 조회라 `ContainerUtil::find` 로 부른다.
+ *          std 구성(`SW_ENABLE_STL_CONTAINER`)의 해시 컨테이너는 이때 키를 한 번 만든다. 정렬 컨테이너는 `std::less<>` 라 두 구성 모두 키를 만들지 않는다.
  *
  * @note 이 케이스는 컴파일되는 것 자체가 검사다. 이종 오버로드가 사라지면 빌드가 선다.
  */
@@ -1273,16 +1273,15 @@ SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
 
     sw::unordered_map<sw::string, int32> hashMap;
     hashMap[stored] = 7;
-    SW_EXPECT_TRUE( hashMap.find( probe ) != hashMap.end() );
-    SW_EXPECT_TRUE( hashMap.find( missing ) == hashMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( hashMap, probe ) != hashMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( hashMap, missing ) == hashMap.end() );
 
     sw::unordered_set<sw::string> hashSet;
     hashSet.insert( stored );
-    SW_EXPECT_TRUE( hashSet.find( probe ) != hashSet.end() );
-    SW_EXPECT_TRUE( hashSet.find( missing ) == hashSet.end() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, hashSet.count( probe ) );
-    SW_EXPECT_TRUE( hashSet.contains( probe ) );
-    SW_EXPECT_TRUE( hashSet.contains( missing ) == false );
+    SW_EXPECT_TRUE( ContainerUtil::find( hashSet, probe ) != hashSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( hashSet, missing ) == hashSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( hashSet, probe ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( hashSet, missing ) == false );
 }
 
 /**
@@ -1423,7 +1422,7 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
         const bool bErased   = ( index % 3 ) == 0;
         const auto iter      = map.find( mixKey( index ) );
         const bool bInMap    = iter != map.end() && iter->second == index;
-        const bool bInSet    = set.contains( mixKey( index ) );
+        const bool bInSet    = ContainerUtil::contains( set, mixKey( index ) );
         const bool bExpected = bErased == false;
         if ( bInMap != bExpected || bInSet != bExpected )
             ++wrongCount;
@@ -1444,6 +1443,7 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
     SW_EXPECT_EQUAL( 0u, wrongCount );
 }
 
+#if !defined( SW_ENABLE_STL_CONTAINER ) // shrink_to_fit 은 자체 밀집 해시 표에만 있다
 /**
  * @brief [DataStructureTest] 해시맵 `shrink_to_fit` 은 버킷을 줄여도 모든 키를 찾고, `clear()` 뒤에 부르면 처음 상태로 돌아가 다시 쓸 수 있다
  * @details 버킷을 줄이면 체인을 새 버킷 수로 다시 이어야 한다 — 하나라도 빠지면 그 키를 못 찾는다. 빈 맵은 버킷 표까지 놓으므로
@@ -1497,6 +1497,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );
 }
+#endif
 
 /**
  * @brief [DataStructureTest] 문자열 키 해시는 `string` · `string_view` · C 문자열에서 같은 값이고, 서로 다른 키는 갈린다
@@ -1533,9 +1534,9 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
     // 조회도 세 모양으로 된다.
     sw::unordered_map<sw::string, int32> mapName;
     mapName.emplace( sw::string( "engine/materials/glassmaterial.material" ), 7 );
-    SW_EXPECT_TRUE( mapName.find( sw::string_view( "engine/materials/glassmaterial.material" ) ) != mapName.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glassmaterial.material" ) ) != mapName.end() );
     SW_EXPECT_TRUE( mapName.find( sw::string( "engine/materials/glassmaterial.material" ) ) != mapName.end() );
-    SW_EXPECT_TRUE( mapName.find( sw::string_view( "engine/materials/glassmaterial.materia" ) ) == mapName.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glassmaterial.materia" ) ) == mapName.end() );
 }
 
 /**
@@ -1634,6 +1635,7 @@ SW_TEST_CASE( UnorderedMapTest, ReservedInsertsDoNotAllocate )
         SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
+#if !defined( SW_ENABLE_STL_CONTAINER ) // 해시 횟수 · shrink_to_fit 은 자체 밀집 해시 표의 계약이다(std 구성은 std::unordered_map 그 자체)
 /**
  * @brief [UnorderedMapTest] 찾고 없으면 넣는 연산(`try_emplace` · `operator[]` · `insert` · `insert_or_assign`)은 키를 한 번만 해시한다 — 키가 있든 없든.
  * @details `try_emplace` 가 `find` 뒤 `emplace` 로 가면 키를 두 번 해시한다(문자열 키에서 크다). 몸통(`internal::DenseHashTable::getOrCreateNode`)이
@@ -1709,7 +1711,7 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
         it = *it % 2 == 0 ? setValue.erase( it ) : ++it;
     SW_EXPECT_EQUAL( static_cast<size_t>( kKeyCount / 2 ), setValue.size() );
     for ( int32 value = 0; value < kKeyCount; ++value )
-        SW_EXPECT_EQUAL( value % 2 != 0, setValue.contains( value ) );
+        SW_EXPECT_EQUAL( value % 2 != 0, ContainerUtil::contains( setValue, value ) );
 }
 
 /**
@@ -1725,15 +1727,16 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     setValue.shrink_to_fit();
     SW_EXPECT_EQUAL( size_t( 10 ), setValue.size() );
     for ( int32 value = 0; value < 10; ++value )
-        SW_EXPECT_TRUE( setValue.contains( value ) );
-    SW_EXPECT_FALSE( setValue.contains( 50 ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( setValue, value ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( setValue, 50 ) );
 
     setValue.clear();
     setValue.shrink_to_fit();
     SW_EXPECT_TRUE( setValue.empty() );
     SW_EXPECT_TRUE( setValue.insert( 5 ).second );
-    SW_EXPECT_TRUE( setValue.contains( 5 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setValue, 5 ) );
 }
+#endif
 
 /**
  * @brief [MapTest] 범위 삽입 · 범위 구축은 키 순서로 정렬하고, 같은 키는 먼저 온 것(있던 원소, 그다음 입력 순서)만 남긴다.
@@ -1804,8 +1807,9 @@ SW_TEST_CASE( MapTest, RangeBuildKeepsTheFirstOfEqualKeys )
     }
 }
 
+#if !defined( SW_ENABLE_STL_CONTAINER ) // 이터레이터 세대 검사는 자체 구현에만 있다
 /**
- * @brief [DataStructureTest] 정렬 컨테이너 이터레이터 세대 — 삽입 · 삭제 뒤 옛 이터레이터를 쓰면 두 저장(정렬 벡터 · std 트리) 모두 검사 구성에서 단언하고, 돌려받은 이터레이터는 그대로 쓴다
+ * @brief [DataStructureTest] 정렬 컨테이너 이터레이터 세대 — 삽입 · 삭제 뒤 옛 이터레이터를 쓰면 검사 구성에서 단언하고, 돌려받은 이터레이터는 그대로 쓴다
  */
 SW_TEST_CASE( DataStructureTest, SortedIteratorGenerationCatchesUseAfterChange )
 {
@@ -1886,3 +1890,4 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, capture.getCount() );
 }
+#endif

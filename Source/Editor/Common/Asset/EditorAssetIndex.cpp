@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -508,7 +509,7 @@ namespace sw::editor
             }
             // `.meta` 가 바뀌면 원본을 다시 읽는다 — 색인이 원본을 알 때만(목록 밖의 원본은 줄이 없다).
             if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) )
-                request._bSourceKnown = _data._mapEntry.contains( assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) ) ? SW_TRUE : SW_FALSE;
+                request._bSourceKnown = ContainerUtil::contains( _data._mapEntry, assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) ) ? SW_TRUE : SW_FALSE;
             outListRequest.push_back( std::move( request ) );
         }
     }
@@ -558,7 +559,7 @@ namespace sw::editor
                 continue;
             }
             const string assetID = EditorAssetIndexInternal::makeKey( change._displayPath );
-            if ( _data._mapEntry.contains( assetID ) )
+            if ( ContainerUtil::contains( _data._mapEntry, assetID ) )
             {
                 removeEntry( _data, assetID );
                 continue;
@@ -615,7 +616,7 @@ namespace sw::editor
     {
         outListReference.clear();
         const string targetID = PathText::normalizePath( targetPath ).str();
-        if ( _data._mapEntry.contains( targetID ) == false )
+        if ( ContainerUtil::contains( _data._mapEntry, targetID ) == false )
             return;
         // 경로로 적은 참조와 GUID 로 적은 참조 — 열쇠 둘을 본다.
         string                    arrKey[2] = { targetID, {} };
@@ -660,7 +661,7 @@ namespace sw::editor
                     continue; // 이 트리에 없는 정체성 — 대상 없음
                 targetID = *path;
             }
-            if ( _data._mapEntry.contains( targetID ) )
+            if ( ContainerUtil::contains( _data._mapEntry, targetID ) )
                 outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetRegistry::isReferenceText( link._target ) } );
         }
     }
@@ -764,7 +765,7 @@ namespace sw::editor
             findReferrers( listNode[cursor], listReference );
             for ( const EditorAssetReference& reference : listReference )
             {
-                if ( reference._bInlined == false || mapNodeIndex.contains( reference._referrerPath ) || pfnInlinesReferences( reference._referrerPath ) == false )
+                if ( reference._bInlined == false || ContainerUtil::contains( mapNodeIndex, reference._referrerPath ) || pfnInlinesReferences( reference._referrerPath ) == false )
                     continue;
                 mapNodeIndex.emplace( reference._referrerPath, static_cast<uint32>( listNode.size() ) );
                 listNode.push_back( reference._referrerPath );

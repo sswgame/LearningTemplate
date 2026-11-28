@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -1379,7 +1380,7 @@ namespace sw
         {
             const ResolvedPart& part     = _state.getResolved()._listPart[spawned._partIndex];
             const bool          bRigUnit = spawned._bSocketPart == SW_TRUE && part._owner.empty() == false && part._socketSet.empty() == false;
-            if ( bRigUnit == false || uniqueSetBound.contains( part._owner ) )
+            if ( bRigUnit == false || ContainerUtil::contains( uniqueSetBound, part._owner ) )
                 continue; // 한 칸에 소켓 에셋을 가진 부품이 둘이면 소켓 테이블처럼 첫 부품이 그 칸의 이름을 갖는다
             GameObject*                       pObject = manager.resolveGameObject( spawned._object );
             const shared_ptr<const SocketSet> sockets = _socketCache.findSharedSocketSet( part._socketSet );
@@ -1391,7 +1392,7 @@ namespace sw
         }
         for ( const hashed_string& slot : _listRigUnit )
         {
-            if ( uniqueSetBound.contains( slot ) == false )
+            if ( ContainerUtil::contains( uniqueSetBound, slot ) == false )
                 pModifier->bindRigidUnit( slot, nullptr, nullptr );
         }
         _listRigUnit = std::move( listBound );
