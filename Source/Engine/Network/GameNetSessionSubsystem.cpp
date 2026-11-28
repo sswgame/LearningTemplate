@@ -834,9 +834,12 @@ namespace sw
         return _bTicketBound == SW_TRUE ? getClientHost().connectAsync( _serverAddress, _credentials ) : getClientHost().connectAsync( _serverAddress );
     }
 
-    void GameNetSessionSubsystem::sendServerTick( uint64 tick )
+    void GameNetSessionSubsystem::finishServerTick( uint64 tick )
     {
-        if ( _role != GameNetRole::Server )
+        _latestServerTick = tick;
+        _bServerTickKnown = SW_TRUE;
+        // 이력을 남기는 서버만 번호를 보낸다. 클라이언트가 그 번호로 자기 해시를 남긴다(S7).
+        if ( recordStateHashAtServerTick() == false || _role != GameNetRole::Server )
             return;
         GameServerTickBody body;
         body._tick = tick;
@@ -864,7 +867,7 @@ namespace sw
 
     bool GameNetSessionSubsystem::tryGetServerTick( uint64& outTick ) const
     {
-        if ( _role != GameNetRole::Client || _bServerTickKnown == SW_FALSE )
+        if ( _bServerTickKnown == SW_FALSE )
             return false;
         outTick = _latestServerTick;
         return true;
@@ -891,11 +894,18 @@ namespace sw
 
     EngineFrameExit GameNetSessionSubsystem::onClientHostFrameEnd( const EngineFrameContext& /*context*/ )
     {
+        (void)recordStateHashAtServerTick();
+        return kEngineFrameRunning;
+    }
+
+    bool GameNetSessionSubsystem::recordStateHashAtServerTick()
+    {
         StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;
-        if ( pStateHashHistory != nullptr && pStateHashHistory->isRecording() && tryGetServerTick( serverTick ) )
-            pStateHashHistory->recordActiveScene( serverTick );
-        return kEngineFrameRunning;
+        if ( pStateHashHistory == nullptr || pStateHashHistory->isRecording() == false || tryGetServerTick( serverTick ) == false )
+            return false;
+        pStateHashHistory->recordActiveScene( serverTick );
+        return true;
     }
 
     uint16 GameNetSessionSubsystem::EngineMessageHandler::getMessageKindMask() const

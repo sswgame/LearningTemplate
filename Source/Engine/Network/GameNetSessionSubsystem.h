@@ -39,7 +39,7 @@
  *          접속 로그의 클라이언트 주소는 가린 형식(`NetAddress::toMaskedString`)이다.
  *          배포 빌드에는 개발 도구가 없어 감싸지 않는다.
  *
- *          서버 틱(서버 디버깅 S7): 전용 서버가 틱마다 `sendServerTick` 으로 방금 끝낸 틱 번호를 모두에게 보내고(비신뢰 순서, 엔진 영역 `GameNetSessionMessage`),
+ *          서버 틱(서버 디버깅 S7): 전용 서버가 틱마다 `finishServerTick` 으로 방금 끝낸 틱 번호를 이력에 남기고 모두에게 보내고(비신뢰 순서, 엔진 영역 `GameNetSessionMessage`),
  *          클라이언트는 가장 새 번호를 `tryGetServerTick` 으로 답한다. 클라이언트는 이 번호로 자기 씬 해시를 이력에 남겨(`StateHashHistorySubsystem`) 서버 이력과 비교한다.
  *          번호는 메시지가 닿은 때의 것이라, 복제 지연이 있는 키트에서는 서버가 멈춘 동안(`pause` · `step`)이나 결정적 키트(락스텝)에서 두 이력이 맞는다.
  *
@@ -402,10 +402,11 @@ namespace sw
         void setLaunchOverride( const GameNetLaunchOverrideDelegate& launchOverride ) { _launchOverride = launchOverride; }
 
         /**
-         * @brief 서버가 방금 끝낸 틱 번호를 모든 클라이언트에 보냅니다(비신뢰 순서 — 옛 번호는 받는 쪽이 버린다). 서버가 아니면 아무 일도 없습니다.
-         * @details 전용 서버 루프가 틱마다 부른다(상태 해시 이력을 남길 때 — 클라이언트가 같은 번호로 자기 해시를 남긴다).
+         * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
+         * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
+         *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */
-        void sendServerTick( uint64 tick );
+        void finishServerTick( uint64 tick );
         /**
          * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인 O3). 서버가 아니면 아무 일도 없습니다.
          * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotice` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.
@@ -413,7 +414,7 @@ namespace sw
         void sendShutdownNotice( const GameShutdownNotice& notification );
         /** @brief 클라이언트가 받은 서버 종료 통지입니다. 받지 못했거나 클라이언트가 아니면 false 입니다. 다시 접속하면 지워집니다. */
         [[nodiscard]] bool tryGetShutdownNotice( GameShutdownNotice& outNotification ) const;
-        /** @brief 클라이언트가 받은 가장 새 서버 틱 번호입니다. 아직 받지 못했거나 클라이언트가 아니면 false 입니다. */
+        /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
         [[nodiscard]] bool tryGetServerTick( uint64& outTick ) const;
         /**
          * @brief 클라이언트 호스트(App)의 프레임 훅입니다. 엔진이 기동 끝에 붙인다 — 전용 서버는 자기 틱 루프가 같은 일을 하므로(`ServerApp::run`) 붙이지 않는다.
@@ -520,6 +521,8 @@ namespace sw
         void onClientHostFrameBegin( const EngineFrameContext& context );
         /** @brief 프레임 끝 훅입니다(`makeClientHostFrameHooks`). 종료 코드를 정하지 않습니다. */
         EngineFrameExit onClientHostFrameEnd( const EngineFrameContext& context );
+        /** @brief 상태 해시 이력이 켜져 있고 서버 틱을 알면 그 번호로 씬 해시를 남기고 true 입니다(같은 틱은 한 번만 남는다). */
+        bool recordStateHashAtServerTick();
         friend struct NetMessageDelivery; // 표 처리기가 본문을 다 읽은 뒤 아래 receive 를 부른다
         // 엔진 영역 메시지(`EngineMessageHandler::handleNetMessage` 가 표로 나눈다). 부하 메시지(`Traffic`)는 받는 처리기가 없다
         NetHandleResult receive( GameNetSessionMessage::ServerTick, const NetMessageContext& context, const GameServerTickBody& body );
@@ -571,13 +574,13 @@ namespace sw
         EngineMessageHandler              _engineMessageHandler; ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
         Subscription                      _routerSubscription;   ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
         GameConnectSecurity               _connectSecurity;      ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
-        NetMessageWriter                  _tickWriter;           ///< 서버 — `sendServerTick` 이 다시 쓴다
+        NetMessageWriter                  _tickWriter;           ///< 서버 — `finishServerTick` 이 다시 쓴다
         TaskFuture<NetConnectResult>      _connectFuture;        ///< 클라이언트 — 기다리는 연결(결과를 알리면 비운다)
         vector<NetEndpointEvent>          _listEventScratch;     ///< `update` 가 다시 쓴다
         vector<ReplicaStat>               _listReplicaStat;      ///< 복제 키트가 올린 셈(`setReplicaStats`)
         NetAddress                        _serverAddress;
         NetConnectCredentials             _credentials;      ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
-        uint64                            _latestServerTick; ///< 클라이언트 — 받은 가장 새 서버 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
+        uint64                            _latestServerTick; ///< 전용 서버는 끝낸 틱, 클라이언트는 받은 가장 새 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
         optional<GameNetWireContent>      _runWireContent;   ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
         optional<GameNetSessionParams>    _deferredListen;   ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
         GameNetWireContent                _wireContent;      ///< 열린 세션에 섞은 와이어 내용(닫으면 비운다)
@@ -594,7 +597,7 @@ namespace sw
         optional<NetDisconnectReason>     _lostReason;              ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
         uint8                             _bServerJoined;           ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
         uint8                             _bShutdownNoticeKnown;    ///< 클라이언트 — 서버 종료 통지를 받았다
-        uint8                             _bServerTickKnown;        ///< 클라이언트 — 서버 틱을 한 번이라도 받았다
+        uint8                             _bServerTickKnown;        ///< 서버 틱을 한 번이라도 끝냈거나(전용 서버) 받았다(클라이언트)
         uint64                            _clientHostFrameNumber;   ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
         uint8                             _bFrameClockShown;        ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
 

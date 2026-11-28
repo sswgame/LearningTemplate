@@ -71,3 +71,26 @@ SW_TEST_CASE( GameNetSessionFrameHooksTest, FrameEndDoesNotAskToQuit )
     EngineFrameContext     context{};
     SW_EXPECT_FALSE( hooks._onFrameEnd( context ).has_value() ); // 종료 코드를 내지 않는다(kEngineFrameRunning)
 }
+
+/** @brief [GameNetSessionFrameHooksTest] 서버 루프가 끝낸 틱을 세션이 들어, 이력 · 보내기가 읽는 `tryGetServerTick` 이 그 틱을 준다. 세션을 열지 않은 서버도 같고, 닫으면 잊는다 */
+SW_TEST_CASE( GameNetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
+{
+    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( GameNetWireContent{} );
+    uint64 tick = 0;
+    SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
+
+    session.finishServerTick( 7 ); // 세션을 열지 않은 서버
+    SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 7 ), tick );
+
+    GameNetSessionParams params;
+    params._role = GameNetRole::Server; // 포트 0: 운영체제가 고른다
+    SW_REQUIRE_TRUE( session.initialize( params ) );
+    session.finishServerTick( 8 );
+    SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 8 ), tick );
+
+    session.shutdown();
+    SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
+}
