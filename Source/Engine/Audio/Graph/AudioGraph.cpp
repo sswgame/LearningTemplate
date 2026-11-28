@@ -14,24 +14,55 @@ namespace sw
     {
         struct AudioGraphInternal
         {
-            // 값 번호는 아래 표의 순서다. 렌더 코드가 번호로 읽으므로 표와 함께 바꾼다.
-            static constexpr uint32 kOscillatorFrequency = 0;
-            static constexpr uint32 kOscillatorAmplitude = 1;
-            static constexpr uint32 kNoiseAmplitude      = 0;
-            static constexpr uint32 kGrainPosition       = 0;
-            static constexpr uint32 kGrainPositionJitter = 1;
-            static constexpr uint32 kGrainLength         = 2;
-            static constexpr uint32 kGrainRate           = 3;
-            static constexpr uint32 kGrainPitch          = 4;
-            static constexpr uint32 kGrainPitchJitter    = 5;
-            static constexpr uint32 kGrainAmplitude      = 6;
-            static constexpr uint32 kEnvelopeAttack      = 0;
-            static constexpr uint32 kEnvelopeDecay       = 1;
-            static constexpr uint32 kEnvelopeSustain     = 2;
-            static constexpr uint32 kEnvelopeRelease     = 3;
-            static constexpr uint32 kFilterFrequency     = 0;
-            static constexpr uint32 kFilterQ             = 1;
-            static constexpr uint32 kGainVolume          = 0;
+            // 노드 종류마다의 값 번호다. 열거자 순서가 아래 표의 순서이고, 표 크기는 `Count` 와 static_assert 로 맞춘다.
+            enum class OscillatorParameter : uint8
+            {
+                Frequency,
+                Amplitude,
+                Count,
+            };
+            enum class NoiseParameter : uint8
+            {
+                Amplitude,
+                Count,
+            };
+            enum class GranularParameter : uint8
+            {
+                Position,
+                PositionJitter,
+                Length,
+                Rate,
+                Pitch,
+                PitchJitter,
+                Amplitude,
+                Count,
+            };
+            enum class EnvelopeParameter : uint8
+            {
+                Attack,
+                Decay,
+                Sustain,
+                Release,
+                Count,
+            };
+            enum class FilterParameter : uint8
+            {
+                Frequency,
+                Q,
+                Count,
+            };
+            enum class GainParameter : uint8
+            {
+                Volume,
+                Count,
+            };
+
+            /** @brief 블록 값 배열 @p pParameter 에서 @p parameter 자리를 읽습니다. */
+            template <typename TParameter>
+            static float32 read( const float32* pParameter, TParameter parameter )
+            {
+                return pParameter[static_cast<uint32>( parameter )];
+            }
 
             /** @brief 알갱이 하나의 가장 짧은 길이(출력 프레임)입니다. 창이 0 으로 나뉘지 않게 한다. */
             static constexpr uint32 kMinGrainFrames = 2;
@@ -65,6 +96,12 @@ namespace sw
             static constexpr AudioGraphParameterInfo kArrGainParameter[] = {
                 { "volumeDb", 0.0f, -96.0f, 24.0f },
             };
+            static_assert( SW_COUNT_OF( kArrOscillatorParameter ) == static_cast<size_t>( OscillatorParameter::Count ), "kArrOscillatorParameter must list every OscillatorParameter in order" );
+            static_assert( SW_COUNT_OF( kArrNoiseParameter ) == static_cast<size_t>( NoiseParameter::Count ), "kArrNoiseParameter must list every NoiseParameter in order" );
+            static_assert( SW_COUNT_OF( kArrGranularParameter ) == static_cast<size_t>( GranularParameter::Count ), "kArrGranularParameter must list every GranularParameter in order" );
+            static_assert( SW_COUNT_OF( kArrEnvelopeParameter ) == static_cast<size_t>( EnvelopeParameter::Count ), "kArrEnvelopeParameter must list every EnvelopeParameter in order" );
+            static_assert( SW_COUNT_OF( kArrFilterParameter ) == static_cast<size_t>( FilterParameter::Count ), "kArrFilterParameter must list every FilterParameter in order" );
+            static_assert( SW_COUNT_OF( kArrGainParameter ) == static_cast<size_t>( GainParameter::Count ), "kArrGainParameter must list every GainParameter in order" );
 
             /** @brief 종류 표입니다. `AudioGraphNodeKind` 의 순서와 같다(아래 static_assert). */
             static constexpr AudioGraphNodeKindInfo kArrNodeType[] = {
@@ -128,10 +165,10 @@ namespace sw
             /** @brief 그래프 시각 @p seconds 의 ADSR 값입니다. 릴리스는 길이 @p durationSeconds 의 끝에서 0 이 되게 곱한다. */
             static float32 computeEnvelope( const float32* pParameter, float32 seconds, float32 durationSeconds )
             {
-                const float32 attack  = pParameter[kEnvelopeAttack];
-                const float32 decay   = pParameter[kEnvelopeDecay];
-                const float32 sustain = pParameter[kEnvelopeSustain];
-                const float32 release = pParameter[kEnvelopeRelease];
+                const float32 attack  = read( pParameter, EnvelopeParameter::Attack );
+                const float32 decay   = read( pParameter, EnvelopeParameter::Decay );
+                const float32 sustain = read( pParameter, EnvelopeParameter::Sustain );
+                const float32 release = read( pParameter, EnvelopeParameter::Release );
                 float32       level   = sustain;
                 if ( seconds < attack )
                     level = seconds / attack;
@@ -339,8 +376,8 @@ namespace sw
     void AudioGraphInstance::renderOscillator( const AudioGraph::Node& node, NodeState& inoutState, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         using Internal          = AudioGraphInternal;
-        const float64 step      = static_cast<float64>( pParameter[Internal::kOscillatorFrequency] ) / static_cast<float64>( audio::kSampleRate );
-        const float32 amplitude = pParameter[Internal::kOscillatorAmplitude];
+        const float64 step      = static_cast<float64>( Internal::read( pParameter, Internal::OscillatorParameter::Frequency ) ) / static_cast<float64>( audio::kSampleRate );
+        const float32 amplitude = Internal::read( pParameter, Internal::OscillatorParameter::Amplitude );
         float64       phase     = inoutState._phase;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -368,8 +405,8 @@ namespace sw
     {
         using Internal = AudioGraphInternal;
         sumInputs( nodeIndex, pOut, frameCount );
-        const float32 frequencyHz      = pParameter[Internal::kFilterFrequency];
-        const float32 q                = pParameter[Internal::kFilterQ];
+        const float32 frequencyHz      = Internal::read( pParameter, Internal::FilterParameter::Frequency );
+        const float32 q                = Internal::read( pParameter, Internal::FilterParameter::Q );
         const bool    bCoefficientsOld = inoutState._filterHz != frequencyHz || inoutState._filterQ != q;
         if ( bCoefficientsOld )
         {
@@ -387,7 +424,7 @@ namespace sw
     void AudioGraphInstance::renderGain( uint32 nodeIndex, NodeState& inoutState, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         sumInputs( nodeIndex, pOut, frameCount );
-        const float32 targetGain = AudioMath::dbToLinear( pParameter[AudioGraphInternal::kGainVolume] );
+        const float32 targetGain = AudioMath::dbToLinear( AudioGraphInternal::read( pParameter, AudioGraphInternal::GainParameter::Volume ) );
         const float32 startGain  = inoutState._bFirstBlock ? targetGain : inoutState._gain;
         const float32 step       = ( targetGain - startGain ) / static_cast<float32>( frameCount );
         float32       gain       = startGain;
@@ -422,7 +459,7 @@ namespace sw
                 }
                 case AudioGraphNodeKind::Noise:
                 {
-                    const float32 amplitude = pParameter[AudioGraphInternal::kNoiseAmplitude];
+                    const float32 amplitude = AudioGraphInternal::read( pParameter, AudioGraphInternal::NoiseParameter::Amplitude );
                     for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
                     {
                         pBuffer[frameIndex] = amplitude * ( _random.nextFloat() * 2.0f - 1.0f );
@@ -462,14 +499,15 @@ namespace sw
     void AudioGraphInstance::renderGranular( uint32 nodeIndex, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         using Internal                           = AudioGraphInternal;
+        using GranularParameter                  = Internal::GranularParameter;
         const AudioGraph::Node& node             = _pGraph->getNodes()[nodeIndex];
         NodeState&              state            = _listState[nodeIndex];
         const vector<float32>&  listSample       = node._listSourceSample;
         const float64           lastFrame        = static_cast<float64>( listSample.size() - 1 );
         const float64           sourceSampleRate = node._sourceRate * static_cast<float64>( audio::kSampleRate );
-        const float64           spawnInterval    = static_cast<float64>( audio::kSampleRate ) / static_cast<float64>( pParameter[Internal::kGrainRate] );
-        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( pParameter[Internal::kGrainLength] * static_cast<float32>( audio::kSampleRate ) ) );
-        const float32           amplitude        = pParameter[Internal::kGrainAmplitude];
+        const float64           spawnInterval    = static_cast<float64>( audio::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, GranularParameter::Rate ) );
+        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, GranularParameter::Length ) * static_cast<float32>( audio::kSampleRate ) ) );
+        const float32           amplitude        = Internal::read( pParameter, GranularParameter::Amplitude );
         const float32           invLength        = 1.0f / static_cast<float32>( lengthFrames );
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -478,8 +516,8 @@ namespace sw
             if ( state._framesToNextGrain <= 0.0 )
             {
                 state._framesToNextGrain += spawnInterval;
-                const float32 positionSeconds = pParameter[Internal::kGrainPosition] + pParameter[Internal::kGrainPositionJitter] * ( _random.nextFloat() * 2.0f - 1.0f );
-                const float32 pitchSemitones  = pParameter[Internal::kGrainPitch] + pParameter[Internal::kGrainPitchJitter] * ( _random.nextFloat() * 2.0f - 1.0f );
+                const float32 positionSeconds = Internal::read( pParameter, GranularParameter::Position ) + Internal::read( pParameter, GranularParameter::PositionJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
+                const float32 pitchSemitones  = Internal::read( pParameter, GranularParameter::Pitch ) + Internal::read( pParameter, GranularParameter::PitchJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
                 for ( Grain& grain : state._arrGrain )
                 {
                     if ( grain._lengthFrames != 0 )

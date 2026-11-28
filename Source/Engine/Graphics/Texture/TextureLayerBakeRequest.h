@@ -66,19 +66,24 @@ namespace sw
      */
     struct SW_API TextureLayerBakeConstants
     {
-        static constexpr uint32 kRootSourceAlbedo  = 0;
-        static constexpr uint32 kRootSourceSurface = 1;
-        static constexpr uint32 kRootMask          = 2;
-        static constexpr uint32 kRootSmear         = 3;
-        static constexpr uint32 kRootColor         = 4; ///< RGBA8(r 가 낮은 바이트)
-        static constexpr uint32 kRootOffset        = 5; ///< u · v 16 비트(u 가 낮은 쪽)
-        static constexpr uint32 kRootScale         = 6;
-        static constexpr uint32 kRootRotationFlags = 7; ///< 낮은 16 비트 회전, 16..17 섞기, 18 배치, 19 대칭
-        static constexpr uint32 kRootRegionMin     = 8;
-        static constexpr uint32 kRootRegionMax     = 9;
-        static constexpr uint32 kRootSurface       = 10; ///< 거칠기 · 거칠기 무게 · 금속 · 금속 무게 8 비트씩
-        static constexpr uint32 kRootDwordCount    = 11;
-        static constexpr uint32 kTextureCount      = 4; ///< 텍스처 칸(밑 알베도 · 밑 표면 · 마스크 · 번짐)
+        /** @brief 루트 상수 칸입니다. 열거자 순서가 셰이더의 칸 순서이고, 앞의 넷은 텍스처 칸이다. */
+        enum class RootDword : uint8
+        {
+            SourceAlbedo,
+            SourceSurface,
+            Mask,
+            Smear,
+            Color,  ///< RGBA8(r 가 낮은 바이트)
+            Offset, ///< u · v 16 비트(u 가 낮은 쪽)
+            Scale,
+            RotationFlags, ///< 낮은 16 비트 회전, 16..17 섞기, 18 배치, 19 대칭
+            RegionMin,
+            RegionMax,
+            Surface, ///< 거칠기 · 거칠기 무게 · 금속 · 금속 무게 8 비트씩
+            Count,
+        };
+        static constexpr uint32 kRootDwordCount = static_cast<uint32>( RootDword::Count );
+        static constexpr uint32 kTextureCount   = static_cast<uint32>( RootDword::Smear ) + 1; ///< 텍스처 칸(밑 알베도 · 밑 표면 · 마스크 · 번짐)
 
         static constexpr float32 kMinScale    = 0.01f;
         static constexpr float32 kMaxScale    = 4.0f;
@@ -93,6 +98,15 @@ namespace sw
         static constexpr uint32  kBlendMask        = 0x3u; ///< 섞기 두 비트
 
         uint32 _arrDword[kRootDwordCount]{};
+
+        uint32& at( RootDword dword ) { return _arrDword[static_cast<uint32>( dword )]; }
+        uint32  at( RootDword dword ) const { return _arrDword[static_cast<uint32>( dword )]; }
+        /** @brief 텍스처 칸 @p slot(0 .. `kTextureCount` − 1)입니다. 그리는 쪽이 백엔드의 텍스처 번호를 채운다. */
+        uint32& atTexture( uint32 slot )
+        {
+            SW_ASSERT( slot < kTextureCount );
+            return _arrDword[static_cast<uint32>( RootDword::SourceAlbedo ) + slot];
+        }
 
         /** @brief 층 값을 담습니다(텍스처 칸은 그대로 둔다). */
         void packLayer( const TextureLayerBakeLayer& layer );
