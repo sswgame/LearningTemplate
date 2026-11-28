@@ -7,7 +7,7 @@
  *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → 조명 훅 → 보기 모드 → SurfaceOutput::store
  *   G버퍼(SW_PASS_GBUFFER)  조명 훅을 컴파일 아웃하고 표면만 적는다(셰이딩은 디퍼드 조명 패스가 한다)
  *   깊이(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)  위치만 만든다. 픽셀은 알파 컷오프 머티리얼만 오린다
- *   머티리얼 없는 사용자(SW_MATERIAL_NONE)  위치 오프셋 훅이 없다 — 이 셰이더가 같은 자리를 못 만드는 배치는 깊이 패스에서 한 점으로 모아 뺀다
+ *   머티리얼 없는 사용자(SW_MATERIAL_NONE)  위치 오프셋 훅이 없다. 그림자를 끈 머티리얼의 배치는 그림자 패스에서 한 점으로 모아 뺀다
  * 클립 위치는 정점 단계의 한 곳에서만 만든다(`Transform::computeWorldPosition` → 훅의 오프셋 → `Transform::computeClipPosition`). 그림자는 빛 행렬, 나머지는 카메라 행렬이다
  * (`View::getViewProjection`).
  *
@@ -36,11 +36,15 @@ void VertexContext::readMaterial()
 #endif
 
 #if defined( MATERIAL_VERTEX_DEFORM ) && !defined( SW_MATERIAL_NONE )
-/** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람 · 파도) — 훅에서 오프셋만 받고 위치는 여기서 만든다. */
+/**
+ * @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람 · 파도) — 훅에서 오프셋만 받고 위치는 여기서 만든다.
+ * @details precise 다: 깊이 프리패스(깊이 전용 퍼뮤테이션)와 기본 패스가 이 오프셋을 비트까지 같게 내야 LessEqual 을 통과한다(Transform::computeWorldPosition 과 같은 까닭).
+ */
 float4 VertexContext::applyWorldPositionOffset( float4 worldPosition )
 {
-    worldPosition.xyz += computeWorldPositionOffset( this );
-    return worldPosition;
+    precise float3 offset   = computeWorldPositionOffset( this );
+    precise float4 deformed = float4( worldPosition.xyz + offset, worldPosition.w );
+    return deformed;
 }
 #else
 float4 VertexContext::applyWorldPositionOffset( float4 worldPosition )
@@ -68,19 +72,11 @@ float4 VertexContext::computeClipPosition( inout float4 inoutWorldPosition )
 }
 #endif
 
-// 깊이 패스에서 이 셰이더가 같은 자리를 못 만드는 배치 — 클립 공간 밖 한 점으로 모아 아무것도 그리지 않는다(드로우는 그대로 나가지만 래스터가 없다).
-// 조건식 안의 `defined` 조합은 컴파일러마다 다르므로(FXC) 두 경우를 따로 적는다.
-#if defined( SW_MATERIAL_NONE ) && defined( SW_PASS_DEPTH_PREPASS ) && defined( MATERIAL_VERTEX_DEFORM )
-/**
- * @brief 정점을 옮기는 머티리얼(바람 · 파도)의 깊이 프리패스 — 이 셰이더는 옮긴 자리를 못 만든다. 남기면 기본 패스의 옮긴 정점이 프리패스 깊이에 가려 구멍이 난다.
- *        그 머티리얼의 그림자는 머티리얼 셰이더가 그린다.
- */
-static float4 VertexContext::excludeFromDepthPass( float4 clipPosition )
-{
-    return float4( 0.0f, 0.0f, -1.0f, 1.0f );
-}
-#elif defined( SW_MATERIAL_NONE ) && defined( SW_PASS_SHADOW ) && defined( MATERIAL_SHADOW_CAST_OFF )
-/** @brief 그림자를 드리우지 않는 머티리얼(풀) — 같은 방식으로 뺀다. */
+// 깊이 패스에서 그리지 않을 배치 — 클립 공간 밖 한 점으로 모아 아무것도 그리지 않는다(드로우는 그대로 나가지만 래스터가 없다).
+// 정점을 옮기는 머티리얼은 두 깊이 패스 모두 머티리얼 셰이더가 그리므로 여기 오지 않는다(RenderPassKindInfo::usesMaterialShaderForDepth).
+// 조건식 안의 `defined` 조합은 컴파일러마다 다르므로(FXC) 풀어 쓴다.
+#if defined( SW_MATERIAL_NONE ) && defined( SW_PASS_SHADOW ) && defined( MATERIAL_SHADOW_CAST_OFF )
+/** @brief 그림자를 드리우지 않는 머티리얼(풀). */
 static float4 VertexContext::excludeFromDepthPass( float4 clipPosition )
 {
     return float4( 0.0f, 0.0f, -1.0f, 1.0f );

@@ -517,22 +517,21 @@ namespace sw
          * @details 깊이 패스는 지오메트리만 그리므로 보통 자기 셰이더(shadow_depth.hlsl)가 기준이다. 덮는 모양이나 정점 자리를 머티리얼 코드가 정하면
          *          그 셰이더는 같은 모양을 못 만든다 — 알파 컷오프(머리카락 카드가 사각형 그림자를 드리운다)와 정점 변형(흔드는 식생의 그림자가 서 있다).
          *          언리얼이 Masked · World Position Offset 머티리얼만 자기 깊이 · 그림자 셰이더를 컴파일하고 나머지는 기본 머티리얼의 것을 나눠 쓰는 것과 같다.
-         *          정점 변형은 그림자 패스만 갈아탄다 — 깊이 프리패스는 그 머티리얼을 빼므로(shadow_depth.hlsl 의 `MATERIAL_VERTEX_DEFORM`) 어긋날 깊이가 없다.
-         *          그림자를 끈 머티리얼은 패스 셰이더가 정점을 모아 그리지 않으므로 갈아타지 않는다.
-         *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW`(알파 컷오프면 `SW_PASS_DEPTH_PREPASS` 도) 퍼뮤테이션을 가져야 한다.
+         *          깊이 프리패스는 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)을 모두 갈아탄다. 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아
+         *          (`ForwardOpaqueNoDepthWrite`) 프리패스에서 빠진 배치는 장면 깊이에 남지 않는다(지형이 빠지자 그 아래의 물이 지형을 덮었다).
+         *          언리얼 EarlyZ(r.EarlyZPass 의 전체 불투명) · 유니티 URP Depth Priming 도 WPO 머티리얼을 자기 깊이 셰이더로 프리패스에 넣는다.
+         *          그림자를 끈 머티리얼은 패스 셰이더가 정점을 모아 그리지 않으므로 그림자 패스에서는 갈아타지 않는다.
+         *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW` · `SW_PASS_DEPTH_PREPASS` 퍼뮤테이션을 가져야 한다(뼈대 material_shader_main.hlsli 가 둘 다 만든다).
          *          런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool usesMaterialShaderForDepth( const vector<string>* pListMaterialDefine ) const
         {
             if ( isDepthOnly() == false )
                 return false;
-            const bool bShadowPass = _type == RenderPassKind::Shadow;
-            if ( bShadowPass && hasMaterialDefine( pListMaterialDefine, kMaterialShadowCastOffDefine ) )
+            if ( _type == RenderPassKind::Shadow && hasMaterialDefine( pListMaterialDefine, kMaterialShadowCastOffDefine ) )
                 return false;
-            // 변위는 두 깊이 패스 모두 갈아탄다 — 윤곽이 바뀌므로 깊이 프리패스도 같은 자리를 써야 본 패스의 깊이 비교를 통과한다.
-            if ( hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) )
-                return true;
-            return bShadowPass && hasMaterialDefine( pListMaterialDefine, kMaterialVertexDeformDefine );
+            return hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) ||
+                   hasMaterialDefine( pListMaterialDefine, kMaterialVertexDeformDefine );
         }
 
         /**
@@ -548,19 +547,21 @@ namespace sw
         }
 
         /**
-         * @brief 깊이 패스가 머티리얼 셰이더로 그릴 때 픽셀 스테이지가 있는지 반환합니다 — 알파 컷오프만 있다(버리기가 픽셀에서 일어난다).
+         * @brief 깊이 패스가 머티리얼 셰이더로 그릴 때 픽셀 스테이지가 있는지 반환합니다 — 알파 컷오프 · 등장 디더만 있다(버리기가 픽셀에서 일어난다).
          * @details 정점 변형만이면 정점 스테이지뿐이다. 컬러 출력이 없으므로 픽셀 셰이더는 아무것도 쓰지 않고 `clip` 만 한다.
+         *          등장 디더를 빼면 프리패스가 물체의 깊이를 다 써 기본 패스가 버린 픽셀 자리에 뒤의 물체가 그려지지 않는다(구멍 — 패스 셰이더 쪽 `needsAppearanceDitherPixelStage` 와 같다).
          */
         bool hasMaterialDepthPixelStage( const vector<string>* pListMaterialDefine ) const
         {
-            return usesMaterialShaderForDepth( pListMaterialDefine ) && hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine );
+            return usesMaterialShaderForDepth( pListMaterialDefine ) &&
+                   ( hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kAppearanceDitherDefine ) );
         }
 
         /**
          * @brief 깊이만 쓰는 패스가 패스 셰이더(shadow_depth.hlsl)로 등장 디더 변형을 그릴 때 픽셀 스테이지를 붙이는지 반환합니다.
          * @details 패스 셰이더의 깊이 패스는 컬러 출력이 없어 픽셀 스테이지가 없다(`RenderPassKindInfo::enumerateShaderStages`). 등장 디더는 픽셀을 버리므로 그 변형에만 붙인다 —
          *          붙이지 않으면 프리패스가 물체의 깊이를 다 써 기본 패스가 버린 픽셀 자리에 뒤의 물체가 그려지지 않는다(구멍).
-         *          머티리얼 셰이더로 그리는 깊이 배치(알파 컷오프)는 그 셰이더의 픽셀 스테이지가 이미 있고, 정점 변형만인 배치는 디더 없이 깊이를 쓴다.
+         *          머티리얼 셰이더로 그리는 깊이 배치는 `hasMaterialDepthPixelStage` 가 같은 까닭으로 픽셀 스테이지를 붙인다.
          *          런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool needsAppearanceDitherPixelStage( const vector<string>* pListMaterialDefine ) const

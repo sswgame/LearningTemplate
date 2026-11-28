@@ -22,7 +22,7 @@
  *
  * 표면 변형 층(surface_deform_layer.hlsli) — 지형 머티리얼은 모두 MATERIAL_VERTEX_DEFORM 이라 `computeWorldPositionOffset` 이 층의 높이만큼 정점을 내리고(그림자 패스도 같은 층),
  * 픽셀은 마지막 법선을 층의 기울기로 기울인다(레이어 규칙의 경사는 기울이기 전 법선 — 자국이 바위 레이어를 부르지 않는다). 층이 걸리지 않은 패스 · 씬은 0 이다.
- * 깊이 프리패스에서 빠진다(정점을 옮기는 머티리얼 — shadow_depth.hlsl).
+ * 깊이 프리패스도 이 파일의 깊이 퍼뮤테이션이 같은 오프셋으로 그린다(RenderPassKindInfo::usesMaterialShaderForDepth).
  *
  * 지오모프(E4) — 지오모프 머티리얼(terrain_geomorph.material)만 TERRAIN_GEOMORPH 를 가져 오프셋에 지오모프가 더해진다. 청크가 거친 LOD 로 바뀔 때의 튐을
  * 없애려고 높이를 한 걸음 거친 LOD 메시의 높이로 옮긴다. 섞는 값은 정점 색 · 탄젠트 칸에 CPU(`TerrainMeshBuilder::applyGeomorph`)가 구워 둔다:

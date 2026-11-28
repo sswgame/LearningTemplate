@@ -9,7 +9,8 @@
 	맞물림: 프리패스는 shadow_depth.hlsl 을 **카메라** 행렬로 그리고(패스 define `SW_PASS_DEPTH_PREPASS`), 기본 패스는 같은 위치 함수
 	(binding.hlsli `Transform::computeWorldPosition` · `Transform::computeClipPosition`, precise)로 같은 깊이를 내 LessEqual 을 통과한다 — 언리얼이 depth-only 와
 	base pass 에 같은 정점 팩토리 코드를 쓰는 것과 같은 이유다. 프리패스가 돈 프레임의 ForwardOpaque 는 깊이 쓰기를 끈 PSO 로 그린다.
-	같은 그림을 내는지 테스트가 프리패스 없는 판과 대조한다(`RenderPassGPUTest.DepthPrepassRendersTheSameImage`).
+	그래서 불투명 배치는 모두 프리패스에 들어가야 한다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형 — 지형 · 식생)은 자기 머티리얼 셰이더의 깊이 퍼뮤테이션으로
+	그린다(RenderPassKindInfo::usesMaterialShaderForDepth). 같은 그림인지는 이 파이프라인을 쓰는 Playground 지형 · 물 씬의 골든이 본다(editor.flowterrain · editor.terrainbrush).
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardPrepassPipeline">
 	<_listAttachment>

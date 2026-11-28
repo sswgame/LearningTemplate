@@ -44,3 +44,25 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
     SW_EXPECT_FALSE( tryParseRoleIndexVariable( "g_PlasmaIndex", role ) );
     SW_EXPECT_FALSE( tryParseRoleIndexVariable( "SceneDepthIndex", role ) );
 }
+
+/**
+ * @brief [RenderPassKindInfoTest] 깊이 프리패스는 모양을 바꾸는 머티리얼(정점 변형 · 컷오프 · 변위)을 머티리얼 셰이더로 그리고, 그림자를 끈 머티리얼도 빼지 않는다
+ * @details 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아 프리패스에서 빠진 배치는 장면 깊이에 없다 — 정점 변형(지형)을 빼자 그 아래 물이 지형을 덮었다.
+ *          변이: 정점 변형을 그림자 패스만으로 되돌리면 첫 단언이, 등장 디더의 픽셀 스테이지를 빼면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWithTheirShader )
+{
+    const RenderPassKindInfo& prepass = RenderPassKindInfo::find( RenderPassKind::DepthPrepass );
+    const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( RenderPassKind::Shadow );
+    const vector<string>      deform{ string( kMaterialVertexDeformDefine ) };
+    const vector<string>      deformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string>      deformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
+    const vector<string>      plain{};
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deform ) );
+    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &deform ) );
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deformNoShadow ) );
+    SW_EXPECT_FALSE( shadow.usesMaterialShaderForDepth( &deformNoShadow ) );
+    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &plain ) );
+    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &deform ) );
+    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &deformDither ) );
+}
