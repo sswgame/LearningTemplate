@@ -583,14 +583,6 @@ namespace sw
         return doc.saveToFile( absPath, indent );
     }
 
-    bool JSONSerializer::loadFromAsset( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
-    {
-        JSONDocument doc;
-        if ( doc.loadAsset( assetID ) == false )
-            return false;
-        return JSONSerializerInternal::readStrictRoot( doc.getRoot(), pInstance, typeInfo, context ).report( assetID.view() );
-    }
-
     void JSONSerializer::writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,
                                       const SerializeContext& context )
     {

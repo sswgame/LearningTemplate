@@ -237,9 +237,7 @@ namespace sw
         /** @brief XML 을 절대 경로에 씁니다. */
         [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo,
                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        /** @brief 절대 경로나 에셋 경로에서 XML 을 읽어 엄격하게 역직렬화합니다(`deserialize` 와 같은 규칙). */
-        [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo,
-                                                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        // 에셋 id 로 읽는 입구는 `ReflectedXMLFile`(desc · 데이터 에셋) 한 곳이다. 여기 두면 데이터 에셋 검사와 실패 뒤 되돌리기를 건너뛴다.
 
         // ------------------------------------------------------------------------------
         // 5) Soft 역직렬화와 버전: orphan 수집, 루트 _schemaVersion
