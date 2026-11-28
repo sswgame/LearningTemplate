@@ -4256,6 +4256,9 @@
     "onBeforeGameplayDLLReload": "DynamicGameModuleManager 의 KitReloadClient — 키트 리로드 직전은 게임 내리기와 같다(2026-11-28)",
     "onAfterGameplayDLLReload": "DynamicGameModuleManager::onAfterKitReload(2026-11-28)",
     "IModuleLoaderSubsystem": "ModuleLoaderSubsystem — 구현이 하나라 창구를 지우고 Engine/Module 의 구체 서브시스템으로 옮겼다. 맡김 칸 ModuleStateStore 는 HostLaunch 가 든다(2026-11-28)",
+    "AnimationConditionOp": "AnimationConditionKind + CompareOp — 비교 연산은 Engine/Foundation 의 CompareOp 하나다. 트리거는 XML <trigger param> 원소다(2026-11-28)",
+    "BlackboardCompare": "CompareOp(addBlackboardCondition) · addBlackboardPresence — 있는지 묻기를 비교와 나눴다(언리얼 Basic · Arithmetic Key Operation)(2026-11-28)",
+    "UserSettingConditionOperator": "UserSettingCondition::_bNotEqual — 글 값이라 같음 · 다름뿐이다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

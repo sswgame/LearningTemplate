@@ -61,25 +61,25 @@
 			<condition param="Dead" op="Less" value="0.5" />
 		</link>
 		<link id="10" from="1" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="11" from="2" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="12" from="3" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="13" from="4" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="14" from="5" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="15" from="6" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="16" from="7" to="8" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="17" from="8" to="1" blend="0.2" />
 		<link id="18" from="1" to="2" blend="0.2">

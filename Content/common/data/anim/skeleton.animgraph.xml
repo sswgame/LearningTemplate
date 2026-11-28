@@ -30,25 +30,25 @@
 		</link>
 		<link id="7" from="1" to="2" blend="0.2" />
 		<link id="8" from="2" to="6" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="9" from="3" to="6" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="10" from="4" to="6" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="11" from="5" to="6" blend="0.08">
-			<condition param="Hit" op="Trigger" value="1.0" />
+			<trigger param="Hit" />
 		</link>
 		<link id="12" from="2" to="5" blend="0.12">
-			<condition param="Attack" op="Trigger" value="1.0" />
+			<trigger param="Attack" />
 		</link>
 		<link id="13" from="3" to="5" blend="0.12">
-			<condition param="Attack" op="Trigger" value="1.0" />
+			<trigger param="Attack" />
 		</link>
 		<link id="14" from="4" to="5" blend="0.12">
-			<condition param="Attack" op="Trigger" value="1.0" />
+			<trigger param="Attack" />
 		</link>
 		<link id="15" from="5" to="2" blend="0.2" />
 		<link id="16" from="6" to="2" blend="0.2" />

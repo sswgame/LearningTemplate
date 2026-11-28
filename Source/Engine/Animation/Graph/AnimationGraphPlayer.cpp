@@ -58,11 +58,11 @@ namespace sw
         {
             for ( const AnimationGraphLink& link : _pGraph->_listLink )
             {
-                if ( link._fromNode != _currentNodeID || link._op == AnimationConditionOp::None )
+                if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionKind::None )
                     continue;
                 if ( link.isConditionMet( pParameter->getFloat( link._parameter ) ) == false )
                     continue;
-                if ( link._op == AnimationConditionOp::Trigger )
+                if ( link._condition == AnimationConditionKind::Trigger )
                     pParameter->consumeTrigger( link._parameter );
                 const AnimationGraphNode* pTarget = _pGraph->findNode( link._toNode );
                 if ( pTarget != nullptr )

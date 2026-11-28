@@ -19,7 +19,7 @@ namespace
                                        "</nodes>"
                                        "<links>"
                                        "<link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"GreaterEqual\" value=\"0.5\"/></link>"
-                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" half_life=\"0.1\"><condition param=\"Hit\" op=\"Trigger\"/></link>"
+                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" half_life=\"0.1\"><trigger param=\"Hit\"/></link>"
                                        "</links>"
                                        "<bone_masks><bone_mask name=\"Upper\"><roots><entry bone=\"spine\" weight=\"1\"/></roots></bone_mask></bone_masks>"
                                        "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loop=\"false\" weight_param=\"AimWeight\"/></layers>"
@@ -62,7 +62,10 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_EQUAL( uint32{ 3 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[2]._poseNode._type == sw::hashed_string( "BlendPoses" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_TRUE( graph._listLink[0]._op == sw::AnimationConditionOp::GreaterEqual );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Compare );
+    SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::GreaterEqual );
+    SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionKind::Trigger );
+    SW_EXPECT_TRUE( graph._listLink[1]._parameter == sw::hashed_string( "Hit" ) );
     SW_EXPECT_EQUAL( -1.0f, graph._listLink[1]._blendSeconds );
     SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
@@ -85,6 +88,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_EQUAL( written, reread.toXML() );
     SW_EXPECT_TRUE( written.find( "blend_mode=\"Crossfade\"" ) == sw::string::npos ); // 기본 전이 방식은 생략
     SW_EXPECT_TRUE( written.find( "op=\"GreaterEqual\"" ) != sw::string::npos );
+    SW_EXPECT_TRUE( written.find( "<trigger param=\"Hit\"" ) != sw::string::npos );
 }
 
 /**
@@ -122,7 +126,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
     SW_EXPECT_EQUAL( 0.4f, graph._listLink[0]._blendSeconds );
-    SW_EXPECT_TRUE( graph._listLink[0]._op == sw::AnimationConditionOp::Greater ); // 조건은 물려받음
+    SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "UpperBody" ) );
     SW_EXPECT_EQUAL( 0.25f, graph._listLayer[0]._weight );
@@ -138,7 +142,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<links><link id=\"1\"><condition/></link></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Replace\" slot=\"Chest\" weight=\"1\" blend=\"Additive\"/></layers>" ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._op == sw::AnimationConditionOp::None );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::None );
+
+    // 물려받은 비교 조건 위에 트리거를 더하면 둘을 함께 적은 것이라 오류다. 빈 `<condition/>` 로 비우고 바꾼다.
+    SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphLinkBothConditions" );
+    SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><trigger param=\"Hit\"/></link></links>" ) );
+    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Trigger );
     SW_EXPECT_TRUE( graph._listLayer[0]._clipName.empty() );
     SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "Chest" ) );
 

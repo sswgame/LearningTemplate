@@ -227,20 +227,20 @@ namespace sw
         }
 
         /** @brief 비교 연산자를 읽습니다. 긴 것부터 봅니다. 없으면 false 입니다. */
-        bool consumeCompare( ConditionOpCode& outOp )
+        bool consumeCompare( CompareOp& outOp )
         {
             if ( consume( ">=" ) )
-                outOp = ConditionOpCode::GreaterEqual;
+                outOp = CompareOp::GreaterEqual;
             else if ( consume( "<=" ) )
-                outOp = ConditionOpCode::LessEqual;
+                outOp = CompareOp::LessEqual;
             else if ( consume( "==" ) )
-                outOp = ConditionOpCode::Equal;
+                outOp = CompareOp::Equal;
             else if ( consume( "!=" ) )
-                outOp = ConditionOpCode::NotEqual;
+                outOp = CompareOp::NotEqual;
             else if ( consume( ">" ) )
-                outOp = ConditionOpCode::Greater;
+                outOp = CompareOp::Greater;
             else if ( consume( "<" ) )
-                outOp = ConditionOpCode::Less;
+                outOp = CompareOp::Less;
             else
                 return false;
             return true;
@@ -312,11 +312,12 @@ namespace sw
         void parseComparison()
         {
             parseAdditive();
-            ConditionOpCode op{ ConditionOpCode::Equal };
+            CompareOp op{ CompareOp::Equal };
             if ( hasError() == false && consumeCompare( op ) )
             {
                 parseAdditive();
-                emit( op );
+                emit( ConditionOpCode::Compare );
+                _pExpr->_listInstruction.back()._compare = op;
             }
         }
 
@@ -387,39 +388,6 @@ namespace sw
             return bValue ? 1.0 : 0.0;
         }
 
-        static bool compareValues( ConditionOpCode op, float64 lhs, float64 rhs )
-        {
-            if ( std::isnan( lhs ) || std::isnan( rhs ) )
-                return false; // 값이 없으면 어떤 비교도 참이 아니다(있는지는 따로 묻는다)
-            const float64 distance = lhs > rhs ? lhs - rhs : rhs - lhs;
-            switch ( op )
-            {
-                case ConditionOpCode::Equal:
-                    return distance < ConditionExpr::kEqualTolerance;
-                case ConditionOpCode::NotEqual:
-                    return distance >= ConditionExpr::kEqualTolerance;
-                case ConditionOpCode::Less:
-                    return lhs < rhs;
-                case ConditionOpCode::LessEqual:
-                    return lhs <= rhs;
-                case ConditionOpCode::Greater:
-                    return lhs > rhs;
-                case ConditionOpCode::GreaterEqual:
-                    return lhs >= rhs;
-                case ConditionOpCode::PushNumber:
-                case ConditionOpCode::Call:
-                case ConditionOpCode::Not:
-                case ConditionOpCode::And:
-                case ConditionOpCode::Or:
-                case ConditionOpCode::Add:
-                case ConditionOpCode::Subtract:
-                case ConditionOpCode::Multiply:
-                case ConditionOpCode::Divide:
-                    return false;
-            }
-            return false;
-        }
-
         /** @brief 산술 하나입니다. 값이 없음(NaN)은 그대로 퍼지고, 0 으로 나누면 값이 없음입니다. */
         static float64 computeArithmetic( ConditionOpCode op, float64 lhs, float64 rhs )
         {
@@ -438,12 +406,7 @@ namespace sw
                 case ConditionOpCode::Not:
                 case ConditionOpCode::And:
                 case ConditionOpCode::Or:
-                case ConditionOpCode::Equal:
-                case ConditionOpCode::NotEqual:
-                case ConditionOpCode::Less:
-                case ConditionOpCode::LessEqual:
-                case ConditionOpCode::Greater:
-                case ConditionOpCode::GreaterEqual:
+                case ConditionOpCode::Compare:
                     return std::nan( "" );
             }
             return std::nan( "" );
@@ -563,15 +526,10 @@ namespace sw
                     arrStack[top - 1] = Internal::toNumber( Internal::isTrue( arrStack[top - 1] ) || Internal::isTrue( arrStack[top] ) );
                     break;
                 }
-                case ConditionOpCode::Equal:
-                case ConditionOpCode::NotEqual:
-                case ConditionOpCode::Less:
-                case ConditionOpCode::LessEqual:
-                case ConditionOpCode::Greater:
-                case ConditionOpCode::GreaterEqual:
+                case ConditionOpCode::Compare:
                 {
                     --top;
-                    arrStack[top - 1] = Internal::toNumber( Internal::compareValues( instruction._opCode, arrStack[top - 1], arrStack[top] ) );
+                    arrStack[top - 1] = Internal::toNumber( CompareOpInfo::evaluate( instruction._compare, arrStack[top - 1], arrStack[top], kEqualTolerance ) );
                     break;
                 }
                 case ConditionOpCode::Add:
@@ -593,14 +551,15 @@ namespace sw
         return ConditionExprInternal::isTrue( evaluateNumber( context ) );
     }
 
-    void ConditionExpr::appendCompare( ConditionOpCode op, float64 number )
+    void ConditionExpr::appendCompare( CompareOp op, float64 number )
     {
         ConditionInstruction push;
         push._opCode = ConditionOpCode::PushNumber;
         push._number = number;
         _listInstruction.push_back( push );
         ConditionInstruction compare;
-        compare._opCode = op;
+        compare._opCode  = ConditionOpCode::Compare;
+        compare._compare = op;
         _listInstruction.push_back( compare );
     }
 } // namespace sw

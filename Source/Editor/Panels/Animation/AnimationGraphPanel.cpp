@@ -323,7 +323,7 @@ namespace sw::editor
         for ( const GraphLink& link : _graph._listLink )
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
-            const bool   bConditioned = link._op != AnimationConditionOp::None;
+            const bool   bConditioned = link._condition != AnimationConditionKind::None;
             const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? AnimationGraphPanelInternal::kConditionedLink : AnimationGraphPanelInternal::kPlainLink );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
                       bConditioned ? 2.5f : 1.5f );
@@ -576,7 +576,7 @@ namespace sw::editor
         uint32 count{ 0 };
         for ( const GraphLink& link : _graph._listLink )
         {
-            count += link._op != AnimationConditionOp::None ? 1u : 0u;
+            count += link._condition != AnimationConditionKind::None ? 1u : 0u;
         }
         return count;
     }
@@ -814,7 +814,7 @@ namespace sw::editor
                                            { return node._id == link._toNode; } );
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label.data(), label.capacity(), "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                          link._op != AnimationConditionOp::None ? "  [if]" : "" );
+                          link._condition != AnimationConditionKind::None ? "  [if]" : "" );
             ImGui::PushID( static_cast<int32>( link._id ) );
             if ( ImGui::Selectable( label.c_str(), link._id == _selectedLinkID ) )
             {
@@ -851,25 +851,38 @@ namespace sw::editor
             pLink->_parameter = hashed_string( _parameterEditBuffer.c_str() );
             bEdited           = true;
         }
-        // 비교 — 조건 없음(끝나면 다음) · 비교 여섯 · 트리거
-        int32 opIndex = static_cast<int32>( pLink->_op );
+        // 비교 — 항목 0 은 조건 없음(끝나면 다음), 1..6 은 `CompareOp` 순서, 마지막은 트리거다.
+        constexpr int32 kTriggerChoice = static_cast<int32>( CompareOp::GreaterEqual ) + 2;
+        const auto      getChoiceName  = []( int32 choice ) -> const utf8*
+        {
+            if ( choice == 0 )
+                return "(on finish)";
+            if ( choice == kTriggerChoice )
+                return "Trigger";
+            return getEnumName( static_cast<CompareOp>( choice - 1 ) );
+        };
+        const int32 choiceIndex = pLink->_condition == AnimationConditionKind::None    ? 0
+                                : pLink->_condition == AnimationConditionKind::Trigger ? kTriggerChoice
+                                                                                       : static_cast<int32>( pLink->_compare ) + 1;
         ImGui::TextUnformatted( "Op" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
-        const bool bOpOpen = EditorWidgets::beginCombo( "##conditionOp", pLink->_op == AnimationConditionOp::None ? "(on finish)" : getEnumName( pLink->_op ) );
+        const bool bOpOpen = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
         EditorSelfTestMarks::record( "animationGraph.condition.op" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionOpTip" ) );
         if ( bOpOpen )
         {
-            for ( int32 op = 0; op <= static_cast<int32>( AnimationConditionOp::Trigger ); ++op )
+            for ( int32 choice = 0; choice <= kTriggerChoice; ++choice )
             {
-                const AnimationConditionOp value = static_cast<AnimationConditionOp>( op );
-                if ( ImGui::Selectable( value == AnimationConditionOp::None ? "(on finish)" : getEnumName( value ), op == opIndex ) )
+                if ( ImGui::Selectable( getChoiceName( choice ), choice == choiceIndex ) )
                 {
-                    pLink->_op = value;
-                    bEdited    = true;
+                    pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
+                                                                                                              : AnimationConditionKind::Compare;
+                    if ( pLink->_condition == AnimationConditionKind::Compare )
+                        pLink->_compare = static_cast<CompareOp>( choice - 1 );
+                    bEdited = true;
                 }
-                EditorSelfTestMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( op ) );
+                EditorSelfTestMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );
             }
             ImGui::EndCombo();
         }

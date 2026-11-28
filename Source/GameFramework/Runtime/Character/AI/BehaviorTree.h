@@ -52,20 +52,6 @@ namespace sw
         SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
     };
 
-    /** @brief 블랙보드 조건의 비교 방식입니다. */
-    ENUM()
-    enum class BlackboardCompare : uint8
-    {
-        IsSet = 0,
-        IsNotSet,
-        Equal,
-        NotEqual,
-        Less,
-        LessOrEqual,
-        Greater,
-        GreaterOrEqual
-    };
-
     /**
      * @brief 블랙보드 조건의 결과가 바뀔 때 무엇을 멈출지 정합니다. 언리얼의 Observer Aborts 에 해당합니다.
      * @details `Self` 는 이 가지가 도는 중에 조건이 거짓이 되면 가지를 멈춘다.
@@ -136,7 +122,7 @@ namespace sw
      *          함수 포인터는 게임 모듈의 것이므로 핫 리로드 뒤에는 트리를 다시 만들어야 한다.
      * @code
      *     const int32 root  = tree.addSelector( nullopt, "Root" ).value();
-     *     const int32 fight = tree.addBlackboardCondition( root, "Target", BlackboardCompare::IsSet, 0.0f, BehaviorAbortMode::Both ).value();
+     *     const int32 fight = tree.addBlackboardPresence( root, "Target", true, BehaviorAbortMode::Both ).value();
      *     (void)tree.addAction( fight, "Attack", &attackTarget );
      *     (void)tree.addAction( root, "Wander", &wander );
      * @endcode
@@ -154,8 +140,11 @@ namespace sw
         [[nodiscard]] expected<int32> addRepeat( optional<int32> parent, int32 count );
         [[nodiscard]] expected<int32> addCooldown( optional<int32> parent, float32 seconds );
         [[nodiscard]] expected<int32> addTimeLimit( optional<int32> parent, float32 seconds );
-        [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const hashed_string& key, BlackboardCompare compare, float32 value = 0.0f,
+        /** @brief 블랙보드 값 @p key 를 @p compare 로 @p value 와 비교하는 데코레이터입니다. 없는 키는 어떤 비교도 거짓입니다(언리얼 Arithmetic Key Operation). */
+        [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const hashed_string& key, CompareOp compare, float32 value,
                                                               BehaviorAbortMode abortMode = BehaviorAbortMode::None );
+        /** @brief 블랙보드 값 @p key 가 있는지(@p bSet 이 false 면 없는지) 보는 데코레이터입니다(언리얼 Basic Key Operation Is Set · Is Not Set). */
+        [[nodiscard]] expected<int32> addBlackboardPresence( optional<int32> parent, const hashed_string& key, bool bSet, BehaviorAbortMode abortMode = BehaviorAbortMode::None );
         /** @brief 식 @p condition 이 참일 때만 자식을 돌리는 데코레이터입니다. 데이터의 `<BlackboardCondition test="…">` 가 부릅니다. */
         [[nodiscard]] expected<int32> addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode = BehaviorAbortMode::None );
         [[nodiscard]] expected<int32> addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function );
